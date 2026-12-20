@@ -27,7 +27,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | V4  | Voir une page **édition** : résultats, matchs, **classement de soirée**, timeline par **journée**                                                                      | T1      |
 | V5  | Voir le profil d'une **équipe** : roster, palmarès, confrontations directes                                                                                            | T1      |
 | V6  | Parcourir la galerie de toutes les cartes (recherche, filtre par palier). C'est la seule liste de cartes                                                               | T1      |
-| V7  | Page d'accueil : la dernière édition jouée et la prochaine. En T2, elle gagne le dernier **récap** et, pour le joueur connecté, où il en est (J5)                      | T1      |
+| V7  | Page d'accueil : la dernière édition jouée et la prochaine. En T2, elle gagne le dernier **récap**                                                                     | T1      |
 | V8  | Feuilleter l'**album de saison** : les cartes figées de chaque saison clôturée et ses **récompenses de saison**. Remplace l'ArrakisDex                                 | T3      |
 | V9  | Recherche rapide (palette de commandes)                                                                                                                                | T3      |
 | V10 | Comprendre une note : lire l'**explication de note** d'un joueur, pourquoi elle a bougé, et ce qui lui manque pour le palier suivant. _Nouveau_                        | T1      |
@@ -38,13 +38,13 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 
 ## Joueur connecté
 
-| ID  | Cas d'usage                                                                              | Tranche         |
-| --- | ---------------------------------------------------------------------------------------- | --------------- |
-| J1  | Se connecter avec Discord                                                                | T2              |
-| J2  | Personnaliser **sa** carte (titre, badges affichés, fond, comptes Riot) selon son palier | T2              |
-| J3  | S'**inscrire** à une édition à venir, modifier ou annuler son inscription                | T2              |
-| J4  | Exporter sa carte en PNG et la partager sur Discord                                      | T3              |
-| J5  | Voir où il en est : sa soirée en tête du récap, son résumé sur l'accueil. _Nouveau_      | T2, peut suivre |
+| ID  | Cas d'usage                                                                                            | Tranche         |
+| --- | ------------------------------------------------------------------------------------------------------ | --------------- |
+| J1  | Se connecter avec Discord                                                                              | T2              |
+| J2  | Personnaliser **sa** carte (titre, badges affichés, fond, comptes Riot) selon son palier               | T2              |
+| J3  | S'**inscrire** à une édition à venir, modifier ou annuler son inscription                              | T2              |
+| J4  | Exporter sa carte en PNG et la partager sur Discord                                                    | T3              |
+| J5  | Voir où il en est : sa carte en un clic depuis la barre du haut, sa soirée en tête du récap. _Nouveau_ | T2, peut suivre |
 
 ## Admin
 
