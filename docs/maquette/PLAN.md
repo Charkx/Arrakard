@@ -3,7 +3,7 @@
 Plan tiré de la maquette du 20 décembre 2026 (`HANDOFF.md`, captures de
 `screens/`), confronté à la [vision](../product/vision.md), aux
 [cas d'usage](../product/use-cases.md), aux [ADR](../adr/README.md) et au code
-de `main` (1bead19). **Rien n'est encore créé sur GitHub.**
+de `main` (1bead19). Les issues sont créées : voir la fin du fichier.
 
 Lecture :
 
@@ -1084,3 +1084,67 @@ lot se fait à côté : la chaîne serveur P23 → P27 → P28 (aperçu, récap,
 Discord), les inscriptions P19 → P20, la carte P21, la fin de saison prévue
 P57, et les spikes P02, P03, P34, qui n'attendent rien et peuvent commencer
 tout de suite.
+
+## Issues créées le 2026-12-20
+
+#48 (corrections) rejoint le lot 1 telle quelle. #47, #53 et #54 sont complétées par un commentaire.
+
+| Plan | Issue |
+| ---- | ----- |
+| P01  | #77   |
+| P02  | #78   |
+| P03  | #79   |
+| P04  | #87   |
+| P05  | #91   |
+| P06  | #92   |
+| P07  | #93   |
+| P08  | #98   |
+| P09  | #94   |
+| P10  | #99   |
+| P11  | #100  |
+| P12  | #108  |
+| P13  | #101  |
+| P14  | #80   |
+| P15  | #95   |
+| P16  | #102  |
+| P17  | #103  |
+| P18  | #109  |
+| P19  | #53   |
+| P20  | #120  |
+| P21  | #110  |
+| P22  | #111  |
+| P23  | #47   |
+| P24  | #112  |
+| P25  | #104  |
+| P26  | #113  |
+| P27  | #54   |
+| P28  | #54   |
+| P29  | #114  |
+| P30  | #121  |
+| P31  | #105  |
+| P32  | #122  |
+| P33  | #126  |
+| P34  | #81   |
+| P35  | #82   |
+| P36  | #83   |
+| P37  | #106  |
+| P38  | #115  |
+| P39  | #116  |
+| P40  | #117  |
+| P41  | #123  |
+| P42  | #127  |
+| P43  | #128  |
+| P44  | #88   |
+| P45  | #96   |
+| P46  | #97   |
+| P47  | #118  |
+| P48  | #84   |
+| P49  | #89   |
+| P50  | #124  |
+| P51  | #85   |
+| P52  | #90   |
+| P53  | #107  |
+| P54  | #129  |
+| P55  | #119  |
+| P56  | #125  |
+| P57  | #86   |
