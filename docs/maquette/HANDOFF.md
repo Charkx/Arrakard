@@ -1,7 +1,7 @@
 # Arrakard — passation de la maquette V2
 
 Document de référence pour transformer la maquette en specs (milestones, issues) puis en code.
-Version de la maquette : 20 décembre 2026. Auteur de la maquette : Claude, avec Kinox (Arrakis Esport).
+Version de la maquette : 20 décembre 2026.
 
 > **À lire avant tout**
 > - La maquette est une **référence visuelle et fonctionnelle**, pas du code à reprendre. Elle a été construite par couches successives de styles ; le vrai site repart de la charte Arrakis et du code existant de la V2.
