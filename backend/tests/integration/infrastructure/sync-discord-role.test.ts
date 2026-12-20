@@ -1,6 +1,6 @@
 import { syncDiscordRole, type DiscordGateway, type GuildMember } from '#application/index.ts';
 import { V1_RATING_RULES } from '#domain/index.ts';
-import { postgresUnitOfWork } from '#infrastructure/commands.ts';
+import { postgresUnitOfWork, systemClock } from '#infrastructure/commands.ts';
 import { LOCAL_DATABASE_URL } from '#infrastructure/local.ts';
 import {
   createOrganization,
@@ -27,14 +27,9 @@ const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
 
 let member: GuildMember | undefined;
 const discord: DiscordGateway = { guildMember: () => Promise.resolve(member) };
-// La base juge la fraîcheur d'un rôle avec son propre `now()` : l'horloge des
-// commandes doit donc être la vraie. Une horloge arrêtée rend le rôle périmé
-// sept jours après la date choisie, et le test échoue tout seul.
-const services = {
-  unitOfWork: postgresUnitOfWork(sql),
-  clock: { now: () => new Date() },
-  discord,
-};
+// La base juge la fraîcheur d'un rôle avec son propre `now()` : une horloge
+// figée rendrait le rôle périmé sept jours après la date choisie.
+const services = { unitOfWork: postgresUnitOfWork(sql), clock: systemClock, discord };
 
 let organizationId: string;
 let otherOrganizationId: string;
