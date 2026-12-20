@@ -59,3 +59,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0037](0037-saisir-un-match-a-la-main.md)                | Saisir un match à la main                                         | Accepté                    |
 | [0038](0038-importer-un-fichier-excel.md)                | Importer le fichier Excel d'une édition                           | Accepté, complété par 0039 |
 | [0039](0039-decider-a-l-import.md)                       | Décider à l'import, et ne jamais importer deux fois               | Accepté                    |
+| [0040](0040-lots-de-la-maquette-et-tranches.md)          | Les lots de la maquette V2 et les tranches                        | Accepté                    |
