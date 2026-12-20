@@ -10,7 +10,7 @@ Lecture :
 1. Les **écarts** d'abord : chacun attend ta décision. Ce qu'ils touchent
    n'est **pas** planifié plus bas, ou l'est sous sa forme conforme aux ADR.
 2. Puis les **milestones** et les **issues**, numérotées `P01`… dans ce plan.
-   Les vrais numéros GitHub viendront à la création.
+   Leurs numéros GitHub sont dans le tableau de fin de fichier.
 3. En fin de fichier : les totaux et le chemin critique du lot 1.
 
 Conventions des issues :
@@ -31,7 +31,7 @@ Conventions des issues :
 ## Écarts
 
 Chaque ligne : ce que montre la maquette, ce qu'elle contredit, ma
-recommandation. **À trancher par toi avant de planifier ce qu'ils touchent.**
+recommandation. Chaque recommandation a été acceptée : elle vaut décision.
 
 **Tranchés le 2026-12-20** (recommandation acceptée) : E1 (ADR 0040), E3 (ADR
 dans P04), E4, E5, E6 (formule v1 à l'écran, le reste au spike P35), E10
@@ -47,7 +47,8 @@ E20, E21, E22. **Tous les écarts sont tranchés.**
 **E1 — Les lots et les tranches.** La maquette découpe en trois lots ; l'ADR
 0011 et les cas d'usage découpent en tranches (T2 se termine par la bascule,
 T3 suit). Le lot 1 mélange la fin de T2 (aperçu, récap, inscriptions) avec une
-refonte visuelle et des pages neuves ; les lots 2 et 3 mélangent T2 et T3.
+refonte visuelle et des pages neuves ; les lots 2 et 3 reprennent des cas T2
+« peut suivre » et des cas T3, que l'ADR 0040 range tous en T3.
 _Reco :_ un ADR qui dit « le lot 1 = la fin de la T2 + la nouvelle charte ; les
 lots 2 et 3 = la T3, dans cet ordre ». Les critères de bascule ne changent
 pas ; la bascule n'attend pas la refonte si les cas T2 marchent avant.
@@ -56,7 +57,7 @@ pas ; la bascule n'attend pas la refonte si les cas T2 marchent avant.
 (personnalisation et inscription), #54 (récap et Discord) recouvrent P19, P21,
 P23, P24, P27, P28. _Reco :_ ne pas créer de doublon. À la création, ces six
 issues du plan deviennent des commentaires et des labels sur les issues
-existantes (#53 et #47 découpées en deux si tu veux garder le grain), et #48
+existantes (#53 et #47 découpées en deux pour garder le grain), et #48
 entre dans le lot 1 telle quelle.
 
 **E3 — Le design de la v1 gardé « pour l'instant ».** La décision en mémoire
@@ -110,8 +111,8 @@ non publiés.
 
 **E9 — Qui voit la régie, le journal, la fiche.** `HANDOFF` §8 « Droits »
 laisse ouverts : qui ouvre la régie, qui voit le journal des modifications, qui
-commente. L'ADR 0030 ne connaît que `admin` et `member`. _Reco :_ spike P34
-avant le lot 3 ; d'ici là, tout ce qui est réservé l'est aux admins.
+commente. L'ADR 0030 ne connaît que `admin` et `member`. _Reco :_ spike P34,
+rangé dans le lot 1 pour être fait bien avant le lot 3 ; d'ici là, tout ce qui est réservé l'est aux admins.
 
 ### Les pages publiques
 
@@ -155,13 +156,13 @@ le cas).
 
 **E17 — Capacité et inscrits.** « 11 / 20 inscrits », « 40 places ». Le
 glossaire a l'inscription, pas de capacité. _Reco :_ une capacité facultative
-par édition ; à trancher : une édition pleine **refuse** l'inscription (reco,
-plus simple) ou ouvre une liste d'attente.
+par édition ; une édition pleine **refuse** l'inscription, sans liste
+d'attente.
 
 **E18 — La fin de saison datée.** « Fin de la saison 1 dans 16 jours »,
 « la saison se clôt le 4 janvier ». Une saison se clôt par une commande admin,
 sans date prévue. _Reco :_ une date de fin **prévue**, affichée seulement ;
-la clôture reste manuelle. Ou ne pas afficher de compte à rebours.
+la clôture reste manuelle (P57).
 
 **E19 — Le vocabulaire du HANDOFF.** `JUNGLE`/`SUPPORT`, `Event`, `Night
 team`, `Signup`, `ligue_div1`, statut `draft`. _Reco :_ le code garde le
@@ -593,7 +594,7 @@ projet Arrakis. P01 et P04 utilisent ce qui existe en attendant.
         (un autre admin a publié) est expliqué, sans rien écraser.
   - [ ] Une publication qui échoue laisse l'aperçu en place avec le message.
   - [ ] Après publication, le site mène au récap.
-- **Taille** : M · **Dépendances** : P23, P25
+- **Taille** : M · **Dépendances** : P23, P25, P27
 - **Labels** : `lot:1` `area:front` `type:feature`
 
 ### P25 · Restyle the admin space as tabs
@@ -618,7 +619,8 @@ projet Arrakis. P01 et P04 utilisent ce qui existe en attendant.
 ### P26 · Warn an admin that someone else changed the draft
 
 - **Contexte** : la vision veut qu'un second admin soit prévenu, jamais écrasé
-  en silence. La maquette affiche « Kinox a modifié ce brouillon il y a 2 min ».
+  en silence. La maquette affiche « [un autre admin] a modifié ce brouillon il
+  y a 2 min ».
 - **Écrans** : `admin-saisie`.
 - **Critères** :
   - [ ] Le bandeau lit la dernière commande sur l'édition dans le journal
@@ -669,7 +671,7 @@ projet Arrakis. P01 et P04 utilisent ce qui existe en attendant.
   - [ ] Agenda : en cours, puis les suivants, avec leur date.
   - [ ] « Fin de la saison dans N jours » si la saison a une fin prévue (P57) ;
         rien sinon, ni une fois la date passée sans clôture.
-- **Taille** : M · **Dépendances** : P08, P09, P16, P57
+- **Taille** : M · **Dépendances** : P08, P09, P16, P19, P57
 - **Labels** : `lot:1` `area:front` `type:feature`
 
 ### P30 · Show the last recap on the hub
@@ -1072,22 +1074,24 @@ P23, P24, P27, P28) recouvrent des issues ouvertes (écart E2).
 P01 charte (S)
  └─ P04 variables et polices (M)        ← aussi P02 polices (S)
      └─ P15 bannières (M)               ← aussi P14 champs d'édition (M), en parallèle
-         └─ P16 page Événements (M)     ← aussi P05 briques (M)
-             └─ P29 accueil (M)         ← aussi P08 barre (M), P09 carte (S)
-                 └─ P30 récap sur l'accueil (M)   ← aussi P27 ← P23 (côté serveur)
+         └─ P17 en-tête d'édition (M)   ← aussi P05 briques (M), P06 identité (M)
+             └─ P19 inscription (M)     ← aussi P14
+                 └─ P29 accueil (M)     ← aussi P16 Événements, P08 barre, P09 carte, P57
                      └─ P32 états vides et erreurs (M)
                          └─ P33 accessibilité et performance (M)
 ```
 
 Longueur : ½ j + 7 M, soit **7,5 à 14,5 jours** de travail en série. Le reste du
 lot se fait à côté : la chaîne serveur P23 → P27 → P28 (aperçu, récap,
-Discord), les inscriptions P19 → P20, la carte P21, la fin de saison prévue
+Discord) puis P24 et P30, les inscriptions côté admin P20, la carte P21, la fin de saison prévue
 P57, et les spikes P02, P03, P34, qui n'attendent rien et peuvent commencer
 tout de suite.
 
 ## Issues créées le 2026-12-20
 
-#48 (corrections) rejoint le lot 1 telle quelle. #47, #53 et #54 sont complétées par un commentaire.
+57 entrées du plan, 56 issues : P27 et P28 partagent #54. #47, #53 et #54 sont
+complétées par un commentaire. S'y ajoute #48 (corrections), qui rejoint le
+lot 1 telle quelle, hors des totaux du plan.
 
 | Plan | Issue |
 | ---- | ----- |
