@@ -19,8 +19,8 @@ version gratuite n'autorise qu'un usage personnel (spike #78).
 
 Les variables de style du site sont les jetons de la charte Arrakis (thème
 « nuit »), déclarées une seule fois dans `frontend/src/styles.css`. Aucune
-couleur n'est écrite en dur ailleurs, sauf dans la carte collector de la v1,
-reprise telle quelle. Les titres et les chiffres sont en **Bebas Neue**, le
+couleur n'est écrite en dur ailleurs, sauf dans la carte de la v1, reprise
+telle quelle. Les titres et les chiffres sont en **Bebas Neue**, le
 reste en **DM Sans**, toutes deux libres (OFL) et servies par le site.
 
 ## Options écartées
@@ -38,9 +38,18 @@ reste en **DM Sans**, toutes deux libres (OFL) et servies par le site.
   jetons (`color-mix(in srgb, var(--brand-violet) 12%, transparent)`) pour une
   teinte transparente.
 - Les rôles n'ont plus de couleur : ils s'écrivent (charte).
-- Le néomorphisme de la v1 disparaît : ombres `shadow-raised`, `shadow-block`
-  et `shadow-card` de la charte.
-- La carte collector garde ses couleurs propres jusqu'à son passage à la charte
-  (#94).
+- Le néomorphisme de la v1 disparaît des primitives partagées (ombres
+  `shadow-raised` et `shadow-block` de la charte) ; les ombres propres à
+  chaque page partent avec leur issue du lot 1.
+- La carte garde ses couleurs propres jusqu'à son passage à la charte (#94).
+  Ses variables internes s'appellent `--card-tier` pour ne pas masquer le
+  jeton `--accent`.
+- Tous les jetons de la charte sont déclarés, même ceux qu'aucune page
+  n'utilise encore (espaces, tailles, `--on-accent`, `--discord`…) : les
+  issues du lot 1 les emploient, et la charte reste lisible d'un seul tenant.
+- Deux jetons de même valeur ne sont pas des alias : `--positive` dit une
+  hausse, `--brand-teal` la marque. On choisit le jeton par son sens.
+- La police à chasse fixe de la v1 disparaît : les durées s'écrivent en DM Sans
+  à chiffres tabulaires.
 - Les pages gardent leur mise en page de la v1 jusqu'à leurs issues du lot 1 ;
   seules leurs couleurs et leurs ombres changent ici.

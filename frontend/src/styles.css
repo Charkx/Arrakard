@@ -128,7 +128,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand-violet);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -340,12 +340,12 @@ button {
   font-variant-numeric: tabular-nums;
 }
 .delta-badge.up {
-  background: color-mix(in srgb, var(--brand-teal) 18%, transparent);
-  color: var(--brand-teal);
+  background: color-mix(in srgb, var(--positive) 18%, transparent);
+  color: var(--positive);
 }
 .delta-badge.down {
   background: color-mix(in srgb, var(--brand-coral) 18%, transparent);
-  color: var(--brand-coral);
+  color: var(--negative);
 }
 
 @media (prefers-reduced-motion: reduce) {
