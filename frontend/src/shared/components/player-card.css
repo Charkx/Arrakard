@@ -46,12 +46,14 @@
 }
 
 /* ── Palette + formes par palier ─────────────────────────────────────────── */
-/* --card-tier : couleur principale du palier · --card-tier-light : clair · --glow : lueur.
+/* --card-tier : couleur du palier · --card-tier-light : sa teinte claire, celle
+   du texte · --glow : lueur. Les deux premières viennent des jetons de palier
+   de la charte (--tier-*) ; la lueur et le fond restent propres à la carte.
    Noms propres à la carte, pour ne pas masquer le jeton --accent de la charte. */
 
 .pch-frame[data-rank='bronze'] {
-  --card-tier: #cd7f32;
-  --card-tier-light: #e6a663;
+  --card-tier: var(--tier-bronze);
+  --card-tier-light: var(--tier-bronze-text);
   --glow: #a9621f;
   --bg1: #241710;
   --bg2: #100a06;
@@ -73,8 +75,8 @@
   --dscale: 144%;
 }
 .pch-frame[data-rank='argent'] {
-  --card-tier: #c0c8d0;
-  --card-tier-light: #e8edf2;
+  --card-tier: var(--tier-silver);
+  --card-tier-light: var(--tier-silver-text);
   --glow: #8b95a3;
   --bg1: #1a1d22;
   --bg2: #0c0e12;
@@ -96,8 +98,8 @@
   --dscale: 152%;
 }
 .pch-frame[data-rank='or'] {
-  --card-tier: #ef9f27;
-  --card-tier-light: #f7c46a;
+  --card-tier: var(--tier-gold);
+  --card-tier-light: var(--tier-gold-text);
   --glow: #c87e10;
   --bg1: #241b0c;
   --bg2: #100b05;
@@ -140,8 +142,8 @@
   --dscale: 160%;
 }
 .pch-frame[data-rank='elite'] {
-  --card-tier: #7f77dd;
-  --card-tier-light: #a09aea;
+  --card-tier: var(--tier-elite);
+  --card-tier-light: var(--tier-elite-text);
   --glow: #534ab7;
   --ibad: #54d6ff;
   --bg1: #16142a;
@@ -300,7 +302,10 @@
 /* Bronze — poussière qui dérive */
 .pch-dust {
   mix-blend-mode: soft-light;
-  background-image: radial-gradient(rgba(230, 166, 99, 0.4) 0.5px, transparent 1.6px);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--tier-bronze-text) 40%, transparent) 0.5px,
+    transparent 1.6px
+  );
   background-size: 7px 7px;
   animation: pch-drift 22s linear infinite;
 }
@@ -551,7 +556,12 @@
 .pch-gust {
   inset: 0;
   mix-blend-mode: soft-light;
-  background: linear-gradient(100deg, transparent, rgba(230, 166, 99, 0.5), transparent);
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--tier-bronze-text) 50%, transparent),
+    transparent
+  );
   background-size: 200% 100%;
 }
 .pch-frame[data-rank='bronze']:hover .pch-gust {
@@ -768,6 +778,12 @@
     inset 0 -1px 0 color-mix(in srgb, var(--card-tier) 22%, transparent);
 }
 .pch-nm {
+  /* Un pseudo trop long s'arrête sur « … » ; le nom entier est dans le titre. */
+  display: block;
+  overflow: hidden;
+  padding: 0 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-display);
   font-size: 22px;
   letter-spacing: 0.04em;
@@ -1067,5 +1083,14 @@
   .pch-frame[data-rank='elite'],
   .pch-frame[data-rank='or'] .pch-spice {
     animation: none !important;
+  }
+  /* La carte ne s'incline plus (le script s'arrête aussi) et ses effets de
+     survol apparaissent sans glisser. */
+  .pch-frame,
+  .pch-frame * {
+    transition: none !important;
+  }
+  .pch-frame {
+    transform: none;
   }
 }

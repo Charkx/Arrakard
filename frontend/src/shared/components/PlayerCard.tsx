@@ -86,16 +86,22 @@ function RoleIcon({ role }: { readonly role: Role }) {
 }
 
 export function PlayerCard(props: PlayerCardProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  // « 0 partie » et « 1 partie » en français, « 0 games » et « 1 game » en anglais.
+  const plural = new Intl.PluralRules(language);
+  const one = (n: number) => plural.select(n) === 'one';
   const sceneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const { scale = 1, champions = [] } = props;
 
-  // Inclinaison 3D qui suit le pointeur (souris seulement), comme en v1.
+  // Inclinaison 3D qui suit le pointeur, comme en v1 : à la souris seulement,
+  // et jamais quand l'écran demande moins de mouvement.
   useEffect(() => {
     const scene = sceneRef.current;
     const frame = frameRef.current;
-    if (!scene || !frame || window.matchMedia('(pointer: coarse)').matches) return;
+    if (!scene || !frame) return;
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const onMove = (event: MouseEvent) => {
       const box = scene.getBoundingClientRect();
@@ -199,7 +205,9 @@ export function PlayerCard(props: PlayerCardProps) {
                 </div>
 
                 <div className="pch-nameplate">
-                  <span className="pch-nm">{props.nickname}</span>
+                  <span className="pch-nm" title={props.nickname}>
+                    {props.nickname}
+                  </span>
                 </div>
 
                 <div className="pch-mid">
@@ -244,9 +252,15 @@ export function PlayerCard(props: PlayerCardProps) {
                     </div>
                   </div>
                   <div className="pch-meta">
-                    <span>{t('card.games', { n: props.games })}</span>
+                    <span>
+                      {t(one(props.games) ? 'card.game' : 'card.games', { n: props.games })}
+                    </span>
                     <span className="pch-brand">ARRAKIS</span>
-                    <span>{t('card.editions', { n: props.editionsPlayed })}</span>
+                    <span>
+                      {t(one(props.editionsPlayed) ? 'card.edition' : 'card.editions', {
+                        n: props.editionsPlayed,
+                      })}
+                    </span>
                   </div>
                 </div>
               </div>
