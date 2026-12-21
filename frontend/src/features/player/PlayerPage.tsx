@@ -3,7 +3,7 @@ import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
-import { initialsOf } from '../../shared/initials.ts';
+import { initialsOf } from '../../shared/identity/initials.ts';
 import {
   byEdition,
   type MergedPlayer,

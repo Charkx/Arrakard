@@ -1,0 +1,43 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { PlayerAvatar } from '#src/shared/identity/PlayerAvatar.tsx';
+
+afterEach(cleanup);
+
+describe('l’avatar d’un joueur', () => {
+  it('montre les initiales du pseudo', () => {
+    render(<PlayerAvatar nickname="Grand Largue" tier="gold" />);
+
+    expect(screen.getByText('GL')).toBeDefined();
+  });
+
+  it('garde une initiale lisible pour un pseudo d’un seul caractère', () => {
+    render(<PlayerAvatar nickname="Ω" tier="bronze" />);
+
+    expect(screen.getByText('Ω')).toBeDefined();
+  });
+
+  it('ne garde que deux lettres d’un pseudo très long', () => {
+    render(<PlayerAvatar nickname="Lanternedesdunesdhiver" tier="silver" />);
+
+    expect(screen.getByText('LA')).toBeDefined();
+  });
+
+  it('est détouré de la couleur du palier', () => {
+    render(<PlayerAvatar nickname="Lanterne" tier="elite" />);
+
+    expect(screen.getByText('LA').className).toContain('ak-avatar--elite');
+  });
+
+  it('est décoratif quand le nom du joueur est écrit à côté', () => {
+    render(<PlayerAvatar nickname="Lanterne" tier="gold" />);
+
+    expect(screen.getByText('LA').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('s’annonce par le pseudo quand il est seul', () => {
+    render(<PlayerAvatar nickname="Lanterne" tier="gold" alone />);
+
+    expect(screen.getByRole('img', { name: 'Lanterne' })).toBeDefined();
+  });
+});
