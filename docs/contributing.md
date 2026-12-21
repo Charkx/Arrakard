@@ -145,6 +145,34 @@ exemple de sa famille a déjà été écrit Ensemble. Un code métier qui ne res
 En ping-pong, l'agent tient le rôle de B, et le skill `ping-pong` fixe le
 détail. Si une PR déléguée n'est pas comprise, sa famille repasse en Ensemble.
 
+### Quel modèle, quel effort
+
+Le [mode](#trois-modes) d'un ticket dit déjà si son code est inédit ou s'il
+recopie une famille connue. Il suffit donc à choisir au démarrage de la session.
+
+| Mode du ticket | Modèle         | Effort  |
+| -------------- | -------------- | ------- |
+| **Outillage**  | le plus rapide | courant |
+| **Délégué**    | intermédiaire  | courant |
+| **Ensemble**   | le plus fort   | élevé   |
+
+Sans ticket — un `grill`, un `to-tickets`, un ADR à trancher, une exploration —
+on est dans le cas Ensemble.
+
+Exception : quand l'agent s'arrête pour demander de **trancher** quelque chose,
+monter d'un cran avant de lui répondre. S'il est déjà au plus haut, il n'y a
+rien à faire.
+
+Charly règle les deux dans Claude Code : l'agent ne décide ni de son modèle ni
+de son effort. Ils se changent aussi en cours de session, dès qu'un ticket se
+révèle plus épineux que son mode ne le laissait croire.
+
+Jusqu'à la bascule, tous les tickets sont en Délégué
+([plus haut](#jusquà-la-bascule--lagent-seul)) : c'est donc la ligne du milieu
+qui s'applique presque toujours.
+
+_Décision de Charly du 2026-12-21._
+
 ### Les rituels
 
 1. **Partir d'un ticket.** Hors petite correction, chaque travail part d'un
