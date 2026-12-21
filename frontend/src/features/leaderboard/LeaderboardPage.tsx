@@ -7,10 +7,12 @@ import {
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { DeltaBadge } from './DeltaBadge.tsx';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
-import { TierPill } from './TierPill.tsx';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
-import { initialsOf } from '../../shared/initials.ts';
+import { initialsOf } from '../../shared/identity/initials.ts';
+import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
+import { PlayerName } from '../../shared/identity/PlayerName.tsx';
+import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { ratingDelta, type LeaderboardData, type LeaderboardEntry } from './leaderboard.ts';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
@@ -366,19 +368,19 @@ function Row({
       </td>
       <td className="td-left">
         <div className="lb-player">
-          <div className={`lb-avatar ${entry.tier}`} aria-hidden="true">
-            {initialsOf(entry.nickname)}
-          </div>
+          <PlayerAvatar nickname={entry.nickname} tier={entry.tier} />
           <div style={{ minWidth: 0 }}>
-            <Link
-              className="lb-name"
-              to={`/player/${entry.playerId}`}
-              onClick={(event) => {
-                event.stopPropagation();
-              }}
-            >
-              {entry.nickname}
-            </Link>
+            <PlayerName nickname={entry.nickname}>
+              <Link
+                className="lb-name"
+                to={`/player/${entry.playerId}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                }}
+              >
+                {entry.nickname}
+              </Link>
+            </PlayerName>
             <div className="lb-sub">
               {entry.teamTag ? `${entry.teamTag} · ${entry.role}` : entry.role}
             </div>
@@ -405,7 +407,7 @@ function Row({
       <td>{entry.kda.toFixed(2)}</td>
       <td>{entry.games}</td>
       <td>
-        <TierPill tier={entry.tier} />
+        <TierLabel tier={entry.tier} />
       </td>
       <td>
         <span className={`lb-form ${entry.recentForm}`} title={t(`lb.form.${entry.recentForm}`)}>
