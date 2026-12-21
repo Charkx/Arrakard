@@ -1,0 +1,214 @@
+/* Briques de mise en page de la maquette V2 (HANDOFF § 6) : bloc, titres,
+   chiffres clés, onglets. Jetons de la charte seulement (ADR 0041). */
+
+/* ── Bloc ── fond translucide qui laisse voir le fond du site, coins en équerre
+   lavande en haut à gauche et violet en bas à droite. Jamais d'en-tête de page
+   dedans. */
+.ak-block {
+  --corner: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-block);
+  background:
+    linear-gradient(var(--accent), var(--accent)) top left / var(--corner) 2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 2px var(--corner) no-repeat,
+    linear-gradient(var(--brand-violet), var(--brand-violet)) bottom right / var(--corner) 2px
+      no-repeat,
+    linear-gradient(var(--brand-violet), var(--brand-violet)) bottom right / 2px var(--corner)
+      no-repeat,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--brand-violet) 10%, transparent),
+      color-mix(in srgb, var(--brand-violet) 2%, transparent) 70%
+    ),
+    color-mix(in srgb, var(--surface) 42%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 16%, transparent),
+    var(--shadow-block);
+}
+
+@media (max-width: 599px) {
+  .ak-block {
+    padding: var(--space-4);
+  }
+}
+
+/* ── Titres ── deux niveaux, chacun avec un trait lavande à gauche. */
+.ak-section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.ak-section-title h2,
+.ak-module-title {
+  position: relative;
+  margin: 0;
+}
+
+.ak-section-title h2::before,
+.ak-module-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+}
+
+.ak-section-title h2 {
+  padding-left: 14px;
+  font: 700 22px / 28px var(--font-sans);
+  color: var(--ink);
+}
+
+.ak-section-title h2::before {
+  top: 0.18em;
+  bottom: 0.18em;
+  background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 25%, transparent));
+}
+
+.ak-section-title a {
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  text-decoration: none;
+}
+
+.ak-section-title a:hover {
+  text-decoration: underline;
+}
+
+.ak-module-title {
+  margin-bottom: var(--space-2);
+  padding-left: 12px;
+  font: 600 13px / 1 var(--font-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.ak-module-title::before {
+  top: -1px;
+  bottom: -1px;
+  background: var(--accent);
+}
+
+/* ── Chiffres clés ── libellé au-dessus, valeur dessous, séparés par des filets.
+   Sur téléphone, deux par ligne. */
+.ak-key-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) 0;
+  margin: 0;
+}
+
+.ak-key-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-6);
+  border-left: 1px solid var(--line);
+}
+
+.ak-key-figure:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.ak-key-figure dt {
+  font: 500 12px / 16px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.ak-key-figure dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.ak-key-figure-value {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.ak-key-figure-detail {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 599px) {
+  .ak-key-figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ak-key-figure {
+    padding: 0 0 0 var(--space-4);
+  }
+
+  .ak-key-figure:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* ── Onglets et filtres ── un seul style, texte souligné lavande. Sur
+   téléphone, les onglets défilent seuls ; les filtres passent à la ligne. */
+.ak-tablist {
+  display: flex;
+  gap: var(--space-5);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.ak-filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.ak-tab {
+  flex: none;
+  min-height: var(--size-touch);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font: 500 15px / 1 var(--font-sans);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color 0.15s var(--ease-out);
+}
+
+.ak-tab:hover {
+  color: var(--ink);
+}
+
+.ak-tab[aria-selected='true'],
+.ak-tab[aria-pressed='true'] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.ak-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.ak-tabs [role='tabpanel'] {
+  padding-top: var(--space-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ak-tab {
+    transition: none;
+  }
+}
