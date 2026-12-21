@@ -12,5 +12,8 @@ navigateur des visiteurs n'appelle aucun service tiers pour les charger.
 Sous-ensemble « latin » (français et anglais). DM Sans est une police à
 graisse variable : un seul fichier couvre les graisses 400 à 700.
 
-La v1 écrit le nom et la note des cartes en Kiona. Sa licence n'est pas encore
-vérifiée pour un site et un dépôt publics : Bebas Neue la remplace.
+La maquette V2 et la v1 écrivent les titres, les chiffres et le nom des cartes
+en Kiona (Ellen Luff). Sa version gratuite n'autorise qu'un usage personnel,
+et une licence web interdit en général de laisser les fichiers téléchargeables,
+ce que fait un dépôt public : Kiona est écartée (spike #78, ADR 0041), et Bebas
+Neue la remplace.

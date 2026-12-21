@@ -16,7 +16,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.3);
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
   background: transparent;
   border: none;
   cursor: pointer;
@@ -27,7 +27,7 @@
 }
 
 .btn-back:hover {
-  color: #a09aea;
+  color: var(--brand-violet-text);
   transform: translateX(-3px);
 }
 
@@ -78,7 +78,7 @@
   font-family: var(--font-display);
   font-size: 36px;
   letter-spacing: 2px;
-  color: #fff;
+  color: var(--ink);
   line-height: 1;
   font-weight: 400;
   margin: 0;
@@ -86,7 +86,7 @@
 
 .player-role-line {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.3);
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .player-badges-row {
@@ -119,33 +119,33 @@
 }
 
 .badge-tier-elite {
-  background: rgba(127, 119, 221, 0.15);
-  border: 1px solid rgba(127, 119, 221, 0.35);
-  color: #a09aea;
+  background: color-mix(in srgb, var(--brand-violet) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-violet) 35%, transparent);
+  color: var(--brand-violet-text);
 }
 
 .badge-tier-gold {
-  background: rgba(239, 159, 39, 0.12);
-  border: 1px solid rgba(239, 159, 39, 0.3);
-  color: #f7c46a;
+  background: color-mix(in srgb, var(--brand-gold) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-gold) 30%, transparent);
+  color: var(--tier-gold-text);
 }
 
 .badge-tier-silver {
-  background: rgba(192, 200, 208, 0.08);
-  border: 1px solid rgba(192, 200, 208, 0.2);
-  color: rgba(192, 200, 208, 0.65);
+  background: color-mix(in srgb, var(--tier-silver) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tier-silver) 20%, transparent);
+  color: color-mix(in srgb, var(--tier-silver) 65%, transparent);
 }
 
 .badge-tier-bronze {
-  background: rgba(208, 90, 48, 0.1);
-  border: 1px solid rgba(208, 90, 48, 0.25);
-  color: #f0997b;
+  background: color-mix(in srgb, var(--tier-bronze) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tier-bronze) 25%, transparent);
+  color: var(--tier-bronze-text);
 }
 
 .badge-rank {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.4);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
 }
 
 .player-trend {
@@ -157,11 +157,11 @@
 }
 
 .trend-pos {
-  color: #5dcaa5;
+  color: var(--brand-teal);
 }
 
 .trend-neg {
-  color: #f0997b;
+  color: var(--negative);
 }
 
 .metrics-row {
@@ -171,12 +171,12 @@
 }
 
 .metric-card {
-  background: #0d0b1e;
+  background: var(--surface);
   border-radius: 12px;
-  border: 1px solid rgba(127, 119, 221, 0.08);
+  border: 1px solid color-mix(in srgb, var(--brand-violet) 8%, transparent);
   box-shadow:
-    4px 4px 10px rgba(0, 0, 0, 0.5),
-    -2px -2px 6px rgba(127, 119, 221, 0.05);
+    4px 4px 10px color-mix(in srgb, var(--surface-page) 50%, transparent),
+    -2px -2px 6px color-mix(in srgb, var(--brand-violet) 5%, transparent);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -189,8 +189,8 @@
 .metric-card:hover {
   transform: translateY(-2px);
   box-shadow:
-    6px 6px 14px rgba(0, 0, 0, 0.6),
-    -2px -2px 8px rgba(127, 119, 221, 0.07);
+    6px 6px 14px color-mix(in srgb, var(--surface-page) 60%, transparent),
+    -2px -2px 8px color-mix(in srgb, var(--brand-violet) 7%, transparent);
 }
 
 .metric-card-top {
@@ -200,7 +200,7 @@
 }
 
 .metric-icon {
-  color: rgba(255, 255, 255, 0.22);
+  color: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 .metric-label {
@@ -208,29 +208,29 @@
   font-size: 9px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.28);
+  color: color-mix(in srgb, var(--ink) 28%, transparent);
 }
 
 .metric-value {
   font-family: var(--font-display);
   font-size: 28px;
   letter-spacing: 0.5px;
-  color: #fff;
+  color: var(--ink);
   line-height: 1;
 }
 
 .metric-sub {
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.22);
+  color: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 .attrs-card {
-  background: #0d0b1e;
+  background: var(--surface);
   border-radius: 12px;
-  border: 1px solid rgba(127, 119, 221, 0.08);
+  border: 1px solid color-mix(in srgb, var(--brand-violet) 8%, transparent);
   box-shadow:
-    4px 4px 10px rgba(0, 0, 0, 0.5),
-    -2px -2px 6px rgba(127, 119, 221, 0.05);
+    4px 4px 10px color-mix(in srgb, var(--surface-page) 50%, transparent),
+    -2px -2px 6px color-mix(in srgb, var(--brand-violet) 5%, transparent);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
@@ -252,10 +252,10 @@
 }
 
 .attr-label {
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.4);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
 }
 
 .attr-tip-wrap {
@@ -268,14 +268,14 @@
 
 .attr-tip-icon {
   font-size: 9px;
-  color: rgba(127, 119, 221, 0.45);
+  color: color-mix(in srgb, var(--brand-violet) 45%, transparent);
   transition: color 0.15s ease;
   user-select: none;
 }
 
 .attr-tip-wrap:hover .attr-tip-icon,
 .attr-tip-wrap:focus .attr-tip-icon {
-  color: rgba(127, 119, 221, 0.9);
+  color: color-mix(in srgb, var(--brand-violet) 90%, transparent);
   outline: none;
 }
 
@@ -285,16 +285,16 @@
   left: 50%;
   transform: translateX(-50%);
   width: 200px;
-  background: #161328;
-  color: rgba(255, 255, 255, 0.65);
-  font-family: var(--font-body);
+  background: var(--surface-raised);
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 500;
   line-height: 1.5;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(127, 119, 221, 0.18);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  border: 1px solid color-mix(in srgb, var(--brand-violet) 18%, transparent);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--surface-page) 55%, transparent);
   z-index: 60;
   pointer-events: none;
   white-space: normal;
@@ -309,17 +309,17 @@
   left: 50%;
   transform: translateX(-50%);
   border: 5px solid transparent;
-  border-top-color: rgba(127, 119, 221, 0.18);
+  border-top-color: color-mix(in srgb, var(--brand-violet) 18%, transparent);
 }
 
 .attr-bar-outer {
   flex: 1;
   height: 5px;
   border-radius: 3px;
-  background: #0a091a;
+  background: var(--surface-inset);
   box-shadow:
-    inset 2px 2px 4px rgba(0, 0, 0, 0.5),
-    inset -1px -1px 2px rgba(127, 119, 221, 0.05);
+    inset 2px 2px 4px color-mix(in srgb, var(--surface-page) 50%, transparent),
+    inset -1px -1px 2px color-mix(in srgb, var(--brand-violet) 5%, transparent);
   overflow: hidden;
 }
 
@@ -330,19 +330,23 @@
 }
 
 .attr-fill-coral {
-  background: linear-gradient(90deg, #d85a30, #f0997b);
+  background: linear-gradient(90deg, var(--brand-coral), var(--negative));
 }
 
 .attr-fill-blue {
-  background: linear-gradient(90deg, #378add, #85b7eb);
+  background: linear-gradient(90deg, var(--tier-silver), var(--tier-silver-text));
 }
 
 .attr-fill-violet {
-  background: linear-gradient(90deg, #7f77dd, #a09aea);
+  background: linear-gradient(90deg, var(--brand-violet), var(--brand-violet-text));
 }
 
 .attr-fill-teal {
-  background: linear-gradient(90deg, #1d9e75, #5dcaa5);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--brand-teal) 65%, var(--surface-page)),
+    var(--brand-teal)
+  );
 }
 
 .attr-value {
@@ -391,8 +395,8 @@
   flex-wrap: wrap;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(127, 119, 221, 0.04);
-  border: 1px solid rgba(127, 119, 221, 0.08);
+  background: color-mix(in srgb, var(--brand-violet) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-violet) 8%, transparent);
 }
 
 .hs-stat {
@@ -404,29 +408,29 @@
 .hs-num {
   font-family: var(--font-display);
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--ink) 85%, transparent);
 }
 
 .hs-win {
-  color: #5dcaa5;
+  color: var(--brand-teal);
 }
 
 .hs-lose {
-  color: #f0997b;
+  color: var(--negative);
 }
 
 .hs-sep {
-  color: rgba(255, 255, 255, 0.18);
+  color: color-mix(in srgb, var(--ink) 18%, transparent);
   font-size: 11px;
 }
 
 .hs-lbl {
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.2px;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.32);
+  color: color-mix(in srgb, var(--ink) 32%, transparent);
 }
 
 .history-timeline {
@@ -436,8 +440,8 @@
 }
 
 .history-entry {
-  background: var(--depth-1);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-left: 2.5px solid transparent;
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -453,22 +457,22 @@
 }
 
 .history-entry-header[role='button']:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
   cursor: pointer;
 }
 
 .history-entry-header:focus-visible {
-  outline: 2px solid var(--violet2);
+  outline: 2px solid var(--brand-violet-text);
   outline-offset: -2px;
 }
 
 .entry-opponent {
   font-weight: 400;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
 .result-pill {
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -486,29 +490,29 @@
 }
 
 .gpill-w {
-  background: rgba(93, 202, 165, 0.15);
-  color: var(--teal);
+  background: color-mix(in srgb, var(--brand-teal) 15%, transparent);
+  color: var(--brand-teal);
 }
 
 .gpill-l {
-  background: rgba(216, 90, 48, 0.15);
-  color: var(--coral);
+  background: color-mix(in srgb, var(--brand-coral) 15%, transparent);
+  color: var(--brand-coral);
 }
 
 .entry-kda {
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   font-size: 12px;
-  color: var(--text-tertiary);
+  color: var(--ink-3);
 }
 
 .game-kda-raw {
-  color: var(--text-secondary);
+  color: var(--ink-2);
   min-width: 70px;
   letter-spacing: 0.3px;
 }
 
 .game-gold {
-  color: var(--text-tertiary);
+  color: var(--ink-3);
   text-align: right;
 }
 
@@ -526,26 +530,26 @@
 }
 
 .result-win {
-  background: rgba(93, 202, 165, 0.12);
-  color: var(--teal);
+  background: color-mix(in srgb, var(--brand-teal) 12%, transparent);
+  color: var(--brand-teal);
 }
 .result-lose {
-  background: rgba(216, 90, 48, 0.12);
-  color: var(--coral-lt);
+  background: color-mix(in srgb, var(--brand-coral) 12%, transparent);
+  color: var(--negative);
 }
 
 /* Une édition de l'historique : son nom, sa date, puis la ligne de chaque match. */
 .history-entry-name {
   font-weight: 700;
-  color: var(--text-1);
+  color: var(--ink);
   text-decoration: none;
 }
 .history-entry-name:hover {
-  color: var(--violet-lt);
+  color: var(--brand-violet-text);
 }
 .history-entry-date {
   font-size: 11px;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .history-entry-pills {
   display: inline-flex;
@@ -559,7 +563,7 @@
 }
 .history-games td {
   padding: 6px 14px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--line);
   white-space: nowrap;
 }
 .history-games td.num {
@@ -585,7 +589,7 @@
 .why-intro {
   margin: 0;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--ink-2);
   max-width: 70ch;
 }
 .why-contribution {
@@ -596,11 +600,11 @@
 }
 .why-source {
   font-weight: 500;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .why-points {
   font-size: 11px;
-  color: var(--text-3);
+  color: var(--ink-3);
   width: 72px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -608,7 +612,7 @@
 .why-total {
   margin: 0;
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--ink-2);
 }
 .why-rules {
   list-style: none;
@@ -625,9 +629,9 @@
   align-items: baseline;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  background: var(--surface-inset);
   box-shadow: var(--shadow-inset);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line);
 }
 .why-rule.off {
   opacity: 0.55;
@@ -636,34 +640,34 @@
   font-family: var(--font-display);
   font-size: 16px;
   letter-spacing: 1px;
-  color: var(--text-1);
+  color: var(--ink);
 }
 .why-rule-effect {
   font-family: var(--font-display);
   font-size: 15px;
   letter-spacing: 0.5px;
-  color: var(--gold-lt);
+  color: var(--tier-gold-text);
   white-space: nowrap;
 }
 .why-rule.off .why-rule-effect {
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .why-rule-text {
   grid-column: 1 / -1;
   margin: 0;
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--ink-2);
   max-width: 75ch;
 }
 .why-next {
   margin: 0;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-accent);
+  border: 1px solid var(--line-strong);
   font-family: var(--font-display);
   font-size: 18px;
   letter-spacing: 1px;
-  color: var(--violet-lt);
+  color: var(--brand-violet-text);
 }
 @media (max-width: 480px) {
   .why-contribution .attr-label-cell {

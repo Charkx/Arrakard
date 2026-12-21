@@ -7,10 +7,10 @@
 @import './features/admin/admin.css';
 
 /*
- * Design de la v1, repris tel quel (index.css et design-system.css de la v1) :
- * les mêmes couleurs, ombres, rayons et polices. Seule différence, la police
- * des titres : Bebas Neue remplace Kiona, dont la licence n'est pas vérifiée
- * (public/fonts/LICENCES.md).
+ * Charte Arrakis, alignée sur la maquette V2 (ADR 0041). Les couleurs, ombres,
+ * rayons et polices du site sont déclarés ici, et nulle part ailleurs (hors la
+ * carte collector de la v1, reprise telle quelle). Les valeurs sont celles du
+ * thème « nuit » de la charte.
  */
 
 @font-face {
@@ -30,75 +30,79 @@
 }
 
 :root {
-  /* Fonds */
-  --bg-base: #0d0b1e;
-  --bg-inset: #0a091a;
-  --bg-hover: rgba(127, 119, 221, 0.04);
-  --bg-page: #07050f;
-  --bg-surface: var(--bg-base);
-  --bg-raised: var(--bg-base);
-  --bg-overlay: var(--bg-hover);
-  --bg1: var(--bg-base);
-  --bg2: var(--bg-inset);
-  --depth-1: var(--bg-base);
-  --depth-2: var(--bg-base);
-  --depth-3: var(--bg-hover);
+  /* Surfaces */
+  --surface-page: #060310;
+  --surface: #0d0b1e;
+  --surface-raised: #1a1634;
+  --surface-inset: #0a091a;
+  --line: #272247;
+  --line-strong: #6a62c0;
 
-  /* Ombres néomorphisme */
-  --shadow-raised: 4px 4px 10px rgba(0, 0, 0, 0.5), -2px -2px 6px rgba(127, 119, 221, 0.06);
-  --shadow-inset:
-    inset 2px 2px 5px rgba(0, 0, 0, 0.4), inset -1px -1px 3px rgba(127, 119, 221, 0.08);
-  --shadow-avatar:
-    3px 3px 8px rgba(0, 0, 0, 0.5), -2px -2px 5px rgba(127, 119, 221, 0.1),
-    inset 1px 1px 2px rgba(127, 119, 221, 0.06);
-  --shadow-card: 6px 6px 14px rgba(0, 0, 0, 0.6), -3px -3px 8px rgba(127, 119, 221, 0.05);
-  --shadow-sm: 2px 2px 6px rgba(0, 0, 0, 0.4), -1px -1px 4px rgba(127, 119, 221, 0.05);
+  /* Encre */
+  --ink: #ffffff;
+  --ink-2: #bebbd0;
+  --ink-3: #8f8ba6;
 
-  /* Couleurs d'Arrakis */
-  --violet: #7f77dd;
-  --violet-lt: #a09aea;
-  --violet2: var(--violet-lt);
-  --gold: #ef9f27;
-  --gold-lt: #f7c46a;
-  --gold2: var(--gold-lt);
-  --teal: #5dcaa5;
-  --teal-lt: #9fe1cb;
-  --coral: #d85a30;
-  --coral-lt: #f0997b;
-  --silver2: #c0c8d0;
+  /* Marque et accent : la lavande remplace l'or comme accent */
+  --brand-violet: #7f77dd;
+  --brand-violet-text: #a09aea;
+  --accent: #b7b1f0;
+  --accent-hover: #cecbf6;
+  --on-accent: #16112e;
+  --brand-gold: #ef9f27;
+  --on-gold: #1a1004;
+  --brand-teal: #5dcaa5;
+  --brand-coral: #d85a30;
 
-  /* Textes */
-  --text-1: #ffffff;
-  --text-2: rgba(255, 255, 255, 0.65);
-  --text-3: rgba(255, 255, 255, 0.3);
-  --text-4: rgba(255, 255, 255, 0.15);
-  --text-primary: var(--text-1);
-  --text-secondary: var(--text-2);
-  --text-tertiary: var(--text-3);
-  --text-muted: var(--text-4);
+  /* Signal */
+  --positive: #5dcaa5;
+  --negative: #f0997b;
+  --focus: #a09aea;
 
-  /* Typographie */
-  --font-display: 'Bebas Neue', 'Arial Narrow', system-ui, sans-serif;
-  --font-body: 'DM Sans', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
+  /* Paliers */
+  --tier-elite: #7f77dd;
+  --tier-elite-text: #a09aea;
+  --tier-gold: #ef9f27;
+  --tier-gold-text: #f7c46a;
+  --tier-silver: #c0c8d0;
+  --tier-silver-text: #e8edf2;
+  --tier-bronze: #cd7f32;
+  --tier-bronze-text: #e6a663;
 
-  /* Bordures */
-  --border-subtle: rgba(127, 119, 221, 0.06);
-  --border-soft: rgba(127, 119, 221, 0.08);
-  --border-med: rgba(127, 119, 221, 0.12);
-  --border-accent: rgba(127, 119, 221, 0.25);
+  /* Services tiers */
+  --discord: #5865f2;
+  --twitch: #9146ff;
+
+  /* Ombres : plus de néomorphisme */
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 26px 44px rgba(0, 0, 0, 0.7);
+  --shadow-block: 0 18px 40px -20px rgba(0, 0, 0, 0.75);
+  --shadow-inset: inset 0 0 0 1px var(--line);
 
   /* Rayons */
+  --radius-block: 2px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 100px;
 
-  /* Rôles */
-  --role-top: #b87a3a;
-  --role-jgl: #5dcaa5;
-  --role-mid: #7f77dd;
-  --role-adc: #d85a30;
-  --role-sup: rgba(255, 255, 255, 0.3);
+  /* Espaces et tailles */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --size-touch: 44px;
+  --size-content: 1240px;
+
+  /* Polices : Bebas Neue pour les titres et les chiffres (spike #78), DM Sans pour le reste */
+  --font-display: 'Bebas Neue', 'DM Sans', Arial, sans-serif;
+  --font-sans: 'DM Sans', Arial, system-ui, sans-serif;
 
   --z-nav: 100;
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
@@ -109,9 +113,9 @@
 
 body {
   margin: 0;
-  background: var(--bg-page);
-  color: var(--text-1);
-  font-family: var(--font-body);
+  background: var(--surface-page);
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -119,12 +123,12 @@ body {
 }
 
 button {
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   color-scheme: dark;
 }
 
 :focus-visible {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -139,26 +143,26 @@ button {
   position: sticky;
   top: 0;
   z-index: var(--z-nav);
-  background: var(--bg-base);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
-  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--surface-page) 50%, transparent);
+  border-bottom: 1px solid var(--line);
 }
 
 .navbar-brand {
   font-family: var(--font-display);
   font-size: 22px;
   letter-spacing: 3px;
-  color: var(--text-1);
+  color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
 }
 .navbar-brand-a {
-  color: var(--violet-lt);
+  color: var(--brand-violet-text);
 }
 .navbar-brand-season {
   font-size: 14px;
   letter-spacing: 2px;
-  color: var(--text-3);
+  color: var(--ink-3);
   margin-left: 6px;
 }
 
@@ -172,7 +176,7 @@ button {
   font-family: var(--font-display);
   font-size: 15px;
   letter-spacing: 1.5px;
-  color: var(--text-3);
+  color: var(--ink-3);
   padding: 5px 12px;
   border-radius: var(--radius-sm);
   text-decoration: none;
@@ -183,11 +187,11 @@ button {
     box-shadow 0.12s;
 }
 .navbar-link:hover {
-  color: var(--text-1);
+  color: var(--ink);
 }
 .navbar-link.active {
-  color: var(--violet-lt);
-  background: var(--bg-inset);
+  color: var(--brand-violet-text);
+  background: var(--surface-inset);
   box-shadow: var(--shadow-inset);
 }
 
@@ -198,9 +202,9 @@ button {
   height: 32px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line);
   background: transparent;
-  color: var(--text-tertiary);
+  color: var(--ink-3);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -211,9 +215,9 @@ button {
     border-color 0.12s;
 }
 .lang-toggle:hover {
-  color: var(--text-primary);
-  border-color: var(--border-accent);
-  background: rgba(127, 119, 221, 0.07);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--brand-violet) 7%, transparent);
 }
 
 /* ── Contenu sous la barre ────────────────────────────────────────────────── */
@@ -250,7 +254,7 @@ button {
   letter-spacing: 1.5px;
   line-height: 0.95;
   text-transform: uppercase;
-  color: var(--text-1);
+  color: var(--ink);
   margin: 0;
 }
 
@@ -259,21 +263,21 @@ button {
   font-weight: 700;
   letter-spacing: 1.8px;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--ink-3);
   margin: 6px 0 0;
 }
 
 .neo-panel {
-  background: var(--bg-base);
-  box-shadow: var(--shadow-card);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  box-shadow: var(--shadow-block);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
 
 .neo-raised {
-  background: var(--bg-base);
+  background: var(--surface);
   box-shadow: var(--shadow-raised);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
 
@@ -281,7 +285,7 @@ button {
   padding: 3rem 1rem;
   text-align: center;
   font-size: 13px;
-  color: var(--text-3);
+  color: var(--ink-3);
 }
 .empty-state strong {
   display: block;
@@ -289,7 +293,7 @@ button {
   font-weight: 400;
   font-size: 20px;
   letter-spacing: 1.5px;
-  color: var(--text-2);
+  color: var(--ink-2);
   margin-bottom: 6px;
 }
 
@@ -305,24 +309,24 @@ button {
   white-space: nowrap;
 }
 .tier-pill.elite {
-  background: rgba(127, 119, 221, 0.12);
-  color: var(--violet2);
-  border: 1px solid rgba(127, 119, 221, 0.35);
+  background: color-mix(in srgb, var(--tier-elite) 12%, transparent);
+  color: var(--tier-elite-text);
+  border: 1px solid color-mix(in srgb, var(--tier-elite) 35%, transparent);
 }
 .tier-pill.gold {
-  background: rgba(239, 159, 39, 0.12);
-  color: var(--gold2);
-  border: 1px solid rgba(239, 159, 39, 0.35);
+  background: color-mix(in srgb, var(--tier-gold) 12%, transparent);
+  color: var(--tier-gold-text);
+  border: 1px solid color-mix(in srgb, var(--tier-gold) 35%, transparent);
 }
 .tier-pill.silver {
-  background: rgba(154, 160, 170, 0.12);
-  color: var(--silver2);
-  border: 1px solid rgba(154, 160, 170, 0.3);
+  background: color-mix(in srgb, var(--tier-silver) 12%, transparent);
+  color: var(--tier-silver-text);
+  border: 1px solid color-mix(in srgb, var(--tier-silver) 35%, transparent);
 }
 .tier-pill.bronze {
-  background: rgba(208, 90, 48, 0.12);
-  color: #e8a060;
-  border: 1px solid rgba(208, 90, 48, 0.35);
+  background: color-mix(in srgb, var(--tier-bronze) 12%, transparent);
+  color: var(--tier-bronze-text);
+  border: 1px solid color-mix(in srgb, var(--tier-bronze) 35%, transparent);
 }
 
 /* Écart de note (DeltaBadge de la v1) */
@@ -336,12 +340,12 @@ button {
   font-variant-numeric: tabular-nums;
 }
 .delta-badge.up {
-  background: rgba(93, 202, 165, 0.18);
-  color: var(--teal);
+  background: color-mix(in srgb, var(--positive) 18%, transparent);
+  color: var(--positive);
 }
 .delta-badge.down {
-  background: rgba(208, 90, 48, 0.18);
-  color: var(--coral);
+  background: color-mix(in srgb, var(--brand-coral) 18%, transparent);
+  color: var(--negative);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -359,9 +363,9 @@ button {
   font-size: 13px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--ink-3);
   padding: 9px 16px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -372,16 +376,16 @@ button {
   content: '';
   width: 10px;
   height: 1px;
-  background: var(--violet);
+  background: var(--brand-violet);
   flex-shrink: 0;
 }
 
 /* Carte de section (classe .card de design-system.css de la v1) */
 .card {
-  background: var(--bg-base);
+  background: var(--surface);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-block);
+  border: 1px solid var(--line);
   overflow: hidden;
 }
 
@@ -391,7 +395,7 @@ button {
   padding: 6px 16px;
   text-align: center;
   font-size: 12px;
-  color: var(--gold-lt);
-  background: rgba(239, 159, 39, 0.08);
-  border-bottom: 1px solid rgba(239, 159, 39, 0.2);
+  color: var(--tier-gold-text);
+  background: color-mix(in srgb, var(--brand-gold) 8%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-gold) 20%, transparent);
 }
