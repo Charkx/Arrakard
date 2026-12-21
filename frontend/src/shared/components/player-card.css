@@ -303,7 +303,7 @@
 .pch-dust {
   mix-blend-mode: soft-light;
   background-image: radial-gradient(
-    color-mix(in srgb, var(--tier-bronze-text) 40%, transparent) 0.5px,
+    color-mix(in srgb, var(--card-tier-light) 40%, transparent) 0.5px,
     transparent 1.6px
   );
   background-size: 7px 7px;
@@ -559,7 +559,7 @@
   background: linear-gradient(
     100deg,
     transparent,
-    color-mix(in srgb, var(--tier-bronze-text) 50%, transparent),
+    color-mix(in srgb, var(--card-tier-light) 50%, transparent),
     transparent
   );
   background-size: 200% 100%;
@@ -778,7 +778,8 @@
     inset 0 -1px 0 color-mix(in srgb, var(--card-tier) 22%, transparent);
 }
 .pch-nm {
-  /* Un pseudo trop long s'arrête sur « … » ; le nom entier est dans le titre. */
+  /* Un pseudo trop long s'arrête sur « … » ; le nom entier est dans le titre.
+     Même règle que la brique PlayerName (identity.css). */
   display: block;
   overflow: hidden;
   padding: 0 24px;
@@ -1075,19 +1076,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pch-dust,
-  .pch-wind,
-  .pch-glitter b,
-  .pch-embers b,
-  .pch-sheen,
-  .pch-frame[data-rank='elite'],
-  .pch-frame[data-rank='or'] .pch-spice {
-    animation: none !important;
-  }
-  /* La carte ne s'incline plus (le script s'arrête aussi) et ses effets de
-     survol apparaissent sans glisser. */
+  /* Comme la maquette : plus aucune animation ni transition sur la carte, ni
+     inclinaison (le script ne suit plus la souris). Les effets de survol
+     apparaissent d'un coup, sans bouger. */
   .pch-frame,
-  .pch-frame * {
+  .pch-frame *,
+  .pch-frame *::before,
+  .pch-frame *::after {
+    animation: none !important;
     transition: none !important;
   }
   .pch-frame {
