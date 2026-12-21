@@ -145,6 +145,26 @@ exemple de sa famille a déjà été écrit Ensemble. Un code métier qui ne res
 En ping-pong, l'agent tient le rôle de B, et le skill `ping-pong` fixe le
 détail. Si une PR déléguée n'est pas comprise, sa famille repasse en Ensemble.
 
+### Quel modèle, quel effort
+
+Le mode et la taille du ticket disent déjà si le travail demande de réfléchir ou
+de construire. Ils suffisent donc à choisir, au démarrage de la session, sans
+rien évaluer de plus.
+
+| Ce que dit le ticket                                                                         | Modèle         | Effort |
+| -------------------------------------------------------------------------------------------- | -------------- | ------ |
+| Mode **Outillage**, ou taille **S**                                                          | le plus rapide | normal |
+| Mode **Délégué** (le cas courant)                                                            | intermédiaire  | normal |
+| Mode **Ensemble**, un **spike**, ou pas de ticket (`grill`, `to-tickets`, un ADR à trancher) | le plus fort   | élevé  |
+
+Une seule exception : **quand l'agent s'arrête pour demander de trancher**
+(section « Quand l'agent s'arrête »), monter d'un cran avant de répondre. C'est
+là que la qualité du raisonnement compte le plus, et c'est rare.
+
+Le choix est celui de Charly, avec `/model` : l'agent ne décide ni de son modèle
+ni de son effort. Il se change aussi en cours de route — un ticket Délégué plus
+épineux que prévu se monte d'un cran à ce moment-là, pas au démarrage.
+
 ### Les rituels
 
 1. **Partir d'un ticket.** Hors petite correction, chaque travail part d'un
