@@ -5,7 +5,7 @@
    lavande en haut à gauche et violet en bas à droite. Jamais d'en-tête de page
    dedans. */
 .ak-block {
-  --corner: 16px;
+  --corner: var(--space-4);
   padding: var(--space-5) var(--space-6);
   border-radius: var(--radius-block);
   background:
@@ -106,7 +106,7 @@
 .ak-key-figure {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   padding: 0 var(--space-6);
   border-left: 1px solid var(--line);
@@ -138,7 +138,7 @@
 }
 
 .ak-key-figure-detail {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-size: 12px;
   line-height: 16px;
   color: var(--ink-3);
@@ -150,25 +150,31 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .ak-key-figure {
+    padding: 0 0 0 var(--space-4);
+  }
+
   .ak-key-figure:nth-child(odd) {
     padding-left: 0;
     border-left: 0;
   }
-
-  .ak-key-figure:nth-child(even) {
-    padding: 0 0 0 var(--space-4);
-    border-left: 1px solid var(--line);
-  }
 }
 
-/* ── Onglets ── un seul style, texte souligné lavande. Sur téléphone, la
-   rangée défile seule plutôt que la page. */
+/* ── Onglets et filtres ── un seul style, texte souligné lavande. Sur
+   téléphone, les onglets défilent seuls ; les filtres passent à la ligne. */
 .ak-tablist {
   display: flex;
   gap: var(--space-5);
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
   scrollbar-width: none;
+}
+
+.ak-filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  border-bottom: 1px solid var(--line);
 }
 
 .ak-tab {
@@ -187,7 +193,8 @@
   color: var(--ink);
 }
 
-.ak-tab[aria-selected='true'] {
+.ak-tab[aria-selected='true'],
+.ak-tab[aria-pressed='true'] {
   color: var(--ink);
   box-shadow: inset 0 -2px 0 var(--accent);
 }

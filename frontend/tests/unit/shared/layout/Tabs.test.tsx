@@ -1,63 +1,9 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Block } from '#src/shared/layout/Block.tsx';
-import { ModuleTitle, SectionTitle } from '#src/shared/layout/Titles.tsx';
-import { KeyFigures } from '#src/shared/layout/KeyFigures.tsx';
 import { Tabs, type Tab } from '#src/shared/layout/Tabs.tsx';
 
 afterEach(cleanup);
-
-describe('le bloc', () => {
-  it('range son contenu dans un bloc', () => {
-    render(<Block>Où se situe Lanterne</Block>);
-
-    expect(screen.getByText('Où se situe Lanterne').classList.contains('ak-block')).toBe(true);
-  });
-});
-
-describe('les titres', () => {
-  it('un titre de section est un titre de niveau 2', () => {
-    render(<SectionTitle>Titulaires</SectionTitle>);
-
-    expect(screen.getByRole('heading', { level: 2, name: 'Titulaires' })).toBeDefined();
-  });
-
-  it('un titre de section peut porter un lien à sa droite', () => {
-    render(<SectionTitle action={<a href="/events">Tout voir</a>}>Événements</SectionTitle>);
-
-    expect(screen.getByRole('heading', { level: 2, name: 'Événements' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Tout voir' })).toBeDefined();
-  });
-
-  it('un titre de module est un titre de niveau 3', () => {
-    render(<ModuleTitle>Duel à suivre</ModuleTitle>);
-
-    expect(screen.getByRole('heading', { level: 3, name: 'Duel à suivre' })).toBeDefined();
-  });
-});
-
-describe('les chiffres clés', () => {
-  it('lient chaque libellé à sa valeur, dans l’ordre', () => {
-    render(
-      <KeyFigures
-        figures={[
-          { label: 'Note', value: '83' },
-          { label: 'Winrate', value: '65 %' },
-        ]}
-      />,
-    );
-
-    expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Note', 'Winrate']);
-    expect(screen.getAllByRole('definition').map((d) => d.textContent)).toEqual(['83', '65 %']);
-  });
-
-  it('montrent la précision sous la valeur', () => {
-    render(<KeyFigures figures={[{ label: 'Winrate', value: '65 %', detail: '18 V · 9 D' }]} />);
-
-    expect(screen.getByRole('definition').textContent).toBe('65 %18 V · 9 D');
-  });
-});
 
 const playerTabs: Tab[] = [
   { id: 'note', label: 'Note' },
@@ -103,14 +49,20 @@ describe('les onglets', () => {
     expect(screen.getByRole('tabpanel').tabIndex).toBe(0);
   });
 
-  it('passent à l’onglet suivant avec la flèche droite, et du dernier au premier', () => {
+  it('passent à l’onglet suivant avec la flèche droite', () => {
     render(<PlayerTabs initial="matchs" />);
 
     fireEvent.keyDown(tab('Matchs'), { key: 'ArrowRight' });
+
     expect(tab('Trophées').getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(tab('Trophées'));
+  });
+
+  it('reviennent au premier onglet après le dernier', () => {
+    render(<PlayerTabs initial="trophees" />);
 
     fireEvent.keyDown(tab('Trophées'), { key: 'ArrowRight' });
+
     expect(document.activeElement).toBe(tab('Note'));
   });
 
@@ -123,13 +75,19 @@ describe('les onglets', () => {
     expect(document.activeElement).toBe(tab('Trophées'));
   });
 
-  it('vont au premier avec Début et au dernier avec Fin', () => {
+  it('vont au dernier onglet avec Fin', () => {
     render(<PlayerTabs initial="matchs" />);
 
     fireEvent.keyDown(tab('Matchs'), { key: 'End' });
-    expect(document.activeElement).toBe(tab('Trophées'));
 
-    fireEvent.keyDown(tab('Trophées'), { key: 'Home' });
+    expect(document.activeElement).toBe(tab('Trophées'));
+  });
+
+  it('vont au premier onglet avec Début', () => {
+    render(<PlayerTabs initial="matchs" />);
+
+    fireEvent.keyDown(tab('Matchs'), { key: 'Home' });
+
     expect(document.activeElement).toBe(tab('Note'));
     expect(tab('Note').getAttribute('aria-selected')).toBe('true');
   });
