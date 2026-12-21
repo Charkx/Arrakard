@@ -1,6 +1,6 @@
 # 0017 — Les outils du site : React, Vite et Tailwind
 
-- **Statut** : Accepté ; chemins amendés par [0025](0025-un-front-un-back.md)
+- **Statut** : Accepté ; chemins amendés par [0025](0025-un-front-un-back.md) ; couleurs et polices remplacées par [0041](0041-charte-de-la-maquette-v2.md)
 - **Date** : 2026-11-12
 
 > **Amendé par [0025](0025-un-front-un-back.md)**. Le dépôt n'a plus que trois paquets :

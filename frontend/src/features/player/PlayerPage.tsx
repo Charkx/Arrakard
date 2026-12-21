@@ -262,10 +262,10 @@ function History({ matches }: { readonly matches: readonly PlayedMatch[] }) {
           const groupWins = group.matches.filter((m) => m.result === 'win').length;
           const border =
             groupWins * 2 > group.matches.length
-              ? 'var(--teal)'
+              ? 'var(--brand-teal)'
               : groupWins * 2 < group.matches.length
-                ? 'var(--coral)'
-                : 'var(--border-med)';
+                ? 'var(--brand-coral)'
+                : 'var(--line)';
           return (
             <li key={group.editionId} className="history-entry" style={{ borderLeftColor: border }}>
               <div className="history-entry-header">

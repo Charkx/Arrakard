@@ -1,0 +1,46 @@
+# 0041 — La charte de la maquette V2
+
+- **Statut** : Accepté ; remplace les points couleurs et polices de [0017](0017-outils-du-site.md)
+- **Date** : 2026-12-21
+
+## Contexte
+
+L'ADR 0017 reprenait les couleurs de la feuille de style de la v1 et laissait
+les polices en attente d'une décision de licence. Depuis, Charly a livré la
+maquette V2 (`docs/maquette/`) et l'a déclarée design officiel du site
+(écart E3 de `docs/maquette/PLAN.md`). La charte « Arrakis » (artefact Design
+System) a été mise à jour d'après elle (#77).
+
+Deux écarts avec la v1 comptent pour le code : la lavande remplace l'or comme
+couleur d'accent, et la maquette écrit titres et chiffres en Kiona, dont la
+version gratuite n'autorise qu'un usage personnel (spike #78).
+
+## Décision
+
+Les variables de style du site sont les jetons de la charte Arrakis (thème
+« nuit »), déclarées une seule fois dans `frontend/src/styles.css`. Aucune
+couleur n'est écrite en dur ailleurs, sauf dans la carte collector de la v1,
+reprise telle quelle. Les titres et les chiffres sont en **Bebas Neue**, le
+reste en **DM Sans**, toutes deux libres (OFL) et servies par le site.
+
+## Options écartées
+
+- **Garder les variables de la v1 en alias des jetons** : deux noms pour une
+  même couleur, et les pages à venir n'auraient pas su lequel employer.
+- **Kiona sous licence web achetée** : le dépôt public rend les fichiers
+  téléchargeables, ce qu'une licence web interdit en général.
+- **Écrire à l'autrice de Kiona** : possible plus tard ; la police se
+  changerait alors en une ligne (`--font-display`).
+
+## Conséquences
+
+- Une couleur de page s'écrit avec un jeton (`var(--ink-2)`), ou un mélange de
+  jetons (`color-mix(in srgb, var(--brand-violet) 12%, transparent)`) pour une
+  teinte transparente.
+- Les rôles n'ont plus de couleur : ils s'écrivent (charte).
+- Le néomorphisme de la v1 disparaît : ombres `shadow-raised`, `shadow-block`
+  et `shadow-card` de la charte.
+- La carte collector garde ses couleurs propres jusqu'à son passage à la charte
+  (#94).
+- Les pages gardent leur mise en page de la v1 jusqu'à leurs issues du lot 1 ;
+  seules leurs couleurs et leurs ombres changent ici.

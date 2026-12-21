@@ -5,32 +5,32 @@
   flex-direction: column;
   gap: 16px;
   max-width: 32rem;
-  color: var(--text-secondary);
+  color: var(--ink-2);
 }
 
 .auth-button {
   align-self: flex-start;
   padding: 10px 18px;
-  border: 0.5px solid var(--border-med);
+  border: 0.5px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--violet);
-  color: var(--text-primary);
+  background: var(--brand-violet);
+  color: var(--ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-raised);
 }
 
 .auth-button:hover {
-  background: var(--violet-lt);
+  background: var(--brand-violet-text);
 }
 
 .auth-button-secondary {
-  background: var(--bg-raised);
+  background: var(--surface-raised);
 }
 
 .auth-button-secondary:hover {
-  background: var(--bg-hover);
+  background: var(--surface-raised);
 }
 
 .auth-actions {

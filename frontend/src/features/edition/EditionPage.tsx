@@ -242,11 +242,11 @@ function Standings({ rows }: { readonly rows: readonly StandingRow[] }) {
                 </div>
               </td>
               <td className="ev-soiree-hide-sm">
-                <span className={`ev-role-pill ev-role-${row.role.toLowerCase()}`}>{row.role}</span>
+                <span className="ev-role-pill">{row.role}</span>
               </td>
               <td>
                 <span className="ev-wins">{row.wins}</span>
-                <span style={{ color: 'var(--text-tertiary)' }}> - </span>
+                <span style={{ color: 'var(--ink-3)' }}> - </span>
                 <span className="ev-losses">{row.losses}</span>
               </td>
               <td className="ev-soiree-kda">
@@ -316,7 +316,7 @@ function MatchCard({ match }: { readonly match: EditionMatch }) {
           {match.lines.map((line) => (
             <div key={line.role} className="ev-match-row">
               <Performance player={line.a} side="a" />
-              <span className={`ev-role-pill ev-role-${line.role.toLowerCase()}`}>{line.role}</span>
+              <span className="ev-role-pill">{line.role}</span>
               <Performance player={line.b} side="b" />
             </div>
           ))}
