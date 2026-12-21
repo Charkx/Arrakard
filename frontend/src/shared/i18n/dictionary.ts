@@ -65,7 +65,6 @@ const fr = {
   'profile.notFound.message':
     'Ce lien ne mène à aucun joueur. Il a peut-être été fusionné avec un autre profil.',
   'profile.error': 'Le profil n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
-  'profile.tierBadge': 'Palier {tier}',
   'profile.trend': '{delta} depuis la dernière édition',
   'profile.noGames': 'Pas encore de partie cette saison. Sa carte reviendra dès son premier match.',
   'profile.m.games': 'Parties',
@@ -397,7 +396,6 @@ const en: Record<TextKey, string> = {
   'profile.notFound.message':
     'This link leads to no player. It may have been merged into another profile.',
   'profile.error': 'The profile could not be loaded. Check your connection, then reload the page.',
-  'profile.tierBadge': '{tier} tier',
   'profile.trend': '{delta} since the last edition',
   'profile.noGames': 'No game yet this season. The card will be back after the first match.',
   'profile.m.games': 'Games',

@@ -339,9 +339,6 @@
   gap: 8px;
   min-width: 0;
 }
-.lb-player .ak-avatar {
-  --avatar-size: 32px;
-}
 .lb-name {
   font-size: 13px;
 }

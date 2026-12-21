@@ -1,5 +1,8 @@
 /* Briques d'identité de la maquette V2 (HANDOFF § 6) : palier, avatar joueur,
-   écu d'équipe. Jetons de la charte seulement (ADR 0041). */
+   pseudo, écu d'équipe. Jetons de la charte seulement (ADR 0041).
+
+   Une page règle la taille d'un avatar ou d'un écu par `--avatar-size` et
+   `--crest-size` : c'est la seule mesure que ces briques laissent changer. */
 
 /* ── Palier ── texte coloré précédé de son losange, jamais une pastille. */
 .ak-tier {
@@ -32,33 +35,42 @@
   color: var(--tier-bronze-text);
 }
 
-/* ── Avatar joueur ── hexagone détouré de la couleur du palier, initiales au
-   centre. Le détourage est un fond coloré que le fond du site recouvre, sauf
-   sur 1,5 px de bord : un `border` ne suit pas la découpe. */
-.ak-avatar {
-  --avatar-size: 34px;
+/* ── Formes détourées ── l'avatar et l'écu partagent leur détourage : un fond
+   coloré qu'un fond de page recouvre à 1,5 px du bord. Un `border` ne suit pas
+   une découpe `clip-path`. Seules la découpe et les couleurs les distinguent. */
+.ak-avatar,
+.ak-crest {
   position: relative;
   isolation: isolate;
   display: grid;
   place-items: center;
   flex: none;
-  width: var(--avatar-size);
-  height: calc(var(--avatar-size) * 1.12);
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: var(--avatar-tier);
-  font-family: var(--font-display);
-  font-size: calc(var(--avatar-size) * 0.38);
-  line-height: 1;
-  color: var(--avatar-tier);
+  box-sizing: border-box;
 }
 
-.ak-avatar::before {
+.ak-avatar::before,
+.ak-crest::before {
   content: '';
   position: absolute;
   inset: 1.5px;
   clip-path: inherit;
-  background: var(--surface-page);
   z-index: -1;
+}
+
+/* ── Avatar joueur ── hexagone détouré de la couleur du palier, initiales au
+   centre. */
+.ak-avatar {
+  --avatar-size: 34px;
+  width: var(--avatar-size);
+  height: calc(var(--avatar-size) * 1.12);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: var(--avatar-tier);
+  font: 400 calc(var(--avatar-size) * 0.38) / 1 var(--font-display);
+  color: var(--avatar-tier);
+}
+
+.ak-avatar::before {
+  background: var(--surface-page);
 }
 
 .ak-avatar--elite {
@@ -74,8 +86,29 @@
   --avatar-tier: var(--tier-bronze);
 }
 
-/* ── Pseudo ── coupé par une ellipse ; au survol et au focus de son lien, il se
-   déplie sur plusieurs lignes plutôt que de déborder sur ses voisins. */
+/* ── Écu d'équipe ── bouclier, et non hexagone : la forme seule suffit à le
+   distinguer de l'avatar d'un joueur. Détouré de la couleur de l'équipe et
+   rempli d'une teinte de cette couleur ; sans couleur connue, il reste neutre. */
+.ak-crest {
+  --crest-team: var(--ink-3);
+  --crest-size: 30px;
+  width: var(--crest-size);
+  height: calc(var(--crest-size) * 1.12);
+  padding-bottom: 0.55em;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+  background: var(--crest-team);
+  font: 800 calc(var(--crest-size) * 0.33) / 1 var(--font-sans);
+  letter-spacing: 0.03em;
+  color: var(--crest-team);
+}
+
+.ak-crest::before {
+  background: color-mix(in srgb, var(--crest-team) 18%, var(--surface-page));
+}
+
+/* ── Pseudo ── coupé par une ellipse ; le pseudo entier reste dans la page, donc
+   lu en entier par un lecteur d'écran et montré au survol par `title`. Au
+   clavier, où il n'y a pas d'infobulle, le focus du lien le déplie. */
 .ak-player-name {
   display: block;
   min-width: 0;
@@ -85,7 +118,6 @@
   font-weight: 700;
 }
 
-.ak-player-name:hover,
 .ak-player-name:focus-within {
   overflow: visible;
   white-space: normal;
@@ -99,35 +131,4 @@
 
 .ak-player-name a:hover {
   text-decoration: underline;
-}
-
-/* ── Écu d'équipe ── bouclier, et non hexagone : la forme seule suffit à le
-   distinguer de l'avatar d'un joueur. Détouré de la couleur de l'équipe, et
-   rempli d'une teinte de cette couleur. Sans couleur connue, il reste neutre. */
-.ak-crest {
-  --team: var(--ink-3);
-  --crest-size: 30px;
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  flex: none;
-  box-sizing: border-box;
-  width: var(--crest-size);
-  height: calc(var(--crest-size) * 1.12);
-  padding-bottom: 0.55em;
-  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
-  background: var(--team);
-  font: 800 calc(var(--crest-size) * 0.33) / 1 var(--font-sans);
-  letter-spacing: 0.03em;
-  color: var(--team);
-}
-
-.ak-crest::before {
-  content: '';
-  position: absolute;
-  inset: 1.5px;
-  clip-path: inherit;
-  background: color-mix(in srgb, var(--team) 18%, var(--surface-page));
-  z-index: -1;
 }

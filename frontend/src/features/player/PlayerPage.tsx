@@ -4,6 +4,7 @@ import { WhyThisRating } from './WhyThisRating.tsx';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
+import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import {
   byEdition,
   type MergedPlayer,
@@ -139,9 +140,7 @@ function Badges({ season }: { readonly season: SeasonRatingView }) {
   return (
     <>
       <div className="player-badges-row">
-        <span className={`player-badge badge-tier-${season.tier}`}>
-          {t('profile.tierBadge', { tier: t(`tier.${season.tier}`) })}
-        </span>
+        <TierLabel tier={season.tier} />
       </div>
       {delta !== 0 && (
         <div className={`player-trend ${delta > 0 ? 'trend-pos' : 'trend-neg'}`}>

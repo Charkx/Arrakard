@@ -121,6 +121,8 @@ Voir l'[ADR 0012](../adr/0012-publier-les-resultats.md).
 | **Badge**                | `Badge`                           | Distinction déduite des faits (« Bourreau ×3 », « Champion »). _Projection._                                                   |
 | **Carte**                | `Card`                            | Représentation visuelle d'un joueur : note, sous-notes, palier, personnalisation.                                              |
 | **Personnalisation**     | `CardCustomization`               | Choix du joueur sur sa carte : titre, badges affichés, fond, comptes Riot. _Seule donnée qu'un joueur peut écrire._            |
+| **Avatar**               | `PlayerAvatar`                    | Hexagone aux initiales d'un joueur, détouré de la couleur de son palier. Partout où un joueur est nommé, hors carte.           |
+| **Écu**                  | `TeamCrest`                       | Bouclier au tag d'une équipe, détouré de sa couleur. Jamais la même forme qu'un avatar de joueur.                              |
 
 ## Prévu en tranche 3
 

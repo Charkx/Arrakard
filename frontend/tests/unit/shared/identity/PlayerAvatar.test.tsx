@@ -4,6 +4,8 @@ import { PlayerAvatar } from '#src/shared/identity/PlayerAvatar.tsx';
 
 afterEach(cleanup);
 
+// La couleur du palier ne s'observe que par la classe qui la porte : jsdom ne
+// calcule aucun style. C'est la trace publique de la brique.
 describe('l’avatar d’un joueur', () => {
   it('montre les initiales du pseudo', () => {
     render(<PlayerAvatar nickname="Grand Largue" tier="gold" />);
@@ -33,11 +35,5 @@ describe('l’avatar d’un joueur', () => {
     render(<PlayerAvatar nickname="Lanterne" tier="gold" />);
 
     expect(screen.getByText('LA').getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it('s’annonce par le pseudo quand il est seul', () => {
-    render(<PlayerAvatar nickname="Lanterne" tier="gold" alone />);
-
-    expect(screen.getByRole('img', { name: 'Lanterne' })).toBeDefined();
   });
 });

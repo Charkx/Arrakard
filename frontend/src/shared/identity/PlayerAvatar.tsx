@@ -4,24 +4,17 @@ import './identity.css';
 
 /**
  * L'avatar d'un joueur : un hexagone détouré de la couleur de son palier, avec
- * ses initiales. Décoratif par défaut, car son pseudo est écrit à côté ;
- * `alone` l'annonce lui-même quand il est le seul à nommer le joueur.
+ * ses initiales. Décoratif : son pseudo est toujours écrit à côté.
  */
 export function PlayerAvatar({
   nickname,
   tier,
-  alone = false,
 }: {
   readonly nickname: string;
   readonly tier: Tier;
-  /** L'avatar est seul : il porte alors le pseudo pour un lecteur d'écran. */
-  readonly alone?: boolean;
 }) {
   return (
-    <span
-      className={`ak-avatar ak-avatar--${tier}`}
-      {...(alone ? { role: 'img', 'aria-label': nickname } : { 'aria-hidden': true })}
-    >
+    <span className={`ak-avatar ak-avatar--${tier}`} aria-hidden="true">
       {initialsOf(nickname)}
     </span>
   );
