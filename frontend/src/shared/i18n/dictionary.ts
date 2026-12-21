@@ -54,7 +54,9 @@ const fr = {
   'lb.error': 'Le classement n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
   'lb.openProfile': 'Voir le profil de {name}',
 
+  'card.game': '{n} partie',
   'card.games': '{n} parties',
+  'card.edition': '{n} édition',
   'card.editions': '{n} éditions',
   'card.impact': 'Impact',
   'card.consistency': 'Consist.',
@@ -385,7 +387,9 @@ const en: Record<TextKey, string> = {
   'lb.error': 'The leaderboard could not be loaded. Check your connection, then reload the page.',
   'lb.openProfile': 'Open {name}’s profile',
 
+  'card.game': '{n} game',
   'card.games': '{n} games',
+  'card.edition': '{n} edition',
   'card.editions': '{n} editions',
   'card.impact': 'Impact',
   'card.consistency': 'Consist.',
