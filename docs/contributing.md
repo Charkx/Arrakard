@@ -147,23 +147,31 @@ détail. Si une PR déléguée n'est pas comprise, sa famille repasse en Ensembl
 
 ### Quel modèle, quel effort
 
-Le mode et la taille du ticket disent déjà si le travail demande de réfléchir ou
-de construire. Ils suffisent donc à choisir, au démarrage de la session, sans
-rien évaluer de plus.
+Le [mode](#trois-modes) d'un ticket dit déjà si son code est inédit ou s'il
+recopie une famille connue. Il suffit donc à choisir au démarrage de la session.
 
-| Ce que dit le ticket                                                                         | Modèle         | Effort |
-| -------------------------------------------------------------------------------------------- | -------------- | ------ |
-| Mode **Outillage**, ou taille **S**                                                          | le plus rapide | normal |
-| Mode **Délégué** (le cas courant)                                                            | intermédiaire  | normal |
-| Mode **Ensemble**, un **spike**, ou pas de ticket (`grill`, `to-tickets`, un ADR à trancher) | le plus fort   | élevé  |
+| Mode du ticket | Modèle         | Effort  |
+| -------------- | -------------- | ------- |
+| **Outillage**  | le plus rapide | courant |
+| **Délégué**    | intermédiaire  | courant |
+| **Ensemble**   | le plus fort   | élevé   |
 
-Une seule exception : **quand l'agent s'arrête pour demander de trancher**
-(section « Quand l'agent s'arrête »), monter d'un cran avant de répondre. C'est
-là que la qualité du raisonnement compte le plus, et c'est rare.
+Sans ticket — un `grill`, un `to-tickets`, un ADR à trancher, une exploration —
+on est dans le cas Ensemble.
 
-Le choix est celui de Charly, avec `/model` : l'agent ne décide ni de son modèle
-ni de son effort. Il se change aussi en cours de route — un ticket Délégué plus
-épineux que prévu se monte d'un cran à ce moment-là, pas au démarrage.
+Exception : quand l'agent s'arrête pour demander de **trancher** quelque chose,
+monter d'un cran avant de lui répondre. S'il est déjà au plus haut, il n'y a
+rien à faire.
+
+Charly règle les deux dans Claude Code : l'agent ne décide ni de son modèle ni
+de son effort. Ils se changent aussi en cours de session, dès qu'un ticket se
+révèle plus épineux que son mode ne le laissait croire.
+
+Jusqu'à la bascule, tous les tickets sont en Délégué
+([plus haut](#jusquà-la-bascule--lagent-seul)) : c'est donc la ligne du milieu
+qui s'applique presque toujours.
+
+_Décision de Charly du 2026-12-21._
 
 ### Les rituels
 
