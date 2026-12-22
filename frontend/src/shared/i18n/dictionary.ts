@@ -202,7 +202,7 @@ const fr = {
   'admin.rules.e1_e2': 'v1 + E1 et E2',
   'admin.rules.e1_e2.detail': 'Poids déduit du type d’édition, In House hors note.',
   'admin.tabs': 'Espace admin',
-  'admin.tab.events': 'Événements',
+  'admin.tab.editions': 'Événements',
   'admin.tab.entry': '1. Saisie des résultats',
   'admin.entry.title': '{name} · {date}',
   'admin.entry.lead':
@@ -576,7 +576,7 @@ const en: Record<TextKey, string> = {
   'admin.rules.e1_e2': 'v1 + E1 and E2',
   'admin.rules.e1_e2.detail': 'Weight from the edition type, In House outside the rating.',
   'admin.tabs': 'Admin area',
-  'admin.tab.events': 'Events',
+  'admin.tab.editions': 'Events',
   'admin.tab.entry': '1. Results entry',
   'admin.entry.title': '{name} · {date}',
   'admin.entry.lead': 'Draft matches: players only see them after publication.',

@@ -46,14 +46,14 @@ export interface DraftMatch {
   readonly winnerTeam: string;
 }
 
-/** Le jeu de règles de note de l'organisation (`organizations.rating_rules`, ADR 0007). */
+/** Le jeu de règles de note de l'organisation (`organizations.rating_rules`, ADR 0008). */
 export type RatingRulesName = 'v1' | 'e1_e2';
 
 /** Ce que les cartes du haut de l'espace admin résument. */
 export interface AdminSummary {
   /** L'édition la plus récente qui a des matchs en brouillon. */
   readonly toPublish: AdminEdition | null;
-  /** L'édition sans résultat publié la plus proche, aujourd'hui compris. */
+  /** L'édition sans résultat publié la plus proche, aujourd'hui compris : une soirée du jour, encore « en cours » pour l'ADR 0013, reste la prochaine à préparer. */
   readonly next: AdminEdition | null;
 }
 

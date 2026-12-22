@@ -448,14 +448,14 @@
   gap: var(--space-4);
 }
 
-.admin-events {
+.admin-editions {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--space-5);
   align-items: start;
 }
 
-.admin-events-list {
+.admin-editions-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -507,7 +507,7 @@
 /* Sur téléphone, tout s'empile : la maquette mobile écrase les deux colonnes. */
 @media (max-width: 860px) {
   .admin-summary,
-  .admin-events {
+  .admin-editions {
     grid-template-columns: minmax(0, 1fr);
   }
 

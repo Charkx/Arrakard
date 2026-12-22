@@ -15,6 +15,7 @@ import {
   isFreshAdmin,
   type AdminEdition,
   type AdminSeasonSection,
+  type AdminSummary,
   type DraftMatch,
   type RatingRulesName,
 } from './admin.ts';
@@ -33,6 +34,7 @@ type State =
       readonly editions: AdminEdition[];
       readonly activeSeason: ActiveSeason | null;
       readonly rules: RatingRulesName;
+      readonly summary: AdminSummary;
     };
 
 /** Un admin à jour, puis ses éditions ; sinon, un refus (ADR 0030). */
@@ -47,10 +49,11 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
     admin.activeSeason(),
     admin.ratingRules(),
   ]);
-  return { status: 'ready', name: user.name, editions, activeSeason, rules };
+  const summary = adminSummary(editions, todayInParis());
+  return { status: 'ready', name: user.name, editions, activeSeason, rules, summary };
 }
 
-type TabId = 'events' | 'entry';
+type TabId = 'editions' | 'entry';
 
 /** L'espace admin : trois cartes de résumé, puis les onglets (ticket #104, maquette `admin-events`). */
 export function AdminPage() {
@@ -58,7 +61,7 @@ export function AdminPage() {
   const auth = useAuthSource();
   const admin = useAdminSource();
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [tab, setTab] = useState<TabId>('events');
+  const [tab, setTab] = useState<TabId>('editions');
   // Une commande réussie recharge la page : le serveur dit ce qui a changé.
   const [version, setVersion] = useState(0);
 
@@ -90,7 +93,7 @@ export function AdminPage() {
       {state.status === 'refused' && <Refused expired={state.expired} />}
       {state.status === 'ready' && (
         <>
-          <Summary editions={state.editions} rules={state.rules} />
+          <Summary summary={state.summary} rules={state.rules} />
           <nav className="admin-links">
             <span className="admin-who">{t('admin.signedInAs', { name: state.name })}</span>
             <Link className="admin-back" to="/admin/teams">
@@ -103,7 +106,7 @@ export function AdminPage() {
           <Tabs
             label={t('admin.tabs')}
             tabs={[
-              { id: 'events', label: t('admin.tab.events') },
+              { id: 'editions', label: t('admin.tab.editions') },
               { id: 'entry', label: t('admin.tab.entry') },
             ]}
             selected={tab}
@@ -111,8 +114,8 @@ export function AdminPage() {
               setTab(id as TabId);
             }}
           >
-            {tab === 'events' ? (
-              <EventsTab
+            {tab === 'editions' ? (
+              <EditionsTab
                 editions={state.editions}
                 activeSeason={state.activeSeason}
                 onChanged={() => {
@@ -120,7 +123,7 @@ export function AdminPage() {
                 }}
               />
             ) : (
-              <EntryTab edition={adminSummary(state.editions, todayInParis()).toPublish} />
+              <EntryTab edition={state.summary.toPublish} />
             )}
           </Tabs>
         </>
@@ -165,14 +168,13 @@ function SummaryCard({
 }
 
 function Summary({
-  editions,
+  summary: { toPublish, next },
   rules,
 }: {
-  readonly editions: readonly AdminEdition[];
+  readonly summary: AdminSummary;
   readonly rules: RatingRulesName;
 }) {
   const { t } = useI18n();
-  const { toPublish, next } = adminSummary(editions, todayInParis());
   const registrations = (edition: AdminEdition) => {
     if (edition.capacity !== null) {
       return t('admin.summary.registrations.capacity', {
@@ -212,7 +214,7 @@ function Summary({
   );
 }
 
-function EventsTab({
+function EditionsTab({
   editions,
   activeSeason,
   onChanged,
@@ -223,8 +225,8 @@ function EventsTab({
 }) {
   const { t } = useI18n();
   return (
-    <div className="admin-events">
-      <div className="admin-events-list">
+    <div className="admin-editions">
+      <div className="admin-editions-list">
         <SeasonPanel activeSeason={activeSeason} onChanged={onChanged} />
         {editions.length === 0 ? (
           <p>{t('admin.empty')}</p>
