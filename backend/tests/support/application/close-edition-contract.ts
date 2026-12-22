@@ -40,7 +40,7 @@ export function describeCloseEditionContract(name: string, harness: () => Comman
       expect((await edition(organizationId, LEAGUE_ID))?.version).toBe(2);
     });
 
-    it('une version périmée est un conflit, et rien n’est écrit', async () => {
+    it('une version périmée est refusée comme périmée, et rien n’est écrit', async () => {
       const { services, seed, edition, commandLog } = harness();
       const { organizationId, adminId } = await seed();
 
@@ -49,7 +49,7 @@ export function describeCloseEditionContract(name: string, harness: () => Comman
           editionId: LEAGUE_ID,
           version: 7,
         }),
-      ).rejects.toMatchObject({ reason: 'conflict' });
+      ).rejects.toMatchObject({ reason: 'stale_version' });
       expect(await edition(organizationId, LEAGUE_ID)).toEqual({ version: 1, closedAt: null });
       expect(await commandLog(organizationId)).toEqual([]);
     });

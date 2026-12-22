@@ -46,6 +46,28 @@ export interface DraftMatch {
   readonly winnerTeam: string;
 }
 
+/** La dernière commande sur une édition, lue dans le journal des commandes (#113). */
+export interface EditionChange {
+  /** L'admin qui lit l'a envoyée lui-même. */
+  readonly byMe: boolean;
+  /** Le pseudo de la carte liée à son compte Discord, ou null sans carte liée. */
+  readonly adminName: string | null;
+  readonly changedAt: string;
+}
+
+/** Le temps écoulé depuis `since`, à l'unité la plus grande ; null sous une minute. */
+export function timeSince(
+  since: string,
+  now: Date,
+): { readonly value: number; readonly unit: 'minute' | 'hour' | 'day' } | null {
+  const minutes = Math.floor((now.getTime() - new Date(since).getTime()) / 60_000);
+  if (minutes < 1) return null;
+  if (minutes < 60) return { value: minutes, unit: 'minute' };
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return { value: hours, unit: 'hour' };
+  return { value: Math.floor(hours / 24), unit: 'day' };
+}
+
 /** Le jeu de règles de note de l'organisation (`organizations.rating_rules`, ADR 0008). */
 export type RatingRulesName = 'v1' | 'e1_e2';
 

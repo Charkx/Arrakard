@@ -263,7 +263,8 @@ async function bumpVersion(
     update editions set version = version + 1
     where organization_id = ${organizationId} and id = ${editionId} and version = ${version}
     returning version`;
-  if (!edition) throw new CommandRejected('conflict', `Édition ${editionId} : version périmée.`);
+  if (!edition)
+    throw new CommandRejected('stale_version', `Édition ${editionId} : version périmée.`);
   return edition.version;
 }
 

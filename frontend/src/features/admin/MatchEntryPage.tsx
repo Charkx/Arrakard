@@ -28,9 +28,24 @@ export function MatchEntryPage() {
   const { editionId = '' } = useParams();
   const load = useCallback((admin: AdminSource) => admin.editionForm(editionId), [editionId]);
   const { state, reload } = useAdminData(load);
+  // Une feuille neuve après chaque match enregistré ; une version périmée
+  // relit l'édition sans effacer la feuille, que l'admin renvoie ensuite.
+  const [sheet, setSheet] = useState(0);
+  const [stale, setStale] = useState(false);
+  const [recorded, setRecorded] = useState<number | null>(null);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
   const edition = state.status === 'ready' ? state.data.edition : null;
+  const saved = (matchNumber: number) => {
+    setRecorded(matchNumber);
+    setStale(false);
+    setSheet((n) => n + 1);
+    reload();
+  };
+  const changedElsewhere = () => {
+    setStale(true);
+    reload();
+  };
 
   return (
     <section className="admin-page">
@@ -46,13 +61,19 @@ export function MatchEntryPage() {
         ) : isExternal(edition.type) ? (
           <p role="alert">{t('admin.match.external')}</p>
         ) : (
-          <MatchSheet
-            key={edition.version}
-            editionId={editionId}
-            version={edition.version}
-            form={state.data}
-            onSaved={reload}
-          />
+          <>
+            {stale && <p role="status">{t('admin.staleVersion')}</p>}
+            <MatchSheet
+              key={sheet}
+              editionId={editionId}
+              version={edition.version}
+              form={state.data}
+              onSaved={saved}
+              onStale={changedElsewhere}
+            />
+            {/* Hors de la feuille : il reste affiché quand une feuille neuve la remplace. */}
+            {recorded !== null && <p role="status">{t('admin.match.saved', { n: recorded })}</p>}
+          </>
         ))}
     </section>
   );
@@ -63,11 +84,13 @@ function MatchSheet({
   version,
   form,
   onSaved,
+  onStale,
 }: {
   readonly editionId: string;
   readonly version: number;
   readonly form: EditionForm;
-  readonly onSaved: () => void;
+  readonly onSaved: (matchNumber: number) => void;
+  readonly onStale: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
@@ -75,8 +98,7 @@ function MatchSheet({
   const [clock, setClock] = useState('');
   const [winner, setWinner] = useState<Side | null>(null);
   const [tried, setTried] = useState(false);
-  const [saved, setSaved] = useState<number | null>(null);
-  const { busy, failure, send } = useCommand(onSaved);
+  const { busy, failure, send } = useCommand(() => undefined, onStale);
   const durationSeconds = parseClock(clock);
   const problems = matchEntryProblems(match);
   const nickname = (id: string) => form.players.find((p) => p.id === id)?.nickname ?? id;
@@ -105,9 +127,19 @@ function MatchSheet({
     // Les erreurs ne s'affichent qu'au premier essai : une feuille vierge n'en est pas une.
     setTried(true);
     if (durationSeconds === null || winner === null || problems.length > 0) return;
-    send(async () => {
-      setSaved(await admin.recordMatch(editionId, version, { ...match, durationSeconds, winner }));
-    });
+    let matchNumber = 0;
+    send(
+      async () => {
+        matchNumber = await admin.recordMatch(editionId, version, {
+          ...match,
+          durationSeconds,
+          winner,
+        });
+      },
+      () => {
+        onSaved(matchNumber);
+      },
+    );
   };
 
   return (
@@ -234,7 +266,6 @@ function MatchSheet({
         <button type="submit" className="auth-button" disabled={busy}>
           {t('admin.match.save')}
         </button>
-        {saved !== null && <p role="status">{t('admin.match.saved', { n: saved })}</p>}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
     </form>

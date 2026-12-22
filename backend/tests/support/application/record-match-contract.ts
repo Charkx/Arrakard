@@ -142,7 +142,7 @@ export function describeRecordMatchContract(name: string, harness: () => Command
       ).rejects.toMatchObject({ reason: 'not_found' });
     });
 
-    it('une version périmée est un conflit', async () => {
+    it('une version périmée est refusée comme périmée', async () => {
       const { services, seed, addPlayers } = harness();
       const { organizationId, adminId } = await seed();
       const ids = await addPlayers(organizationId, 10);
@@ -154,7 +154,7 @@ export function describeRecordMatchContract(name: string, harness: () => Command
           recordMatch,
           entry(LEAGUE_ID, 7, ids),
         ),
-      ).rejects.toMatchObject({ reason: 'conflict' });
+      ).rejects.toMatchObject({ reason: 'stale_version' });
     });
 
     it('une saison clôturée ne reçoit plus de match', async () => {

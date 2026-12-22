@@ -71,7 +71,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
       expect(await commandLog(organizationId)).toEqual([]);
     });
 
-    it('une version périmée est un conflit, et le brouillon le reste', async () => {
+    it('une version périmée est refusée comme périmée, et le brouillon le reste', async () => {
       const { services, seed, addDraftMatch, publishedMatchIds } = harness();
       const { organizationId, adminId } = await seed();
       await addDraftMatch(organizationId, LEAGUE_ID);
@@ -81,7 +81,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
           editionId: LEAGUE_ID,
           version: 7,
         }),
-      ).rejects.toMatchObject({ reason: 'conflict' });
+      ).rejects.toMatchObject({ reason: 'stale_version' });
       expect(await publishedMatchIds(organizationId)).toEqual([MATCH_ID]);
     });
 

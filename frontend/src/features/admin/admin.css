@@ -412,6 +412,16 @@
   gap: var(--space-4);
 }
 
+/* Le bandeau « un autre admin a modifié ce brouillon » (#113, maquette `admin-saisie`). */
+.admin-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
 .admin-card-label {
   font-size: 12px;
   color: var(--ink-3);

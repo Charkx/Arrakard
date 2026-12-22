@@ -150,7 +150,7 @@ export function inMemoryStore(): InMemoryStore {
   ): number => {
     const current = organization.editions.get(editionId);
     if (current?.version !== version) {
-      throw new CommandRejected('conflict', `Édition ${editionId} : version périmée.`);
+      throw new CommandRejected('stale_version', `Édition ${editionId} : version périmée.`);
     }
     organization.editions.set(editionId, { ...current, ...change, version: version + 1 });
     return version + 1;

@@ -108,3 +108,8 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > ouverte, un nom déjà pris, une fin prévue avant l'ouverture de la saison.
 > `message` dit laquelle. `season_closed` répond aussi à une commande sur une
 > saison clôturée elle-même (`planSeasonEnd`).
+
+> **Précision (2026-12-22, #113).** Une version périmée a sa propre raison,
+> `stale_version`, toujours en `409` : l'édition a changé depuis la lecture de
+> l'admin. C'est elle qui demande de recharger la page, et le site la reconnaît
+> pour relire l'édition et le dire. `conflict` ne garde que les règles métier.

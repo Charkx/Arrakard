@@ -81,6 +81,7 @@ function serving(
   return {
     editions: refused,
     draftMatches: refused,
+    lastEditionChange: refused,
     ratingRules: refused,
     activeSeason: refused,
     openSeason: refused,

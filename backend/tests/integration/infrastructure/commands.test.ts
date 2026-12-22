@@ -68,7 +68,7 @@ describe('deux commandes en même temps (ADR 0009)', () => {
 
     expect(results.map((r) => r.status).toSorted()).toEqual(['fulfilled', 'rejected']);
     expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({
-      reason: 'conflict',
+      reason: 'stale_version',
     });
     const [log] = await sql<{ count: number }[]>`
       select count(*)::int as count from command_log where organization_id = ${organizationId}`;

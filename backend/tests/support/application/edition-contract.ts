@@ -202,7 +202,7 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
       });
     });
 
-    it('une modification sur une version périmée est un conflit', async () => {
+    it('une modification sur une version périmée est refusée comme périmée', async () => {
       const { services, seed } = harness();
       const { organizationId, adminId } = await seed();
       const actor = { userId: adminId, organizationId };
@@ -218,7 +218,7 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
           version: 1,
           ...IH,
         }),
-      ).rejects.toMatchObject({ reason: 'conflict' });
+      ).rejects.toMatchObject({ reason: 'stale_version' });
     });
 
     it('une édition d’une saison clôturée ne se modifie plus', async () => {

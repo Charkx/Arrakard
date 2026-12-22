@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { lazyAdminSource } from '#src/data/admin-source.ts';
+import { CommandFailed, lazyAdminSource } from '#src/data/admin-source.ts';
 import { blankMatch } from '#src/features/admin/match-entry.ts';
 
 describe('lazyAdminSource', () => {
@@ -8,6 +8,7 @@ describe('lazyAdminSource', () => {
       Promise.resolve({
         editions: () => Promise.resolve([]),
         draftMatches: () => Promise.resolve([]),
+        lastEditionChange: () => Promise.resolve(null),
         ratingRules: () => Promise.resolve('e1_e2' as const),
         activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
         openSeason: () => Promise.resolve(),
@@ -92,5 +93,13 @@ describe('lazyAdminSource', () => {
     ).toBe(3);
     await admin.archiveEdition('e-1', 3);
     expect(load).toHaveBeenCalledOnce();
+  });
+});
+
+describe('CommandFailed', () => {
+  it('reconnaît une version périmée à la raison que le serveur donne', () => {
+    expect(new CommandFailed('L’édition a changé.', 'stale_version').staleVersion).toBe(true);
+    expect(new CommandFailed('Un nom déjà pris.', 'conflict').staleVersion).toBe(false);
+    expect(new CommandFailed('Erreur 500').staleVersion).toBe(false);
   });
 });

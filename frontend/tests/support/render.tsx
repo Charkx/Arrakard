@@ -118,6 +118,7 @@ const refused = () => Promise.reject(new Error('Réservé aux admins.'));
 const REFUSED: AdminSource = {
   editions: refused,
   draftMatches: refused,
+  lastEditionChange: refused,
   ratingRules: refused,
   activeSeason: refused,
   openSeason: refused,

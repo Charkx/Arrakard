@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AdminSource } from '#src/data/admin-source.ts';
+import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { openSite } from '#support/render.tsx';
@@ -57,6 +57,7 @@ function serving(form: EditionForm = IH) {
   return {
     editions: () => Promise.resolve([]),
     draftMatches: () => Promise.resolve([]),
+    lastEditionChange: () => Promise.resolve(null),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),
     openSeason: refused,
@@ -135,6 +136,42 @@ describe('la saisie d’un match', () => {
       deaths: 0,
       assists: 0,
       gold: 0,
+    });
+  });
+
+  it('relit l’édition qu’un autre admin a modifiée, garde la feuille et la renvoie à la nouvelle version', async () => {
+    const admin = {
+      ...serving(),
+      editionForm: vi
+        .fn()
+        .mockResolvedValueOnce(IH)
+        .mockResolvedValue({ ...IH, edition: IH.edition && { ...IH.edition, version: 4 } }),
+      recordMatch: vi
+        .fn()
+        .mockRejectedValueOnce(new CommandFailed('L’édition a changé.', 'stale_version'))
+        .mockResolvedValue(3),
+    };
+    openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin });
+
+    await screen.findByRole('heading', { level: 1, name: 'Saisir un match · IH #10' });
+    fillSheet();
+    fireEvent.change(screen.getByLabelText('Kills TOP A'), { target: { value: '4' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer en brouillon' }));
+
+    expect(
+      await screen.findByText(
+        'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie, puis renvoie tes changements.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Kills TOP A').value).toBe('4');
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer en brouillon' }));
+    await waitFor(() => {
+      expect(admin.recordMatch).toHaveBeenLastCalledWith('e-ih', 4, expect.anything());
     });
   });
 

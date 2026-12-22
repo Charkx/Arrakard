@@ -147,8 +147,11 @@ export function supabaseSession(
       }),
     });
     if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as { message?: string };
-      throw new CommandFailed(body.message ?? String(response.status));
+      const body = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        message?: string;
+      };
+      throw new CommandFailed(body.message ?? String(response.status), body.error);
     }
     return response.json();
   }
@@ -178,6 +181,17 @@ export function supabaseSession(
         teamB: r.team_b,
         winnerTeam: r.winner_team,
       }));
+    },
+    async lastEditionChange(editionId) {
+      // Le journal ne se lit que par les admins de l'organisation (ADR 0009).
+      const db = rest(await accessToken());
+      const rows = await db.rpc('admin_last_edition_change', {
+        org: await organizationId(db, organizationSlug),
+        edition: editionId,
+      });
+      if (rows.error) throw rows.error;
+      const [row] = rows.data as readonly EditionChangeRow[];
+      return row ? { byMe: row.by_me, adminName: row.admin_name, changedAt: row.changed_at } : null;
     },
     async ratingRules() {
       const db = rest(await accessToken());
@@ -494,6 +508,12 @@ interface AdminEditionRow {
 }
 
 /** Une ligne de `admin_draft_matches` (migration 20261222020000_admin_space.sql). */
+interface EditionChangeRow {
+  readonly by_me: boolean;
+  readonly admin_name: string | null;
+  readonly changed_at: string;
+}
+
 interface DraftMatchRow {
   readonly match_number: number;
   readonly matchday: number | null;

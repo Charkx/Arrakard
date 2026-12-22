@@ -28,9 +28,18 @@ export function EditionFormPage() {
   const { editionId = null } = useParams();
   const load = useCallback((admin: AdminSource) => admin.editionForm(editionId), [editionId]);
   const { state, reload } = useAdminData(load);
+  const [stale, setStale] = useState(false);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
   const creating = editionId === null;
+  const saved = () => {
+    setStale(false);
+    reload();
+  };
+  const changedElsewhere = () => {
+    setStale(true);
+    reload();
+  };
 
   return (
     <section className="admin-page">
@@ -46,11 +55,13 @@ export function EditionFormPage() {
         ) : (
           // Une nouvelle version recharge le formulaire avec ce que le serveur a gardé.
           <>
+            {stale && <p role="status">{t('admin.staleVersion')}</p>}
             <EditionFields
               key={state.data.edition?.version ?? 0}
               editionId={editionId}
               form={state.data}
-              onSaved={reload}
+              onSaved={saved}
+              onStale={changedElsewhere}
             />
             {/* Hors du formulaire : il garde son message quand la nouvelle version le recharge. */}
             {editionId !== null &&
@@ -92,10 +103,12 @@ function EditionFields({
   editionId,
   form,
   onSaved,
+  onStale,
 }: {
   readonly editionId: string | null;
   readonly form: EditionForm;
   readonly onSaved: () => void;
+  readonly onStale?: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
@@ -107,7 +120,7 @@ function EditionFields({
   });
   const [search, setSearch] = useState('');
   const [confirming, setConfirming] = useState<'close' | 'archive' | null>(null);
-  const { busy, failure, send } = useCommand(onSaved);
+  const { busy, failure, send } = useCommand(onSaved, onStale);
   const set = (change: Partial<EditionDetails>) => {
     setDetails((current) => ({ ...current, ...change }));
   };
