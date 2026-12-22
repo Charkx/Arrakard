@@ -1,9 +1,13 @@
+import { CommandRejected } from './command.ts';
+
 /** Ouverte (la saison active) ou clôturée (ADR 0014). */
 export type SeasonStatus = 'open' | 'closed';
 
 /** Ce qu'une commande lit d'une saison. */
 export interface SeasonState {
   readonly status: SeasonStatus;
+  /** Date ISO (AAAA-MM-JJ) de son ouverture, ou null si on ne la connaît pas. */
+  readonly startDate: string | null;
 }
 
 /** Une nouvelle saison. */
@@ -12,6 +16,8 @@ export interface NewSeason {
   readonly year: number;
   /** Date ISO (AAAA-MM-JJ) de son ouverture. */
   readonly startDate: string;
+  /** Date ISO de sa fin prévue (glossaire), ou null. */
+  readonly plannedEndDate: string | null;
 }
 
 /** Lit et écrit les saisons d'une organisation. */
@@ -26,6 +32,21 @@ export interface SeasonRepository {
   open(organizationId: string, season: NewSeason): Promise<string>;
   /** La clôture, à cette date ISO (AAAA-MM-JJ). */
   close(organizationId: string, seasonId: string, endDate: string): Promise<void>;
+  /** Remplace sa fin prévue (date ISO, ou null pour l'effacer). */
+  planEnd(organizationId: string, seasonId: string, plannedEndDate: string | null): Promise<void>;
+}
+
+/**
+ * Refuse une fin prévue antérieure à l'ouverture de la saison. Une fin prévue
+ * déjà passée est acceptée : elle ne clôt rien (seul `closeSeason` clôt).
+ */
+export function checkPlannedEnd(startDate: string | null, plannedEndDate: string | null): void {
+  if (startDate !== null && plannedEndDate !== null && plannedEndDate < startDate) {
+    throw new CommandRejected(
+      'conflict',
+      `La fin prévue (${plannedEndDate}) précède l’ouverture de la saison (${startDate}).`,
+    );
+  }
 }
 
 /** Le jour qu'il est à Paris (AAAA-MM-JJ) à cet instant ISO : le jour d'Arrakis. */

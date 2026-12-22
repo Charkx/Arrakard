@@ -61,7 +61,13 @@ export function inMemoryCommandHarness(): CommandHarness {
     publications: (organizationId) => Promise.resolve(store.publicationsOf(organizationId)),
     season(organizationId, seasonId) {
       const season = store.seasonOf(organizationId, seasonId);
-      return Promise.resolve(season && { status: season.status, endDate: season.endDate });
+      return Promise.resolve(
+        season && {
+          status: season.status,
+          endDate: season.endDate,
+          plannedEndDate: season.plannedEndDate,
+        },
+      );
     },
     addPublishedMatch(organizationId, editionId, playerId) {
       const matchId = crypto.randomUUID();

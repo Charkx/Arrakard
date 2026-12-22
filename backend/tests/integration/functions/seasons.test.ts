@@ -14,7 +14,7 @@ import {
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-/** Les Edge Functions `close-season` et `open-season`, sur l'API locale (`pnpm db:start`). */
+/** Les Edge Functions `close-season`, `open-season` et `plan-season-end`, sur l'API locale (`pnpm db:start`). */
 const SLUG = 'essai-fonction-saisons';
 const USERS_DOMAIN = 'fonction-saisons.essai.local';
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
@@ -79,5 +79,15 @@ describe('les fonctions des saisons', () => {
       { id: SEASON_ID, status: 'closed' },
       { id: seasonId, status: 'open' },
     ]);
+
+    const planned = await callFunction(
+      'plan-season-end',
+      { organizationId, seasonId, plannedEndDate: '2099-01-04' },
+      admin.token,
+    );
+    expect(planned.status).toBe(200);
+    const [season] = await sql<{ planned_end_date: string }[]>`
+      select planned_end_date::text from seasons where id = ${seasonId}`;
+    expect(season?.planned_end_date).toBe('2099-01-04');
   });
 });

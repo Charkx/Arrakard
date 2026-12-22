@@ -31,6 +31,8 @@ export { openSeason } from './commands/open-season.ts';
 export type { OpenSeasonInput, OpenSeasonOutcome } from './commands/open-season.ts';
 export { closeSeason } from './commands/close-season.ts';
 export type { CloseSeasonInput, CloseSeasonOutcome } from './commands/close-season.ts';
+export { planSeasonEnd } from './commands/plan-season-end.ts';
+export type { PlanSeasonEndInput, PlanSeasonEndOutcome } from './commands/plan-season-end.ts';
 export { mergePlayers } from './commands/merge-players.ts';
 export type { MergePlayersInput, MergePlayersOutcome } from './commands/merge-players.ts';
 export { linkDiscordAccount } from './commands/link-discord-account.ts';

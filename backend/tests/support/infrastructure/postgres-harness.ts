@@ -165,10 +165,18 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
     publishedMatchIds: async (organizationId) =>
       (await readFacts(sql, organizationId)).matches.map((m) => m.id),
     async season(organizationId, seasonId) {
-      const [season] = await sql<{ status: SeasonStatus; end_date: string | null }[]>`
-        select status, end_date::text from seasons
+      const [season] = await sql<
+        { status: SeasonStatus; end_date: string | null; planned_end_date: string | null }[]
+      >`
+        select status, end_date::text, planned_end_date::text from seasons
         where organization_id = ${organizationId} and id = ${seasonId}`;
-      return season && { status: season.status, endDate: season.end_date };
+      return (
+        season && {
+          status: season.status,
+          endDate: season.end_date,
+          plannedEndDate: season.planned_end_date,
+        }
+      );
     },
     async addPublishedMatch(organizationId, editionId, playerId) {
       const [match] = await sql<{ id: string }[]>`
