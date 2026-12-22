@@ -2,6 +2,11 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-11-11
+- **Précisé** : deux décisions datées de Charly s'y ajoutent sans changer
+  cette décision, dans [`docs/contributing.md`](../contributing.md) :
+  l'exception temporaire « [Jusqu'à la bascule](../contributing.md#jusquà-la-bascule--lagent-seul) »
+  (2026-11-22) et « [Quel modèle, quel effort](../contributing.md#quel-modèle-quel-effort) »
+  (2026-12-21).
 
 ## Contexte
 

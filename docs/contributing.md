@@ -201,6 +201,9 @@ En mode Délégué comme en mode Outillage, pour que la fusion se décide vite e
 sans risque, l'agent livre :
 
 - une PR petite : un ticket, une branche ;
+- `Closes #N` en tête de la description : c'est le mot-clé que GitHub
+  reconnaît pour fermer l'issue à la fusion, même dans une PR en français
+  (« Ferme #N » ne ferme rien) ;
 - une description en mots simples : ce que ça fait, le « Done when » coché avec
   sa preuve, où regarder en priorité, ce qui n'a pas pu être vérifié ;
 - `pnpm check` et `pnpm test:db` (droits d'accès en pgTAP, tests
