@@ -443,6 +443,9 @@ verify_jwt = false
 [functions.close-season]
 verify_jwt = false
 
+[functions.plan-season-end]
+verify_jwt = false
+
 [functions.create-team]
 verify_jwt = false
 

@@ -34,7 +34,9 @@ interface DraftMatch {
 interface StoredSeason {
   readonly name: string;
   status: SeasonStatus;
+  readonly startDate: string | null;
   endDate: string | null;
+  plannedEndDate: string | null;
 }
 
 /** Une organisation telle que la mémoire la garde. */
@@ -304,7 +306,7 @@ export function inMemoryStore(): InMemoryStore {
     seasons: {
       find(organizationId, seasonId) {
         const season = organizations.get(organizationId)?.seasons.get(seasonId);
-        return Promise.resolve(season && { status: season.status });
+        return Promise.resolve(season && { status: season.status, startDate: season.startDate });
       },
       activeSeasonId(organizationId) {
         const open = [...find(organizationId).seasons].find(([, s]) => s.status === 'open');
@@ -315,9 +317,15 @@ export function inMemoryStore(): InMemoryStore {
           [...find(organizationId).seasons.values()].some((s) => s.name === name),
         );
       },
-      open(organizationId, { name }) {
+      open(organizationId, { name, startDate, plannedEndDate }) {
         const seasonId = crypto.randomUUID();
-        find(organizationId).seasons.set(seasonId, { name, status: 'open', endDate: null });
+        find(organizationId).seasons.set(seasonId, {
+          name,
+          status: 'open',
+          startDate,
+          endDate: null,
+          plannedEndDate,
+        });
         return Promise.resolve(seasonId);
       },
       close(organizationId, seasonId, endDate) {
@@ -326,6 +334,13 @@ export function inMemoryStore(): InMemoryStore {
           if (!season) throw new Error(`Saison ${seasonId} introuvable.`);
           season.status = 'closed';
           season.endDate = endDate;
+        });
+      },
+      planEnd(organizationId, seasonId, plannedEndDate) {
+        return Promise.resolve().then(() => {
+          const season = find(organizationId).seasons.get(seasonId);
+          if (!season) throw new Error(`Saison ${seasonId} introuvable.`);
+          season.plannedEndDate = plannedEndDate;
         });
       },
     },
@@ -576,7 +591,13 @@ export function inMemoryStore(): InMemoryStore {
         seasons: new Map(
           facts.seasons.map((s, i) => [
             s.id,
-            { name: `Saison ${String(i + 1)}`, status: 'open', endDate: null },
+            {
+              name: `Saison ${String(i + 1)}`,
+              status: 'open',
+              startDate: null,
+              endDate: null,
+              plannedEndDate: null,
+            },
           ]),
         ),
         teams: new Map(),

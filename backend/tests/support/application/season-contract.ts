@@ -4,6 +4,7 @@ import {
   closeSeason,
   executeCommand,
   openSeason,
+  planSeasonEnd,
   publishEdition,
 } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
@@ -32,6 +33,7 @@ export function describeSeasonContract(name: string, harness: () => CommandHarne
       expect(await season(organizationId, SEASON_ID)).toEqual({
         status: 'closed',
         endDate: '2026-11-22',
+        plannedEndDate: null,
       });
     });
 
@@ -97,7 +99,134 @@ export function describeSeasonContract(name: string, harness: () => CommandHarne
         year: 2027,
       });
 
-      expect(await season(organizationId, seasonId)).toEqual({ status: 'open', endDate: null });
+      expect(await season(organizationId, seasonId)).toEqual({
+        status: 'open',
+        endDate: null,
+        plannedEndDate: null,
+      });
+    });
+
+    it('un admin ouvre une saison avec sa fin prévue', async () => {
+      const { services, seed, season } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await executeCommand(services, actor, closeSeason, { seasonId: SEASON_ID });
+
+      const { seasonId } = await executeCommand(services, actor, openSeason, {
+        name: 'Saison 4',
+        year: 2027,
+        plannedEndDate: '2027-01-04',
+      });
+
+      expect(await season(organizationId, seasonId)).toEqual({
+        status: 'open',
+        endDate: null,
+        plannedEndDate: '2027-01-04',
+      });
+    });
+
+    it('une fin prévue avant l’ouverture est refusée à l’ouverture, sans rien journaliser', async () => {
+      const { services, seed, commandLog } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await executeCommand(services, actor, closeSeason, { seasonId: SEASON_ID });
+
+      await expect(
+        executeCommand(services, actor, openSeason, {
+          name: 'Saison 4',
+          year: 2027,
+          plannedEndDate: '2026-11-21',
+        }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+      expect((await commandLog(organizationId)).map((c) => c.command)).toEqual(['closeSeason']);
+    });
+
+    it('une fin prévue déplacée avant l’ouverture est refusée', async () => {
+      const { services, seed, season } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await executeCommand(services, actor, closeSeason, { seasonId: SEASON_ID });
+      const { seasonId } = await executeCommand(services, actor, openSeason, {
+        name: 'Saison 4',
+        year: 2027,
+        plannedEndDate: null,
+      });
+
+      await expect(
+        executeCommand(services, actor, planSeasonEnd, { seasonId, plannedEndDate: '2026-11-21' }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+      expect((await season(organizationId, seasonId))?.plannedEndDate).toBeNull();
+    });
+
+    it('un admin déplace la fin prévue, puis l’efface : chaque fois une commande journalisée', async () => {
+      const { services, seed, season, commandLog } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+
+      const outcome = await executeCommand(services, actor, planSeasonEnd, {
+        seasonId: SEASON_ID,
+        plannedEndDate: '2027-01-04',
+      });
+      expect(outcome).toEqual({ seasonId: SEASON_ID, plannedEndDate: '2027-01-04' });
+      expect((await season(organizationId, SEASON_ID))?.plannedEndDate).toBe('2027-01-04');
+
+      await executeCommand(services, actor, planSeasonEnd, {
+        seasonId: SEASON_ID,
+        plannedEndDate: null,
+      });
+      expect((await season(organizationId, SEASON_ID))?.plannedEndDate).toBeNull();
+      expect((await commandLog(organizationId)).map((c) => c.command)).toEqual([
+        'planSeasonEnd',
+        'planSeasonEnd',
+      ]);
+    });
+
+    it('une fin prévue passée ne clôt rien : la saison reste la saison active', async () => {
+      const { services, seed, season } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+
+      // L'horloge est au 2026-11-22. La saison d'essai n'a pas de date
+      // d'ouverture connue : toute fin prévue y est acceptée.
+      await executeCommand(services, actor, planSeasonEnd, {
+        seasonId: SEASON_ID,
+        plannedEndDate: '2026-06-30',
+      });
+
+      expect(await season(organizationId, SEASON_ID)).toEqual({
+        status: 'open',
+        endDate: null,
+        plannedEndDate: '2026-06-30',
+      });
+      await expect(
+        executeCommand(services, actor, openSeason, { name: 'Saison 4', year: 2027 }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+    });
+
+    it('la fin prévue d’une saison clôturée ne se change plus', async () => {
+      const { services, seed } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await executeCommand(services, actor, closeSeason, { seasonId: SEASON_ID });
+
+      await expect(
+        executeCommand(services, actor, planSeasonEnd, {
+          seasonId: SEASON_ID,
+          plannedEndDate: '2027-01-04',
+        }),
+      ).rejects.toMatchObject({ reason: 'season_closed' });
+    });
+
+    it('un simple membre ne prévoit pas la fin de saison', async () => {
+      const { services, seed } = harness();
+      const { organizationId, memberId } = await seed();
+
+      await expect(
+        executeCommand(services, { userId: memberId, organizationId }, planSeasonEnd, {
+          seasonId: SEASON_ID,
+          plannedEndDate: '2027-01-04',
+        }),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
     });
 
     it('deux saisons ne portent pas le même nom', async () => {

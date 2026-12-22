@@ -270,9 +270,10 @@ async function bumpVersion(
 function postgresSeasons(tx: TransactionSql): SeasonRepository {
   return {
     async find(organizationId, seasonId) {
-      const [season] = await tx<{ status: SeasonStatus }[]>`
-        select status from seasons where organization_id = ${organizationId} and id = ${seasonId}`;
-      return season && { status: season.status };
+      const [season] = await tx<{ status: SeasonStatus; start_date: string | null }[]>`
+        select status, start_date::text from seasons
+        where organization_id = ${organizationId} and id = ${seasonId}`;
+      return season && { status: season.status, startDate: season.start_date };
     },
     async activeSeasonId(organizationId) {
       const [season] = await tx<{ id: string }[]>`
@@ -284,10 +285,10 @@ function postgresSeasons(tx: TransactionSql): SeasonRepository {
         select 1 from seasons where organization_id = ${organizationId} and name = ${name}`;
       return season !== undefined;
     },
-    async open(organizationId, { name, year, startDate }) {
+    async open(organizationId, { name, year, startDate, plannedEndDate }) {
       const [season] = await tx<{ id: string }[]>`
-        insert into seasons (organization_id, name, year, start_date, status)
-        values (${organizationId}, ${name}, ${year}, ${startDate}, 'open')
+        insert into seasons (organization_id, name, year, start_date, planned_end_date, status)
+        values (${organizationId}, ${name}, ${year}, ${startDate}, ${plannedEndDate}, 'open')
         returning id`;
       if (!season) throw new Error(`Saison ${name} : écriture impossible.`);
       return season.id;
@@ -295,6 +296,11 @@ function postgresSeasons(tx: TransactionSql): SeasonRepository {
     async close(organizationId, seasonId, endDate) {
       await tx`
         update seasons set status = 'closed', end_date = ${endDate}
+        where organization_id = ${organizationId} and id = ${seasonId}`;
+    },
+    async planEnd(organizationId, seasonId, plannedEndDate) {
+      await tx`
+        update seasons set planned_end_date = ${plannedEndDate}
         where organization_id = ${organizationId} and id = ${seasonId}`;
     },
   };

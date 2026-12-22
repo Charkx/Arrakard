@@ -142,6 +142,8 @@ export interface SeasonRecord {
   readonly status: SeasonStatus;
   /** Date ISO (AAAA-MM-JJ) de la clôture, ou null. */
   readonly endDate: string | null;
+  /** Date ISO de la fin prévue, ou null. */
+  readonly plannedEndDate: string | null;
 }
 
 /** Une édition telle qu'une commande la laisse : sa version et sa clôture. */
