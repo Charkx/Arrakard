@@ -178,7 +178,11 @@ export function describeImportEditionContract(name: string, harness: () => Comma
         prestige: 'normal',
         location: null,
         url: null,
+        subtitle: null,
         description: null,
+        bannerPattern: null,
+        streamed: false,
+        capacity: null,
         arrakisWon: null,
         participantIds: [],
       });

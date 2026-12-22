@@ -98,6 +98,8 @@ export type {
   MergePlayer,
 } from './identity/merge.ts';
 export { editionStatus, isExternal, teamsAreRosters } from './edition/status.ts';
+export { BANNER_PATTERNS, bannerPatternOf } from './edition/banner.ts';
+export type { BannerPattern } from './edition/banner.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';

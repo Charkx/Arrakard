@@ -13,6 +13,7 @@ const optionalText = (max: number) =>
 export const editionDetails = {
   organizationId: z.guid(),
   name: z.string().trim().min(1).max(80),
+  subtitle: optionalText(80),
   type: z.enum([
     'league_div1',
     'league_div2',
@@ -28,6 +29,12 @@ export const editionDetails = {
   location: optionalText(120),
   url: z.url({ protocol: /^https?$/ }).nullable(),
   description: optionalText(2000),
+  // Les motifs du domaine (`BANNER_PATTERNS`) : un contrat ne dépend d'aucune couche (ADR 0026).
+  bannerPattern: z
+    .enum(['dunes', 'waves', 'storm', 'moon', 'snow', 'city', 'hexagons', 'ice'])
+    .nullable(),
+  streamed: z.boolean(),
+  capacity: z.int().min(1).max(10_000).nullable(),
   arrakisWon: z.boolean().nullable(),
   participantIds: z
     .array(z.guid())

@@ -32,7 +32,11 @@ async function aLeagueDay(services: CommandServices, actor: Actor): Promise<stri
     prestige: 'normal',
     location: null,
     url: null,
+    subtitle: null,
     description: null,
+    bannerPattern: null,
+    streamed: false,
+    capacity: null,
     arrakisWon: null,
     participantIds: [],
   });
@@ -246,7 +250,11 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
         prestige: 'normal',
         location: null,
         url: null,
+        subtitle: null,
         description: null,
+        bannerPattern: null,
+        streamed: false,
+        capacity: null,
         arrakisWon: null,
         participantIds: [],
       });

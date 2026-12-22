@@ -42,6 +42,7 @@ const FORM: EditionForm = {
 
 const LAN: NonNullable<EditionForm['edition']> = {
   name: 'Gamers Assembly',
+  subtitle: null,
   type: 'external_lan',
   date: '2026-11-28',
   seasonId: null,
@@ -49,6 +50,9 @@ const LAN: NonNullable<EditionForm['edition']> = {
   location: 'Poitiers',
   url: null,
   description: null,
+  bannerPattern: null,
+  streamed: false,
+  capacity: null,
   arrakisWon: null,
   participantIds: ['p-zephyr'],
   version: 4,
@@ -105,6 +109,7 @@ describe('le formulaire d’édition', () => {
     });
     expect(admin.createEdition).toHaveBeenCalledWith({
       name: 'IH #10',
+      subtitle: null,
       type: 'inhouse',
       date: '2026-11-23',
       seasonId: 's-3',
@@ -112,9 +117,43 @@ describe('le formulaire d’édition', () => {
       location: null,
       url: null,
       description: null,
+      bannerPattern: null,
+      streamed: false,
+      capacity: null,
       arrakisWon: null,
       participantIds: [],
     });
+  });
+
+  it('saisit le sous-titre, le motif, la diffusion et la capacité', async () => {
+    const admin = serving();
+    openSite('/admin/editions/new', { auth: authAs(ADMIN), admin });
+
+    fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'Tournoi de Noël' } });
+    fireEvent.change(screen.getByLabelText('Sous-titre'), {
+      target: { value: 'Édition spéciale fêtes' },
+    });
+    fireEvent.change(screen.getByLabelText('Motif de bannière'), { target: { value: 'snow' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Diffusé sur Twitch' }));
+    fireEvent.change(screen.getByLabelText('Places'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer l’édition' }));
+
+    expect(admin.createEdition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subtitle: 'Édition spéciale fêtes',
+        bannerPattern: 'snow',
+        streamed: true,
+        capacity: 20,
+      }),
+    );
+  });
+
+  it('sans motif choisi, annonce celui que le type donne', async () => {
+    openSite('/admin/editions/new', { auth: authAs(ADMIN), admin: serving() });
+
+    fireEvent.change(await screen.findByLabelText('Type'), { target: { value: 'league_div1' } });
+
+    expect(screen.getByRole('option', { name: 'Selon le type : hexagones' })).toBeTruthy();
   });
 
   it('ne propose pas une saison clôturée', async () => {

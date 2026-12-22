@@ -1,4 +1,4 @@
-import type { EditionType, MatchEntry, Prestige } from '../domain/index.ts';
+import type { BannerPattern, EditionType, MatchEntry, Prestige } from '../domain/index.ts';
 
 /** Ce qu'une commande change d'une édition, hors faits de jeu. */
 export interface EditionState {
@@ -27,6 +27,8 @@ export interface Publication {
 /** Ce qu'un admin saisit d'une édition, à la création comme à la modification. */
 export interface EditionDetails {
   readonly name: string;
+  /** Son thème, affiché sous le nom : « Nuit de Bilgewater ». */
+  readonly subtitle: string | null;
   readonly type: EditionType;
   /** Date ISO (AAAA-MM-JJ). */
   readonly date: string;
@@ -36,6 +38,12 @@ export interface EditionDetails {
   readonly location: string | null;
   readonly url: string | null;
   readonly description: string | null;
+  /** Le motif de sa bannière, ou null pour celui de son type (`bannerPatternOf`). */
+  readonly bannerPattern: BannerPattern | null;
+  /** L'édition est diffusée sur Twitch. */
+  readonly streamed: boolean;
+  /** Le nombre maximal d'inscriptions, ou null s'il n'y en a pas. */
+  readonly capacity: number | null;
   /** Pour un événement externe : Arrakis l'a-t-il gagné ? null si on ne sait pas. */
   readonly arrakisWon: boolean | null;
   /** Pour un événement externe : les joueurs qui y ont participé. */
