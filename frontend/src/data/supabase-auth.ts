@@ -1,6 +1,6 @@
 import { AuthClient, type Session } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
-import type { Division, EditionType, Prestige } from '@arrakis/backend/domain';
+import type { BannerPattern, Division, EditionType, Prestige } from '@arrakis/backend/domain';
 import type { AdminEdition, SeasonStatus } from '../features/admin/admin.ts';
 import type { RosterStatus } from '../features/admin/teams.ts';
 import { CommandFailed, type AdminSource } from './admin-source.ts';
@@ -275,7 +275,7 @@ export function supabaseSession(
           : db
               .from('editions')
               .select(
-                'name, type, date, season_id, prestige, location, url, description, arrakis_won, version, closed_at',
+                'name, subtitle, type, date, season_id, prestige, location, url, description, banner_pattern, streamed, capacity, arrakis_won, version, closed_at',
               )
               .eq('organization_id', organization)
               .eq('id', editionId)
@@ -300,6 +300,7 @@ export function supabaseSession(
             ? null
             : {
                 name: e.name,
+                subtitle: e.subtitle,
                 type: e.type,
                 date: e.date,
                 seasonId: e.season_id,
@@ -307,6 +308,9 @@ export function supabaseSession(
                 location: e.location,
                 url: e.url,
                 description: e.description,
+                bannerPattern: e.banner_pattern,
+                streamed: e.streamed,
+                capacity: e.capacity,
                 arrakisWon: e.arrakis_won,
                 participantIds: (participants.data ?? []).map((p) => p.player_id),
                 version: e.version,
@@ -429,6 +433,7 @@ function displayName({ user }: Session): string {
 /** Une ligne de `editions`, telle que le formulaire la lit. */
 interface EditionRow {
   readonly name: string;
+  readonly subtitle: string | null;
   readonly type: EditionType;
   readonly date: string;
   readonly season_id: string | null;
@@ -436,6 +441,9 @@ interface EditionRow {
   readonly location: string | null;
   readonly url: string | null;
   readonly description: string | null;
+  readonly banner_pattern: BannerPattern | null;
+  readonly streamed: boolean;
+  readonly capacity: number | null;
   readonly arrakis_won: boolean | null;
   readonly version: number;
   readonly closed_at: string | null;

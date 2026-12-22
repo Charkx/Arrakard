@@ -68,7 +68,11 @@ export function describePlayerContract(name: string, harness: () => CommandHarne
         prestige: 'normal',
         location: null,
         url: null,
+        subtitle: null,
         description: null,
+        bannerPattern: null,
+        streamed: false,
+        capacity: null,
         arrakisWon: null,
       } as const;
       const both = await executeCommand(services, actor, createEdition, {

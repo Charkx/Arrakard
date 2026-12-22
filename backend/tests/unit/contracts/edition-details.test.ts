@@ -4,6 +4,7 @@ import {
   createEditionRequest,
   updateEditionRequest,
 } from '#contracts/edition-details.ts';
+import { BANNER_PATTERNS } from '#domain/edition/banner.ts';
 
 const ORGANIZATION = '00000000-0000-4000-8000-000000000001';
 const ID = '00000000-0000-4000-8000-000000000002';
@@ -11,6 +12,7 @@ const ID = '00000000-0000-4000-8000-000000000002';
 const IH = {
   organizationId: ORGANIZATION,
   name: ' IH #10 ',
+  subtitle: ' Nuit de Bilgewater ',
   type: 'inhouse',
   date: '2026-11-27',
   seasonId: ID,
@@ -18,6 +20,9 @@ const IH = {
   location: '  ',
   url: null,
   description: null,
+  bannerPattern: null,
+  streamed: false,
+  capacity: null,
   arrakisWon: null,
   participantIds: [],
 };
@@ -26,6 +31,7 @@ describe('createEditionRequest', () => {
   it('accepte une édition ; retire les espaces et rend null un texte vide', () => {
     expect(createEditionRequest.parse({ ...IH, description: ' Finale ' })).toMatchObject({
       name: 'IH #10',
+      subtitle: 'Nuit de Bilgewater',
       location: null,
       description: 'Finale',
     });
@@ -37,8 +43,21 @@ describe('createEditionRequest', () => {
     ['un type inconnu', { type: 'scrim' }],
     ['une adresse qui n’est pas un lien web', { url: 'javascript:alert(1)' }],
     ['un participant en double', { participantIds: [ID, ID] }],
+    ['un motif hors de la liste', { bannerPattern: 'sunrise' }],
+    ['une capacité nulle', { capacity: 0 }],
+    ['une capacité qui n’est pas entière', { capacity: 12.5 }],
   ])('refuse %s', (_case, change) => {
     expect(createEditionRequest.safeParse({ ...IH, ...change }).success).toBe(false);
+  });
+
+  it('accepte exactement les motifs du domaine', () => {
+    expect(createEditionRequest.shape.bannerPattern.unwrap().options).toEqual(BANNER_PATTERNS);
+  });
+
+  it('accepte un motif de la liste, une diffusion et une capacité', () => {
+    expect(
+      createEditionRequest.parse({ ...IH, bannerPattern: 'snow', streamed: true, capacity: 20 }),
+    ).toMatchObject({ bannerPattern: 'snow', streamed: true, capacity: 20 });
   });
 });
 

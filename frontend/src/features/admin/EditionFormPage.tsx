@@ -4,7 +4,12 @@ import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { todayInParis } from '../../shared/today.ts';
-import { isExternal } from '@arrakis/backend/domain';
+import {
+  BANNER_PATTERNS,
+  defaultBannerPattern,
+  isExternal,
+  type BannerPattern,
+} from '@arrakis/backend/domain';
 import {
   blankEdition,
   EDITION_TYPES,
@@ -127,6 +132,16 @@ function EditionFields({
             />
           </label>
           <label>
+            {t('admin.edition.subtitle')}
+            <input
+              value={details.subtitle ?? ''}
+              maxLength={80}
+              onChange={(e) => {
+                set({ subtitle: text(e.target.value) });
+              }}
+            />
+          </label>
+          <label>
             {t('admin.col.type')}
             <select
               value={details.type}
@@ -202,6 +217,49 @@ function EditionFields({
                 set({ url: text(e.target.value.trim()) });
               }}
             />
+          </label>
+          <label>
+            {t('admin.edition.pattern')}
+            <select
+              value={details.bannerPattern ?? ''}
+              onChange={(e) => {
+                set({ bannerPattern: text(e.target.value) as BannerPattern | null });
+              }}
+            >
+              <option value="">
+                {t('admin.edition.pattern.default', {
+                  pattern: t(`banner.pattern.${defaultBannerPattern(details.type)}`),
+                })}
+              </option>
+              {BANNER_PATTERNS.map((pattern) => (
+                <option key={pattern} value={pattern}>
+                  {t(`banner.pattern.${pattern}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('admin.edition.capacity')}
+            <input
+              type="number"
+              min={1}
+              max={10000}
+              step={1}
+              value={details.capacity ?? ''}
+              onChange={(e) => {
+                set({ capacity: e.target.value === '' ? null : Number(e.target.value) });
+              }}
+            />
+          </label>
+          <label className="admin-check">
+            <input
+              type="checkbox"
+              checked={details.streamed}
+              onChange={(e) => {
+                set({ streamed: e.target.checked });
+              }}
+            />
+            {t('admin.edition.streamed')}
           </label>
           <label className="admin-wide">
             {t('admin.edition.description')}

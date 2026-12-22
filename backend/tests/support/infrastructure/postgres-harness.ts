@@ -82,6 +82,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
       const [e] = await sql<
         {
           name: string;
+          subtitle: string | null;
           type: EditionDetails['type'];
           date: string;
           season_id: string | null;
@@ -89,19 +90,23 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           location: string | null;
           url: string | null;
           description: string | null;
+          banner_pattern: EditionDetails['bannerPattern'];
+          streamed: boolean;
+          capacity: number | null;
           arrakis_won: boolean | null;
           participant_ids: string[];
           archived: boolean;
         }[]
       >`
-        select name, type, date::text, season_id, prestige, location, url, description,
-               arrakis_won, archived_at is not null as archived,
+        select name, subtitle, type, date::text, season_id, prestige, location, url, description,
+               banner_pattern, streamed, capacity, arrakis_won, archived_at is not null as archived,
                array(select player_id from edition_participants p
                      where p.edition_id = e.id order by player_id) as participant_ids
         from editions e where organization_id = ${organizationId} and id = ${editionId}`;
       return (
         e && {
           name: e.name,
+          subtitle: e.subtitle,
           type: e.type,
           date: e.date,
           seasonId: e.season_id,
@@ -109,6 +114,9 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           location: e.location,
           url: e.url,
           description: e.description,
+          bannerPattern: e.banner_pattern,
+          streamed: e.streamed,
+          capacity: e.capacity,
           arrakisWon: e.arrakis_won,
           participantIds: e.participant_ids,
           archived: e.archived,

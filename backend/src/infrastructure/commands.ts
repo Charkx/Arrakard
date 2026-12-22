@@ -210,10 +210,11 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
 function editionColumns(
   organizationId: string,
   e: EditionDetails,
-): Record<string, string | boolean | null> {
+): Record<string, string | number | boolean | null> {
   return {
     organization_id: organizationId,
     name: e.name,
+    subtitle: e.subtitle,
     type: e.type,
     date: e.date,
     season_id: e.seasonId,
@@ -221,6 +222,9 @@ function editionColumns(
     location: e.location,
     url: e.url,
     description: e.description,
+    banner_pattern: e.bannerPattern,
+    streamed: e.streamed,
+    capacity: e.capacity,
     arrakis_won: e.arrakisWon,
   };
 }

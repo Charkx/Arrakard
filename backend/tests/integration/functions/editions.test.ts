@@ -43,6 +43,7 @@ afterAll(async () => {
 
 const LAN = {
   name: 'Gamers Assembly',
+  subtitle: 'Édition 2027',
   type: 'external_lan',
   date: '2026-11-28',
   seasonId: null,
@@ -50,6 +51,9 @@ const LAN = {
   location: 'Poitiers',
   url: null,
   description: null,
+  bannerPattern: 'city',
+  streamed: true,
+  capacity: 40,
   arrakisWon: null,
   participantIds: [ZEPHYR_ID],
 };

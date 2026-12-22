@@ -182,7 +182,11 @@ export function describeRecordMatchContract(name: string, harness: () => Command
         prestige: 'normal',
         location: null,
         url: null,
+        subtitle: null,
         description: null,
+        bannerPattern: null,
+        streamed: false,
+        capacity: null,
         arrakisWon: null,
         participantIds: [SIROCCO_ID],
       });

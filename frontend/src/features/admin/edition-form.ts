@@ -1,4 +1,9 @@
-import { isExternal, type EditionType, type Prestige } from '@arrakis/backend/domain';
+import {
+  isExternal,
+  type BannerPattern,
+  type EditionType,
+  type Prestige,
+} from '@arrakis/backend/domain';
 import type { SeasonStatus } from './admin.ts';
 
 export const EDITION_TYPES: readonly EditionType[] = [
@@ -16,6 +21,7 @@ export const PRESTIGES: readonly Prestige[] = ['normal', 'premium', 'championshi
 /** Ce qu'un admin saisit d'une édition (contrat `createEditionRequest`). */
 export interface EditionDetails {
   readonly name: string;
+  readonly subtitle: string | null;
   readonly type: EditionType;
   readonly date: string;
   readonly seasonId: string | null;
@@ -23,6 +29,10 @@ export interface EditionDetails {
   readonly location: string | null;
   readonly url: string | null;
   readonly description: string | null;
+  /** null : le motif de son type (`bannerPatternOf`). */
+  readonly bannerPattern: BannerPattern | null;
+  readonly streamed: boolean;
+  readonly capacity: number | null;
   readonly arrakisWon: boolean | null;
   readonly participantIds: readonly string[];
 }
@@ -48,6 +58,7 @@ export interface EditionForm {
 export function blankEdition(today: string, form: EditionForm): EditionDetails {
   return {
     name: '',
+    subtitle: null,
     type: 'inhouse',
     date: today,
     seasonId: form.seasons.find((s) => s.status === 'open')?.id ?? null,
@@ -55,6 +66,9 @@ export function blankEdition(today: string, form: EditionForm): EditionDetails {
     location: null,
     url: null,
     description: null,
+    bannerPattern: null,
+    streamed: false,
+    capacity: null,
     arrakisWon: null,
     participantIds: [],
   };
