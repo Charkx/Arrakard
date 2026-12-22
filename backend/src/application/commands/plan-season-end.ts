@@ -1,5 +1,5 @@
 import { CommandRejected, type Command } from '../command.ts';
-import { checkPlannedEnd } from '../seasons.ts';
+import { rejectPlannedEndBeforeStart } from '../seasons.ts';
 
 export interface PlanSeasonEndInput {
   readonly seasonId: string;
@@ -25,7 +25,7 @@ export const planSeasonEnd: Command<PlanSeasonEndInput, PlanSeasonEndOutcome> = 
     if (season.status === 'closed') {
       throw new CommandRejected('season_closed', 'Cette saison est clôturée.');
     }
-    checkPlannedEnd(season.startDate, plannedEndDate);
+    rejectPlannedEndBeforeStart(season.startDate, plannedEndDate);
     await seasons.planEnd(organizationId, seasonId, plannedEndDate);
     return { seasonId, plannedEndDate };
   },

@@ -102,3 +102,9 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > `409` : `nothing_to_publish` (une édition sans brouillon) et
 > `season_closed` (une édition d'une saison clôturée). Le champ `error` dit
 > laquelle, et `message` l'explique à l'admin.
+
+> **Précision (2026-12-22, #86).** `conflict` répond aussi quand une règle
+> métier refuse la commande, comme le code le faisait déjà : une saison déjà
+> ouverte, un nom déjà pris, une fin prévue avant l'ouverture de la saison.
+> `message` dit laquelle. `season_closed` répond aussi à une commande sur une
+> saison clôturée elle-même (`planSeasonEnd`).

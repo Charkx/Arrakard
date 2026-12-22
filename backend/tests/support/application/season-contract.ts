@@ -125,8 +125,8 @@ export function describeSeasonContract(name: string, harness: () => CommandHarne
       });
     });
 
-    it('une fin prévue avant l’ouverture est refusée, à l’ouverture comme ensuite', async () => {
-      const { services, seed, season, commandLog } = harness();
+    it('une fin prévue avant l’ouverture est refusée à l’ouverture, sans rien journaliser', async () => {
+      const { services, seed, commandLog } = harness();
       const { organizationId, adminId } = await seed();
       const actor = { userId: adminId, organizationId };
       await executeCommand(services, actor, closeSeason, { seasonId: SEASON_ID });
@@ -138,21 +138,24 @@ export function describeSeasonContract(name: string, harness: () => CommandHarne
           plannedEndDate: '2026-11-21',
         }),
       ).rejects.toMatchObject({ reason: 'conflict' });
+      expect((await commandLog(organizationId)).map((c) => c.command)).toEqual(['closeSeason']);
+    });
+
+    it('une fin prévue déplacée avant l’ouverture est refusée', async () => {
+      const { services, seed, season } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await executeCommand(services, actor, closeSeason, { seasonId: SEASON_ID });
       const { seasonId } = await executeCommand(services, actor, openSeason, {
         name: 'Saison 4',
         year: 2027,
         plannedEndDate: null,
       });
+
       await expect(
         executeCommand(services, actor, planSeasonEnd, { seasonId, plannedEndDate: '2026-11-21' }),
       ).rejects.toMatchObject({ reason: 'conflict' });
-
       expect((await season(organizationId, seasonId))?.plannedEndDate).toBeNull();
-      // Les refus ne sont pas journalisés (l'horloge figée ne départage pas l'ordre).
-      expect((await commandLog(organizationId)).map((c) => c.command).sort()).toEqual([
-        'closeSeason',
-        'openSeason',
-      ]);
     });
 
     it('un admin déplace la fin prévue, puis l’efface : chaque fois une commande journalisée', async () => {
@@ -183,7 +186,8 @@ export function describeSeasonContract(name: string, harness: () => CommandHarne
       const { organizationId, adminId } = await seed();
       const actor = { userId: adminId, organizationId };
 
-      // L'horloge est au 2026-11-22.
+      // L'horloge est au 2026-11-22. La saison d'essai n'a pas de date
+      // d'ouverture connue : toute fin prévue y est acceptée.
       await executeCommand(services, actor, planSeasonEnd, {
         seasonId: SEASON_ID,
         plannedEndDate: '2026-06-30',

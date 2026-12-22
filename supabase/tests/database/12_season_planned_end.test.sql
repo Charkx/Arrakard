@@ -1,7 +1,8 @@
 -- La fin prévue d'une saison (ticket #86) : facultative, jamais avant
--- l'ouverture, lue par le public, et elle ne clôt rien.
+-- l'ouverture, et lue par le public. Qu'une date passée ne clôt rien se
+-- vérifie sur la commande (suite de contrat des saisons) : rien en base ne clôt.
 begin;
-select plan(4);
+select plan(3);
 
 insert into organizations (id, slug, name) values
   ('00000000-0000-0000-0000-00000000000a', 'essai-arrakis', 'Arrakis');
@@ -26,10 +27,6 @@ select results_eq(
   $$ select planned_end_date from seasons where id = '10000000-0000-0000-0000-000000000001' $$,
   $$ values ('2026-06-30'::date) $$,
   'un visiteur lit la fin prévue');
-select results_eq(
-  $$ select status from seasons where id = '10000000-0000-0000-0000-000000000001' $$,
-  $$ values ('open'::text) $$,
-  'une fin prévue passée ne clôt pas la saison');
 
 select * from finish();
 rollback;

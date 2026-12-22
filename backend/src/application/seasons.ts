@@ -40,7 +40,10 @@ export interface SeasonRepository {
  * Refuse une fin prévue antérieure à l'ouverture de la saison. Une fin prévue
  * déjà passée est acceptée : elle ne clôt rien (seul `closeSeason` clôt).
  */
-export function checkPlannedEnd(startDate: string | null, plannedEndDate: string | null): void {
+export function rejectPlannedEndBeforeStart(
+  startDate: string | null,
+  plannedEndDate: string | null,
+): void {
   if (startDate !== null && plannedEndDate !== null && plannedEndDate < startDate) {
     throw new CommandRejected(
       'conflict',

@@ -1,5 +1,5 @@
 import { CommandRejected, type Command } from '../command.ts';
-import { checkPlannedEnd, dayInParis } from '../seasons.ts';
+import { rejectPlannedEndBeforeStart, dayInParis } from '../seasons.ts';
 
 export interface OpenSeasonInput {
   readonly name: string;
@@ -30,7 +30,7 @@ export const openSeason: Command<OpenSeasonInput, OpenSeasonOutcome> = {
       throw new CommandRejected('conflict', `Une saison s’appelle déjà « ${name} ».`);
     }
     const startDate = dayInParis(now);
-    checkPlannedEnd(startDate, plannedEndDate);
+    rejectPlannedEndBeforeStart(startDate, plannedEndDate);
     const seasonId = await seasons.open(organizationId, { name, year, startDate, plannedEndDate });
     return { seasonId, startDate };
   },
