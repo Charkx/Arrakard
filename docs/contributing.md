@@ -51,6 +51,10 @@ code : voir [Travailler avec un agent](#travailler-avec-un-agent).
   comme les PR.
 - **Branches** : `main` toujours déployable ; une branche courte par sujet,
   fusionnée par PR.
+- **PR** : la description commence par `Closes #N`, le mot-clé que GitHub
+  reconnaît pour fermer l'issue à la fusion, même dans une PR en français
+  (« Ferme #N » ne ferme rien). Une PR sans issue le dit en tête et renvoie à
+  la décision qu'elle écrit.
 - **Décisions** : un choix structurant = un [ADR](adr/README.md) dans la même PR.
 - **Rangement** : par sujet, pas par type. Le code vit dans `src/`, rangé par
   couche puis par sujet métier (`backend/src/domain/rating/`), les commandes une
@@ -110,7 +114,8 @@ modes.
 
 ### Jusqu'à la bascule : l'agent seul
 
-Décision de Charly du 2026-11-22 : pour amener la v2 à la bascule (les tickets
+Décision de Charly du 2026-11-22
+([ADR 0043](adr/0043-l-agent-seul-jusqu-a-la-bascule.md)) : pour amener la v2 à la bascule (les tickets
 de la tranche 2), l'agent travaille seul, et les trois portes passent à
 l'agent, avec ces limites :
 
@@ -171,7 +176,8 @@ Jusqu'à la bascule, tous les tickets sont en Délégué
 ([plus haut](#jusquà-la-bascule--lagent-seul)) : c'est donc la ligne du milieu
 qui s'applique presque toujours.
 
-_Décision de Charly du 2026-12-21._
+_Décision de Charly du 2026-12-21
+([ADR 0043](adr/0043-l-agent-seul-jusqu-a-la-bascule.md))._
 
 ### Les rituels
 
