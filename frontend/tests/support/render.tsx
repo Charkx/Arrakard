@@ -117,6 +117,8 @@ const NOBODY: AuthSource = {
 const refused = () => Promise.reject(new Error('Réservé aux admins.'));
 const REFUSED: AdminSource = {
   editions: refused,
+  draftMatches: refused,
+  ratingRules: refused,
   activeSeason: refused,
   openSeason: refused,
   closeSeason: refused,

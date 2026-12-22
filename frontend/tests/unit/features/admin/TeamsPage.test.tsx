@@ -42,6 +42,8 @@ function serving(rosters: Rosters = ROSTERS) {
   const refused = () => Promise.reject(new Error('Hors sujet.'));
   return {
     editions: refused,
+    draftMatches: refused,
+    ratingRules: refused,
     activeSeason: refused,
     openSeason: refused,
     closeSeason: refused,
@@ -83,6 +85,7 @@ describe('la page des équipes', () => {
       ...serving(),
       editions: () => Promise.resolve([]),
       activeSeason: () => Promise.resolve(null),
+      ratingRules: () => Promise.resolve('v1' as const),
     };
     openSite('/admin', { auth: authAs(ADMIN), admin });
 

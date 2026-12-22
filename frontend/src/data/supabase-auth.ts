@@ -1,7 +1,7 @@
 import { AuthClient, type Session } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import type { BannerPattern, Division, EditionType, Prestige } from '@arrakis/backend/domain';
-import type { AdminEdition, SeasonStatus } from '../features/admin/admin.ts';
+import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
 import type { RosterStatus } from '../features/admin/teams.ts';
 import { CommandFailed, type AdminSource } from './admin-source.ts';
 import type { AuthSource, MemberRole, SignedInUser } from './auth-source.ts';
@@ -161,6 +161,33 @@ export function supabaseSession(
       });
       if (rows.error) throw rows.error;
       return (rows.data as readonly AdminEditionRow[]).map(toAdminEdition);
+    },
+    async draftMatches(editionId) {
+      // Les brouillons ne se lisent pas par les tables (ADR 0028) : une fonction réservée.
+      const db = rest(await accessToken());
+      const rows = await db.rpc('admin_draft_matches', {
+        org: await organizationId(db, organizationSlug),
+        edition: editionId,
+      });
+      if (rows.error) throw rows.error;
+      return (rows.data as readonly DraftMatchRow[]).map((r) => ({
+        matchNumber: r.match_number,
+        matchday: r.matchday,
+        isFinal: r.is_final,
+        teamA: r.team_a,
+        teamB: r.team_b,
+        winnerTeam: r.winner_team,
+      }));
+    },
+    async ratingRules() {
+      const db = rest(await accessToken());
+      const { data, error } = await db
+        .from('organizations')
+        .select('rating_rules')
+        .eq('slug', organizationSlug)
+        .single<{ rating_rules: RatingRulesName }>();
+      if (error) throw error;
+      return data.rating_rules;
     },
     async activeSeason() {
       const db = rest(await accessToken());
@@ -449,7 +476,7 @@ interface EditionRow {
   readonly closed_at: string | null;
 }
 
-/** Une ligne de `admin_editions` (migrations 20261122050000_admin_editions.sql et 20261122070000_archived_editions.sql). */
+/** Une ligne de `admin_editions` (migrations 20261122050000_admin_editions.sql, 20261122070000_archived_editions.sql et 20261222020000_admin_space.sql). */
 interface AdminEditionRow {
   readonly edition_id: string;
   readonly name: string;
@@ -462,6 +489,18 @@ interface AdminEditionRow {
   readonly has_published_results: boolean;
   readonly has_published_final: boolean;
   readonly draft_count: number;
+  readonly capacity: number | null;
+  readonly registration_count: number;
+}
+
+/** Une ligne de `admin_draft_matches` (migration 20261222020000_admin_space.sql). */
+interface DraftMatchRow {
+  readonly match_number: number;
+  readonly matchday: number | null;
+  readonly is_final: boolean;
+  readonly team_a: string;
+  readonly team_b: string;
+  readonly winner_team: string;
 }
 
 const toAdminEdition = (r: AdminEditionRow): AdminEdition => ({
@@ -477,4 +516,6 @@ const toAdminEdition = (r: AdminEditionRow): AdminEdition => ({
   hasPublishedResults: r.has_published_results,
   hasPublishedFinal: r.has_published_final,
   draftCount: r.draft_count,
+  capacity: r.capacity,
+  registrationCount: r.registration_count,
 });

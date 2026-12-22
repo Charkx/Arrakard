@@ -56,6 +56,8 @@ function serving(form: EditionForm = IH) {
   const refused = () => Promise.reject(new Error('Hors sujet.'));
   return {
     editions: () => Promise.resolve([]),
+    draftMatches: () => Promise.resolve([]),
+    ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),
     openSeason: refused,
     closeSeason: refused,

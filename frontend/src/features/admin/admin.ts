@@ -28,6 +28,50 @@ export interface AdminEdition extends EditionStatusFacts {
   readonly season: AdminSeason | null;
   /** Ses matchs en brouillon, que le public ne voit pas (ADR 0028). */
   readonly draftCount: number;
+  /** Son nombre maximal d'inscriptions, ou null sans limite. */
+  readonly capacity: number | null;
+  /** Ses inscriptions. */
+  readonly registrationCount: number;
+}
+
+/** Un match en brouillon, tel que l'onglet « Saisie des résultats » le liste. */
+export interface DraftMatch {
+  readonly matchNumber: number;
+  /** Sa journée de ligue, ou null. */
+  readonly matchday: number | null;
+  readonly isFinal: boolean;
+  /** Les tags des équipes des côtés A et B. */
+  readonly teamA: string;
+  readonly teamB: string;
+  readonly winnerTeam: string;
+}
+
+/** Le jeu de règles de note de l'organisation (`organizations.rating_rules`, ADR 0007). */
+export type RatingRulesName = 'v1' | 'e1_e2';
+
+/** Ce que les cartes du haut de l'espace admin résument. */
+export interface AdminSummary {
+  /** L'édition la plus récente qui a des matchs en brouillon. */
+  readonly toPublish: AdminEdition | null;
+  /** L'édition sans résultat publié la plus proche, aujourd'hui compris. */
+  readonly next: AdminEdition | null;
+}
+
+/** Les cartes du haut : l'édition à publier et la prochaine, au jour `today`. */
+export function adminSummary(editions: readonly AdminEdition[], today: string): AdminSummary {
+  const toPublish = editions
+    .filter((e) => e.draftCount > 0)
+    .reduce<AdminEdition | null>(
+      (best, e) => (best === null || e.date > best.date ? e : best),
+      null,
+    );
+  const next = editions
+    .filter((e) => e.date >= today && !e.hasPublishedResults)
+    .reduce<AdminEdition | null>(
+      (best, e) => (best === null || e.date < best.date ? e : best),
+      null,
+    );
+  return { toPublish, next };
 }
 
 /** Une saison de l'espace admin, ou les éditions hors saison (`season` null). */
