@@ -10,6 +10,7 @@ import { postgresRecomputePorts } from '#infrastructure/ports.ts';
 import { describeCloseEditionContract } from '#support/application/close-edition-contract.ts';
 import { LEAGUE_ID } from '#support/application/fixture.ts';
 import { describePublishEditionContract } from '#support/application/publish-edition-contract.ts';
+import { describePreviewPublicationContract } from '#support/application/preview-publication-contract.ts';
 import { describeSeasonContract } from '#support/application/season-contract.ts';
 import { describeTeamContract } from '#support/application/team-contract.ts';
 import { describePlayerContract } from '#support/application/player-contract.ts';
@@ -45,6 +46,7 @@ afterAll(async () => {
 
 describeCloseEditionContract('Postgres', () => harness);
 describePublishEditionContract('Postgres', () => harness);
+describePreviewPublicationContract('Postgres', () => harness);
 describeSeasonContract('Postgres', () => harness);
 describeTeamContract('Postgres', () => harness);
 describePlayerContract('Postgres', () => harness);

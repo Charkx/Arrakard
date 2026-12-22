@@ -173,3 +173,7 @@ moment-là.
   leurs imports changent : c'est la preuve que rien d'autre n'a changé.
 - L'ADR 0005 reste valable pour le reste : une commande par action métier,
   une transaction, et les deux seules écritures directes du navigateur.
+
+> **Complété par [0042](0042-l-apercu-se-lit-par-une-edge-function.md).** Une
+> lecture qui a besoin d'un calcul du domaine, comme l'aperçu d'une
+> publication, passe par le chemin des écritures, sans rien écrire.

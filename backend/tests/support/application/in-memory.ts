@@ -160,6 +160,16 @@ export function inMemoryStore(): InMemoryStore {
     facts: {
       readFacts: (organizationId) =>
         Promise.resolve(organizations.get(organizationId)?.facts ?? EMPTY),
+      readDrafts(organizationId, editionId) {
+        const drafts = [...(organizations.get(organizationId)?.drafts.values() ?? [])].filter(
+          (d) => d.match.editionId === editionId,
+        );
+        return Promise.resolve({
+          editionId,
+          matches: drafts.map((d) => d.match),
+          performances: drafts.flatMap((d) => d.performances),
+        });
+      },
     },
     organizations: {
       ratingRules: (organizationId) => Promise.resolve().then(() => find(organizationId).rules),

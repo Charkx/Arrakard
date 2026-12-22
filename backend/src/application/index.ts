@@ -27,6 +27,11 @@ export type { ArchiveEditionInput, ArchiveEditionOutcome } from './commands/arch
 export { closeEdition } from './commands/close-edition.ts';
 export type { CloseEditionInput, CloseEditionOutcome } from './commands/close-edition.ts';
 export { publishEdition } from './commands/publish-edition.ts';
+export { readPublicationPreview } from './preview-publication.ts';
+export type {
+  ReadPublicationPreviewOutcome,
+  ReadPublicationPreviewInput,
+} from './preview-publication.ts';
 export { openSeason } from './commands/open-season.ts';
 export type { OpenSeasonInput, OpenSeasonOutcome } from './commands/open-season.ts';
 export { closeSeason } from './commands/close-season.ts';

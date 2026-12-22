@@ -2,13 +2,16 @@ import type { ProjectionStore, RecomputePorts } from '../application/index.ts';
 
 import { postgresOrganizations } from './organizations.ts';
 import { toProjectionRows } from './projections.ts';
-import { readFacts } from './read.ts';
+import { readDrafts, readFacts } from './read.ts';
 import { insert, PROJECTION_TABLES, type Db } from './tables.ts';
 
 /** Les ports du recalcul, sur une connexion ou, d'ordinaire, dans une transaction. */
 export function postgresRecomputePorts(db: Db): RecomputePorts {
   return {
-    facts: { readFacts: (organizationId) => readFacts(db, organizationId) },
+    facts: {
+      readFacts: (organizationId) => readFacts(db, organizationId),
+      readDrafts: (organizationId, editionId) => readDrafts(db, organizationId, editionId),
+    },
     organizations: postgresOrganizations(db),
     projections: postgresProjectionStore(db),
   };

@@ -19,6 +19,7 @@ export { describeRecordMatchContract } from './record-match-contract.ts';
 export { describeSeasonContract } from './season-contract.ts';
 export { inMemoryCommandHarness } from './in-memory-harness.ts';
 export { describePublishEditionContract } from './publish-edition-contract.ts';
+export { describePreviewPublicationContract } from './preview-publication-contract.ts';
 export { describeRecomputePortsContract } from './contract.ts';
 export type { ContractHarness, ProjectionCounts } from './contract.ts';
 export * from './fixture.ts';
