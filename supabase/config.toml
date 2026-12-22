@@ -437,6 +437,9 @@ verify_jwt = false
 [functions.sync-discord-role]
 verify_jwt = false
 
+[functions.preview-publication]
+verify_jwt = false
+
 [functions.open-season]
 verify_jwt = false
 

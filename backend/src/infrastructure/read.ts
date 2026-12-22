@@ -6,7 +6,7 @@ import {
   type PlayerRow,
   type SeasonRow,
 } from '../application/index.ts';
-import type { Facts } from '../domain/index.ts';
+import type { Drafts, Facts } from '../domain/index.ts';
 import type { ProjectionRows } from './projections.ts';
 import type { Db } from './tables.ts';
 
@@ -29,6 +29,26 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     select id, nickname from players where organization_id = ${organizationId}`;
 
   return toFacts({ seasons, editions, matches, performances, players });
+}
+
+/** Les brouillons d'une édition, pour l'aperçu d'une publication (ADR 0012). */
+export async function readDrafts(
+  db: Db,
+  organizationId: string,
+  editionId: string,
+): Promise<Drafts> {
+  const matches = await db<MatchRow[]>`
+    select id, edition_id, match_number, winner_team, duration_seconds
+    from matches
+    where organization_id = ${organizationId} and edition_id = ${editionId} and draft`;
+  const performances = await db<PerformanceRow[]>`
+    select f.match_id, f.line, f.side, f.player_id, f.team, f.role, f.champion, f.result,
+           f.kills, f.deaths, f.assists, f.gold
+    from performances f join matches m on m.id = f.match_id
+    where f.organization_id = ${organizationId} and m.edition_id = ${editionId} and m.draft`;
+  const facts = toFacts({ seasons: [], editions: [], matches, performances, players: [] });
+
+  return { editionId, matches: facts.matches, performances: facts.performances };
 }
 
 /** Les projections écrites pour une organisation, triées comme le domaine les produit. */

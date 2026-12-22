@@ -1,5 +1,5 @@
-import { syncDiscordRole, type Command } from '../application/index.ts';
-import { syncDiscordRoleRequest } from '../contracts/index.ts';
+import { readPublicationPreview, syncDiscordRole, type Command } from '../application/index.ts';
+import { previewPublicationRequest, syncDiscordRoleRequest } from '../contracts/index.ts';
 import postgres from 'postgres';
 import { postgresUnitOfWork, systemClock } from './commands.ts';
 import { discordGateway } from './discord.ts';
@@ -54,5 +54,17 @@ export function edgeSyncDiscordRoleHandler(env: Env): (request: Request) => Prom
     syncDiscordRoleRequest,
     authenticator(env),
     (userId, body) => syncDiscordRole(services, userId, body),
+  );
+}
+
+/** Le gestionnaire HTTP de l'aperçu d'une publication : une lecture d'admin, sans journal (ADR 0042). */
+export function edgePreviewPublicationHandler(env: Env): (request: Request) => Promise<Response> {
+  const services = { unitOfWork: postgresUnitOfWork(database(env)) };
+  return requestHandler(
+    'readPublicationPreview',
+    previewPublicationRequest,
+    authenticator(env),
+    (userId, { organizationId, editionId }) =>
+      readPublicationPreview(services, { userId, organizationId }, { editionId }),
   );
 }

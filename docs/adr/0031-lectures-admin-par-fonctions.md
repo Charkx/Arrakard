@@ -45,3 +45,7 @@ est chargée à la demande avec la connexion, dont elle partage la session.
   organisation, ni un admin périmé, ni un visiteur.
 - Une fonction `security definer` contourne les droits des tables : elle doit
   toujours commencer par la vérification, et fixer `search_path = ''`.
+
+> **Complété par [0042](0042-l-apercu-se-lit-par-une-edge-function.md).** Une
+> lecture d'admin qui a besoin d'un calcul du domaine, comme l'aperçu d'une
+> publication, passe par une Edge Function.

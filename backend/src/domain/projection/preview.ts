@@ -1,0 +1,86 @@
+import type { Facts, MatchFact, PerformanceFact } from '../facts.ts';
+import { tierOf, type Tier } from '../rating/tier.ts';
+import type { RatingRules } from '../rating/rules.ts';
+import { project } from './project.ts';
+
+/** Les brouillons d'une édition : ce qu'une publication rendrait public (ADR 0012). */
+export interface Drafts {
+  readonly editionId: string;
+  readonly matches: readonly MatchFact[];
+  readonly performances: readonly PerformanceFact[];
+}
+
+/** Ce qu'une publication changera pour un joueur des brouillons, dans la saison de l'édition. */
+export interface PreviewRow {
+  readonly playerId: string;
+  /** Note de saison avant la publication ; null s'il n'en a pas encore. */
+  readonly ratingBefore: number | null;
+  /** Note de saison après la publication ; null si l'édition ne donne aucune note de saison. */
+  readonly ratingAfter: number | null;
+  readonly tierBefore: Tier | null;
+  readonly tierAfter: Tier | null;
+}
+
+/** Aperçu (glossaire) : ce que publier les brouillons d'une édition changera. */
+export interface PublicationPreview {
+  readonly editionId: string;
+  /** Un joueur par joueur des brouillons, triés par identifiant. Vide sans brouillon. */
+  readonly players: readonly PreviewRow[];
+}
+
+/**
+ * L'aperçu d'une publication : la différence entre les projections des faits
+ * publiés et celles des mêmes faits avec les brouillons de l'édition. C'est la
+ * seule projection qui compte les brouillons (ADR 0012).
+ */
+export function previewPublication(
+  published: Facts,
+  drafts: Drafts,
+  rules: RatingRules,
+): PublicationPreview {
+  const edition = published.editions.find((e) => e.id === drafts.editionId);
+  if (!edition) throw new Error(`Édition ${drafts.editionId} inconnue.`);
+
+  const playerIds = [...new Set(drafts.performances.map((p) => p.playerId))].sort();
+  if (playerIds.length === 0) return { editionId: edition.id, players: [] };
+
+  const before = seasonRatings(published, rules, edition.seasonId);
+  const after = seasonRatings(
+    {
+      ...published,
+      matches: [...published.matches, ...drafts.matches],
+      performances: [...published.performances, ...drafts.performances],
+    },
+    rules,
+    edition.seasonId,
+  );
+
+  return {
+    editionId: edition.id,
+    players: playerIds.map((playerId) => {
+      const ratingBefore = before.get(playerId) ?? null;
+      const ratingAfter = after.get(playerId) ?? null;
+      return {
+        playerId,
+        ratingBefore,
+        ratingAfter,
+        tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
+        tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
+      };
+    }),
+  };
+}
+
+/** Les notes de saison des joueurs, par identifiant ; aucune hors saison. */
+function seasonRatings(
+  facts: Facts,
+  rules: RatingRules,
+  seasonId: string | null,
+): ReadonlyMap<string, number> {
+  if (seasonId === null) return new Map();
+  return new Map(
+    project(facts, rules)
+      .seasonRatings.filter((r) => r.seasonId === seasonId)
+      .map((r) => [r.playerId, r.rating.rating]),
+  );
+}

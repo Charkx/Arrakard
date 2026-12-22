@@ -50,7 +50,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0028](0028-brouillons-caches-par-les-droits.md)         | Les brouillons, cachés par les droits d'accès                     | Accepté                              |
 | [0029](0029-le-site-par-fonctionnalite.md)               | Le site rangé par fonctionnalité                                  | Accepté                              |
 | [0030](0030-le-role-admin-vient-de-discord.md)           | Le rôle admin vient de Discord, à chaque connexion                | Accepté                              |
-| [0031](0031-lectures-admin-par-fonctions.md)             | L’espace admin lit par des fonctions réservées                    | Accepté                              |
+| [0031](0031-lectures-admin-par-fonctions.md)             | L’espace admin lit par des fonctions réservées                    | Accepté, complété par 0042           |
 | [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) | Une saison clôturée ne reçoit plus de match                       | Accepté                              |
 | [0033](0033-transferts-dates-du-jour.md)                 | Les transferts sont datés du jour, l'archivage libère les joueurs | Accepté                              |
 | [0034](0034-fusionner-deux-profils.md)                   | Fusionner deux profils, lier une carte à Discord                  | Accepté                              |
@@ -61,3 +61,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0039](0039-decider-a-l-import.md)                       | Décider à l'import, et ne jamais importer deux fois               | Accepté                              |
 | [0040](0040-lots-de-la-maquette-et-tranches.md)          | Les lots de la maquette V2 et les tranches                        | Accepté                              |
 | [0041](0041-charte-de-la-maquette-v2.md)                 | La charte de la maquette V2                                       | Accepté                              |
+| [0042](0042-l-apercu-se-lit-par-une-edge-function.md)    | L'aperçu d'une publication se lit par une Edge Function           | Accepté                              |
