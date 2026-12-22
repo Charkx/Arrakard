@@ -1,6 +1,7 @@
 import {
   toFacts,
   type EditionRow,
+  type FactRows,
   type MatchRow,
   type PerformanceRow,
   type PlayerRow,
@@ -17,14 +18,7 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const editions = await db<EditionRow[]>`
     select id, type, date::text, season_id, prestige, event_mvp_player_id
     from editions where organization_id = ${organizationId}`;
-  const matches = await db<MatchRow[]>`
-    select id, edition_id, match_number, winner_team, duration_seconds
-    from matches where organization_id = ${organizationId} and not draft`;
-  const performances = await db<PerformanceRow[]>`
-    select f.match_id, f.line, f.side, f.player_id, f.team, f.role, f.champion, f.result,
-           f.kills, f.deaths, f.assists, f.gold
-    from performances f join matches m on m.id = f.match_id
-    where f.organization_id = ${organizationId} and not m.draft`;
+  const { matches, performances } = await readMatchRows(db, organizationId, { draft: false });
   const players = await db<PlayerRow[]>`
     select id, nickname from players where organization_id = ${organizationId}`;
 
@@ -37,18 +31,30 @@ export async function readDrafts(
   organizationId: string,
   editionId: string,
 ): Promise<Drafts> {
+  const rows = await readMatchRows(db, organizationId, { draft: true, editionId });
+  const { matches, performances } = toFacts({ ...rows, seasons: [], editions: [], players: [] });
+
+  return { editionId, matches, performances };
+}
+
+/** Les matchs et leurs performances, publiés ou en brouillon, d'une édition ou de toutes. */
+async function readMatchRows(
+  db: Db,
+  organizationId: string,
+  { draft, editionId }: { readonly draft: boolean; readonly editionId?: string },
+): Promise<Pick<FactRows, 'matches' | 'performances'>> {
+  const ofEdition = editionId === undefined ? db`` : db`and m.edition_id = ${editionId}`;
   const matches = await db<MatchRow[]>`
-    select id, edition_id, match_number, winner_team, duration_seconds
-    from matches
-    where organization_id = ${organizationId} and edition_id = ${editionId} and draft`;
+    select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds
+    from matches m
+    where m.organization_id = ${organizationId} and m.draft = ${draft} ${ofEdition}`;
   const performances = await db<PerformanceRow[]>`
     select f.match_id, f.line, f.side, f.player_id, f.team, f.role, f.champion, f.result,
            f.kills, f.deaths, f.assists, f.gold
     from performances f join matches m on m.id = f.match_id
-    where f.organization_id = ${organizationId} and m.edition_id = ${editionId} and m.draft`;
-  const facts = toFacts({ seasons: [], editions: [], matches, performances, players: [] });
+    where f.organization_id = ${organizationId} and m.draft = ${draft} ${ofEdition}`;
 
-  return { editionId, matches: facts.matches, performances: facts.performances };
+  return { matches, performances };
 }
 
 /** Les projections écrites pour une organisation, triées comme le domaine les produit. */

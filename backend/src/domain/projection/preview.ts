@@ -32,6 +32,10 @@ export interface PublicationPreview {
  * L'aperçu d'une publication : la différence entre les projections des faits
  * publiés et celles des mêmes faits avec les brouillons de l'édition. C'est la
  * seule projection qui compte les brouillons (ADR 0012).
+ *
+ * Les joueurs touchés sont ceux des brouillons : la note de saison d'un joueur
+ * ne dépend que de ses propres matchs. Si une note venait à dépendre de ceux
+ * des autres, cette liste serait à revoir.
  */
 export function previewPublication(
   published: Facts,
@@ -64,11 +68,16 @@ export function previewPublication(
         playerId,
         ratingBefore,
         ratingAfter,
-        tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
-        tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
+        tierBefore: tierOrNull(ratingBefore),
+        tierAfter: tierOrNull(ratingAfter),
       };
     }),
   };
+}
+
+/** Le palier d'une note, ou aucun sans note. */
+function tierOrNull(rating: number | null): Tier | null {
+  return rating === null ? null : tierOf(rating);
 }
 
 /** Les notes de saison des joueurs, par identifiant ; aucune hors saison. */

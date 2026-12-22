@@ -3,8 +3,8 @@
 export { closeEditionRequest } from './close-edition.ts';
 export type { CloseEditionRequest } from './close-edition.ts';
 export { publishEditionRequest } from './publish-edition.ts';
-export { previewPublicationRequest } from './preview-publication.ts';
-export type { PreviewPublicationRequest } from './preview-publication.ts';
+export { readPublicationPreviewRequest } from './preview-publication.ts';
+export type { ReadPublicationPreviewRequest } from './preview-publication.ts';
 export type { PublishEditionRequest } from './publish-edition.ts';
 export { syncDiscordRoleRequest } from './sync-discord-role.ts';
 export type { SyncDiscordRoleRequest } from './sync-discord-role.ts';

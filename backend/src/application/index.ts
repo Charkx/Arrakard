@@ -29,7 +29,7 @@ export type { CloseEditionInput, CloseEditionOutcome } from './commands/close-ed
 export { publishEdition } from './commands/publish-edition.ts';
 export { readPublicationPreview } from './preview-publication.ts';
 export type {
-  PublicationPreviewOutcome,
+  ReadPublicationPreviewOutcome,
   ReadPublicationPreviewInput,
 } from './preview-publication.ts';
 export { openSeason } from './commands/open-season.ts';

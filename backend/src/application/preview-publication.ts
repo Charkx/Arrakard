@@ -6,7 +6,7 @@ export interface ReadPublicationPreviewInput {
 }
 
 /** L'aperçu, et la version de l'édition qu'il décrit : celle que l'admin publiera (ADR 0005). */
-export interface PublicationPreviewOutcome extends PublicationPreview {
+export interface ReadPublicationPreviewOutcome extends PublicationPreview {
   readonly version: number;
 }
 
@@ -19,7 +19,7 @@ export function readPublicationPreview(
   { unitOfWork }: Pick<CommandServices, 'unitOfWork'>,
   { organizationId, userId }: Actor,
   { editionId }: ReadPublicationPreviewInput,
-): Promise<PublicationPreviewOutcome> {
+): Promise<ReadPublicationPreviewOutcome> {
   return unitOfWork.run(organizationId, async (ports) => {
     if (!(await ports.memberships.isAdmin(organizationId, userId))) {
       throw new CommandRejected('forbidden', 'Seul un admin de l’organisation peut le faire.');

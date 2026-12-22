@@ -10,7 +10,9 @@ brouillons, sa note de saison et son palier avant et après la publication
 (ADR 0012, issue #47). L'aperçu est une projection, la seule qui compte les
 brouillons.
 
-Les lectures d'admin passent par des fonctions SQL réservées (ADR 0031), qui
+Deux ADR règlent les lectures. L'ADR 0023 fait des vues SQL le modèle de
+lecture, séparé du chemin des écritures. Les lectures d'admin passent par des
+fonctions SQL réservées (ADR 0031), qui
 ont écarté l'Edge Function comme « une couche de plus, sans gain, pour une
 lecture que la base sait déjà protéger ». Mais la note ne se calcule pas en
 SQL : elle se calcule dans le domaine, en TypeScript (`project`), et le
@@ -25,9 +27,10 @@ et les brouillons de l'édition, et rend `previewPublication(publiés,
 brouillons, règles)`, la fonction pure du domaine, avec la version de
 l'édition. C'est une lecture : ni journal ni recalcul.
 
-L'ADR 0031 reste la règle pour toute lecture que la base sait faire seule.
-Une lecture d'admin ne passe par une Edge Function que si elle a besoin d'un
-calcul du domaine.
+L'aperçu emprunte donc le chemin des écritures (ADR 0023), transaction et
+verrou compris, sans rien écrire. Les ADR 0023 et 0031 restent la règle pour
+toute lecture que la base sait faire seule : une lecture ne passe par une Edge
+Function que si elle a besoin d'un calcul du domaine.
 
 ## Options écartées
 
@@ -51,6 +54,14 @@ calcul du domaine.
 - La lecture prend le verrou de l'organisation (ADR 0009). L'aperçu est donc
   cohérent avec une publication en cours, au prix d'une attente de quelques
   millisecondes.
-- `previewPublication` rend pour l'instant les notes et les paliers. Le
-  classement et les badges (ADR 0012) s'y ajouteront avec leurs écrans.
+- Les joueurs touchés sont ceux des brouillons : la note de saison d'un joueur
+  ne dépend que de ses propres matchs.
+- `previewPublication` rend pour l'instant les notes et les paliers, comme le
+  demandent les critères de #47. Le reste attend l'écran (#112) :
+  - le MVP est déjà un fait de l'édition, que le site lit sans l'aperçu ;
+  - le vainqueur d'une édition n'a pas encore de définition au glossaire :
+    l'équipe qui gagne le plus de matchs, ou celle qui gagne la finale ?
+  - le classement et les badges (ADR 0012) viendront avec leurs écrans.
+- Une édition hors saison ne donne aucune note de saison : ses joueurs sont
+  listés sans note avant ni après. L'écran dira pourquoi.
 - Une fonction de plus à déployer : `preview-publication`.

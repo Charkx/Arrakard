@@ -1,5 +1,5 @@
 import { readPublicationPreview, syncDiscordRole, type Command } from '../application/index.ts';
-import { previewPublicationRequest, syncDiscordRoleRequest } from '../contracts/index.ts';
+import { readPublicationPreviewRequest, syncDiscordRoleRequest } from '../contracts/index.ts';
 import postgres from 'postgres';
 import { postgresUnitOfWork, systemClock } from './commands.ts';
 import { discordGateway } from './discord.ts';
@@ -62,7 +62,7 @@ export function edgePreviewPublicationHandler(env: Env): (request: Request) => P
   const services = { unitOfWork: postgresUnitOfWork(database(env)) };
   return requestHandler(
     'readPublicationPreview',
-    previewPublicationRequest,
+    readPublicationPreviewRequest,
     authenticator(env),
     (userId, { organizationId, editionId }) =>
       readPublicationPreview(services, { userId, organizationId }, { editionId }),

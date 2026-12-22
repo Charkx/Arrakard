@@ -7,7 +7,7 @@ import {
 } from '../domain/index.ts';
 import type { DiscordConfig } from './memberships.ts';
 
-/** Lit tous les faits d'une organisation. */
+/** Lit les faits d'une organisation : les publiés pour le recalcul, les brouillons pour l'aperçu. */
 export interface FactsReader {
   /** Les faits publiés : les brouillons n'y sont pas (ADR 0012). */
   readFacts(organizationId: string): Promise<Facts>;
