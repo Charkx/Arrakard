@@ -11,8 +11,8 @@ alter table editions
   add column banner_pattern text check (banner_pattern in (
                               'dunes', 'waves', 'storm', 'moon', 'snow', 'city', 'hexagons', 'ice')),
   add column streamed       boolean not null default false,
-  -- Le nombre maximal d'inscriptions (glossaire, écart E17).
-  add column capacity       int check (capacity > 0);
+  -- Le nombre maximal d'inscriptions (glossaire, écart E17), borné comme le contrat.
+  add column capacity       int check (capacity between 1 and 10000);
 
 -- Quatre colonnes, à la fin : les colonnes existantes ne bougent pas.
 create or replace view edition_page_view with (security_invoker = true) as

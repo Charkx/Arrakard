@@ -6,7 +6,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { todayInParis } from '../../shared/today.ts';
 import {
   BANNER_PATTERNS,
-  bannerPatternOf,
+  defaultBannerPattern,
   isExternal,
   type BannerPattern,
 } from '@arrakis/backend/domain';
@@ -228,9 +228,7 @@ function EditionFields({
             >
               <option value="">
                 {t('admin.edition.pattern.default', {
-                  pattern: t(
-                    `banner.pattern.${bannerPatternOf({ type: details.type, bannerPattern: null })}`,
-                  ),
+                  pattern: t(`banner.pattern.${defaultBannerPattern(details.type)}`),
                 })}
               </option>
               {BANNER_PATTERNS.map((pattern) => (

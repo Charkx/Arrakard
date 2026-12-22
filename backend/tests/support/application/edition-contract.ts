@@ -151,8 +151,12 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
       const changed = {
         ...IH,
         name: 'IH #9 bis',
+        subtitle: 'Nuit de Bilgewater',
         date: '2026-03-02',
         prestige: 'premium',
+        bannerPattern: 'waves',
+        streamed: true,
+        capacity: 20,
       } as const;
 
       const outcome = await executeCommand(
@@ -165,6 +169,35 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
       expect(outcome).toEqual({ editionId: OFF_SEASON_ID, version: 2 });
       expect(await editionRecord(organizationId, OFF_SEASON_ID)).toEqual({
         ...changed,
+        archived: false,
+      });
+    });
+
+    it('une modification efface ce que l’admin a vidé', async () => {
+      const { services, seed, editionRecord } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const shown = {
+        subtitle: 'Halloween',
+        bannerPattern: 'moon',
+        streamed: true,
+        capacity: 20,
+      } as const;
+      await executeCommand(services, actor, updateEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 1,
+        ...IH,
+        ...shown,
+      });
+
+      await executeCommand(services, actor, updateEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 2,
+        ...IH,
+      });
+
+      expect(await editionRecord(organizationId, OFF_SEASON_ID)).toEqual({
+        ...IH,
         archived: false,
       });
     });
