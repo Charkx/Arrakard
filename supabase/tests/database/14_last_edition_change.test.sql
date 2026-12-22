@@ -2,7 +2,7 @@
 -- (ticket #113, plan de la maquette V2, P26) : qui, quand, et si c'est
 -- l'admin qui lit. Réservé aux admins de l'organisation (ADR 0031).
 begin;
-select plan(8);
+select plan(9);
 
 select has_function('public', 'admin_last_edition_change', array['uuid', 'uuid'],
   'l''espace admin lit la dernière modification d''une édition par une fonction');
@@ -14,14 +14,17 @@ insert into auth.users (id, email) values
   ('70000000-0000-0000-0000-000000000001', 'admin-un@essai.local'),
   ('70000000-0000-0000-0000-000000000002', 'admin-deux@essai.local'),
   ('70000000-0000-0000-0000-000000000003', 'admin-trois@essai.local'),
-  ('70000000-0000-0000-0000-000000000004', 'membre@essai.local');
+  ('70000000-0000-0000-0000-000000000004', 'membre@essai.local'),
+  ('70000000-0000-0000-0000-000000000005', 'admin-perime@essai.local');
 insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at) values
   ('discord-essai-2', '70000000-0000-0000-0000-000000000002', '{"sub": "discord-essai-2", "provider_id": "discord-essai-2"}', 'discord', now(), now(), now());
 insert into organization_members (organization_id, user_id, role, synced_at) values
   ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000001', 'admin', now()),
   ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000002', 'admin', now()),
   ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000003', 'admin', now()),
-  ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000004', 'member', now());
+  ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000004', 'member', now()),
+  -- Un admin dont le rôle n'a pas été revérifié depuis 7 jours (ADR 0030).
+  ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000005', 'admin', now() - interval '8 days');
 insert into players (id, organization_id, nickname, discord_user_id) values
   ('30000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a', 'Essai Deux', 'discord-essai-2');
 insert into editions (id, organization_id, name, type, date, prestige) values
@@ -68,6 +71,11 @@ set local request.jwt.claims = '{"sub": "70000000-0000-0000-0000-000000000004", 
 select throws_ok(
   $$ select * from admin_last_edition_change('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001') $$,
   '42501', null, 'un simple membre non plus');
+
+set local request.jwt.claims = '{"sub": "70000000-0000-0000-0000-000000000005", "role": "authenticated"}';
+select throws_ok(
+  $$ select * from admin_last_edition_change('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001') $$,
+  '42501', null, 'ni un admin à revérifier');
 reset role;
 
 set local role anon;

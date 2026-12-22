@@ -20,7 +20,7 @@ import {
 } from './edition-form.ts';
 import { ImportPanel } from './ImportPanel.tsx';
 import { useAdminData } from './useAdminData.ts';
-import { useCommand } from './useCommand.ts';
+import { useCommand, useStaleEdition } from './useCommand.ts';
 
 /** Créer une édition (`/admin/editions/new`) ou la modifier (cas d'usage A3, ADR 0035). */
 export function EditionFormPage() {
@@ -28,18 +28,10 @@ export function EditionFormPage() {
   const { editionId = null } = useParams();
   const load = useCallback((admin: AdminSource) => admin.editionForm(editionId), [editionId]);
   const { state, reload } = useAdminData(load);
-  const [stale, setStale] = useState(false);
+  const { stale, saved, changedElsewhere } = useStaleEdition(reload);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
   const creating = editionId === null;
-  const saved = () => {
-    setStale(false);
-    reload();
-  };
-  const changedElsewhere = () => {
-    setStale(true);
-    reload();
-  };
 
   return (
     <section className="admin-page">
@@ -71,7 +63,8 @@ export function EditionFormPage() {
                   editionId={editionId}
                   version={state.data.edition.version}
                   type={state.data.edition.type}
-                  onImported={reload}
+                  onImported={saved}
+                  onStale={changedElsewhere}
                 />
               )}
           </>

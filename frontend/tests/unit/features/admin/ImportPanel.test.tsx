@@ -206,6 +206,24 @@ describe('l’import du fichier Excel d’une édition', () => {
     );
   });
 
+  it('relit l’édition qu’un autre admin a modifiée entre-temps, et le dit', async () => {
+    const admin = serving(() =>
+      Promise.reject(new CommandFailed('L’édition a changé.', 'stale_version')),
+    );
+    openSite('/admin/editions/e-j3', { auth: ADMIN, admin });
+    await choose(aMatchWorkbook(NAMES));
+    await decideEverything();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Importer' }));
+
+    expect(
+      await screen.findByText(
+        'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie-la avant de renvoyer.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('dit qu’un fichier n’est pas un fichier Excel, sans rien envoyer', async () => {
     const admin = serving();
     openSite('/admin/editions/e-j3', { auth: ADMIN, admin });

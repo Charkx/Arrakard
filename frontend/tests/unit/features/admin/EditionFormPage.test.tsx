@@ -228,7 +228,7 @@ describe('le formulaire d’édition', () => {
     expect(await screen.findByDisplayValue('Niort')).toBeTruthy();
     expect(
       screen.getByText(
-        'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie, puis renvoie tes changements.',
+        'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie-la avant de renvoyer.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/Le serveur a refusé/)).toBeNull();

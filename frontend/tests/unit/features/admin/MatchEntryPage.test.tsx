@@ -161,7 +161,7 @@ describe('la saisie d’un match', () => {
 
     expect(
       await screen.findByText(
-        'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie, puis renvoie tes changements.',
+        'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie-la avant de renvoyer.',
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>('Kills TOP A').value).toBe('4');

@@ -10,13 +10,13 @@ export function useCommand(onChanged: () => void, onStale?: () => void) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  const send = (action: () => Promise<void>, onSuccess?: () => void) => {
+  const send = <T>(action: () => Promise<T>, onSuccess?: (result: T) => void) => {
     setBusy(true);
     setFailure(null);
     action().then(
-      () => {
+      (result) => {
         setBusy(false);
-        onSuccess?.();
+        onSuccess?.(result);
         onChanged();
       },
       (error: unknown) => {
@@ -31,4 +31,24 @@ export function useCommand(onChanged: () => void, onStale?: () => void) {
   };
 
   return { busy, failure, send };
+}
+
+/**
+ * Pour une page qui relit l'édition : `changedElsewhere` la relit après un
+ * refus pour version périmée, et `stale` le dit jusqu'à la prochaine commande
+ * réussie (`saved`).
+ */
+export function useStaleEdition(reload: () => void) {
+  const [stale, setStale] = useState(false);
+  return {
+    stale,
+    saved: () => {
+      setStale(false);
+      reload();
+    },
+    changedElsewhere: () => {
+      setStale(true);
+      reload();
+    },
+  };
 }

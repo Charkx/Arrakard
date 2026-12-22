@@ -14,7 +14,7 @@ import { useI18n, type Translate } from '../../shared/i18n/i18n.tsx';
 import type { EditionForm } from './edition-form.ts';
 import { blankMatch, parseClock } from './match-entry.ts';
 import { useAdminData } from './useAdminData.ts';
-import { useCommand } from './useCommand.ts';
+import { useCommand, useStaleEdition } from './useCommand.ts';
 
 const SIDES: readonly Side[] = ['A', 'B'];
 const STATS = ['kills', 'deaths', 'assists', 'gold'] as const;
@@ -31,20 +31,15 @@ export function MatchEntryPage() {
   // Une feuille neuve après chaque match enregistré ; une version périmée
   // relit l'édition sans effacer la feuille, que l'admin renvoie ensuite.
   const [sheet, setSheet] = useState(0);
-  const [stale, setStale] = useState(false);
+  const { stale, saved: editionSaved, changedElsewhere } = useStaleEdition(reload);
   const [recorded, setRecorded] = useState<number | null>(null);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
   const edition = state.status === 'ready' ? state.data.edition : null;
   const saved = (matchNumber: number) => {
     setRecorded(matchNumber);
-    setStale(false);
     setSheet((n) => n + 1);
-    reload();
-  };
-  const changedElsewhere = () => {
-    setStale(true);
-    reload();
+    editionSaved();
   };
 
   return (
@@ -127,18 +122,9 @@ function MatchSheet({
     // Les erreurs ne s'affichent qu'au premier essai : une feuille vierge n'en est pas une.
     setTried(true);
     if (durationSeconds === null || winner === null || problems.length > 0) return;
-    let matchNumber = 0;
     send(
-      async () => {
-        matchNumber = await admin.recordMatch(editionId, version, {
-          ...match,
-          durationSeconds,
-          winner,
-        });
-      },
-      () => {
-        onSaved(matchNumber);
-      },
+      () => admin.recordMatch(editionId, version, { ...match, durationSeconds, winner }),
+      onSaved,
     );
   };
 

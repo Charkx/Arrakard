@@ -507,13 +507,14 @@ interface AdminEditionRow {
   readonly registration_count: number;
 }
 
-/** Une ligne de `admin_draft_matches` (migration 20261222020000_admin_space.sql). */
+/** Une ligne de `admin_last_edition_change` (migration 20261222030000_last_edition_change.sql). */
 interface EditionChangeRow {
   readonly by_me: boolean;
   readonly admin_name: string | null;
   readonly changed_at: string;
 }
 
+/** Une ligne de `admin_draft_matches` (migration 20261222020000_admin_space.sql). */
 interface DraftMatchRow {
   readonly match_number: number;
   readonly matchday: number | null;
