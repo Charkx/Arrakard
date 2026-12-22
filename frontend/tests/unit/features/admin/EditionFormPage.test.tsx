@@ -65,6 +65,7 @@ function serving(form: EditionForm = FORM) {
   return {
     editions: () => Promise.resolve([]),
     draftMatches: () => Promise.resolve([]),
+    lastEditionChange: () => Promise.resolve(null),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),
     openSeason: refused,
@@ -205,6 +206,32 @@ describe('le formulaire d’édition', () => {
       ...details,
       location: 'Futuroscope',
     });
+  });
+
+  it('relit l’édition qu’un autre admin a modifiée entre-temps, et le dit', async () => {
+    const admin = {
+      ...serving(),
+      editionForm: vi
+        .fn()
+        .mockResolvedValueOnce({ ...FORM, edition: LAN })
+        .mockResolvedValue({ ...FORM, edition: { ...LAN, location: 'Niort', version: 5 } }),
+      updateEdition: vi.fn(() =>
+        Promise.reject(new CommandFailed('L’édition a changé.', 'stale_version')),
+      ),
+    };
+    openSite('/admin/editions/e-lan', { auth: authAs(ADMIN), admin });
+
+    expect(await screen.findByDisplayValue('Poitiers')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Lieu'), { target: { value: 'Futuroscope' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(await screen.findByDisplayValue('Niort')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie-la avant de renvoyer.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Le serveur a refusé/)).toBeNull();
   });
 
   it('archive l’édition après confirmation, puis revient à l’espace admin', async () => {

@@ -13,10 +13,12 @@ import {
   adminSummary,
   bySeason,
   isFreshAdmin,
+  timeSince,
   type AdminEdition,
   type AdminSeasonSection,
   type AdminSummary,
   type DraftMatch,
+  type EditionChange,
   type RatingRulesName,
 } from './admin.ts';
 import { NewEditionPanel } from './EditionFormPage.tsx';
@@ -35,6 +37,8 @@ type State =
       readonly activeSeason: ActiveSeason | null;
       readonly rules: RatingRulesName;
       readonly summary: AdminSummary;
+      /** La dernière modification de l'édition à publier, si elle en a une. */
+      readonly lastChange: EditionChange | null;
     };
 
 /** Un admin à jour, puis ses éditions ; sinon, un refus (ADR 0030). */
@@ -50,10 +54,30 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
     admin.ratingRules(),
   ]);
   const summary = adminSummary(editions, todayInParis());
-  return { status: 'ready', name: user.name, editions, activeSeason, rules, summary };
+  // Le bandeau n'est qu'un avertissement : sans journal lisible, la page s'affiche quand même.
+  const lastChange =
+    summary.toPublish === null
+      ? null
+      : await admin.lastEditionChange(summary.toPublish.editionId).catch(() => null);
+  return { status: 'ready', name: user.name, editions, activeSeason, rules, summary, lastChange };
 }
 
 type TabId = 'editions' | 'entry';
+
+/** Un autre admin a modifié le brouillon à publier : qui, et depuis quand (#113, maquette `admin-saisie`). */
+function ChangeNotice({ change }: { readonly change: EditionChange }) {
+  const { t, language } = useI18n();
+  const since = timeSince(change.changedAt, new Date());
+  const ago =
+    since === null
+      ? t('admin.change.justNow')
+      : new Intl.RelativeTimeFormat(language, { style: 'short' }).format(-since.value, since.unit);
+  return (
+    <p className="admin-notice">
+      {t('admin.change.notice', { name: change.adminName ?? t('admin.change.someone'), ago })}
+    </p>
+  );
+}
 
 /** L'espace admin : trois cartes de résumé, puis les onglets (ticket #104, maquette `admin-events`). */
 export function AdminPage() {
@@ -94,6 +118,9 @@ export function AdminPage() {
       {state.status === 'ready' && (
         <>
           <Summary summary={state.summary} rules={state.rules} />
+          {state.lastChange !== null && !state.lastChange.byMe && (
+            <ChangeNotice change={state.lastChange} />
+          )}
           <nav className="admin-links">
             <span className="admin-who">{t('admin.signedInAs', { name: state.name })}</span>
             <Link className="admin-back" to="/admin/teams">

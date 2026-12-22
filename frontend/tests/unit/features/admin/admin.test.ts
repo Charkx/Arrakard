@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminSummary, bySeason, type AdminEdition } from '#src/features/admin/admin.ts';
+import { adminSummary, bySeason, timeSince, type AdminEdition } from '#src/features/admin/admin.ts';
 
 function anEdition(overrides: Partial<AdminEdition> = {}): AdminEdition {
   return {
@@ -127,5 +127,22 @@ describe('adminSummary', () => {
     );
 
     expect(next?.editionId).toBe('ce-soir');
+  });
+});
+
+describe('timeSince', () => {
+  const now = new Date('2026-12-22T21:00:00Z');
+  const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+
+  it('rend « à l’instant » sous une minute, puis des minutes, des heures et des jours', () => {
+    expect(timeSince(ago(30_000), now)).toBeNull();
+    expect(timeSince(ago(2 * 60_000), now)).toEqual({ value: 2, unit: 'minute' });
+    expect(timeSince(ago(59 * 60_000 + 59_000), now)).toEqual({ value: 59, unit: 'minute' });
+    expect(timeSince(ago(3 * 3_600_000 + 60_000), now)).toEqual({ value: 3, unit: 'hour' });
+    expect(timeSince(ago(2 * 86_400_000), now)).toEqual({ value: 2, unit: 'day' });
+  });
+
+  it('rend « à l’instant » pour une date un peu en avance sur l’horloge du navigateur', () => {
+    expect(timeSince(ago(-5_000), now)).toBeNull();
   });
 });

@@ -89,6 +89,6 @@ describe('la fonction close-edition', () => {
     const response = await closeEdition(input(), admin.token);
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ error: 'conflict' });
+    expect(await response.json()).toMatchObject({ error: 'stale_version' });
   });
 });

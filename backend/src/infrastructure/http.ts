@@ -20,6 +20,7 @@ export type CommandContract<Input> = z.ZodType<Input & { readonly organizationId
 const STATUS: Readonly<Record<RejectionReason, number>> = {
   forbidden: 403,
   not_found: 404,
+  stale_version: 409,
   conflict: 409,
   already_done: 409,
   nothing_to_publish: 409,

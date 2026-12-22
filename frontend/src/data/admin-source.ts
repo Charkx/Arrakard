@@ -1,6 +1,11 @@
 import type { Division, ImportDecisions, MatchEntry, NumberedRow } from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
-import type { AdminEdition, DraftMatch, RatingRulesName } from '../features/admin/admin.ts';
+import type {
+  AdminEdition,
+  DraftMatch,
+  EditionChange,
+  RatingRulesName,
+} from '../features/admin/admin.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { RosterPlace, Rosters } from '../features/admin/teams.ts';
@@ -11,11 +16,22 @@ export interface ActiveSeason {
   readonly name: string;
 }
 
-/** Une commande refusée par le serveur, avec l'explication qu'il donne (ADR 0026). */
+/**
+ * Une commande refusée par le serveur, avec l'explication qu'il donne et sa
+ * raison (le champ `error`, ADR 0026), quand il en donne une.
+ */
 export class CommandFailed extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly reason?: string,
+  ) {
     super(message);
     this.name = 'CommandFailed';
+  }
+
+  /** L'édition a changé depuis sa lecture : il faut la relire. */
+  get staleVersion(): boolean {
+    return this.reason === 'stale_version';
   }
 }
 
@@ -28,6 +44,8 @@ export interface AdminSource {
   editions(): Promise<AdminEdition[]>;
   /** Les matchs en brouillon d'une édition, par numéro. Refusé à qui n'est pas admin. */
   draftMatches(editionId: string): Promise<DraftMatch[]>;
+  /** La dernière commande sur l'édition, d'après le journal ; null s'il n'en a aucune. */
+  lastEditionChange(editionId: string): Promise<EditionChange | null>;
   /** Le jeu de règles de note en vigueur dans l'organisation. */
   ratingRules(): Promise<RatingRulesName>;
   /** La saison ouverte, ou null entre deux saisons. */
@@ -82,6 +100,7 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
   return {
     editions: async () => (await source()).editions(),
     draftMatches: async (editionId) => (await source()).draftMatches(editionId),
+    lastEditionChange: async (editionId) => (await source()).lastEditionChange(editionId),
     ratingRules: async () => (await source()).ratingRules(),
     activeSeason: async () => (await source()).activeSeason(),
     openSeason: async (name, year) => (await source()).openSeason(name, year),

@@ -48,6 +48,9 @@ describe('la connexion par Supabase Auth', () => {
     await expect(admin.draftMatches(crypto.randomUUID())).rejects.toMatchObject({
       code: '42501',
     });
+    await expect(admin.lastEditionChange(crypto.randomUUID())).rejects.toMatchObject({
+      code: '42501',
+    });
     // La formule en vigueur est publique : la démo garde celle de la v1.
     expect(await admin.ratingRules()).toBe('v1');
   });

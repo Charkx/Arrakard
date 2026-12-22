@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type ActiveSeason, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
-import type { AdminEdition, DraftMatch } from '#src/features/admin/admin.ts';
+import type { AdminEdition, DraftMatch, EditionChange } from '#src/features/admin/admin.ts';
 import { openSite } from '#support/render.tsx';
 
 beforeEach(() => {
@@ -11,6 +11,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
 });
@@ -58,11 +59,13 @@ function authAs(user: SignedInUser | null): AuthSource {
 function serving(
   editions: AdminEdition[] = [LIGUE],
   active: ActiveSeason | null = { id: 's-3', name: 'Saison 3' },
+  lastChange: EditionChange | null = null,
 ) {
   let season = active;
   return {
     editions: vi.fn(() => Promise.resolve(editions)),
     draftMatches: vi.fn((_editionId: string) => Promise.resolve(DRAFTS)),
+    lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: vi.fn(() => Promise.resolve(season)),
     openSeason: vi.fn((name: string) => {
@@ -230,6 +233,65 @@ describe('l’espace admin', () => {
     expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
     const rules = screen.getByRole('region', { name: 'Formule de note' });
     expect(within(rules).getByText('v1')).toBeTruthy();
+  });
+
+  it('prévient quand un autre admin a modifié le brouillon à publier', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-22T21:00:00Z'));
+    const admin = serving([LIGUE], undefined, {
+      byMe: false,
+      adminName: 'Sirocco',
+      changedAt: '2026-12-22T20:58:00Z',
+    });
+    openSite('/admin', { auth: authAs(ADMIN), admin });
+
+    expect(
+      await screen.findByText(
+        'Sirocco a modifié ce brouillon il y a 2 min. Si un autre admin l’ouvre en même temps, il sera prévenu avant d’écraser tes changements.',
+      ),
+    ).toBeTruthy();
+    expect(admin.lastEditionChange).toHaveBeenCalledWith('e-ligue');
+  });
+
+  it('dit « un autre admin » quand son nom n’est pas connu, et « à l’instant » sous une minute', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-22T21:00:00Z'));
+    openSite('/admin', {
+      auth: authAs(ADMIN),
+      admin: serving([LIGUE], undefined, {
+        byMe: false,
+        adminName: null,
+        changedAt: '2026-12-22T20:59:40Z',
+      }),
+    });
+
+    expect(
+      await screen.findByText(
+        'Un autre admin a modifié ce brouillon à l’instant. Si un autre admin l’ouvre en même temps, il sera prévenu avant d’écraser tes changements.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('ne prévient de rien quand la dernière modification est la sienne', async () => {
+    openSite('/admin', {
+      auth: authAs(ADMIN),
+      admin: serving([LIGUE], undefined, {
+        byMe: true,
+        adminName: 'Kinox',
+        changedAt: '2026-12-22T20:58:00Z',
+      }),
+    });
+
+    expect(await screen.findByRole('region', { name: 'À publier' })).toBeTruthy();
+    expect(screen.queryByText(/a modifié ce brouillon/)).toBeNull();
+  });
+
+  it('ne lit pas le journal quand rien n’attend d’être publié', async () => {
+    const admin = serving([{ ...LIGUE, draftCount: 0 }]);
+    openSite('/admin', { auth: authAs(ADMIN), admin });
+
+    expect(await screen.findByText('Rien à publier')).toBeTruthy();
+    expect(admin.lastEditionChange).not.toHaveBeenCalled();
   });
 
   it('dit quand il n’y a rien à publier ni d’édition prévue', async () => {

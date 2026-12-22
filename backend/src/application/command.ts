@@ -80,13 +80,20 @@ export interface Command<Input, Outcome> {
 
 /**
  * Pourquoi une commande est refusée. L'adaptateur HTTP en tire son code (403,
- * 404, 409). `conflict` : version périmée, ou règle métier qui refuse la
- * commande ; `already_done` : ce que la commande demande est déjà fait ;
+ * 404, 409). `stale_version` : l'édition a changé depuis la lecture de
+ * l'admin (version périmée), qui doit la relire ; `conflict` : une règle
+ * métier refuse la commande ; `already_done` : ce que la commande demande est déjà fait ;
  * `nothing_to_publish` : l'édition n'a aucun brouillon ; `season_closed` : la
  * saison (celle de l'édition, ou la saison visée) est clôturée (ADR 0014).
  */
 export type RejectionReason =
-  'forbidden' | 'not_found' | 'conflict' | 'already_done' | 'nothing_to_publish' | 'season_closed';
+  | 'forbidden'
+  | 'not_found'
+  | 'stale_version'
+  | 'conflict'
+  | 'already_done'
+  | 'nothing_to_publish'
+  | 'season_closed';
 
 /** Une commande refusée pour une raison métier. Rien n'est écrit. */
 export class CommandRejected extends Error {

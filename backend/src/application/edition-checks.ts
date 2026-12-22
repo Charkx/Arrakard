@@ -36,7 +36,7 @@ export async function checkEditionDetails(
 export function checkVersion(current: number, version: number): void {
   if (current !== version) {
     throw new CommandRejected(
-      'conflict',
+      'stale_version',
       `L’édition a changé depuis votre lecture (version ${current}, et non ${version}).`,
     );
   }

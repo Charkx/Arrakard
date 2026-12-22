@@ -240,6 +240,12 @@ const fr = {
   'admin.active.year': 'Année',
   'admin.active.open': 'Ouvrir la saison',
   'admin.failed': 'Le serveur a refusé : {message}',
+  'admin.change.someone': 'Un autre admin',
+  'admin.change.justNow': 'à l’instant',
+  'admin.change.notice':
+    '{name} a modifié ce brouillon {ago}. Si un autre admin l’ouvre en même temps, il sera prévenu avant d’écraser tes changements.',
+  'admin.staleVersion':
+    'Un autre admin a modifié cette édition entre-temps : la page montre maintenant sa version. Vérifie-la avant de renvoyer.',
   'admin.teams.link': 'Équipes et rosters →',
   'admin.teams.title': 'Équipes et rosters',
   'admin.back': '← Espace admin',
@@ -613,6 +619,12 @@ const en: Record<TextKey, string> = {
   'admin.active.year': 'Year',
   'admin.active.open': 'Open the season',
   'admin.failed': 'The server refused: {message}',
+  'admin.change.someone': 'Another admin',
+  'admin.change.justNow': 'just now',
+  'admin.change.notice':
+    '{name} changed this draft {ago}. If another admin opens it at the same time, they will be warned before overwriting your changes.',
+  'admin.staleVersion':
+    'Another admin changed this edition in the meantime: the page now shows their version. Check it before sending again.',
   'admin.teams.link': 'Teams and rosters →',
   'admin.teams.title': 'Teams and rosters',
   'admin.back': '← Admin area',

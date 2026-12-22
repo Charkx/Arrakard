@@ -43,6 +43,7 @@ function serving(rosters: Rosters = ROSTERS) {
   return {
     editions: refused,
     draftMatches: refused,
+    lastEditionChange: refused,
     ratingRules: refused,
     activeSeason: refused,
     openSeason: refused,

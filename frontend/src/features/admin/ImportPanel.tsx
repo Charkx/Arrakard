@@ -43,11 +43,13 @@ export function ImportPanel({
   version,
   type,
   onImported,
+  onStale,
 }: {
   readonly editionId: string;
   readonly version: number;
   readonly type: EditionType;
   readonly onImported: () => void;
+  readonly onStale?: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
@@ -56,7 +58,7 @@ export function ImportPanel({
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   // Lire le fichier n'écrit rien : seul l'import recharge l'édition.
   const reading = useCommand(() => undefined);
-  const { busy, failure, send } = useCommand(onImported);
+  const { busy, failure, send } = useCommand(onImported, onStale);
 
   const choose = (file: File | undefined) => {
     setReviewed(null);

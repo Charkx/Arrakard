@@ -82,7 +82,7 @@ describe('commandHandler', () => {
       404,
       'not_found',
     ],
-    ['409 à une version périmée', ADMIN, { ...VALID, version: 7 }, 409, 'conflict'],
+    ['409 à une version périmée', ADMIN, { ...VALID, version: 7 }, 409, 'stale_version'],
   ])('répond %s', async (_case, userId, body, status, error) => {
     const response = await setup().handle(post(body, userId));
 

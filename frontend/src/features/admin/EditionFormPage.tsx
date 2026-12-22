@@ -20,7 +20,7 @@ import {
 } from './edition-form.ts';
 import { ImportPanel } from './ImportPanel.tsx';
 import { useAdminData } from './useAdminData.ts';
-import { useCommand } from './useCommand.ts';
+import { useCommand, useStaleEdition } from './useCommand.ts';
 
 /** Créer une édition (`/admin/editions/new`) ou la modifier (cas d'usage A3, ADR 0035). */
 export function EditionFormPage() {
@@ -28,6 +28,7 @@ export function EditionFormPage() {
   const { editionId = null } = useParams();
   const load = useCallback((admin: AdminSource) => admin.editionForm(editionId), [editionId]);
   const { state, reload } = useAdminData(load);
+  const { stale, saved, changedElsewhere } = useStaleEdition(reload);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
   const creating = editionId === null;
@@ -46,11 +47,13 @@ export function EditionFormPage() {
         ) : (
           // Une nouvelle version recharge le formulaire avec ce que le serveur a gardé.
           <>
+            {stale && <p role="status">{t('admin.staleVersion')}</p>}
             <EditionFields
               key={state.data.edition?.version ?? 0}
               editionId={editionId}
               form={state.data}
-              onSaved={reload}
+              onSaved={saved}
+              onStale={changedElsewhere}
             />
             {/* Hors du formulaire : il garde son message quand la nouvelle version le recharge. */}
             {editionId !== null &&
@@ -60,7 +63,8 @@ export function EditionFormPage() {
                   editionId={editionId}
                   version={state.data.edition.version}
                   type={state.data.edition.type}
-                  onImported={reload}
+                  onImported={saved}
+                  onStale={changedElsewhere}
                 />
               )}
           </>
@@ -92,10 +96,12 @@ function EditionFields({
   editionId,
   form,
   onSaved,
+  onStale,
 }: {
   readonly editionId: string | null;
   readonly form: EditionForm;
   readonly onSaved: () => void;
+  readonly onStale?: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
@@ -107,7 +113,7 @@ function EditionFields({
   });
   const [search, setSearch] = useState('');
   const [confirming, setConfirming] = useState<'close' | 'archive' | null>(null);
-  const { busy, failure, send } = useCommand(onSaved);
+  const { busy, failure, send } = useCommand(onSaved, onStale);
   const set = (change: Partial<EditionDetails>) => {
     setDetails((current) => ({ ...current, ...change }));
   };
