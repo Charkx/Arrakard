@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bySeason, type AdminEdition } from '#src/features/admin/admin.ts';
+import { adminSummary, bySeason, type AdminEdition } from '#src/features/admin/admin.ts';
 
 function anEdition(overrides: Partial<AdminEdition> = {}): AdminEdition {
   return {
@@ -12,6 +12,8 @@ function anEdition(overrides: Partial<AdminEdition> = {}): AdminEdition {
     hasPublishedResults: true,
     hasPublishedFinal: false,
     draftCount: 0,
+    capacity: null,
+    registrationCount: 0,
     ...overrides,
   };
 }
@@ -78,5 +80,52 @@ describe('bySeason', () => {
       ['ligue', 'ongoing', 2],
       ['lan', 'completed', 0],
     ]);
+  });
+});
+
+describe('adminSummary', () => {
+  it('ne propose rien sans édition', () => {
+    expect(adminSummary([], '2026-12-22')).toEqual({ toPublish: null, next: null });
+  });
+
+  it('propose de publier l’édition la plus récente qui a des brouillons', () => {
+    const { toPublish } = adminSummary(
+      [
+        anEdition({ editionId: 'sans', date: '2026-12-20', draftCount: 0 }),
+        anEdition({ editionId: 'ancienne', date: '2026-11-02', draftCount: 3 }),
+        anEdition({ editionId: 'recente', date: '2026-12-13', draftCount: 1 }),
+      ],
+      '2026-12-22',
+    );
+
+    expect(toPublish?.editionId).toBe('recente');
+  });
+
+  it('annonce l’édition à venir la plus proche, avec ses inscrits', () => {
+    const { next } = adminSummary(
+      [
+        anEdition({ editionId: 'passee', date: '2026-12-13', hasPublishedResults: true }),
+        anEdition({ editionId: 'lointaine', date: '2027-02-13', hasPublishedResults: false }),
+        anEdition({
+          editionId: 'proche',
+          date: '2026-12-26',
+          hasPublishedResults: false,
+          capacity: 20,
+          registrationCount: 11,
+        }),
+      ],
+      '2026-12-22',
+    );
+
+    expect(next).toMatchObject({ editionId: 'proche', capacity: 20, registrationCount: 11 });
+  });
+
+  it('compte une édition du jour comme la prochaine', () => {
+    const { next } = adminSummary(
+      [anEdition({ editionId: 'ce-soir', date: '2026-12-22', hasPublishedResults: false })],
+      '2026-12-22',
+    );
+
+    expect(next?.editionId).toBe('ce-soir');
   });
 });

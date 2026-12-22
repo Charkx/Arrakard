@@ -1,6 +1,6 @@
 import type { Division, ImportDecisions, MatchEntry, NumberedRow } from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
-import type { AdminEdition } from '../features/admin/admin.ts';
+import type { AdminEdition, DraftMatch, RatingRulesName } from '../features/admin/admin.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { RosterPlace, Rosters } from '../features/admin/teams.ts';
@@ -26,6 +26,10 @@ export class CommandFailed extends Error {
 export interface AdminSource {
   /** Les éditions de l'organisation, brouillons comptés. Refusé à qui n'est pas admin. */
   editions(): Promise<AdminEdition[]>;
+  /** Les matchs en brouillon d'une édition, par numéro. Refusé à qui n'est pas admin. */
+  draftMatches(editionId: string): Promise<DraftMatch[]>;
+  /** Le jeu de règles de note en vigueur dans l'organisation. */
+  ratingRules(): Promise<RatingRulesName>;
   /** La saison ouverte, ou null entre deux saisons. */
   activeSeason(): Promise<ActiveSeason | null>;
   /** Ouvre une saison ; refuse (`CommandFailed`) tant qu'une autre est ouverte. */
@@ -77,6 +81,8 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
   const source = () => (loaded ??= load());
   return {
     editions: async () => (await source()).editions(),
+    draftMatches: async (editionId) => (await source()).draftMatches(editionId),
+    ratingRules: async () => (await source()).ratingRules(),
     activeSeason: async () => (await source()).activeSeason(),
     openSeason: async (name, year) => (await source()).openSeason(name, year),
     closeSeason: async (seasonId) => (await source()).closeSeason(seasonId),

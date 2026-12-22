@@ -7,6 +7,8 @@ describe('lazyAdminSource', () => {
     const load = vi.fn(() =>
       Promise.resolve({
         editions: () => Promise.resolve([]),
+        draftMatches: () => Promise.resolve([]),
+        ratingRules: () => Promise.resolve('e1_e2' as const),
         activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
         openSeason: () => Promise.resolve(),
         closeSeason: () => Promise.resolve(),
@@ -33,6 +35,8 @@ describe('lazyAdminSource', () => {
 
     expect(load).not.toHaveBeenCalled();
     expect(await admin.editions()).toEqual([]);
+    expect(await admin.draftMatches('e-1')).toEqual([]);
+    expect(await admin.ratingRules()).toBe('e1_e2');
     expect(await admin.activeSeason()).toEqual({ id: 's-3', name: 'Saison 3' });
     await admin.openSeason('Saison 4', 2027);
     await admin.closeSeason('s-3');

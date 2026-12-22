@@ -64,6 +64,8 @@ function serving(form: EditionForm = FORM) {
   const refused = () => Promise.reject(new Error('Hors sujet.'));
   return {
     editions: () => Promise.resolve([]),
+    draftMatches: () => Promise.resolve([]),
+    ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),
     openSeason: refused,
     closeSeason: refused,
@@ -87,12 +89,17 @@ function serving(form: EditionForm = FORM) {
 }
 
 describe('le formulaire d’édition', () => {
-  it('s’ouvre depuis l’espace admin', async () => {
-    openSite('/admin', { auth: authAs(ADMIN), admin: serving() });
+  it('crée une édition depuis l’espace admin, puis ouvre sa page de modification', async () => {
+    const admin = serving();
+    openSite('/admin', { auth: authAs(ADMIN), admin });
 
-    fireEvent.click(await screen.findByRole('link', { name: '+ Nouvelle édition' }));
+    fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'IH #10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer l’édition' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Nouvelle édition' })).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('address').textContent).toBe('/admin/editions/e-new');
+    });
+    expect(admin.createEdition).toHaveBeenCalledWith(expect.objectContaining({ name: 'IH #10' }));
   });
 
   it('crée une In House du jour dans la saison ouverte, puis ouvre sa page de modification', async () => {

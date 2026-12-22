@@ -398,3 +398,124 @@
   align-items: center;
   gap: 8px 12px;
 }
+
+/* Espace admin en onglets (ticket #104, maquette `admin-events`, `admin-saisie`). */
+
+.admin-lead {
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+}
+
+.admin-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.admin-card-label {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.admin-card-value {
+  margin-top: var(--space-2);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.admin-card-detail {
+  margin-top: var(--space-2);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.admin-badge-draft {
+  display: inline-block;
+  margin-top: var(--space-2);
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  color: var(--tier-gold-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.admin-editions {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.admin-editions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.admin-drafts-list {
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-draft {
+  display: grid;
+  grid-template-columns: 5rem auto auto auto 1fr;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.admin-draft-phase,
+.admin-draft-vs {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.admin-draft-winner {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.admin-refused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+/* Sur téléphone, tout s'empile : la maquette mobile écrase les deux colonnes. */
+@media (max-width: 860px) {
+  .admin-summary,
+  .admin-editions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-draft {
+    grid-template-columns: auto auto auto 1fr;
+  }
+
+  .admin-draft-phase {
+    grid-column: 1 / -1;
+  }
+}

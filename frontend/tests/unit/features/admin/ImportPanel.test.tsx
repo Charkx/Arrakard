@@ -80,6 +80,8 @@ function serving(
   const refused = () => Promise.reject(new Error('Hors sujet.'));
   return {
     editions: refused,
+    draftMatches: refused,
+    ratingRules: refused,
     activeSeason: refused,
     openSeason: refused,
     closeSeason: refused,

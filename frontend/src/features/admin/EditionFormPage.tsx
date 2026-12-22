@@ -69,6 +69,25 @@ export function EditionFormPage() {
   );
 }
 
+const loadBlankForm = (admin: AdminSource) => admin.editionForm(null);
+
+/** Le formulaire de création seul, que l'onglet Événements de l'espace admin montre (#104). */
+export function NewEditionPanel() {
+  const { t } = useI18n();
+  const { state } = useAdminData(loadBlankForm);
+  return (
+    <>
+      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {(state.status === 'error' || state.status === 'refused') && (
+        <p role="alert">{t('admin.edition.error')}</p>
+      )}
+      {state.status === 'ready' && (
+        <EditionFields editionId={null} form={state.data} onSaved={() => undefined} />
+      )}
+    </>
+  );
+}
+
 function EditionFields({
   editionId,
   form,

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type ActiveSeason, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
-import type { AdminEdition } from '#src/features/admin/admin.ts';
+import type { AdminEdition, DraftMatch } from '#src/features/admin/admin.ts';
 import { openSite } from '#support/render.tsx';
 
 beforeEach(() => {
@@ -25,7 +25,26 @@ const LIGUE: AdminEdition = {
   hasPublishedResults: true,
   hasPublishedFinal: false,
   draftCount: 2,
+  capacity: null,
+  registrationCount: 0,
 };
+
+const NOEL: AdminEdition = {
+  ...LIGUE,
+  editionId: 'e-noel',
+  name: 'Tournoi de Noël',
+  type: 'tournament',
+  date: '2099-12-20',
+  hasPublishedResults: false,
+  draftCount: 0,
+  capacity: 20,
+  registrationCount: 11,
+};
+
+const DRAFTS: DraftMatch[] = [
+  { matchNumber: 3, matchday: 4, isFinal: false, teamA: 'ZAU', teamB: 'NOX', winnerTeam: 'NOX' },
+  { matchNumber: 4, matchday: null, isFinal: true, teamA: 'NOX', teamB: 'FRE', winnerTeam: 'FRE' },
+];
 
 function authAs(user: SignedInUser | null): AuthSource {
   return {
@@ -43,6 +62,8 @@ function serving(
   let season = active;
   return {
     editions: vi.fn(() => Promise.resolve(editions)),
+    draftMatches: vi.fn((_editionId: string) => Promise.resolve(DRAFTS)),
+    ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: vi.fn(() => Promise.resolve(season)),
     openSeason: vi.fn((name: string) => {
       season = { id: 's-new', name: name.trim() };
@@ -59,7 +80,12 @@ function serving(
     profiles: () => Promise.resolve([]),
     mergePlayers: () => Promise.resolve(),
     linkDiscordAccount: () => Promise.resolve(),
-    editionForm: () => Promise.reject(new Error('Hors sujet.')),
+    editionForm: () =>
+      Promise.resolve({
+        edition: null,
+        seasons: [{ id: 's-3', name: 'Saison 3', status: 'open' as const }],
+        players: [],
+      }),
     createEdition: () => Promise.reject(new Error('Hors sujet.')),
     updateEdition: () => Promise.reject(new Error('Hors sujet.')),
     archiveEdition: () => Promise.reject(new Error('Hors sujet.')),
@@ -94,15 +120,37 @@ describe('l’espace admin', () => {
     expect(await screen.findByText('Aucune édition pour l’instant.')).toBeTruthy();
   });
 
-  it.each([
-    ['un visiteur', null],
-    ['un simple membre', { name: 'Lanterne', role: 'member', adminExpired: false }],
-    ['un admin non revérifié depuis 7 jours', { name: 'Kinox', role: 'admin', adminExpired: true }],
-  ] as const)('renvoie %s vers la connexion', async (_case, user) => {
-    openSite('/admin', { auth: authAs(user), admin: serving() });
+  it('renvoie un visiteur vers la connexion', async () => {
+    openSite('/admin', { auth: authAs(null), admin: serving() });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeTruthy();
     expect(screen.getByTestId('address').textContent).toBe('/login');
+  });
+
+  it('dit à un simple membre que l’espace est réservé aux admins', async () => {
+    const admin = serving();
+    openSite('/admin', {
+      auth: authAs({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      admin,
+    });
+
+    expect(await screen.findByText('Cet espace est réservé aux admins d’Arrakis.')).toBeTruthy();
+    expect(screen.getByTestId('address').textContent).toBe('/admin');
+    expect(admin.editions).not.toHaveBeenCalled();
+  });
+
+  it('demande à un admin non revérifié depuis 7 jours de se reconnecter', async () => {
+    openSite('/admin', {
+      auth: authAs({ name: 'Kinox', role: 'admin', adminExpired: true }),
+      admin: serving(),
+    });
+
+    expect(
+      await screen.findByText('Ton rôle d’admin doit être revérifié : reconnecte-toi.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Se reconnecter' }).getAttribute('href')).toBe(
+      '/login',
+    );
   });
 
   it('dit que les éditions n’ont pas pu être chargées', async () => {
@@ -169,5 +217,87 @@ describe('l’espace admin', () => {
     expect(
       await screen.findByText('Le serveur a refusé : Une saison s’appelle déjà « Saison 3 ».'),
     ).toBeTruthy();
+  });
+
+  it('résume l’édition à publier, la prochaine et la formule en vigueur', async () => {
+    openSite('/admin', { auth: authAs(ADMIN), admin: serving([LIGUE, NOEL]) });
+
+    const toPublish = await screen.findByRole('region', { name: 'À publier' });
+    expect(within(toPublish).getByText('Ligue D1 #4')).toBeTruthy();
+    expect(within(toPublish).getByText('Brouillon')).toBeTruthy();
+    const next = screen.getByRole('region', { name: 'Prochain événement' });
+    expect(within(next).getByText('Tournoi de Noël')).toBeTruthy();
+    expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
+    const rules = screen.getByRole('region', { name: 'Formule de note' });
+    expect(within(rules).getByText('v1')).toBeTruthy();
+  });
+
+  it('dit quand il n’y a rien à publier ni d’édition prévue', async () => {
+    openSite('/admin', {
+      auth: authAs(ADMIN),
+      admin: serving([{ ...LIGUE, draftCount: 0 }]),
+    });
+
+    const toPublish = await screen.findByRole('region', { name: 'À publier' });
+    expect(within(toPublish).getByText('Rien à publier')).toBeTruthy();
+    const next = screen.getByRole('region', { name: 'Prochain événement' });
+    expect(within(next).getByText('Aucune édition prévue')).toBeTruthy();
+  });
+
+  it('montre la liste des éditions et le formulaire de création dans l’onglet Événements', async () => {
+    openSite('/admin', { auth: authAs(ADMIN), admin: serving() });
+
+    expect(
+      (await screen.findByRole('tab', { name: 'Événements' })).getAttribute('aria-selected'),
+    ).toBe('true');
+    const panel = screen.getByRole('tabpanel');
+    expect(await within(panel).findByRole('heading', { name: 'Nouvelle édition' })).toBeTruthy();
+    expect(within(panel).getByRole('button', { name: 'Créer l’édition' })).toBeTruthy();
+    expect(within(panel).getByRole('region', { name: 'Saison 3 · en cours' })).toBeTruthy();
+  });
+
+  it('liste les matchs en brouillon de l’édition à publier, et mène à la saisie et à l’import', async () => {
+    const admin = serving();
+    openSite('/admin', { auth: authAs(ADMIN), admin });
+
+    fireEvent.click(await screen.findByRole('tab', { name: '1. Saisie des résultats' }));
+
+    const panel = screen.getByRole('tabpanel');
+    expect(
+      await within(panel).findByRole('heading', { name: /Ligue D1 #4 · 9 novembre 2026/ }),
+    ).toBeTruthy();
+    expect(admin.draftMatches).toHaveBeenCalledWith('e-ligue');
+    const rows = within(panel).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'J4ZAUvsNOXVainqueurNOX',
+      'FinaleNOXvsFREVainqueurFRE',
+    ]);
+    expect(
+      within(panel).getByRole('link', { name: 'Saisir un match à la main' }).getAttribute('href'),
+    ).toBe('/admin/editions/e-ligue/match');
+    expect(
+      within(panel).getByRole('link', { name: 'Importer le fichier Excel' }).getAttribute('href'),
+    ).toBe('/admin/editions/e-ligue');
+  });
+
+  it('dit qu’aucun match n’attend d’être publié', async () => {
+    const admin = serving([{ ...LIGUE, draftCount: 0 }]);
+    openSite('/admin', { auth: authAs(ADMIN), admin });
+
+    fireEvent.click(await screen.findByRole('tab', { name: '1. Saisie des résultats' }));
+
+    expect(screen.getByText(/Aucun match en brouillon/)).toBeTruthy();
+    expect(admin.draftMatches).not.toHaveBeenCalled();
+  });
+
+  it('dit que les brouillons n’ont pas pu être chargés', async () => {
+    openSite('/admin', {
+      auth: authAs(ADMIN),
+      admin: { ...serving(), draftMatches: () => Promise.reject(new Error('refusé')) },
+    });
+
+    fireEvent.click(await screen.findByRole('tab', { name: '1. Saisie des résultats' }));
+
+    expect(await screen.findByText('Impossible de charger les matchs en brouillon.')).toBeTruthy();
   });
 });

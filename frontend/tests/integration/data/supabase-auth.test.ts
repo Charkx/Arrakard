@@ -45,5 +45,10 @@ describe('la connexion par Supabase Auth', () => {
     expect(await auth.currentUser()).toEqual({ name: '', role: null, adminExpired: false });
     // La base refuse la liste de l'espace admin à qui n'est pas admin (ADR 0031).
     await expect(admin.editions()).rejects.toMatchObject({ code: '42501' });
+    await expect(admin.draftMatches(crypto.randomUUID())).rejects.toMatchObject({
+      code: '42501',
+    });
+    // La formule en vigueur est publique : la démo garde celle de la v1.
+    expect(await admin.ratingRules()).toBe('v1');
   });
 });
