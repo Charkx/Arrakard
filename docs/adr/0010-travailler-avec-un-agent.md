@@ -1,12 +1,7 @@
 # 0010 — Travailler avec un agent : trois portes, trois modes
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0043](0043-l-agent-seul-jusqu-a-la-bascule.md) (l'agent seul jusqu'à la bascule, le modèle selon le mode)
 - **Date** : 2026-11-11
-- **Précisé** : deux décisions datées de Charly s'y ajoutent sans changer
-  cette décision, dans [`docs/contributing.md`](../contributing.md) :
-  l'exception temporaire « [Jusqu'à la bascule](../contributing.md#jusquà-la-bascule--lagent-seul) »
-  (2026-11-22) et « [Quel modèle, quel effort](../contributing.md#quel-modèle-quel-effort) »
-  (2026-12-21).
 
 ## Contexte
 
@@ -27,6 +22,10 @@ commande, y compris la neuvième, de même forme que la première.
 **Trois portes** reviennent toujours à Charly : le ticket (quoi construire), le
 plan (comment), la fusion (oui ou non). Entre deux portes, le travail avance
 sans nouvelle validation.
+
+> **Amendé par [0043](0043-l-agent-seul-jusqu-a-la-bascule.md).** Jusqu'à la
+> bascule, les trois portes passent à l'agent, dans les limites écrites dans
+> `docs/contributing.md`.
 
 **Trois modes**, portés par chaque ticket :
 
