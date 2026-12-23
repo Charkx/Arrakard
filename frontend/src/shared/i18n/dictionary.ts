@@ -443,7 +443,7 @@ const fr = {
   'admin.matches.losesWinner':
     'Sans cette finale, l’édition n’aura plus de vainqueur, et elle peut repasser « en cours ».',
   'admin.matches.mvpRemoved':
-    'Le MVP de soirée n’a plus aucun match dans cette édition : il perd son titre.',
+    'Le MVP de soirée n’a plus aucun match publié dans cette édition : il perd son titre.',
   'roster.starter': 'Titulaire',
   'roster.sub': 'Remplaçant',
   'roster.coach': 'Coach',
@@ -886,7 +886,7 @@ const en: Record<TextKey, string> = {
   'admin.matches.losesWinner':
     'Without this final, the edition will have no winner, and it may go back to “ongoing”.',
   'admin.matches.mvpRemoved':
-    'The event MVP has no match left in this edition: they lose their title.',
+    'The event MVP has no published match left in this edition: they lose their title.',
   'roster.starter': 'Starter',
   'roster.sub': 'Substitute',
   'roster.coach': 'Coach',

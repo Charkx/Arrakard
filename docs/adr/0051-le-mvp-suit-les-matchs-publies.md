@@ -1,0 +1,32 @@
+# 0051 — Après une correction, le MVP de soirée suit les matchs publiés
+
+- **Statut** : Accepté ; amende [0049](0049-corriger-et-supprimer-un-match.md) (point 4) ; complète [0050](0050-changer-le-mvp-sans-publier.md)
+- **Date** : 2026-12-23
+
+## Contexte
+
+La relecture de #152 a trouvé deux cas que les ADR 0049 et 0050 ne règlent pas.
+Un MVP dont on supprime le seul match publié gardait son titre s'il jouait aussi
+un brouillon : la page publique montrait un MVP sans match. Et un MVP désigné par
+une publication vidée de ses matchs restait dans ce récap vide. Charly a tranché
+le 2026-12-23.
+
+## Décision
+
+1. **Un MVP sans aucun match publié dans l'édition perd son titre**, même s'il joue
+   un brouillon.
+2. **Si la publication qui le désigne est vidée** et qu'il garde son titre, la
+   dernière publication qui a encore un match le désigne à sa place.
+
+## Options écartées
+
+- **Garder le titre tant qu'il joue un brouillon** : la règle différait de celle du
+  choix d'un MVP, qui demande un match publié.
+- **Laisser le MVP dans le récap vidé** : il fallait le choisir à nouveau pour le
+  déplacer.
+
+## Conséquences
+
+- Un MVP qui a perdu son titre peut le retrouver quand son brouillon est publié,
+  si l'admin le désigne à ce moment-là.
+- Supprimer un match peut ajouter un MVP à un autre récap, déjà partagé.

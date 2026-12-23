@@ -344,8 +344,8 @@ export function inMemoryStore(): InMemoryStore {
           return newVersion;
         });
       },
-      removeEventMvp(organizationId, editionId) {
-        writeEventMvp(find(organizationId), editionId, null);
+      setEventMvp(organizationId, editionId, eventMvp) {
+        writeEventMvp(find(organizationId), editionId, eventMvp);
         return Promise.resolve();
       },
       create(organizationId, edition) {

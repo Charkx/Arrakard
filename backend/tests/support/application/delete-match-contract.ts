@@ -78,6 +78,25 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
       expect(await h.eventMvp(organizationId, LEAGUE_ID)).toBeNull();
     });
 
+    it('le MVP de soirée qui ne joue plus que des brouillons perd son titre', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      await executeCommand(h.services, actor, recordMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...matchEntry([ZEPHYR_ID, ...ids]),
+      });
+
+      const outcome = await executeCommand(h.services, actor, deleteMatch, {
+        editionId: LEAGUE_ID,
+        version: 2,
+        matchId: MATCH_ID,
+      });
+
+      expect(outcome.eventMvpRemoved).toBe(true);
+      expect(await h.eventMvp(organizationId, LEAGUE_ID)).toBeNull();
+    });
+
     it('une publication dont tous les matchs sont supprimés reste, avec un récap vide', async () => {
       const h = harness();
       const { organizationId, actor, ids } = await startWithPlayers(h);

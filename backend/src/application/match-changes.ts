@@ -1,3 +1,4 @@
+import { currentDesignation, designatingPublication } from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
 import { checkVersion } from './edition-checks.ts';
 import type { EditionState } from './editions.ts';
@@ -11,7 +12,7 @@ export interface MatchAtVersion {
 
 /** Ce que rend une correction ou une suppression ; `version` est la nouvelle. */
 export interface MatchChangeOutcome extends MatchAtVersion {
-  /** Le MVP de soirée n'a plus aucun match dans l'édition : il a perdu son titre. */
+  /** Le MVP de soirée n'a plus aucun match publié dans l'édition : il a perdu son titre. */
   readonly eventMvpRemoved: boolean;
 }
 
@@ -34,20 +35,32 @@ export async function editionWithMatch(
 }
 
 /**
- * Retire son titre au MVP de soirée si le changement lui a ôté son dernier
- * match de l'édition (ADR 0049). `before` est l'édition d'avant le changement.
+ * Remet le MVP de soirée d'accord avec les matchs restants, après une correction
+ * ou une suppression. Il perd son titre s'il n'a plus aucun match publié dans
+ * l'édition ; sinon, si la publication qui le désignait est vidée, la dernière
+ * qui reste le désigne (ADR 0051). `before` est l'édition d'avant le changement.
  * Dit si le titre a été retiré.
  */
-export async function removeAbsentEventMvp(
+export async function settleEventMvp(
   { editions }: Repositories,
   organizationId: string,
   editionId: string,
   before: EditionState,
 ): Promise<boolean> {
   const { eventMvpPlayerId } = before;
-  if (eventMvpPlayerId === null || !before.playerIds.includes(eventMvpPlayerId)) return false;
+  if (eventMvpPlayerId === null || !before.publishedPlayerIds.includes(eventMvpPlayerId)) {
+    return false;
+  }
   const after = await editions.find(organizationId, editionId);
-  if (after?.playerIds.includes(eventMvpPlayerId)) return false;
-  await editions.removeEventMvp(organizationId, editionId);
-  return true;
+  if (!after?.publishedPlayerIds.includes(eventMvpPlayerId)) {
+    await editions.setEventMvp(organizationId, editionId, null);
+    return true;
+  }
+  const current = currentDesignation(after.publications);
+  const publicationId = designatingPublication(after.publications, after.matchIds);
+  if (current !== null && current !== publicationId) {
+    const eventMvp = { playerId: eventMvpPlayerId, publicationId };
+    await editions.setEventMvp(organizationId, editionId, eventMvp);
+  }
+  return false;
 }

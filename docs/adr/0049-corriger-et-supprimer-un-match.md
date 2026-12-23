@@ -1,6 +1,6 @@
 # 0049 — Corriger ou supprimer un match, même dans une saison clôturée
 
-- **Statut** : Accepté ; amende [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) et [0039](0039-decider-a-l-import.md) ; complète [0048](0048-la-publication-designe-le-mvp.md) ; complété par [0050](0050-changer-le-mvp-sans-publier.md)
+- **Statut** : Accepté ; amende [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) et [0039](0039-decider-a-l-import.md) ; complète [0048](0048-la-publication-designe-le-mvp.md) ; complété par [0050](0050-changer-le-mvp-sans-publier.md) ; amendé par [0051](0051-le-mvp-suit-les-matchs-publies.md)
 - **Date** : 2026-12-23
 
 ## Contexte

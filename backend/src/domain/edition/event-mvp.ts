@@ -1,18 +1,23 @@
 import type { PublicationFact } from '../facts.ts';
 import { publicationsInOrder } from '../projection/played.ts';
 
+/** La publication qui désigne le MVP de soirée : la dernière à l'avoir fait (ADR 0048), ou null. */
+export const currentDesignation = (publications: readonly PublicationFact[]): string | null =>
+  publicationsInOrder(publications).findLast((p) => p.designatesEventMvp)?.id ?? null;
+
 /**
- * La publication d'une édition qui désigne un MVP de soirée choisi sans publier
- * (ADR 0050) : la dernière à en avoir désigné un, sinon la dernière tout court.
- * Une publication dont aucun match n'est encore dans `matchIds` ne compte pas.
- * Rend son identifiant, ou null sans publication.
+ * La publication d'une édition qui doit désigner son MVP de soirée (ADR 0050) :
+ * celle qui le fait déjà, sinon la dernière. Une publication dont aucun match
+ * n'est encore dans `matchIds` ne compte pas. Rend son identifiant, ou null
+ * s'il n'en reste aucune.
  */
 export function designatingPublication(
   publications: readonly PublicationFact[],
   matchIds: readonly string[],
 ): string | null {
+  const current = currentDesignation(publications);
   const kept = publicationsInOrder(publications).filter((p) =>
     p.matchIds.some((id) => matchIds.includes(id)),
   );
-  return (kept.findLast((p) => p.designatesEventMvp) ?? kept.at(-1))?.id ?? null;
+  return (kept.find((p) => p.id === current) ?? kept.at(-1))?.id ?? null;
 }

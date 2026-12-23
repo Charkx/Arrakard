@@ -127,6 +127,40 @@ export function describeChangeEventMvpContract(name: string, harness: () => Comm
       ]);
     });
 
+    it('la publication qui le désigne est vidée : il passe au récap de la dernière', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      const day1 = await publishMatchday(h, actor, ids, 1, ids[0]);
+      const day2 = await publishMatchday(h, actor, ids, 2);
+      const day3 = await publishMatchday(h, actor, ids, 3);
+
+      const outcome = await executeCommand(h.services, actor, deleteMatch, {
+        editionId: OFF_SEASON_ID,
+        version: 7,
+        matchId: day1.matchId,
+      });
+
+      expect(outcome.eventMvpRemoved).toBe(false);
+      expect(await h.eventMvp(organizationId, OFF_SEASON_ID)).toBe(ids[0]);
+      expect(await recapMvps(h, organizationId, day1, day2, day3)).toEqual([null, null, ids[0]]);
+    });
+
+    it('supprimer un autre match ne déplace pas la désignation', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      const day1 = await publishMatchday(h, actor, ids, 1, ids[0]);
+      const day2 = await publishMatchday(h, actor, ids, 2);
+      const day3 = await publishMatchday(h, actor, ids, 3);
+
+      await executeCommand(h.services, actor, deleteMatch, {
+        editionId: OFF_SEASON_ID,
+        version: 7,
+        matchId: day3.matchId,
+      });
+
+      expect(await recapMvps(h, organizationId, day1, day2, day3)).toEqual([ids[0], null, null]);
+    });
+
     it('ne touche pas aux publications d’une autre édition', async () => {
       const h = harness();
       const { organizationId, actor, ids } = await startWithPlayers(h);

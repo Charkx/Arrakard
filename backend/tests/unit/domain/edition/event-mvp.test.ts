@@ -28,6 +28,12 @@ describe('la publication qui désigne un MVP choisi après coup (ADR 0050)', () 
     expect(designatingPublication([matchday(1), matchday(2, true)], ['m1'])).toBe('journee-1');
   });
 
+  it('ne revient pas à une désignation plus ancienne quand la dernière est vidée', () => {
+    const publications = [matchday(1, true), matchday(2), matchday(3, true)];
+
+    expect(designatingPublication(publications, ['m1', 'm2'])).toBe('journee-2');
+  });
+
   it('n’existe pas pour une édition sans publication', () => {
     expect(designatingPublication([], ['m1'])).toBeNull();
   });

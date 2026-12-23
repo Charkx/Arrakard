@@ -223,8 +223,8 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
       await writeEventMvp(tx, organizationId, editionId, eventMvp);
       return newVersion;
     },
-    async removeEventMvp(organizationId, editionId) {
-      await writeEventMvp(tx, organizationId, editionId, null);
+    async setEventMvp(organizationId, editionId, eventMvp) {
+      await writeEventMvp(tx, organizationId, editionId, eventMvp);
     },
     async create(organizationId, edition) {
       const [created] = await tx<{ id: string }[]>`

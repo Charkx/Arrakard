@@ -1,6 +1,6 @@
 # 0050 — Changer ou retirer le MVP de soirée sans publier
 
-- **Statut** : Accepté ; complète [0048](0048-la-publication-designe-le-mvp.md) et [0049](0049-corriger-et-supprimer-un-match.md)
+- **Statut** : Accepté ; complète [0048](0048-la-publication-designe-le-mvp.md) et [0049](0049-corriger-et-supprimer-un-match.md) ; complété par [0051](0051-le-mvp-suit-les-matchs-publies.md)
 - **Date** : 2026-12-23
 
 ## Contexte

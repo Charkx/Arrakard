@@ -68,5 +68,6 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0046](0046-annoncer-apres-la-publication.md)            | L'annonce Discord part après la publication, par un webhook       | Accepté                                      |
 | [0047](0047-la-finale-se-marque-a-la-saisie.md)          | La finale se marque à la saisie                                   | Accepté                                      |
 | [0048](0048-la-publication-designe-le-mvp.md)            | La publication désigne le MVP de soirée                           | Accepté, complété par 0049                   |
-| [0049](0049-corriger-et-supprimer-un-match.md)           | Corriger ou supprimer un match                                    | Accepté, complété par 0050                   |
-| [0050](0050-changer-le-mvp-sans-publier.md)              | Changer ou retirer le MVP de soirée sans publier                  | Accepté                                      |
+| [0049](0049-corriger-et-supprimer-un-match.md)           | Corriger ou supprimer un match                                    | Accepté, complété par 0050, amendé par 0051  |
+| [0050](0050-changer-le-mvp-sans-publier.md)              | Changer ou retirer le MVP de soirée sans publier                  | Accepté, complété par 0051                   |
+| [0051](0051-le-mvp-suit-les-matchs-publies.md)           | Après une correction, le MVP suit les matchs publiés              | Accepté                                      |
