@@ -14,6 +14,7 @@ import {
   type MatchPlayerRow,
   type StandingRow,
 } from '../features/edition/edition.ts';
+import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import type { RecapPageData } from '../features/recap/recap.ts';
 import type { DataSource } from './data-source.ts';
@@ -50,6 +51,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
   });
   return {
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
+    loadGallery: () => loadGallery(client, organizationSlug),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
     loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
@@ -68,10 +70,11 @@ export async function organizationId(client: PostgrestClient, slug: string): Pro
   return organization.data.id;
 }
 
-async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
+/** La saison active de l'organisation du site ; null s'il n'y en a pas. */
+async function loadActiveSeason(client: PostgrestClient, slug: string) {
   // La saison est cherchée par le slug, en même temps que l'organisation :
   // un aller-retour de moins sur mobile. L'organisation reste vérifiée, pour
-  // qu'un slug faux soit une erreur et non un classement vide.
+  // qu'un slug faux soit une erreur et non une page vide.
   const [season] = await Promise.all([
     client
       .from('seasons')
@@ -82,16 +85,43 @@ async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<L
     organizationId(client, slug),
   ]);
   if (season.error) throw season.error;
-  if (!season.data) return { seasonName: null, entries: [] };
+  return season.data;
+}
+
+async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
+  const season = await loadActiveSeason(client, slug);
+  if (!season) return { seasonName: null, entries: [] };
 
   const rows = await client
     .from('leaderboard_view')
     .select('*')
-    .eq('season_id', season.data.id)
+    .eq('season_id', season.id)
     .overrideTypes<LeaderboardViewRow[], { merge: false }>();
   if (rows.error) throw rows.error;
 
-  return { seasonName: season.data.name, entries: rows.data.map(toEntry) };
+  return { seasonName: season.name, entries: rows.data.map(toEntry) };
+}
+
+/** Une ligne de la vue `gallery_view` (migration 20261223040000_gallery.sql). */
+interface GalleryViewRow extends LeaderboardViewRow {
+  readonly aliases: readonly string[];
+}
+
+async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
+  const season = await loadActiveSeason(client, slug);
+  if (!season) return { seasonName: null, players: [] };
+
+  const rows = await client
+    .from('gallery_view')
+    .select('*')
+    .eq('season_id', season.id)
+    .overrideTypes<GalleryViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+
+  return {
+    seasonName: season.name,
+    players: rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases })),
+  };
 }
 
 function toEntry(row: LeaderboardViewRow): LeaderboardEntry {

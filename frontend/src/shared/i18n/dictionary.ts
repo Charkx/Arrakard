@@ -474,6 +474,24 @@ const fr = {
     'La même pour tous : impact {impact} %, consistance {consistency} %, clutch {clutch} %. Plus une édition a de prestige, plus ses matchs pèsent dans les sous-notes.',
   'how.formula.patchNotes':
     'Les notes de patch viendront plus tard : quand une règle de calcul changera, elles diront ce qui change, pourquoi, et la note de chacun avant et après.',
+
+  'gallery.title': 'Joueurs',
+  'gallery.intro': 'Chaque carte évolue après chaque édition publiée.',
+  'gallery.search': 'Rechercher un joueur',
+  'gallery.role': 'Rôle',
+  'gallery.tier': 'Palier',
+  'gallery.sort': 'Trier',
+  'gallery.sort.rating': 'Note',
+  'gallery.sort.nickname': 'Pseudo',
+  'gallery.count.one': '{n} joueur',
+  'gallery.count.other': '{n} joueurs',
+  'gallery.nobody': 'Aucun joueur trouvé',
+  'gallery.nobody.message': 'Aucune carte ne correspond à cette recherche et à ces filtres.',
+  'gallery.clear': 'Effacer la recherche et les filtres',
+  'gallery.start.message':
+    'Aucun match n’est encore publié. Les cartes apparaîtront avec les premiers résultats.',
+  'gallery.error':
+    'Les joueurs n’ont pas pu être chargés. Vérifie ta connexion, puis recharge la page.',
 } as const;
 
 /** Une clé de texte. Une clé inconnue ne compile pas. */
@@ -945,6 +963,23 @@ const en: Record<TextKey, string> = {
     'The same for everyone: impact {impact}%, consistency {consistency}%, clutch {clutch}%. The more prestige an edition has, the more its matches weigh in the sub-ratings.',
   'how.formula.patchNotes':
     'Patch notes will come later: when a calculation rule changes, they will say what changes, why, and everyone’s rating before and after.',
+
+  'gallery.title': 'Players',
+  'gallery.intro': 'Every card evolves after each published edition.',
+  'gallery.search': 'Search for a player',
+  'gallery.role': 'Role',
+  'gallery.tier': 'Tier',
+  'gallery.sort': 'Sort',
+  'gallery.sort.rating': 'Rating',
+  'gallery.sort.nickname': 'Nickname',
+  'gallery.count.one': '{n} player',
+  'gallery.count.other': '{n} players',
+  'gallery.nobody': 'No player found',
+  'gallery.nobody.message': 'No card matches this search and these filters.',
+  'gallery.clear': 'Clear the search and filters',
+  'gallery.start.message':
+    'No match has been published yet. The cards will appear with the first results.',
+  'gallery.error': 'The players could not be loaded. Check your connection, then reload the page.',
 };
 
 export const DICTIONARY: Record<Language, Record<TextKey, string>> = { fr, en };

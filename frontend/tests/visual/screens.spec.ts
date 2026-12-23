@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
 const PAGES = [
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
+  { name: 'joueurs', address: '/players', shows: 'Hauban' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },

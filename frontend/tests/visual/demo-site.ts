@@ -116,6 +116,7 @@ const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i):
 
 export const DEMO_SITE: SiteData = {
   leaderboard: { seasonName: 'Saison 3', entries },
+  gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
   players: {
     'p-lanterne': {
       profile: LANTERNE,
