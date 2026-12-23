@@ -209,6 +209,16 @@ export default defineConfig([
     files: ['frontend/{src,tests}/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
   },
+  // `test()` de Node rend une promesse que Node attend lui-même.
+  {
+    files: ['tools/agent/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { allowForKnownSafeCalls: [{ from: 'package', package: 'node:test', name: 'test' }] },
+      ],
+    },
+  },
   // Scripts lancés par Node, hors du navigateur.
   {
     files: ['frontend/scripts/**/*.js'],

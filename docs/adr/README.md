@@ -62,10 +62,11 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0040](0040-lots-de-la-maquette-et-tranches.md)          | Les lots de la maquette V2 et les tranches                        | Accepté                                      |
 | [0041](0041-charte-de-la-maquette-v2.md)                 | La charte de la maquette V2                                       | Accepté                                      |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)    | L'aperçu d'une publication se lit par une Edge Function           | Accepté                                      |
-| [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)          | L'agent seul jusqu'à la bascule, et le modèle selon le mode       | Accepté                                      |
+| [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)          | L'agent seul jusqu'à la bascule, et le modèle selon le mode       | Accepté, amendé par 0051                     |
 | [0044](0044-le-recap-est-une-projection-publique.md)     | Le récap d'une publication est une projection publique            | Accepté, complété par 0047 et 0048           |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)   | Les publications des éditions de la v1                            | Accepté, complété par 0048                   |
 | [0046](0046-annoncer-apres-la-publication.md)            | L'annonce Discord part après la publication, par un webhook       | Accepté                                      |
 | [0047](0047-la-finale-se-marque-a-la-saisie.md)          | La finale se marque à la saisie                                   | Accepté                                      |
 | [0048](0048-la-publication-designe-le-mvp.md)            | La publication désigne le MVP de soirée                           | Accepté, complété par 0049                   |
 | [0049](0049-corriger-et-supprimer-un-match.md)           | Corriger ou supprimer un match                                    | Accepté                                      |
+| [0051](0051-autonomie-sur-les-lots-de-la-maquette.md)    | L'autonomie couvre les lots de la maquette, avec une pause        | Accepté                                      |

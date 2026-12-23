@@ -57,6 +57,7 @@ visuelle de la v1.
 | [Contribuer](docs/contributing.md)                      | Workflow TDD, conventions, définition de « terminé »      |
 | [Questions ouvertes](docs/open-questions.md)            | Décisions produit en attente                              |
 | [Mise en ligne](docs/operations/mise-en-ligne.md)       | Mettre le site en ligne, le recharger après un événement  |
+| [Poste de l'agent](docs/operations/poste-de-l-agent.md) | Les pièges connus de la machine et du bac à sable         |
 
 ## Démarrer
 

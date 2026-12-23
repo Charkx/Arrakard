@@ -1,0 +1,45 @@
+# Le poste de l'agent
+
+Les pièges déjà rencontrés sur la machine de Charly (macOS), pour ne pas les
+redécouvrir à chaque session. Un piège nouveau s'ajoute ici, un piège disparu
+s'enlève.
+
+## Outils
+
+- **`pnpm` n'est pas installé seul** : il passe par Corepack. Le hook de démarrage
+  le prépare. Sinon, `corepack pnpm` marche, sauf pour les scripts qui appellent
+  `pnpm` à leur tour (`check`, `test:db`).
+- **Prettier et `git add` se lancent depuis la racine, sur des chemins précis.**
+  Depuis un sous-dossier, `.prettierignore` est ignoré et le golden master se
+  reformate.
+
+## Bac à sable
+
+À lancer en dehors, avec validation :
+
+- `gh`, qui y échoue sur une erreur TLS ;
+- créer ou changer de branche : la commande y échoue à moitié ;
+- `pnpm check` : Prettier s'y heurte à `frontend/.env.example`.
+
+Avant de revenir sur `main`, l'avancer d'abord : `git fetch origin main:main`, puis
+`git switch main`. Sur un `main` en retard, le bac à sable bloque la mise à jour de
+`.claude/`.
+
+Deux sessions en même temps ne partagent pas le même dossier : la seconde prend une
+copie de travail (`git worktree add`).
+
+## Base locale
+
+- Docker doit tourner. S'il est arrêté, `pnpm test:db` ne passe qu'en CI : le dire
+  dans la PR.
+- `supabase db reset --local` avant de relancer `test:db`, et après une nouvelle
+  migration : `supabase start` ne l'applique pas.
+- Après un changement de branche ou un fichier ajouté au back :
+  `supabase stop && pnpm db:start`, sinon les fonctions répondent `503`.
+
+## GitHub
+
+- `gh pr merge` peut être refusé par le contrôle du mode automatique. Finir la CI et
+  la revue, puis demander à Charly son accord pour cette PR précise, sans chercher
+  un autre chemin.
+- Une PR s'ouvre toujours vers `main`, jamais vers la branche d'une autre PR.
