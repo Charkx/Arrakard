@@ -1,0 +1,54 @@
+import { cleanup, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openSite } from '#support/render.tsx';
+
+beforeEach(() => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+/** Les liens d'une navigation : leur texte et leur adresse. */
+function linksOf(navigation: string) {
+  return within(screen.getByRole('navigation', { name: navigation }))
+    .getAllByRole('link')
+    .map((link) => [link.textContent, link.getAttribute('href')]);
+}
+
+describe('le pied de page', () => {
+  it('reprend les liens des barres et « Comment ça marche »', () => {
+    openSite('/leaderboard');
+
+    expect(linksOf('Pied de page')).toEqual([
+      ['Joueurs', '/players'],
+      ['Classement', '/leaderboard'],
+      ['Comment ça marche', '/how-it-works'],
+    ]);
+  });
+
+  it('mène aux sites d’Arrakis', () => {
+    openSite('/leaderboard');
+
+    expect(linksOf('Réseaux')).toEqual([
+      ['Arrakis Esport', 'https://www.arrakis-esport.fr/'],
+      ['Discord', 'https://discord.com/invite/arrakisesport'],
+      ['Twitch', 'https://www.twitch.tv/arrakis_esport'],
+    ]);
+  });
+
+  it('s’écrit en anglais pour un visiteur anglophone', () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+
+    openSite('/leaderboard');
+
+    expect(linksOf('Footer')).toEqual([
+      ['Players', '/players'],
+      ['Leaderboard', '/leaderboard'],
+      ['How it works', '/how-it-works'],
+    ]);
+  });
+});

@@ -1,7 +1,18 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { BrowserRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
-import { openSite } from '#support/render.tsx';
+import { App } from '#src/App.tsx';
+import {
+  lazyAuthSource,
+  SignInFailed,
+  type AuthSource,
+  type SignedInUser,
+} from '#src/data/auth-source.ts';
+import { DataProvider } from '#src/data/DataContext.tsx';
+import { supabaseSession } from '#src/data/supabase-auth.ts';
+import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
+import { inMemorySource, openSite, REFUSED } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -88,7 +99,7 @@ describe('la page de connexion', () => {
     expect(auth.signOut).toHaveBeenCalledOnce();
   });
 
-  it('dit que Discord ne répond pas au clic, et laisse réessayer', async () => {
+  it('dit que Discord ne répond pas au clic', async () => {
     const auth = fakeAuth(null);
     auth.signIn.mockRejectedValueOnce(new Error('Discord injoignable'));
     openSite('/login', { auth });
@@ -97,7 +108,18 @@ describe('la page de connexion', () => {
     fireEvent.click(signIn);
 
     expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué.');
+  });
+
+  it('laisse réessayer après un échec au clic, et efface le message', async () => {
+    const auth = fakeAuth(null);
+    auth.signIn.mockRejectedValueOnce(new Error('Discord injoignable'));
+    openSite('/login', { auth });
+    const signIn = await screen.findByRole('button', { name: 'Se connecter avec Discord' });
     fireEvent.click(signIn);
+    await screen.findByRole('alert');
+
+    fireEvent.click(signIn);
+
     expect(auth.signIn).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -109,5 +131,72 @@ describe('la page de connexion', () => {
 
     expect(screen.getByTestId('address').textContent).toBe('/login');
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeTruthy();
+  });
+});
+
+describe('l’adresse au retour de Discord', () => {
+  it('perd le refus une fois qu’il est dit, et garde le reste', async () => {
+    const auth = fakeAuth(null);
+    auth.currentUser.mockRejectedValue(new SignInFailed('access_denied'));
+
+    openSite('/login?error=access_denied&error_description=non&essai=1', { auth });
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByTestId('address').textContent).toBe('/login?essai=1');
+    });
+  });
+
+  it('perd le code une fois la connexion terminée', async () => {
+    openSite('/login?code=abc', {
+      auth: fakeAuth({ name: 'Lanterne', role: 'member', adminExpired: false }),
+    });
+
+    await screen.findByText('Connecté en tant que Lanterne.');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('address').textContent).toBe('/login');
+    });
+  });
+
+  it('garde le code tant que la bibliothèque de connexion ne l’a pas lu', async () => {
+    openSite('/login?code=abc', { auth: fakeAuth('fails') });
+
+    await screen.findByRole('alert');
+    // Le temps qu'un nettoyage à tort ait eu lieu.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(screen.getByTestId('address').textContent).toBe('/login?code=abc');
+  });
+
+  // Le vrai montage de `main.tsx` : React affiche deux fois, l'adresse est celle du navigateur.
+  it('ne garde rien du refus dans le navigateur, sans entrée d’historique en plus', async () => {
+    window.history.replaceState(null, '', '/login#error=access_denied&error_code=x');
+    const entries = window.history.length;
+    const auth = lazyAuthSource(() =>
+      Promise.resolve(
+        supabaseSession({ api: 'http://api.invalid', key: 'cle', organizationSlug: 'arrakis' })
+          .auth,
+      ),
+    );
+
+    render(
+      <StrictMode>
+        <BrowserRouter>
+          <I18nProvider>
+            <DataProvider source={inMemorySource({})} auth={auth} admin={REFUSED}>
+              <App />
+            </DataProvider>
+          </I18nProvider>
+        </BrowserRouter>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await waitFor(() => {
+      expect(window.location.href).toBe(`${window.location.origin}/login`);
+    });
+    expect(window.history.length).toBe(entries);
+    window.history.replaceState(null, '', '/');
   });
 });

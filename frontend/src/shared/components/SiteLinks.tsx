@@ -1,17 +1,17 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 import type { TextKey } from '../i18n/dictionary.ts';
 import { useI18n } from '../i18n/i18n.tsx';
 
 interface SiteLink {
   readonly to: string;
   readonly label: TextKey;
-  /** Le début d'adresse des pages rangées sous ce lien. */
+  /** L'adresse des pages rangées sous ce lien. */
   readonly childPath?: string;
 }
 
 /** Les pages du menu. Une nouvelle page s'ajoute ici, et paraît aux trois endroits. */
 const SITE_LINKS: readonly SiteLink[] = [
-  { to: '/players', label: 'nav.players', childPath: '/player/' },
+  { to: '/players', label: 'nav.players', childPath: '/player/:id' },
   { to: '/leaderboard', label: 'nav.leaderboard' },
 ];
 
@@ -29,6 +29,6 @@ export function SiteLinks() {
 
 /** « page » sur la page même, « true » sur une page rangée sous ce lien. */
 function currentOf(pathname: string, to: string, childPath?: string): 'page' | 'true' | undefined {
-  if (pathname === to) return 'page';
-  return childPath !== undefined && pathname.startsWith(childPath) ? 'true' : undefined;
+  if (matchPath(to, pathname)) return 'page';
+  return childPath !== undefined && matchPath(childPath, pathname) ? 'true' : undefined;
 }

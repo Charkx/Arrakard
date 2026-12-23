@@ -31,7 +31,9 @@
     margin-left: auto;
   }
 
-  /* Une carte atteinte au clavier s'arrête sous les filtres aussi, pas derrière. */
+  /* Une carte atteinte au clavier s'arrête sous les filtres aussi, pas derrière :
+     133 px quand ils passent sur deux lignes, plus un peu d'air. La barre du site
+     est déjà comptée par `scroll-padding`. */
   .gallery-card {
     scroll-margin-top: 148px;
   }

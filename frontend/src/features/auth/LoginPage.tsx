@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuthSource } from '../../data/DataContext.tsx';
-import type { SignedInUser } from '../../data/auth-source.ts';
+import { SignInFailed, type SignedInUser } from '../../data/auth-source.ts';
+import { withoutDiscordReturn } from '../../data/discord-return.ts';
 import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
@@ -23,15 +24,20 @@ export function LoginPage() {
   const auth = useAuthSource();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [failed, setFailed] = useState(false);
+  // Vrai quand la connexion a lu l'adresse : avant, la nettoyer perdrait le code de Discord.
+  const [addressRead, setAddressRead] = useState(false);
 
   useEffect(() => {
     let current = true;
     auth.currentUser().then(
       (user) => {
-        if (current) setState({ status: 'ready', user });
-      },
-      () => {
         if (!current) return;
+        setState({ status: 'ready', user });
+        setAddressRead(true);
+      },
+      (error: unknown) => {
+        if (!current) return;
+        setAddressRead(error instanceof SignInFailed);
         setState({ status: 'error' });
         setFailed(true);
       },
@@ -72,6 +78,7 @@ export function LoginPage() {
 
   return (
     <section className="auth-page">
+      {addressRead && <CleanAddress />}
       <h1 className="page-title">{t('auth.title')}</h1>
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
       {failed && <p role="alert">{t('auth.error')}</p>}
@@ -110,4 +117,15 @@ export function LoginPage() {
       )}
     </section>
   );
+}
+
+/**
+ * Retire de l'adresse ce que le retour de Discord y a mis : recharger la page
+ * ne redit pas un vieil échec. Passe par le routeur, qui suit donc l'adresse.
+ */
+function CleanAddress() {
+  const { pathname, search, hash } = useLocation();
+  const clean = { search: withoutDiscordReturn(search), hash: withoutDiscordReturn(hash) };
+  if (clean.search === search && clean.hash === hash) return null;
+  return <Navigate to={{ pathname, ...clean }} replace />;
 }

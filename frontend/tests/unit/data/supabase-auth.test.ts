@@ -1,9 +1,38 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lazyAuthSource } from '#src/data/auth-source.ts';
 import { supabaseSession } from '#src/data/supabase-auth.ts';
 
 // Ce que le site comprend de l'adresse de retour de Discord, sans joindre
 // l'API. Le reste de la connexion se vérifie sur la base locale (`pnpm test:db`).
 const CONFIG = { api: 'http://api.invalid', key: 'cle', organizationSlug: 'arrakis' };
+
+/** Une session ouverte plus tôt, que l'API reconnaît, alors qu'elle refuse le nouveau code. */
+function givenOldSession() {
+  localStorage.setItem(
+    'arrakis_auth',
+    JSON.stringify({
+      access_token: 'jeton',
+      refresh_token: 'renouvellement',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: 'u-1', user_metadata: { name: 'Lanterne' } },
+    }),
+  );
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string | URL | Request) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      if (pathname.endsWith('/token')) {
+        return Promise.resolve(Response.json({ msg: 'code refusé' }, { status: 400 }));
+      }
+      if (pathname.endsWith('/organization_members')) {
+        return Promise.resolve(Response.json([{ role: 'member' }]));
+      }
+      return Promise.resolve(Response.json({ id: 'o-1' }));
+    }),
+  );
+}
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -36,6 +65,40 @@ describe('le retour de Discord', () => {
     const { auth } = supabaseSession(CONFIG);
 
     await expect(auth.currentUser()).rejects.toThrow('aucune session');
+  });
+
+  it('dit l’échec une seule fois, puis l’état réel', async () => {
+    window.history.replaceState(null, '', '/login?error=access_denied');
+    const { auth } = supabaseSession(CONFIG);
+    await expect(auth.currentUser()).rejects.toThrow('access_denied');
+
+    const user = await auth.currentUser();
+
+    expect(user).toBeNull();
+  });
+
+  it('dit le même échec aux deux affichages que React lance en développement', async () => {
+    window.history.replaceState(null, '', '/login?error=access_denied');
+    const auth = lazyAuthSource(() => Promise.resolve(supabaseSession(CONFIG).auth));
+
+    const outcomes = await Promise.allSettled([auth.currentUser(), auth.currentUser()]);
+
+    expect(outcomes.map(({ status }) => status)).toEqual(['rejected', 'rejected']);
+  });
+
+  it('est un échec quand son code est refusé, même si une ancienne session reste ouverte', async () => {
+    givenOldSession();
+    localStorage.setItem('arrakis_auth-code-verifier', JSON.stringify('verificateur'));
+    window.history.replaceState(null, '', '/login?code=perime');
+    const { auth } = supabaseSession(CONFIG);
+
+    await expect(auth.currentUser()).rejects.toThrow('code refusé');
+
+    expect(await auth.currentUser()).toEqual({
+      name: 'Lanterne',
+      role: 'member',
+      adminExpired: false,
+    });
   });
 
   it('ne trouve personne de connecté à une adresse ordinaire', async () => {

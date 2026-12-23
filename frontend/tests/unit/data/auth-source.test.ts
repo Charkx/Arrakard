@@ -29,8 +29,10 @@ describe('lazyAuthSource', () => {
       .mockRejectedValueOnce(new Error('réseau coupé'))
       .mockResolvedValue(real);
     const auth = lazyAuthSource(load);
-    await expect(auth.signIn()).rejects.toThrow('réseau coupé');
+    await expect(auth.currentUser()).rejects.toThrow('réseau coupé');
 
-    await expect(auth.signIn()).resolves.toBeUndefined();
+    const user = await auth.currentUser();
+
+    expect(user).toBeNull();
   });
 });

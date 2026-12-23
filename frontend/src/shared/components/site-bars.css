@@ -118,7 +118,7 @@
 }
 
 .navbar-sign-in:hover {
-  background: var(--line-strong);
+  background: var(--brand-violet-text);
 }
 
 /* ── Barre du bas ── sur téléphone seulement. */
