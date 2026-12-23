@@ -21,6 +21,8 @@ const decisions = z.strictObject({
   ),
   /** Par joueur : appliquer son transfert, ou l'ignorer. */
   transfers: z.record(z.guid(), z.enum(['apply', 'ignore'])),
+  /** Les numéros, dans le fichier, des matchs de la finale (ADR 0047). */
+  finalMatches: z.array(z.int().min(0)).max(100).optional(),
 });
 
 /**

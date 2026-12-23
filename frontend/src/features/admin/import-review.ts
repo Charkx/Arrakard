@@ -10,6 +10,7 @@ import {
   type ImportDecisions,
   type ImportName,
   type ImportPlayer,
+  type Matchup,
   type NumberedRow,
 } from '@arrakis/backend/domain';
 
@@ -29,10 +30,17 @@ export interface NameToDecide extends ImportName {
   readonly key: string;
 }
 
+/** Un match du fichier : son numéro et ses deux équipes, A puis B. */
+export interface MatchToImport {
+  readonly matchNumber: number;
+  readonly teams: Matchup;
+}
+
 /** Une revue d'import prête : ce que l'admin doit décider avant d'importer. */
 export interface ReadyReview {
   readonly kind: 'ready';
-  readonly matchCount: number;
+  /** Les matchs du fichier, avec leur affiche, parmi lesquels désigner la finale. */
+  readonly matches: readonly MatchToImport[];
   /** Les pseudos reconnus sans hésitation. */
   readonly recognized: number;
   readonly names: readonly NameToDecide[];
@@ -70,7 +78,10 @@ export function reviewImport(
     .map((n) => ({ ...n, key: normalizeAlias(n.nickname) }));
   return {
     kind: 'ready',
-    matchCount: sheet.matches.length,
+    matches: sheet.matches.map(({ matchNumber, lines }) => ({
+      matchNumber,
+      teams: [lines[0]?.sides[0].team ?? '', lines[0]?.sides[1].team ?? ''],
+    })),
     recognized: analysis.names.length - names.length,
     names,
     unknownTeams: analysis.unknownTeams,

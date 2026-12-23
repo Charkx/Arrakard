@@ -25,6 +25,8 @@ export const recordMatchRequest = editionAtVersion.extend({
     .max(4 * 3600),
   winner: z.enum(['A', 'B']),
   teams: z.tuple([z.string().trim().min(1).max(40), z.string().trim().min(1).max(40)]),
+  /** Le match fait partie de la finale ; absent, il n'en fait pas partie (ADR 0047). */
+  isFinal: z.boolean().optional(),
   lines: z
     .array(
       z.strictObject({

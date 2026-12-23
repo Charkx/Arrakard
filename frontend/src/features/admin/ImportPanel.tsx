@@ -18,6 +18,7 @@ import {
   type DirectoryEntry,
   type ImportDirectoryView,
   type ImportReview,
+  type MatchToImport,
   type NameToDecide,
   type ReadyReview,
 } from './import-review.ts';
@@ -156,7 +157,10 @@ export function ImportPanel({
   );
 }
 
-/** Les trois listes de cas à décider, une ligne par cas (maquette validée le 2026-11-23). */
+/**
+ * Les trois listes de cas à décider, une ligne par cas (maquette validée le
+ * 2026-11-23), puis les matchs, pour désigner la finale (ADR 0047).
+ */
 function Decisions({
   review,
   directory,
@@ -175,7 +179,7 @@ function Decisions({
   return (
     <>
       <p>
-        {t('admin.import.summary', { count: review.matchCount, recognized: review.recognized })}
+        {t('admin.import.summary', { count: review.matches.length, recognized: review.recognized })}
       </p>
       {review.names.length > 0 && (
         <fieldset className="admin-import-cases">
@@ -230,7 +234,49 @@ function Decisions({
           ))}
         </fieldset>
       )}
+      <FinalChoice
+        matches={review.matches}
+        chosen={decisions.finalMatches ?? []}
+        onChoose={(finalMatches) => {
+          onChange({ ...decisions, finalMatches });
+        }}
+      />
     </>
+  );
+}
+
+/** Les matchs du fichier, une case chacun : ceux de la finale. Rien n'est coché d'avance. */
+function FinalChoice({
+  matches,
+  chosen,
+  onChoose,
+}: {
+  readonly matches: readonly MatchToImport[];
+  readonly chosen: readonly number[];
+  readonly onChoose: (finalMatches: readonly number[]) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset className="admin-import-cases">
+      <legend>{t('admin.entry.final')}</legend>
+      <p>{t('admin.final.help')}</p>
+      {matches.map(({ matchNumber, teams }) => (
+        <label key={matchNumber} className="admin-import-case">
+          <input
+            type="checkbox"
+            checked={chosen.includes(matchNumber)}
+            onChange={(event) => {
+              onChoose(
+                event.target.checked
+                  ? [...chosen, matchNumber]
+                  : chosen.filter((n) => n !== matchNumber),
+              );
+            }}
+          />
+          {t('admin.import.match', { n: matchNumber, a: teams[0], b: teams[1] })}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

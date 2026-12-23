@@ -4,6 +4,7 @@ import {
   closeSeason,
   createEdition,
   executeCommand,
+  publishEdition,
   mergePlayers,
   recordMatch,
   type RecordMatchInput,
@@ -61,6 +62,7 @@ export function describeRecordMatchContract(name: string, harness: () => Command
         winnerTeam: 'Ionia',
         durationSeconds: 1930,
         draft: true,
+        isFinal: false,
       });
       expect(match?.performances.slice(0, 2)).toEqual([
         {
@@ -125,6 +127,59 @@ export function describeRecordMatchContract(name: string, harness: () => Command
         ),
       ).rejects.toMatchObject({ reason: 'conflict' });
       expect((await edition(organizationId, LEAGUE_ID))?.version).toBe(1);
+    });
+
+    it('la finale se saisit en plusieurs manches ; publiée, elle donne le vainqueur de l’édition', async () => {
+      const { services, seed, addPlayers, recordedMatch, recaps } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ids = await addPlayers(organizationId, 10);
+
+      const first = await executeCommand(services, actor, recordMatch, {
+        ...entry(OFF_SEASON_ID, 1, ids),
+        isFinal: true,
+      });
+      // Manche suivante : les côtés s'inversent, et Noxus gagne la dernière.
+      const last = await executeCommand(services, actor, recordMatch, {
+        ...entry(OFF_SEASON_ID, 2, ids),
+        teams: ['Ionia', 'Noxus'],
+        isFinal: true,
+      });
+      await executeCommand(services, actor, publishEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 3,
+      });
+
+      expect((await recordedMatch(organizationId, first.matchId))?.isFinal).toBe(true);
+      expect((await recordedMatch(organizationId, last.matchId))?.isFinal).toBe(true);
+      expect(await recaps(organizationId)).toMatchObject([{ winnerTeam: 'Noxus' }]);
+    });
+
+    it('refuse une finale entre d’autres équipes que celles déjà marquées', async () => {
+      const { services, seed, addPlayers, edition } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ids = await addPlayers(organizationId, 10);
+      await executeCommand(services, actor, recordMatch, {
+        ...entry(OFF_SEASON_ID, 1, ids),
+        isFinal: true,
+      });
+      const demiFinale = {
+        ...entry(OFF_SEASON_ID, 2, ids),
+        teams: ['Noxus', 'Demacia'] as const,
+      };
+
+      await expect(
+        executeCommand(services, actor, recordMatch, { ...demiFinale, isFinal: true }),
+      ).rejects.toMatchObject({
+        reason: 'conflict',
+        message: expect.stringContaining('Noxus – Ionia') as string,
+      });
+      expect((await edition(organizationId, OFF_SEASON_ID))?.version).toBe(2);
+      // Le même match, sans la marque, s'enregistre.
+      await expect(executeCommand(services, actor, recordMatch, demiFinale)).resolves.toMatchObject(
+        { matchNumber: 2 },
+      );
     });
 
     it('refuse un joueur fusionné ou inconnu', async () => {

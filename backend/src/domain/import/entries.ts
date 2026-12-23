@@ -58,7 +58,13 @@ function entryOf(
       ? [{ role, sides: [sideOf(first, newPlayerIds), sideOf(second, newPlayerIds)] }]
       : [];
   });
-  return { durationSeconds: match.durationSeconds, winner, teams, lines };
+  return {
+    durationSeconds: match.durationSeconds,
+    winner,
+    teams,
+    isFinal: match.isFinal,
+    lines,
+  };
 }
 
 /** L'équipe d'un côté ; `planImport` range les performances A puis B, ligne par ligne. */

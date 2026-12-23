@@ -156,6 +156,36 @@ describe('l’import du fichier Excel d’une édition', () => {
     expect(admin.editionForm).toHaveBeenCalledTimes(2);
   });
 
+  it('propose de désigner la finale parmi les matchs du fichier, rien de coché d’avance', async () => {
+    const admin = serving();
+    openSite('/admin/editions/e-j3', { auth: ADMIN, admin });
+    await choose(aMatchWorkbook(NAMES));
+    await decideEverything();
+
+    const final = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Match 1 · NOX vs ION' });
+    expect(final.checked).toBe(false);
+    fireEvent.click(final);
+    fireEvent.click(screen.getByRole('button', { name: 'Importer' }));
+
+    await screen.findByText(/^Matchs importés en brouillon/);
+    expect(admin.importEdition.mock.calls[0]?.[3].finalMatches).toEqual([1]);
+  });
+
+  it('une finale cochée puis décochée n’est pas envoyée', async () => {
+    const admin = serving();
+    openSite('/admin/editions/e-j3', { auth: ADMIN, admin });
+    await choose(aMatchWorkbook(NAMES));
+    await decideEverything();
+
+    const final = screen.getByRole('checkbox', { name: 'Match 1 · NOX vs ION' });
+    fireEvent.click(final);
+    fireEvent.click(final);
+    fireEvent.click(screen.getByRole('button', { name: 'Importer' }));
+
+    await screen.findByText(/^Matchs importés en brouillon/);
+    expect(admin.importEdition.mock.calls[0]?.[3].finalMatches).toEqual([]);
+  });
+
   it('montre les problèmes d’un fichier mal formé, sans rien proposer d’importer', async () => {
     openSite('/admin/editions/e-j3', { auth: ADMIN, admin: serving() });
 

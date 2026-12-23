@@ -18,9 +18,15 @@ describe('recordMatchRequest', () => {
     expect(recordMatchRequest.parse(MATCH).lines[0]?.sides[0].champion).toBe('Ornn');
   });
 
+  it('dit si le match fait partie de la finale ; rien n’est marqué par défaut', () => {
+    expect(recordMatchRequest.parse({ ...MATCH, isFinal: true }).isFinal).toBe(true);
+    expect(recordMatchRequest.parse(MATCH).isFinal).toBeUndefined();
+  });
+
   it.each([
     ['quatre lignes', { lines: MATCH.lines.slice(0, 4) }],
     ['un vainqueur inconnu', { winner: 'C' }],
+    ['une finale qui n’est ni oui ni non', { isFinal: 'oui' }],
     ['une durée nulle', { durationSeconds: 0 }],
     [
       'des kills négatifs',

@@ -27,6 +27,8 @@ export interface MatchEntry {
   readonly winner: Side;
   /** Le nom de l'équipe du côté A, puis du côté B. */
   readonly teams: readonly [string, string];
+  /** Le match fait partie de la finale de l'édition ; absent, il n'en fait pas partie. */
+  readonly isFinal?: boolean | undefined;
   readonly lines: readonly RoleLine[];
 }
 
@@ -86,6 +88,7 @@ export function matchEntryFacts(
       matchNumber,
       winnerTeam: teamOf(entry.winner),
       durationSeconds: entry.durationSeconds,
+      ...(entry.isFinal === true && { isFinal: true }),
     },
     performances: entry.lines.flatMap(({ role, sides }, line) =>
       SIDES.map((side, i) => {

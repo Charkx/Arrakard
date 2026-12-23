@@ -1,6 +1,6 @@
 # 0039 — Décider à l'import, et ne jamais importer deux fois
 
-- **Statut** : Accepté
+- **Statut** : Accepté, précisé par [0047](0047-la-finale-se-marque-a-la-saisie.md)
 - **Date** : 2026-11-23
 
 ## Contexte

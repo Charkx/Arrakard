@@ -100,6 +100,8 @@ export type {
 export { editionStatus, isExternal, teamsAreRosters } from './edition/status.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
+export { finalConflict } from './edition/final.ts';
+export type { Matchup } from './edition/final.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';

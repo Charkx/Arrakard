@@ -131,6 +131,7 @@ export function inMemoryCommandHarness(): CommandHarness {
         (store.projectionsOf(organizationId)?.recaps ?? []).map((r) => ({
           publicationId: r.publicationId,
           editionId: r.editionId,
+          winnerTeam: r.winnerTeam,
           eventMvpPlayerId: r.eventMvpPlayerId,
           riserIds: r.risers.map((riser) => riser.playerId),
           tierChangeCount: r.tierChangeCount,

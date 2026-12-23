@@ -114,4 +114,13 @@ describe('matchEntryFacts', () => {
       },
     ]);
   });
+
+  it('marque le match de la finale, et lui seul', () => {
+    const ids = { matchId: 'm-3', editionId: 'e-1', matchNumber: 3 };
+
+    expect(matchEntryFacts({ ...aMatch(), isFinal: true }, ids).match.isFinal).toBe(true);
+    expect(matchEntryFacts({ ...aMatch(), isFinal: false }, ids).match).not.toHaveProperty(
+      'isFinal',
+    );
+  });
 });

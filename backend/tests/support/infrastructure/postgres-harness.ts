@@ -234,9 +234,10 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           winner_team: string;
           duration_seconds: number;
           draft: boolean;
+          is_final: boolean;
         }[]
       >`
-        select edition_id, match_number, winner_team, duration_seconds, draft from matches
+        select edition_id, match_number, winner_team, duration_seconds, draft, is_final from matches
         where organization_id = ${organizationId} and id = ${matchId}`;
       if (!match) return undefined;
       const performances = await sql<
@@ -262,6 +263,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         winnerTeam: match.winner_team,
         durationSeconds: match.duration_seconds,
         draft: match.draft,
+        isFinal: match.is_final,
         performances: performances.map(({ player_id: playerId, ...p }) => ({ ...p, playerId })),
       };
     },
@@ -310,6 +312,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
       return rows.publication_recaps.map((r) => ({
         publicationId: String(r.publication_id),
         editionId: String(r.edition_id),
+        winnerTeam: r.winner_team === null ? null : String(r.winner_team),
         eventMvpPlayerId: r.event_mvp_player_id === null ? null : String(r.event_mvp_player_id),
         riserIds: rows.recap_risers
           .filter((riser) => riser.publication_id === r.publication_id)

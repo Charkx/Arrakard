@@ -106,6 +106,7 @@ export interface EditionRecord extends EditionDetails {
 export interface RecapRecord {
   readonly publicationId: string;
   readonly editionId: string;
+  readonly winnerTeam: string | null;
   readonly eventMvpPlayerId: string | null;
   readonly riserIds: readonly string[];
   readonly tierChangeCount: number;
@@ -119,6 +120,7 @@ export interface RecordedMatch {
   readonly winnerTeam: string;
   readonly durationSeconds: number;
   readonly draft: boolean;
+  readonly isFinal: boolean;
   readonly performances: readonly Omit<PerformanceFact, 'matchId'>[];
 }
 

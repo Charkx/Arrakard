@@ -56,9 +56,9 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0034](0034-fusionner-deux-profils.md)                   | Fusionner deux profils, lier une carte à Discord                  | Accepté                              |
 | [0035](0035-editions-saisies-par-l-admin.md)             | Les éditions saisies par l'admin, et leur archivage               | Accepté                              |
 | [0036](0036-la-fusion-suit-le-plan-du-domaine.md)        | La fusion suit le plan du domaine                                 | Accepté                              |
-| [0037](0037-saisir-un-match-a-la-main.md)                | Saisir un match à la main                                         | Accepté                              |
+| [0037](0037-saisir-un-match-a-la-main.md)                | Saisir un match à la main                                         | Accepté, précisé par 0047            |
 | [0038](0038-importer-un-fichier-excel.md)                | Importer le fichier Excel d'une édition                           | Accepté, complété par 0039           |
-| [0039](0039-decider-a-l-import.md)                       | Décider à l'import, et ne jamais importer deux fois               | Accepté                              |
+| [0039](0039-decider-a-l-import.md)                       | Décider à l'import, et ne jamais importer deux fois               | Accepté, précisé par 0047            |
 | [0040](0040-lots-de-la-maquette-et-tranches.md)          | Les lots de la maquette V2 et les tranches                        | Accepté                              |
 | [0041](0041-charte-de-la-maquette-v2.md)                 | La charte de la maquette V2                                       | Accepté                              |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)    | L'aperçu d'une publication se lit par une Edge Function           | Accepté                              |
@@ -66,3 +66,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0044](0044-le-recap-est-une-projection-publique.md)     | Le récap d'une publication est une projection publique            | Accepté                              |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)   | Les publications des éditions de la v1                            | Accepté                              |
 | [0046](0046-annoncer-apres-la-publication.md)            | L'annonce Discord part après la publication, par un webhook       | Accepté                              |
+| [0047](0047-la-finale-se-marque-a-la-saisie.md)          | La finale se marque à la saisie                                   | Accepté                              |

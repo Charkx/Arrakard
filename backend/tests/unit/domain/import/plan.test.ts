@@ -66,6 +66,7 @@ describe('planImport', () => {
             matchNumber: 1,
             winnerTeam: 'ARK',
             durationSeconds: 1800,
+            isFinal: false,
             performances: [
               {
                 player: { kind: 'existing', playerId: 'meta' },
@@ -283,5 +284,30 @@ describe('planImport', () => {
 
     if (!result.ok) throw new Error(result.errors.join());
     expect(result.plan.newPlayers.map((p) => p.key)).toEqual(['meta']);
+  });
+
+  describe('finale', () => {
+    const sheet = oneLineSheet(['ARK', 'ARK Meta'], ['BLB', 'BLB Zed']);
+
+    it('marque les matchs que l’admin a désignés', () => {
+      const result = plan(sheet, { ...noDecision, finalMatches: [1] });
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.matches.map((m) => m.isFinal)).toEqual([true]);
+    });
+
+    it('sans match désigné, aucun n’est marqué : rien n’est deviné', () => {
+      const result = plan(sheet);
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.matches.map((m) => m.isFinal)).toEqual([false]);
+    });
+
+    it('refuse un match absent du fichier', () => {
+      expect(plan(sheet, { ...noDecision, finalMatches: [4] })).toEqual({
+        ok: false,
+        errors: ['Le match 4, désigné comme finale, n’est pas dans le fichier.'],
+      });
+    });
   });
 });

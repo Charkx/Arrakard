@@ -231,6 +231,46 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
       });
     });
 
+    it('les matchs désignés comme finale sont marqués, et eux seuls', async () => {
+      const { services, seed, addPlayers, recordedMatch } = harness();
+      const { organizationId, adminId } = await seed();
+      await addPlayers(organizationId, 10);
+
+      const { matchIds } = await executeCommand(
+        services,
+        { userId: adminId, organizationId },
+        importEdition,
+        {
+          editionId: OFF_SEASON_ID,
+          version: 1,
+          rows: [...sheetMatch(1), ...sheetMatch(2), ...sheetMatch(3)],
+          decisions: { names: {}, unknownTeams: {}, transfers: {}, finalMatches: [2, 3] },
+        },
+      );
+
+      const matches = await Promise.all(matchIds.map((id) => recordedMatch(organizationId, id)));
+      expect(matches.map((m) => m?.isFinal)).toEqual([false, true, true]);
+    });
+
+    it('refuse une finale entre des équipes différentes, et rien n’est écrit', async () => {
+      const { services, seed, addPlayers, edition } = harness();
+      const { organizationId, adminId } = await seed();
+      await addPlayers(organizationId, 10);
+
+      await expect(
+        executeCommand(services, { userId: adminId, organizationId }, importEdition, {
+          editionId: OFF_SEASON_ID,
+          version: 1,
+          rows: [...sheetMatch(1), ...sheetMatch(2, { teams: ['Noxus', 'Demacia'] })],
+          decisions: { names: {}, unknownTeams: {}, transfers: {}, finalMatches: [1, 2] },
+        }),
+      ).rejects.toMatchObject({
+        reason: 'conflict',
+        message: expect.stringContaining('Noxus – Demacia') as string,
+      });
+      expect((await edition(organizationId, OFF_SEASON_ID))?.version).toBe(1);
+    });
+
     it('le même fichier n’est pas importé deux fois, ni dans la même édition, ni dans une autre', async () => {
       const { services, seed, addPlayers } = harness();
       const { organizationId, adminId } = await seed();

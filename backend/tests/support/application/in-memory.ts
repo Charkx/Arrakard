@@ -220,6 +220,16 @@ export function inMemoryStore(): InMemoryStore {
         const matchCount =
           organization.facts.matches.filter((m) => m.editionId === editionId).length +
           draftMatchIds.length;
+        const teamOf = (matchId: string, side: 'A' | 'B') =>
+          (organization.drafts.get(matchId)?.performances ?? organization.facts.performances).find(
+            (p) => p.matchId === matchId && p.side === side,
+          )?.team ?? '';
+        const finals = [
+          ...organization.facts.matches,
+          ...[...organization.drafts.values()].map((d) => d.match),
+        ]
+          .filter((m) => m.editionId === editionId && m.isFinal === true)
+          .map((m) => [teamOf(m.id, 'A'), teamOf(m.id, 'B')] as const);
         return Promise.resolve({
           ...meta,
           name: record.name,
@@ -228,6 +238,7 @@ export function inMemoryStore(): InMemoryStore {
           type: record.type,
           archived: record.archived,
           matchCount,
+          finals,
         });
       },
       close(organizationId, editionId, closedAt, version) {
@@ -706,6 +717,7 @@ export function inMemoryStore(): InMemoryStore {
         winnerTeam: match.winnerTeam,
         durationSeconds: match.durationSeconds,
         draft: draft !== undefined,
+        isFinal: match.isFinal === true,
         performances,
       };
     },
