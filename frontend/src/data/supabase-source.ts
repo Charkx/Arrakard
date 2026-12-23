@@ -14,7 +14,7 @@ import {
   type MatchPlayerRow,
   type StandingRow,
 } from '../features/edition/edition.ts';
-import { galleryPlayers, type GalleryData } from '../features/gallery/gallery.ts';
+import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import type { RecapPageData } from '../features/recap/recap.ts';
 import type { DataSource } from './data-source.ts';
@@ -70,12 +70,12 @@ export async function organizationId(client: PostgrestClient, slug: string): Pro
   return organization.data.id;
 }
 
-/** L'organisation du site et sa saison en cours ; null s'il n'y en a pas. */
-async function openSeason(client: PostgrestClient, slug: string) {
+/** La saison active de l'organisation du site ; null s'il n'y en a pas. */
+async function loadActiveSeason(client: PostgrestClient, slug: string) {
   // La saison est cherchée par le slug, en même temps que l'organisation :
   // un aller-retour de moins sur mobile. L'organisation reste vérifiée, pour
   // qu'un slug faux soit une erreur et non une page vide.
-  const [season, organization] = await Promise.all([
+  const [season] = await Promise.all([
     client
       .from('seasons')
       .select('id, name, organizations!inner(slug)')
@@ -85,53 +85,43 @@ async function openSeason(client: PostgrestClient, slug: string) {
     organizationId(client, slug),
   ]);
   if (season.error) throw season.error;
-  return { organization, season: season.data };
-}
-
-async function seasonEntries(
-  client: PostgrestClient,
-  seasonId: string,
-): Promise<LeaderboardEntry[]> {
-  const rows = await client
-    .from('leaderboard_view')
-    .select('*')
-    .eq('season_id', seasonId)
-    .overrideTypes<LeaderboardViewRow[], { merge: false }>();
-  if (rows.error) throw rows.error;
-  return rows.data.map(toEntry);
+  return season.data;
 }
 
 async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
-  const { season } = await openSeason(client, slug);
+  const season = await loadActiveSeason(client, slug);
   if (!season) return { seasonName: null, entries: [] };
-  return { seasonName: season.name, entries: await seasonEntries(client, season.id) };
+
+  const rows = await client
+    .from('leaderboard_view')
+    .select('*')
+    .eq('season_id', season.id)
+    .overrideTypes<LeaderboardViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+
+  return { seasonName: season.name, entries: rows.data.map(toEntry) };
+}
+
+/** Une ligne de la vue `gallery_view` (migration 20261223040000_gallery.sql). */
+interface GalleryViewRow extends LeaderboardViewRow {
+  readonly aliases: readonly string[];
 }
 
 async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
-  const { organization, season } = await openSeason(client, slug);
+  const season = await loadActiveSeason(client, slug);
   if (!season) return { seasonName: null, players: [] };
 
-  const [entries, players] = await Promise.all([
-    seasonEntries(client, season.id),
-    // Une ligne par joueur, ses alias dedans : lue seule, la table des alias
-    // dépasserait un jour les 1 000 lignes que l'API rend au plus.
-    client
-      .from('players')
-      .select('id, player_aliases(alias)')
-      .eq('organization_id', organization)
-      .is('merged_into', null)
-      .overrideTypes<
-        { id: string; player_aliases: readonly { alias: string }[] }[],
-        { merge: false }
-      >(),
-  ]);
-  if (players.error) throw players.error;
-  const profiles = players.data.map((p) => ({
-    playerId: p.id,
-    aliases: p.player_aliases.map(({ alias }) => alias),
-  }));
+  const rows = await client
+    .from('gallery_view')
+    .select('*')
+    .eq('season_id', season.id)
+    .overrideTypes<GalleryViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
 
-  return { seasonName: season.name, players: galleryPlayers(entries, profiles) };
+  return {
+    seasonName: season.name,
+    players: rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases })),
+  };
 }
 
 function toEntry(row: LeaderboardViewRow): LeaderboardEntry {

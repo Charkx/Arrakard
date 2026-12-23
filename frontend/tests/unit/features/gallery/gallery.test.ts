@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  galleryGroups,
-  galleryPlayers,
-  type GalleryOptions,
-} from '#src/features/gallery/gallery.ts';
-import { aGalleryPlayer, anEntry } from '#support/site-data.ts';
+import { galleryGroups, type GalleryOptions } from '#src/features/gallery/gallery.ts';
+import { aGalleryPlayer } from '#support/site-data.ts';
 
 /** Les pseudos de chaque palier affiché, dans l'ordre. */
 const shown = (
@@ -94,18 +90,5 @@ describe('les cartes de la galerie', () => {
     ];
 
     expect(shown(players, { search: 'Bouee' })).toEqual([['silver', ['Amarre']]]);
-  });
-});
-
-describe('les joueurs de la galerie', () => {
-  it('sont ceux de la saison avec leurs alias, sans un profil fusionné', () => {
-    const season = [anEntry({ playerId: 'conservé' }), anEntry({ playerId: 'absorbé' })];
-
-    const players = galleryPlayers(season, [
-      { playerId: 'conservé', aliases: ['bouée'] },
-      { playerId: 'sans match', aliases: [] },
-    ]);
-
-    expect(players.map((p) => [p.playerId, p.aliases])).toEqual([['conservé', ['bouée']]]);
   });
 });

@@ -14,28 +14,10 @@ export interface GalleryPlayer extends LeaderboardPlayer {
   readonly aliases: readonly string[];
 }
 
-/** Un profil qui existe encore : un profil fusionné n'est plus qu'un renvoi. */
-export interface LivingProfile {
-  readonly playerId: string;
-  readonly aliases: readonly string[];
-}
-
 export interface GalleryData {
   /** Nom de la saison en cours ; null s'il n'y en a pas. */
   readonly seasonName: string | null;
   readonly players: readonly GalleryPlayer[];
-}
-
-/** Joint les notes de la saison aux alias ; une note sans profil vivant n'a pas de carte. */
-export function galleryPlayers(
-  season: readonly Omit<GalleryPlayer, 'aliases'>[],
-  profiles: readonly LivingProfile[],
-): GalleryPlayer[] {
-  const aliasesOf = new Map(profiles.map(({ playerId, aliases }) => [playerId, aliases]));
-  return season.flatMap((player) => {
-    const aliases = aliasesOf.get(player.playerId);
-    return aliases === undefined ? [] : [{ ...player, aliases }];
-  });
 }
 
 export const GALLERY_SORTS = ['rating', 'nickname'] as const;

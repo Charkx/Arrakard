@@ -23,7 +23,7 @@ export interface LeaderboardOptions {
   readonly sort?: LeaderboardSort;
   readonly role?: Role;
   readonly division?: Division;
-  /** Le minimum de parties pour y figurer ; 0 pour ranger toutes les cartes de la saison. */
+  /** Le minimum de parties pour y figurer ; 0 pour garder tous les joueurs non archivés. */
   readonly minGames?: number;
 }
 
