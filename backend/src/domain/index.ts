@@ -2,10 +2,10 @@
 export { ROLES } from './performance.ts';
 export type { MatchResult, Performance, Role } from './performance.ts';
 export { computeRating } from './rating/rating.ts';
-export { tierOf } from './rating/tier.ts';
-export { explainRating } from './rating/breakdown.ts';
+export { TIER_RANGES, tierOf } from './rating/tier.ts';
+export { explainRating, RATING_FORMULA } from './rating/breakdown.ts';
 export type { RatingBreakdown, RatingSteps, RoleBaseline, StatSteps } from './rating/breakdown.ts';
-export type { NextTier, Tier } from './rating/tier.ts';
+export type { NextTier, Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
 export { computePlayerStats } from './stats/stats.ts';
 export type { PlayerStats, RecentForm, StatPerformance } from './stats/stats.ts';
