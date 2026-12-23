@@ -10,7 +10,8 @@
       "Bash(pnpm check)",
       "Bash(pnpm test:db)",
       "Bash(git fetch)",
-      "Bash(git fetch *)",
+      "Bash(git fetch origin)",
+      "Bash(git fetch origin main:main)",
       "Bash(gh pr checks *)",
       "Bash(gh issue list *)",
       "Bash(gh pr merge *)"
