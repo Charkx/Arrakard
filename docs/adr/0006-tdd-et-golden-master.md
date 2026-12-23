@@ -9,6 +9,10 @@
 > `backend/src/infrastructure`, et les tests vivent dans `tests/` ;
 > `apps/web` est `frontend` ; `packages/migrate-v1` est `tools/migrate-v1`.
 > Le texte ci-dessous garde les chemins de sa date.
+>
+> **Complété le 2026-12-23** : Playwright sert d'abord aux captures des pages, comparées à
+> l'œil avec la maquette et non bloquantes (`docs/contributing.md`, « Regarder les
+> écrans »). Les parcours critiques restent à écrire.
 
 ## Contexte
 

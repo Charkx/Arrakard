@@ -18,6 +18,7 @@
     "dev": "pnpm --filter @arrakis/frontend dev",
     "build": "pnpm --filter @arrakis/frontend build",
     "size": "pnpm --filter @arrakis/frontend size",
+    "screens": "pnpm --filter @arrakis/frontend screens",
     "golden-master:extract": "tsx tools/golden-master/extract-v1.ts",
     "db:start": "supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor",
     "test:db": "supabase test db && pnpm --filter @arrakis/backend test:db && pnpm --filter @arrakis/migrate-v1 test:db && pnpm --filter @arrakis/migrate-v1 load demo-backup --replace && pnpm --filter @arrakis/frontend test:db"

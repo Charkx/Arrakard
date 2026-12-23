@@ -19,7 +19,8 @@ s'enlève.
 
 - `gh`, qui y échoue sur une erreur TLS ;
 - créer ou changer de branche : la commande y échoue à moitié ;
-- `pnpm check` : Prettier s'y heurte à `frontend/.env.example`.
+- `pnpm check` : Prettier s'y heurte à `frontend/.env.example` ;
+- `pnpm screens`, qui ouvre un port local et un navigateur.
 
 Avant de revenir sur `main`, l'avancer d'abord : `git fetch origin main:main`, puis
 `git switch main`. Sur un `main` en retard, le bac à sable bloque la mise à jour de

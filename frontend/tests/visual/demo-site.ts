@@ -1,0 +1,230 @@
+import { tierOf } from '@arrakis/backend/domain';
+import type { AdminSource } from '#src/data/admin-source.ts';
+import type { AuthSource } from '#src/data/auth-source.ts';
+import type { AdminEdition } from '#src/features/admin/admin.ts';
+import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import { aMatch, anEntry, aProfile, NOBODY, REFUSED, type SiteData } from '#support/site-data.ts';
+
+// Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
+
+const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'] as const;
+const CHAMPIONS = ['Ornn', 'Gnar', 'Garen', 'Ashe', 'Thresh'] as const;
+const LIGHTHOUSES = ['Hauban', 'Lanterne', 'Misaine', 'Boussole', 'Vigie'] as const;
+const TIDES = ['Amarre', 'Cabestan', 'Écume', 'Capitaine-au-long-cours', 'Récif'] as const;
+
+/** Les dix joueurs, équipe par équipe, dans l'ordre des rôles. */
+const PLAYERS = ([['PHA', LIGHTHOUSES] as const, ['MAR', TIDES] as const] as const).flatMap(
+  ([team, names]) =>
+    names.map((nickname, line) => ({
+      playerId: nickname === 'Lanterne' ? 'p-lanterne' : `p-${team}-${String(line)}`,
+      nickname,
+      team,
+      line,
+      role: ROLES[line] ?? 'TOP',
+      champion: CHAMPIONS[line] ?? 'Ornn',
+    })),
+);
+
+const RATINGS = [91, 80, 86, 78, 75, 73, 69, 66, 62, 60] as const;
+
+/** Le profil photographié ; le classement en reprend la note. */
+const LANTERNE = aProfile();
+
+const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
+  const rating = RATINGS[i] ?? 60;
+  const { season } = LANTERNE;
+  return anEntry({
+    playerId,
+    nickname,
+    role,
+    teamTag: team,
+    rating,
+    tier: tierOf(rating),
+    previousRating: rating + (i % 3) - 1,
+    winrate: 80 - i * 5,
+    ...(playerId === LANTERNE.playerId &&
+      season && {
+        rating: season.rating,
+        tier: season.tier,
+        impact: season.impact,
+        consistency: season.consistency,
+        clutch: season.clutch,
+        previousRating: season.previousRating ?? season.rating,
+        games: season.games,
+        winrate: season.winrate,
+        kda: season.kda,
+        recentForm: season.recentForm,
+      }),
+  });
+});
+
+const matchRows = [1, 2, 3].flatMap((matchNumber) =>
+  PLAYERS.map(({ playerId, nickname, team, line, role, champion }): MatchPlayerRow => {
+    const winner = matchNumber === 2 ? 'MAR' : 'PHA';
+    return {
+      matchId: `m-${String(matchNumber)}`,
+      matchNumber,
+      matchday: null,
+      isFinal: matchNumber === 3,
+      durationSeconds: 1700 + matchNumber * 120,
+      winnerTeam: winner,
+      mvp: winner === 'PHA' ? 'Hauban' : 'Amarre',
+      line,
+      side: team === 'PHA' ? 'A' : 'B',
+      playerId,
+      nickname,
+      team,
+      role,
+      champion,
+      result: team === winner ? 'win' : 'loss',
+      kills: 2 + line,
+      deaths: 3,
+      assists: 6 + line,
+    };
+  }),
+);
+
+const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => {
+  const resultPoints = team === 'PHA' ? 20 : 10;
+  const statPoints = 12 - i;
+  const mvpPoints = i === 0 ? 5 : 0;
+  return {
+    playerId,
+    nickname,
+    rank: i + 1,
+    team,
+    role,
+    champion,
+    wins: team === 'PHA' ? 2 : 1,
+    losses: team === 'PHA' ? 1 : 2,
+    kills: 15 - i,
+    deaths: 9,
+    assists: 24 - i,
+    isEventMvp: i === 0,
+    resultPoints,
+    statPoints,
+    mvpPoints,
+    points: resultPoints + statPoints + mvpPoints,
+  };
+});
+
+export const DEMO_SITE: SiteData = {
+  leaderboard: { seasonName: 'Saison 3', entries },
+  players: {
+    'p-lanterne': {
+      profile: LANTERNE,
+      matches: [1, 2, 3].map((matchNumber) =>
+        aMatch({
+          matchId: `m-${String(matchNumber)}`,
+          matchNumber,
+          editionName: 'ArrakIn House #5',
+          editionDate: '2026-11-21',
+          role: 'JGL',
+          champion: 'Gnar',
+          deaths: 3,
+          result: matchNumber === 2 ? 'loss' : 'win',
+        }),
+      ),
+    },
+  },
+  editions: {
+    'e-1': {
+      edition: {
+        editionId: 'e-1',
+        name: 'ArrakIn House #5',
+        type: 'inhouse',
+        date: '2026-11-21',
+        seasonName: 'Saison 3',
+        location: 'En ligne',
+        description: 'Une soirée inventée, pour les captures.',
+        eventMvp: 'Hauban',
+        closedAt: '2026-11-21T22:30:00.000Z',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      },
+      standings,
+      matches: toMatches(matchRows),
+      participants: PLAYERS.map(({ playerId, nickname }) => ({ playerId, nickname })),
+    },
+  },
+  recaps: {
+    'r-1': {
+      publicationId: 'r-1',
+      publishedAt: '2026-11-21T22:30:00.000Z',
+      editionId: 'e-1',
+      editionName: 'ArrakIn House #5',
+      winnerTeam: 'PHA',
+      eventMvp: { playerId: 'p-PHA-0', nickname: 'Hauban' },
+      risers: [
+        {
+          playerId: 'p-PHA-2',
+          nickname: 'Misaine',
+          ratingBefore: 72,
+          ratingAfter: 86,
+          tier: 'gold',
+          tierUp: true,
+        },
+        {
+          playerId: 'p-PHA-3',
+          nickname: 'Boussole',
+          ratingBefore: 76,
+          ratingAfter: 78,
+          tier: 'silver',
+          tierUp: false,
+        },
+      ],
+      tierChangeCount: 3,
+      newcomerCount: 1,
+      emptied: false,
+    },
+  },
+};
+
+const LEAGUE: AdminEdition = {
+  editionId: 'e-2',
+  name: 'Ligue D1 #4',
+  type: 'league_div1',
+  date: '2026-12-14',
+  season: { id: 's-3', name: 'Saison 3', status: 'open' },
+  closedAt: null,
+  hasPublishedResults: true,
+  hasPublishedFinal: false,
+  draftCount: 2,
+  capacity: null,
+  registrationCount: 0,
+};
+
+export const DEMO_AUTH: AuthSource = {
+  ...NOBODY,
+  currentUser: () => Promise.resolve({ name: 'Gardien', role: 'admin', adminExpired: false }),
+};
+
+/** Ce que la page d'accueil de l'admin lit ; toute commande reste refusée. */
+export const DEMO_ADMIN: AdminSource = {
+  ...REFUSED,
+  editions: () =>
+    Promise.resolve([
+      LEAGUE,
+      {
+        ...LEAGUE,
+        editionId: 'e-3',
+        name: 'Tournoi de printemps',
+        type: 'tournament',
+        date: '2027-03-20',
+        hasPublishedResults: false,
+        draftCount: 0,
+        capacity: 20,
+        registrationCount: 11,
+      },
+    ]),
+  activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
+  ratingRules: () => Promise.resolve('v1'),
+  editionForm: () =>
+    Promise.resolve({
+      edition: null,
+      seasons: [{ id: 's-3', name: 'Saison 3', status: 'open' }],
+      players: PLAYERS.map(({ playerId, nickname }) => ({ id: playerId, nickname })),
+    }),
+  lastEditionChange: () =>
+    Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
+};

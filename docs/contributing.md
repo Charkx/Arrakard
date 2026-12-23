@@ -67,6 +67,8 @@ code : voir [Travailler avec un agent](#travailler-avec-un-agent).
     v1) et les tests des outils de test eux-mêmes (`tests/unit/support/`) ;
   - `tests/integration/` : les tests qui ont besoin de la base locale, lancés par
     `pnpm test:db` ;
+  - `frontend/tests/visual/` : les captures des pages dans un vrai navigateur, sur des
+    données inventées (« Regarder les écrans », plus bas) ;
   - `tests/support/` : jeux d'essai, entrepôts en mémoire, suites de contrat, outils des tests.
 
   Un test importe le code par les imports internes du paquet (`#domain/…`,
@@ -288,12 +290,34 @@ curl -s https://api.github.com/repos/Charkx/Arrakard/branches/main | jq .protect
 Tant que la réponse n'est pas `true`, seul le filtre ci-dessus retient un push
 direct sur `main`.
 
+## Regarder les écrans
+
+`pnpm screens` ouvre les pages principales dans un vrai navigateur (Playwright), sans
+Docker, et range leurs images dans `frontend/screens/`, en 1320 et 390 px. Au premier
+usage, et après une montée de version de Playwright, installer son navigateur :
+
+```bash
+pnpm --filter @arrakis/frontend exec playwright install chromium
+```
+
+La commande échoue si une page plante, reste en chargement, affiche une erreur, défile
+horizontalement ou appelle une adresse non prévue. Elle ne juge pas la ressemblance avec la maquette :
+**toute PR qui change un écran demande de regarder ses captures** à côté de
+`docs/maquette/screens/`. En CI, elles se téléchargent depuis la page du lancement
+(« captures ») ; cette tâche n'est pas obligatoire pour fusionner.
+
+Les données viennent de `frontend/tests/visual/demo-site.ts`. Elles sont inventées et le
+restent : le dépôt est public, ses captures aussi. Une nouvelle page s'ajoute à la liste
+de `screens.spec.ts`. Les images des champions et des rôles sont remplacées par un carré
+neutre : une adresse d'image fausse ne se voit donc pas ici.
+
 ## Définition de « terminé »
 
 Une modification est terminée quand :
 
 - [ ] elle a été écrite en TDD (le domaine), ou couverte par des tests (le reste) ;
 - [ ] lint, `tsc --strict` et tests passent en local et en CI ;
+- [ ] si un écran change, ses captures (`pnpm screens`) ont été regardées ;
 - [ ] le glossaire, la spec ou un ADR sont à jour si la modification touche
       au métier ou à l'architecture ;
 - [ ] aucune donnée réelle de joueur n'est commitée.
