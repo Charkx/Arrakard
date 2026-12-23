@@ -51,14 +51,14 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0029](0029-le-site-par-fonctionnalite.md)               | Le site rangé par fonctionnalité                                  | Accepté                                      |
 | [0030](0030-le-role-admin-vient-de-discord.md)           | Le rôle admin vient de Discord, à chaque connexion                | Accepté                                      |
 | [0031](0031-lectures-admin-par-fonctions.md)             | L’espace admin lit par des fonctions réservées                    | Accepté, complété par 0042                   |
-| [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) | Une saison clôturée ne reçoit plus de match                       | Accepté                                      |
+| [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) | Une saison clôturée ne reçoit plus de match                       | Accepté, amendé par 0049                     |
 | [0033](0033-transferts-dates-du-jour.md)                 | Les transferts sont datés du jour, l'archivage libère les joueurs | Accepté                                      |
 | [0034](0034-fusionner-deux-profils.md)                   | Fusionner deux profils, lier une carte à Discord                  | Accepté                                      |
 | [0035](0035-editions-saisies-par-l-admin.md)             | Les éditions saisies par l'admin, et leur archivage               | Accepté                                      |
 | [0036](0036-la-fusion-suit-le-plan-du-domaine.md)        | La fusion suit le plan du domaine                                 | Accepté                                      |
 | [0037](0037-saisir-un-match-a-la-main.md)                | Saisir un match à la main                                         | Accepté, précisé par 0047                    |
 | [0038](0038-importer-un-fichier-excel.md)                | Importer le fichier Excel d'une édition                           | Accepté, complété par 0039                   |
-| [0039](0039-decider-a-l-import.md)                       | Décider à l'import, et ne jamais importer deux fois               | Accepté, précisé par 0047                    |
+| [0039](0039-decider-a-l-import.md)                       | Décider à l'import, et ne jamais importer deux fois               | Accepté, précisé par 0047, amendé par 0049   |
 | [0040](0040-lots-de-la-maquette-et-tranches.md)          | Les lots de la maquette V2 et les tranches                        | Accepté                                      |
 | [0041](0041-charte-de-la-maquette-v2.md)                 | La charte de la maquette V2                                       | Accepté                                      |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)    | L'aperçu d'une publication se lit par une Edge Function           | Accepté                                      |
@@ -67,4 +67,5 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0045](0045-les-publications-des-editions-de-la-v1.md)   | Les publications des éditions de la v1                            | Accepté, complété par 0048                   |
 | [0046](0046-annoncer-apres-la-publication.md)            | L'annonce Discord part après la publication, par un webhook       | Accepté                                      |
 | [0047](0047-la-finale-se-marque-a-la-saisie.md)          | La finale se marque à la saisie                                   | Accepté                                      |
-| [0048](0048-la-publication-designe-le-mvp.md)            | La publication désigne le MVP de soirée                           | Accepté                                      |
+| [0048](0048-la-publication-designe-le-mvp.md)            | La publication désigne le MVP de soirée                           | Accepté, complété par 0049                   |
+| [0049](0049-corriger-et-supprimer-un-match.md)           | Corriger ou supprimer un match                                    | Accepté                                      |

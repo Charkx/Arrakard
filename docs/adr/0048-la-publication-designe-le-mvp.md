@@ -1,6 +1,6 @@
 # 0048 — La publication désigne le MVP de soirée, et aucun autre récap ne le montre
 
-- **Statut** : Accepté ; complète [0012](0012-publier-les-resultats.md), [0028](0028-brouillons-caches-par-les-droits.md), [0045](0045-les-publications-des-editions-de-la-v1.md) et [0044](0044-le-recap-est-une-projection-publique.md)
+- **Statut** : Accepté ; complète [0012](0012-publier-les-resultats.md), [0028](0028-brouillons-caches-par-les-droits.md), [0045](0045-les-publications-des-editions-de-la-v1.md) et [0044](0044-le-recap-est-une-projection-publique.md) ; complété par [0049](0049-corriger-et-supprimer-un-match.md)
 - **Date** : 2026-12-23
 
 ## Contexte

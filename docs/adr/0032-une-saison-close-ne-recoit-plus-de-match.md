@@ -1,6 +1,6 @@
 # 0032 — Une saison clôturée ne reçoit plus de match
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; amendé par [0049](0049-corriger-et-supprimer-un-match.md)
 - **Date** : 2026-11-22
 
 ## Contexte
