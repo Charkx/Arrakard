@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
 const PAGES = [
-  { name: 'classement', address: '/leaderboard', shows: 'Lanterne' },
+  { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
@@ -73,3 +73,21 @@ for (const viewport of VIEWPORTS) {
     });
   }
 }
+
+test('en 390 px, le classement garde rang, joueur et note quand le reste défile', async ({
+  page,
+  baseURL,
+}) => {
+  if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  await isolate(page, baseURL);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/tests/visual/index.html?page=${encodeURIComponent('/leaderboard')}`);
+  const lastColumn = page.getByRole('columnheader', { name: 'Évol.' });
+  await expect(lastColumn).not.toBeInViewport({ ratio: 1 });
+
+  await lastColumn.scrollIntoViewIfNeeded();
+
+  for (const name of ['#', 'Joueur', 'Note', 'Évol.']) {
+    await expect(page.getByRole('columnheader', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
