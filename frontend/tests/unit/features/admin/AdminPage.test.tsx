@@ -97,6 +97,8 @@ function serving(
     importDirectory: () => Promise.reject(new Error('Hors sujet.')),
     importedIn: () => Promise.reject(new Error('Hors sujet.')),
     importEdition: () => Promise.reject(new Error('Hors sujet.')),
+    publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
+    publishEdition: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 

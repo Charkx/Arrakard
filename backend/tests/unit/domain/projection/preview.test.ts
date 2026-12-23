@@ -31,6 +31,8 @@ describe('previewPublication', () => {
 
     expect(previewPublication(published, drafts('e1', []), V1_RATING_RULES)).toEqual({
       editionId: 'e1',
+      winnerTeam: null,
+      eventMvpPlayerId: null,
       players: [],
     });
   });
@@ -122,6 +124,8 @@ describe('previewPublication', () => {
 
     expect(row).toEqual({
       playerId: 'zephyr',
+      role: 'MID',
+      team: 'ARK',
       ratingBefore: null,
       ratingAfter: null,
       tierBefore: null,
@@ -141,6 +145,31 @@ describe('previewPublication', () => {
     expect(row?.ratingAfter).toBe(
       seasonRating(withDrafts(published, drafts('e2', [[weak]])), 'zephyr', 's1'),
     );
+  });
+
+  it('dit le rôle et l’équipe que chaque joueur a le plus souvent dans les brouillons', () => {
+    const published = facts(anEdition('e1', {}, [[{ playerId: 'zephyr', role: 'TOP' }]]));
+    const support: PerfSpec = { playerId: 'zephyr', role: 'SUP', team: 'NOX' };
+
+    const [row] = previewPublication(
+      published,
+      drafts('e1', [[{ playerId: 'zephyr', role: 'ADC' }], [support], [support]], 1),
+      V1_RATING_RULES,
+    ).players;
+
+    expect(row).toMatchObject({ role: 'SUP', team: 'NOX' });
+  });
+
+  it('annonce le vainqueur que donnera la finale en brouillon, et le MVP de soirée', () => {
+    const published = facts(anEdition('e1', { eventMvpPlayerId: 'zephyr' }, [[strong]]));
+    const pending = drafts('e1', [[strong]], 1);
+    const final = { ...pending, matches: pending.matches.map((m) => ({ ...m, isFinal: true })) };
+
+    expect(previewPublication(published, pending, V1_RATING_RULES)).toMatchObject({
+      winnerTeam: null,
+      eventMvpPlayerId: 'zephyr',
+    });
+    expect(previewPublication(published, final, V1_RATING_RULES).winnerTeam).toBe('ARK');
   });
 
   it('refuse une édition inconnue', () => {

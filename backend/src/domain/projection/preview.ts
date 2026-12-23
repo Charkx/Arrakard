@@ -1,4 +1,7 @@
 import type { Facts, MatchFact, PerformanceFact } from '../facts.ts';
+import { editionWinner } from '../edition/final.ts';
+import { mostFrequent } from '../most-frequent.ts';
+import type { Role } from '../performance.ts';
 import { tierOf, type Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
 import { chronological, editionsInOrder } from './played.ts';
@@ -14,6 +17,9 @@ export interface Drafts {
 /** Ce qu'une publication changera pour un joueur des brouillons, dans la saison de l'édition. */
 export interface PreviewRow {
   readonly playerId: string;
+  /** Le rôle et l'équipe qu'il a le plus souvent dans les brouillons. */
+  readonly role: Role;
+  readonly team: string;
   /** Note de saison avant la publication ; null s'il n'en a pas encore. */
   readonly ratingBefore: number | null;
   /** Note de saison après la publication ; null si l'édition ne donne aucune note de saison. */
@@ -25,6 +31,10 @@ export interface PreviewRow {
 /** Aperçu (glossaire) : ce que publier les brouillons d'une édition changera. */
 export interface PublicationPreview {
   readonly editionId: string;
+  /** Le vainqueur de l'édition une fois publiée ; null tant qu'elle n'a pas de finale. */
+  readonly winnerTeam: string | null;
+  /** Le MVP de soirée ; null s'il n'est pas désigné. */
+  readonly eventMvpPlayerId: string | null;
   /** Un joueur par joueur des brouillons, triés par identifiant. Vide sans brouillon. */
   readonly players: readonly PreviewRow[];
 }
@@ -46,8 +56,15 @@ export function previewPublication(
   const edition = published.editions.find((e) => e.id === drafts.editionId);
   if (!edition) throw new Error(`Édition ${drafts.editionId} inconnue.`);
 
+  const outcome = {
+    editionId: edition.id,
+    winnerTeam: editionWinner(
+      [...published.matches, ...drafts.matches].filter((m) => m.editionId === edition.id),
+    ),
+    eventMvpPlayerId: edition.eventMvpPlayerId ?? null,
+  };
   const playerIds = [...new Set(drafts.performances.map((p) => p.playerId))].sort();
-  if (playerIds.length === 0) return { editionId: edition.id, players: [] };
+  if (playerIds.length === 0) return { ...outcome, players: [] };
 
   const before = seasonRatings(published, rules, edition.seasonId, playerIds);
   const after = seasonRatings(
@@ -62,12 +79,15 @@ export function previewPublication(
   );
 
   return {
-    editionId: edition.id,
+    ...outcome,
     players: playerIds.map((playerId) => {
       const ratingBefore = before.get(playerId) ?? null;
       const ratingAfter = after.get(playerId) ?? null;
+      const own = drafts.performances.filter((p) => p.playerId === playerId);
       return {
         playerId,
+        role: mostFrequent(countOf(own.map((p) => p.role))),
+        team: mostFrequent(countOf(own.map((p) => p.team))),
         ratingBefore,
         ratingAfter,
         tierBefore: tierOrNull(ratingBefore),
@@ -75,6 +95,13 @@ export function previewPublication(
       };
     }),
   };
+}
+
+/** Combien de fois chaque valeur revient, dans l'ordre où on les rencontre. */
+function countOf<K>(values: readonly K[]): ReadonlyMap<K, number> {
+  const counts = new Map<K, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return counts;
 }
 
 /** Le palier d'une note, ou aucun sans note. */

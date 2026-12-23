@@ -1,3 +1,4 @@
+import { mostFrequent } from '../most-frequent.ts';
 import type { MatchResult, Role } from '../performance.ts';
 
 /** Barème du classement de soirée (glossaire : « Barème »). */
@@ -171,9 +172,4 @@ function accumulate(acc: PlayerAccumulator, p: MatchPerformance, isMatchMvp: boo
   if (isMatchMvp) acc.matchMvpCount += 1;
   acc.roles.set(p.role, (acc.roles.get(p.role) ?? 0) + 1);
   acc.champions.set(p.champion, (acc.champions.get(p.champion) ?? 0) + 1);
-}
-
-/** Clé la plus fréquente ; la première insérée en cas d'égalité. La map n'est jamais vide. */
-function mostFrequent<K>(counts: ReadonlyMap<K, number>): K {
-  return [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
 }
