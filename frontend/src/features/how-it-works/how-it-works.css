@@ -1,0 +1,83 @@
+/* « Comment ça marche » (maquette : `comment`). Jetons de la charte seulement
+   (ADR 0041). */
+.how-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.how-intro {
+  max-width: 62ch;
+  margin: var(--space-1) 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+.how-steps,
+.how-tiers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-steps {
+  gap: var(--space-5);
+}
+
+.how-step {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.how-number {
+  font: 400 44px / 1 var(--font-display);
+  color: var(--brand-violet-text);
+}
+
+.how-step h2 {
+  margin: 0 0 var(--space-2);
+  font: 700 22px / 28px var(--font-sans);
+  color: var(--ink);
+}
+
+.how-step p {
+  max-width: 66ch;
+  margin: 0 0 var(--space-3);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ink-2);
+}
+
+.how-tiers {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
+}
+
+.how-tiers li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+
+.how-tier-range {
+  margin-top: var(--space-2);
+  font: 400 24px / 1.2 var(--font-display);
+  color: var(--ink);
+}
+
+.how-tier-unlocks {
+  margin-top: var(--space-1);
+  color: var(--ink-2);
+}
+
+@media (max-width: 599px) {
+  .how-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
