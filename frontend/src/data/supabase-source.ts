@@ -8,6 +8,7 @@ import {
   type StandingRow,
 } from '../features/edition/edition.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
+import type { RecapPageData } from '../features/recap/recap.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
@@ -44,6 +45,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
+    loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
   };
 }
 
@@ -406,4 +408,82 @@ const toMatchPlayer = (r: MatchViewRow): MatchPlayerRow => ({
 interface ParticipantRow {
   readonly player_id: string;
   readonly nickname: string;
+}
+
+/** Une ligne de la vue `recap_view` (migration 20261223000000_recaps.sql). */
+interface RecapViewRow {
+  readonly publication_id: string;
+  readonly published_at: string;
+  readonly edition_id: string;
+  readonly edition_name: string;
+  readonly winner_team: string | null;
+  readonly mvp_player_id: string | null;
+  readonly mvp_nickname: string | null;
+  readonly tier_change_count: number;
+  readonly newcomer_count: number;
+}
+
+/** Une ligne de la vue `recap_risers_view`. */
+interface RecapRiserViewRow {
+  readonly player_id: string;
+  readonly nickname: string;
+  readonly rating_before: number;
+  readonly rating_after: number;
+  readonly tier: Tier;
+  readonly tier_up: boolean;
+}
+
+async function loadRecap(
+  client: PostgrestClient,
+  slug: string,
+  publicationId: string,
+): Promise<RecapPageData | null> {
+  if (!UUID.test(publicationId)) return null;
+  const organization = await organizationId(client, slug);
+  const [recap, risers] = await Promise.all([
+    client
+      .from('recap_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .eq('publication_id', publicationId)
+      .maybeSingle<RecapViewRow>(),
+    client
+      .from('recap_risers_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .eq('publication_id', publicationId)
+      .overrideTypes<RecapRiserViewRow[], { merge: false }>(),
+  ]);
+  if (recap.error) throw recap.error;
+  if (!recap.data) return null;
+  if (risers.error) throw risers.error;
+
+  const row = recap.data;
+  return {
+    publicationId: row.publication_id,
+    publishedAt: row.published_at,
+    editionId: row.edition_id,
+    editionName: row.edition_name,
+    winnerTeam: row.winner_team,
+    mvp:
+      row.mvp_player_id === null || row.mvp_nickname === null
+        ? null
+        : { playerId: row.mvp_player_id, nickname: row.mvp_nickname },
+    risers: risers.data
+      .map((r) => ({
+        playerId: r.player_id,
+        nickname: r.nickname,
+        ratingBefore: r.rating_before,
+        ratingAfter: r.rating_after,
+        tier: r.tier,
+        tierUp: r.tier_up,
+      }))
+      .sort(
+        (a, b) =>
+          b.ratingAfter - b.ratingBefore - (a.ratingAfter - a.ratingBefore) ||
+          a.nickname.localeCompare(b.nickname),
+      ),
+    tierChangeCount: row.tier_change_count,
+    newcomerCount: row.newcomer_count,
+  };
 }

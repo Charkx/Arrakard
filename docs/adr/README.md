@@ -31,7 +31,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0009](0009-serialiser-et-journaliser-les-commandes.md)  | Sérialiser et journaliser les commandes                           | Accepté                              |
 | [0010](0010-travailler-avec-un-agent.md)                 | Travailler avec un agent : trois portes, trois modes              | Accepté, amendé par 0043             |
 | [0011](0011-livrer-par-tranches.md)                      | Livrer par tranches, la lecture d'abord                           | Accepté                              |
-| [0012](0012-publier-les-resultats.md)                    | Publier les résultats : brouillon, aperçu, récap                  | Accepté                              |
+| [0012](0012-publier-les-resultats.md)                    | Publier les résultats : brouillon, aperçu, récap                  | Accepté, précisé par 0044            |
 | [0013](0013-statut-d-edition-deduit.md)                  | Déduire le statut d'une édition                                   | Accepté                              |
 | [0014](0014-une-seule-periode-la-saison.md)              | Une seule période de compétition : la saison                      | Accepté                              |
 | [0015](0015-logos-hors-de-la-base.md)                    | Stocker les logos d'équipe hors de la base                        | Accepté                              |
@@ -63,3 +63,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0041](0041-charte-de-la-maquette-v2.md)                 | La charte de la maquette V2                                       | Accepté                              |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)    | L'aperçu d'une publication se lit par une Edge Function           | Accepté                              |
 | [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)          | L'agent seul jusqu'à la bascule, et le modèle selon le mode       | Accepté                              |
+| [0044](0044-le-recap-est-une-projection-publique.md)     | Le récap d'une publication est une projection publique            | Accepté                              |

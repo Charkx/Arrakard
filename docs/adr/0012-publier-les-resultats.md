@@ -1,6 +1,6 @@
 # 0012 — Publier les résultats : brouillon, aperçu, récap
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; précisé par [0044](0044-le-recap-est-une-projection-publique.md)
 - **Date** : 2026-11-11
 
 ## Contexte

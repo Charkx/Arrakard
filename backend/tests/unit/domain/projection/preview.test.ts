@@ -1,80 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { E1_E2_RATING_RULES, V1_RATING_RULES } from '#domain/rating/rules.ts';
-import type { EditionFact, Facts, MatchFact, PerformanceFact } from '#domain/facts.ts';
+import type { Facts } from '#domain/facts.ts';
 import { project } from '#domain/projection/project.ts';
 import { previewPublication, type Drafts } from '#domain/projection/preview.ts';
-
-// ── Constructeur de faits : une édition, ses matchs, leurs performances ──────
-
-interface PerfSpec extends Partial<Omit<PerformanceFact, 'matchId' | 'line'>> {
-  readonly playerId: string;
-}
-
-type Part = Pick<Facts, 'editions' | 'matches' | 'performances'>;
-
-function anEdition(id: string, overrides: Partial<EditionFact>, matches: PerfSpec[][]): Part {
-  const edition: EditionFact = {
-    id,
-    type: 'league_div1',
-    date: '2026-01-01',
-    seasonId: 's1',
-    prestige: 'normal',
-    ...overrides,
-  };
-  return {
-    editions: [edition],
-    ...matchesOf(id, matches, 0),
-  };
-}
-
-/** Des matchs de l'édition, numérotés après `after`. */
-function matchesOf(
-  editionId: string,
-  matches: PerfSpec[][],
-  after: number,
-): Pick<Facts, 'matches' | 'performances'> {
-  const id = (i: number) => `${editionId}-m${after + i + 1}`;
-  return {
-    matches: matches.map((_, i): MatchFact => ({
-      id: id(i),
-      editionId,
-      matchNumber: after + i + 1,
-      winnerTeam: 'ARK',
-      durationSeconds: 1800,
-    })),
-    performances: matches.flatMap((perfs, i) =>
-      perfs.map((p, line): PerformanceFact => ({
-        matchId: id(i),
-        line,
-        side: 'A',
-        team: 'ARK',
-        role: 'MID',
-        champion: 'Ahri',
-        result: 'win',
-        kills: 0,
-        deaths: 0,
-        assists: 0,
-        gold: 0,
-        ...p,
-      })),
-    ),
-  };
-}
-
-function facts(...parts: Part[]): Facts {
-  const ids = new Set(parts.flatMap((p) => p.performances.map((x) => x.playerId)));
-  return {
-    seasons: [{ id: 's1' }, { id: 's2' }],
-    editions: parts.flatMap((p) => p.editions),
-    matches: parts.flatMap((p) => p.matches),
-    performances: parts.flatMap((p) => p.performances),
-    players: [...ids].map((id) => ({ id, nickname: id })),
-  };
-}
-
-function drafts(editionId: string, matches: PerfSpec[][], after = 0): Drafts {
-  return { editionId, ...matchesOf(editionId, matches, after) };
-}
+import { anEdition, drafts, facts, type PerfSpec } from '#support/domain/facts.ts';
 
 const strong: PerfSpec = { playerId: 'zephyr', kills: 12, deaths: 1, assists: 9 };
 const weak: PerfSpec = { playerId: 'zephyr', result: 'loss', kills: 0, deaths: 9, assists: 1 };

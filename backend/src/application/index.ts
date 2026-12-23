@@ -69,6 +69,7 @@ export type {
   MatchRow,
   PerformanceRow,
   PlayerRow,
+  PublicationRow,
   SeasonRow,
 } from './facts.ts';
 export { syncDiscordRole } from './sync-discord-role.ts';

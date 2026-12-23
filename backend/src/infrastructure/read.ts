@@ -5,6 +5,7 @@ import {
   type MatchRow,
   type PerformanceRow,
   type PlayerRow,
+  type PublicationRow,
   type SeasonRow,
 } from '../application/index.ts';
 import type { Drafts, Facts } from '../domain/index.ts';
@@ -21,8 +22,11 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const { matches, performances } = await readMatchRows(db, organizationId, { draft: false });
   const players = await db<PlayerRow[]>`
     select id, nickname from players where organization_id = ${organizationId}`;
+  const publications = await db<PublicationRow[]>`
+    select id, edition_id, published_at, match_ids
+    from publications where organization_id = ${organizationId}`;
 
-  return toFacts({ seasons, editions, matches, performances, players });
+  return toFacts({ seasons, editions, matches, performances, players, publications });
 }
 
 /** Les brouillons d'une édition, pour l'aperçu d'une publication (ADR 0012). */
@@ -32,7 +36,13 @@ export async function readDrafts(
   editionId: string,
 ): Promise<Drafts> {
   const rows = await readMatchRows(db, organizationId, { draft: true, editionId });
-  const { matches, performances } = toFacts({ ...rows, seasons: [], editions: [], players: [] });
+  const { matches, performances } = toFacts({
+    ...rows,
+    seasons: [],
+    editions: [],
+    players: [],
+    publications: [],
+  });
 
   return { editionId, matches, performances };
 }
@@ -45,7 +55,7 @@ async function readMatchRows(
 ): Promise<Pick<FactRows, 'matches' | 'performances'>> {
   const ofEdition = editionId === undefined ? db`` : db`and m.edition_id = ${editionId}`;
   const matches = await db<MatchRow[]>`
-    select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds
+    select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds, m.is_final
     from matches m
     where m.organization_id = ${organizationId} and m.draft = ${draft} ${ofEdition}`;
   const performances = await db<PerformanceRow[]>`
@@ -78,10 +88,23 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from edition_standings s join editions e on e.id = s.edition_id
     where s.organization_id = ${organizationId}
     order by e.date, e.id, s.rank, s.player_id`;
+  const recaps = await db<ProjectionRows['publication_recaps'][number][]>`
+    select r.publication_id, r.edition_id, r.winner_team, r.mvp_player_id, r.tier_change_count,
+           r.newcomer_count
+    from publication_recaps r join publications p on p.id = r.publication_id
+    where r.organization_id = ${organizationId}
+    order by p.published_at, p.id`;
+  const risers = await db<ProjectionRows['recap_risers'][number][]>`
+    select r.publication_id, r.player_id, r.rating_before, r.rating_after, r.tier, r.tier_up
+    from recap_risers r join publications p on p.id = r.publication_id
+    where r.organization_id = ${organizationId}
+    order by p.published_at, p.id, r.rating_after - r.rating_before desc, r.player_id`;
 
   return {
     player_season_ratings: [...ratings],
     player_edition_history: [...history],
     edition_standings: [...standings],
+    publication_recaps: [...recaps],
+    recap_risers: [...risers],
   };
 }

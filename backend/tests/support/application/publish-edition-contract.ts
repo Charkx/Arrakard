@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { executeCommand, publishEdition } from '#application/index.ts';
+import { executeCommand, mergePlayers, publishEdition } from '#application/index.ts';
 import { NOW, type CommandHarness } from './command-harness.ts';
-import { LEAGUE_ID, MATCH_ID } from './fixture.ts';
+import { BRISE_ID, LEAGUE_ID, MATCH_ID, ZEPHYR_ID } from './fixture.ts';
 
 /**
  * La publication des brouillons d'une édition (ADR 0012), contre chaque
@@ -54,6 +54,37 @@ export function describePublishEditionContract(name: string, harness: () => Comm
         },
       ]);
       expect(outcome).toMatchObject({ editionId: LEAGUE_ID, matchIds: [draftId], version: 2 });
+    });
+
+    it('chaque publication a son récap, recalculé à chaque commande', async () => {
+      const { services, seed, addDraftMatch, recaps } = harness();
+      const { organizationId, adminId } = await seed();
+      const admin = { userId: adminId, organizationId };
+      await addDraftMatch(organizationId, LEAGUE_ID);
+
+      const { publicationId } = await executeCommand(services, admin, publishEdition, {
+        editionId: LEAGUE_ID,
+        version: 1,
+      });
+
+      const [recap, ...others] = await recaps(organizationId);
+      expect(others).toEqual([]);
+      expect(recap).toMatchObject({
+        publicationId,
+        editionId: LEAGUE_ID,
+        mvpPlayerId: ZEPHYR_ID,
+        newcomerCount: 0,
+      });
+
+      // La fusion change le profil du MVP : le récap suit.
+      await executeCommand(services, admin, mergePlayers, {
+        absorbedId: ZEPHYR_ID,
+        keptId: BRISE_ID,
+      });
+
+      expect(await recaps(organizationId)).toMatchObject([
+        { publicationId, mvpPlayerId: BRISE_ID, newcomerCount: 0 },
+      ]);
     });
 
     it('publier une édition sans brouillon est refusé, et rien n’est écrit', async () => {

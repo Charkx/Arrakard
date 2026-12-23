@@ -72,17 +72,15 @@ export type {
   PerformanceFact,
   PlayerFact,
   Prestige,
+  PublicationFact,
   SeasonFact,
 } from './facts.ts';
 export { project } from './projection/project.ts';
 export { previewPublication } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
-export type {
-  EditionHistoryEntry,
-  EditionStandings,
-  Projections,
-  SeasonRating,
-} from './projection/project.ts';
+export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
+export type { Recap, Riser } from './projection/recap.ts';
+export type { SeasonRating } from './projection/season-ratings.ts';
 export {
   E1_E2_RATING_RULES,
   PRESTIGE_MULTIPLIER,

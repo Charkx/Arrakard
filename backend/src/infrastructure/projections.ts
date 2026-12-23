@@ -9,6 +9,8 @@ export interface ProjectionRows {
   readonly player_season_ratings: readonly Record<string, unknown>[];
   readonly player_edition_history: readonly Record<string, string | number | null>[];
   readonly edition_standings: readonly Record<string, string | number | boolean | null>[];
+  readonly publication_recaps: readonly Record<string, string | number | null>[];
+  readonly recap_risers: readonly Record<string, string | number | boolean>[];
 }
 
 export function toProjectionRows(projections: Projections): ProjectionRows {
@@ -68,6 +70,24 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
         stat_points: row.statPoints,
         mvp_points: row.mvpPoints,
         points: row.points,
+      })),
+    ),
+    publication_recaps: projections.recaps.map((r) => ({
+      publication_id: r.publicationId,
+      edition_id: r.editionId,
+      winner_team: r.winnerTeam,
+      mvp_player_id: r.mvpPlayerId,
+      tier_change_count: r.tierChangeCount,
+      newcomer_count: r.newcomerCount,
+    })),
+    recap_risers: projections.recaps.flatMap((r) =>
+      r.risers.map((riser) => ({
+        publication_id: r.publicationId,
+        player_id: riser.playerId,
+        rating_before: riser.ratingBefore,
+        rating_after: riser.ratingAfter,
+        tier: riser.tier,
+        tier_up: riser.tierUp,
       })),
     ),
   };

@@ -9,7 +9,14 @@ import {
 import { FIXTURE_ROWS, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
 import { inMemoryStore } from './in-memory.ts';
 
-const NO_ROWS = { seasons: [], editions: [], matches: [], performances: [], players: [] };
+const NO_ROWS = {
+  seasons: [],
+  editions: [],
+  matches: [],
+  performances: [],
+  players: [],
+  publications: [],
+};
 
 /** Le harnais des suites de contrat des commandes, sur les entrepôts en mémoire. */
 export function inMemoryCommandHarness(): CommandHarness {
@@ -119,6 +126,17 @@ export function inMemoryCommandHarness(): CommandHarness {
     },
     team: (organizationId, teamId) => Promise.resolve(store.teamOf(organizationId, teamId)),
     stints: (organizationId, playerId) => Promise.resolve(store.stintsOf(organizationId, playerId)),
+    recaps: (organizationId) =>
+      Promise.resolve(
+        (store.projectionsOf(organizationId)?.recaps ?? []).map((r) => ({
+          publicationId: r.publicationId,
+          editionId: r.editionId,
+          mvpPlayerId: r.mvpPlayerId,
+          riserIds: r.risers.map((riser) => riser.playerId),
+          tierChangeCount: r.tierChangeCount,
+          newcomerCount: r.newcomerCount,
+        })),
+      ),
     seasonRatings: (organizationId, seasonId) =>
       Promise.resolve(
         new Map(

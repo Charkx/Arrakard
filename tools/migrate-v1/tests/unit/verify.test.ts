@@ -22,7 +22,10 @@ const { rows } = plan;
  */
 const referenceOf = (migration: MigrationPlan): V1Reference => {
   const keyOf = new Map([...migration.playerIdByKey].map(([key, id]) => [id, key]));
-  const ratings = project(toFacts(migration.rows), V1_RATING_RULES).seasonRatings;
+  const ratings = project(
+    toFacts({ ...migration.rows, publications: [] }),
+    V1_RATING_RULES,
+  ).seasonRatings;
   return {
     splits: [...migration.seasonIdBySplitId].map(([splitId, seasonId]) => ({
       splitId,
@@ -55,7 +58,7 @@ const withPlayers = (
 
 describe('toFacts', () => {
   it('traduit les lignes v2 en faits du domaine', () => {
-    const facts = toFacts(rows);
+    const facts = toFacts({ ...rows, publications: [] });
 
     expect(facts.seasons).toEqual([{ id: 'season-1' }]);
     expect(facts.editions).toEqual([
@@ -95,7 +98,7 @@ describe('toFacts', () => {
   });
 
   it('omet le MVP de soirée quand il n’y en a pas', () => {
-    const facts = toFacts(planMigration(aV1Dump()).rows);
+    const facts = toFacts({ ...planMigration(aV1Dump()).rows, publications: [] });
 
     expect(facts.editions[0]).not.toHaveProperty('eventMvpPlayerId');
   });
