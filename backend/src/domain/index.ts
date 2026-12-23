@@ -17,6 +17,8 @@ export type {
   LeaderboardRow,
   LeaderboardSort,
 } from './leaderboard/leaderboard.ts';
+export { leaderboardPosition } from './leaderboard/position.ts';
+export type { LeaderboardPosition } from './leaderboard/position.ts';
 export { computeEventStandings, OFFICIAL_SCORING } from './standings/event-standings.ts';
 export type {
   EventFacts,
