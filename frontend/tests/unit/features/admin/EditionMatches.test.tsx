@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import { adminAuth, league, servingMatches } from '#support/edition-matches.ts';
@@ -52,7 +52,10 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
 
     expect(await screen.findByText('Match 1 supprimé.')).toBeTruthy();
     expect(admin.deleteMatch).toHaveBeenCalledWith('e-1', 3, 'm-1');
-    expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    // La page relit l'édition juste après avoir affiché le résultat.
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('« Annuler » ne supprime rien', async () => {

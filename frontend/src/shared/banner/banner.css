@@ -1,0 +1,74 @@
+/* Bannière d'une édition (maquette V2, `.ev-banner` et `.ev-date`) : le même
+   dessin à deux tailles, rogné autour de son centre. Jetons de la charte
+   seulement (ADR 0041). */
+
+.ak-banner {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-block);
+  background: var(--surface);
+}
+
+.ak-banner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ak-banner--large {
+  height: 150px;
+}
+
+.ak-banner--large::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 16%, transparent);
+}
+
+.ak-banner--thumbnail {
+  flex: none;
+  width: 120px;
+  height: 68px;
+}
+
+/* Le voile sombre est mesuré en pixels, pas en pour cent : sous la date, il
+   reste aussi dense sur la vignette étroite du téléphone. */
+.ak-banner-date {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding-left: var(--space-3);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--surface-page) 75%, transparent),
+    color-mix(in srgb, var(--surface-page) 65%, transparent) 48px,
+    color-mix(in srgb, var(--surface-page) 10%, transparent) 120px
+  );
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--surface-page) 80%, transparent);
+}
+
+.ak-banner-date b {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink);
+}
+
+@media (max-width: 599px) {
+  .ak-banner--large {
+    height: 100px;
+  }
+  .ak-banner--thumbnail {
+    width: 72px;
+  }
+}

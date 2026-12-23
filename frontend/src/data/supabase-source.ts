@@ -1,4 +1,11 @@
-import type { Division, RatingBreakdown, RecentForm, Role, Tier } from '@arrakis/backend/domain';
+import type {
+  BannerPattern,
+  Division,
+  RatingBreakdown,
+  RecentForm,
+  Role,
+  Tier,
+} from '@arrakis/backend/domain';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import {
   toMatches,
@@ -308,6 +315,8 @@ interface EditionPageRow {
   readonly closed_at?: string | null;
   readonly match_count: number;
   readonly has_final?: boolean;
+  // Absente, elle, tant que la base n'a pas la migration des champs d'affichage (ticket #80).
+  readonly banner_pattern?: BannerPattern | null;
 }
 
 const toHeader = (r: EditionPageRow): EditionHeader => ({
@@ -318,6 +327,7 @@ const toHeader = (r: EditionPageRow): EditionHeader => ({
   seasonName: r.season_name,
   location: r.location,
   description: r.description,
+  bannerPattern: r.banner_pattern ?? null,
   eventMvp: r.event_mvp_nickname,
   closedAt: r.closed_at ?? null,
   // Le public ne voit que les matchs publiés : les droits cachent les brouillons (ADR 0028).
