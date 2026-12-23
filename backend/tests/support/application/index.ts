@@ -16,6 +16,8 @@ export { describeTeamContract } from './team-contract.ts';
 export { describePlayerContract } from './player-contract.ts';
 export { describeEditionContract } from './edition-contract.ts';
 export { describeRecordMatchContract } from './record-match-contract.ts';
+export { describeCorrectMatchContract } from './correct-match-contract.ts';
+export { describeDeleteMatchContract } from './delete-match-contract.ts';
 export { describeSeasonContract } from './season-contract.ts';
 export { inMemoryCommandHarness } from './in-memory-harness.ts';
 export { describePublishEditionContract } from './publish-edition-contract.ts';

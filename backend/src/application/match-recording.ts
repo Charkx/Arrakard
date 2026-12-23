@@ -1,7 +1,7 @@
 import { finalConflict, isExternal, matchEntryProblems, type MatchEntry } from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
 import { checkVersion } from './edition-checks.ts';
-import type { EditionState } from './editions.ts';
+import type { EditionState, FinalMatch } from './editions.ts';
 
 /** Une feuille de match, et comment la nommer si elle est refusée (« La feuille du match 3 »). */
 export interface NamedEntry {
@@ -73,20 +73,24 @@ export async function checkEntries(
 
 /**
  * Refuse une finale qui n'oppose pas toujours les deux mêmes équipes
- * (ADR 0047), en comptant les matchs déjà marqués de l'édition.
+ * (ADR 0047), en comptant `finals`, les matchs déjà marqués de l'édition.
+ * `advice` dit à l'admin comment s'en sortir.
  */
 export function checkFinal(
-  { finalMatchups }: EditionState,
+  finals: readonly FinalMatch[],
   entries: readonly Pick<MatchEntry, 'teams' | 'isFinal'>[],
+  advice?: string,
 ): void {
   const added = entries.filter((entry) => entry.isFinal === true).map((entry) => entry.teams);
   // Rien de neuf à vérifier : les matchs déjà marqués ne bloquent pas les autres.
   if (added.length === 0) return;
-  const conflict = finalConflict([...finalMatchups, ...added]);
+  const conflict = finalConflict([...finals.map((final) => final.teams), ...added]);
   if (conflict === null) return;
   const matchups = conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
   throw new CommandRejected(
     'conflict',
-    `La finale oppose toujours les deux mêmes équipes : ${matchups}.`,
+    [`La finale oppose toujours les deux mêmes équipes : ${matchups}.`, advice]
+      .filter(Boolean)
+      .join(' '),
   );
 }

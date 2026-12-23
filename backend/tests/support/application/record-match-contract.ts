@@ -11,30 +11,13 @@ import {
 } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
 import { BRISE_ID, LEAGUE_ID, OFF_SEASON_ID, SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
+import { matchEntry } from './match-entry.ts';
 
-const side = (playerId: string, champion: string, kills: number) => ({
-  playerId,
-  champion,
-  kills,
-  deaths: 2,
-  assists: 5,
-  gold: 9500,
+const entry = (editionId: string, version: number, ids: readonly string[]): RecordMatchInput => ({
+  editionId,
+  version,
+  ...matchEntry(ids),
 });
-
-/** Une feuille de cinq lignes : les cinq premiers joueurs côté A, les cinq suivants côté B. */
-function entry(editionId: string, version: number, ids: readonly string[]): RecordMatchInput {
-  return {
-    editionId,
-    version,
-    durationSeconds: 1930,
-    winner: 'B',
-    teams: ['Noxus', 'Ionia'],
-    lines: (['TOP', 'JGL', 'MID', 'ADC', 'SUP'] as const).map((role, i) => ({
-      role,
-      sides: [side(ids[i] ?? '', 'Ornn', i), side(ids[i + 5] ?? '', 'Sion', i + 1)],
-    })),
-  };
-}
 
 /**
  * Saisir un match à la main (cas d'usage A14, ADR 0037), contre chaque

@@ -238,9 +238,11 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           duration_seconds: number;
           draft: boolean;
           is_final: boolean;
+          mvp_player_id: string | null;
         }[]
       >`
-        select edition_id, match_number, winner_team, duration_seconds, draft, is_final from matches
+        select edition_id, match_number, winner_team, duration_seconds, draft, is_final, mvp_player_id
+        from matches
         where organization_id = ${organizationId} and id = ${matchId}`;
       if (!match) return undefined;
       const performances = await sql<
@@ -267,8 +269,14 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         durationSeconds: match.duration_seconds,
         draft: match.draft,
         isFinal: match.is_final,
+        mvpPlayerId: match.mvp_player_id,
         performances: performances.map(({ player_id: playerId, ...p }) => ({ ...p, playerId })),
       };
+    },
+    async setMatchMvp(organizationId, matchId, playerId) {
+      await sql`
+        update matches set mvp_player_id = ${playerId}
+        where organization_id = ${organizationId} and id = ${matchId}`;
     },
     async markMerged(organizationId, absorbedId, keptId) {
       await sql`

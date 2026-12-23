@@ -123,6 +123,10 @@ export function inMemoryCommandHarness(): CommandHarness {
     },
     recordedMatch: (organizationId, matchId) =>
       Promise.resolve(store.recordedMatchOf(organizationId, matchId)),
+    setMatchMvp(organizationId, matchId, playerId) {
+      store.setMatchMvp(organizationId, matchId, playerId);
+      return Promise.resolve();
+    },
     markMerged(organizationId, absorbedId, keptId) {
       store.markMerged(organizationId, absorbedId, keptId);
       return Promise.resolve();

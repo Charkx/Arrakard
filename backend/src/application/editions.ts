@@ -8,17 +8,25 @@ export interface EditionState {
   /** L'édition est archivée : elle n'est plus sur les pages publiques. */
   readonly archived: boolean;
   /** Ses matchs, publiés ou en brouillon. */
-  readonly matchCount: number;
-  /** Les affiches de ses matchs déjà marqués comme finale, publiés ou en brouillon. */
-  readonly finalMatchups: readonly Matchup[];
+  readonly matchIds: readonly string[];
+  /** Ses matchs déjà marqués comme finale, publiés ou en brouillon, et leur affiche. */
+  readonly finals: readonly FinalMatch[];
   /** Date ISO de la clôture, ou null si l'édition n'est pas clôturée (ADR 0013). */
   readonly closedAt: string | null;
   /** Les matchs de l'édition encore en brouillon (ADR 0012). */
   readonly draftMatchIds: readonly string[];
   /** Les joueurs de ses matchs, publiés ou en brouillon, triés par identifiant. */
   readonly playerIds: readonly string[];
+  /** Son MVP de soirée, ou null si elle n'en a pas. */
+  readonly eventMvpPlayerId: string | null;
   /** Sa saison est clôturée : elle ne reçoit plus de match (ADR 0014). */
   readonly seasonClosed: boolean;
+}
+
+/** Un match marqué comme finale : les deux équipes qu'il oppose. */
+export interface FinalMatch {
+  readonly matchId: string;
+  readonly teams: Matchup;
 }
 
 /** Une publication : quelle édition, quels matchs, quand, par qui (ADR 0012). */
@@ -94,6 +102,31 @@ export interface EditionRepository {
     version: number,
   ): Promise<{ readonly matchId: string; readonly matchNumber: number; readonly version: number }>;
   /**
+   * Remplace la feuille de ce match de l'édition, si elle est encore à
+   * `version` : il garde son identifiant, son numéro et sa publication, et son
+   * MVP du match (v1) si celui-ci y joue encore (ADR 0049). Rend la nouvelle version.
+   */
+  correctMatch(
+    organizationId: string,
+    editionId: string,
+    matchId: string,
+    match: MatchEntry,
+    version: number,
+  ): Promise<number>;
+  /**
+   * Supprime ce match de l'édition et ses performances, si elle est encore à
+   * `version`. Les autres matchs et les publications ne changent pas. Rend la
+   * nouvelle version.
+   */
+  deleteMatch(
+    organizationId: string,
+    editionId: string,
+    matchId: string,
+    version: number,
+  ): Promise<number>;
+  /** Retire son titre au MVP de soirée de l'édition. */
+  removeEventMvp(organizationId: string, editionId: string): Promise<void>;
+  /**
    * L'édition où ce fichier a déjà été importé, s'il l'a été. `readRows` sont
    * les lignes lues du fichier, sérialisées ; l'entrepôt n'en garde qu'une
    * empreinte.
@@ -101,6 +134,8 @@ export interface EditionRepository {
   importOf(organizationId: string, readRows: string): Promise<ImportedIn | undefined>;
   /** Retient que ce fichier a été importé dans cette édition. */
   recordImport(organizationId: string, editionId: string, readRows: string): Promise<void>;
+  /** Oublie le fichier importé dans cette édition, s'il y en a un : il peut l'être de nouveau. */
+  forgetImport(organizationId: string, editionId: string): Promise<void>;
   /** Crée l'édition, à la version 1, et rend son identifiant. */
   create(organizationId: string, edition: EditionDetails): Promise<string>;
   /** Remplace ce qu'un admin saisit, si l'édition est encore à `version` ; rend la nouvelle version. */

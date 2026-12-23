@@ -25,7 +25,7 @@ export const archiveEdition: Command<ArchiveEditionInput, ArchiveEditionOutcome>
     if (edition.archived) {
       throw new CommandRejected('already_done', 'Cette édition est déjà archivée.');
     }
-    if (edition.matchCount > 0) {
+    if (edition.matchIds.length > 0) {
       throw new CommandRejected(
         'conflict',
         'Cette édition a des matchs : elle ne s’archive pas, on corrige ses matchs.',

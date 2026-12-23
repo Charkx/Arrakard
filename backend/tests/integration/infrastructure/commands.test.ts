@@ -5,10 +5,9 @@ import {
   recomputeProjections,
   type Command,
 } from '#application/index.ts';
-import { ZEPHYR_ID } from '#support/application/fixture.ts';
 import { postgresRecomputePorts } from '#infrastructure/ports.ts';
 import { describeCloseEditionContract } from '#support/application/close-edition-contract.ts';
-import { LEAGUE_ID } from '#support/application/fixture.ts';
+import { LEAGUE_ID, ZEPHYR_ID } from '#support/application/fixture.ts';
 import { describePublishEditionContract } from '#support/application/publish-edition-contract.ts';
 import { describePublishAndAnnounceContract } from '#support/application/publish-and-announce-contract.ts';
 import { describePreviewPublicationContract } from '#support/application/preview-publication-contract.ts';
@@ -17,6 +16,8 @@ import { describeTeamContract } from '#support/application/team-contract.ts';
 import { describePlayerContract } from '#support/application/player-contract.ts';
 import { describeEditionContract } from '#support/application/edition-contract.ts';
 import { describeRecordMatchContract } from '#support/application/record-match-contract.ts';
+import { describeCorrectMatchContract } from '#support/application/correct-match-contract.ts';
+import { describeDeleteMatchContract } from '#support/application/delete-match-contract.ts';
 import { describeImportEditionContract } from '#support/application/import-edition-contract.ts';
 import { describeImportDecisionsContract } from '#support/application/import-decisions-contract.ts';
 import {
@@ -54,6 +55,8 @@ describeTeamContract('Postgres', () => harness);
 describePlayerContract('Postgres', () => harness);
 describeEditionContract('Postgres', () => harness);
 describeRecordMatchContract('Postgres', () => harness);
+describeCorrectMatchContract('Postgres', () => harness);
+describeDeleteMatchContract('Postgres', () => harness);
 describeImportEditionContract('Postgres', () => harness);
 describeImportDecisionsContract('Postgres', () => harness);
 
