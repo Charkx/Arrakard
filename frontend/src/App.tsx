@@ -9,6 +9,7 @@ import { ProfilesPage } from './features/admin/ProfilesPage.tsx';
 import { TeamsPage } from './features/admin/TeamsPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
+import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
 import { RecapPage } from './features/recap/RecapPage.tsx';
@@ -32,6 +33,8 @@ export function App() {
           <Route path="/player/:id" element={<PlayerPage />} />
           <Route path="/event/:id" element={<EditionPage />} />
           <Route path="/recap/:id" element={<RecapPage />} />
+          {/* Sans lien pour l'instant : il viendra avec le pied de page (#98). */}
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/teams" element={<TeamsPage />} />

@@ -447,6 +447,33 @@ const fr = {
   'roster.starter': 'Titulaire',
   'roster.sub': 'Remplaçant',
   'roster.coach': 'Coach',
+
+  'how.title': 'Comment ça marche',
+  'how.intro':
+    'Arrakard raconte la saison de chaque joueur de la communauté Arrakis, édition après édition.',
+  'how.play.title': 'Joue un événement Arrakis',
+  'how.play.text':
+    'In House, Arrakis League, tournois, LAN : chaque match publié de la saison en cours compte dans ta note. L’inscription sur le site, avec ton compte Discord, arrive bientôt.',
+  'how.rating.title': 'Ta note se calcule',
+  'how.rating.text':
+    'Ta note va de {floor} à {highest}. Elle réunit trois sous-notes : l’impact vient de ton KDA, la consistance de tes victoires, et le clutch mélange les deux.',
+  'how.rating.role':
+    'Tes chiffres sont comparés à la référence de ton rôle, et comptent pleinement à partir de {games} parties. Sur ton profil, « {why} » détaille chaque étape du calcul.',
+  'how.tiers.title': 'Ta carte change de palier',
+  'how.tiers.text':
+    'Ta note donne son palier à ta carte, et chaque palier a ses couleurs. Bientôt, monter de palier débloquera aussi de quoi la personnaliser.',
+  'how.tiers.bronze': 'La carte de départ.',
+  'how.tiers.silver': 'Bientôt : un titre sous ton nom.',
+  'how.tiers.gold': 'Bientôt : jusqu’à trois badges.',
+  'how.tiers.elite': 'Bientôt : un fond au choix.',
+  'how.season.title': 'La saison se termine',
+  'how.season.text':
+    'À la clôture, la saison ne reçoit plus de match : ses notes ne bougent plus, sauf si un admin corrige une erreur. La saison suivante repart de zéro : seuls ses propres matchs comptent. L’album de saison et le bilan de chacun viendront plus tard.',
+  'how.formula.title': 'La formule est publique',
+  'how.formula.text':
+    'La même pour tous : impact {impact} %, consistance {consistency} %, clutch {clutch} %. Plus une édition a de prestige, plus ses matchs pèsent dans les sous-notes.',
+  'how.formula.patchNotes':
+    'Les notes de patch viendront plus tard : quand une règle de calcul changera, elles diront ce qui change, pourquoi, et la note de chacun avant et après.',
 } as const;
 
 /** Une clé de texte. Une clé inconnue ne compile pas. */
@@ -891,6 +918,33 @@ const en: Record<TextKey, string> = {
   'roster.starter': 'Starter',
   'roster.sub': 'Substitute',
   'roster.coach': 'Coach',
+
+  'how.title': 'How it works',
+  'how.intro':
+    'Arrakard tells the season of every player in the Arrakis community, edition after edition.',
+  'how.play.title': 'Play an Arrakis event',
+  'how.play.text':
+    'In House, Arrakis League, tournaments, LANs: every published match of the current season counts towards your rating. Signing up on the site, with your Discord account, is coming soon.',
+  'how.rating.title': 'Your rating is computed',
+  'how.rating.text':
+    'Your rating goes from {floor} to {highest}. It combines three sub-ratings: impact comes from your KDA, consistency from your wins, and clutch blends both.',
+  'how.rating.role':
+    'Your numbers are compared with the baseline of your role, and count in full from {games} games. On your profile, “{why}” details each step of the calculation.',
+  'how.tiers.title': 'Your card changes tier',
+  'how.tiers.text':
+    'Your rating gives your card its tier, and each tier has its own colours. Soon, moving up a tier will also unlock ways to customise it.',
+  'how.tiers.bronze': 'The starting card.',
+  'how.tiers.silver': 'Coming soon: a title under your name.',
+  'how.tiers.gold': 'Coming soon: up to three badges.',
+  'how.tiers.elite': 'Coming soon: a background of your choice.',
+  'how.season.title': 'The season ends',
+  'how.season.text':
+    'When a season closes, it gets no more matches: its ratings no longer move, unless an admin corrects a mistake. The next season starts from scratch: only its own matches count. The season album and everyone’s season review will come later.',
+  'how.formula.title': 'The formula is public',
+  'how.formula.text':
+    'The same for everyone: impact {impact}%, consistency {consistency}%, clutch {clutch}%. The more prestige an edition has, the more its matches weigh in the sub-ratings.',
+  'how.formula.patchNotes':
+    'Patch notes will come later: when a calculation rule changes, they will say what changes, why, and everyone’s rating before and after.',
 };
 
 export const DICTIONARY: Record<Language, Record<TextKey, string>> = { fr, en };

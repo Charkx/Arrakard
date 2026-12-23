@@ -6,6 +6,7 @@ const PAGES = [
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
+  { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps' },
 ];
 
