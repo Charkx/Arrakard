@@ -1,3 +1,4 @@
+import { loadOnce } from './load-once.ts';
 import type { Division, ImportDecisions, MatchEntry, NumberedRow } from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
 import type {
@@ -119,8 +120,7 @@ export interface AdminSource {
 
 /** Une source chargée au premier usage, avec la connexion (ADR 0024). */
 export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
-  let loaded: Promise<AdminSource> | undefined;
-  const source = () => (loaded ??= load());
+  const source = loadOnce(load);
   return {
     editions: async () => (await source()).editions(),
     draftMatches: async (editionId) => (await source()).draftMatches(editionId),

@@ -21,6 +21,7 @@ export function LoginPage() {
   const { t } = useI18n();
   const auth = useAuthSource();
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -29,7 +30,9 @@ export function LoginPage() {
         if (current) setState({ status: 'ready', user });
       },
       () => {
-        if (current) setState({ status: 'error' });
+        if (!current) return;
+        setState({ status: 'error' });
+        setFailed(true);
       },
     );
     return () => {
@@ -37,8 +40,16 @@ export function LoginPage() {
     };
   }, [auth]);
 
+  // Le message s'efface à chaque essai : s'il revient, un lecteur d'écran le relit.
+  const startSignIn = () => {
+    setFailed(false);
+    auth.signIn().catch(() => {
+      setFailed(true);
+    });
+  };
+
   const signIn = (
-    <button type="button" className="auth-button" onClick={() => void auth.signIn()}>
+    <button type="button" className="auth-button" onClick={startSignIn}>
       {t('auth.signIn')}
     </button>
   );
@@ -49,6 +60,7 @@ export function LoginPage() {
       onClick={() => {
         void auth.signOut().then(() => {
           setState({ status: 'ready', user: null });
+          setFailed(false);
         });
       }}
     >
@@ -60,14 +72,12 @@ export function LoginPage() {
     <section className="auth-page">
       <h1 className="page-title">{t('auth.title')}</h1>
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {failed && <p role="alert">{t('auth.error')}</p>}
       {state.status === 'error' && (
-        <>
-          <p role="alert">{t('auth.error')}</p>
-          <div className="auth-actions">
-            {signIn}
-            {signOut}
-          </div>
-        </>
+        <div className="auth-actions">
+          {signIn}
+          {signOut}
+        </div>
       )}
       {state.status === 'ready' && state.user === null && (
         <>

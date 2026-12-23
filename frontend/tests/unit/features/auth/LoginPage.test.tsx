@@ -88,6 +88,20 @@ describe('la page de connexion', () => {
     expect(auth.signOut).toHaveBeenCalledOnce();
   });
 
+  it('dit que Discord ne répond pas au clic, et laisse réessayer', async () => {
+    const auth = fakeAuth(null);
+    auth.signIn.mockRejectedValueOnce(new Error('Discord injoignable'));
+    openSite('/login', { auth });
+    const signIn = await screen.findByRole('button', { name: 'Se connecter avec Discord' });
+
+    fireEvent.click(signIn);
+
+    expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué.');
+    fireEvent.click(signIn);
+    expect(auth.signIn).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('est accessible depuis la barre de navigation', async () => {
     openSite('/leaderboard', { auth: fakeAuth(null) });
 

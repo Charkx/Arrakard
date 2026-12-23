@@ -1,3 +1,5 @@
+import { loadOnce } from './load-once.ts';
+
 /** Le rôle d'un utilisateur dans l'organisation (ADR 0008). */
 export type MemberRole = 'admin' | 'member';
 
@@ -26,8 +28,7 @@ export interface AuthSource {
  * n'alourdit pas les pages publiques (ADR 0024).
  */
 export function lazyAuthSource(load: () => Promise<AuthSource>): AuthSource {
-  let loaded: Promise<AuthSource> | undefined;
-  const source = () => (loaded ??= load());
+  const source = loadOnce(load);
   return {
     currentUser: async () => (await source()).currentUser(),
     signIn: async () => (await source()).signIn(),

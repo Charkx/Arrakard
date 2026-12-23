@@ -37,7 +37,13 @@ export function supabaseSession(
 ): SupabaseSession {
   // À lire avant que la bibliothèque ne nettoie l'adresse : revient-on de Discord ?
   const params = new URLSearchParams(window.location.search);
-  const refusal = params.get('error_description') ?? params.get('error');
+  // Un refus arrive après « ? », ou après « # » si Supabase n'a pas retrouvé la demande.
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const refusal =
+    params.get('error_description') ??
+    params.get('error') ??
+    hash.get('error_description') ??
+    hash.get('error');
   let returningFromDiscord = params.has('code');
   /** La synchronisation du retour de Discord, partagée par les appels qui l'attendent. */
   let synced: Promise<SignedInUser | null> | undefined;
@@ -99,7 +105,11 @@ export function supabaseSession(
     const { data, error } = await client.getSession();
     if (error) throw error;
     const { session } = data;
-    if (!session) return null;
+    if (!session) {
+      // La bibliothèque tait un code refusé ou périmé : sans session, c'est un échec.
+      if (sync) throw new Error('Retour de Discord : aucune session ouverte.');
+      return null;
+    }
     const providerToken = session.provider_token;
     const role =
       sync && typeof providerToken === 'string'
