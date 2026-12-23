@@ -13,8 +13,8 @@ describe('leaderboardPosition', () => {
     expect(leaderboardPosition(players, 'seul')).toEqual({
       rank: 1,
       rankedCount: 1,
-      above: null,
-      below: null,
+      aboveId: null,
+      belowId: null,
       tierAverage: 84,
     });
   });
@@ -29,7 +29,7 @@ describe('leaderboardPosition', () => {
 
     const position = (id: string) => {
       const found = leaderboardPosition(players, id);
-      return [found?.rank, found?.above, found?.below];
+      return [found?.rank, found?.aboveId, found?.belowId];
     };
 
     expect(position('deuxième')).toEqual([2, 'premier', 'troisième']);
@@ -43,8 +43,8 @@ describe('leaderboardPosition', () => {
       aLeaderboardPlayer({ playerId: 'a', rating: 80, winrate: 60 }),
     ];
 
-    expect(leaderboardPosition(players, 'a')).toMatchObject({ rank: 1, below: 'b' });
-    expect(leaderboardPosition(players, 'b')).toMatchObject({ rank: 2, above: 'a' });
+    expect(leaderboardPosition(players, 'a')).toMatchObject({ rank: 1, belowId: 'b' });
+    expect(leaderboardPosition(players, 'b')).toMatchObject({ rank: 2, aboveId: 'a' });
   });
 
   it('sous le minimum de parties, un joueur n’a pas de position et ne compte pour personne', () => {
@@ -57,7 +57,7 @@ describe('leaderboardPosition', () => {
     expect(leaderboardPosition(players, 'habitué')).toMatchObject({
       rank: 1,
       rankedCount: 1,
-      above: null,
+      aboveId: null,
       tierAverage: 81,
     });
   });
@@ -72,5 +72,24 @@ describe('leaderboardPosition', () => {
 
     // (89 + 80) / 2 = 84,5
     expect(leaderboardPosition(players, 'or-bas')?.tierAverage).toBe(85);
+  });
+
+  it('un joueur archivé ne compte ni dans les rangs, ni comme voisin, ni dans la moyenne', () => {
+    const players = [
+      aLeaderboardPlayer({ playerId: 'au-dessus', rating: 88 }),
+      aLeaderboardPlayer({ playerId: 'archivé-haut', rating: 86, archived: true }),
+      aLeaderboardPlayer({ playerId: 'joueur', rating: 84 }),
+      aLeaderboardPlayer({ playerId: 'archivé-bas', rating: 81, archived: true }),
+      aLeaderboardPlayer({ playerId: 'en-dessous', rating: 80 }),
+    ];
+
+    expect(leaderboardPosition(players, 'joueur')).toEqual({
+      rank: 2,
+      rankedCount: 3,
+      aboveId: 'au-dessus',
+      belowId: 'en-dessous',
+      tierAverage: 84,
+    });
+    expect(leaderboardPosition(players, 'archivé-haut')).toBeNull();
   });
 });

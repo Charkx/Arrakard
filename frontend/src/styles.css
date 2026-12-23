@@ -212,13 +212,6 @@ button {
   text-decoration: underline;
 }
 
-.neo-panel {
-  background: var(--surface);
-  box-shadow: var(--shadow-block);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-}
-
 .empty-state {
   padding: 3rem 1rem;
   text-align: center;
@@ -242,29 +235,6 @@ button {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-}
-
-/* Titre de panneau (design-system.css de la v1) */
-.panel-title {
-  font-family: var(--font-display);
-  font-size: 13px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  padding: 9px 16px;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-weight: 400;
-}
-.panel-title::before {
-  content: '';
-  width: 10px;
-  height: 1px;
-  background: var(--brand-violet);
-  flex-shrink: 0;
 }
 
 /* Carte de section (classe .card de design-system.css de la v1) */

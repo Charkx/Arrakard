@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TIER_RANGES, tierOf } from '#domain/index.ts';
+import { TIER_RANGES, tierOf, tierProgress } from '#domain/index.ts';
 
 describe('tierOf', () => {
   it.each([
@@ -24,5 +24,22 @@ describe('les bornes des paliers', () => {
       { tier: 'gold', from: 80, below: 90 },
       { tier: 'elite', from: 90, below: null },
     ]);
+  });
+});
+
+describe('tierProgress', () => {
+  it.each([
+    [60, 0],
+    [65, 0.5],
+    [69, 0.9],
+    [70, 0],
+    [83, 0.3],
+    [89, 0.9],
+  ])('une note de %i a fait %f du chemin vers le palier suivant', (rating, expected) => {
+    expect(tierProgress(rating)).toBeCloseTo(expected);
+  });
+
+  it.each([90, 99])('un joueur Élite, à %i, n’a plus de palier à atteindre', (rating) => {
+    expect(tierProgress(rating)).toBeNull();
   });
 });

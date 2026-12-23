@@ -1,4 +1,4 @@
-import type { NextTier } from '@arrakis/backend/domain';
+import { tierProgress, type NextTier } from '@arrakis/backend/domain';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
@@ -20,11 +20,10 @@ import {
   type PlayedMatch,
   type PlayerPageData,
   type PlayerProfile,
-  ratingDelta,
   type SeasonRatingView,
-  tierProgress,
 } from './player.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { ratingDelta } from '../../shared/rating-delta.ts';
 
 /** La taille de la carte sur la maquette : 230 px de large. */
 const CARD_SCALE = 0.72;
@@ -178,6 +177,7 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const delta = ratingDelta(season);
   const { nextTier } = season.breakdown;
+  const progress = tierProgress(season.rating);
 
   return (
     <>
@@ -219,7 +219,7 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
           },
         ]}
       />
-      {nextTier && <TowardsNextTier season={season} nextTier={nextTier} />}
+      {nextTier && progress !== null && <TowardsNextTier nextTier={nextTier} progress={progress} />}
       <dl className="pp-subratings">
         <SubRating label={t('profile.attr.impact')} value={season.impact} />
         <SubRating label={t('profile.attr.consistency')} value={season.consistency} />
@@ -230,11 +230,12 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
 }
 
 function TowardsNextTier({
-  season,
   nextTier,
+  progress,
 }: {
-  readonly season: SeasonRatingView;
   readonly nextTier: NextTier;
+  /** La part du chemin déjà faite, de 0 à 1. */
+  readonly progress: number;
 }) {
   const { t } = useI18n();
   const plural = usePluralForm();
@@ -250,7 +251,7 @@ function TowardsNextTier({
         <strong>{points}</strong>
         {after} <TierLabel tier={nextTier.tier} />
       </p>
-      <Bar percent={tierProgress(season.rating, season.tier, nextTier)} />
+      <Bar percent={progress * 100} />
     </div>
   );
 }

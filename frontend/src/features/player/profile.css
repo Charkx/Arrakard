@@ -440,37 +440,3 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-/* ── Retour ── employé par la page d'une édition seulement ; part avec sa refonte. */
-.btn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: color-mix(in srgb, var(--ink) 30%, transparent);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 12px 0;
-  transition:
-    color 0.12s ease,
-    transform 0.14s ease;
-}
-
-.btn-back:hover {
-  color: var(--brand-violet-text);
-  transform: translateX(-3px);
-}
-
-.btn-back:active {
-  transform: translateX(-5px) scale(0.97);
-}
-
-.pp-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}

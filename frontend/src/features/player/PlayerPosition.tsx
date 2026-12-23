@@ -42,8 +42,8 @@ export function PlayerPosition({ playerId }: { readonly playerId: string }) {
     return <p className="pp-message">{t('position.unranked', { n: LEADERBOARD_MIN_GAMES })}</p>;
   }
 
-  const above = entries.find((entry) => entry.playerId === position.above);
-  const below = entries.find((entry) => entry.playerId === position.below);
+  const above = entries.find((entry) => entry.playerId === position.aboveId);
+  const below = entries.find((entry) => entry.playerId === position.belowId);
   return (
     <dl className="pp-standing">
       <Row label={t('position.rank')}>

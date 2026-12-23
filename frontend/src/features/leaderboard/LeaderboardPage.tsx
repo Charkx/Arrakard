@@ -15,14 +15,10 @@ import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
-import {
-  biggestGains,
-  ratingDelta,
-  type LeaderboardData,
-  type LeaderboardEntry,
-} from './leaderboard.ts';
+import { biggestGains, type LeaderboardData, type LeaderboardEntry } from './leaderboard.ts';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { ratingDelta } from '../../shared/rating-delta.ts';
 
 const ALL_ROLES = 'all';
 const SORTABLE: readonly { readonly sort: LeaderboardSort; readonly label: TextKey }[] = [

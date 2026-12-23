@@ -7,9 +7,9 @@ export interface LeaderboardPosition {
   /** Combien de joueurs sont classés. */
   readonly rankedCount: number;
   /** Le joueur juste au-dessus ; `null` pour le premier. */
-  readonly above: string | null;
+  readonly aboveId: string | null;
   /** Le joueur juste en dessous ; `null` pour le dernier. */
-  readonly below: string | null;
+  readonly belowId: string | null;
   /** La moyenne, arrondie, des notes des joueurs classés de son palier. */
   readonly tierAverage: number;
 }
@@ -37,8 +37,8 @@ export function leaderboardPosition(
   return {
     rank: row.rank,
     rankedCount: rows.length,
-    above: rows[index - 1]?.playerId ?? null,
-    below: rows[index + 1]?.playerId ?? null,
+    aboveId: rows[index - 1]?.playerId ?? null,
+    belowId: rows[index + 1]?.playerId ?? null,
     tierAverage: Math.round(tierRatings.reduce((a, b) => a + b, 0) / tierRatings.length),
   };
 }
