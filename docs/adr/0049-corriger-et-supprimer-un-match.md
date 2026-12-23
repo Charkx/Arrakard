@@ -56,3 +56,6 @@ tranché le 2026-12-23.
 - L'annonce Discord déjà envoyée ne change pas.
 - Le MVP d'un match de la v1 suit la même règle que celui de la soirée : s'il
   n'y joue plus après la correction, le match n'a plus de MVP.
+- Une édition vidée de ses matchs peut être archivée
+  ([ADR 0035](0035-editions-saisies-par-l-admin.md)) : son récap disparaît alors
+  avec elle, par un acte volontaire.

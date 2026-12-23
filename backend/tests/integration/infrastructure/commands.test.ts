@@ -1,15 +1,13 @@
 import {
   closeEdition,
-  correctMatch,
   executeCommand,
   publishEdition,
   recomputeProjections,
   type Command,
 } from '#application/index.ts';
-import { matchEntry } from '#support/application/match-entry.ts';
 import { postgresRecomputePorts } from '#infrastructure/ports.ts';
 import { describeCloseEditionContract } from '#support/application/close-edition-contract.ts';
-import { LEAGUE_ID, MATCH_ID, ZEPHYR_ID } from '#support/application/fixture.ts';
+import { LEAGUE_ID, ZEPHYR_ID } from '#support/application/fixture.ts';
 import { describePublishEditionContract } from '#support/application/publish-edition-contract.ts';
 import { describePublishAndAnnounceContract } from '#support/application/publish-and-announce-contract.ts';
 import { describePreviewPublicationContract } from '#support/application/preview-publication-contract.ts';
@@ -131,27 +129,5 @@ describe('les notes et les brouillons (ADR 0012)', () => {
       version: 1,
     });
     expect(await zephyrGames(organizationId)).toBe(2);
-  });
-});
-
-describe('le MVP d’un match de la v1 et sa correction (ADR 0049)', () => {
-  it.each([
-    ['le garde s’il joue encore le match', true],
-    ['le perd s’il n’y joue plus', false],
-  ])('%s', async (_case, stillPlays) => {
-    const { organizationId, adminId } = await seed();
-    const ids = await harness.addPlayers(organizationId, 10);
-    await sql`update matches set mvp_player_id = ${ZEPHYR_ID} where id = ${MATCH_ID}`;
-
-    await executeCommand(services, { userId: adminId, organizationId }, correctMatch, {
-      editionId: LEAGUE_ID,
-      version: 1,
-      matchId: MATCH_ID,
-      ...matchEntry(stillPlays ? [ZEPHYR_ID, ...ids] : ids),
-    });
-
-    const [match] = await sql<{ mvp_player_id: string | null }[]>`
-      select mvp_player_id from matches where id = ${MATCH_ID}`;
-    expect(match?.mvp_player_id).toBe(stillPlays ? ZEPHYR_ID : null);
   });
 });

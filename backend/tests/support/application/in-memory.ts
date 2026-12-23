@@ -114,6 +114,8 @@ export interface InMemoryStore extends RecomputePorts {
   addPlayers(organizationId: string, players: readonly { id: string; nickname: string }[]): void;
   /** Un match de l'organisation, brouillon ou publié. */
   recordedMatchOf(organizationId: string, matchId: string): RecordedMatch | undefined;
+  /** Désigne le MVP d'un match publié. */
+  setMatchMvp(organizationId: string, matchId: string, playerId: string): void;
   /** Marque un profil comme fusionné dans un autre. */
   markMerged(organizationId: string, absorbedId: string, keptId: string): void;
   /** Ce qu'un admin a saisi d'une édition de l'organisation. */
@@ -285,8 +287,17 @@ export function inMemoryStore(): InMemoryStore {
           const draft = drafts.get(matchId);
           const current = draft?.match ?? facts.matches.find((m) => m.id === matchId);
           if (!current) throw new Error(`Match ${matchId} introuvable.`);
-          const { matchNumber } = current;
-          const corrected = matchEntryFacts(entry, { matchId, editionId, matchNumber });
+          const { matchNumber, mvpPlayerId } = current;
+          const { match, performances } = matchEntryFacts(entry, {
+            matchId,
+            editionId,
+            matchNumber,
+          });
+          const mvpStillPlays = performances.some((p) => p.playerId === mvpPlayerId);
+          const corrected = {
+            match: mvpPlayerId && mvpStillPlays ? { ...match, mvpPlayerId } : match,
+            performances,
+          };
           if (draft) {
             drafts.set(matchId, corrected);
           } else {
@@ -783,7 +794,17 @@ export function inMemoryStore(): InMemoryStore {
         durationSeconds: match.durationSeconds,
         draft: draft !== undefined,
         isFinal: match.isFinal === true,
+        mvpPlayerId: match.mvpPlayerId ?? null,
         performances,
+      };
+    },
+    setMatchMvp(organizationId, matchId, mvpPlayerId) {
+      const organization = find(organizationId);
+      organization.facts = {
+        ...organization.facts,
+        matches: organization.facts.matches.map((m) =>
+          m.id === matchId ? { ...m, mvpPlayerId } : m,
+        ),
       };
     },
     markMerged(organizationId, absorbedId, keptId) {

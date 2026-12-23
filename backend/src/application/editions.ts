@@ -103,8 +103,8 @@ export interface EditionRepository {
   ): Promise<{ readonly matchId: string; readonly matchNumber: number; readonly version: number }>;
   /**
    * Remplace la feuille de ce match de l'édition, si elle est encore à
-   * `version` : il garde son identifiant, son numéro et sa publication
-   * (ADR 0049). Rend la nouvelle version.
+   * `version` : il garde son identifiant, son numéro et sa publication, et son
+   * MVP du match (v1) si celui-ci y joue encore (ADR 0049). Rend la nouvelle version.
    */
   correctMatch(
     organizationId: string,

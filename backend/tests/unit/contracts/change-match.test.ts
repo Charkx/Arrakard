@@ -7,6 +7,7 @@ const side = { playerId: ID, champion: 'Ornn', kills: 1, deaths: 2, assists: 3, 
 const SHEET = {
   durationSeconds: 1930,
   winner: 'A',
+  isFinal: false,
   teams: ['Noxus', 'Ionia'],
   lines: ['TOP', 'JGL', 'MID', 'ADC', 'SUP'].map((role) => ({ role, sides: [side, side] })),
 };
@@ -16,6 +17,12 @@ describe('correctMatchRequest', () => {
     expect(correctMatchRequest.safeParse({ ...TARGET, ...SHEET }).success).toBe(true);
     expect(correctMatchRequest.safeParse(TARGET).success).toBe(false);
     expect(correctMatchRequest.safeParse({ ...TARGET, ...SHEET, matchId: 'm1' }).success).toBe(
+      false,
+    );
+  });
+
+  it('refuse une feuille qui ne dit pas si le match est la finale', () => {
+    expect(correctMatchRequest.safeParse({ ...TARGET, ...SHEET, isFinal: undefined }).success).toBe(
       false,
     );
   });

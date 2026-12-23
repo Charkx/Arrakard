@@ -61,7 +61,7 @@ const target = (version: number) => ({
 
 describe('les fonctions de correction et de suppression d’un match', () => {
   it('refusent un visiteur sans connexion', async () => {
-    const correction = { ...target(1), ...matchEntry(ids) };
+    const correction = { ...target(1), ...matchEntry(ids), isFinal: false };
 
     expect((await callFunction('correct-match', correction)).status).toBe(401);
     expect((await callFunction('delete-match', target(1))).status).toBe(401);
@@ -70,7 +70,7 @@ describe('les fonctions de correction et de suppression d’un match', () => {
   it('laissent l’admin corriger un match publié, puis le supprimer', async () => {
     const corrected = await callFunction(
       'correct-match',
-      { ...target(1), ...matchEntry(ids) },
+      { ...target(1), ...matchEntry(ids), isFinal: false },
       admin.token,
     );
     expect(corrected.status).toBe(200);

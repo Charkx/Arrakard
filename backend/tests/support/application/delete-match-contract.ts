@@ -9,15 +9,8 @@ import {
 } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
 import { LEAGUE_ID, MATCH_ID, OFF_SEASON_ID, SEASON_ID, ZEPHYR_ID } from './fixture.ts';
-import { matchEntry } from './match-entry.ts';
+import { matchEntry, startWithPlayers } from './match-entry.ts';
 import { sheetMatch } from './sheet-rows.ts';
-
-/** L'organisation d'essai, son admin, et dix joueurs sans match. */
-async function start({ seed, addPlayers }: CommandHarness) {
-  const { organizationId, adminId, memberId } = await seed();
-  const ids = await addPlayers(organizationId, 10);
-  return { organizationId, actor: { userId: adminId, organizationId }, memberId, ids };
-}
 
 /**
  * Supprimer un match (cas d'usage A2, ADR 0049), contre chaque implémentation
@@ -28,7 +21,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
   describe(`supprimer un match : ${name}`, () => {
     it('un brouillon supprimé disparaît ; les autres matchs gardent leur numéro', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
       const record = (version: number) =>
         executeCommand(h.services, actor, recordMatch, {
           editionId: LEAGUE_ID,
@@ -56,7 +49,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
 
     it('un match publié supprimé ne compte plus, même dans une saison clôturée', async () => {
       const h = harness();
-      const { organizationId, actor } = await start(h);
+      const { organizationId, actor } = await startWithPlayers(h);
       await executeCommand(h.services, actor, closeSeason, { seasonId: SEASON_ID });
       expect((await h.seasonRatings(organizationId, SEASON_ID)).size).toBe(2);
 
@@ -73,7 +66,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
 
     it('le MVP de soirée qui n’a plus aucun match dans l’édition perd son titre', async () => {
       const h = harness();
-      const { organizationId, actor } = await start(h);
+      const { organizationId, actor } = await startWithPlayers(h);
 
       const outcome = await executeCommand(h.services, actor, deleteMatch, {
         editionId: LEAGUE_ID,
@@ -87,7 +80,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
 
     it('une publication dont tous les matchs sont supprimés reste, avec un récap vide', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
       const { matchId } = await executeCommand(h.services, actor, recordMatch, {
         editionId: OFF_SEASON_ID,
         version: 1,
@@ -114,7 +107,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
 
     it('le même fichier se réimporte une fois le dernier match supprimé, pas avant', async () => {
       const h = harness();
-      const { actor } = await start(h);
+      const { actor } = await startWithPlayers(h);
       const importAt = (version: number) =>
         executeCommand(h.services, actor, importEdition, {
           editionId: OFF_SEASON_ID,
@@ -138,7 +131,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
 
     it('refuse une version périmée, un match d’une autre édition et un simple membre', async () => {
       const h = harness();
-      const { organizationId, actor, memberId } = await start(h);
+      const { organizationId, actor, memberId } = await startWithPlayers(h);
       const input = { editionId: LEAGUE_ID, version: 1, matchId: MATCH_ID };
 
       await expect(

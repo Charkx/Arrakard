@@ -80,6 +80,12 @@ export interface CommandHarness {
     organizationId: string,
     matchId: string,
   ) => Promise<RecordedMatch | undefined>;
+  /** Désigne le MVP d'un match publié, comme la v1 le faisait. */
+  readonly setMatchMvp: (
+    organizationId: string,
+    matchId: string,
+    playerId: string,
+  ) => Promise<void>;
   /** Marque le profil `absorbedId` comme fusionné dans `keptId`, sans rien déplacer. */
   readonly markMerged: (
     organizationId: string,
@@ -131,6 +137,8 @@ export interface RecordedMatch {
   readonly durationSeconds: number;
   readonly draft: boolean;
   readonly isFinal: boolean;
+  /** Le MVP du match, que seule la v1 désignait ; null sans MVP. */
+  readonly mvpPlayerId: string | null;
   readonly performances: readonly Omit<PerformanceFact, 'matchId'>[];
 }
 

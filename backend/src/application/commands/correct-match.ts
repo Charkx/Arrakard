@@ -1,21 +1,19 @@
 import type { MatchEntry } from '../../domain/index.ts';
 import type { Command } from '../command.ts';
-import { editionWithMatch, removeAbsentEventMvp } from '../match-changes.ts';
+import {
+  editionWithMatch,
+  removeAbsentEventMvp,
+  type MatchAtVersion,
+  type MatchChangeOutcome,
+} from '../match-changes.ts';
 import { checkEntries, checkFinal } from '../match-recording.ts';
 
-export interface CorrectMatchInput extends MatchEntry {
-  readonly editionId: string;
-  readonly matchId: string;
-  readonly version: number;
-}
+export interface CorrectMatchInput extends MatchEntry, MatchAtVersion {}
 
-export interface CorrectMatchOutcome {
-  readonly editionId: string;
-  readonly matchId: string;
-  /** Le MVP de soirée n'a plus aucun match dans l'édition : il a perdu son titre. */
-  readonly eventMvpRemoved: boolean;
-  readonly version: number;
-}
+export type CorrectMatchOutcome = MatchChangeOutcome;
+
+const RENAME_ADVICE =
+  'Décochez « Finale » sur les autres manches, corrigez le nom partout, puis recochez.';
 
 /**
  * Corrige un match entier, en brouillon ou publié, avec les règles de la saisie
@@ -28,11 +26,10 @@ export const correctMatch: Command<CorrectMatchInput, CorrectMatchOutcome> = {
     const target = { editionId, matchId, version };
     const edition = await editionWithMatch(repositories, organizationId, target);
     await checkEntries(repositories, organizationId, [{ name: 'La feuille de match', entry }]);
-    checkFinal(
-      edition.finals.filter((final) => final.matchId !== matchId),
-      [entry],
-      ' Décochez « Finale » sur les autres manches, corrigez le nom partout, puis recochez.',
-    );
+    const otherFinals = edition.finals.filter((final) => final.matchId !== matchId);
+    // Le match était déjà une manche de la finale : c'est un nom d'équipe qu'on corrige.
+    const wasFinal = otherFinals.length < edition.finals.length;
+    checkFinal(otherFinals, [entry], wasFinal ? RENAME_ADVICE : undefined);
     const newVersion = await repositories.editions.correctMatch(
       organizationId,
       editionId,

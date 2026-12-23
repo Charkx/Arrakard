@@ -79,7 +79,7 @@ export async function checkEntries(
 export function checkFinal(
   finals: readonly FinalMatch[],
   entries: readonly Pick<MatchEntry, 'teams' | 'isFinal'>[],
-  advice = '',
+  advice?: string,
 ): void {
   const added = entries.filter((entry) => entry.isFinal === true).map((entry) => entry.teams);
   // Rien de neuf à vérifier : les matchs déjà marqués ne bloquent pas les autres.
@@ -89,6 +89,8 @@ export function checkFinal(
   const matchups = conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
   throw new CommandRejected(
     'conflict',
-    `La finale oppose toujours les deux mêmes équipes : ${matchups}.${advice}`,
+    [`La finale oppose toujours les deux mêmes équipes : ${matchups}.`, advice]
+      .filter(Boolean)
+      .join(' '),
   );
 }

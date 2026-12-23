@@ -1,4 +1,5 @@
 import type { MatchEntry } from '#domain/index.ts';
+import type { CommandHarness } from './command-harness.ts';
 
 const side = (playerId: string, champion: string, kills: number) => ({
   playerId,
@@ -22,3 +23,10 @@ export const matchEntry = (ids: readonly string[]): MatchEntry => ({
     sides: [side(ids[i] ?? '', 'Ornn', i), side(ids[i + 5] ?? '', 'Sion', i + 1)],
   })),
 });
+
+/** Crée l'organisation d'essai, son admin, prêt à agir, et dix joueurs sans match. */
+export async function startWithPlayers({ seed, addPlayers }: CommandHarness) {
+  const { organizationId, adminId, memberId } = await seed();
+  const ids = await addPlayers(organizationId, 10);
+  return { organizationId, actor: { userId: adminId, organizationId }, memberId, ids };
+}

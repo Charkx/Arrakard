@@ -9,14 +9,7 @@ import {
 import type { MatchEntry } from '#domain/index.ts';
 import type { CommandHarness } from './command-harness.ts';
 import { LEAGUE_ID, MATCH_ID, OFF_SEASON_ID, SEASON_ID, ZEPHYR_ID } from './fixture.ts';
-import { matchEntry } from './match-entry.ts';
-
-/** L'organisation d'essai, son admin, et dix joueurs sans match. */
-async function start({ seed, addPlayers }: CommandHarness) {
-  const { organizationId, adminId, memberId } = await seed();
-  const ids = await addPlayers(organizationId, 10);
-  return { organizationId, actor: { userId: adminId, organizationId }, memberId, ids };
-}
+import { matchEntry, startWithPlayers } from './match-entry.ts';
 
 /**
  * Corriger un match (cas d'usage A2, ADR 0049), contre chaque implémentation
@@ -27,7 +20,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
   describe(`corriger un match : ${name}`, () => {
     it('un brouillon corrigé garde son identifiant, son numéro, et reste un brouillon', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
       const { matchId } = await executeCommand(h.services, actor, recordMatch, {
         editionId: LEAGUE_ID,
         version: 1,
@@ -63,7 +56,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
 
     it('un match publié corrigé reste publié, et les notes suivent aussitôt', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
 
       await executeCommand(h.services, actor, correctMatch, {
         editionId: LEAGUE_ID,
@@ -80,7 +73,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
 
     it('passe dans une saison clôturée', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
       await executeCommand(h.services, actor, closeSeason, { seasonId: SEASON_ID });
 
       await executeCommand(h.services, actor, correctMatch, {
@@ -95,7 +88,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
 
     it('le MVP de soirée qui n’a plus aucun match dans l’édition perd son titre', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
 
       const outcome = await executeCommand(h.services, actor, correctMatch, {
         editionId: LEAGUE_ID,
@@ -110,7 +103,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
 
     it('le MVP de soirée qui joue encore l’édition garde son titre', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
 
       const outcome = await executeCommand(h.services, actor, correctMatch, {
         editionId: LEAGUE_ID,
@@ -123,9 +116,29 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
       expect(await h.eventMvp(organizationId, LEAGUE_ID)).toBe(ZEPHYR_ID);
     });
 
+    it.each([
+      ['garde son titre s’il joue encore le match', true],
+      ['le perd s’il n’y joue plus', false],
+    ])('le MVP du match, venu de la v1, %s', async (_case, stillPlays) => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      await h.setMatchMvp(organizationId, MATCH_ID, ZEPHYR_ID);
+
+      await executeCommand(h.services, actor, correctMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        matchId: MATCH_ID,
+        ...matchEntry(stillPlays ? [ZEPHYR_ID, ...ids] : ids),
+      });
+
+      expect((await h.recordedMatch(organizationId, MATCH_ID))?.mvpPlayerId).toBe(
+        stillPlays ? ZEPHYR_ID : null,
+      );
+    });
+
     it('cocher la finale oubliée d’un match publié donne son vainqueur à l’édition', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
       const { matchId } = await executeCommand(h.services, actor, recordMatch, {
         editionId: OFF_SEASON_ID,
         version: 1,
@@ -152,7 +165,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
 
     it('le nom d’une équipe se corrige dans une finale d’une seule manche', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
       const { matchId } = await executeCommand(h.services, actor, recordMatch, {
         editionId: OFF_SEASON_ID,
         version: 1,
@@ -174,7 +187,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
 
     it('dans une finale en plusieurs manches, il est refusé, et le message dit quoi faire', async () => {
       const h = harness();
-      const { organizationId, actor, ids } = await start(h);
+      const { organizationId, actor, ids } = await startWithPlayers(h);
       const final = { ...matchEntry(ids), isFinal: true };
       const { matchId } = await executeCommand(h.services, actor, recordMatch, {
         editionId: OFF_SEASON_ID,
@@ -202,9 +215,34 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
       expect((await h.edition(organizationId, OFF_SEASON_ID))?.version).toBe(3);
     });
 
+    it('cocher la finale d’un match entre d’autres équipes est refusé, sans ce conseil', async () => {
+      const h = harness();
+      const { actor, ids } = await startWithPlayers(h);
+      await executeCommand(h.services, actor, recordMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...matchEntry(ids),
+        isFinal: true,
+      });
+
+      await expect(
+        executeCommand(h.services, actor, correctMatch, {
+          editionId: LEAGUE_ID,
+          version: 2,
+          matchId: MATCH_ID,
+          ...matchEntry(ids),
+          teams: ['Noxus', 'Demacia'],
+          isFinal: true,
+        }),
+      ).rejects.toMatchObject({
+        reason: 'conflict',
+        message: expect.not.stringContaining('Décochez') as string,
+      });
+    });
+
     it('refuse une feuille incohérente', async () => {
       const h = harness();
-      const { actor, ids } = await start(h);
+      const { actor, ids } = await startWithPlayers(h);
 
       await expect(
         executeCommand(h.services, actor, correctMatch, {
@@ -218,7 +256,7 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
 
     it('refuse une version périmée, un match d’une autre édition et un simple membre', async () => {
       const h = harness();
-      const { organizationId, actor, memberId, ids } = await start(h);
+      const { organizationId, actor, memberId, ids } = await startWithPlayers(h);
       const input = { editionId: LEAGUE_ID, version: 1, matchId: MATCH_ID, ...matchEntry(ids) };
 
       await expect(

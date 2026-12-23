@@ -1,15 +1,14 @@
 import type { Command } from '../command.ts';
-import { editionWithMatch, removeAbsentEventMvp, type MatchAtVersion } from '../match-changes.ts';
+import {
+  editionWithMatch,
+  removeAbsentEventMvp,
+  type MatchAtVersion,
+  type MatchChangeOutcome,
+} from '../match-changes.ts';
 
 export type DeleteMatchInput = MatchAtVersion;
 
-export interface DeleteMatchOutcome {
-  readonly editionId: string;
-  readonly matchId: string;
-  /** Le MVP de soirée n'a plus aucun match dans l'édition : il a perdu son titre. */
-  readonly eventMvpRemoved: boolean;
-  readonly version: number;
-}
+export type DeleteMatchOutcome = MatchChangeOutcome;
 
 /**
  * Supprime un match, en brouillon ou publié (ADR 0049). Les autres gardent leur

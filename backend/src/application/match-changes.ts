@@ -9,6 +9,12 @@ export interface MatchAtVersion {
   readonly version: number;
 }
 
+/** Ce que rend une correction ou une suppression ; `version` est la nouvelle. */
+export interface MatchChangeOutcome extends MatchAtVersion {
+  /** Le MVP de soirée n'a plus aucun match dans l'édition : il a perdu son titre. */
+  readonly eventMvpRemoved: boolean;
+}
+
 /**
  * L'édition de ce match, à cette version. Une saison clôturée ne refuse rien
  * ici : on y corrige et on y supprime encore des matchs (ADR 0049).
