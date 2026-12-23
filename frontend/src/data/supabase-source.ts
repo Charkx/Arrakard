@@ -421,6 +421,8 @@ interface RecapViewRow {
   readonly event_mvp_nickname: string | null;
   readonly tier_change_count: number;
   readonly newcomer_count: number;
+  /** Absent tant que la migration 20261223030000 n'est pas en ligne. */
+  readonly emptied?: boolean;
 }
 
 /** Une ligne de la vue `recap_risers_view`. */
@@ -486,5 +488,6 @@ async function loadRecap(
       ),
     tierChangeCount: row.tier_change_count,
     newcomerCount: row.newcomer_count,
+    emptied: row.emptied === true,
   };
 }

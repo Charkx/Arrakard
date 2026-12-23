@@ -8,6 +8,7 @@ import type {
   PublicationPreview,
 } from '@arrakis/backend/domain';
 import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
+import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
 import type { PublicationResult } from '../features/admin/preview.ts';
 import type { RosterStatus } from '../features/admin/teams.ts';
 import { CommandFailed, type AdminSource } from './admin-source.ts';
@@ -187,6 +188,23 @@ export function supabaseSession(
         teamA: r.team_a,
         teamB: r.team_b,
         winnerTeam: r.winner_team,
+      }));
+    },
+    async editionMatches(editionId) {
+      const db = rest(await accessToken());
+      const rows = await db.rpc('admin_edition_matches', {
+        org: await organizationId(db, organizationSlug),
+        edition: editionId,
+      });
+      if (rows.error) throw rows.error;
+      return (rows.data as readonly EditionMatchRow[]).map((r) => ({
+        matchId: r.match_id,
+        matchNumber: r.match_number,
+        draft: r.draft,
+        isFinal: r.is_final,
+        durationSeconds: r.duration_seconds,
+        winnerTeam: r.winner_team,
+        performances: r.performances.map(({ player_id: playerId, ...p }) => ({ ...p, playerId })),
       }));
     },
     async lastEditionChange(editionId) {
@@ -381,6 +399,25 @@ export function supabaseSession(
       };
       return outcome.matchNumber;
     },
+    async correctMatch(editionId, version, matchId, match) {
+      const { eventMvpRemoved } = (await command('correct-match', {
+        editionId,
+        version,
+        matchId,
+        ...match,
+        // Toujours dit : l'oublier retirerait la finale, le serveur le refuse.
+        isFinal: match.isFinal === true,
+      })) as MatchChange;
+      return { eventMvpRemoved };
+    },
+    async deleteMatch(editionId, version, matchId) {
+      const { eventMvpRemoved } = (await command('delete-match', {
+        editionId,
+        version,
+        matchId,
+      })) as MatchChange;
+      return { eventMvpRemoved };
+    },
     async importDirectory() {
       // Les joueurs, leurs alias et leurs équipes sont publics (ADR 0039).
       const db = rest(await accessToken());
@@ -566,6 +603,19 @@ interface DraftMatchRow {
   readonly team_a: string;
   readonly team_b: string;
   readonly winner_team: string;
+}
+
+/** Une ligne de `admin_edition_matches` (migration 20261223030000_edition_matches.sql). */
+interface EditionMatchRow {
+  readonly match_id: string;
+  readonly match_number: number;
+  readonly draft: boolean;
+  readonly is_final: boolean;
+  readonly duration_seconds: number;
+  readonly winner_team: string;
+  readonly performances: readonly (Omit<EditionMatch['performances'][number], 'playerId'> & {
+    readonly player_id: string;
+  })[];
 }
 
 const toAdminEdition = (r: AdminEditionRow): AdminEdition => ({

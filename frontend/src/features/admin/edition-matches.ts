@@ -1,0 +1,72 @@
+import { ROLES, type MatchEntry, type PerformanceFact, type Side } from '@arrakis/backend/domain';
+import { emptySide, formatClock } from './match-entry.ts';
+
+/** Un match d'une édition, publié ou en brouillon, avec sa feuille (ADR 0049). */
+export interface EditionMatch {
+  readonly matchId: string;
+  readonly matchNumber: number;
+  readonly draft: boolean;
+  readonly isFinal: boolean;
+  readonly durationSeconds: number;
+  readonly winnerTeam: string;
+  readonly performances: readonly Omit<PerformanceFact, 'matchId'>[];
+}
+
+/** Ce qu'une correction ou une suppression a changé en plus du match. */
+export interface MatchChange {
+  /** Le MVP de soirée n'a plus aucun match dans l'édition : il a perdu son titre. */
+  readonly eventMvpRemoved: boolean;
+}
+
+/** Ce que montre une feuille de match à l'ouverture. */
+export interface StartingSheet {
+  readonly match: MatchEntry;
+  /** La durée telle que l'admin la lit : « 32:10 ». */
+  readonly clock: string;
+  /** null tant que l'admin ne l'a pas choisi. */
+  readonly winner: Side | null;
+}
+
+const teamOf = ({ performances }: EditionMatch, side: Side): string =>
+  performances.find((p) => p.side === side)?.team ?? '';
+
+/** Le nom des équipes des côtés A et B. */
+export const teamsOf = (match: EditionMatch): readonly [string, string] => [
+  teamOf(match, 'A'),
+  teamOf(match, 'B'),
+];
+
+/** Le côté qui a gagné ; null si la v1 dit que les deux ont perdu (anomalie M3). */
+function winnerOf({ performances }: EditionMatch): Side | null {
+  const winners = new Set(performances.filter((p) => p.result === 'win').map((p) => p.side));
+  const [winner] = winners;
+  return winners.size === 1 && winner !== undefined ? winner : null;
+}
+
+/** La feuille d'un match enregistré, prête à être corrigée. */
+export function sheetOf(match: EditionMatch): StartingSheet {
+  const winner = winnerOf(match);
+  const place = (role: PerformanceFact['role'], side: Side) => {
+    const found = match.performances.find((p) => p.role === role && p.side === side);
+    if (!found) return emptySide();
+    const { playerId, champion, kills, deaths, assists, gold } = found;
+    return { playerId, champion, kills, deaths, assists, gold };
+  };
+  return {
+    match: {
+      durationSeconds: match.durationSeconds,
+      winner: winner ?? 'A',
+      teams: teamsOf(match),
+      isFinal: match.isFinal,
+      lines: ROLES.map((role) => ({ role, sides: [place(role, 'A'), place(role, 'B')] as const })),
+    },
+    clock: formatClock(match.durationSeconds),
+    winner,
+  };
+}
+
+/** Sans ce match, ou sans sa marque de finale, l'édition n'a plus de vainqueur (ADR 0013). */
+export const losesWinner = (matches: readonly EditionMatch[], match: EditionMatch): boolean =>
+  match.isFinal &&
+  !match.draft &&
+  !matches.some((m) => m.matchId !== match.matchId && m.isFinal && !m.draft);

@@ -13,11 +13,13 @@ import {
 import {
   blankEdition,
   EDITION_TYPES,
+  inClosedSeason,
   PRESTIGES,
   toSend,
   type EditionDetails,
   type EditionForm,
 } from './edition-form.ts';
+import { EditionMatches } from './EditionMatches.tsx';
 import { ImportPanel } from './ImportPanel.tsx';
 import { useAdminData } from './useAdminData.ts';
 import { useCommand, useStaleEdition } from './useCommand.ts';
@@ -26,7 +28,17 @@ import { useCommand, useStaleEdition } from './useCommand.ts';
 export function EditionFormPage() {
   const { t } = useI18n();
   const { editionId = null } = useParams();
-  const load = useCallback((admin: AdminSource) => admin.editionForm(editionId), [editionId]);
+  const load = useCallback(
+    async (admin: AdminSource) => {
+      const [form, matches] = await Promise.all([
+        admin.editionForm(editionId),
+        // Une liste illisible n'empêche pas de modifier l'édition : null, et la page le dit.
+        editionId === null ? [] : admin.editionMatches(editionId).catch(() => null),
+      ]);
+      return { form, matches };
+    },
+    [editionId],
+  );
   const { state, reload } = useAdminData(load);
   const { stale, saved, changedElsewhere } = useStaleEdition(reload);
 
@@ -42,27 +54,38 @@ export function EditionFormPage() {
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
       {state.status === 'error' && <p role="alert">{t('admin.edition.error')}</p>}
       {state.status === 'ready' &&
-        (!creating && state.data.edition === null ? (
+        (!creating && state.data.form.edition === null ? (
           <p role="alert">{t('admin.edition.notFound')}</p>
         ) : (
           // Une nouvelle version recharge le formulaire avec ce que le serveur a gardé.
           <>
             {stale && <p role="status">{t('admin.staleVersion')}</p>}
             <EditionFields
-              key={state.data.edition?.version ?? 0}
+              key={state.data.form.edition?.version ?? 0}
               editionId={editionId}
-              form={state.data}
+              form={state.data.form}
               onSaved={saved}
               onStale={changedElsewhere}
             />
+            {state.data.matches === null && <p role="alert">{t('admin.matches.error')}</p>}
+            {editionId !== null && state.data.form.edition !== null && (
+              <EditionMatches
+                editionId={editionId}
+                version={state.data.form.edition.version}
+                matches={state.data.matches ?? []}
+                closedSeason={inClosedSeason(state.data.form)}
+                onDeleted={saved}
+                onStale={changedElsewhere}
+              />
+            )}
             {/* Hors du formulaire : il garde son message quand la nouvelle version le recharge. */}
             {editionId !== null &&
-              state.data.edition !== null &&
-              !isExternal(state.data.edition.type) && (
+              state.data.form.edition !== null &&
+              !isExternal(state.data.form.edition.type) && (
                 <ImportPanel
                   editionId={editionId}
-                  version={state.data.edition.version}
-                  type={state.data.edition.type}
+                  version={state.data.form.edition.version}
+                  type={state.data.form.edition.type}
                   onImported={saved}
                   onStale={changedElsewhere}
                 />

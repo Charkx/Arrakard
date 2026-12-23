@@ -41,6 +41,7 @@ function aRecap(overrides: Partial<RecapPageData> = {}): RecapPageData {
     ],
     tierChangeCount: 3,
     newcomerCount: 0,
+    emptied: false,
     ...overrides,
   };
 }
@@ -96,6 +97,17 @@ describe('la page d’un récap', () => {
 
     expect(await screen.findByText('Aucune note ne monte avec ces résultats.')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Qui monte' })).toBeNull();
+  });
+
+  it('dit que les matchs de la publication ont été retirés (ADR 0049)', async () => {
+    open(
+      aRecap({ winnerTeam: null, eventMvp: null, risers: [], tierChangeCount: 0, emptied: true }),
+    );
+
+    expect(
+      await screen.findByText('Les matchs de cette publication ont été retirés.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Aucune note ne monte avec ces résultats.')).toBeNull();
   });
 
   it('se lit en anglais', async () => {

@@ -500,6 +500,23 @@
   gap: var(--space-3);
 }
 
+/* Un match de l'édition, à corriger ou à supprimer : ses boutons ferment la ligne (ADR 0049). */
+.admin-match-row {
+  grid-template-columns: 9rem auto auto auto 1fr auto;
+}
+
+.admin-match-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-match-confirm {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-2);
+}
+
 .admin-entry-actions {
   display: flex;
   flex-wrap: wrap;
@@ -525,7 +542,8 @@
     grid-template-columns: auto auto auto 1fr;
   }
 
-  .admin-draft-phase {
+  .admin-draft-phase,
+  .admin-match-actions {
     grid-column: 1 / -1;
   }
 }

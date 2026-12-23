@@ -6,6 +6,7 @@ import type {
   EditionChange,
   RatingRulesName,
 } from '../features/admin/admin.ts';
+import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { NamedPreview, PublicationResult } from '../features/admin/preview.ts';
@@ -45,6 +46,8 @@ export interface AdminSource {
   editions(): Promise<AdminEdition[]>;
   /** Les matchs en brouillon d'une édition, par numéro. Refusé à qui n'est pas admin. */
   draftMatches(editionId: string): Promise<DraftMatch[]>;
+  /** Tous les matchs d'une édition, publiés ou en brouillon, par numéro, avec leur feuille. */
+  editionMatches(editionId: string): Promise<EditionMatch[]>;
   /** La dernière commande sur l'édition, d'après le journal ; null s'il n'en a aucune. */
   lastEditionChange(editionId: string): Promise<EditionChange | null>;
   /** Le jeu de règles de note en vigueur dans l'organisation. */
@@ -79,6 +82,15 @@ export interface AdminSource {
   closeEdition(editionId: string, version: number): Promise<void>;
   /** Saisit un match en brouillon ; rend son numéro dans l'édition. */
   recordMatch(editionId: string, version: number, match: MatchEntry): Promise<number>;
+  /** Remplace la feuille d'un match, publié ou en brouillon (ADR 0049). */
+  correctMatch(
+    editionId: string,
+    version: number,
+    matchId: string,
+    match: MatchEntry,
+  ): Promise<MatchChange>;
+  /** Supprime un match, publié ou en brouillon (ADR 0049). */
+  deleteMatch(editionId: string, version: number, matchId: string): Promise<MatchChange>;
   /** Les joueurs et les équipes connus, pour montrer ce qu'un import devra décider. */
   importDirectory(): Promise<ImportDirectoryView>;
   /** Le nom de l'édition où ces lignes ont déjà été importées, ou null (ADR 0039). */
@@ -112,6 +124,7 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
   return {
     editions: async () => (await source()).editions(),
     draftMatches: async (editionId) => (await source()).draftMatches(editionId),
+    editionMatches: async (editionId) => (await source()).editionMatches(editionId),
     lastEditionChange: async (editionId) => (await source()).lastEditionChange(editionId),
     ratingRules: async () => (await source()).ratingRules(),
     activeSeason: async () => (await source()).activeSeason(),
@@ -132,6 +145,10 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     closeEdition: async (editionId, version) => (await source()).closeEdition(editionId, version),
     recordMatch: async (editionId, version, match) =>
       (await source()).recordMatch(editionId, version, match),
+    correctMatch: async (editionId, version, matchId, match) =>
+      (await source()).correctMatch(editionId, version, matchId, match),
+    deleteMatch: async (editionId, version, matchId) =>
+      (await source()).deleteMatch(editionId, version, matchId),
     importDirectory: async () => (await source()).importDirectory(),
     importedIn: async (rows) => (await source()).importedIn(rows),
     importEdition: async (editionId, version, rows, decisions) =>

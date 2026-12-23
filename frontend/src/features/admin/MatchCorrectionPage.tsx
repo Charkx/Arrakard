@@ -1,0 +1,85 @@
+import { useCallback, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { useAdminSource } from '../../data/DataContext.tsx';
+import type { AdminSource } from '../../data/admin-source.ts';
+import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { inClosedSeason } from './edition-form.ts';
+import { losesWinner, sheetOf, type MatchChange } from './edition-matches.ts';
+import { MatchSheet } from './MatchSheet.tsx';
+import { useAdminData } from './useAdminData.ts';
+import { useStaleEdition } from './useCommand.ts';
+
+/**
+ * Corriger un match, en brouillon ou publié (cas d'usage A2, ADR 0049) : sa
+ * feuille s'ouvre déjà remplie, et part entière.
+ */
+export function MatchCorrectionPage() {
+  const { t } = useI18n();
+  const admin = useAdminSource();
+  const { editionId = '', matchId = '' } = useParams();
+  const load = useCallback(
+    async (source: AdminSource) => {
+      const [form, matches] = await Promise.all([
+        source.editionForm(editionId),
+        source.editionMatches(editionId),
+      ]);
+      return { form, matches };
+    },
+    [editionId],
+  );
+  const { state, reload } = useAdminData(load);
+  const { stale, saved, changedElsewhere } = useStaleEdition(reload);
+  const [corrected, setCorrected] = useState<MatchChange | null>(null);
+
+  if (state.status === 'refused') return <Navigate to="/login" replace />;
+  const data = state.status === 'ready' ? state.data : null;
+  const edition = data?.form.edition ?? null;
+  const match = data?.matches.find((m) => m.matchId === matchId);
+
+  return (
+    <section className="admin-page">
+      <Link className="admin-back" to={`/admin/editions/${editionId}`}>
+        {t('admin.match.back')}
+      </Link>
+      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {state.status === 'error' && <p role="alert">{t('admin.matches.error')}</p>}
+      {data !== null && (edition === null || match === undefined) && (
+        <p role="alert">{t('admin.matches.notFound')}</p>
+      )}
+      {data !== null && edition !== null && match !== undefined && (
+        <>
+          <h1 className="page-title">
+            {t('admin.matches.correctTitle', { n: match.matchNumber, edition: edition.name })}
+          </h1>
+          {!match.draft && <p>{t('admin.matches.published')}</p>}
+          {!match.draft && inClosedSeason(data.form) && (
+            <p role="status">{t('admin.matches.closedSeason')}</p>
+          )}
+          {stale && <p role="status">{t('admin.staleVersion')}</p>}
+          {/* Une nouvelle version recharge la feuille : on n'écrase pas celle d'un autre admin. */}
+          <MatchSheet
+            key={edition.version}
+            players={data.form.players}
+            start={sheetOf(match)}
+            submitLabel={t('admin.matches.saveCorrection')}
+            uncheckedFinalWarning={
+              losesWinner(data.matches, match) ? t('admin.matches.losesWinner') : undefined
+            }
+            save={(entry) => admin.correctMatch(editionId, edition.version, matchId, entry)}
+            onSaved={(change) => {
+              setCorrected(change);
+              saved();
+            }}
+            onStale={changedElsewhere}
+          />
+          {corrected !== null && (
+            <p role="status">
+              {t('admin.matches.corrected', { n: match.matchNumber })}
+              {corrected.eventMvpRemoved && ` ${t('admin.matches.mvpRemoved')}`}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
