@@ -2,7 +2,7 @@ import type { Facts, PublicationFact } from '../facts.ts';
 import type { Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
 import { compareStrings } from './played.ts';
-import { previewPublication, type PreviewRow } from './preview.ts';
+import { changesTier, isNewcomer, previewPublication, type PreviewRow } from './preview.ts';
 
 /** Un joueur qui monte (glossaire) : sa note de saison augmente avec la publication. */
 export interface Riser {
@@ -95,8 +95,8 @@ function recap(
         tier: tierAfter,
         tierUp: tierAfter !== tierBefore,
       })),
-    tierChangeCount: changes.filter((c) => c.tierAfter !== c.tierBefore).length,
-    newcomerCount: players.filter((p) => p.ratingBefore === null && p.ratingAfter !== null).length,
+    tierChangeCount: players.filter(changesTier).length,
+    newcomerCount: players.filter(isNewcomer).length,
   };
 }
 

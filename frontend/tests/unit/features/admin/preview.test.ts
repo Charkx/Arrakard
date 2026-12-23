@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   tierChangesOf,
-  variationOf,
-  withRating,
+  byRatingChange,
   type NamedPreviewRow,
 } from '#src/features/admin/preview.ts';
 
@@ -14,7 +13,7 @@ const row = (
 ): NamedPreviewRow => ({
   playerId: `p-${nickname}`,
   nickname,
-  role: 'MID',
+  dominantRole: 'MID',
   team: 'NOX',
   ratingBefore,
   ratingAfter,
@@ -32,7 +31,7 @@ describe('l’aperçu d’une publication', () => {
       row('Hausse', 72, 77),
     ];
 
-    expect(withRating(rows).map((r) => r.nickname)).toEqual([
+    expect(byRatingChange(rows).map((r) => r.nickname)).toEqual([
       'Hausse',
       'Stable',
       'Baisse',
@@ -43,13 +42,12 @@ describe('l’aperçu d’une publication', () => {
   it('à variation égale, range par pseudo ; sans note après, un joueur n’y est pas', () => {
     const rows = [row('Zéphyr', 70, 72), row('Éole', 70, 72), row('Hors saison', null, null)];
 
-    expect(withRating(rows).map((r) => r.nickname)).toEqual(['Éole', 'Zéphyr']);
+    expect(byRatingChange(rows).map((r) => r.nickname)).toEqual(['Éole', 'Zéphyr']);
   });
 
-  it('un nouveau n’a pas de variation, ni de changement de palier', () => {
+  it('un nouveau ne change pas de palier', () => {
     const newcomer = row('Nouveau', null, 80, { tierAfter: 'gold' });
 
-    expect(variationOf(newcomer)).toBeNull();
     expect(tierChangesOf([newcomer])).toEqual([]);
   });
 

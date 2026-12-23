@@ -29,7 +29,7 @@ describe('lazyAdminSource', () => {
         importDirectory: () => Promise.resolve({ players: [], teamTags: [] }),
         importedIn: () => Promise.resolve(null),
         publicationPreview: () =>
-          Promise.resolve({ version: 3, winnerTeam: null, eventMvp: null, players: [] }),
+          Promise.resolve({ version: 3, winnerTeam: null, eventMvpNickname: null, players: [] }),
         publishEdition: () =>
           Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const }),
         importEdition: () =>

@@ -479,7 +479,7 @@ export function supabaseSession(
       return {
         version,
         winnerTeam,
-        eventMvp: eventMvpPlayerId === null ? null : nicknameOf(eventMvpPlayerId),
+        eventMvpNickname: eventMvpPlayerId === null ? null : nicknameOf(eventMvpPlayerId),
         players: players.map((row) => ({ ...row, nickname: nicknameOf(row.playerId) })),
       };
     },

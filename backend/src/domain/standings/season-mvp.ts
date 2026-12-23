@@ -1,3 +1,5 @@
+import { countBy } from '../counting.ts';
+
 export interface SeasonMvpEvent {
   readonly eventMvpPlayerId?: string;
   /** Un identifiant par match où le joueur a été désigné MVP. */
@@ -39,10 +41,4 @@ export function rankSeasonMvps(
         collator.compare(nicknameOf(a.playerId), nicknameOf(b.playerId)),
     )
     .map((row, index) => ({ rank: index + 1, ...row }));
-}
-
-function countBy(ids: readonly string[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
-  return counts;
 }

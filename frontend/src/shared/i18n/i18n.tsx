@@ -75,3 +75,10 @@ export function useI18n(): I18n {
   if (!i18n) throw new Error('useI18n s’utilise sous <I18nProvider>.');
   return i18n;
 }
+
+/** La forme d'un texte compté, dans la langue affichée : `one` ou `other`. */
+export function usePluralForm(): (count: number) => 'one' | 'other' {
+  const { language } = useI18n();
+  const plural = new Intl.PluralRules(language);
+  return (count) => (plural.select(count) === 'one' ? 'one' : 'other');
+}

@@ -39,7 +39,7 @@ const IH: AdminEdition = {
 const row = (nickname: string, change: Partial<NamedPreviewRow>): NamedPreviewRow => ({
   playerId: `p-${nickname}`,
   nickname,
-  role: 'MID',
+  dominantRole: 'MID',
   team: 'NOX',
   ratingBefore: 74,
   ratingAfter: 74,
@@ -51,9 +51,9 @@ const row = (nickname: string, change: Partial<NamedPreviewRow>): NamedPreviewRo
 const PREVIEW: NamedPreview = {
   version: 4,
   winnerTeam: 'Freljord',
-  eventMvp: 'Sable',
+  eventMvpNickname: 'Sable',
   players: [
-    row('Orin', { ratingBefore: 70, ratingAfter: 69, tierAfter: 'bronze', role: 'SUP' }),
+    row('Orin', { ratingBefore: 70, ratingAfter: 69, tierAfter: 'bronze', dominantRole: 'SUP' }),
     row('Aurel', {}),
     row('Cora', { ratingBefore: 77, ratingAfter: 80, tierAfter: 'gold' }),
     row('Novice', { ratingBefore: null, tierBefore: null }),
@@ -127,7 +127,12 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     await openPreview(
       serving({
         publicationPreview: () =>
-          Promise.resolve({ version: 4, winnerTeam: null, eventMvp: null, players: [offSeason] }),
+          Promise.resolve({
+            version: 4,
+            winnerTeam: null,
+            eventMvpNickname: null,
+            players: [offSeason],
+          }),
       }),
     );
 
@@ -179,6 +184,20 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     expect(await screen.findByText('Non annoncée : aucun salon Discord n’est réglé.')).toBeTruthy();
   });
 
+  it('garde la confirmation et le lien du récap si la page n’arrive pas à se relire', async () => {
+    await openPreview(
+      serving({
+        editions: vi.fn().mockResolvedValueOnce([IH]).mockRejectedValue(new Error('panne')),
+      }),
+    );
+
+    await publish();
+
+    expect(await screen.findByText('Impossible de charger les éditions.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voir le récap →' })).toBeTruthy();
+    expect(screen.getByText('L’annonce est partie sur Discord.')).toBeTruthy();
+  });
+
   it('un échec laisse l’aperçu en place, avec le message', async () => {
     await openPreview(
       serving({
@@ -195,8 +214,12 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     expect(screen.getByRole('button', { name: 'Publier les résultats' })).toBeTruthy();
   });
 
-  it('si un autre admin a publié entre-temps, le dit, relit l’aperçu et ne publie plus rien', async () => {
+  it('si un autre admin a publié entre-temps, le dit, relit la page et ne publie plus rien', async () => {
     const admin = serving({
+      editions: vi
+        .fn()
+        .mockResolvedValueOnce([IH])
+        .mockResolvedValue([{ ...IH, draftCount: 0 }]),
       publicationPreview: vi
         .fn()
         .mockResolvedValueOnce(PREVIEW)
@@ -209,12 +232,33 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
 
     await publish();
 
-    expect(
-      await screen.findByText(/^Un autre admin a modifié cette édition entre-temps/),
-    ).toBeTruthy();
-    expect(await screen.findByText('Plus aucun match n’attend d’être publié.')).toBeTruthy();
+    expect(await screen.findByText('Aucun match n’attend d’être publié.')).toBeTruthy();
+    expect(screen.getByText(/^Un autre admin a modifié cette édition entre-temps/)).toBeTruthy();
+    expect(screen.queryByText('Brouillon')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
     expect(admin.publishEdition).toHaveBeenCalledOnce();
+  });
+
+  it('si un autre admin a seulement modifié le brouillon, relit l’aperçu et publie la nouvelle version', async () => {
+    const admin = serving({
+      publicationPreview: vi
+        .fn()
+        .mockResolvedValueOnce(PREVIEW)
+        .mockResolvedValue({ ...PREVIEW, version: 5 }),
+      publishEdition: vi
+        .fn()
+        .mockRejectedValueOnce(new CommandFailed('L’édition a changé.', 'stale_version'))
+        .mockResolvedValue({ publicationId: 'pub-1', announcement: 'sent' }),
+    });
+    await openPreview(admin);
+
+    await publish();
+    await screen.findByText(/^Un autre admin a modifié cette édition entre-temps/);
+    await publish();
+
+    expect(await screen.findByRole('link', { name: 'Voir le récap →' })).toBeTruthy();
+    expect(admin.publishEdition).toHaveBeenLastCalledWith('e-ih', 5);
+    expect(screen.queryByText(/^Un autre admin a modifié/)).toBeNull();
   });
 
   it('dit que l’aperçu n’a pas pu être chargé', async () => {

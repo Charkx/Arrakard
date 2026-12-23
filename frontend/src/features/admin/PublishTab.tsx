@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { isNewcomer, ratingChange } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
-import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
@@ -9,9 +10,8 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import type { AdminEdition } from './admin.ts';
 import {
+  byRatingChange,
   tierChangesOf,
-  variationOf,
-  withRating,
   type NamedPreview,
   type NamedPreviewRow,
   type PublicationResult,
@@ -33,19 +33,33 @@ export function PublishTab({
   edition,
   published,
   onPublished,
+  onStale,
 }: {
   readonly edition: AdminEdition | null;
   readonly published: JustPublished | null;
   readonly onPublished: (published: JustPublished) => void;
+  /** L'édition a changé ailleurs : la page relit ses éditions. */
+  readonly onStale: () => void;
 }) {
   const { t } = useI18n();
+  // Ici et non dans l'aperçu, qui disparaît si l'autre admin a tout publié.
+  const { stale, saved, changedElsewhere } = useStaleEdition(onStale);
   // Le temps que la page relise ses éditions, celle qu'on vient de publier y est encore.
   const toPublish = edition?.editionId === published?.editionId ? null : edition;
   return (
     <>
       {published !== null && <Published published={published} />}
+      {stale && <p role="status">{t('admin.staleVersion')}</p>}
       {toPublish !== null && (
-        <EditionPreview key={toPublish.editionId} edition={toPublish} onPublished={onPublished} />
+        <EditionPreview
+          key={toPublish.editionId}
+          edition={toPublish}
+          onPublished={(done) => {
+            saved();
+            onPublished(done);
+          }}
+          onStale={changedElsewhere}
+        />
       )}
       {toPublish === null && published === null && (
         <p className="admin-empty">{t('admin.publish.empty')}</p>
@@ -55,7 +69,7 @@ export function PublishTab({
 }
 
 /** La publication est faite : son récap, et ce qu'est devenue l'annonce (ADR 0046). */
-function Published({ published }: { readonly published: JustPublished }) {
+export function Published({ published }: { readonly published: JustPublished }) {
   const { t } = useI18n();
   const { editionName, publicationId, announcement } = published;
   const recap = `/recap/${publicationId}`;
@@ -83,19 +97,24 @@ type PreviewState =
 function EditionPreview({
   edition: { editionId, name },
   onPublished,
+  onStale,
 }: {
   readonly edition: AdminEdition;
   readonly onPublished: (published: JustPublished) => void;
+  readonly onStale: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
-  const { stale, changedElsewhere } = useStaleEdition(() => {
-    setState({ status: 'loading' });
-    setReading((n) => n + 1);
-  });
-  const { busy, failure, send } = useCommand(() => undefined, changedElsewhere);
+  const { busy, failure, send } = useCommand(
+    () => undefined,
+    () => {
+      setState({ status: 'loading' });
+      setReading((n) => n + 1);
+      onStale();
+    },
+  );
 
   useEffect(() => {
     let current = true;
@@ -123,7 +142,6 @@ function EditionPreview({
 
   return (
     <>
-      {stale && <p role="status">{t('admin.staleVersion')}</p>}
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
       {state.status === 'error' && <p role="alert">{t('admin.publish.error')}</p>}
       {state.status === 'ready' &&
@@ -158,7 +176,7 @@ function EditionPreview({
 
 function Ratings({ preview }: { readonly preview: NamedPreview }) {
   const { t } = useI18n();
-  const rows = withRating(preview.players);
+  const rows = byRatingChange(preview.players);
   return (
     <Block>
       <SectionTitle>{t('admin.publish.ratings')}</SectionTitle>
@@ -173,27 +191,24 @@ function Ratings({ preview }: { readonly preview: NamedPreview }) {
 }
 
 /** « 20 joueurs bougent. 6 joueurs changent de palier. Vainqueur : Freljord. MVP : Sable. » */
-function useSummary({ players, winnerTeam, eventMvp }: NamedPreview): string {
-  const { t, language } = useI18n();
-  const plural = new Intl.PluralRules(language);
-  const form = (n: number) => (plural.select(n) === 'one' ? 'one' : 'other');
-  const moving = players.filter((row) => (variationOf(row) ?? 0) !== 0).length;
+function useSummary({ players, winnerTeam, eventMvpNickname }: NamedPreview): string {
+  const { t } = useI18n();
+  const form = usePluralForm();
+  const moving = players.filter((row) => (ratingChange(row) ?? 0) !== 0).length;
   const tierChanges = tierChangesOf(players).length;
-  const newcomers = players.filter(
-    (row) => row.ratingBefore === null && row.ratingAfter !== null,
-  ).length;
+  const newcomers = players.filter(isNewcomer).length;
   return [
     t(`admin.publish.moving.${form(moving)}`, { n: moving }),
     t(`recap.tierChanges.${form(tierChanges)}`, { n: tierChanges }),
     ...(newcomers > 0 ? [t(`recap.newcomers.${form(newcomers)}`, { n: newcomers })] : []),
     ...(winnerTeam !== null ? [t('admin.publish.winner', { team: winnerTeam })] : []),
-    ...(eventMvp !== null ? [t('admin.publish.mvp', { name: eventMvp })] : []),
+    ...(eventMvpNickname !== null ? [t('admin.publish.mvp', { name: eventMvpNickname })] : []),
   ].join(' ');
 }
 
 function TierChanges({ players }: { readonly players: readonly NamedPreviewRow[] }) {
   const { t } = useI18n();
-  const rows = withRating(tierChangesOf(players));
+  const rows = tierChangesOf(players);
   return (
     <Block>
       <SectionTitle>{t('admin.publish.tiers')}</SectionTitle>
@@ -224,15 +239,15 @@ function PreviewList({
 
 function PreviewLine({ row }: { readonly row: NamedPreviewRow }) {
   const { t } = useI18n();
-  const { nickname, role, team, ratingBefore, ratingAfter, tierBefore, tierAfter } = row;
-  const variation = variationOf(row);
+  const { nickname, dominantRole, team, ratingBefore, ratingAfter, tierBefore, tierAfter } = row;
+  const variation = ratingChange(row);
   const tier = tierBefore ?? tierAfter;
   return (
     <li>
       {tier !== null && <PlayerAvatar nickname={nickname} tier={tier} />}
       <span className="admin-preview-player">
         <PlayerName nickname={nickname} />
-        <span className="admin-preview-place">{`${role} · ${team}`}</span>
+        <span className="admin-preview-place">{`${dominantRole} · ${team}`}</span>
       </span>
       <span className="admin-preview-ratings">
         {ratingBefore !== null && (

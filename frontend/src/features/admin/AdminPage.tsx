@@ -22,7 +22,7 @@ import {
   type RatingRulesName,
 } from './admin.ts';
 import { NewEditionPanel } from './EditionFormPage.tsx';
-import { PublishTab, type JustPublished } from './PublishTab.tsx';
+import { Published, PublishTab, type JustPublished } from './PublishTab.tsx';
 import { SeasonPanel } from './SeasonPanel.tsx';
 
 type State =
@@ -116,6 +116,8 @@ export function AdminPage() {
       </header>
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
       {state.status === 'error' && <p role="alert">{t('admin.error')}</p>}
+      {/* La publication est faite, même si la page n'a pas pu se relire ensuite. */}
+      {state.status === 'error' && published !== null && <Published published={published} />}
       {state.status === 'refused' && <Refused expired={state.expired} />}
       {state.status === 'ready' && (
         <>
@@ -158,8 +160,8 @@ export function AdminPage() {
               <PublishTab
                 edition={state.summary.toPublish}
                 published={published}
-                onPublished={(done) => {
-                  setPublished(done);
+                onPublished={setPublished}
+                onStale={() => {
                   setVersion((v) => v + 1);
                 }}
               />

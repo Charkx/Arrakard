@@ -1,4 +1,4 @@
-import { mostFrequent } from '../most-frequent.ts';
+import { mostFrequent } from '../counting.ts';
 import { normalizeAlias, splitTeamTag } from '../identity/names.ts';
 import { resolvePlayer, type DirectoryPlayer, type Resolution } from '../identity/resolve.ts';
 import type { StatsSheet } from './stats-sheet.ts';

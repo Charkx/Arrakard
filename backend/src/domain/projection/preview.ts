@@ -1,6 +1,6 @@
 import type { Facts, MatchFact, PerformanceFact } from '../facts.ts';
 import { editionWinner } from '../edition/final.ts';
-import { mostFrequent } from '../most-frequent.ts';
+import { countBy, mostFrequent } from '../counting.ts';
 import type { Role } from '../performance.ts';
 import { tierOf, type Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
@@ -17,8 +17,9 @@ export interface Drafts {
 /** Ce qu'une publication changera pour un joueur des brouillons, dans la saison de l'édition. */
 export interface PreviewRow {
   readonly playerId: string;
-  /** Le rôle et l'équipe qu'il a le plus souvent dans les brouillons. */
-  readonly role: Role;
+  /** Son rôle dominant (glossaire) dans les brouillons. */
+  readonly dominantRole: Role;
+  /** L'équipe pour laquelle il y joue le plus souvent. */
   readonly team: string;
   /** Note de saison avant la publication ; null s'il n'en a pas encore. */
   readonly ratingBefore: number | null;
@@ -27,6 +28,21 @@ export interface PreviewRow {
   readonly tierBefore: Tier | null;
   readonly tierAfter: Tier | null;
 }
+
+/** Les notes et les paliers d'un joueur, avant et après une publication. */
+type BeforeAfter = Pick<PreviewRow, 'ratingBefore' | 'ratingAfter' | 'tierBefore' | 'tierAfter'>;
+
+/** De combien sa note bouge ; null pour un nouveau (glossaire), ou sans note après. */
+export const ratingChange = ({ ratingBefore, ratingAfter }: BeforeAfter): number | null =>
+  ratingBefore === null || ratingAfter === null ? null : ratingAfter - ratingBefore;
+
+/** Change-t-il de palier, à la hausse ou à la baisse ? Un nouveau, non (ADR 0044). */
+export const changesTier = (row: BeforeAfter): boolean =>
+  ratingChange(row) !== null && row.tierBefore !== row.tierAfter;
+
+/** Reçoit-il sa première note de la saison ? */
+export const isNewcomer = ({ ratingBefore, ratingAfter }: BeforeAfter): boolean =>
+  ratingBefore === null && ratingAfter !== null;
 
 /** Aperçu (glossaire) : ce que publier les brouillons d'une édition changera. */
 export interface PublicationPreview {
@@ -86,8 +102,8 @@ export function previewPublication(
       const own = drafts.performances.filter((p) => p.playerId === playerId);
       return {
         playerId,
-        role: mostFrequent(countOf(own.map((p) => p.role))),
-        team: mostFrequent(countOf(own.map((p) => p.team))),
+        dominantRole: mostFrequent(countBy(own.map((p) => p.role))),
+        team: mostFrequent(countBy(own.map((p) => p.team))),
         ratingBefore,
         ratingAfter,
         tierBefore: tierOrNull(ratingBefore),
@@ -95,13 +111,6 @@ export function previewPublication(
       };
     }),
   };
-}
-
-/** Combien de fois chaque valeur revient, dans l'ordre où on les rencontre. */
-function countOf<K>(values: readonly K[]): ReadonlyMap<K, number> {
-  const counts = new Map<K, number>();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return counts;
 }
 
 /** Le palier d'une note, ou aucun sans note. */

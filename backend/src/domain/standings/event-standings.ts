@@ -1,4 +1,4 @@
-import { mostFrequent } from '../most-frequent.ts';
+import { mostFrequent } from '../counting.ts';
 import type { MatchResult, Role } from '../performance.ts';
 
 /** Barème du classement de soirée (glossaire : « Barème »). */
