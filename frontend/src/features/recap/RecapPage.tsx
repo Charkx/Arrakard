@@ -41,7 +41,7 @@ export function RecapPage() {
       <div className="empty-state">
         <h1 className="page-title">{t('recap.notFound')}</h1>
         <p>{t('recap.notFound.message')}</p>
-        <Link to="/leaderboard" className="navbar-link">
+        <Link to="/leaderboard" className="back-link">
           {t('edition.toLeaderboard')}
         </Link>
       </div>

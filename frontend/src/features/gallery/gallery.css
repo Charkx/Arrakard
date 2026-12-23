@@ -23,7 +23,7 @@
 @media (min-width: 900px) {
   .gallery-toolbar {
     position: sticky;
-    top: 52px;
+    top: var(--navbar-height);
     z-index: 5;
   }
 
@@ -31,9 +31,9 @@
     margin-left: auto;
   }
 
-  /* Une carte atteinte au clavier s'arrête sous les deux barres, pas derrière. */
+  /* Une carte atteinte au clavier s'arrête sous les filtres aussi, pas derrière. */
   .gallery-card {
-    scroll-margin-top: 200px;
+    scroll-margin-top: 148px;
   }
 }
 

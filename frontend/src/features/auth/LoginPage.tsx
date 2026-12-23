@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthSource } from '../../data/DataContext.tsx';
 import type { SignedInUser } from '../../data/auth-source.ts';
+import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 
@@ -49,7 +50,8 @@ export function LoginPage() {
   };
 
   const signIn = (
-    <button type="button" className="auth-button" onClick={startSignIn}>
+    <button type="button" className="auth-button auth-button-discord" onClick={startSignIn}>
+      <DiscordLogo />
       {t('auth.signIn')}
     </button>
   );

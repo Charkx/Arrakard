@@ -4,8 +4,16 @@ export type Language = (typeof LANGUAGES)[number];
 
 const fr = {
   'site.name': 'Arrakis',
+  'nav.home': 'Arrakard, accueil',
+  'nav.main': 'Navigation principale',
+  'nav.mobile': 'Navigation mobile',
+  'nav.players': 'Joueurs',
   'nav.leaderboard': 'Classement',
-  'nav.login': 'Connexion',
+  'nav.login': 'Se connecter',
+  'footer.nav': 'Pied de page',
+  'footer.networks': 'Réseaux',
+  'footer.by': 'Arrakard, par Arrakis Esport',
+  'footer.community': 'Communauté compétitive League of Legends · EUW',
   'lang.switch': 'EN',
   'lang.switch.label': 'Switch to English',
   'banner.readOnly':
@@ -500,8 +508,16 @@ export type TextKey = keyof typeof fr;
 // Typé sur les clés du français : un texte oublié en anglais ne compile pas.
 const en: Record<TextKey, string> = {
   'site.name': 'Arrakis',
+  'nav.home': 'Arrakard, home',
+  'nav.main': 'Main navigation',
+  'nav.mobile': 'Mobile navigation',
+  'nav.players': 'Players',
   'nav.leaderboard': 'Leaderboard',
   'nav.login': 'Sign in',
+  'footer.nav': 'Footer',
+  'footer.networks': 'Socials',
+  'footer.by': 'Arrakard, by Arrakis Esport',
+  'footer.community': 'Competitive League of Legends community · EUW',
   'lang.switch': 'FR',
   'lang.switch.label': 'Passer en français',
   'banner.readOnly': 'Read-only site: results are still entered on the old site.',

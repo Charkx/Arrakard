@@ -105,7 +105,7 @@ describe('la page de connexion', () => {
   it('est accessible depuis la barre de navigation', async () => {
     openSite('/leaderboard', { auth: fakeAuth(null) });
 
-    fireEvent.click(screen.getByRole('link', { name: 'Connexion' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Se connecter' }));
 
     expect(screen.getByTestId('address').textContent).toBe('/login');
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeTruthy();

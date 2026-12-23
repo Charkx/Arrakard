@@ -1,4 +1,3 @@
-import { loadOnce } from './load-once.ts';
 import type { Division, ImportDecisions, MatchEntry, NumberedRow } from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
 import type {
@@ -12,6 +11,7 @@ import type { EditionDetails, EditionForm } from '../features/admin/edition-form
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { NamedPreview, PublicationResult } from '../features/admin/preview.ts';
 import type { RosterPlace, Rosters } from '../features/admin/teams.ts';
+import { loadOnce } from './load-once.ts';
 
 /** La saison ouverte de l'organisation (ADR 0014). */
 export interface ActiveSeason {

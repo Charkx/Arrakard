@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { BottomBar } from './shared/components/BottomBar.tsx';
+import { Footer } from './shared/components/Footer.tsx';
 import { Navbar } from './shared/components/Navbar.tsx';
 import { useI18n } from './shared/i18n/i18n.tsx';
 import { AdminPage } from './features/admin/AdminPage.tsx';
@@ -15,12 +17,12 @@ import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
 import { RecapPage } from './features/recap/RecapPage.tsx';
 
-/** Le site : la barre de navigation, puis la page de l'adresse. Adresses de la v1. */
+/** Le site : ses barres, la page de l'adresse et le pied de page. Adresses de la v1. */
 export function App() {
   const { t } = useI18n();
 
   return (
-    <>
+    <div className="site">
       <Navbar />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
       <p role="note" className="read-only-banner">
@@ -31,12 +33,10 @@ export function App() {
           {/* Pas encore de page d'accueil : le classement en tient lieu. */}
           <Route path="/" element={<Navigate to="/leaderboard" replace />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
-          {/* Sans lien pour l'instant : il viendra avec le menu (#98). */}
           <Route path="/players" element={<GalleryPage />} />
           <Route path="/player/:id" element={<PlayerPage />} />
           <Route path="/event/:id" element={<EditionPage />} />
           <Route path="/recap/:id" element={<RecapPage />} />
-          {/* Sans lien pour l'instant : il viendra avec le pied de page (#98). */}
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/admin" element={<AdminPage />} />
@@ -52,6 +52,8 @@ export function App() {
           <Route path="*" element={<Navigate to="/leaderboard" replace />} />
         </Routes>
       </main>
-    </>
+      <Footer />
+      <BottomBar />
+    </div>
   );
 }
