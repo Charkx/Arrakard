@@ -34,8 +34,8 @@ copie de travail (`git worktree add`).
   dans la PR.
 - `supabase db reset --local` avant de relancer `test:db`, et après une nouvelle
   migration : `supabase start` ne l'applique pas.
-- Après un changement de branche ou un fichier ajouté au back :
-  `supabase stop && pnpm db:start`, sinon les fonctions répondent `503`.
+- Des fonctions qui répondent `503` : voir « Edge Functions en local » dans
+  [Contribuer](../contributing.md#conventions).
 
 ## GitHub
 

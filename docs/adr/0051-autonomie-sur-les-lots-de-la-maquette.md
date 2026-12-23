@@ -17,7 +17,9 @@ pouvoir dire ce que fait chaque PR.
 ## Décision
 
 Le mode de l'ADR 0043 couvre les lots 1 à 3 de la maquette, avec les mêmes
-arrêts obligatoires, plus un : un écran que la maquette ne montre pas.
+arrêts obligatoires, plus un : un écran que la maquette ne montre pas. Les lots 2
+et 3 viennent après la bascule : les trois portes reviennent donc à Charly à la fin
+du lot 3, et non à la bascule comme le disait l'ADR 0043.
 
 Toutes les cinq PR fusionnées, l'agent s'arrête, et Charly explique l'une d'elles
 avec ses mots. Si ça coince, sa famille de code repasse en mode Ensemble.

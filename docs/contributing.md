@@ -139,7 +139,7 @@ Depuis le 2026-12-21, ce mode couvre aussi les lots 1 à 3 de la maquette V2
   que Charly explique avec ses mots, ce qu'elle fait et pourquoi. Si ça coince, sa
   famille repasse en mode Ensemble.
 
-Après la bascule et la fin de ces lots, les trois portes reviennent à Charly.
+À la fin du lot 3, donc après la bascule, les trois portes reviennent à Charly.
 
 ### Trois modes
 
@@ -198,12 +198,13 @@ _Décision de Charly du 2026-12-21
 3. **Une revue avant chaque fusion.** Seul, il n'y a pas de relecteur : l'agent
    lance `revue` sur chaque PR avant de la présenter, joint les deux rapports,
    « Conventions » et « Demande », à la description ou en commentaire, et corrige
-   ce qui doit l'être. Un hook refuse la fusion s'ils n'y sont pas. Avant de fusionner, on vérifie qu'on comprend :
+   ce qui doit l'être. Une fois branché, un hook refuse la fusion
+   s'ils n'y sont pas ([garde-fous](#les-garde-fous)). Avant de fusionner, on vérifie qu'on comprend :
    chaque ligne en mode Ensemble, ce que fait la PR et pourquoi dans les deux
    autres modes.
 4. **Une maquette avant tout changement visuel.** On valide ce qu'on va voir
    avant d'écrire le code qui l'affiche.
-5. **Un handoff à la fin de chaque session.** `handoff` note l'état, les
+5. **Un handoff avant une longue pause**, ou quand la session approche de sa limite. `handoff` note l'état, les
    décisions et la prochaine étape dans `.handoff/`, ignoré par git.
 6. **Un debrief à la fin de chaque tranche.** Court : ce qui a marché, ce qui
    a gêné, ce qu'on change. Ses conclusions vont dans le dépôt
@@ -251,7 +252,8 @@ la plus solide à la plus fragile :
   secrets ni les fichiers de données réelles, quel que soit l'outil (`grep`,
   script…). Trois commandes tournent en dehors : `supabase` et `docker`, qui en
   sont exclues, et `gh`, qui n'y fonctionne pas et que l'agent relance hors du
-  bac à sable, avec validation.
+  bac à sable, avec validation. Quelques autres s'y heurtent aussi :
+  [Le poste de l'agent](operations/poste-de-l-agent.md).
 - **Les lectures interdites.** L'outil de lecture de l'agent refuse ces mêmes
   fichiers.
 - **Les commandes interdites.** Le push forcé, le push sur `main` et
@@ -264,7 +266,8 @@ tournent que si Charly les a branchés dans `.claude/settings.json` :
 
 - **au démarrage**, `session-start` prépare `pnpm` et affiche l'état du poste ;
 - **après une modification**, `after-edit` lance Prettier depuis la racine ;
-- **avant un commit ou une PR**, `before-commit` refuse toute mention de l'agent ;
+- **avant un commit ou une PR**, `before-commit` refuse les signatures de l'agent et
+  les mentions courantes ;
 - **avant une fusion**, `before-merge` refuse une PR sans ses deux rapports de
   `revue`.
 

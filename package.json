@@ -12,7 +12,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck && tsc -p tools/tsconfig.json && tsc -p supabase/functions/tsconfig.json",
     "test": "pnpm -r test && pnpm test:agent",
-    "test:agent": "node --test 'tools/agent/*.test.ts'",
+    "test:agent": "node --test 'tools/agent/tests/*.test.ts'",
     "coverage": "pnpm -r coverage",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:agent && pnpm coverage",
     "dev": "pnpm --filter @arrakis/frontend dev",

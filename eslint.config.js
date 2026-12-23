@@ -211,7 +211,7 @@ export default defineConfig([
   },
   // `test()` de Node rend une promesse que Node attend lui-même.
   {
-    files: ['tools/agent/*.test.ts'],
+    files: ['tools/agent/tests/*.test.ts'],
     rules: {
       '@typescript-eslint/no-floating-promises': [
         'error',
