@@ -28,5 +28,7 @@ export { recordMatchRequest } from './record-match.ts';
 export type { RecordMatchRequest } from './record-match.ts';
 export { correctMatchRequest, deleteMatchRequest } from './change-match.ts';
 export type { CorrectMatchRequest, DeleteMatchRequest } from './change-match.ts';
+export { changeEventMvpRequest } from './change-event-mvp.ts';
+export type { ChangeEventMvpRequest } from './change-event-mvp.ts';
 export { importEditionRequest } from './import-edition.ts';
 export type { ImportEditionRequest } from './import-edition.ts';

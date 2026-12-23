@@ -1,7 +1,7 @@
 import type { Facts, PublicationFact } from '../facts.ts';
 import type { Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
-import { compareStrings } from './played.ts';
+import { compareStrings, publicationsInOrder } from './played.ts';
 import { changesTier, isNewcomer, previewPublication, type PreviewRow } from './preview.ts';
 
 /** Un joueur qui monte (glossaire) : sa note de saison augmente avec la publication. */
@@ -44,9 +44,7 @@ type Change = { readonly [K in keyof PreviewRow]: NonNullable<PreviewRow[K]> };
  * leurs corrections, et ceux qui n'ont pas de publication.
  */
 export function projectRecaps(facts: Facts, rules: RatingRules): Recap[] {
-  const publications = facts.publications.toSorted(
-    (a, b) => compareStrings(a.publishedAt, b.publishedAt) || compareStrings(a.id, b.id),
-  );
+  const publications = publicationsInOrder(facts.publications);
   const rankOf = new Map(publications.flatMap((p, rank) => p.matchIds.map((id) => [id, rank])));
   const rank = (matchId: string) => rankOf.get(matchId) ?? -1;
   // Rangées de la plus ancienne à la plus récente : la dernière qui désigne l'emporte.

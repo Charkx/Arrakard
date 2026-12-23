@@ -9,6 +9,7 @@ import {
 import {
   CommandRejected,
   type CommandLogEntry,
+  type DesignatedEventMvp,
   type RecomputePorts,
   type TransactionPorts,
   type UnitOfWork,
@@ -64,7 +65,8 @@ interface StoredOrganization {
   /** Les fichiers importés : lignes lues → édition. */
   readonly imports: Map<string, string>;
   readonly commandLog: CommandLogEntry[];
-  readonly publications: PublicationRecord[];
+  /** Qui a publié : publication → admin. */
+  readonly publishers: Map<string, string>;
   projections?: Projections;
 }
 
@@ -240,6 +242,8 @@ export function inMemoryStore(): InMemoryStore {
             .filter((m) => m.isFinal === true)
             .map((m) => ({ matchId: m.id, teams: [teamOf(m.id, 'A'), teamOf(m.id, 'B')] })),
           playerIds: playerIdsOf(organization, editionId),
+          publishedPlayerIds: playerIdsOf({ ...organization, drafts: new Map() }, editionId),
+          publications: organization.facts.publications.filter((p) => p.editionId === editionId),
           eventMvpPlayerId:
             organization.facts.editions.find((e) => e.id === editionId)?.eventMvpPlayerId ?? null,
         });
@@ -332,16 +336,16 @@ export function inMemoryStore(): InMemoryStore {
           if (importedIn === editionId) imports.delete(rows);
         return Promise.resolve();
       },
+      changeEventMvp(organizationId, editionId, eventMvp, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          writeEventMvp(organization, editionId, eventMvp);
+          return newVersion;
+        });
+      },
       removeEventMvp(organizationId, editionId) {
-        const organization = find(organizationId);
-        organization.facts = {
-          ...organization.facts,
-          editions: organization.facts.editions.map((e) => {
-            if (e.id !== editionId) return e;
-            const { eventMvpPlayerId: _removed, ...withoutMvp } = e;
-            return withoutMvp;
-          }),
-        };
+        writeEventMvp(find(organizationId), editionId, null);
         return Promise.resolve();
       },
       create(organizationId, edition) {
@@ -403,10 +407,7 @@ export function inMemoryStore(): InMemoryStore {
               ...published.flatMap((d) => d.performances),
             ],
           };
-          organization.publications.push({
-            ...publication,
-            designatesEventMvp,
-          });
+          organization.publishers.set(publicationId, publication.publishedBy);
           return { publicationId, version: newVersion };
         });
       },
@@ -717,7 +718,7 @@ export function inMemoryStore(): InMemoryStore {
         discordLinks: new Map(),
         aliases: new Map(),
         commandLog: [],
-        publications: [],
+        publishers: new Map(),
       });
     },
     addMember(organizationId, userId, role) {
@@ -820,7 +821,14 @@ export function inMemoryStore(): InMemoryStore {
     editionOf: (organizationId, editionId) =>
       organizations.get(organizationId)?.editions.get(editionId),
     commandLogOf: (organizationId) => organizations.get(organizationId)?.commandLog ?? [],
-    publicationsOf: (organizationId) => organizations.get(organizationId)?.publications ?? [],
+    publicationsOf: (organizationId) => {
+      const { facts, publishers } = find(organizationId);
+      return facts.publications.map(({ id, designatesEventMvp = false, ...publication }) => ({
+        ...publication,
+        publishedBy: publishers.get(id) ?? '',
+        designatesEventMvp,
+      }));
+    },
     unitOfWork: { run: (_organizationId, work) => work(transactionPorts) },
   };
 }
@@ -835,6 +843,28 @@ function playerIdsOf({ facts, drafts }: StoredOrganization, editionId: string): 
       .flatMap((d) => d.performances),
   ];
   return [...new Set(performances.map((p) => p.playerId))].sort();
+}
+
+/** Écrit le MVP de soirée d'une édition, et quelle publication le désigne (ADR 0050). */
+function writeEventMvp(
+  organization: StoredOrganization,
+  editionId: string,
+  eventMvp: DesignatedEventMvp | null,
+): void {
+  const { facts } = organization;
+  organization.facts = {
+    ...facts,
+    editions: facts.editions.map((e) => {
+      if (e.id !== editionId) return e;
+      const { eventMvpPlayerId: _replaced, ...withoutMvp } = e;
+      return eventMvp ? { ...withoutMvp, eventMvpPlayerId: eventMvp.playerId } : withoutMvp;
+    }),
+    publications: facts.publications.map((p) =>
+      p.editionId === editionId
+        ? { ...p, designatesEventMvp: p.id === eventMvp?.publicationId }
+        : p,
+    ),
+  };
 }
 
 /** Écrit dans les faits ce que le recalcul lit d'une édition. */
