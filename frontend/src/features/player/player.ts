@@ -1,4 +1,13 @@
-import type { MatchResult, RatingBreakdown, RecentForm, Role, Tier } from '@arrakis/backend/domain';
+import {
+  RATING_FORMULA,
+  TIER_RANGES,
+  type MatchResult,
+  type NextTier,
+  type RatingBreakdown,
+  type RecentForm,
+  type Role,
+  type Tier,
+} from '@arrakis/backend/domain';
 
 /** Ce que le profil sait d'un joueur (vue `player_profile_view`). */
 export interface PlayerProfile {
@@ -57,6 +66,19 @@ export interface MergedPlayer {
 export interface PlayerPageData {
   readonly profile: PlayerProfile;
   readonly matches: readonly PlayedMatch[];
+}
+
+/** L'évolution (glossaire) : les points de la dernière édition de la saison ; 0 sans note d'avant. */
+export function ratingDelta({ rating, previousRating }: SeasonRatingView): number {
+  return previousRating === null ? 0 : rating - previousRating;
+}
+
+/** Le chemin fait dans le palier, de 0 à 100 % : ce que remplit la barre du palier suivant. */
+export function tierProgress(rating: number, tier: Tier, next: NextTier): number {
+  // Le Bronze n'a pas de borne basse : aucune note ne descend sous le plancher.
+  const from = TIER_RANGES.find((range) => range.tier === tier)?.from ?? RATING_FORMULA.floor;
+  const goal = rating + next.pointsMissing;
+  return ((rating - from) / (goal - from)) * 100;
 }
 
 /** Les matchs du plus récent au plus ancien : par date d'édition, puis par numéro de match. */

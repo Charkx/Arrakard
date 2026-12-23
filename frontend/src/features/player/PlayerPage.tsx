@@ -1,10 +1,18 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import type { NextTier } from '@arrakis/backend/domain';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
+import { Bar } from './Bar.tsx';
+import { PlayerPosition } from './PlayerPosition.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
+import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
+import { Block } from '../../shared/layout/Block.tsx';
+import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
+import { Tabs } from '../../shared/layout/Tabs.tsx';
+import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import {
   byEdition,
   type MergedPlayer,
@@ -12,16 +20,21 @@ import {
   type PlayedMatch,
   type PlayerPageData,
   type PlayerProfile,
+  ratingDelta,
   type SeasonRatingView,
+  tierProgress,
 } from './player.ts';
-import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+
+/** La taille de la carte sur la maquette : 230 px de large. */
+const CARD_SCALE = 0.72;
 
 const loadPlayer = (
   source: DataSource,
   playerId: string,
 ): Promise<PlayerPageData | MergedPlayer | null> => source.loadPlayer(playerId);
 
-/** Le profil d'un joueur (cas d'usage V2), au design de la v1. Adresse de la v1 : /player/:id. */
+/** Le profil d'un joueur (cas d'usage V2), au design de la maquette V2. Adresse de la v1 : /player/:id. */
 export function PlayerPage() {
   const { t } = useI18n();
   const { id = '' } = useParams();
@@ -66,30 +79,28 @@ function Profile({
   readonly matches: readonly PlayedMatch[];
 }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
-  const { season } = profile;
+  const { nickname, season } = profile;
 
   return (
     <div className="lb-page">
-      <div className="player-header">
-        <div className="pp-topbar">
-          <button
-            type="button"
-            className="btn-back"
-            onClick={() => {
-              void navigate('/leaderboard');
-            }}
-          >
-            {t('profile.back')}
-          </button>
-        </div>
+      <header>
+        <nav className="pp-trail" aria-label={t('profile.trail')}>
+          <Link to="/players">{t('nav.players')}</Link>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{nickname}</span>
+        </nav>
 
-        <div className="header-grid">
+        <div className={season ? 'pp-header pp-header--card' : 'pp-header'}>
+          <div className="pp-info">
+            <h1 className="pp-name">{nickname}</h1>
+            <Identity profile={profile} />
+            {season && <SeasonFigures season={season} />}
+          </div>
           {season && (
-            <div className="header-card-col">
+            <div className="pp-card">
               <PlayerCard
-                nickname={profile.nickname}
-                initials={initialsOf(profile.nickname)}
+                nickname={nickname}
+                initials={initialsOf(nickname)}
                 rating={season.rating}
                 tier={season.tier}
                 teamTag={profile.teamTag}
@@ -100,136 +111,165 @@ function Profile({
                 games={season.games}
                 editionsPlayed={season.editionsPlayed}
                 champions={season.topChampions}
+                scale={CARD_SCALE}
               />
             </div>
           )}
+        </div>
+      </header>
 
-          <div className="header-info">
-            <div className="player-title-zone">
-              <h1 className="player-display-name">{profile.nickname}</h1>
-              <div className="player-role-line">
-                {[season?.role, profile.teamName ?? profile.teamTag, profile.seasonName]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </div>
-              {season && <Badges season={season} />}
-            </div>
-
-            {season ? (
-              <SeasonStats season={season} />
+      {/* Un seul onglet pour l'instant : Matchs et Statistiques arrivent avec #108. */}
+      <Tabs
+        label={t('profile.tabs', { name: nickname })}
+        tabs={[{ id: 'note', label: t('profile.tab.note') }]}
+        selected="note"
+        onSelect={() => undefined}
+      >
+        <div className="pp-panel">
+          <Block>
+            {profile.seasonName === null ? (
+              <p className="pp-message">{t('lb.season.none')}</p>
             ) : (
-              <p className="empty-state">{t('profile.noGames')}</p>
+              <div className="pp-columns">
+                <section aria-label={t('why.title')}>
+                  <SectionTitle>{t('why.title')}</SectionTitle>
+                  {season ? (
+                    <WhyThisRating breakdown={season.breakdown} role={season.role} />
+                  ) : (
+                    <p className="pp-message">{t('profile.noGames')}</p>
+                  )}
+                </section>
+                <section aria-label={t('position.title', { name: nickname })}>
+                  <SectionTitle>{t('position.title', { name: nickname })}</SectionTitle>
+                  <PlayerPosition playerId={profile.playerId} />
+                </section>
+              </div>
             )}
-          </div>
+          </Block>
+
+          <section aria-label={t('profile.history')}>
+            <SectionTitle>{t('profile.history')}</SectionTitle>
+            <History matches={matches} />
+          </section>
         </div>
-      </div>
-
-      {season && <WhyThisRating breakdown={season.breakdown} role={season.role} />}
-
-      <section className="neo-panel match-section">
-        <h2 className="panel-title">{t('profile.history')}</h2>
-        <History matches={matches} />
-      </section>
+      </Tabs>
     </div>
   );
 }
 
-function Badges({ season }: { readonly season: SeasonRatingView }) {
+/** Palier, équipe et rôle, sur une ligne ; ce qui manque ne laisse pas de trou. */
+function Identity({ profile }: { readonly profile: PlayerProfile }) {
   const { t } = useI18n();
-  const delta = season.previousRating === null ? 0 : season.rating - season.previousRating;
+  const { season, teamTag, teamName } = profile;
+  if (season === null && teamTag === null) return null;
+  return (
+    <p className="pp-identity">
+      {season && <TierLabel tier={season.tier} />}
+      {teamTag !== null && <TeamCrest teamTag={teamTag} />}
+      {teamName !== null && <span className="pp-team">{teamName}</span>}
+      {season && <span>· {t(`lb.role.${season.role}`)}</span>}
+    </p>
+  );
+}
+
+function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
+  const { t, language } = useI18n();
+  const plural = usePluralForm();
+  const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
+  const delta = ratingDelta(season);
+  const { nextTier } = season.breakdown;
+
   return (
     <>
-      <div className="player-badges-row">
-        <TierLabel tier={season.tier} />
-      </div>
-      {delta !== 0 && (
-        <div className={`player-trend ${delta > 0 ? 'trend-pos' : 'trend-neg'}`}>
-          {delta > 0 ? '↗' : '↘'}{' '}
-          {t('profile.trend', { delta: `${delta > 0 ? '+' : ''}${String(delta)}` })}
-        </div>
-      )}
+      <KeyFigures
+        figures={[
+          {
+            label: t('profile.m.rating'),
+            value: season.rating,
+            ...(delta !== 0 && {
+              detail: (
+                <>
+                  <strong className={delta > 0 ? 'pp-up' : 'pp-down'}>
+                    {delta > 0 ? '+' : ''}
+                    {delta}
+                  </strong>{' '}
+                  {t('profile.sinceLastEdition')}
+                </>
+              ),
+            }),
+          },
+          {
+            label: t('profile.m.winrate'),
+            value: new Intl.NumberFormat(locale, { style: 'percent' }).format(season.winrate / 100),
+            detail: t('profile.m.winLoss', { w: season.wins, l: season.losses }),
+          },
+          {
+            label: t('profile.m.kda'),
+            value: new Intl.NumberFormat(locale, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            }).format(season.kda),
+          },
+          {
+            label: t('profile.m.games'),
+            value: season.games,
+            detail: t(plural(season.editionsPlayed) === 'one' ? 'card.edition' : 'card.editions', {
+              n: season.editionsPlayed,
+            }),
+          },
+        ]}
+      />
+      {nextTier && <TowardsNextTier season={season} nextTier={nextTier} />}
+      <dl className="pp-subratings">
+        <SubRating label={t('profile.attr.impact')} value={season.impact} />
+        <SubRating label={t('profile.attr.consistency')} value={season.consistency} />
+        <SubRating label={t('profile.attr.clutch')} value={season.clutch} />
+      </dl>
     </>
   );
 }
 
-function SeasonStats({ season }: { readonly season: SeasonRatingView }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <div className="metrics-row">
-        <Metric label={t('profile.m.games')} value={String(season.games)} />
-        <Metric
-          label={t('profile.m.winrate')}
-          value={`${String(season.winrate)}%`}
-          sub={t('profile.m.winLoss', { w: season.wins, l: season.losses })}
-          color="teal"
-        />
-        <Metric label={t('profile.m.kda')} value={season.kda.toFixed(2)} color="violet" />
-        <Metric
-          label={t('profile.m.editions')}
-          value={String(season.editionsPlayed)}
-          color="gold"
-        />
-      </div>
-      <div className="attrs-card">
-        <Attribute label={t('profile.attr.impact')} value={season.impact} color="coral" />
-        <Attribute label={t('profile.attr.consistency')} value={season.consistency} color="blue" />
-        <Attribute label={t('profile.attr.clutch')} value={season.clutch} color="violet" />
-      </div>
-    </>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  sub,
-  color,
+function TowardsNextTier({
+  season,
+  nextTier,
 }: {
-  readonly label: string;
-  readonly value: string;
-  readonly sub?: string;
-  readonly color?: string;
+  readonly season: SeasonRatingView;
+  readonly nextTier: NextTier;
 }) {
+  const { t } = useI18n();
+  const plural = usePluralForm();
+  // La phrase garde son `{points}` : la valeur s'y glisse en gras.
+  const [before, after] = t('profile.next').split('{points}');
+  const points = t(`profile.next.points.${plural(nextTier.pointsMissing)}`, {
+    n: nextTier.pointsMissing,
+  });
   return (
-    <div className="metric-card">
-      <div className="metric-card-top">
-        <span className="metric-label">{label}</span>
-      </div>
-      <div className={`metric-value${color ? ` color-${color}` : ''}`}>{value}</div>
-      {sub && <div className="metric-sub">{sub}</div>}
+    <div className="pp-next">
+      <p>
+        {before}
+        <strong>{points}</strong>
+        {after} <TierLabel tier={nextTier.tier} />
+      </p>
+      <Bar percent={tierProgress(season.rating, season.tier, nextTier)} />
     </div>
   );
 }
 
-function Attribute({
-  label,
-  value,
-  color,
-}: {
-  readonly label: string;
-  readonly value: number;
-  readonly color: string;
-}) {
+function SubRating({ label, value }: { readonly label: string; readonly value: number }) {
   return (
-    <div className="attr-row">
-      <span className="attr-label-cell">
-        <span className="attr-label">{label}</span>
-      </span>
-      <div className="attr-bar-outer" aria-hidden="true">
-        <div
-          className={`attr-bar-fill attr-fill-${color}`}
-          style={{ width: `${String(Math.min(100, value))}%` }}
-        />
-      </div>
-      <span className={`attr-value color-${color}`}>{value}</span>
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        <Bar percent={value} />
+        <span className="pp-subrating-value">{value}</span>
+      </dd>
     </div>
   );
 }
 
 function History({ matches }: { readonly matches: readonly PlayedMatch[] }) {
   const { t, language } = useI18n();
-  if (matches.length === 0) return <p className="empty-state">{t('profile.history.empty')}</p>;
+  if (matches.length === 0) return <p className="pp-message">{t('profile.history.empty')}</p>;
 
   const wins = matches.filter((m) => m.result === 'win').length;
   const dateFormat = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
@@ -240,21 +280,15 @@ function History({ matches }: { readonly matches: readonly PlayedMatch[] }) {
   });
 
   return (
-    <div className="profile-panel unified-history">
-      <div className="history-header">
-        <div className="history-summary">
-          <span className="hs-stat">
-            <span className="hs-lbl">
-              {t('profile.history.summary', {
-                w: wins,
-                l: matches.length - wins,
-                n: matches.length,
-              })}
-            </span>
-          </span>
-        </div>
-      </div>
-      <ol className="history-timeline" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+    <>
+      <p className="history-summary">
+        {t('profile.history.summary', {
+          w: wins,
+          l: matches.length - wins,
+          n: matches.length,
+        })}
+      </p>
+      <ol className="history-timeline">
         {byEdition(matches).map((group) => {
           const first = group.matches[0];
           if (!first) return null;
@@ -316,6 +350,6 @@ function History({ matches }: { readonly matches: readonly PlayedMatch[] }) {
           );
         })}
       </ol>
-    </div>
+    </>
   );
 }

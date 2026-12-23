@@ -1,4 +1,4 @@
-import { tierOf } from '@arrakis/backend/domain';
+import { explainRating, tierOf } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
@@ -32,6 +32,40 @@ const FORMS = ['up', 'stable', 'up', 'down', 'stable'] as const;
 
 /** Le profil photographié ; le classement en reprend la note. */
 const LANTERNE = aProfile();
+
+/** Trois parties, deux victoires : une note, mais pas encore de place au classement. */
+const APPRENTI_BREAKDOWN = explainRating(
+  (['win', 'win', 'loss'] as const).map((result) => ({
+    role: 'SUP' as const,
+    result,
+    kills: 1,
+    deaths: 4,
+    assists: 9,
+    weight: 1,
+  })),
+);
+
+/** Le pire cas de mise en page : un pseudo très long, sans équipe. */
+const APPRENTI = aProfile({
+  playerId: 'p-apprenti',
+  nickname: 'Apprentitimonierdugrandlarge',
+  teamTag: null,
+  teamName: null,
+  season: LANTERNE.season && {
+    ...LANTERNE.season,
+    ...APPRENTI_BREAKDOWN.result,
+    role: 'SUP',
+    games: 3,
+    wins: 2,
+    losses: 1,
+    winrate: 67,
+    kda: 2.5,
+    previousRating: null,
+    editionsPlayed: 1,
+    topChampions: ['Thresh'],
+    breakdown: APPRENTI_BREAKDOWN,
+  },
+});
 
 const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
   const rating = RATINGS[i] ?? 60;
@@ -133,6 +167,11 @@ export const DEMO_SITE: SiteData = {
         }),
       ),
     },
+    'p-embrun': {
+      profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
+      matches: [],
+    },
+    'p-apprenti': { profile: APPRENTI, matches: [] },
   },
   editions: {
     'e-1': {
