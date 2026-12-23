@@ -9,6 +9,7 @@ import { MatchCorrectionPage } from './features/admin/MatchCorrectionPage.tsx';
 import { MatchEntryPage } from './features/admin/MatchEntryPage.tsx';
 import { ProfilesPage } from './features/admin/ProfilesPage.tsx';
 import { TeamsPage } from './features/admin/TeamsPage.tsx';
+import { AccountArea } from './features/auth/AccountArea.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
 import { EditionsPage } from './features/editions/EditionsPage.tsx';
@@ -24,7 +25,7 @@ export function App() {
 
   return (
     <div className="site">
-      <Navbar />
+      <Navbar account={<AccountArea />} />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
       <p role="note" className="read-only-banner">
         {t('banner.readOnly')}

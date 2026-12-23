@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
-import { openSite } from '#support/render.tsx';
+import { NOBODY, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -20,9 +20,8 @@ const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'] as const;
 
 function authAs(user: SignedInUser | null): AuthSource {
   return {
+    ...NOBODY,
     currentUser: () => Promise.resolve(user),
-    signIn: () => Promise.resolve(),
-    signOut: () => Promise.resolve(),
   };
 }
 

@@ -1,0 +1,176 @@
+/* La pastille « ma carte » et le menu du compte, dans la barre du haut
+   (maquettes `hub-connecte` et `menu-compte`). Jetons de la charte (ADR 0041). */
+
+.account {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.account-pill,
+.account-loading {
+  height: 40px;
+  border-radius: var(--radius-pill) var(--radius-block) var(--radius-block) var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.account-pill {
+  /* Sans note : neutre. Un violet se lirait comme le palier Élite. */
+  --pill-tier: var(--ink-3);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 240px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  font: 700 14px / 1.4 var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+  /* Le filet du palier, sur le bord rond seulement. */
+  box-shadow: inset 2px 0 0 var(--pill-tier);
+}
+
+/* La pastille fait 40 px de haut, sa zone tactile 44. */
+.account-pill::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+
+.account-pill:hover {
+  background: color-mix(in srgb, var(--pill-tier) 14%, var(--surface-raised));
+}
+
+.account-pill .ak-avatar {
+  --avatar-size: 25px;
+}
+
+.account-pill--elite {
+  --pill-tier: var(--tier-elite);
+}
+.account-pill--gold {
+  --pill-tier: var(--tier-gold);
+}
+.account-pill--silver {
+  --pill-tier: var(--tier-silver);
+}
+.account-pill--bronze {
+  --pill-tier: var(--tier-bronze);
+}
+
+.account-rating {
+  font: 400 20px / 1 var(--font-display);
+  color: var(--pill-tier);
+}
+
+/* Garde la place d'une pastille ordinaire : la barre ne saute pas quand elle arrive. */
+.account-loading {
+  flex: none;
+  width: 130px;
+}
+
+.account-toggle,
+.account-unverified {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-touch);
+  height: var(--size-touch);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.account-unverified {
+  font: 700 14px / 1 var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.account-panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  width: 200px;
+  padding: var(--space-2);
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+}
+
+.account-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-panel li > * {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: 500 14px / 1.3 var(--font-sans);
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.account-panel li > *:hover {
+  background: var(--line);
+}
+
+/* « Se déconnecter », à part des pages. */
+.account-panel li:last-child:not(:first-child) {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+.account-panel li > button {
+  color: var(--ink-2);
+}
+
+.account-note,
+.account-alert {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.account-note {
+  padding: var(--space-2) var(--space-3);
+}
+
+.account-alert {
+  padding: var(--space-3);
+  color: var(--negative);
+}
+
+/* Sur téléphone, et tant que les liens de la barre ne laissent pas la place d'un
+   pseudo : l'avatar et la flèche. Le nom accessible du lien dit le reste. */
+@media (max-width: 819px) {
+  .account-pill {
+    width: var(--size-touch);
+    justify-content: center;
+    padding: 0;
+  }
+
+  .account-pill > :not(.ak-avatar) {
+    display: none;
+  }
+
+  .account-loading {
+    width: var(--size-touch);
+  }
+}

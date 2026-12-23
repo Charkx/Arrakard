@@ -12,7 +12,7 @@ import {
 import { DataProvider } from '#src/data/DataContext.tsx';
 import { supabaseSession } from '#src/data/supabase-auth.ts';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
-import { inMemorySource, openSite, REFUSED } from '#support/render.tsx';
+import { inMemorySource, NOBODY, openSite, REFUSED } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -27,6 +27,7 @@ afterEach(() => {
 /** Une connexion simulée : cet utilisateur est connecté, ou personne. */
 function fakeAuth(user: SignedInUser | null | 'fails') {
   const auth = {
+    ...NOBODY,
     currentUser: vi.fn(() =>
       user === 'fails' ? Promise.reject(new Error('Discord injoignable')) : Promise.resolve(user),
     ),

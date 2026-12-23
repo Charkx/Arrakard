@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
-const PAGES = [
+const PAGES: readonly {
+  readonly name: string;
+  readonly address: string;
+  readonly shows: string;
+  /** Le compte connecté (`DEMO_ACCOUNTS`) ; sans lui, un visiteur. */
+  readonly account?: string;
+}[] = [
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
@@ -11,9 +17,13 @@ const PAGES = [
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
-  { name: 'admin', address: '/admin', shows: 'Tournoi de printemps' },
-  { name: 'connexion', address: '/login', shows: 'Se déconnecter' },
+  { name: 'admin', address: '/admin', shows: 'Tournoi de printemps', account: 'carte' },
+  { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
 ];
+
+/** L'adresse d'une page du site de démonstration. */
+const demoUrl = (address: string, account = '') =>
+  `/tests/visual/index.html?${new URLSearchParams({ page: address, account }).toString()}`;
 
 /** Les deux largeurs de la maquette (`docs/maquette/screens/`). */
 const VIEWPORTS = [
@@ -47,7 +57,7 @@ async function isolate(page: Page, site: string): Promise<string[]> {
 }
 
 for (const viewport of VIEWPORTS) {
-  for (const { name, address, shows } of PAGES) {
+  for (const { name, address, shows, account } of PAGES) {
     test(`la page « ${name} » s’affiche sans erreur ni défilement horizontal, en ${viewport.width} px`, async ({
       page,
       baseURL,
@@ -58,7 +68,7 @@ for (const viewport of VIEWPORTS) {
       // Un jour fixe : les statuts et les « il y a 2 h » ne changent pas d'une capture à l'autre.
       await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
 
-      await page.goto(`/tests/visual/index.html?page=${encodeURIComponent(address)}`);
+      await page.goto(demoUrl(address, account));
       // `soft` : après un échec, le test continue jusqu'à l'image et la liste des problèmes.
       await expect.soft(page.getByText(shows).first()).toBeVisible();
       await expect.soft(page.getByRole('status'), 'La page charge encore').toHaveCount(0);
@@ -87,7 +97,7 @@ test('en 390 px, le classement garde rang, joueur et note quand le reste défile
   if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/tests/visual/index.html?page=${encodeURIComponent('/leaderboard')}`);
+  await page.goto(demoUrl('/leaderboard'));
   const lastColumn = page.getByRole('columnheader', { name: 'Évol.' });
   await expect(lastColumn).not.toBeInViewport({ ratio: 1 });
 
@@ -105,7 +115,7 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
   if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/tests/visual/index.html?page=${encodeURIComponent('/leaderboard')}`);
+  await page.goto(demoUrl('/leaderboard'));
   await page.getByRole('button', { name: 'Parties' }).focus();
   await page.getByRole('columnheader', { name: 'Évol.' }).scrollIntoViewIfNeeded();
 
@@ -122,21 +132,29 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
 });
 
 /** Ouvre une page à cette largeur, une fois son contenu affiché. */
-async function openAt(page: Page, site: string | undefined, width: number, address: string) {
+async function openAt(
+  page: Page,
+  site: string | undefined,
+  width: number,
+  address: string,
+  account?: string,
+) {
   if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
   await isolate(page, site);
   await page.setViewportSize({ width, height: 844 });
-  await page.goto(`/tests/visual/index.html?page=${encodeURIComponent(address)}`);
+  await page.goto(demoUrl(address, account));
   await expect(page.getByRole('contentinfo')).toBeVisible();
   await expect(page.getByRole('status')).toHaveCount(0);
+  // Les mesures dépendent des polices : la police de secours est plus large.
+  await page.evaluate(() => document.fonts.ready);
 }
 
-for (const { name, address } of PAGES) {
+for (const { name, address, account } of PAGES) {
   test(`en 390 px, la barre du bas ne cache pas la fin de la page « ${name} »`, async ({
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, 390, address);
+    await openAt(page, baseURL, 390, address, account);
 
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
@@ -151,6 +169,7 @@ for (const { name, address } of PAGES) {
 }
 
 for (const { width, shown, hidden } of [
+  { width: 820, shown: 'Navigation principale', hidden: 'Navigation mobile' },
   { width: 599, shown: 'Navigation mobile', hidden: 'Navigation principale' },
   { width: 600, shown: 'Navigation principale', hidden: 'Navigation mobile' },
 ]) {
@@ -159,6 +178,8 @@ for (const { width, shown, hidden } of [
 
     await expect(page.getByRole('navigation', { name: shown })).toBeVisible();
     await expect(page.getByRole('navigation', { name: hidden })).toHaveCount(0);
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
     await page.screenshot({ path: `screens/barres/${width}.png` });
   });
 }
@@ -175,3 +196,115 @@ for (const width of [320, 1320]) {
     await page.screenshot({ path: `screens/barres/anglais-${width}.png`, fullPage: true });
   });
 }
+
+/** La barre sans débordement : ni la page ni la barre ne dépassent l'écran. */
+async function expectBarFits(page: Page, width: number) {
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+  const toggle = await page
+    .getByRole('button', { name: /Menu du compte|Account menu/ })
+    .boundingBox();
+  const lang = await page.locator('.lang-toggle').boundingBox();
+  const pill = await page.locator('.account-pill').boundingBox();
+  if (toggle === null || lang === null || pill === null)
+    throw new Error('La barre est incomplète.');
+  expect(toggle.x + toggle.width, 'La flèche sort de l’écran').toBeLessThanOrEqual(width);
+  expect(lang.x + lang.width, 'La pastille recouvre la langue').toBeLessThanOrEqual(pill.x);
+}
+
+const ACCOUNTS = ['carte', 'sans-carte', 'sans-note', 'pseudo-long', 'indisponible'];
+
+for (const width of [1320, 820, 600, 390, 320]) {
+  for (const account of ACCOUNTS) {
+    test(`en ${width} px, la barre du compte « ${account} » et son menu tiennent`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, '/how-it-works', account);
+      await expect(page.locator('.account-pill')).toBeVisible();
+      await expectBarFits(page, width);
+
+      await page.getByRole('button', { name: 'Menu du compte' }).click();
+
+      await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible();
+      const menu = await page.locator('.account-panel').boundingBox();
+      if (menu === null) throw new Error('Le menu n’est pas affiché.');
+      expect(menu.x).toBeGreaterThanOrEqual(0);
+      expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: `screens/compte/${account}-${width}.png` });
+    });
+  }
+}
+
+for (const width of [320, 1320]) {
+  test(`en ${width} px, la barre du compte tient en anglais`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/how-it-works', 'carte');
+    await page.getByRole('button', { name: 'Switch to English' }).click();
+
+    await page.getByRole('button', { name: 'Account menu' }).click();
+
+    await expect(page.getByRole('link', { name: 'My card', exact: true })).toBeVisible();
+    await expectBarFits(page, width);
+    await page.screenshot({ path: `screens/compte/anglais-${width}.png` });
+  });
+}
+
+test('la barre ne saute pas quand la carte arrive', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 1320, '/how-it-works', 'en-attente');
+  const waiting = await page.locator('.account-loading').boundingBox();
+  await page.screenshot({ path: 'screens/compte/en-attente-1320.png' });
+
+  await openAt(page, baseURL, 1320, '/how-it-works', 'carte');
+  const ready = await page.locator('.account-pill').boundingBox();
+
+  if (waiting === null || ready === null) throw new Error('La pastille n’est pas affichée.');
+  expect(ready.y).toBe(waiting.y);
+  expect(ready.height).toBe(waiting.height);
+  expect(Math.abs(ready.width - waiting.width)).toBeLessThanOrEqual(16);
+});
+
+test('le menu du compte s’ouvre, se parcourt et se ferme au clavier', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 1320, '/how-it-works', 'carte');
+  const toggle = page.getByRole('button', { name: 'Menu du compte' });
+  await toggle.focus();
+
+  await page.keyboard.press('Enter');
+  for (const name of ['Ma carte', 'Admin']) {
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name, exact: true })).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  await page.keyboard.press('Space');
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
+  await expect(toggle, 'Sortir du menu le ferme').toHaveAttribute('aria-expanded', 'false');
+});
+
+test('un clic dans le vide ferme le menu et rend le focus à la flèche', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 1320, '/how-it-works', 'carte');
+  const toggle = page.getByRole('button', { name: 'Menu du compte' });
+  await toggle.click();
+
+  await page.getByRole('heading', { level: 1 }).click();
+
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+});
+
+test('une déconnexion refusée se voit sous la barre', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/how-it-works', 'deconnexion-refusee');
+  await page.getByRole('button', { name: 'Menu du compte' }).click();
+
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'screens/compte/deconnexion-refusee-390.png' });
+});

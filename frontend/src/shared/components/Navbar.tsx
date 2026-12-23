@@ -1,11 +1,13 @@
-import { NavLink } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { useI18n } from '../i18n/i18n.tsx';
 import { Brand } from './Brand.tsx';
-import { DiscordLogo } from './DiscordLogo.tsx';
 import { SiteLinks } from './SiteLinks.tsx';
 
-/** La barre du haut : la marque, les pages, la langue, la connexion. */
-export function Navbar() {
+/**
+ * La barre du haut : la marque, les pages, la langue, et le compte, que l'appelant
+ * fournit : `shared/` ne connaît pas la connexion (ADR 0029).
+ */
+export function Navbar({ account }: { readonly account: ReactNode }) {
   const { t, otherLanguage, setLanguage } = useI18n();
 
   return (
@@ -28,10 +30,7 @@ export function Navbar() {
         >
           {t('lang.switch')}
         </button>
-        <NavLink to="/login" className="navbar-sign-in">
-          <DiscordLogo />
-          <span className="navbar-sign-in-text">{t('nav.login')}</span>
-        </NavLink>
+        {account}
       </div>
     </header>
   );

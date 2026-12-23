@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import type { DirectoryEntry } from '#src/features/admin/import-review.ts';
-import { openSite } from '#support/render.tsx';
+import { NOBODY, openSite } from '#support/render.tsx';
 import { aMatchWorkbook, aWorkbook } from '#support/workbook.ts';
 
 beforeEach(() => {
@@ -17,10 +17,9 @@ afterEach(() => {
 });
 
 const ADMIN = {
+  ...NOBODY,
   currentUser: () =>
     Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false } as const),
-  signIn: () => Promise.resolve(),
-  signOut: () => Promise.resolve(),
 };
 
 /** Une journée de ligue sans match, à la version 3. */

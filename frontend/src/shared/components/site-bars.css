@@ -121,17 +121,9 @@
   background: var(--brand-violet-text);
 }
 
-/* ── Barre du bas ── sur téléphone seulement. */
-.bottom-bar {
-  display: none;
-}
-
-@media (max-width: 599px) {
-  .navbar-links {
-    display: none;
-  }
-
-  /* Il ne reste que le logo ; son texte est encore lu aux lecteurs d'écran. */
+/* Sans la place de son texte, « Se connecter » ne garde que le logo ; le texte est
+   encore lu aux lecteurs d'écran. Même largeur que la pastille (`account.css`). */
+@media (max-width: 819px) {
   .navbar-sign-in {
     padding: 0;
   }
@@ -141,6 +133,17 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* ── Barre du bas ── sur téléphone seulement. */
+.bottom-bar {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .navbar-links {
+    display: none;
   }
 
   .bottom-bar {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import type { NamedPreview, NamedPreviewRow } from '#src/features/admin/preview.ts';
-import { openSite, REFUSED } from '#support/render.tsx';
+import { NOBODY, openSite, REFUSED } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -16,10 +16,9 @@ afterEach(() => {
 });
 
 const ADMIN = {
+  ...NOBODY,
   currentUser: () =>
     Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false } as const),
-  signIn: () => Promise.resolve(),
-  signOut: () => Promise.resolve(),
 };
 
 const IH: AdminEdition = {

@@ -216,6 +216,19 @@ const fr = {
   'auth.error': 'La connexion a échoué.',
   'auth.openAdmin': 'Ouvrir l’espace admin',
 
+  'account.menu': 'Menu du compte',
+  'account.mine': 'Mon compte',
+  'account.pill': 'Ma carte : {name}',
+  'account.pill.rated': 'Ma carte : {name} {rating}',
+  'account.noCard': 'Pas de carte liée',
+  'account.noCard.label': '{name} : pas de carte liée',
+  'account.noCard.help':
+    'Aucune carte n’est liée à ton compte Discord. Un admin peut lier ta carte.',
+  'account.myCard': 'Ma carte',
+  'account.admin': 'Admin',
+  'account.adminExpired': 'Revérifier mes droits d’admin',
+  'account.signOutError': 'La déconnexion a échoué. Réessaie.',
+
   'admin.title': 'Espace admin',
   'admin.signedInAs': 'Connecté : {name} · admin d’Arrakis',
   'admin.lead': 'Préparer, saisir, publier. Rien n’est visible des joueurs avant la publication.',
@@ -744,6 +757,18 @@ const en: Record<TextKey, string> = {
     'Your admin rights have not been checked for 7 days: sign in with Discord again.',
   'auth.error': 'Sign-in failed.',
   'auth.openAdmin': 'Open the admin area',
+
+  'account.menu': 'Account menu',
+  'account.mine': 'My account',
+  'account.pill': 'My card: {name}',
+  'account.pill.rated': 'My card: {name} {rating}',
+  'account.noCard': 'No linked card',
+  'account.noCard.label': '{name}: no linked card',
+  'account.noCard.help': 'No card is linked to your Discord account. An admin can link your card.',
+  'account.myCard': 'My card',
+  'account.admin': 'Admin',
+  'account.adminExpired': 'Recheck my admin rights',
+  'account.signOutError': 'Sign-out failed. Try again.',
 
   'admin.title': 'Admin area',
   'admin.signedInAs': 'Signed in: {name} · Arrakis admin',

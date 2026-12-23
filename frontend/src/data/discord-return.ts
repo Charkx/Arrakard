@@ -13,3 +13,8 @@ export function withoutDiscordReturn(part: string): string {
   const kept = params.toString();
   return kept === '' ? '' : `${part.charAt(0)}${kept}`;
 }
+
+/** Discord vient-il de renvoyer le site ici avec un code, donc une connexion à terminer ? */
+export function hasDiscordCode(search: string): boolean {
+  return new URLSearchParams(search).has('code');
+}

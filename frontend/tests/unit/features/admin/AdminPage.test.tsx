@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type ActiveSeason, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { AdminEdition, DraftMatch, EditionChange } from '#src/features/admin/admin.ts';
-import { openSite } from '#support/render.tsx';
+import { NOBODY, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -49,9 +49,8 @@ const DRAFTS: DraftMatch[] = [
 
 function authAs(user: SignedInUser | null): AuthSource {
   return {
+    ...NOBODY,
     currentUser: () => Promise.resolve(user),
-    signIn: () => Promise.resolve(),
-    signOut: () => Promise.resolve(),
   };
 }
 

@@ -6,6 +6,7 @@ import type {
   EditionType,
   Prestige,
   PublicationPreview,
+  Tier,
 } from '@arrakis/backend/domain';
 import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
@@ -16,8 +17,10 @@ import {
   SignInFailed,
   type AuthSource,
   type MemberRole,
+  type MyCard,
   type SignedInUser,
 } from './auth-source.ts';
+import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { organizationId } from './supabase-source.ts';
 
@@ -56,7 +59,7 @@ export function supabaseSession(
   const client = new AuthClient({
     url: `${api}/auth/v1`,
     headers: { apikey: key },
-    storageKey: 'arrakis_auth',
+    storageKey: SESSION_KEY,
     flowType: 'pkce',
     detectSessionInUrl: true,
     persistSession: true,
@@ -142,11 +145,20 @@ export function supabaseSession(
   }
 
   const auth: AuthSource = {
+    hasSavedSession,
     currentUser() {
       // En développement, React lance deux fois l'affichage : les deux attendent
       // la même fin de connexion, donc apprennent le même échec.
       if (returningFromDiscord) return (finishing ??= finishSignIn());
       return load(false);
+    },
+    async myCard() {
+      // Le lien entre un compte et une carte est privé : une fonction le lit (ADR 0053).
+      const db = rest(await accessToken());
+      const rows = await db.rpc('my_card', { org: await organizationId(db, organizationSlug) });
+      if (rows.error) throw rows.error;
+      const [row] = rows.data as readonly MyCardRow[];
+      return row ? toMyCard(row) : null;
     },
     async signIn() {
       const { error } = await client.signInWithOAuth({
@@ -571,6 +583,22 @@ export function supabaseSession(
   };
 
   return { auth, admin };
+}
+
+/** Ce que rend la fonction `my_card` ; sans note, `rating` et `tier` sont nuls ensemble. */
+interface MyCardRow {
+  readonly player_id: string;
+  readonly nickname: string;
+  readonly rating: number | null;
+  readonly tier: Tier | null;
+}
+
+function toMyCard({ player_id: playerId, nickname, rating, tier }: MyCardRow): MyCard {
+  return {
+    playerId,
+    nickname,
+    season: rating === null || tier === null ? null : { rating, tier },
+  };
 }
 
 /** Le nom que Discord donne au compte : le nom affiché, sinon le pseudo. */
