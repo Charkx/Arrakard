@@ -10,13 +10,13 @@ import { championIconUrl } from '../../shared/champions.ts';
 import { useLoaded } from '../../data/DataContext.tsx';
 import {
   byMatchday,
-  formatDuration,
   type EditionMatch,
   type EditionPageData,
   type MatchPlayer,
   type StandingRow,
 } from './edition.ts';
 import type { DataSource } from '../../data/data-source.ts';
+import { formatDuration } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { todayInParis } from '../../shared/today.ts';
 

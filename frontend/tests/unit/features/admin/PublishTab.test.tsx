@@ -161,7 +161,10 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     expect(screen.getByText('Les résultats de « IH #6 » sont publiés.')).toBeTruthy();
     expect(screen.getByText('L’annonce est partie sur Discord.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
-    expect(admin.editions).toHaveBeenCalledTimes(2);
+    // La relecture part après la publication : on l'attend.
+    await vi.waitFor(() => {
+      expect(admin.editions).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('publie avec le MVP choisi parmi les joueurs de l’édition, et l’annonce dans le résumé', async () => {

@@ -81,6 +81,9 @@ function serving(
   return {
     editions: refused,
     draftMatches: refused,
+    editionMatches: () => Promise.resolve([]),
+    correctMatch: () => Promise.reject(new Error('Hors sujet.')),
+    deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: refused,
     ratingRules: refused,
     activeSeason: refused,

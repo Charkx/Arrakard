@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  byMatchday,
-  formatDuration,
-  toMatches,
-  type MatchPlayerRow,
-} from '#src/features/edition/edition.ts';
+import { byMatchday, toMatches, type MatchPlayerRow } from '#src/features/edition/edition.ts';
 
 function aRow(overrides: Partial<MatchPlayerRow> = {}): MatchPlayerRow {
   return {
@@ -90,14 +85,5 @@ describe('byMatchday', () => {
       [1, [2]],
       [2, [1, 3]],
     ]);
-  });
-});
-
-describe('formatDuration', () => {
-  it.each([
-    [1865, '31:05'],
-    [600, '10:00'],
-  ])('%i secondes donnent %s', (seconds, text) => {
-    expect(formatDuration(seconds)).toBe(text);
   });
 });

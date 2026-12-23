@@ -1,7 +1,7 @@
 import { ROLES, type EntrySide, type MatchEntry } from '@arrakis/backend/domain';
 
 /** Une place vide : ni joueur, ni champion, des statistiques à zéro. */
-const emptySide = (): EntrySide => ({
+export const emptySide = (): EntrySide => ({
   playerId: '',
   champion: '',
   kills: 0,

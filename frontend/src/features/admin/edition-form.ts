@@ -54,6 +54,10 @@ export interface EditionForm {
   readonly players: readonly { readonly id: string; readonly nickname: string }[];
 }
 
+/** L'édition est dans une saison clôturée : y corriger un match fait bouger des notes finales (ADR 0049). */
+export const inClosedSeason = ({ edition, seasons }: EditionForm): boolean =>
+  seasons.some((s) => s.id === edition?.seasonId && s.status === 'closed');
+
 /** Une édition vide, datée de ce jour, dans la saison ouverte s'il y en a une. */
 export function blankEdition(today: string, form: EditionForm): EditionDetails {
   return {

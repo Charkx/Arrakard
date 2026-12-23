@@ -71,10 +71,14 @@ function Recap({ recap }: { readonly recap: RecapPageData }) {
         </Link>
       </header>
       <Block>
-        <div className="recap-columns">
-          <Results recap={recap} />
-          <Risers risers={recap.risers} />
-        </div>
+        {recap.emptied ? (
+          <p className="recap-none">{t('recap.emptied')}</p>
+        ) : (
+          <div className="recap-columns">
+            <Results recap={recap} />
+            <Risers risers={recap.risers} />
+          </div>
+        )}
       </Block>
     </div>
   );

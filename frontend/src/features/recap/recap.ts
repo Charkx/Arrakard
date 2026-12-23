@@ -16,4 +16,6 @@ export interface RecapPageData {
   readonly risers: readonly NamedRiser[];
   readonly tierChangeCount: number;
   readonly newcomerCount: number;
+  /** Tous les matchs de la publication ont été supprimés (ADR 0049). */
+  readonly emptied: boolean;
 }

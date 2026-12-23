@@ -1,0 +1,127 @@
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
+import { adminAuth, league, servingMatches } from '#support/edition-matches.ts';
+import { openSite } from '#support/render.tsx';
+
+beforeEach(() => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+const openEdition = (admin: AdminSource) =>
+  openSite('/admin/editions/e-1', { auth: adminAuth, admin });
+const deleteButton = (n: number) =>
+  screen.findByRole('button', { name: `Supprimer le match ${String(n)}` });
+
+describe('les matchs d’une édition, dans l’espace admin', () => {
+  it('liste les matchs publiés et en brouillon, avec leur vainqueur', async () => {
+    openEdition(servingMatches());
+
+    const rows = within(await screen.findByRole('list', { name: 'Matchs' })).getAllByRole(
+      'listitem',
+    );
+
+    expect(rows).toHaveLength(3);
+    expect(rows[0]?.textContent).toContain('Noxus');
+    expect(rows[1]?.textContent).toContain('Finale');
+    expect(rows[1]?.textContent).not.toContain('Brouillon');
+    expect(rows[2]?.textContent).toContain('Brouillon');
+  });
+
+  it('« Corriger » ouvre la feuille du match', async () => {
+    openEdition(servingMatches());
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Corriger le match 1' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/admin/editions/e-1/match/m-1');
+  });
+
+  it('supprime un match après confirmation, à la version lue', async () => {
+    const admin = servingMatches();
+    openEdition(admin);
+
+    fireEvent.click(await deleteButton(1));
+    expect(admin.deleteMatch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
+
+    expect(await screen.findByText('Match 1 supprimé.')).toBeTruthy();
+    expect(admin.deleteMatch).toHaveBeenCalledWith('e-1', 3, 'm-1');
+    expect(admin.editionForm).toHaveBeenCalledTimes(2);
+  });
+
+  it('« Annuler » ne supprime rien', async () => {
+    const admin = servingMatches();
+    openEdition(admin);
+
+    fireEvent.click(await deleteButton(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('button', { name: 'Oui, supprimer' })).toBeNull();
+    expect(admin.deleteMatch).not.toHaveBeenCalled();
+  });
+
+  it('avertit que supprimer la finale retire le vainqueur, et seulement elle', async () => {
+    openEdition(servingMatches());
+
+    fireEvent.click(await deleteButton(1));
+    expect(screen.queryByText(/n’aura plus de vainqueur/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer le match 2' }));
+
+    expect(screen.getByText(/n’aura plus de vainqueur/)).toBeTruthy();
+  });
+
+  it('avertit que les notes d’une saison clôturée vont bouger, sauf pour un brouillon', async () => {
+    openEdition(servingMatches(undefined, league('s-2')));
+
+    fireEvent.click(await deleteButton(1));
+    expect(screen.getByText(/saison est clôturée/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer le match 3' }));
+
+    expect(screen.queryByText(/saison est clôturée/)).toBeNull();
+  });
+
+  it('dit que le MVP de soirée a perdu son titre', async () => {
+    const admin = servingMatches();
+    admin.deleteMatch.mockResolvedValue({ eventMvpRemoved: true });
+    openEdition(admin);
+
+    fireEvent.click(await deleteButton(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
+
+    expect(await screen.findByText(/MVP de soirée.*perd son titre/)).toBeTruthy();
+  });
+
+  it('montre le refus du serveur', async () => {
+    const admin = servingMatches();
+    admin.deleteMatch.mockRejectedValue(new CommandFailed('Match introuvable.', 'not_found'));
+    openEdition(admin);
+
+    fireEvent.click(await deleteButton(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Match introuvable.');
+  });
+
+  it('une liste illisible n’empêche pas de modifier l’édition', async () => {
+    openEdition({
+      ...servingMatches(),
+      editionMatches: () => Promise.reject(new Error('absente')),
+    });
+
+    expect(await screen.findByLabelText('Nom')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('matchs');
+  });
+
+  it('une édition sans match n’a pas de liste', async () => {
+    openEdition(servingMatches([]));
+
+    await screen.findByLabelText('Nom');
+    expect(screen.queryByRole('heading', { name: 'Matchs' })).toBeNull();
+  });
+});
