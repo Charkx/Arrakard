@@ -25,7 +25,10 @@ const PLAYERS = ([['PHA', LIGHTHOUSES] as const, ['MAR', TIDES] as const] as con
     })),
 );
 
-const RATINGS = [91, 80, 86, 78, 75, 73, 69, 66, 62, 60] as const;
+const RATINGS = [91, 80, 86, 78, 75, 73, 69, 66, 62, 62] as const;
+/** Ce que la dernière édition a changé ; Misaine et Boussole comme dans le récap. */
+const DELTAS = [1, 3, 14, 2, 0, -2, 5, 0, -1, 1] as const;
+const FORMS = ['up', 'stable', 'up', 'down', 'stable'] as const;
 
 /** Le profil photographié ; le classement en reprend la note. */
 const LANTERNE = aProfile();
@@ -40,8 +43,11 @@ const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
     teamTag: team,
     rating,
     tier: tierOf(rating),
-    previousRating: rating + (i % 3) - 1,
+    previousRating: rating - (DELTAS[i] ?? 0),
     winrate: 80 - i * 5,
+    kda: 5.03 - i * 0.31,
+    games: 26 - i,
+    recentForm: FORMS[i % FORMS.length] ?? 'stable',
     ...(playerId === LANTERNE.playerId &&
       season && {
         rating: season.rating,

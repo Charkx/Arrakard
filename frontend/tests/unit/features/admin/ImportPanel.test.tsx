@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
@@ -158,7 +158,10 @@ describe('l’import du fichier Excel d’une édition', () => {
       unknownTeams: { ION: 'create' },
       transfers: { 'p-Sirocco': 'apply' },
     });
-    expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    // La page relit l'édition juste après avoir affiché le résultat.
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('propose de désigner la finale parmi les matchs du fichier, rien de coché d’avance', async () => {

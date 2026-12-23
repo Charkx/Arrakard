@@ -134,10 +134,10 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           {participants.length === 0 ? (
             <p className="empty-state">{t('edition.noParticipant')}</p>
           ) : (
-            <ul className="filter-group ev-participants">
+            <ul className="ev-participants">
               {participants.map((p) => (
                 <li key={p.playerId}>
-                  <Link className="filter-btn" to={`/player/${p.playerId}`}>
+                  <Link className="ev-participant" to={`/player/${p.playerId}`}>
                     {p.nickname}
                   </Link>
                 </li>
@@ -153,7 +153,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
             byMatchday(matches).map((day) => (
               <div key={day.matchday ?? 'sans-journee'} className="ev-matchday">
                 {day.matchday !== null && (
-                  <h3 className="lb-kicker">{t('edition.matchday', { n: day.matchday })}</h3>
+                  <h3 className="ev-kicker">{t('edition.matchday', { n: day.matchday })}</h3>
                 )}
                 <Matches matches={day.matches} />
               </div>
