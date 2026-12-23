@@ -1,5 +1,6 @@
 import {
   CommandRejected,
+  toPublicationFact,
   type Clock,
   type CommandLog,
   type DesignatedEventMvp,
@@ -9,6 +10,7 @@ import {
   type IdentityRepository,
   type MembershipRepository,
   type PlayerRepository,
+  type PublicationRow,
   type SeasonRepository,
   type RosterStatus,
   type SeasonStatus,
@@ -129,10 +131,8 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         left join seasons s on s.id = e.season_id
         where e.organization_id = ${organizationId} and e.id = ${editionId}`;
       if (!edition) return undefined;
-      const publications = await tx<
-        { id: string; published_at: Date; match_ids: string[]; designates_event_mvp: boolean }[]
-      >`
-        select id, published_at, match_ids, designates_event_mvp from publications
+      const publications = await tx<PublicationRow[]>`
+        select id, edition_id, published_at, match_ids, designates_event_mvp from publications
         where organization_id = ${organizationId} and edition_id = ${editionId}`;
       return {
         name: edition.name,
@@ -146,13 +146,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         finals: edition.finals,
         playerIds: edition.player_ids,
         publishedPlayerIds: edition.published_player_ids,
-        publications: publications.map((p) => ({
-          id: p.id,
-          editionId,
-          publishedAt: p.published_at.toISOString(),
-          matchIds: p.match_ids,
-          designatesEventMvp: p.designates_event_mvp,
-        })),
+        publications: publications.map(toPublicationFact),
         eventMvpPlayerId: edition.event_mvp_player_id,
       };
     },

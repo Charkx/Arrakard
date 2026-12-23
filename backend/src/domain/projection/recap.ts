@@ -1,8 +1,7 @@
 import type { Facts, PublicationFact } from '../facts.ts';
-import { publicationsInOrder } from '../edition/event-mvp.ts';
 import type { Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
-import { compareStrings } from './played.ts';
+import { compareStrings, publicationsInOrder } from './played.ts';
 import { changesTier, isNewcomer, previewPublication, type PreviewRow } from './preview.ts';
 
 /** Un joueur qui monte (glossaire) : sa note de saison augmente avec la publication. */

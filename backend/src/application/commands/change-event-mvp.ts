@@ -10,8 +10,13 @@ export interface ChangeEventMvpInput {
   readonly eventMvpPlayerId: string | null;
 }
 
-/** Ce que l'édition est devenue ; `version` est la nouvelle. */
-export type ChangeEventMvpOutcome = ChangeEventMvpInput;
+export interface ChangeEventMvpOutcome {
+  readonly editionId: string;
+  /** Son MVP de soirée désormais, ou null. */
+  readonly eventMvpPlayerId: string | null;
+  /** La nouvelle version de l'édition. */
+  readonly version: number;
+}
 
 /**
  * Change ou retire le MVP de soirée d'une édition sans rien publier (cas

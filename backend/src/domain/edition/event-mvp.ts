@@ -1,11 +1,5 @@
 import type { PublicationFact } from '../facts.ts';
-import { compareStrings } from '../projection/played.ts';
-
-/** Les publications, de la plus ancienne à la plus récente. */
-export const publicationsInOrder = (publications: readonly PublicationFact[]): PublicationFact[] =>
-  publications.toSorted(
-    (a, b) => compareStrings(a.publishedAt, b.publishedAt) || compareStrings(a.id, b.id),
-  );
+import { publicationsInOrder } from '../projection/played.ts';
 
 /**
  * La publication d'une édition qui désigne un MVP de soirée choisi sans publier

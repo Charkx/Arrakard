@@ -84,7 +84,7 @@ export type {
 } from './teams.ts';
 export type { NewSeason, SeasonRepository, SeasonState, SeasonStatus } from './seasons.ts';
 export type { PublishEditionInput, PublishEditionOutcome } from './commands/publish-edition.ts';
-export { toFacts } from './facts.ts';
+export { toFacts, toPublicationFact } from './facts.ts';
 export type {
   EditionRow,
   FactRows,

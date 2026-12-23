@@ -1,6 +1,6 @@
 import type { Performance } from '../performance.ts';
 import type { RatingRules } from '../rating/rules.ts';
-import type { EditionFact, Facts, MatchFact, PerformanceFact } from '../facts.ts';
+import type { EditionFact, Facts, MatchFact, PerformanceFact, PublicationFact } from '../facts.ts';
 
 /** Une performance replacée dans son match et son édition. */
 export interface Played {
@@ -19,6 +19,12 @@ export function editionsInOrder(facts: Facts): EditionFact[] {
     (a, b) => compareStrings(a.date, b.date) || compareStrings(a.id, b.id),
   );
 }
+
+/** Les publications, de la plus ancienne à la plus récente. */
+export const publicationsInOrder = (publications: readonly PublicationFact[]): PublicationFact[] =>
+  publications.toSorted(
+    (a, b) => compareStrings(a.publishedAt, b.publishedAt) || compareStrings(a.id, b.id),
+  );
 
 /** Les performances dans l'ordre où elles ont été jouées. */
 export function chronological(

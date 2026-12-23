@@ -72,24 +72,37 @@ export function describeChangeEventMvpContract(name: string, harness: () => Comm
       expect(await recapMvps(h, organizationId, day1, day2)).toEqual([null, ids[7]]);
     });
 
-    it('retirer le MVP efface la désignation : le suivant va au dernier récap', async () => {
+    it('retirer le MVP le retire de l’édition et du récap', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      const day1 = await publishMatchday(h, actor, ids, 1, ids[0]);
+
+      await executeCommand(h.services, actor, changeEventMvp, {
+        editionId: OFF_SEASON_ID,
+        version: 3,
+        eventMvpPlayerId: null,
+      });
+
+      expect(await h.eventMvp(organizationId, OFF_SEASON_ID)).toBeNull();
+      expect(await recapMvps(h, organizationId, day1)).toEqual([null]);
+    });
+
+    it('après un retrait, le MVP suivant va au récap de la dernière publication', async () => {
       const h = harness();
       const { organizationId, actor, ids } = await startWithPlayers(h);
       const day1 = await publishMatchday(h, actor, ids, 1, ids[0]);
       const day2 = await publishMatchday(h, actor, ids, 2);
-      const change = (version: number, eventMvpPlayerId: string | null) =>
-        executeCommand(h.services, actor, changeEventMvp, {
-          editionId: OFF_SEASON_ID,
-          version,
-          eventMvpPlayerId,
-        });
+      await executeCommand(h.services, actor, changeEventMvp, {
+        editionId: OFF_SEASON_ID,
+        version: 5,
+        eventMvpPlayerId: null,
+      });
 
-      await change(5, null);
-
-      expect(await h.eventMvp(organizationId, OFF_SEASON_ID)).toBeNull();
-      expect(await recapMvps(h, organizationId, day1, day2)).toEqual([null, null]);
-
-      await change(6, ids[7] ?? '');
+      await executeCommand(h.services, actor, changeEventMvp, {
+        editionId: OFF_SEASON_ID,
+        version: 6,
+        eventMvpPlayerId: ids[7] ?? '',
+      });
 
       expect(await recapMvps(h, organizationId, day1, day2)).toEqual([null, ids[7]]);
     });
