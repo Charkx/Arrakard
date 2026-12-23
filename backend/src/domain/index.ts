@@ -81,6 +81,7 @@ export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
+export { compareRisers } from './projection/recap.ts';
 export type { Recap, Riser } from './projection/recap.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
 export {
@@ -103,8 +104,8 @@ export { editionStatus, isExternal, isLeague, teamsAreRosters } from './edition/
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { designatingPublication } from './edition/event-mvp.ts';
-export { editionWinner, finalConflict } from './edition/final.ts';
-export type { Matchup } from './edition/final.ts';
+export { editionWinner, finalConflict, matchupScore } from './edition/final.ts';
+export type { Matchup, MatchupScore } from './edition/final.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
-export { matchEntryFacts, matchEntryProblems } from './match/entry.ts';
+export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';
