@@ -476,5 +476,11 @@ verify_jwt = false
 [functions.record-match]
 verify_jwt = false
 
+[functions.correct-match]
+verify_jwt = false
+
+[functions.delete-match]
+verify_jwt = false
+
 [functions.import-edition]
 verify_jwt = false

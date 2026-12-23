@@ -64,7 +64,7 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
         `Ce fichier a déjà été importé, dans l’édition « ${earlier.editionName} ».`,
       );
     }
-    if (edition.matchCount > 0) {
+    if (edition.matchIds.length > 0) {
       throw new CommandRejected(
         'conflict',
         'Cette édition a déjà des matchs : un import ne les remplace pas.',
@@ -109,7 +109,7 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
       })),
     );
     checkFinal(
-      edition,
+      edition.finals,
       // Un nom mal écrit que l'admin a relié désigne la même équipe (ADR 0039).
       converted.entries.map(
         ({

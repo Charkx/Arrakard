@@ -218,19 +218,14 @@ export function inMemoryStore(): InMemoryStore {
           seasonId != null && organization.seasons.get(seasonId)?.status === 'closed';
         const record = organization.editionRecords.get(editionId);
         if (!record) return Promise.resolve(undefined);
-        const matchCount =
-          organization.facts.matches.filter((m) => m.editionId === editionId).length +
-          draftMatchIds.length;
         const teamOf = (matchId: string, side: 'A' | 'B') =>
           (organization.drafts.get(matchId)?.performances ?? organization.facts.performances).find(
             (p) => p.matchId === matchId && p.side === side,
           )?.team ?? '';
-        const finalMatchups = [
+        const matches = [
           ...organization.facts.matches,
           ...[...organization.drafts.values()].map((d) => d.match),
-        ]
-          .filter((m) => m.editionId === editionId && m.isFinal === true)
-          .map((m) => [teamOf(m.id, 'A'), teamOf(m.id, 'B')] as const);
+        ].filter((m) => m.editionId === editionId);
         return Promise.resolve({
           ...meta,
           name: record.name,
@@ -238,9 +233,13 @@ export function inMemoryStore(): InMemoryStore {
           seasonClosed,
           type: record.type,
           archived: record.archived,
-          matchCount,
-          finalMatchups,
+          matchIds: matches.map((m) => m.id),
+          finals: matches
+            .filter((m) => m.isFinal === true)
+            .map((m) => ({ matchId: m.id, teams: [teamOf(m.id, 'A'), teamOf(m.id, 'B')] })),
           playerIds: playerIdsOf(organization, editionId),
+          eventMvpPlayerId:
+            organization.facts.editions.find((e) => e.id === editionId)?.eventMvpPlayerId ?? null,
         });
       },
       close(organizationId, editionId, closedAt, version) {
@@ -277,6 +276,62 @@ export function inMemoryStore(): InMemoryStore {
           );
           return { matchId, matchNumber, version: newVersion };
         });
+      },
+      correctMatch(organizationId, editionId, matchId, entry, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          const { facts, drafts } = organization;
+          const draft = drafts.get(matchId);
+          const current = draft?.match ?? facts.matches.find((m) => m.id === matchId);
+          if (!current) throw new Error(`Match ${matchId} introuvable.`);
+          const { matchNumber } = current;
+          const corrected = matchEntryFacts(entry, { matchId, editionId, matchNumber });
+          if (draft) {
+            drafts.set(matchId, corrected);
+          } else {
+            organization.facts = {
+              ...facts,
+              matches: facts.matches.map((m) => (m.id === matchId ? corrected.match : m)),
+              performances: [
+                ...facts.performances.filter((p) => p.matchId !== matchId),
+                ...corrected.performances,
+              ],
+            };
+          }
+          return newVersion;
+        });
+      },
+      deleteMatch(organizationId, editionId, matchId, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          organization.drafts.delete(matchId);
+          organization.facts = {
+            ...organization.facts,
+            matches: organization.facts.matches.filter((m) => m.id !== matchId),
+            performances: organization.facts.performances.filter((p) => p.matchId !== matchId),
+          };
+          return newVersion;
+        });
+      },
+      forgetImport(organizationId, editionId) {
+        const { imports } = find(organizationId);
+        for (const [rows, importedIn] of imports)
+          if (importedIn === editionId) imports.delete(rows);
+        return Promise.resolve();
+      },
+      removeEventMvp(organizationId, editionId) {
+        const organization = find(organizationId);
+        organization.facts = {
+          ...organization.facts,
+          editions: organization.facts.editions.map((e) => {
+            if (e.id !== editionId) return e;
+            const { eventMvpPlayerId: _removed, ...withoutMvp } = e;
+            return withoutMvp;
+          }),
+        };
+        return Promise.resolve();
       },
       create(organizationId, edition) {
         const organization = find(organizationId);

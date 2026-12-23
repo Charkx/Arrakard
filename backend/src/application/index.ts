@@ -13,9 +13,19 @@ export type {
   TransactionPorts,
   UnitOfWork,
 } from './command.ts';
-export type { EditionDetails, EditionRepository, EditionState, Publication } from './editions.ts';
+export type {
+  EditionDetails,
+  EditionRepository,
+  EditionState,
+  FinalMatch,
+  Publication,
+} from './editions.ts';
 export { recordMatch } from './commands/record-match.ts';
 export type { RecordMatchInput, RecordMatchOutcome } from './commands/record-match.ts';
+export { correctMatch } from './commands/correct-match.ts';
+export type { CorrectMatchInput, CorrectMatchOutcome } from './commands/correct-match.ts';
+export { deleteMatch } from './commands/delete-match.ts';
+export type { DeleteMatchInput, DeleteMatchOutcome } from './commands/delete-match.ts';
 export { importEdition } from './commands/import-edition.ts';
 export type { ImportEditionInput, ImportEditionOutcome } from './commands/import-edition.ts';
 export { createEdition } from './commands/create-edition.ts';

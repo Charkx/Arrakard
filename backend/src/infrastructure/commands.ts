@@ -4,6 +4,7 @@ import {
   type CommandLog,
   type EditionDetails,
   type EditionRepository,
+  type FinalMatch,
   type IdentityRepository,
   type MembershipRepository,
   type PlayerRepository,
@@ -13,7 +14,7 @@ import {
   type TeamRepository,
   type UnitOfWork,
 } from '../application/index.ts';
-import { matchEntryFacts, type EditionType, type Matchup } from '../domain/index.ts';
+import { matchEntryFacts, type EditionType, type PerformanceFact } from '../domain/index.ts';
 import type { Sql, TransactionSql } from 'postgres';
 import { postgresRecomputePorts } from './ports.ts';
 
@@ -94,24 +95,28 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           season_closed: boolean;
           type: EditionType;
           archived: boolean;
-          match_count: number;
-          final_matchups: Matchup[];
+          match_ids: string[];
+          finals: FinalMatch[];
           player_ids: string[];
+          event_mvp_player_id: string | null;
         }[]
       >`
-        select e.name, e.version, e.closed_at, e.type, e.archived_at is not null as archived,
+        select e.name, e.version, e.closed_at, e.type, e.event_mvp_player_id,
+               e.archived_at is not null as archived,
                array(select m.id from matches m where m.edition_id = e.id and m.draft order by m.id)
                  as draft_match_ids,
-               (select count(*)::int from matches m where m.edition_id = e.id) as match_count,
-               (select coalesce(json_agg(json_build_array(f.team_a, f.team_b) order by f.match_number), '[]')
+               array(select m.id from matches m where m.edition_id = e.id order by m.id) as match_ids,
+               (select coalesce(json_agg(
+                          json_build_object('matchId', f.id, 'teams', json_build_array(f.team_a, f.team_b))
+                          order by f.match_number), '[]')
                 from (
-                  select m.match_number,
+                  select m.id, m.match_number,
                          min(p.team) filter (where p.side = 'A') as team_a,
                          min(p.team) filter (where p.side = 'B') as team_b
                   from matches m join performances p on p.match_id = m.id
                   where m.edition_id = e.id and m.is_final
                   group by m.id
-                ) f) as final_matchups,
+                ) f) as finals,
                array(select distinct p.player_id from matches m join performances p on p.match_id = m.id
                      where m.edition_id = e.id order by p.player_id) as player_ids,
                coalesce(s.status = 'closed', false) as season_closed
@@ -127,9 +132,10 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           seasonClosed: edition.season_closed,
           type: edition.type,
           archived: edition.archived,
-          matchCount: edition.match_count,
-          finalMatchups: edition.final_matchups,
+          matchIds: edition.match_ids,
+          finals: edition.finals,
           playerIds: edition.player_ids,
+          eventMvpPlayerId: edition.event_mvp_player_id,
         }
       );
     },
@@ -165,25 +171,46 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         insert into matches (id, organization_id, edition_id, match_number, winner_team, duration_seconds, is_final, draft)
         values (${matchId}, ${organizationId}, ${editionId}, ${matchNumber}, ${match.winnerTeam},
                 ${match.durationSeconds}, ${match.isFinal === true}, true)`;
-      await tx`
-        insert into performances ${tx(
-          performances.map((p) => ({
-            organization_id: organizationId,
-            match_id: matchId,
-            line: p.line,
-            side: p.side,
-            player_id: p.playerId,
-            team: p.team,
-            role: p.role,
-            champion: p.champion,
-            result: p.result,
-            kills: p.kills,
-            deaths: p.deaths,
-            assists: p.assists,
-            gold: p.gold,
-          })),
-        )}`;
+      await insertPerformances(tx, organizationId, performances);
       return { matchId, matchNumber, version: newVersion };
+    },
+    async correctMatch(organizationId, editionId, matchId, entry, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      // Le numéro ne s'écrit pas ici : une correction ne le change pas.
+      const { match, performances } = matchEntryFacts(entry, {
+        matchId,
+        editionId,
+        matchNumber: 1,
+      });
+      const playerIds = performances.map((p) => p.playerId);
+      // Un MVP du match, venu de la v1, qui n'y joue plus perd aussi son titre.
+      await tx`
+        update matches
+        set winner_team = ${match.winnerTeam}, duration_seconds = ${match.durationSeconds},
+            is_final = ${match.isFinal === true},
+            mvp_player_id = case when mvp_player_id = any(${playerIds}::uuid[]) then mvp_player_id end
+        where organization_id = ${organizationId} and id = ${matchId}`;
+      await tx`
+        delete from performances
+        where organization_id = ${organizationId} and match_id = ${matchId}`;
+      await insertPerformances(tx, organizationId, performances);
+      return newVersion;
+    },
+    async deleteMatch(organizationId, editionId, matchId, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      // Ses performances partent avec lui (`on delete cascade`).
+      await tx`delete from matches where organization_id = ${organizationId} and id = ${matchId}`;
+      return newVersion;
+    },
+    async forgetImport(organizationId, editionId) {
+      await tx`
+        update editions set source_file_hash = null
+        where organization_id = ${organizationId} and id = ${editionId}`;
+    },
+    async removeEventMvp(organizationId, editionId) {
+      await tx`
+        update editions set event_mvp_player_id = null
+        where organization_id = ${organizationId} and id = ${editionId}`;
     },
     async create(organizationId, edition) {
       const [created] = await tx<{ id: string }[]>`
@@ -232,6 +259,32 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
       return { publicationId: publication.id, version: newVersion };
     },
   };
+}
+
+/** Écrit les performances d'un match. */
+async function insertPerformances(
+  tx: TransactionSql,
+  organizationId: string,
+  performances: readonly PerformanceFact[],
+): Promise<void> {
+  await tx`
+    insert into performances ${tx(
+      performances.map((p) => ({
+        organization_id: organizationId,
+        match_id: p.matchId,
+        line: p.line,
+        side: p.side,
+        player_id: p.playerId,
+        team: p.team,
+        role: p.role,
+        champion: p.champion,
+        result: p.result,
+        kills: p.kills,
+        deaths: p.deaths,
+        assists: p.assists,
+        gold: p.gold,
+      })),
+    )}`;
 }
 
 /** Les colonnes d'une édition que saisit un admin. */

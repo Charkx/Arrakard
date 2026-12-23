@@ -30,7 +30,7 @@ export const updateEdition: Command<UpdateEditionInput, UpdateEditionOutcome> = 
     if (edition.seasonClosed) {
       throw new CommandRejected('season_closed', 'La saison de cette édition est clôturée.');
     }
-    if (edition.matchCount > 0 && isExternal(details.type)) {
+    if (edition.matchIds.length > 0 && isExternal(details.type)) {
       throw new CommandRejected(
         'conflict',
         'Cette édition a des matchs : elle ne devient pas un événement externe.',
