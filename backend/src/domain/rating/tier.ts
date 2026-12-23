@@ -7,6 +7,9 @@ export interface NextTier {
   readonly pointsMissing: number;
 }
 
+/** Aucune note ne descend sous ce plancher : c'est là que commence le Bronze. */
+export const RATING_FLOOR = 60;
+
 /** Notes à partir desquelles on change de palier, de la plus haute à la plus basse. */
 const THRESHOLDS = [
   { from: 90, tier: 'elite' },
@@ -42,4 +45,16 @@ export function tierOf(rating: number): Tier {
 export function nextTierOf(rating: number): NextTier | null {
   const next = THRESHOLDS.findLast((t) => rating < t.from);
   return next ? { tier: next.tier, pointsMissing: next.from - rating } : null;
+}
+
+/**
+ * La part du chemin déjà faite dans son palier vers le suivant, de 0 (au seuil
+ * du palier) à 1 exclu. `null` pour une note Élite : il n'y a plus de palier à
+ * atteindre, comme pour `nextTierOf`.
+ */
+export function tierProgress(rating: number): number | null {
+  const next = nextTierOf(rating);
+  if (next === null) return null;
+  const from = THRESHOLDS.find((t) => rating >= t.from)?.from ?? RATING_FLOOR;
+  return (rating - from) / (rating + next.pointsMissing - from);
 }

@@ -1,6 +1,6 @@
 import type { Role } from '../performance.ts';
 import type { RatedPerformance, RatingResult } from './rating.ts';
-import { nextTierOf, tierOf, type NextTier } from './tier.ts';
+import { nextTierOf, RATING_FLOOR, tierOf, type NextTier } from './tier.ts';
 
 /** Explication de note (glossaire) : la note, et le détail du calcul qui y mène. */
 export interface RatingBreakdown {
@@ -65,7 +65,7 @@ export interface RoleBaseline {
 /** Les nombres de la formule que la page « Comment ça marche » lit ici, sans les recopier. */
 export const RATING_FORMULA = {
   /** Aucune note ne descend sous ce plancher ; c'est aussi la note d'un joueur sans partie. */
-  floor: 60,
+  floor: RATING_FLOOR,
   highest: 99,
   /** La part de chaque sous-note dans la note. */
   shares: { impact: 0.35, consistency: 0.35, clutch: 0.3 },

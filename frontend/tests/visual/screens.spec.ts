@@ -6,6 +6,8 @@ const PAGES = [
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
+  { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
+  { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },

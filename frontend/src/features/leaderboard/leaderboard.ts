@@ -1,4 +1,5 @@
 import type { LeaderboardPlayer, RecentForm, Tier } from '@arrakis/backend/domain';
+import { ratingDelta } from '../../shared/rating-delta.ts';
 
 /**
  * Un joueur du classement, tel que la base le donne (vue `leaderboard_view`).
@@ -18,11 +19,6 @@ export interface LeaderboardData {
   /** Nom de la saison en cours ; null s'il n'y en a pas. */
   readonly seasonName: string | null;
   readonly entries: readonly LeaderboardEntry[];
-}
-
-/** Ce que la note a gagné (ou perdu) à la dernière édition de la saison ; 0 si le joueur la découvrait. */
-export function ratingDelta(entry: LeaderboardEntry): number {
-  return entry.previousRating === undefined ? 0 : entry.rating - entry.previousRating;
 }
 
 /** Les trois joueurs dont la note a le plus monté ; à égalité, l'ordre reçu (celui du classement). */
