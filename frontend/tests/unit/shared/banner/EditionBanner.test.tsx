@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { BANNER_PATTERNS, type BannerPattern } from '@arrakis/backend/domain';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -5,19 +6,24 @@ import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
 
 afterEach(cleanup);
 
+// Lue sur le disque : Vitest rend vide un fichier CSS importé.
+const CHARTER = readFileSync('src/styles.css', 'utf8');
+/** Les jetons que déclare la charte, comme un dessin les emploie. */
+const TOKENS = [...CHARTER.matchAll(/^\s*(--[\w-]+):/gm)].map((match) => `var(${match[1] ?? ''})`);
+
 /** Le dessin d'un motif, tel qu'il arrive dans la page. */
-const drawingOf = (pattern: BannerPattern) =>
+const renderedDrawing = (pattern: BannerPattern) =>
   render(<EditionBanner pattern={pattern} />).container.querySelector('svg')?.innerHTML;
 
 describe('la bannière d’une édition', () => {
   it('a un dessin différent pour chacun des huit motifs', () => {
-    const drawings = BANNER_PATTERNS.map(drawingOf);
+    const drawings = BANNER_PATTERNS.map(renderedDrawing);
 
     expect(new Set(drawings).size).toBe(8);
   });
 
   it.each(BANNER_PATTERNS)('redessine le motif « %s » à l’identique à chaque visite', (pattern) => {
-    expect(drawingOf(pattern)).toBe(drawingOf(pattern));
+    expect(renderedDrawing(pattern)).toBe(renderedDrawing(pattern));
   });
 
   it.each(BANNER_PATTERNS)(
@@ -25,11 +31,15 @@ describe('la bannière d’une édition', () => {
     (pattern) => {
       const { container } = render(<EditionBanner pattern={pattern} />);
 
-      const colors = [...container.querySelectorAll('[fill], [stroke]')].flatMap((shape) =>
-        ['fill', 'stroke'].flatMap((name) => shape.getAttribute(name) ?? []),
+      const colors = new Set(
+        [...container.querySelectorAll('[fill], [stroke]')].flatMap((shape) =>
+          ['fill', 'stroke'].flatMap((name) => shape.getAttribute(name) ?? []),
+        ),
       );
-      expect(colors.length).toBeGreaterThan(0);
-      expect(colors.filter((color) => !/^(none|var\(--[a-z-]+\))$/.test(color))).toEqual([]);
+      expect(colors.size).toBeGreaterThan(0);
+      expect([...colors].filter((color) => color !== 'none' && !TOKENS.includes(color))).toEqual(
+        [],
+      );
       expect(container.querySelector('img, image, [href], [id]')).toBeNull();
     },
   );
