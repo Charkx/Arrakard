@@ -21,7 +21,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 
 | ID  | Cas d'usage                                                                                                                                                            | Tranche |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| V1  | Voir le **classement** de la **saison active**, filtrable par division et **rôle**, avec podium                                                                        | T1      |
+| V1  | Voir le **classement** de la **saison active**, filtrable par **rôle**, avec podium                                                                                    | T1      |
 | V2  | Voir la **carte** et le profil d'un joueur : note, sous-notes, **palier**, historique de matchs, champions                                                             | T1      |
 | V3  | Remonter le temps d'un joueur : son **historique de note** et sa carte après chaque édition, puis de saison en saison. Au grain de la publication en T2                | T1      |
 | V4  | Voir une page **édition** : résultats, matchs, **classement de soirée**, timeline par **journée**                                                                      | T1      |

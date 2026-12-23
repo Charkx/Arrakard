@@ -24,3 +24,11 @@ export interface LeaderboardData {
 export function ratingDelta(entry: LeaderboardEntry): number {
   return entry.previousRating === undefined ? 0 : entry.rating - entry.previousRating;
 }
+
+/** Les trois joueurs dont la note a le plus monté ; à égalité, l'ordre reçu (celui du classement). */
+export function biggestRisers(ranked: readonly LeaderboardEntry[]): readonly LeaderboardEntry[] {
+  return ranked
+    .filter((entry) => ratingDelta(entry) > 0)
+    .sort((a, b) => ratingDelta(b) - ratingDelta(a))
+    .slice(0, 3);
+}

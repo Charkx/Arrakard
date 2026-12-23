@@ -153,7 +153,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
             byMatchday(matches).map((day) => (
               <div key={day.matchday ?? 'sans-journee'} className="ev-matchday">
                 {day.matchday !== null && (
-                  <h3 className="lb-kicker">{t('edition.matchday', { n: day.matchday })}</h3>
+                  <h3 className="ev-kicker">{t('edition.matchday', { n: day.matchday })}</h3>
                 )}
                 <Matches matches={day.matches} />
               </div>
