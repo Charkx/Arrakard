@@ -27,6 +27,15 @@ export type { ArchiveEditionInput, ArchiveEditionOutcome } from './commands/arch
 export { closeEdition } from './commands/close-edition.ts';
 export type { CloseEditionInput, CloseEditionOutcome } from './commands/close-edition.ts';
 export { publishEdition } from './commands/publish-edition.ts';
+export { publishAndAnnounce } from './publish-and-announce.ts';
+export type {
+  Announcement,
+  AnnouncementChannel,
+  AnnouncementStatus,
+  PostResult,
+  PublishAndAnnounceOutcome,
+  PublishAndAnnounceServices,
+} from './publish-and-announce.ts';
 export { readPublicationPreview } from './preview-publication.ts';
 export type {
   ReadPublicationPreviewOutcome,

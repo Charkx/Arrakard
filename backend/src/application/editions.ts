@@ -2,6 +2,7 @@ import type { BannerPattern, EditionType, MatchEntry, Prestige } from '../domain
 
 /** Ce qu'une commande change d'une édition, hors faits de jeu. */
 export interface EditionState {
+  readonly name: string;
   readonly version: number;
   readonly type: EditionType;
   /** L'édition est archivée : elle n'est plus sur les pages publiques. */

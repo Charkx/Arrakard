@@ -172,6 +172,12 @@ export function inMemoryStore(): InMemoryStore {
       },
     },
     organizations: {
+      // En mémoire, une organisation n'a pas d'autre nom que son identifiant.
+      slug: (organizationId) =>
+        Promise.resolve().then(() => {
+          find(organizationId);
+          return organizationId;
+        }),
       ratingRules: (organizationId) => Promise.resolve().then(() => find(organizationId).rules),
       discordConfig: (organizationId) =>
         Promise.resolve(organizations.get(organizationId)?.discord),
@@ -216,6 +222,7 @@ export function inMemoryStore(): InMemoryStore {
           draftMatchIds.length;
         return Promise.resolve({
           ...meta,
+          name: record.name,
           draftMatchIds,
           seasonClosed,
           type: record.type,

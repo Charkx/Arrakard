@@ -68,7 +68,12 @@ describe('la fonction publish-edition', () => {
     const response = await publish(input(), admin.token);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ editionId: LEAGUE_ID, version: 2 });
+    // Cette organisation d'essai n'a pas de salon Discord : elle publie sans annoncer.
+    expect(await response.json()).toMatchObject({
+      editionId: LEAGUE_ID,
+      version: 2,
+      announcement: 'not_configured',
+    });
     expect(await publicMatchCount()).toBe(2);
   });
 

@@ -17,6 +17,8 @@ export interface FactsReader {
 
 /** Lit la configuration d'une organisation (ADR 0008). */
 export interface OrganizationRepository {
+  /** Son nom court, dans les adresses et la configuration. Refuse une organisation inconnue. */
+  slug(organizationId: string): Promise<string>;
   /** Ses règles de note. Refuse une organisation inconnue. */
   ratingRules(organizationId: string): Promise<RatingRules>;
   /** Son serveur Discord et son rôle admin, ou `undefined` s'ils ne sont pas configurés. */

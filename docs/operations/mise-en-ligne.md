@@ -272,3 +272,20 @@ dépôt, ni dans une conversation.
 **Base en pause.** Un projet gratuit sans activité pendant 7 jours se met en
 pause, et le site n'affiche plus rien. Tableau de bord Supabase, projet
 `arrakard`, **Restore project**.
+
+## Annoncer les publications sur Discord
+
+Après chaque publication, le serveur poste le lien du récap dans un salon
+([ADR 0046](../adr/0046-annoncer-apres-la-publication.md)). Sans ces réglages, on
+publie sans annoncer. **L'adresse du webhook est un secret** : qui l'a peut
+écrire dans le salon.
+
+1. **Le webhook.** Sur Discord, dans les réglages du salon : **Intégrations** →
+   **Webhooks** → **Nouveau webhook**, puis **Copier l'URL du webhook**.
+2. **Les secrets.** Dans Supabase, projet `arrakard`, **Edge Functions** →
+   **Secrets** : ajoute `DISCORD_WEBHOOK_URL_ARRAKIS` avec cette adresse, et
+   `SITE_URL` avec l'adresse du site (`https://arrakard.vercel.app`). N'en crée
+   pas pour l'organisation d'essai : elle ne doit rien annoncer.
+3. **La fonction.** `supabase functions deploy publish-edition`.
+4. **Vérifier.** À la publication suivante, le message arrive dans le salon, et
+   son lien ouvre le récap.

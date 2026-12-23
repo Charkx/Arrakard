@@ -4,6 +4,7 @@ export { discordGateway } from './discord.ts';
 export {
   edgeCommandHandler,
   edgePreviewPublicationHandler,
+  edgePublishEditionHandler,
   edgeSyncDiscordRoleHandler,
 } from './edge.ts';
 export { commandHandler, requestHandler } from './http.ts';

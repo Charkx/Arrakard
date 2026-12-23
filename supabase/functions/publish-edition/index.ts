@@ -1,6 +1,4 @@
-// Publier les brouillons d'une édition (ADR 0012), par la chaîne commune des commandes (ADR 0023).
-import { publishEdition } from '../../../backend/src/application/index.ts';
-import { publishEditionRequest } from '../../../backend/src/contracts/index.ts';
-import { edgeCommandHandler } from '../../../backend/src/infrastructure/index.ts';
+// Publier les brouillons d'une édition (ADR 0012), puis l'annoncer sur Discord (ADR 0046).
+import { edgePublishEditionHandler } from '../../../backend/src/infrastructure/index.ts';
 
-Deno.serve(edgeCommandHandler(publishEdition, publishEditionRequest, Deno.env.toObject()));
+Deno.serve(edgePublishEditionHandler(Deno.env.toObject()));

@@ -87,6 +87,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
     async find(organizationId, editionId) {
       const [edition] = await tx<
         {
+          name: string;
           version: number;
           closed_at: Date | null;
           draft_match_ids: string[];
@@ -96,7 +97,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           match_count: number;
         }[]
       >`
-        select e.version, e.closed_at, e.type, e.archived_at is not null as archived,
+        select e.name, e.version, e.closed_at, e.type, e.archived_at is not null as archived,
                array(select m.id from matches m where m.edition_id = e.id and m.draft order by m.id)
                  as draft_match_ids,
                (select count(*)::int from matches m where m.edition_id = e.id) as match_count,
@@ -106,6 +107,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         where e.organization_id = ${organizationId} and e.id = ${editionId}`;
       return (
         edition && {
+          name: edition.name,
           version: edition.version,
           closedAt: toIso(edition.closed_at),
           draftMatchIds: edition.draft_match_ids,

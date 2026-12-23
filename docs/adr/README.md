@@ -27,8 +27,8 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0005](0005-ecritures-par-commandes.md)                  | Écritures par commandes transactionnelles                         | Accepté                              |
 | [0006](0006-tdd-et-golden-master.md)                     | TDD et golden master avant toute réécriture                       | Accepté                              |
 | [0007](0007-evolution-de-la-note.md)                     | Faire évoluer la note par étapes isolées                          | Accepté                              |
-| [0008](0008-multi-tenant-et-portabilite.md)              | Préparer le multi-tenant et la portabilité                        | Accepté                              |
-| [0009](0009-serialiser-et-journaliser-les-commandes.md)  | Sérialiser et journaliser les commandes                           | Accepté                              |
+| [0008](0008-multi-tenant-et-portabilite.md)              | Préparer le multi-tenant et la portabilité                        | Accepté, amendé par 0046             |
+| [0009](0009-serialiser-et-journaliser-les-commandes.md)  | Sérialiser et journaliser les commandes                           | Accepté, précisé par 0046            |
 | [0010](0010-travailler-avec-un-agent.md)                 | Travailler avec un agent : trois portes, trois modes              | Accepté, amendé par 0043             |
 | [0011](0011-livrer-par-tranches.md)                      | Livrer par tranches, la lecture d'abord                           | Accepté                              |
 | [0012](0012-publier-les-resultats.md)                    | Publier les résultats : brouillon, aperçu, récap                  | Accepté, précisé par 0044            |
@@ -65,3 +65,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)          | L'agent seul jusqu'à la bascule, et le modèle selon le mode       | Accepté                              |
 | [0044](0044-le-recap-est-une-projection-publique.md)     | Le récap d'une publication est une projection publique            | Accepté                              |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)   | Les publications des éditions de la v1                            | Accepté                              |
+| [0046](0046-annoncer-apres-la-publication.md)            | L'annonce Discord part après la publication, par un webhook       | Accepté                              |
