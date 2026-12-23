@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { finalConflict } from '#domain/edition/final.ts';
+import { editionWinner, finalConflict } from '#domain/edition/final.ts';
 
 describe('finalConflict', () => {
   it('ne trouve rien à redire sans finale, ni à une finale en un match', () => {
@@ -27,5 +27,21 @@ describe('finalConflict', () => {
       ['Noxus', 'Ionia'],
       ['Noxus', 'Demacia'],
     ]);
+  });
+});
+
+describe('editionWinner', () => {
+  it('rend l’équipe qui gagne la dernière manche de la finale, quel que soit l’ordre', () => {
+    const matches = [
+      { matchNumber: 10, winnerTeam: 'Targon', isFinal: true },
+      { matchNumber: 9, winnerTeam: 'Noxus', isFinal: true },
+      { matchNumber: 11, winnerTeam: 'Zaun' },
+    ];
+
+    expect(editionWinner(matches)).toBe('Targon');
+  });
+
+  it('ne rend personne sans finale', () => {
+    expect(editionWinner([{ matchNumber: 1, winnerTeam: 'Noxus' }])).toBeNull();
   });
 });

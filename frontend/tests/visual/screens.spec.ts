@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
 const PAGES = [
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
+  { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },

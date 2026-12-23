@@ -3,7 +3,15 @@ import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
-import { aMatch, anEntry, aProfile, NOBODY, REFUSED, type SiteData } from '#support/site-data.ts';
+import {
+  aListedEdition,
+  aMatch,
+  anEntry,
+  aProfile,
+  NOBODY,
+  REFUSED,
+  type SiteData,
+} from '#support/site-data.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
 
@@ -151,6 +159,71 @@ const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i):
 export const DEMO_SITE: SiteData = {
   leaderboard: { seasonName: 'Saison 3', entries },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
+  listedEditions: [
+    aListedEdition({
+      editionId: 'e-2',
+      name: 'Ligue des Marées',
+      type: 'league_div2',
+      date: '2026-12-04',
+      subtitle: 'Phase régulière',
+      streamed: true,
+      hasPublishedResults: true,
+      lastMatchday: 2,
+    }),
+    aListedEdition({
+      name: 'Tournoi de Noël',
+      type: 'tournament',
+      date: '2026-12-20',
+      subtitle: 'Édition spéciale fêtes',
+      bannerPattern: 'snow',
+      streamed: true,
+    }),
+    aListedEdition({
+      name: 'LAN des gardiens de phare et de tous les équipages du grand large',
+      type: 'lan',
+      date: '2027-02-13',
+      location: 'Port-Louis',
+      subtitle: 'LAN communautaire, 40 places',
+    }),
+    aListedEdition({ name: 'Fête du port', type: 'external_event', date: '2027-09-18' }),
+    aListedEdition({
+      editionId: 'e-1',
+      name: 'ArrakIn House #5',
+      date: '2026-11-21',
+      subtitle: 'Nuit des lanternes',
+      streamed: true,
+      hasPublishedResults: true,
+      hasPublishedFinal: true,
+      finalGames: [{ matchNumber: 3, winnerTeam: 'PHA', isFinal: true }],
+      eventMvp: 'Hauban',
+    }),
+    aListedEdition({
+      name: 'Ligue des Phares',
+      type: 'league_div1',
+      date: '2026-10-03',
+      streamed: true,
+      hasPublishedResults: true,
+      hasPublishedFinal: true,
+      finalGames: [{ matchNumber: 12, winnerTeam: 'Les Phares', isFinal: true }],
+      eventMvp: 'Capitaine-au-long-cours',
+    }),
+    aListedEdition({
+      name: 'LAN d’été',
+      type: 'external_lan',
+      date: '2026-07-11',
+      location: 'Port-Louis',
+      subtitle: 'Déplacement Arrakis',
+      arrakisWon: true,
+    }),
+    // Ni finale, ni MVP : la ligne ne montre pas de résultat.
+    aListedEdition({
+      name: 'ArrakIn House #1',
+      date: '2025-04-11',
+      subtitle: 'Ouverture de saison',
+      bannerPattern: 'ice',
+      hasPublishedResults: true,
+    }),
+  ],
   players: {
     'p-lanterne': {
       profile: LANTERNE,

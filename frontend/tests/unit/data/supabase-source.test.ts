@@ -34,3 +34,17 @@ describe('lire le motif de bannière d’une édition', () => {
     expect(page?.edition.bannerPattern).toBeNull();
   });
 });
+
+describe('lire la liste des événements', () => {
+  it('échoue tant que la base en ligne n’a pas la vue : la page le dira', async () => {
+    vi.stubGlobal('fetch', (input: string | URL) =>
+      Promise.resolve(
+        new URL(input).pathname.endsWith('/organizations')
+          ? Response.json([{ id: 'org-1' }])
+          : Response.json({ code: 'PGRST205', message: 'Vue inconnue' }, { status: 404 }),
+      ),
+    );
+
+    await expect(supabaseSource().loadEditions()).rejects.toMatchObject({ code: 'PGRST205' });
+  });
+});

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { editionStatus, teamsAreRosters, type EditionStatusFacts } from '#domain/edition/status.ts';
+import {
+  editionStatus,
+  isLeague,
+  teamsAreRosters,
+  type EditionStatusFacts,
+} from '#domain/edition/status.ts';
 
 const TODAY = '2026-11-22';
 
@@ -93,5 +98,16 @@ describe('teamsAreRosters', () => {
     ['lan', false],
   ] as const)('les équipes d’une édition %s sont des rosters : %s', (type, rosters) => {
     expect(teamsAreRosters(type)).toBe(rosters);
+  });
+});
+
+describe('isLeague', () => {
+  it.each([
+    ['league_div1', true],
+    ['league_div2', true],
+    ['tournament', false],
+    ['inhouse', false],
+  ] as const)('une édition %s est une ligue : %s', (type, league) => {
+    expect(isLeague(type)).toBe(league);
   });
 });

@@ -99,11 +99,11 @@ export type {
   MergePlanResult,
   MergePlayer,
 } from './identity/merge.ts';
-export { editionStatus, isExternal, teamsAreRosters } from './edition/status.ts';
+export { editionStatus, isExternal, isLeague, teamsAreRosters } from './edition/status.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { designatingPublication } from './edition/event-mvp.ts';
-export { finalConflict } from './edition/final.ts';
+export { editionWinner, finalConflict } from './edition/final.ts';
 export type { Matchup } from './edition/final.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems } from './match/entry.ts';

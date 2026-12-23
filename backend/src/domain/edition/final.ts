@@ -25,7 +25,9 @@ const keyOf = (matchup: Matchup): string => JSON.stringify(matchup.map(teamKey).
  * Le vainqueur d'une édition (glossaire) : l'équipe qui gagne sa finale. Une
  * finale en plusieurs manches se gagne à la dernière.
  */
-export function editionWinner(matches: readonly MatchFact[]): string | null {
+export function editionWinner(
+  matches: readonly Pick<MatchFact, 'matchNumber' | 'winnerTeam' | 'isFinal'>[],
+): string | null {
   const lastGame = matches
     .filter((m) => m.isFinal === true)
     .toSorted((a, b) => a.matchNumber - b.matchNumber)

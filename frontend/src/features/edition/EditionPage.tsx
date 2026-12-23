@@ -2,8 +2,8 @@ import {
   bannerPatternOf,
   editionStatus,
   isExternal,
+  isLeague,
   type EditionStatus,
-  type EditionType,
 } from '@arrakis/backend/domain';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -31,8 +31,6 @@ const STATUS_BADGE: Readonly<Record<EditionStatus, string>> = {
   ongoing: 'ev-badge-live',
   completed: 'ev-badge-done',
 };
-
-const isLeague = (type: EditionType) => type === 'league_div1' || type === 'league_div2';
 
 /** La page d'une édition (cas d'usage V4), au design de la v1. Adresse de la v1 : /event/:id. */
 export function EditionPage() {

@@ -11,6 +11,7 @@ interface SiteLink {
 
 /** Les pages du menu. Une nouvelle page s'ajoute ici, et paraît aux trois endroits. */
 const SITE_LINKS: readonly SiteLink[] = [
+  { to: '/events', label: 'nav.editions', childPath: '/event/:id' },
   { to: '/players', label: 'nav.players', childPath: '/player/:id' },
   { to: '/leaderboard', label: 'nav.leaderboard' },
 ];

@@ -7,6 +7,7 @@ const fr = {
   'nav.home': 'Arrakard, accueil',
   'nav.main': 'Navigation principale',
   'nav.mobile': 'Navigation mobile',
+  'nav.editions': 'Événements',
   'nav.players': 'Joueurs',
   'nav.leaderboard': 'Classement',
   'nav.login': 'Se connecter',
@@ -494,6 +495,25 @@ const fr = {
   'how.formula.patchNotes':
     'Les notes de patch viendront plus tard : quand une règle de calcul changera, elles diront ce qui change, pourquoi, et la note de chacun avant et après.',
 
+  'editions.title': 'Événements',
+  'editions.intro':
+    'Tous les événements League of Legends d’Arrakis : In House, Arrakis League Div 1 et Div 2, tournois et LAN.',
+  'editions.filter': 'Type d’événement',
+  'editions.filter.inhouse': 'In House',
+  'editions.filter.league_div1': 'Ligue Div 1',
+  'editions.filter.league_div2': 'Ligue Div 2',
+  'editions.filter.tournament': 'Tournois',
+  'editions.filter.lan': 'LAN',
+  'editions.group.ongoing': 'En cours',
+  'editions.group.upcoming': 'À venir',
+  'editions.group.completed': 'Terminées',
+  'editions.winner': 'Vainqueur :',
+  'editions.mvp': 'MVP {name}',
+  'editions.none': 'Aucun événement pour l’instant',
+  'editions.none.filter': 'Aucun événement de ce type',
+  'editions.error':
+    'Les événements n’ont pas pu être chargés. Vérifie ta connexion, puis recharge la page.',
+
   'gallery.title': 'Joueurs',
   'gallery.intro': 'Chaque carte évolue après chaque édition publiée.',
   'gallery.search': 'Rechercher un joueur',
@@ -522,6 +542,7 @@ const en: Record<TextKey, string> = {
   'nav.home': 'Arrakard, home',
   'nav.main': 'Main navigation',
   'nav.mobile': 'Mobile navigation',
+  'nav.editions': 'Events',
   'nav.players': 'Players',
   'nav.leaderboard': 'Leaderboard',
   'nav.login': 'Sign in',
@@ -1000,6 +1021,24 @@ const en: Record<TextKey, string> = {
     'The same for everyone: impact {impact}%, consistency {consistency}%, clutch {clutch}%. The more prestige an edition has, the more its matches weigh in the sub-ratings.',
   'how.formula.patchNotes':
     'Patch notes will come later: when a calculation rule changes, they will say what changes, why, and everyone’s rating before and after.',
+
+  'editions.title': 'Events',
+  'editions.intro':
+    'Every Arrakis League of Legends event: In Houses, Arrakis League Div 1 and Div 2, tournaments and LANs.',
+  'editions.filter': 'Event type',
+  'editions.filter.inhouse': 'In House',
+  'editions.filter.league_div1': 'League Div 1',
+  'editions.filter.league_div2': 'League Div 2',
+  'editions.filter.tournament': 'Tournaments',
+  'editions.filter.lan': 'LAN',
+  'editions.group.ongoing': 'Ongoing',
+  'editions.group.upcoming': 'Upcoming',
+  'editions.group.completed': 'Completed',
+  'editions.winner': 'Winner:',
+  'editions.mvp': 'MVP {name}',
+  'editions.none': 'No event yet',
+  'editions.none.filter': 'No event of this type',
+  'editions.error': 'The events could not be loaded. Check your connection, then reload the page.',
 
   'gallery.title': 'Players',
   'gallery.intro': 'Every card evolves after each published edition.',

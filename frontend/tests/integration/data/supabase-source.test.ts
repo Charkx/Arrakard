@@ -167,6 +167,38 @@ describe('lire le profil d’un joueur dans la base locale', () => {
   });
 });
 
+describe('lire la liste des événements dans la base locale', () => {
+  it('donne toutes les éditions, avec leur finale, leur MVP et leur dernière journée', async () => {
+    const editions = await supabaseSource().loadEditions();
+
+    expect(editions.map((e) => e.name).sort()).toEqual(rows.editions.map((e) => e.name).sort());
+    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
+    const matches = rows.matches.filter((m) => m.edition_id === league?.id);
+    expect(editions.find((e) => e.editionId === league?.id)).toMatchObject({
+      type: 'league_div1',
+      date: '2026-02-09',
+      hasPublishedResults: true,
+      hasPublishedFinal: true,
+      finalGames: matches
+        .filter((m) => m.is_final)
+        .map((m) => ({ matchNumber: m.match_number, winnerTeam: m.winner_team, isFinal: true })),
+      eventMvp: 'Boussole',
+      lastMatchday: Math.max(...matches.map((m) => m.matchday ?? 0)),
+    });
+  });
+
+  it('donne la victoire déclarée d’un événement externe, qui n’a pas de match', async () => {
+    const editions = await supabaseSource().loadEditions();
+
+    expect(editions.find((e) => e.name === 'LAN de printemps')).toMatchObject({
+      location: 'Lyon',
+      arrakisWon: true,
+      hasPublishedResults: false,
+      finalGames: [],
+    });
+  });
+});
+
 describe('lire une édition dans la base locale', () => {
   it('donne ses matchs complets et le classement de soirée calculé par le domaine', async () => {
     const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
