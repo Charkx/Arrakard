@@ -31,7 +31,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | V8  | Feuilleter l'**album de saison** : les cartes figées de chaque saison clôturée et ses **récompenses de saison**. Remplace l'ArrakisDex                                 | T3      |
 | V9  | Recherche rapide (palette de commandes)                                                                                                                                | T3      |
 | V10 | Comprendre une note : lire l'**explication de note** d'un joueur, pourquoi elle a bougé, et ce qui lui manque pour le palier suivant. _Nouveau_                        | T1      |
-| V11 | Lire le **récap** d'une publication : qui monte, qui change de palier, le MVP, les badges gagnés. _Nouveau_                                                            | T2      |
+| V11 | Lire le **récap** d'une publication : qui monte, combien changent de palier, le MVP, les badges gagnés. _Nouveau_                                                      | T2      |
 | V12 | Voir le **bilan de saison** d'un joueur, une image à partager, à la clôture de la saison. _Nouveau_                                                                    | T3      |
 | V13 | Lire la **fiche de match** d'un match à venir : les dix cartes, les duels par rôle, l'historique entre les deux équipes, deux anecdotes tirées des chiffres. _Nouveau_ | T3      |
 | V14 | Lire une **note de patch** : ce qui change dans le calcul de la note, pourquoi, et la note de chacun avant et après. _Nouveau_                                         | T3      |

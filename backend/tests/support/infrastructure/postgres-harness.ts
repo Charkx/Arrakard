@@ -310,7 +310,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
       return rows.publication_recaps.map((r) => ({
         publicationId: String(r.publication_id),
         editionId: String(r.edition_id),
-        mvpPlayerId: r.mvp_player_id === null ? null : String(r.mvp_player_id),
+        eventMvpPlayerId: r.event_mvp_player_id === null ? null : String(r.event_mvp_player_id),
         riserIds: rows.recap_risers
           .filter((riser) => riser.publication_id === r.publication_id)
           .map((riser) => String(riser.player_id)),

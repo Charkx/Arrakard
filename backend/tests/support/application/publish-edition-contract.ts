@@ -72,7 +72,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
       expect(recap).toMatchObject({
         publicationId,
         editionId: LEAGUE_ID,
-        mvpPlayerId: ZEPHYR_ID,
+        eventMvpPlayerId: ZEPHYR_ID,
         newcomerCount: 0,
       });
 
@@ -83,7 +83,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
       });
 
       expect(await recaps(organizationId)).toMatchObject([
-        { publicationId, mvpPlayerId: BRISE_ID, newcomerCount: 0 },
+        { publicationId, eventMvpPlayerId: BRISE_ID, newcomerCount: 0 },
       ]);
     });
 

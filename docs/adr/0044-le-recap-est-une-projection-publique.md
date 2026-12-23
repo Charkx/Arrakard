@@ -41,13 +41,19 @@ et la maquette ne montre le récap que sur l'accueil.
 
 ## Conséquences
 
-- L'aperçu et le récap ne peuvent pas diverger : c'est la même fonction.
+- L'aperçu et le récap ne peuvent pas diverger : c'est la même fonction. Elle
+  n'appelle plus `project`, comme le disait l'ADR 0042, mais le calcul des notes
+  de saison dont `project` se sert aussi (`projectSeasonRatings`).
 - Le recalcul fait un aperçu par publication. `previewPublication` ne lit plus
   que les matchs de la saison et des joueurs concernés, pour que cela reste
   rapide avec une centaine de publications.
 - La note d'un joueur reste publique sur son profil : le récap ne cache pas une
   baisse, il évite de l'annoncer.
-- Le vainqueur est celui de la finale (glossaire). Aucune commande ne marque
-  encore un match comme finale : une édition saisie dans la v2 n'a pas de
-  vainqueur tant que ce ticket n'est pas fait.
+- Aucune commande ne marque encore un match comme finale (#144), ni ne désigne
+  le MVP de soirée (cas d'usage A8) : une édition saisie dans la v2 n'a ni
+  vainqueur ni MVP dans son récap tant que ce n'est pas fait.
+- Corriger un match publié (#48) devra garder son identifiant : sinon il
+  sortirait de sa publication, et compterait dans « avant » pour tous les récaps.
+- Une publication faite avant cette migration n'a son récap qu'après la
+  prochaine commande, ou un nouveau chargement.
 - Les badges, prévus par l'ADR 0012, y entreront quand la v2 les calculera.

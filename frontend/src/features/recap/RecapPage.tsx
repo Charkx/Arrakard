@@ -6,7 +6,7 @@ import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
-import type { RecapPageData, RecapRiser } from './recap.ts';
+import type { RecapPageData, NamedRiser } from './recap.ts';
 import './recap.css';
 
 const loadRecap = (source: DataSource, publicationId: string): Promise<RecapPageData | null> =>
@@ -82,8 +82,12 @@ function Recap({ recap }: { readonly recap: RecapPageData }) {
 
 function Results({ recap }: { readonly recap: RecapPageData }) {
   const { t, language } = useI18n();
-  const { winnerTeam, mvp, tierChangeCount, newcomerCount } = recap;
+  const { winnerTeam, eventMvp, tierChangeCount, newcomerCount } = recap;
   const plural = new Intl.PluralRules(language);
+  // Rien à dire à gauche : « Qui monte » prend toute la place.
+  if (winnerTeam === null && eventMvp === null && tierChangeCount === 0 && newcomerCount === 0) {
+    return null;
+  }
   const form = (n: number) => (plural.select(n) === 'one' ? 'one' : 'other');
 
   return (
@@ -100,17 +104,17 @@ function Results({ recap }: { readonly recap: RecapPageData }) {
       {newcomerCount > 0 && (
         <p>{t(`recap.newcomers.${form(newcomerCount)}`, { n: newcomerCount })}</p>
       )}
-      {mvp !== null && (
+      {eventMvp !== null && (
         <p className="recap-mvp">
           <span className="recap-label">{t('edition.mvp')}</span>
-          <Link to={`/player/${mvp.playerId}`}>{mvp.nickname}</Link>
+          <Link to={`/player/${eventMvp.playerId}`}>{eventMvp.nickname}</Link>
         </p>
       )}
     </div>
   );
 }
 
-function Risers({ risers }: { readonly risers: readonly RecapRiser[] }) {
+function Risers({ risers }: { readonly risers: readonly NamedRiser[] }) {
   const { t } = useI18n();
   if (risers.length === 0) return <p className="recap-none">{t('recap.noRiser')}</p>;
   return (
@@ -125,8 +129,10 @@ function Risers({ risers }: { readonly risers: readonly RecapRiser[] }) {
             <PlayerName nickname={riser.nickname}>
               <Link to={`/player/${riser.playerId}`}>{riser.nickname}</Link>
             </PlayerName>
-            {riser.tierUp && <span className="recap-tier-up">{t('recap.tierUp')}</span>}
-            <TierLabel tier={riser.tier} />
+            <span className="recap-tier">
+              {riser.tierUp && <span className="recap-tier-up">{t('recap.tierUp')}</span>}
+              <TierLabel tier={riser.tier} />
+            </span>
             <span className="recap-gain">+{riser.ratingAfter - riser.ratingBefore}</span>
           </li>
         ))}

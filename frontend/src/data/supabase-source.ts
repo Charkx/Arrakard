@@ -417,8 +417,8 @@ interface RecapViewRow {
   readonly edition_id: string;
   readonly edition_name: string;
   readonly winner_team: string | null;
-  readonly mvp_player_id: string | null;
-  readonly mvp_nickname: string | null;
+  readonly event_mvp_player_id: string | null;
+  readonly event_mvp_nickname: string | null;
   readonly tier_change_count: number;
   readonly newcomer_count: number;
 }
@@ -465,10 +465,10 @@ async function loadRecap(
     editionId: row.edition_id,
     editionName: row.edition_name,
     winnerTeam: row.winner_team,
-    mvp:
-      row.mvp_player_id === null || row.mvp_nickname === null
+    eventMvp:
+      row.event_mvp_player_id === null || row.event_mvp_nickname === null
         ? null
-        : { playerId: row.mvp_player_id, nickname: row.mvp_nickname },
+        : { playerId: row.event_mvp_player_id, nickname: row.event_mvp_nickname },
     risers: risers.data
       .map((r) => ({
         playerId: r.player_id,
@@ -478,10 +478,11 @@ async function loadRecap(
         tier: r.tier,
         tierUp: r.tier_up,
       }))
+      // Le même ordre que le domaine (`projectRecaps`).
       .sort(
         (a, b) =>
           b.ratingAfter - b.ratingBefore - (a.ratingAfter - a.ratingBefore) ||
-          a.nickname.localeCompare(b.nickname),
+          (a.playerId < b.playerId ? -1 : 1),
       ),
     tierChangeCount: row.tier_change_count,
     newcomerCount: row.newcomer_count,

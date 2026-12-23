@@ -304,7 +304,7 @@ erDiagram
     uuid publication_id PK,FK
     uuid edition_id FK
     text winner_team
-    uuid mvp_player_id FK
+    uuid event_mvp_player_id FK
     int tier_change_count
     int newcomer_count
   }

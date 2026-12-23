@@ -93,6 +93,12 @@
   flex: 1;
 }
 
+.recap-tier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .recap-tier-up {
   font: 500 12px / 16px var(--font-sans);
   color: var(--ink-3);
@@ -117,7 +123,9 @@
     gap: var(--space-6);
   }
 
-  .recap-tier-up {
-    display: none;
+  .recap-tier {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 0;
   }
 }

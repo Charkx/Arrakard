@@ -1,16 +1,7 @@
-import type { Tier } from '@arrakis/backend/domain';
+import type { Riser } from '@arrakis/backend/domain';
 
-/** Un joueur qui monte (vue `recap_risers_view`). */
-export interface RecapRiser {
-  readonly playerId: string;
-  readonly nickname: string;
-  readonly ratingBefore: number;
-  readonly ratingAfter: number;
-  /** Son palier après la publication. */
-  readonly tier: Tier;
-  /** Il vient de gagner ce palier. */
-  readonly tierUp: boolean;
-}
+/** Un joueur qui monte, avec son pseudo (vue `recap_risers_view`). */
+export type NamedRiser = Riser & { readonly nickname: string };
 
 /** Ce que lit la page d'un récap (vue `recap_view`), calculé par le serveur (ADR 0044). */
 export interface RecapPageData {
@@ -20,9 +11,9 @@ export interface RecapPageData {
   readonly editionId: string;
   readonly editionName: string;
   readonly winnerTeam: string | null;
-  readonly mvp: { readonly playerId: string; readonly nickname: string } | null;
+  readonly eventMvp: { readonly playerId: string; readonly nickname: string } | null;
   /** De la plus grosse hausse à la plus petite. */
-  readonly risers: readonly RecapRiser[];
+  readonly risers: readonly NamedRiser[];
   readonly tierChangeCount: number;
   readonly newcomerCount: number;
 }

@@ -89,7 +89,7 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     where s.organization_id = ${organizationId}
     order by e.date, e.id, s.rank, s.player_id`;
   const recaps = await db<ProjectionRows['publication_recaps'][number][]>`
-    select r.publication_id, r.edition_id, r.winner_team, r.mvp_player_id, r.tier_change_count,
+    select r.publication_id, r.edition_id, r.winner_team, r.event_mvp_player_id, r.tier_change_count,
            r.newcomer_count
     from publication_recaps r join publications p on p.id = r.publication_id
     where r.organization_id = ${organizationId}

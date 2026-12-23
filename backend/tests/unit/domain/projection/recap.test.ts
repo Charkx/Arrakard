@@ -161,7 +161,7 @@ describe('projectRecaps', () => {
       publicationId: 'p1',
       editionId: 'e1',
       winnerTeam: null,
-      mvpPlayerId: null,
+      eventMvpPlayerId: null,
       risers: [],
       tierChangeCount: 0,
       newcomerCount: 0,
@@ -181,9 +181,9 @@ describe('projectRecaps', () => {
   it('donne le MVP de soirée quand il est désigné', () => {
     const e1 = anEdition('e1', { eventMvpPlayerId: 'zephyr' }, [[strong('zephyr')]]);
 
-    expect(recapOf(published(facts(e1), aPublication('p1', 'e1', 1, [1])), 'p1').mvpPlayerId).toBe(
-      'zephyr',
-    );
+    expect(
+      recapOf(published(facts(e1), aPublication('p1', 'e1', 1, [1])), 'p1').eventMvpPlayerId,
+    ).toBe('zephyr');
   });
 
   describe('le vainqueur', () => {

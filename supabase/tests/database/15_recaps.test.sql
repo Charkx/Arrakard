@@ -23,7 +23,7 @@ insert into auth.users (id, email) values ('50000000-0000-0000-0000-000000000001
 insert into publications (id, organization_id, edition_id, published_by, match_ids) values
   ('60000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a',
    '20000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', '{}');
-insert into publication_recaps (organization_id, publication_id, edition_id, winner_team, mvp_player_id, tier_change_count, newcomer_count) values
+insert into publication_recaps (organization_id, publication_id, edition_id, winner_team, event_mvp_player_id, tier_change_count, newcomer_count) values
   ('00000000-0000-0000-0000-00000000000a', '60000000-0000-0000-0000-000000000001',
    '20000000-0000-0000-0000-000000000001', 'Demacia', '30000000-0000-0000-0000-000000000001', 2, 1);
 insert into recap_risers (organization_id, publication_id, player_id, rating_before, rating_after, tier, tier_up) values
@@ -37,7 +37,7 @@ select throws_ok(
 -- ── Visiteur ─────────────────────────────────────────────────────────────────
 set local role anon;
 select results_eq(
-  $$ select edition_name, winner_team, mvp_nickname, tier_change_count, newcomer_count
+  $$ select edition_name, winner_team, event_mvp_nickname, tier_change_count, newcomer_count
      from recap_view where publication_id = '60000000-0000-0000-0000-000000000001' $$,
   $$ values ('IH #9', 'Demacia', 'Zéphyr', 2, 1) $$,
   'un visiteur lit le récap');

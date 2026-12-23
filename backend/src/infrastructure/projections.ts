@@ -76,7 +76,7 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       publication_id: r.publicationId,
       edition_id: r.editionId,
       winner_team: r.winnerTeam,
-      mvp_player_id: r.mvpPlayerId,
+      event_mvp_player_id: r.eventMvpPlayerId,
       tier_change_count: r.tierChangeCount,
       newcomer_count: r.newcomerCount,
     })),

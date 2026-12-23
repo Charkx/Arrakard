@@ -20,7 +20,7 @@ function aRecap(overrides: Partial<RecapPageData> = {}): RecapPageData {
     editionId: 'e-1',
     editionName: 'ArrakIn House #5',
     winnerTeam: 'Demacia',
-    mvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
+    eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
     risers: [
       {
         playerId: 'p-hauban',
@@ -84,7 +84,7 @@ describe('la page d’un récap', () => {
   });
 
   it('sans vainqueur ni MVP, n’en parle pas', async () => {
-    open(aRecap({ winnerTeam: null, mvp: null }));
+    open(aRecap({ winnerTeam: null, eventMvp: null }));
 
     await screen.findByRole('heading', { level: 1 });
     expect(screen.queryByText('Vainqueur')).toBeNull();
@@ -92,7 +92,7 @@ describe('la page d’un récap', () => {
   });
 
   it('une publication qui ne change aucune note le dit', async () => {
-    open(aRecap({ winnerTeam: null, mvp: null, risers: [], tierChangeCount: 0 }));
+    open(aRecap({ winnerTeam: null, eventMvp: null, risers: [], tierChangeCount: 0 }));
 
     expect(await screen.findByText('Aucune note ne monte avec ces résultats.')).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Qui monte' })).toBeNull();

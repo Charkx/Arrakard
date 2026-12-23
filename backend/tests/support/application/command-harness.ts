@@ -106,7 +106,7 @@ export interface EditionRecord extends EditionDetails {
 export interface RecapRecord {
   readonly publicationId: string;
   readonly editionId: string;
-  readonly mvpPlayerId: string | null;
+  readonly eventMvpPlayerId: string | null;
   readonly riserIds: readonly string[];
   readonly tierChangeCount: number;
   readonly newcomerCount: number;

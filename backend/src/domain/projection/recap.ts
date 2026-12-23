@@ -25,7 +25,7 @@ export interface Recap {
   /** Le vainqueur de l'édition (glossaire) ; null tant qu'aucune finale n'est publiée. */
   readonly winnerTeam: string | null;
   /** Le MVP de soirée ; null s'il n'est pas désigné. */
-  readonly mvpPlayerId: string | null;
+  readonly eventMvpPlayerId: string | null;
   /** De la plus grosse hausse à la plus petite. */
   readonly risers: readonly Riser[];
   /** Les joueurs qui changent de palier, à la hausse ou à la baisse. */
@@ -34,14 +34,8 @@ export interface Recap {
   readonly newcomerCount: number;
 }
 
-/** Les notes d'un joueur qui en avait déjà une dans la saison. */
-interface Change {
-  readonly playerId: string;
-  readonly ratingBefore: number;
-  readonly ratingAfter: number;
-  readonly tierBefore: Tier;
-  readonly tierAfter: Tier;
-}
+/** Un joueur qui avait déjà une note dans la saison : il peut monter, baisser, changer de palier. */
+type Change = { readonly [K in keyof PreviewRow]: NonNullable<PreviewRow[K]> };
 
 /**
  * Le récap de chaque publication, de la plus ancienne à la plus récente
@@ -75,21 +69,21 @@ export function projectRecaps(facts: Facts, rules: RatingRules): Recap[] {
 
 function recap(
   { id, editionId }: PublicationFact,
-  before: Facts,
+  publishedBefore: Facts,
   published: Pick<Facts, 'matches' | 'performances'>,
   rules: RatingRules,
 ): Recap {
-  const { players } = previewPublication(before, { editionId, ...published }, rules);
-  const changes = players.flatMap(changeOf);
-  const edition = before.editions.find((e) => e.id === editionId);
+  const { players } = previewPublication(publishedBefore, { editionId, ...published }, rules);
+  const changes = players.filter(isChange);
+  const edition = publishedBefore.editions.find((e) => e.id === editionId);
 
   return {
     publicationId: id,
     editionId,
     winnerTeam: editionWinner(
-      [...before.matches, ...published.matches].filter((m) => m.editionId === editionId),
+      [...publishedBefore.matches, ...published.matches].filter((m) => m.editionId === editionId),
     ),
-    mvpPlayerId: edition?.eventMvpPlayerId ?? null,
+    eventMvpPlayerId: edition?.eventMvpPlayerId ?? null,
     risers: changes
       .filter((c) => c.ratingAfter > c.ratingBefore)
       .sort((a, b) => gain(b) - gain(a) || compareStrings(a.playerId, b.playerId))
@@ -105,13 +99,8 @@ function recap(
   };
 }
 
-function changeOf({ playerId, ratingBefore, ratingAfter, tierBefore, tierAfter }: PreviewRow) {
-  const change: Change[] =
-    ratingBefore !== null && ratingAfter !== null && tierBefore !== null && tierAfter !== null
-      ? [{ playerId, ratingBefore, ratingAfter, tierBefore, tierAfter }]
-      : [];
-  return change;
-}
+const isChange = (row: PreviewRow): row is Change =>
+  row.ratingBefore !== null && row.ratingAfter !== null;
 
 const gain = (c: Change): number => c.ratingAfter - c.ratingBefore;
 

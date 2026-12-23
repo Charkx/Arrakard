@@ -6,31 +6,38 @@
 -- Le récap ne nomme pas les joueurs qui baissent : il n'en garde qu'un compte.
 -- ════════════════════════════════════════════════════════════════════════════
 
+-- Un récap et sa publication sont de la même organisation (ADR 0008).
+alter table publications add unique (organization_id, id);
+
 create table publication_recaps (
   organization_id   uuid not null,
-  publication_id    uuid primary key references publications (id) on delete cascade,
+  publication_id    uuid primary key,
   edition_id        uuid not null,
   -- Le vainqueur de l'édition, null tant qu'aucune finale n'est publiée.
   winner_team       text,
-  mvp_player_id     uuid,
+  event_mvp_player_id     uuid,
   -- Les joueurs qui changent de palier, à la hausse ou à la baisse.
   tier_change_count int not null,
   -- Les joueurs qui reçoivent leur première note de la saison.
   newcomer_count    int not null,
+  unique (organization_id, publication_id),
+  foreign key (organization_id, publication_id) references publications (organization_id, id) on delete cascade,
   foreign key (organization_id, edition_id) references editions (organization_id, id) on delete cascade,
-  foreign key (organization_id, mvp_player_id) references players (organization_id, id) on delete cascade
+  foreign key (organization_id, event_mvp_player_id) references players (organization_id, id) on delete cascade
 );
 
 -- Qui monte : une ligne par joueur dont la note de saison augmente.
 create table recap_risers (
   organization_id uuid not null,
-  publication_id  uuid not null references publication_recaps (publication_id) on delete cascade,
+  publication_id  uuid not null,
   player_id       uuid not null,
   rating_before   int not null,
   rating_after    int not null,
   tier            text not null,
   tier_up         boolean not null,
   primary key (publication_id, player_id),
+  foreign key (organization_id, publication_id)
+    references publication_recaps (organization_id, publication_id) on delete cascade,
   foreign key (organization_id, player_id) references players (organization_id, id) on delete cascade,
   check (rating_after > rating_before)
 );
@@ -51,14 +58,14 @@ select
   r.edition_id,
   e.name as edition_name,
   r.winner_team,
-  r.mvp_player_id,
-  mvp.nickname as mvp_nickname,
+  r.event_mvp_player_id,
+  mvp.nickname as event_mvp_nickname,
   r.tier_change_count,
   r.newcomer_count
 from publication_recaps r
 join publications pub on pub.id = r.publication_id
 join editions e on e.id = r.edition_id
-left join players mvp on mvp.id = r.mvp_player_id;
+left join players mvp on mvp.id = r.event_mvp_player_id;
 
 create view recap_risers_view with (security_invoker = true) as
 select
