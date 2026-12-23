@@ -262,12 +262,12 @@ describe('explainRating', () => {
   });
 });
 
-describe('les nombres de la formule que le site affiche', () => {
+describe('les nombres de la formule que la page « Comment ça marche » affiche', () => {
   it('sont ceux de la spécification : note de 60 à 99, 35 / 35 / 30 %, 15 parties', () => {
     expect(RATING_FORMULA).toEqual({
-      lowest: 60,
+      floor: 60,
       highest: 99,
-      weights: { impact: 0.35, consistency: 0.35, clutch: 0.3 },
+      shares: { impact: 0.35, consistency: 0.35, clutch: 0.3 },
       fullReliabilityGames: 15,
     });
   });

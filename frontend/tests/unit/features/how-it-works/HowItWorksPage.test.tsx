@@ -67,6 +67,14 @@ describe('la page « Comment ça marche »', () => {
     ]);
   });
 
+  it('ne promet pas des notes intouchables après la clôture : un admin peut corriger une erreur', () => {
+    openSite('/how-it-works');
+
+    expect(step('La saison se termine').textContent).toContain(
+      'ses notes ne bougent plus, sauf si un admin corrige une erreur',
+    );
+  });
+
   it('donne la part de chaque sous-note dans la note', () => {
     openSite('/how-it-works');
 

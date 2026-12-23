@@ -456,7 +456,7 @@ const fr = {
     'In House, Arrakis League, tournois, LAN : chaque match publié de la saison en cours compte dans ta note. L’inscription sur le site, avec ton compte Discord, arrive bientôt.',
   'how.rating.title': 'Ta note se calcule',
   'how.rating.text':
-    'Ta note va de {lowest} à {highest}. Elle réunit trois sous-notes : l’impact vient de ton KDA, la consistance de tes victoires, et le clutch mélange les deux.',
+    'Ta note va de {floor} à {highest}. Elle réunit trois sous-notes : l’impact vient de ton KDA, la consistance de tes victoires, et le clutch mélange les deux.',
   'how.rating.role':
     'Tes chiffres sont comparés à la référence de ton rôle, et comptent pleinement à partir de {games} parties. Sur ton profil, « {why} » détaille chaque étape du calcul.',
   'how.tiers.title': 'Ta carte change de palier',
@@ -468,7 +468,7 @@ const fr = {
   'how.tiers.elite': 'Bientôt : un fond au choix.',
   'how.season.title': 'La saison se termine',
   'how.season.text':
-    'À la clôture, la saison ne reçoit plus de match et ses notes sont figées. La saison suivante repart de zéro : seuls ses propres matchs comptent. L’album de saison et le bilan de chacun viendront plus tard.',
+    'À la clôture, la saison ne reçoit plus de match : ses notes ne bougent plus, sauf si un admin corrige une erreur. La saison suivante repart de zéro : seuls ses propres matchs comptent. L’album de saison et le bilan de chacun viendront plus tard.',
   'how.formula.title': 'La formule est publique',
   'how.formula.text':
     'La même pour tous : impact {impact} %, consistance {consistency} %, clutch {clutch} %. Plus une édition a de prestige, plus ses matchs pèsent dans les sous-notes.',
@@ -926,7 +926,7 @@ const en: Record<TextKey, string> = {
     'In House, Arrakis League, tournaments, LANs: every published match of the current season counts towards your rating. Signing up on the site, with your Discord account, is coming soon.',
   'how.rating.title': 'Your rating is computed',
   'how.rating.text':
-    'Your rating goes from {lowest} to {highest}. It combines three sub-ratings: impact comes from your KDA, consistency from your wins, and clutch blends both.',
+    'Your rating goes from {floor} to {highest}. It combines three sub-ratings: impact comes from your KDA, consistency from your wins, and clutch blends both.',
   'how.rating.role':
     'Your numbers are compared with the baseline of your role, and count in full from {games} games. On your profile, “{why}” details each step of the calculation.',
   'how.tiers.title': 'Your card changes tier',
@@ -938,7 +938,7 @@ const en: Record<TextKey, string> = {
   'how.tiers.elite': 'Coming soon: a background of your choice.',
   'how.season.title': 'The season ends',
   'how.season.text':
-    'When a season closes, it gets no more matches and its ratings are frozen. The next season starts from scratch: only its own matches count. The season album and everyone’s season review will come later.',
+    'When a season closes, it gets no more matches: its ratings no longer move, unless an admin corrects a mistake. The next season starts from scratch: only its own matches count. The season album and everyone’s season review will come later.',
   'how.formula.title': 'The formula is public',
   'how.formula.text':
     'The same for everyone: impact {impact}%, consistency {consistency}%, clutch {clutch}%. The more prestige an edition has, the more its matches weigh in the sub-ratings.',

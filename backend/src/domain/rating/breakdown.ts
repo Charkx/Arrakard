@@ -62,13 +62,13 @@ export interface RoleBaseline {
   readonly winrate: number;
 }
 
-/** Les nombres de la formule que le site affiche : il les lit ici, sans les recopier. */
+/** Les nombres de la formule que la page « Comment ça marche » lit ici, sans les recopier. */
 export const RATING_FORMULA = {
   /** Aucune note ne descend sous ce plancher ; c'est aussi la note d'un joueur sans partie. */
-  lowest: 60,
+  floor: 60,
   highest: 99,
   /** La part de chaque sous-note dans la note. */
-  weights: { impact: 0.35, consistency: 0.35, clutch: 0.3 },
+  shares: { impact: 0.35, consistency: 0.35, clutch: 0.3 },
   /** Nombre de parties à partir duquel la fiabilité vaut 1. */
   fullReliabilityGames: 15,
 } as const;
@@ -81,7 +81,7 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
   const games = performances.length;
   const role = dominantRole(performances);
   if (role === undefined) {
-    const rating = RATING_FORMULA.lowest;
+    const rating = RATING_FORMULA.floor;
     return {
       result: { rating, impact: 60, consistency: 60, clutch: 60, tier: tierOf(rating) },
       games,
@@ -123,14 +123,14 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
   const clutchScore = kdaScore * 0.5 + winrateScore * 0.5;
   const clutch = clamp(Math.round(clutchScore), 0, 99);
   const contributions = {
-    impact: impact * RATING_FORMULA.weights.impact,
-    consistency: consistency * RATING_FORMULA.weights.consistency,
-    clutch: clutch * RATING_FORMULA.weights.clutch,
+    impact: impact * RATING_FORMULA.shares.impact,
+    consistency: consistency * RATING_FORMULA.shares.consistency,
+    clutch: clutch * RATING_FORMULA.shares.clutch,
   };
   const ratingBeforeFloor = Math.round(
     contributions.impact + contributions.consistency + contributions.clutch,
   );
-  const rating = clamp(ratingBeforeFloor, RATING_FORMULA.lowest, RATING_FORMULA.highest);
+  const rating = clamp(ratingBeforeFloor, RATING_FORMULA.floor, RATING_FORMULA.highest);
 
   return {
     result: { rating, impact, consistency, clutch, tier: tierOf(rating) },

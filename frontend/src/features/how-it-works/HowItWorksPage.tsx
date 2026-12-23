@@ -12,7 +12,7 @@ import './how-it-works.css';
  */
 export function HowItWorksPage() {
   const { t } = useI18n();
-  const { lowest, highest, weights, fullReliabilityGames } = RATING_FORMULA;
+  const { floor, highest, shares, fullReliabilityGames } = RATING_FORMULA;
 
   return (
     <div className="how-page">
@@ -25,7 +25,7 @@ export function HowItWorksPage() {
           <p>{t('how.play.text')}</p>
         </Step>
         <Step number={2} title={t('how.rating.title')}>
-          <p>{t('how.rating.text', { lowest, highest })}</p>
+          <p>{t('how.rating.text', { floor, highest })}</p>
           <p>{t('how.rating.role', { games: fullReliabilityGames, why: t('why.title') })}</p>
         </Step>
         <Step number={3} title={t('how.tiers.title')}>
@@ -46,9 +46,9 @@ export function HowItWorksPage() {
         <Step number={5} title={t('how.formula.title')}>
           <p>
             {t('how.formula.text', {
-              impact: percent(weights.impact),
-              consistency: percent(weights.consistency),
-              clutch: percent(weights.clutch),
+              impact: percent(shares.impact),
+              consistency: percent(shares.consistency),
+              clutch: percent(shares.clutch),
             })}
           </p>
           <p>{t('how.formula.patchNotes')}</p>
