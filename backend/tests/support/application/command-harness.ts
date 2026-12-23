@@ -82,6 +82,8 @@ export interface CommandHarness {
   readonly publishedMatchIds: (organizationId: string) => Promise<readonly string[]>;
   /** Les publications de l'organisation. */
   readonly publications: (organizationId: string) => Promise<readonly Publication[]>;
+  /** Les récaps des publications, tels que le recalcul les a écrits. */
+  readonly recaps: (organizationId: string) => Promise<readonly RecapRecord[]>;
   /** L'état d'une saison : ouverte ou clôturée, et sa date de fin. */
   readonly season: (organizationId: string, seasonId: string) => Promise<SeasonRecord | undefined>;
   /** Les notes de la saison, par joueur, telles que le recalcul les a écrites. */
@@ -98,6 +100,16 @@ export interface CommandHarness {
 /** Une édition telle qu'une commande la laisse ; participants triés. */
 export interface EditionRecord extends EditionDetails {
   readonly archived: boolean;
+}
+
+/** Un récap tel que le recalcul le laisse ; `riserIds` de la plus grosse hausse à la plus petite. */
+export interface RecapRecord {
+  readonly publicationId: string;
+  readonly editionId: string;
+  readonly eventMvpPlayerId: string | null;
+  readonly riserIds: readonly string[];
+  readonly tierChangeCount: number;
+  readonly newcomerCount: number;
 }
 
 /** Un match tel qu'une commande le laisse. */

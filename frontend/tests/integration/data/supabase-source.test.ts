@@ -27,7 +27,7 @@ const { rows } = planMigration(demoBackup());
 const activeSeason = rows.seasons.find((s) => s.status === 'open');
 /** Les notes de la saison en cours, calculées par le domaine à partir de la sauvegarde. */
 const domainRatings = new Map(
-  project(toFacts(rows), V1_RATING_RULES)
+  project(toFacts({ ...rows, publications: [] }), V1_RATING_RULES)
     .seasonRatings.filter((r) => r.seasonId === activeSeason?.id)
     .map((r) => [r.playerId, r.rating.rating]),
 );
@@ -109,7 +109,10 @@ describe('lire le profil d’un joueur dans la base locale', () => {
       topChampions: topThree,
     });
     // L'explication lue est celle que calcule le domaine pour ce joueur.
-    const expected = project(toFacts(rows), V1_RATING_RULES).seasonRatings.find(
+    const expected = project(
+      toFacts({ ...rows, publications: [] }),
+      V1_RATING_RULES,
+    ).seasonRatings.find(
       (r) => r.playerId === lanterne?.playerId && r.seasonId === activeSeason?.id,
     );
     expect(page.profile.season?.breakdown).toEqual(expected?.breakdown);
@@ -144,9 +147,10 @@ describe('lire le profil d’un joueur dans la base locale', () => {
 describe('lire une édition dans la base locale', () => {
   it('donne ses matchs complets et le classement de soirée calculé par le domaine', async () => {
     const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
-    const expected = project(toFacts(rows), V1_RATING_RULES).editionStandings.find(
-      (s) => s.editionId === league?.id,
-    );
+    const expected = project(
+      toFacts({ ...rows, publications: [] }),
+      V1_RATING_RULES,
+    ).editionStandings.find((s) => s.editionId === league?.id);
 
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
@@ -170,5 +174,16 @@ describe('lire une édition dans la base locale', () => {
         .map((p) => rows.players.find((x) => x.id === p.player_id)?.nickname)
         .sort(),
     );
+  });
+});
+
+describe('lire un récap dans la base locale', () => {
+  // La démonstration n'a pas encore de publication : le contenu d'un récap est
+  // vérifié par la suite de contrat de `publishEdition` et par pgTAP.
+  it('rend null pour une publication inconnue ou une adresse mal formée', async () => {
+    const source = supabaseSource();
+
+    expect(await source.loadRecap('00000000-0000-4000-8000-0000000000ff')).toBeNull();
+    expect(await source.loadRecap('pas-un-uuid')).toBeNull();
   });
 });

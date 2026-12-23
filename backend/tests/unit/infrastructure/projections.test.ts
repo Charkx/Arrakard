@@ -48,4 +48,47 @@ describe('toProjectionRows', () => {
     ]);
     expect(rows.edition_standings[0]).toMatchObject({ team: 'ARK', champion: 'Ornn', wins: 1 });
   });
+
+  it('écrit un récap par publication, et une ligne par joueur qui monte', () => {
+    const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
+    const riser = {
+      playerId: ZEPHYR_ID,
+      ratingBefore: 71,
+      ratingAfter: 82,
+      tier: 'gold',
+      tierUp: true,
+    } as const;
+    const recap = {
+      publicationId: 'p1',
+      editionId: LEAGUE_ID,
+      winnerTeam: 'ARK',
+      eventMvpPlayerId: ZEPHYR_ID,
+      risers: [riser],
+      tierChangeCount: 2,
+      newcomerCount: 1,
+    };
+
+    const { publication_recaps, recap_risers } = toProjectionRows({ ...base, recaps: [recap] });
+
+    expect(publication_recaps).toEqual([
+      {
+        publication_id: 'p1',
+        edition_id: LEAGUE_ID,
+        winner_team: 'ARK',
+        event_mvp_player_id: ZEPHYR_ID,
+        tier_change_count: 2,
+        newcomer_count: 1,
+      },
+    ]);
+    expect(recap_risers).toEqual([
+      {
+        publication_id: 'p1',
+        player_id: ZEPHYR_ID,
+        rating_before: 71,
+        rating_after: 82,
+        tier: 'gold',
+        tier_up: true,
+      },
+    ]);
+  });
 });

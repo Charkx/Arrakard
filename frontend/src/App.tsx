@@ -10,6 +10,7 @@ import { LoginPage } from './features/auth/LoginPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
+import { RecapPage } from './features/recap/RecapPage.tsx';
 
 /** Le site : la barre de navigation, puis la page de l'adresse. Adresses de la v1. */
 export function App() {
@@ -29,6 +30,7 @@ export function App() {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/player/:id" element={<PlayerPage />} />
           <Route path="/event/:id" element={<EditionPage />} />
+          <Route path="/recap/:id" element={<RecapPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/teams" element={<TeamsPage />} />

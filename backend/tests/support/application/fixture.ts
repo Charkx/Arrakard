@@ -41,6 +41,7 @@ export const FIXTURE_ROWS: FactRows = {
       match_number: 1,
       winner_team: 'ARK',
       duration_seconds: 1800,
+      is_final: false,
     },
   ],
   performances: [
@@ -78,4 +79,5 @@ export const FIXTURE_ROWS: FactRows = {
     { id: SIROCCO_ID, nickname: 'Sirocco' },
     { id: BRISE_ID, nickname: 'Brise' },
   ],
+  publications: [],
 };

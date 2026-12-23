@@ -22,7 +22,14 @@ const USERS_DOMAIN = 'discord.essai.local';
 const DISCORD_USER = '900000000000000001';
 const GUILD = '1031291061936595015';
 const ADMIN_ROLE = '1514024774131519638';
-const NO_ROWS = { seasons: [], editions: [], matches: [], performances: [], players: [] };
+const NO_ROWS = {
+  seasons: [],
+  editions: [],
+  matches: [],
+  performances: [],
+  players: [],
+  publications: [],
+};
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
 
 let member: GuildMember | undefined;

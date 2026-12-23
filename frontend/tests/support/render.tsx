@@ -8,6 +8,7 @@ import type { AuthSource } from '#src/data/auth-source.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { EditionPageData } from '#src/features/edition/edition.ts';
+import type { RecapPageData } from '#src/features/recap/recap.ts';
 import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 
@@ -102,6 +103,8 @@ export interface SiteData {
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
   readonly editions?: Readonly<Record<string, EditionPageData>> | 'fails';
+  /** Les récaps, par identifiant de publication. */
+  readonly recaps?: Readonly<Record<string, RecapPageData>> | 'fails';
   /** La connexion ; par défaut, personne n'est connecté. */
   readonly auth?: AuthSource;
   /** Les lectures d'admin ; par défaut, refusées. */
@@ -147,6 +150,7 @@ export function inMemorySource({
   players = {},
   merged = {},
   editions = {},
+  recaps = {},
 }: SiteData): DataSource {
   const fails = () => Promise.reject(new Error('Base injoignable'));
   return {
@@ -157,6 +161,7 @@ export function inMemorySource({
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
+    loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),
   };
 }
 

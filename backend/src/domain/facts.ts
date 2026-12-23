@@ -40,6 +40,8 @@ export interface MatchFact {
   readonly matchNumber: number;
   readonly winnerTeam: string;
   readonly durationSeconds: number;
+  /** Une manche de la finale (glossaire). */
+  readonly isFinal?: boolean;
   readonly mvpPlayerId?: string;
 }
 
@@ -59,6 +61,15 @@ export interface PerformanceFact {
   readonly gold: number;
 }
 
+/** Une publication (glossaire) : quels matchs d'une édition sont devenus publics, et quand (ADR 0012). */
+export interface PublicationFact {
+  readonly id: string;
+  readonly editionId: string;
+  /** Instant ISO. */
+  readonly publishedAt: string;
+  readonly matchIds: readonly string[];
+}
+
 export interface PlayerFact {
   readonly id: string;
   readonly nickname: string;
@@ -70,4 +81,5 @@ export interface Facts {
   readonly matches: readonly MatchFact[];
   readonly performances: readonly PerformanceFact[];
   readonly players: readonly PlayerFact[];
+  readonly publications: readonly PublicationFact[];
 }

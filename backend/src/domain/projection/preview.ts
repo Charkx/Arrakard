@@ -1,7 +1,8 @@
 import type { Facts, MatchFact, PerformanceFact } from '../facts.ts';
 import { tierOf, type Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
-import { project } from './project.ts';
+import { chronological, editionsInOrder } from './played.ts';
+import { projectSeasonRatings } from './season-ratings.ts';
 
 /** Les brouillons d'une édition : ce qu'une publication rendrait public (ADR 0012). */
 export interface Drafts {
@@ -48,7 +49,7 @@ export function previewPublication(
   const playerIds = [...new Set(drafts.performances.map((p) => p.playerId))].sort();
   if (playerIds.length === 0) return { editionId: edition.id, players: [] };
 
-  const before = seasonRatings(published, rules, edition.seasonId);
+  const before = seasonRatings(published, rules, edition.seasonId, playerIds);
   const after = seasonRatings(
     {
       ...published,
@@ -57,6 +58,7 @@ export function previewPublication(
     },
     rules,
     edition.seasonId,
+    playerIds,
   );
 
   return {
@@ -80,16 +82,27 @@ function tierOrNull(rating: number | null): Tier | null {
   return rating === null ? null : tierOf(rating);
 }
 
-/** Les notes de saison des joueurs, par identifiant ; aucune hors saison. */
+/**
+ * Les notes de saison de ces joueurs, par identifiant ; aucune hors saison. La
+ * note d'un joueur ne dépend que de ses matchs de la saison : on ne lit qu'eux.
+ */
 function seasonRatings(
   facts: Facts,
   rules: RatingRules,
   seasonId: string | null,
+  playerIds: readonly string[],
 ): ReadonlyMap<string, number> {
   if (seasonId === null) return new Map();
+  const players = new Set(playerIds);
+  const own: Facts = {
+    ...facts,
+    editions: facts.editions.filter((e) => e.seasonId === seasonId),
+    performances: facts.performances.filter((p) => players.has(p.playerId)),
+  };
   return new Map(
-    project(facts, rules)
-      .seasonRatings.filter((r) => r.seasonId === seasonId)
-      .map((r) => [r.playerId, r.rating.rating]),
+    projectSeasonRatings(chronological(own, editionsInOrder(own), rules)).map((r) => [
+      r.playerId,
+      r.rating.rating,
+    ]),
   );
 }

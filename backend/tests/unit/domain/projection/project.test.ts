@@ -62,6 +62,7 @@ function facts(...parts: Pick<Facts, 'editions' | 'matches' | 'performances'>[])
     matches: parts.flatMap((p) => p.matches),
     performances: parts.flatMap((p) => p.performances),
     players: [...ids].map((id) => ({ id, nickname: id })),
+    publications: [],
   };
 }
 
@@ -76,6 +77,7 @@ describe('project', () => {
       seasonRatings: [],
       editionHistory: [],
       editionStandings: [],
+      recaps: [],
     });
   });
 
@@ -339,6 +341,7 @@ describe('project', () => {
       matches: [...all.matches].reverse(),
       performances: [...all.performances].reverse(),
       players: [...all.players].reverse(),
+      publications: [...all.publications].reverse(),
     };
 
     expect(project(reversed, V1_RATING_RULES)).toEqual(project(all, V1_RATING_RULES));
@@ -368,6 +371,7 @@ describe('project', () => {
         seasonRatings: [],
         editionHistory: [],
         editionStandings: [],
+        recaps: [],
       });
     });
 

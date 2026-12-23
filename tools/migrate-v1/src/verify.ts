@@ -59,7 +59,7 @@ const COMPARED: readonly (readonly [
 export function verifyRatings(plan: MigrationPlan, reference: V1Reference): Discrepancy[] {
   const keyOf = (playerId: string, seasonId: string) => `${playerId}|${seasonId}`;
   const v2 = new Map(
-    project(toFacts(plan.rows), V1_RATING_RULES).seasonRatings.map((r) => [
+    project(toFacts({ ...plan.rows, publications: [] }), V1_RATING_RULES).seasonRatings.map((r) => [
       keyOf(r.playerId, r.seasonId),
       r,
     ]),

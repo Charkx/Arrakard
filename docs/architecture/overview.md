@@ -40,9 +40,10 @@ Schéma indicatif, à figer en tranche 1 :
 | `editions` (avec `scoring`, `version`)              | `player_edition_history`                                  |
 | `matches`, `performances` (`player_id` obligatoire) | `edition_standings`                                       |
 | `players`, `player_aliases`                         | `player_badges`                                           |
-| `teams`, `team_memberships` (datées)                |                                                           |
+| `teams`, `team_memberships` (datées)                | `publication_recaps`, `recap_risers`                      |
 | `card_customizations`, `registrations`              |                                                           |
 | `edition_participants` (événements externes)        |                                                           |
+| `publications`                                      |                                                           |
 
 Règles :
 

@@ -1,0 +1,19 @@
+import type { Riser } from '@arrakis/backend/domain';
+
+/** Un joueur qui monte, avec son pseudo (vue `recap_risers_view`). */
+export type NamedRiser = Riser & { readonly nickname: string };
+
+/** Ce que lit la page d'un récap (vue `recap_view`), calculé par le serveur (ADR 0044). */
+export interface RecapPageData {
+  readonly publicationId: string;
+  /** Instant ISO. */
+  readonly publishedAt: string;
+  readonly editionId: string;
+  readonly editionName: string;
+  readonly winnerTeam: string | null;
+  readonly eventMvp: { readonly playerId: string; readonly nickname: string } | null;
+  /** De la plus grosse hausse à la plus petite. */
+  readonly risers: readonly NamedRiser[];
+  readonly tierChangeCount: number;
+  readonly newcomerCount: number;
+}

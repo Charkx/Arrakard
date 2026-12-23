@@ -10,6 +10,7 @@ export interface FactRows {
   readonly matches: readonly MatchRow[];
   readonly performances: readonly PerformanceRow[];
   readonly players: readonly PlayerRow[];
+  readonly publications: readonly PublicationRow[];
 }
 
 export interface SeasonRow {
@@ -32,6 +33,7 @@ export interface MatchRow {
   readonly match_number: number;
   readonly winner_team: string;
   readonly duration_seconds: number;
+  readonly is_final: boolean;
 }
 
 export interface PerformanceRow {
@@ -54,6 +56,13 @@ export interface PlayerRow {
   readonly nickname: string;
 }
 
+export interface PublicationRow {
+  readonly id: string;
+  readonly edition_id: string;
+  readonly published_at: Date;
+  readonly match_ids: readonly string[];
+}
+
 /** Les lignes vues comme faits du domaine, pour `project()`. */
 export function toFacts(rows: FactRows): Facts {
   return {
@@ -72,6 +81,7 @@ export function toFacts(rows: FactRows): Facts {
       matchNumber: m.match_number,
       winnerTeam: m.winner_team,
       durationSeconds: m.duration_seconds,
+      ...(m.is_final && { isFinal: true }),
     })),
     performances: rows.performances.map((p) => ({
       matchId: p.match_id,
@@ -88,5 +98,11 @@ export function toFacts(rows: FactRows): Facts {
       gold: p.gold,
     })),
     players: rows.players.map((p) => ({ id: p.id, nickname: p.nickname })),
+    publications: rows.publications.map((p) => ({
+      id: p.id,
+      editionId: p.edition_id,
+      publishedAt: p.published_at.toISOString(),
+      matchIds: p.match_ids,
+    })),
   };
 }

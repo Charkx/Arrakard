@@ -1,6 +1,7 @@
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
+import type { RecapPageData } from '../features/recap/recap.ts';
 
 /** Ce que les pages lisent. Le site lit la base ; les tests, des données en mémoire. */
 export interface DataSource {
@@ -9,4 +10,6 @@ export interface DataSource {
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
   /** Une édition : son en-tête, son classement de soirée, ses matchs ; null si elle n'existe pas. */
   loadEdition(editionId: string): Promise<EditionPageData | null>;
+  /** Le récap d'une publication : ce qu'elle a changé ; null s'il n'existe pas. */
+  loadRecap(publicationId: string): Promise<RecapPageData | null>;
 }

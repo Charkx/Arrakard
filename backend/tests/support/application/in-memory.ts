@@ -294,8 +294,18 @@ export function inMemoryStore(): InMemoryStore {
             organization.drafts.delete(id);
             return draft;
           });
+          const publicationId = crypto.randomUUID();
           organization.facts = {
             ...organization.facts,
+            publications: [
+              ...organization.facts.publications,
+              {
+                id: publicationId,
+                editionId: publication.editionId,
+                publishedAt: publication.publishedAt,
+                matchIds: publication.matchIds,
+              },
+            ],
             matches: [...organization.facts.matches, ...published.map((d) => d.match)],
             performances: [
               ...organization.facts.performances,
@@ -303,10 +313,7 @@ export function inMemoryStore(): InMemoryStore {
             ],
           };
           organization.publications.push(publication);
-          return {
-            publicationId: `publication-${String(organization.publications.length)}`,
-            version: newVersion,
-          };
+          return { publicationId, version: newVersion };
         });
       },
     },
@@ -727,4 +734,11 @@ function setEditionFact(
   };
 }
 
-const EMPTY: Facts = { seasons: [], editions: [], matches: [], performances: [], players: [] };
+const EMPTY: Facts = {
+  seasons: [],
+  editions: [],
+  matches: [],
+  performances: [],
+  players: [],
+  publications: [],
+};

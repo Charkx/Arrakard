@@ -21,7 +21,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const SLUG = 'essai-fonction-discord';
 const WITHOUT_DISCORD_SLUG = 'essai-fonction-sans-discord';
 const USERS_DOMAIN = 'fonction-discord.essai.local';
-const NO_ROWS = { seasons: [], editions: [], matches: [], performances: [], players: [] };
+const NO_ROWS = {
+  seasons: [],
+  editions: [],
+  matches: [],
+  performances: [],
+  players: [],
+  publications: [],
+};
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
 const sync = (body: unknown, token?: string) => callFunction('sync-discord-role', body, token);
 

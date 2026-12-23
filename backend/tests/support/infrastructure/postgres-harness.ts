@@ -7,7 +7,7 @@ import type {
 import type { Division, Role } from '#domain/index.ts';
 import { V1_RATING_RULES } from '#domain/index.ts';
 import { postgresUnitOfWork } from '#infrastructure/commands.ts';
-import { readFacts } from '#infrastructure/read.ts';
+import { readFacts, readProjectionRows } from '#infrastructure/read.ts';
 import type { Sql } from 'postgres';
 import {
   DRAFT_MATCH_NUMBER,
@@ -59,6 +59,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         matches: [],
         performances: [],
         players: [],
+        publications: [],
       });
       const adminId = await createUser(sql, `admin@${names.usersDomain}`);
       const memberId = await createUser(sql, `membre@${names.usersDomain}`);
@@ -303,6 +304,19 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         select player_id, rating from player_season_ratings
         where organization_id = ${organizationId} and season_id = ${seasonId}`;
       return new Map(rows.map((r) => [r.player_id, r.rating]));
+    },
+    async recaps(organizationId) {
+      const rows = await readProjectionRows(sql, organizationId);
+      return rows.publication_recaps.map((r) => ({
+        publicationId: String(r.publication_id),
+        editionId: String(r.edition_id),
+        eventMvpPlayerId: r.event_mvp_player_id === null ? null : String(r.event_mvp_player_id),
+        riserIds: rows.recap_risers
+          .filter((riser) => riser.publication_id === r.publication_id)
+          .map((riser) => String(riser.player_id)),
+        tierChangeCount: Number(r.tier_change_count),
+        newcomerCount: Number(r.newcomer_count),
+      }));
     },
     async publications(organizationId) {
       const rows = await sql<
