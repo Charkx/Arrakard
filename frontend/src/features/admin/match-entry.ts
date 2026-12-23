@@ -20,10 +20,6 @@ export function blankMatch(): MatchEntry {
   };
 }
 
-/** Des secondes en « 32:10 » ; vide si la durée est inconnue. */
-export const formatClock = (seconds: number): string =>
-  seconds > 0 ? `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}` : '';
-
 /** « 32:10 » en secondes, ou null si ce n'est pas une durée minutes:secondes non nulle. */
 export function parseClock(text: string): number | null {
   const match = /^(\d{1,3}):([0-5]\d)$/.exec(text.trim());

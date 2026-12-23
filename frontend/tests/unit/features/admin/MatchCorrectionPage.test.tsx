@@ -1,0 +1,174 @@
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
+import { anEditionMatch, adminAuth, league, servingMatches } from '#support/edition-matches.ts';
+import { openSite } from '#support/render.tsx';
+
+beforeEach(() => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
+
+const openMatch = (admin: AdminSource, matchId = 'm-1') =>
+  openSite(`/admin/editions/e-1/match/${matchId}`, { auth: adminAuth, admin });
+
+describe('la correction d’un match', () => {
+  it('ouvre la feuille déjà remplie, et envoie la feuille entière', async () => {
+    const admin = servingMatches();
+    openMatch(admin);
+
+    await screen.findByRole('heading', { level: 1, name: 'Corriger le match 1 · Ligue D2 #1' });
+    expect(screen.getByLabelText<HTMLInputElement>('Durée (min:s)').value).toBe('32:10');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Côté B' }).checked).toBe(true);
+    fireEvent.change(screen.getByLabelText('Kills TOP A'), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }));
+
+    expect(await screen.findByText('Match 1 corrigé.')).toBeTruthy();
+    const [editionId, version, matchId, entry] = admin.correctMatch.mock.calls[0] ?? [];
+    expect([editionId, version, matchId]).toEqual(['e-1', 3, 'm-1']);
+    // Toujours dit : l'oublier retirerait la finale.
+    expect(entry).toMatchObject({ durationSeconds: 1930, winner: 'B', isFinal: false });
+    expect(entry?.lines[0]?.sides[0]).toMatchObject({ playerId: 'p-0', kills: 9 });
+  });
+
+  it('prévient qu’un match publié change les notes aussitôt, mais pas un brouillon', async () => {
+    openMatch(servingMatches());
+    expect(await screen.findByText(/Ce match est publié/)).toBeTruthy();
+    cleanup();
+
+    openMatch(servingMatches(), 'm-3');
+    await screen.findByRole('button', { name: 'Enregistrer la correction' });
+    expect(screen.queryByText(/Ce match est publié/)).toBeNull();
+  });
+
+  it('avertit que les notes d’une saison clôturée vont bouger', async () => {
+    openMatch(servingMatches(undefined, league('s-2')));
+
+    expect(await screen.findByText(/saison est clôturée/)).toBeTruthy();
+  });
+
+  it('avertit dès que la finale est décochée', async () => {
+    openMatch(servingMatches(), 'm-2');
+
+    const final = await screen.findByRole('checkbox', { name: 'C’est la finale' });
+    expect(screen.queryByText(/n’aura plus de vainqueur/)).toBeNull();
+    fireEvent.click(final);
+
+    expect(screen.getByText(/n’aura plus de vainqueur/)).toBeTruthy();
+  });
+
+  it('un match de la v1 sans vainqueur cohérent demande de le choisir', async () => {
+    const match = anEditionMatch({ winnerTeam: 'Demacia' });
+    const admin = servingMatches([
+      { ...match, performances: match.performances.map((p) => ({ ...p, result: 'loss' })) },
+    ]);
+    openMatch(admin);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer la correction' }));
+    expect(screen.getByText('Choisis le côté vainqueur.')).toBeTruthy();
+    expect(admin.correctMatch).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }));
+    await waitFor(() => {
+      expect(admin.correctMatch).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('dit que le MVP de soirée a perdu son titre', async () => {
+    const admin = servingMatches();
+    admin.correctMatch.mockResolvedValue({ eventMvpRemoved: true });
+    openMatch(admin);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer la correction' }));
+
+    expect(await screen.findByText(/MVP de soirée.*perd son titre/)).toBeTruthy();
+  });
+
+  it('relit la feuille qu’un autre admin a changée, au lieu de l’écraser', async () => {
+    const admin = servingMatches();
+    admin.correctMatch.mockRejectedValue(new CommandFailed('Périmée.', 'stale_version'));
+    openMatch(admin);
+    await screen.findByLabelText('Kills TOP A');
+    const form = league();
+    admin.editionForm.mockResolvedValue({
+      ...form,
+      edition: form.edition && { ...form.edition, version: 4 },
+    });
+    admin.editionMatches.mockResolvedValue([anEditionMatch({ durationSeconds: 2000 })]);
+
+    fireEvent.change(screen.getByLabelText('Kills TOP A'), { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }));
+
+    expect(await screen.findByText(/Un autre admin a modifié cette édition/)).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByLabelText<HTMLInputElement>('Durée (min:s)').value).toBe('33:20');
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Kills TOP A').value).toBe('0');
+  });
+
+  it('lit la version avant la feuille : au pire un refus, jamais un écrasement', async () => {
+    const admin = servingMatches();
+    let giveForm: () => void = () => undefined;
+    admin.editionForm.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          giveForm = () => {
+            resolve(league());
+          };
+        }),
+    );
+    openMatch(admin);
+
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledOnce();
+    });
+    expect(admin.editionMatches).not.toHaveBeenCalled();
+    giveForm();
+
+    expect(await screen.findByLabelText('Kills TOP A')).toBeTruthy();
+  });
+
+  it('ne se renvoie pas avant d’avoir relu l’édition ; un refus efface « corrigé »', async () => {
+    const admin = servingMatches();
+    openMatch(admin);
+    await screen.findByLabelText('Kills TOP A');
+    const form = league();
+    let giveForm: () => void = () => undefined;
+    admin.editionForm.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          giveForm = () => {
+            resolve({ ...form, edition: form.edition && { ...form.edition, version: 4 } });
+          };
+        }),
+    );
+    const button = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Enregistrer la correction' });
+
+    fireEvent.click(button());
+    expect(await screen.findByText('Match 1 corrigé.')).toBeTruthy();
+    expect(button().disabled).toBe(true);
+
+    giveForm();
+    await waitFor(() => {
+      expect(button().disabled).toBe(false);
+    });
+    admin.correctMatch.mockRejectedValue(new CommandFailed('Finale refusée.', 'conflict'));
+    fireEvent.click(button());
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Finale refusée.');
+    expect(screen.queryByText('Match 1 corrigé.')).toBeNull();
+  });
+
+  it('un match supprimé entre-temps le dit', async () => {
+    openMatch(servingMatches(), 'm-9');
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Ce match n’existe pas');
+  });
+});

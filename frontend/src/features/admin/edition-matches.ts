@@ -1,5 +1,6 @@
 import { ROLES, type MatchEntry, type PerformanceFact, type Side } from '@arrakis/backend/domain';
-import { emptySide, formatClock } from './match-entry.ts';
+import { formatDuration } from '../../shared/duration.ts';
+import { emptySide } from './match-entry.ts';
 
 /** Un match d'une édition, publié ou en brouillon, avec sa feuille (ADR 0049). */
 export interface EditionMatch {
@@ -60,7 +61,8 @@ export function sheetOf(match: EditionMatch): StartingSheet {
       isFinal: match.isFinal,
       lines: ROLES.map((role) => ({ role, sides: [place(role, 'A'), place(role, 'B')] as const })),
     },
-    clock: formatClock(match.durationSeconds),
+    // Une durée inconnue (0) reste à saisir.
+    clock: match.durationSeconds > 0 ? formatDuration(match.durationSeconds) : '',
     winner,
   };
 }

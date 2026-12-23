@@ -116,6 +116,7 @@ export function EditionMatches({
                           <button
                             type="button"
                             className="auth-button auth-button-secondary"
+                            disabled={busy}
                             onClick={() => {
                               setConfirming(null);
                             }}

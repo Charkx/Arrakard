@@ -19,11 +19,10 @@ export function MatchCorrectionPage() {
   const { editionId = '', matchId = '' } = useParams();
   const load = useCallback(
     async (source: AdminSource) => {
-      const [form, matches] = await Promise.all([
-        source.editionForm(editionId),
-        source.editionMatches(editionId),
-      ]);
-      return { form, matches };
+      // La version d'abord : si un autre admin enregistre entre les deux lectures,
+      // l'envoi est refusé, au lieu d'écraser sa correction.
+      const form = await source.editionForm(editionId);
+      return { form, matches: await source.editionMatches(editionId) };
     },
     [editionId],
   );
@@ -65,7 +64,10 @@ export function MatchCorrectionPage() {
             uncheckedFinalWarning={
               losesWinner(data.matches, match) ? t('admin.matches.losesWinner') : undefined
             }
-            save={(entry) => admin.correctMatch(editionId, edition.version, matchId, entry)}
+            save={(entry) => {
+              setCorrected(null);
+              return admin.correctMatch(editionId, edition.version, matchId, entry);
+            }}
             onSaved={(change) => {
               setCorrected(change);
               saved();

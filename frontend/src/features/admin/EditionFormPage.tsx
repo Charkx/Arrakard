@@ -30,11 +30,11 @@ export function EditionFormPage() {
   const { editionId = null } = useParams();
   const load = useCallback(
     async (admin: AdminSource) => {
-      const [form, matches] = await Promise.all([
-        admin.editionForm(editionId),
-        // Une liste illisible n'empêche pas de modifier l'édition : null, et la page le dit.
-        editionId === null ? [] : admin.editionMatches(editionId).catch(() => null),
-      ]);
+      // La version d'abord, comme pour corriger un match : au pire, un refus.
+      const form = await admin.editionForm(editionId);
+      // Une liste illisible n'empêche pas de modifier l'édition : null, et la page le dit.
+      const matches =
+        editionId === null ? [] : await admin.editionMatches(editionId).catch(() => null);
       return { form, matches };
     },
     [editionId],

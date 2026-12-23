@@ -1,7 +1,7 @@
 -- Corriger ou supprimer un match (ADR 0049, ticket #48) : l'admin lit tous les
 -- matchs d'une édition avec leur feuille, et le récap d'une publication vidée le dit.
 begin;
-select plan(8);
+select plan(9);
 
 select has_function('public', 'admin_edition_matches', array['uuid', 'uuid'],
   'l''espace admin lit les matchs d''une édition par une fonction');
@@ -11,10 +11,12 @@ insert into organizations (id, slug, name) values
   ('00000000-0000-0000-0000-00000000000b', 'essai-autre', 'Autre structure');
 insert into auth.users (id, email) values
   ('70000000-0000-0000-0000-000000000001', 'admin@essai.local'),
-  ('70000000-0000-0000-0000-000000000002', 'membre@essai.local');
+  ('70000000-0000-0000-0000-000000000002', 'membre@essai.local'),
+  ('70000000-0000-0000-0000-000000000003', 'perime@essai.local');
 insert into organization_members (organization_id, user_id, role, synced_at) values
   ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000001', 'admin', now()),
-  ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000002', 'member', now());
+  ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000002', 'member', now()),
+  ('00000000-0000-0000-0000-00000000000a', '70000000-0000-0000-0000-000000000003', 'admin', now() - interval '8 days');
 insert into editions (id, organization_id, name, type, date, prestige) values
   ('20000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'IH #6', 'inhouse', '2026-12-13', 'normal');
 insert into players (id, organization_id, nickname) values
@@ -50,6 +52,10 @@ set local request.jwt.claims = '{"sub": "70000000-0000-0000-0000-000000000002", 
 select throws_ok(
   $$ select * from admin_edition_matches('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001') $$,
   '42501', null, 'un simple membre non plus');
+set local request.jwt.claims = '{"sub": "70000000-0000-0000-0000-000000000003", "role": "authenticated"}';
+select throws_ok(
+  $$ select * from admin_edition_matches('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001') $$,
+  '42501', null, 'ni un admin dont le rôle est périmé');
 reset role;
 
 set local role anon;

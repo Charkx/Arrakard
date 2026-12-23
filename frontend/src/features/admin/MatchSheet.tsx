@@ -42,6 +42,8 @@ export function MatchSheet<T>({
   const [clock, setClock] = useState(start.clock);
   const [winner, setWinner] = useState<Side | null>(start.winner);
   const [tried, setTried] = useState(false);
+  // Enregistrée, la feuille attend que la page la recharge à la nouvelle version.
+  const [sent, setSent] = useState(false);
   const { busy, failure, send } = useCommand(() => undefined, onStale);
   const durationSeconds = parseClock(clock);
   const problems = matchEntryProblems(match);
@@ -71,7 +73,13 @@ export function MatchSheet<T>({
     // Les erreurs ne s'affichent qu'au premier essai : une feuille vierge n'en est pas une.
     setTried(true);
     if (durationSeconds === null || winner === null || problems.length > 0) return;
-    send(() => save({ ...match, durationSeconds, winner }), onSaved);
+    send(
+      () => save({ ...match, durationSeconds, winner }),
+      (result) => {
+        setSent(true);
+        onSaved(result);
+      },
+    );
   };
 
   return (
@@ -214,7 +222,7 @@ export function MatchSheet<T>({
             ))}
           </ul>
         )}
-        <button type="submit" className="auth-button" disabled={busy}>
+        <button type="submit" className="auth-button" disabled={busy || sent}>
           {submitLabel}
         </button>
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
