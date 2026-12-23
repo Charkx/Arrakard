@@ -1,6 +1,6 @@
 # 0047 — La finale se marque à la saisie, et oppose toujours les deux mêmes équipes
 
-- **Statut** : Accepté ; précise [0037](0037-saisir-un-match-a-la-main.md) et [0039](0039-decider-a-l-import.md)
+- **Statut** : Accepté ; précise [0037](0037-saisir-un-match-a-la-main.md) et [0039](0039-decider-a-l-import.md) ; complète [0044](0044-le-recap-est-une-projection-publique.md)
 - **Date** : 2026-12-23
 
 ## Contexte
@@ -33,6 +33,10 @@ finale mal marquée a des effets visibles de tous : un faux vainqueur, une
 ## Conséquences
 
 - Les noms d'équipe sont du texte libre : une équipe écrite de deux façons dans
-  deux manches fait refuser la finale. Il faut corriger le nom.
+  deux manches fait refuser la finale. Il faut corriger le nom, ou, dans une
+  ligue ou un tournoi, relier l'équipe inconnue à la bonne pendant l'import.
+- Une finale publiée en plusieurs fois termine l'édition dès la première manche
+  publiée, et le récap de celle-ci nomme son gagnant. Il vaut mieux publier
+  toutes les manches ensemble.
 - Une case oubliée ne se rattrape pas encore : la correction d'un match (#48) le
   permettra. D'ici là, l'admin peut clôturer l'édition, sans vainqueur.

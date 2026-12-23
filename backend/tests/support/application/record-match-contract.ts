@@ -164,22 +164,36 @@ export function describeRecordMatchContract(name: string, harness: () => Command
         ...entry(OFF_SEASON_ID, 1, ids),
         isFinal: true,
       });
-      const demiFinale = {
-        ...entry(OFF_SEASON_ID, 2, ids),
-        teams: ['Noxus', 'Demacia'] as const,
-      };
 
       await expect(
-        executeCommand(services, actor, recordMatch, { ...demiFinale, isFinal: true }),
+        executeCommand(services, actor, recordMatch, {
+          ...entry(OFF_SEASON_ID, 2, ids),
+          teams: ['Noxus', 'Demacia'],
+          isFinal: true,
+        }),
       ).rejects.toMatchObject({
         reason: 'conflict',
         message: expect.stringContaining('Noxus – Ionia') as string,
       });
       expect((await edition(organizationId, OFF_SEASON_ID))?.version).toBe(2);
-      // Le même match, sans la marque, s'enregistre.
-      await expect(executeCommand(services, actor, recordMatch, demiFinale)).resolves.toMatchObject(
-        { matchNumber: 2 },
-      );
+    });
+
+    it('un match hors finale oppose les équipes qu’il veut', async () => {
+      const { services, seed, addPlayers } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ids = await addPlayers(organizationId, 10);
+      await executeCommand(services, actor, recordMatch, {
+        ...entry(OFF_SEASON_ID, 1, ids),
+        isFinal: true,
+      });
+
+      const outcome = await executeCommand(services, actor, recordMatch, {
+        ...entry(OFF_SEASON_ID, 2, ids),
+        teams: ['Noxus', 'Demacia'],
+      });
+
+      expect(outcome.matchNumber).toBe(2);
     });
 
     it('refuse un joueur fusionné ou inconnu', async () => {

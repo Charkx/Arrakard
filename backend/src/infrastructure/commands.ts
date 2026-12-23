@@ -95,7 +95,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           type: EditionType;
           archived: boolean;
           match_count: number;
-          finals: Matchup[];
+          final_matchups: Matchup[];
         }[]
       >`
         select e.name, e.version, e.closed_at, e.type, e.archived_at is not null as archived,
@@ -110,7 +110,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
                   from matches m join performances p on p.match_id = m.id
                   where m.edition_id = e.id and m.is_final
                   group by m.id
-                ) f) as finals,
+                ) f) as final_matchups,
                coalesce(s.status = 'closed', false) as season_closed
         from editions e
         left join seasons s on s.id = e.season_id
@@ -125,7 +125,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           type: edition.type,
           archived: edition.archived,
           matchCount: edition.match_count,
-          finals: edition.finals,
+          finalMatchups: edition.final_matchups,
         }
       );
     },

@@ -1,4 +1,4 @@
-import type { MatchEntry } from '../match/entry.ts';
+import { teamKey, type MatchEntry } from '../match/entry.ts';
 
 /** L'affiche d'un match : le nom de ses deux équipes. */
 export type Matchup = MatchEntry['teams'];
@@ -9,12 +9,13 @@ export type Matchup = MatchEntry['teams'];
  * mêmes équipes, ou null si tout concorde. Ni les côtés, ni la casse, ni les
  * espaces autour du nom ne comptent.
  */
-export function finalConflict(finals: readonly Matchup[]): readonly [Matchup, Matchup] | null {
-  const [first, ...others] = finals;
+export function finalConflict(
+  finalMatchups: readonly Matchup[],
+): readonly [Matchup, Matchup] | null {
+  const [first, ...others] = finalMatchups;
   if (first === undefined) return null;
   const other = others.find((matchup) => keyOf(matchup) !== keyOf(first));
   return other === undefined ? null : [first, other];
 }
 
-const keyOf = (matchup: Matchup): string =>
-  JSON.stringify(matchup.map((team) => team.trim().toLowerCase()).sort());
+const keyOf = (matchup: Matchup): string => JSON.stringify(matchup.map(teamKey).sort());

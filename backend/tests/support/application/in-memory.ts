@@ -224,7 +224,7 @@ export function inMemoryStore(): InMemoryStore {
           (organization.drafts.get(matchId)?.performances ?? organization.facts.performances).find(
             (p) => p.matchId === matchId && p.side === side,
           )?.team ?? '';
-        const finals = [
+        const finalMatchups = [
           ...organization.facts.matches,
           ...[...organization.drafts.values()].map((d) => d.match),
         ]
@@ -238,7 +238,7 @@ export function inMemoryStore(): InMemoryStore {
           type: record.type,
           archived: record.archived,
           matchCount,
-          finals,
+          finalMatchups,
         });
       },
       close(organizationId, editionId, closedAt, version) {

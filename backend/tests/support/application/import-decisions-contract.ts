@@ -244,12 +244,42 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
           editionId: OFF_SEASON_ID,
           version: 1,
           rows: [...sheetMatch(1), ...sheetMatch(2), ...sheetMatch(3)],
-          decisions: { names: {}, unknownTeams: {}, transfers: {}, finalMatches: [2, 3] },
+          decisions: { ...NO_DECISION, finalMatches: [2, 3] },
         },
       );
 
       const matches = await Promise.all(matchIds.map((id) => recordedMatch(organizationId, id)));
       expect(matches.map((m) => m?.isFinal)).toEqual([false, true, true]);
+    });
+
+    it('une équipe mal écrite puis reliée est la même équipe, dans la finale aussi', async () => {
+      const { services, seed, addPlayers } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await addPlayers(organizationId, 10);
+      await executeCommand(services, actor, createTeam, {
+        tag: 'ION',
+        name: 'Ionia',
+        divisions: ['div1'],
+      });
+      const editionId = await aLeagueDay(services, actor);
+
+      const outcome = await executeCommand(services, actor, importEdition, {
+        editionId,
+        version: 1,
+        rows: [
+          ...sheetMatch(1, { teams: ['NOX', 'ION'] }),
+          ...sheetMatch(2, { teams: ['NOX', 'IONN'] }),
+          ...sheetMatch(3, { teams: ['NOX', 'IONN'] }),
+        ],
+        decisions: {
+          ...NO_DECISION,
+          unknownTeams: { NOX: 'ignore', IONN: { linkTo: 'ION' } },
+          finalMatches: [1, 2, 3],
+        },
+      });
+
+      expect(outcome.matchIds).toHaveLength(3);
     });
 
     it('refuse une finale entre des équipes différentes, et rien n’est écrit', async () => {
@@ -262,7 +292,7 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
           editionId: OFF_SEASON_ID,
           version: 1,
           rows: [...sheetMatch(1), ...sheetMatch(2, { teams: ['Noxus', 'Demacia'] })],
-          decisions: { names: {}, unknownTeams: {}, transfers: {}, finalMatches: [1, 2] },
+          decisions: { ...NO_DECISION, finalMatches: [1, 2] },
         }),
       ).rejects.toMatchObject({
         reason: 'conflict',

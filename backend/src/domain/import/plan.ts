@@ -41,6 +41,12 @@ function destinationOf(
   return decision.linkTo;
 }
 
+/** L'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon lui-même. */
+export function linkedTeam(team: string, { unknownTeams }: ImportDecisions): string {
+  const decision = unknownTeams[team];
+  return typeof decision === 'object' ? decision.linkTo : team;
+}
+
 /**
  * Les transferts que l'admin doit trancher, selon ce qu'il a décidé des
  * équipes inconnues : vers l'équipe créée ou reliée ; aucun vers une équipe

@@ -1,6 +1,6 @@
 # 0044 — Le récap d'une publication est une projection publique
 
-- **Statut** : Accepté ; précise [0012](0012-publier-les-resultats.md)
+- **Statut** : Accepté, complété par [0047](0047-la-finale-se-marque-a-la-saisie.md) ; précise [0012](0012-publier-les-resultats.md)
 - **Date** : 2026-12-23
 
 ## Contexte

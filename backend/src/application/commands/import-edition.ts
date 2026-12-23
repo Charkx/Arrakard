@@ -1,5 +1,6 @@
 import {
   analyzeImport,
+  linkedTeam,
   NO_DECISION,
   parseNumberedStatsSheet,
   planImport,
@@ -109,7 +110,18 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
     );
     checkFinal(
       edition,
-      converted.entries.map(({ entry }) => entry),
+      // Un nom mal écrit que l'admin a relié désigne la même équipe (ADR 0039).
+      converted.entries.map(
+        ({
+          entry: {
+            teams: [a, b],
+            isFinal,
+          },
+        }) => ({
+          teams: [linkedTeam(a, decisions), linkedTeam(b, decisions)],
+          isFinal,
+        }),
+      ),
     );
     const matchIds: string[] = [];
     let current = version;

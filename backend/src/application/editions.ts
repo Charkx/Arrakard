@@ -10,7 +10,7 @@ export interface EditionState {
   /** Ses matchs, publiés ou en brouillon. */
   readonly matchCount: number;
   /** Les affiches de ses matchs déjà marqués comme finale, publiés ou en brouillon. */
-  readonly finals: readonly Matchup[];
+  readonly finalMatchups: readonly Matchup[];
   /** Date ISO de la clôture, ou null si l'édition n'est pas clôturée (ADR 0013). */
   readonly closedAt: string | null;
   /** Les matchs de l'édition encore en brouillon (ADR 0012). */
