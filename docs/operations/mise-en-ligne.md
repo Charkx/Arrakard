@@ -132,7 +132,7 @@ Ensuite, chaque fusion dans `main` redéploie le site tout seul.
 
 ## 6. Vérifier
 
-- Ouvre le classement, un profil (avec « Pourquoi cette note »), une édition.
+- Ouvre le classement, un profil (avec « D'où vient la note »), une édition.
   Le bandeau « lecture seule » est en haut.
 - Ouvre directement une adresse `https://arrakard.vercel.app/player/…` copiée
   depuis un profil, dans un nouvel onglet : la page doit s'afficher, pas une
