@@ -3,12 +3,13 @@ import {
   publishAndAnnounce,
   type Announcement,
   type AnnouncementChannel,
+  type PostResult,
 } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
 import { LEAGUE_ID } from './fixture.ts';
 
 /** Un faux Discord : il note chaque annonce, puis répond comme `respond` le dit. */
-function fakeChannel(respond: () => Promise<'sent' | 'not_configured'>) {
+function fakeChannel(respond: () => Promise<PostResult>) {
   const received: Announcement[] = [];
   const channel: AnnouncementChannel = {
     post(announcement) {
@@ -29,14 +30,14 @@ export function describePublishAndAnnounceContract(
 ): void {
   describe(`publier et annoncer : ${name}`, () => {
     /** Une édition avec un brouillon, prête à être publiée par son admin. */
-    const setup = async (respond: () => Promise<'sent' | 'not_configured'>) => {
+    const setup = async (respond: () => Promise<PostResult>) => {
       const h = harness();
       const { organizationId, adminId } = await h.seed();
       const draftId = await h.addDraftMatch(organizationId, LEAGUE_ID);
       const { channel, received } = fakeChannel(respond);
       const publish = (userId = adminId) =>
         publishAndAnnounce(
-          { ...h.services, channel },
+          { ...h.services, channel, reportError: () => undefined },
           { userId, organizationId },
           { editionId: LEAGUE_ID, version: 1 },
         );
@@ -84,7 +85,8 @@ export function describePublishAndAnnounceContract(
       expect(log.map((entry) => entry.command)).toEqual(['publishEdition']);
     });
 
-    it('un journal en panne après l’envoi ne fait pas passer l’annonce pour ratée', async () => {
+    it('un journal en panne après l’envoi ne fait pas passer l’annonce pour ratée, et laisse une trace', async () => {
+      const reported: unknown[] = [];
       const h = harness();
       const { organizationId, adminId } = await h.seed();
       await h.addDraftMatch(organizationId, LEAGUE_ID);
@@ -99,6 +101,7 @@ export function describePublishAndAnnounceContract(
         {
           clock,
           channel,
+          reportError: (_context, error) => reported.push(error),
           unitOfWork: {
             run: (id, work) =>
               down ? Promise.reject(new Error('Base injoignable.')) : unitOfWork.run(id, work),
@@ -109,6 +112,7 @@ export function describePublishAndAnnounceContract(
       );
 
       expect(outcome.announcement).toBe('sent');
+      expect(reported).toEqual([new Error('Base injoignable.')]);
     });
 
     it('une publication refusée n’annonce rien', async () => {

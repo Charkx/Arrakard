@@ -63,6 +63,14 @@ describe('discordChannel', () => {
     expect(body.content).toContain('**@everyone \\*\\*IH\\_1\\*\\***');
   });
 
+  it('une adresse dans un nom d’édition ne devient pas un second lien', async () => {
+    const { channel, requests } = answering(200);
+
+    await channel.post({ ...ANNOUNCEMENT, editionName: 'IH https://ailleurs.test' });
+
+    expect((await contentOf(requests[0])).match(/https:\/\//g)).toHaveLength(1);
+  });
+
   it('échoue quand Discord refuse le message', async () => {
     const { channel } = answering(404);
 

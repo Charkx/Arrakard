@@ -5,24 +5,29 @@ import {
   type PublishEditionOutcome,
 } from './commands/publish-edition.ts';
 
-/** Une annonce (glossaire) : la publication à faire connaître, et de qui elle vient. */
+/** Une annonce (glossaire) : ce que le salon doit dire d'une publication. Il en écrit le texte. */
 export interface Announcement {
   readonly organizationSlug: string;
   readonly publicationId: string;
   readonly editionName: string;
 }
 
+/** Ce que répond un salon qui n'a pas échoué. */
+export type PostResult = 'sent' | 'not_configured';
+
 /** Le salon où une organisation annonce ses publications. */
 export interface AnnouncementChannel {
   /** Poste l'annonce ; `not_configured` si l'organisation n'a pas de salon. Échoue si elle n'est pas partie. */
-  post(announcement: Announcement): Promise<'sent' | 'not_configured'>;
+  post(announcement: Announcement): Promise<PostResult>;
 }
 
 /** Ce qu'est devenue l'annonce d'une publication. */
-export type AnnouncementStatus = 'sent' | 'failed' | 'not_configured';
+export type AnnouncementStatus = PostResult | 'failed';
 
 export interface PublishAndAnnounceServices extends CommandServices {
   readonly channel: AnnouncementChannel;
+  /** Garde trace, hors de la base, d'une erreur que l'admin ne peut pas corriger. */
+  readonly reportError: (context: string, error: unknown) => void;
 }
 
 export interface PublishAndAnnounceOutcome extends PublishEditionOutcome {
@@ -52,12 +57,19 @@ async function announce(
   const result = await readAnnouncement(services, actor.organizationId, published)
     .then((announcement) => services.channel.post(announcement))
     .then(
-      (announcement) => ({ announcement }),
+      (status) => ({ announcement: status }),
       (error: unknown) => ({ announcement: 'failed' as const, reason: String(error) }),
     );
   if (result.announcement !== 'not_configured') {
     // Un journal en panne ne change pas le sort du message, que l'admin lit dans la réponse.
-    await logAnnouncement(services, actor, published.publicationId, result).catch(() => undefined);
+    await logAnnouncement(services, actor, published.publicationId, result).catch(
+      (error: unknown) => {
+        services.reportError(
+          `announcePublication ${published.publicationId} ${JSON.stringify(result)}`,
+          error,
+        );
+      },
+    );
   }
   return result.announcement;
 }

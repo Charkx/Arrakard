@@ -84,6 +84,9 @@ export function edgePublishEditionHandler(env: Env): (request: Request) => Promi
       webhookUrlOf: (slug) => env[webhookVariable(slug)],
       siteUrl: env.SITE_URL,
     }),
+    reportError: (context: string, error: unknown) => {
+      console.error(context, error);
+    },
   };
   return requestHandler(
     'publishEdition',

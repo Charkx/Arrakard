@@ -287,3 +287,5 @@ publie sans annoncer. **L'adresse du webhook est un secret** : qui l'a peut
    `SITE_URL` avec l'adresse du site (`https://arrakard.vercel.app`). N'en crée
    pas pour l'organisation d'essai : elle ne doit rien annoncer.
 3. **La fonction.** `supabase functions deploy publish-edition`.
+4. **Vérifier.** À la publication suivante, le message arrive dans le salon, et
+   son lien ouvre le récap.

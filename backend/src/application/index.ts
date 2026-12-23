@@ -32,6 +32,7 @@ export type {
   Announcement,
   AnnouncementChannel,
   AnnouncementStatus,
+  PostResult,
   PublishAndAnnounceOutcome,
   PublishAndAnnounceServices,
 } from './publish-and-announce.ts';

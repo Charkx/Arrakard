@@ -55,5 +55,5 @@ function message(editionName: string, recapUrl: string): string {
   ].join('\n');
 }
 
-/** Neutralise les signes que Discord prend pour de la mise en forme. */
-const escapeMarkdown = (text: string): string => text.replace(/[\\*_~`|<>[\]]/g, '\\$&');
+/** Neutralise les signes que Discord prend pour de la mise en forme ou pour une adresse. */
+const escapeMarkdown = (text: string): string => text.replace(/[\\*_~`|<>[\]:]/g, '\\$&');

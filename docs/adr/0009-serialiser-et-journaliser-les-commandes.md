@@ -1,6 +1,6 @@
 # 0009 — Sérialiser et journaliser les commandes
 
-- **Statut** : Accepté
+- **Statut** : Accepté, précisé par [0046](0046-annoncer-apres-la-publication.md) (le sort d'une annonce entre au journal)
 - **Date** : 2026-10-06 (accepté le 2026-11-11)
 - **Complète** : [0005](0005-ecritures-par-commandes.md)
 
