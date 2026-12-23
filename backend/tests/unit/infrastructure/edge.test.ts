@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs';
 import { closeEdition } from '#application/index.ts';
 import { closeEditionRequest } from '#contracts/index.ts';
 import { describe, expect, it } from 'vitest';
-import { edgeCommandHandler, edgeSyncDiscordRoleHandler } from '#infrastructure/edge.ts';
+import {
+  edgeCommandHandler,
+  edgeSyncDiscordRoleHandler,
+  webhookVariable,
+} from '#infrastructure/edge.ts';
 
 /** Lit un fichier JSON du dépôt, depuis la racine. */
 const readJson = (path: string): unknown =>
@@ -43,5 +47,12 @@ describe('edgeSyncDiscordRoleHandler', () => {
         SUPABASE_URL: 'http://127.0.0.1:1',
       }),
     ).toThrow('Variable SUPABASE_ANON_KEY manquante.');
+  });
+});
+
+describe('webhookVariable', () => {
+  it('donne à chaque organisation sa propre variable : celle d’essai n’hérite pas du salon d’Arrakis', () => {
+    expect(webhookVariable('arrakis')).toBe('DISCORD_WEBHOOK_URL_ARRAKIS');
+    expect(webhookVariable('arrakis-essai')).toBe('DISCORD_WEBHOOK_URL_ARRAKIS_ESSAI');
   });
 });

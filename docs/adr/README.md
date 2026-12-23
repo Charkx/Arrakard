@@ -65,3 +65,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)          | L'agent seul jusqu'à la bascule, et le modèle selon le mode       | Accepté                              |
 | [0044](0044-le-recap-est-une-projection-publique.md)     | Le récap d'une publication est une projection publique            | Accepté                              |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)   | Les publications des éditions de la v1                            | Accepté                              |
+| [0046](0046-annoncer-apres-la-publication.md)            | L'annonce Discord part après la publication, par un webhook       | Accepté                              |

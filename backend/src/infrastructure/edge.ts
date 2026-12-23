@@ -1,8 +1,18 @@
-import { readPublicationPreview, syncDiscordRole, type Command } from '../application/index.ts';
-import { readPublicationPreviewRequest, syncDiscordRoleRequest } from '../contracts/index.ts';
+import {
+  publishAndAnnounce,
+  readPublicationPreview,
+  syncDiscordRole,
+  type Command,
+} from '../application/index.ts';
+import {
+  publishEditionRequest,
+  readPublicationPreviewRequest,
+  syncDiscordRoleRequest,
+} from '../contracts/index.ts';
 import postgres from 'postgres';
 import { postgresUnitOfWork, systemClock } from './commands.ts';
 import { discordGateway } from './discord.ts';
+import { discordChannel } from './discord-webhook.ts';
 import { commandHandler, requestHandler, type CommandContract } from './http.ts';
 import { supabaseAuthenticator } from './supabase-auth.ts';
 
@@ -54,6 +64,33 @@ export function edgeSyncDiscordRoleHandler(env: Env): (request: Request) => Prom
     syncDiscordRoleRequest,
     authenticator(env),
     (userId, body) => syncDiscordRole(services, userId, body),
+  );
+}
+
+/**
+ * Le webhook Discord d'une organisation : `DISCORD_WEBHOOK_URL_ARRAKIS` pour
+ * `arrakis`. Sans cette variable, elle publie sans annoncer : l'organisation
+ * d'essai n'en a pas (ADR 0046).
+ */
+export const webhookVariable = (organizationSlug: string): string =>
+  `DISCORD_WEBHOOK_URL_${organizationSlug.toUpperCase().replaceAll('-', '_')}`;
+
+/** Le gestionnaire HTTP de la publication, qui l'annonce ensuite sur Discord (ADR 0046). */
+export function edgePublishEditionHandler(env: Env): (request: Request) => Promise<Response> {
+  const services = {
+    unitOfWork: postgresUnitOfWork(database(env)),
+    clock: systemClock,
+    channel: discordChannel({
+      webhookUrlOf: (slug) => env[webhookVariable(slug)],
+      siteUrl: env.SITE_URL,
+    }),
+  };
+  return requestHandler(
+    'publishEdition',
+    publishEditionRequest,
+    authenticator(env),
+    (userId, { organizationId, ...input }) =>
+      publishAndAnnounce(services, { userId, organizationId }, input),
   );
 }
 

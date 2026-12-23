@@ -41,6 +41,12 @@ export async function upsertOrganization(
 
 export function postgresOrganizations(db: Db): OrganizationRepository {
   return {
+    async slug(organizationId) {
+      const [organization] = await db<{ slug: string }[]>`
+        select slug from organizations where id = ${organizationId}`;
+      if (!organization) throw new Error(`Organisation ${organizationId} introuvable.`);
+      return organization.slug;
+    },
     async ratingRules(organizationId) {
       const [organization] = await db<{ rating_rules: string }[]>`
         select rating_rules from organizations where id = ${organizationId}`;
