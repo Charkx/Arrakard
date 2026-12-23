@@ -54,24 +54,24 @@ select results_eq(
              '2026-07-12T10:00:00Z'::timestamptz, true, 'Zéphyr') $$,
   'chaque ligne porte ce que la page affiche');
 select results_eq(
-  $$ select has_published_results, has_published_final, winner_team, last_matchday
+  $$ select has_published_results, has_published_final, final_games, last_matchday
      from editions_view where edition_id = '20000000-0000-0000-0000-000000000006' $$,
-  $$ values (false, false, null::text, null::int) $$,
-  'une édition sans match n''a ni résultat, ni vainqueur, ni journée');
+  $$ values (false, false, '[]'::jsonb, null::int) $$,
+  'une édition sans match n''a ni résultat, ni finale, ni journée');
 select results_eq(
-  $$ select has_published_results, has_published_final, winner_team, last_matchday
+  $$ select has_published_results, has_published_final, final_games, last_matchday
      from editions_view where edition_id = '20000000-0000-0000-0000-000000000001' $$,
-  $$ values (true, false, null::text, 2) $$,
+  $$ values (true, false, '[]'::jsonb, 2) $$,
   'la dernière journée est la dernière publiée, et une finale en brouillon ne se voit pas');
 select results_eq(
-  $$ select has_published_final, winner_team
+  $$ select has_published_final, final_games
      from editions_view where edition_id = '20000000-0000-0000-0000-000000000002' $$,
-  $$ values (true, 'Demacia') $$,
-  'le vainqueur est celui de la dernière manche publiée de la finale');
+  $$ values (true, '[{"match_number": 2, "winner_team": "Targon"}, {"match_number": 3, "winner_team": "Demacia"}]'::jsonb) $$,
+  'la finale donne ses seules manches publiées, chacune avec son gagnant');
 select results_eq(
-  $$ select has_published_results, has_published_final, winner_team, last_matchday
+  $$ select has_published_results, has_published_final, final_games, last_matchday
      from editions_view where edition_id = '20000000-0000-0000-0000-000000000003' $$,
-  $$ values (false, false, null::text, null::int) $$,
+  $$ values (false, false, '[]'::jsonb, null::int) $$,
   'une édition qui n''a que des brouillons n''en laisse rien voir');
 
 set local role authenticated;
@@ -79,9 +79,9 @@ select is(
   (select count(*)::int from editions_view where organization_id = '00000000-0000-0000-0000-00000000000a'), 4,
   'un connecté la lit aussi');
 select results_eq(
-  $$ select has_published_results, winner_team
+  $$ select has_published_results, final_games
      from editions_view where edition_id = '20000000-0000-0000-0000-000000000003' $$,
-  $$ values (false, null::text) $$,
+  $$ values (false, '[]'::jsonb) $$,
   'et ne voit pas plus les brouillons');
 
 select * from finish();

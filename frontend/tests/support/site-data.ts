@@ -53,7 +53,7 @@ export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEd
     closedAt: null,
     hasPublishedResults: false,
     hasPublishedFinal: false,
-    winnerTeam: null,
+    finalGames: [],
     arrakisWon: null,
     eventMvp: null,
     lastMatchday: null,

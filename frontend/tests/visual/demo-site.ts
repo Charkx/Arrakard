@@ -160,7 +160,7 @@ export const DEMO_SITE: SiteData = {
       streamed: true,
       hasPublishedResults: true,
       hasPublishedFinal: true,
-      winnerTeam: 'PHA',
+      finalGames: [{ matchNumber: 3, winnerTeam: 'PHA', isFinal: true }],
       eventMvp: 'Hauban',
     }),
     aListedEdition({
@@ -170,7 +170,7 @@ export const DEMO_SITE: SiteData = {
       streamed: true,
       hasPublishedResults: true,
       hasPublishedFinal: true,
-      winnerTeam: 'Les Phares',
+      finalGames: [{ matchNumber: 12, winnerTeam: 'Les Phares', isFinal: true }],
       eventMvp: 'Capitaine-au-long-cours',
     }),
     aListedEdition({

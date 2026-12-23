@@ -1,9 +1,4 @@
-import {
-  bannerPatternOf,
-  editionStatus,
-  isLeague,
-  type EditionStatus,
-} from '@arrakis/backend/domain';
+import { bannerPatternOf, isLeague, type EditionStatus } from '@arrakis/backend/domain';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
@@ -13,7 +8,7 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { todayInParis } from '../../shared/today.ts';
-import { EDITION_FILTERS, editionGroups, winnerOf, type ListedEdition } from './editions.ts';
+import { EDITION_FILTERS, editionGroups, winnerLabel, type ListedEdition } from './editions.ts';
 import './editions.css';
 
 const ALL = 'all';
@@ -90,7 +85,7 @@ function Editions({ editions }: { readonly editions: readonly ListedEdition[] })
             <ul className="editions-list" aria-label={t(`editions.group.${group.status}`)}>
               {group.editions.map((edition) => (
                 <li key={edition.editionId}>
-                  <EditionRow edition={edition} today={today} />
+                  <EditionRow edition={edition} status={group.status} today={today} />
                 </li>
               ))}
             </ul>
@@ -104,9 +99,11 @@ function Editions({ editions }: { readonly editions: readonly ListedEdition[] })
 /** Une édition : sa vignette datée, son nom, son résultat, son type. Toute la ligne est le lien. */
 function EditionRow({
   edition,
+  status,
   today,
 }: {
   readonly edition: ListedEdition;
+  readonly status: EditionStatus;
   readonly today: string;
 }) {
   const { t } = useI18n();
@@ -124,7 +121,7 @@ function EditionRow({
         <span className="editions-row-name">{name}</span>
         {about !== '' && <span className="editions-row-detail">{about}</span>}
       </span>
-      <Result edition={edition} status={editionStatus(edition, today)} />
+      <Result edition={edition} status={status} />
       <span className="editions-row-type">
         {t(`edition.type.${type}`)}
         {streamed && ' · Twitch'}
@@ -151,11 +148,15 @@ function Result({
       </span>
     );
   }
-  const winner = winnerOf(edition, t('site.name'));
+  const winner = winnerLabel(edition, t('site.name'));
   if (status !== 'completed' || (winner === null && eventMvp === null)) return null;
   return (
     <span className="editions-row-result">
-      {winner !== null && <span className="editions-row-winner">{winner}</span>}
+      {winner !== null && (
+        <span className="editions-row-winner">
+          <span className="sr-only">{t('editions.winner')}</span> {winner}
+        </span>
+      )}
       {eventMvp !== null && (
         <span className="editions-row-detail">{t('editions.mvp', { name: eventMvp })}</span>
       )}

@@ -84,6 +84,11 @@
   text-align: right;
 }
 
+/* Contient son texte masqué, posé en absolu. */
+.editions-row-winner {
+  position: relative;
+}
+
 .editions-row-live {
   display: flex;
   align-items: center;
@@ -116,6 +121,13 @@
   .editions-row-type {
     grid-column: 2;
     text-align: left;
+  }
+}
+
+@media (max-width: 599px) {
+  /* La vignette n'a que 72 px : « sept. 2027 » y garde une marge à droite. */
+  .editions-row .ak-banner-date {
+    padding-left: var(--space-2);
   }
 }
 

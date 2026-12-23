@@ -168,7 +168,7 @@ describe('lire le profil d’un joueur dans la base locale', () => {
 });
 
 describe('lire la liste des événements dans la base locale', () => {
-  it('donne toutes les éditions, avec leur vainqueur, leur MVP et leur dernière journée', async () => {
+  it('donne toutes les éditions, avec leur finale, leur MVP et leur dernière journée', async () => {
     const editions = await supabaseSource().loadEditions();
 
     expect(editions.map((e) => e.name).sort()).toEqual(rows.editions.map((e) => e.name).sort());
@@ -179,7 +179,9 @@ describe('lire la liste des événements dans la base locale', () => {
       date: '2026-02-09',
       hasPublishedResults: true,
       hasPublishedFinal: true,
-      winnerTeam: matches.find((m) => m.is_final)?.winner_team,
+      finalGames: matches
+        .filter((m) => m.is_final)
+        .map((m) => ({ matchNumber: m.match_number, winnerTeam: m.winner_team, isFinal: true })),
       eventMvp: 'Boussole',
       lastMatchday: Math.max(...matches.map((m) => m.matchday ?? 0)),
     });
@@ -192,7 +194,7 @@ describe('lire la liste des événements dans la base locale', () => {
       location: 'Lyon',
       arrakisWon: true,
       hasPublishedResults: false,
-      winnerTeam: null,
+      finalGames: [],
     });
   });
 });

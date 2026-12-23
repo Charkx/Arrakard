@@ -300,7 +300,10 @@ interface EditionsViewRow {
   readonly closed_at: string | null;
   readonly has_published_results: boolean;
   readonly has_published_final: boolean;
-  readonly winner_team: string | null;
+  readonly final_games: readonly {
+    readonly match_number: number;
+    readonly winner_team: string;
+  }[];
   readonly arrakis_won: boolean | null;
   readonly event_mvp_nickname: string | null;
   readonly last_matchday: number | null;
@@ -329,7 +332,11 @@ async function loadEditions(
     closedAt: row.closed_at,
     hasPublishedResults: row.has_published_results,
     hasPublishedFinal: row.has_published_final,
-    winnerTeam: row.winner_team,
+    finalGames: row.final_games.map((game) => ({
+      matchNumber: game.match_number,
+      winnerTeam: game.winner_team,
+      isFinal: true,
+    })),
     arrakisWon: row.arrakis_won,
     eventMvp: row.event_mvp_nickname,
     lastMatchday: row.last_matchday,

@@ -23,7 +23,7 @@ const EVENING = aListedEdition({
   date: '2026-11-21',
   hasPublishedResults: true,
   hasPublishedFinal: true,
-  winnerTeam: 'Targon',
+  finalGames: [{ matchNumber: 3, winnerTeam: 'Targon', isFinal: true }],
   eventMvp: 'Hauban',
 });
 const THREE_EDITIONS = { listedEditions: [EVENING, CHRISTMAS, LEAGUE] };
@@ -92,7 +92,17 @@ describe('la page Événements', () => {
   it('montre le vainqueur et le MVP d’une édition terminée', async () => {
     openSite('/events', THREE_EDITIONS);
 
-    expect(await rowsOf('Terminées')).toEqual(['21nov.Soirée des dunesTargonMVP HaubanIn House']);
+    expect(await rowsOf('Terminées')).toEqual([
+      '21nov.Soirée des dunesVainqueur : TargonMVP HaubanIn House',
+    ]);
+  });
+
+  it('dit « Vainqueur » aux lecteurs d’écran, dans la langue du site', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    openSite('/events', THREE_EDITIONS);
+
+    expect(await screen.findByRole('link', { name: /Winner: Targon/ })).toBeDefined();
+    expect(screen.getByText('Winner:').className).toBe('sr-only');
   });
 
   it('n’invente ni vainqueur ni MVP quand une édition terminée n’en a pas', async () => {

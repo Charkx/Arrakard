@@ -4,9 +4,10 @@
 -- déduit par la règle du domaine (`editionStatus`, ADR 0027), à partir de la
 -- date, de la clôture et des résultats publiés.
 --
--- Le vainqueur suit la règle du domaine (`editionWinner`) : l'équipe qui gagne
--- la dernière manche publiée de la finale. Un événement externe n'a pas de
--- match : sa victoire est celle que l'admin déclare (`arrakis_won`).
+-- Le vainqueur n'y est pas non plus : la vue donne les manches publiées de la
+-- finale (`final_games`), et la page applique la règle du domaine
+-- (`editionWinner`). Un événement externe n'a pas de match : sa victoire est
+-- celle que l'admin déclare (`arrakis_won`).
 --
 -- security_invoker : la vue lit avec les droits de celui qui l'interroge. Ils
 -- cachent déjà les brouillons (ADR 0028) et les éditions archivées (ADR 0035).
@@ -25,7 +26,7 @@ select
   e.closed_at,
   coalesce(m.has_results, false) as has_published_results,
   coalesce(m.has_final, false) as has_published_final,
-  m.winner_team,
+  coalesce(m.final_games, '[]'::jsonb) as final_games,
   e.arrakis_won,
   mvp.nickname as event_mvp_nickname,
   m.last_matchday
@@ -35,7 +36,10 @@ left join lateral (
   select
     count(*) > 0 as has_results,
     bool_or(x.is_final) as has_final,
-    (array_agg(x.winner_team order by x.match_number desc) filter (where x.is_final))[1] as winner_team,
+    jsonb_agg(
+      jsonb_build_object('match_number', x.match_number, 'winner_team', x.winner_team)
+      order by x.match_number
+    ) filter (where x.is_final) as final_games,
     max(x.matchday) as last_matchday
   from matches x
   where x.organization_id = e.organization_id and x.edition_id = e.id

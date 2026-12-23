@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   editionGroups,
-  winnerOf,
+  winnerLabel,
   type EditionFilter,
   type ListedEdition,
 } from '#src/features/editions/editions.ts';
@@ -100,14 +100,24 @@ describe('les filtres de la page Événements', () => {
   });
 });
 
-describe('le vainqueur affiché', () => {
-  it('est l’équipe qui gagne la finale', () => {
-    expect(winnerOf(aListedEdition({ winnerTeam: 'Targon' }), 'Arrakis')).toBe('Targon');
+describe('le nom du vainqueur à afficher', () => {
+  it('est l’équipe qui gagne la dernière manche de la finale, quel que soit l’ordre des manches', () => {
+    const finalGames = [
+      { matchNumber: 10, winnerTeam: 'Targon', isFinal: true },
+      { matchNumber: 8, winnerTeam: 'Noxus', isFinal: true },
+      { matchNumber: 9, winnerTeam: 'Noxus', isFinal: true },
+    ];
+
+    expect(winnerLabel(aListedEdition({ finalGames }), 'Arrakis')).toBe('Targon');
+  });
+
+  it('manque sans finale publiée', () => {
+    expect(winnerLabel(aListedEdition(), 'Arrakis')).toBeNull();
   });
 
   it('est Arrakis pour un événement externe déclaré gagné, et personne sinon', () => {
     const external = (arrakisWon: boolean | null) =>
-      winnerOf(aListedEdition({ type: 'external_lan', arrakisWon }), 'Arrakis');
+      winnerLabel(aListedEdition({ type: 'external_lan', arrakisWon }), 'Arrakis');
 
     expect(external(true)).toBe('Arrakis');
     expect(external(false)).toBeNull();
