@@ -93,6 +93,7 @@ Le site (`frontend`) :
 pnpm dev               # démarre le site sur http://localhost:5173
 pnpm build             # construit le site dans frontend/dist
 pnpm size              # poids du JavaScript initial (limite : 250 kB compressé)
+pnpm screens           # captures des pages principales, dans frontend/screens
 ```
 
 ## Le domaine (`backend/src/domain`)

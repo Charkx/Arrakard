@@ -1,6 +1,8 @@
 node_modules
 dist
 coverage
+# Captures des pages (pnpm screens)
+frontend/screens/
 .DS_Store
 .env*
 !.env.example
