@@ -16,7 +16,6 @@ export function blankMatch(): MatchEntry {
     durationSeconds: 0,
     winner: 'A',
     teams: ['', ''],
-    isFinal: false,
     lines: ROLES.map((role) => ({ role, sides: [emptySide(), emptySide()] as const })),
   };
 }

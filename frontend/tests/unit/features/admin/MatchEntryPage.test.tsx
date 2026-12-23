@@ -132,8 +132,9 @@ describe('la saisie d’un match', () => {
       durationSeconds: 1930,
       winner: 'B',
       teams: ['Noxus', 'Ionia'],
-      isFinal: false,
     });
+    // Une case jamais cochée n'envoie rien : la fonction en ligne peut être plus ancienne que le site.
+    expect(match).not.toHaveProperty('isFinal');
     expect(match.lines[0]?.sides[0]).toEqual({
       playerId: 'p-0',
       champion: 'Ornn',
