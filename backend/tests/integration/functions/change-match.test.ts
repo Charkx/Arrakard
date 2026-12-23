@@ -15,7 +15,7 @@ import {
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-/** Les Edge Functions `correct-match` et `delete-match`, sur l'API locale (`pnpm db:start`). */
+/** Les Edge Functions `correct-match`, `change-event-mvp` et `delete-match`, sur l'API locale (`pnpm db:start`). */
 const SLUG = 'essai-fonction-correction';
 const USERS_DOMAIN = 'fonction-correction.essai.local';
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
@@ -59,15 +59,17 @@ const target = (version: number) => ({
   matchId: MATCH_ID,
 });
 
-describe('les fonctions de correction et de suppression d’un match', () => {
+describe('les fonctions qui corrigent les résultats d’une édition', () => {
   it('refusent un visiteur sans connexion', async () => {
     const correction = { ...target(1), ...matchEntry(ids), isFinal: false };
 
     expect((await callFunction('correct-match', correction)).status).toBe(401);
     expect((await callFunction('delete-match', target(1))).status).toBe(401);
+    const mvp = { organizationId, editionId: LEAGUE_ID, version: 1, eventMvpPlayerId: null };
+    expect((await callFunction('change-event-mvp', mvp)).status).toBe(401);
   });
 
-  it('laissent l’admin corriger un match publié, puis le supprimer', async () => {
+  it('laissent l’admin corriger un match publié, changer le MVP, puis supprimer le match', async () => {
     const corrected = await callFunction(
       'correct-match',
       { ...target(1), ...matchEntry(ids), isFinal: false },
@@ -78,7 +80,18 @@ describe('les fonctions de correction et de suppression d’un match', () => {
       select draft, winner_team from matches where id = ${MATCH_ID}`;
     expect(match).toEqual({ draft: false, winner_team: 'Ionia' });
 
-    expect((await callFunction('delete-match', target(2), admin.token)).status).toBe(200);
+    const mvp = {
+      organizationId,
+      editionId: LEAGUE_ID,
+      version: 2,
+      eventMvpPlayerId: ids[7],
+    };
+    expect((await callFunction('change-event-mvp', mvp, admin.token)).status).toBe(200);
+    const [edition] = await sql<{ event_mvp_player_id: string }[]>`
+      select event_mvp_player_id from editions where id = ${LEAGUE_ID}`;
+    expect(edition?.event_mvp_player_id).toBe(ids[7]);
+
+    expect((await callFunction('delete-match', target(3), admin.token)).status).toBe(200);
     expect(await sql`select 1 from matches where id = ${MATCH_ID}`).toHaveLength(0);
   });
 });

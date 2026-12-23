@@ -482,5 +482,8 @@ verify_jwt = false
 [functions.delete-match]
 verify_jwt = false
 
+[functions.change-event-mvp]
+verify_jwt = false
+
 [functions.import-edition]
 verify_jwt = false
