@@ -1,4 +1,5 @@
 import {
+  bannerPatternOf,
   editionStatus,
   isExternal,
   type EditionStatus,
@@ -16,6 +17,7 @@ import {
   type StandingRow,
 } from './edition.ts';
 import type { DataSource } from '../../data/data-source.ts';
+import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
 import { formatDuration } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { todayInParis } from '../../shared/today.ts';
@@ -92,6 +94,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           {t('edition.back')}
         </button>
       </div>
+      <EditionBanner pattern={bannerPatternOf(edition)} />
       <header className="ev-hero card">
         <div className="ev-hero-glow" aria-hidden="true" />
         <div className="ev-hero-content">

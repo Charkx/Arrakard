@@ -174,6 +174,8 @@ describe('lire une édition dans la base locale', () => {
 
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
+    // La v1 n'avait pas de motif : celui du type s'affichera.
+    expect(edition?.edition.bannerPattern).toBeNull();
     expect(edition?.matches).toHaveLength(
       rows.matches.filter((m) => m.edition_id === league?.id).length,
     );

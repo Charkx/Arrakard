@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   toMatches,
@@ -6,6 +6,7 @@ import {
   type MatchPlayerRow,
   type StandingRow,
 } from '#src/features/edition/edition.ts';
+import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
 import { aMatch, aProfile, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
@@ -82,6 +83,7 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
       seasonName: 'Saison 3',
       location: null,
       description: null,
+      bannerPattern: null,
       eventMvp: null,
       closedAt: null,
       hasPublishedResults: false,
@@ -105,6 +107,20 @@ describe('la page d’une édition', () => {
 
     expect(screen.getByTestId('address').textContent).toBe('/event/e-1');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ligue D1 #2' })).toBeDefined();
+  });
+
+  it.each([
+    { bannerPattern: 'moon', shown: 'moon', why: 'choisi par l’admin' },
+    { bannerPattern: null, shown: 'hexagons', why: 'de son type, sans motif choisi' },
+  ] as const)('porte la bannière du motif $why', async ({ bannerPattern, shown }) => {
+    const { edition } = anEdition();
+    const { container } = openSite('/event/e-1', {
+      editions: { 'e-1': anEdition({ edition: { ...edition, bannerPattern } }) },
+    });
+    await screen.findByRole('heading', { level: 1 });
+
+    const expected = render(<EditionBanner pattern={shown} />).container.querySelector('svg');
+    expect(container.querySelector('.ak-banner svg')?.innerHTML).toBe(expected?.innerHTML);
   });
 
   it('montre le classement de soirée de la base, avec les points de chaque joueur', async () => {

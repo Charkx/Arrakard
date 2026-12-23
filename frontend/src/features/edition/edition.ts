@@ -1,4 +1,4 @@
-import type { EditionType, MatchResult, Role } from '@arrakis/backend/domain';
+import type { BannerPattern, EditionType, MatchResult, Role } from '@arrakis/backend/domain';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
 export interface EditionHeader {
@@ -10,6 +10,8 @@ export interface EditionHeader {
   readonly seasonName: string | null;
   readonly location: string | null;
   readonly description: string | null;
+  /** Le motif choisi par l'admin, ou null : `bannerPatternOf` donne celui à afficher. */
+  readonly bannerPattern: BannerPattern | null;
   readonly eventMvp: string | null;
   /** Date de la clôture par un admin, ou null (ADR 0013). */
   readonly closedAt: string | null;

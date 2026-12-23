@@ -144,6 +144,7 @@ export const DEMO_SITE: SiteData = {
         seasonName: 'Saison 3',
         location: 'En ligne',
         description: 'Une soirée inventée, pour les captures.',
+        bannerPattern: null,
         eventMvp: 'Hauban',
         closedAt: '2026-11-21T22:30:00.000Z',
         hasPublishedResults: true,
