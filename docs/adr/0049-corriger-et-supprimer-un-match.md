@@ -27,6 +27,13 @@ tranché le 2026-12-23.
    l'édition : le même fichier peut alors être réimporté.
 6. **Une publication dont tous les matchs sont supprimés reste**, et la page de son
    récap dit qu'ils ont été retirés.
+7. **Retirer la finale est permis**, en supprimant le match ou en le décochant.
+   Avant de confirmer, l'écran avertit que l'édition n'aura plus de vainqueur.
+8. **La règle de la finale reste stricte**
+   ([ADR 0047](0047-la-finale-se-marque-a-la-saisie.md)) : corriger le nom d'une
+   équipe dans une seule manche d'une finale qui en a plusieurs est refusé
+   (`conflict`). Le message dit quoi faire : décocher « Finale » sur les autres
+   manches, corriger le nom partout, puis recocher.
 
 ## Options écartées
 
@@ -35,6 +42,8 @@ tranché le 2026-12-23.
 - **Refuser la correction qui retire le MVP** : elle resterait bloquée tant qu'on
   ne peut pas changer de MVP sans publier.
 - **Supprimer le récap vide** : le lien déjà posté sur Discord ne mènerait à rien.
+- **Corriger le nom dans toutes les manches d'un coup** : une correction
+  toucherait plusieurs matchs.
 - **Renuméroter après une suppression** : « match 3 » désignerait un autre match.
 
 ## Conséquences
@@ -45,3 +54,5 @@ tranché le 2026-12-23.
   être terminée ([ADR 0013](0013-statut-d-edition-deduit.md)).
 - Après la suppression du dernier match, son numéro sert au match suivant.
 - L'annonce Discord déjà envoyée ne change pas.
+- Le MVP d'un match de la v1 suit la même règle que celui de la soirée : s'il
+  n'y joue plus après la correction, le match n'a plus de MVP.
