@@ -51,6 +51,13 @@ describe('la connexion par Supabase Auth', () => {
     await expect(admin.lastEditionChange(crypto.randomUUID())).rejects.toMatchObject({
       code: '42501',
     });
+    // L'aperçu et la publication passent par les Edge Functions, qui refusent aussi.
+    await expect(admin.publicationPreview(crypto.randomUUID())).rejects.toMatchObject({
+      reason: 'forbidden',
+    });
+    await expect(admin.publishEdition(crypto.randomUUID(), 1)).rejects.toMatchObject({
+      reason: 'forbidden',
+    });
     // La formule en vigueur est publique : la démo garde celle de la v1.
     expect(await admin.ratingRules()).toBe('v1');
   });

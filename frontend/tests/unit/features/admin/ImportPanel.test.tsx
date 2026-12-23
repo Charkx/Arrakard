@@ -102,6 +102,8 @@ function serving(
     importDirectory: vi.fn(() => Promise.resolve(DIRECTORY)),
     importedIn: () => Promise.resolve(importedIn),
     importEdition: vi.fn(importEdition),
+    publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
+    publishEdition: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 

@@ -1,3 +1,4 @@
+import type { MatchFact } from '../facts.ts';
 import { teamKey, type MatchEntry } from '../match/entry.ts';
 
 /** L'affiche d'un match : le nom de ses deux équipes. */
@@ -19,3 +20,15 @@ export function finalConflict(
 }
 
 const keyOf = (matchup: Matchup): string => JSON.stringify(matchup.map(teamKey).sort());
+
+/**
+ * Le vainqueur d'une édition (glossaire) : l'équipe qui gagne sa finale. Une
+ * finale en plusieurs manches se gagne à la dernière.
+ */
+export function editionWinner(matches: readonly MatchFact[]): string | null {
+  const lastGame = matches
+    .filter((m) => m.isFinal === true)
+    .toSorted((a, b) => a.matchNumber - b.matchNumber)
+    .at(-1);
+  return lastGame?.winnerTeam ?? null;
+}

@@ -28,6 +28,10 @@ describe('lazyAdminSource', () => {
         recordMatch: () => Promise.resolve(2),
         importDirectory: () => Promise.resolve({ players: [], teamTags: [] }),
         importedIn: () => Promise.resolve(null),
+        publicationPreview: () =>
+          Promise.resolve({ version: 3, winnerTeam: null, eventMvpNickname: null, players: [] }),
+        publishEdition: () =>
+          Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const }),
         importEdition: () =>
           Promise.resolve({ matches: 3, createdPlayers: 0, createdTeams: 0, transfers: 0 }),
       }),
@@ -91,6 +95,8 @@ describe('lazyAdminSource', () => {
       (await admin.importEdition('e-1', 1, [], { names: {}, unknownTeams: {}, transfers: {} }))
         .matches,
     ).toBe(3);
+    expect((await admin.publicationPreview('e-1')).version).toBe(3);
+    expect((await admin.publishEdition('e-1', 3)).publicationId).toBe('pub-1');
     await admin.archiveEdition('e-1', 3);
     expect(load).toHaveBeenCalledOnce();
   });

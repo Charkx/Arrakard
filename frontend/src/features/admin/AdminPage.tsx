@@ -22,6 +22,7 @@ import {
   type RatingRulesName,
 } from './admin.ts';
 import { NewEditionPanel } from './EditionFormPage.tsx';
+import { Published, PublishTab, type JustPublished } from './PublishTab.tsx';
 import { SeasonPanel } from './SeasonPanel.tsx';
 
 type State =
@@ -62,7 +63,7 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
   return { status: 'ready', name: user.name, editions, activeSeason, rules, summary, lastChange };
 }
 
-type TabId = 'editions' | 'entry';
+type TabId = 'editions' | 'entry' | 'publish';
 
 /** Un autre admin a modifié le brouillon à publier : qui, et depuis quand (#113, maquette `admin-saisie`). */
 function ChangeNotice({ change }: { readonly change: EditionChange }) {
@@ -88,6 +89,7 @@ export function AdminPage() {
   const [tab, setTab] = useState<TabId>('editions');
   // Une commande réussie recharge la page : le serveur dit ce qui a changé.
   const [version, setVersion] = useState(0);
+  const [published, setPublished] = useState<JustPublished | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -114,6 +116,8 @@ export function AdminPage() {
       </header>
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
       {state.status === 'error' && <p role="alert">{t('admin.error')}</p>}
+      {/* La publication est faite, même si la page n'a pas pu se relire ensuite. */}
+      {state.status === 'error' && published !== null && <Published published={published} />}
       {state.status === 'refused' && <Refused expired={state.expired} />}
       {state.status === 'ready' && (
         <>
@@ -135,13 +139,14 @@ export function AdminPage() {
             tabs={[
               { id: 'editions', label: t('admin.tab.editions') },
               { id: 'entry', label: t('admin.tab.entry') },
+              { id: 'publish', label: t('admin.tab.publish') },
             ]}
             selected={tab}
             onSelect={(id) => {
               setTab(id as TabId);
             }}
           >
-            {tab === 'editions' ? (
+            {tab === 'editions' && (
               <EditionsTab
                 editions={state.editions}
                 activeSeason={state.activeSeason}
@@ -149,8 +154,17 @@ export function AdminPage() {
                   setVersion((v) => v + 1);
                 }}
               />
-            ) : (
-              <EntryTab edition={state.summary.toPublish} />
+            )}
+            {tab === 'entry' && <EntryTab edition={state.summary.toPublish} />}
+            {tab === 'publish' && (
+              <PublishTab
+                edition={state.summary.toPublish}
+                published={published}
+                onPublished={setPublished}
+                onStale={() => {
+                  setVersion((v) => v + 1);
+                }}
+              />
             )}
           </Tabs>
         </>

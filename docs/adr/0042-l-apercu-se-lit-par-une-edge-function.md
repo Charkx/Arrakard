@@ -65,3 +65,8 @@ Function que si elle a besoin d'un calcul du domaine.
 - Une édition hors saison ne donne aucune note de saison : ses joueurs sont
   listés sans note avant ni après. L'écran dira pourquoi.
 - Une fonction de plus à déployer : `preview-publication`.
+
+> **Précision (2026-12-23, #112).** L'aperçu rend aussi le vainqueur, défini
+> depuis au glossaire, et le MVP de soirée : l'écran lit tout d'un coup, et le
+> récap reprend ce même calcul. Il dit aussi le rôle dominant et l'équipe de
+> chaque joueur dans les brouillons, que le public ne peut pas lire.

@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
-import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
@@ -81,14 +81,13 @@ function Recap({ recap }: { readonly recap: RecapPageData }) {
 }
 
 function Results({ recap }: { readonly recap: RecapPageData }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const form = usePluralForm();
   const { winnerTeam, eventMvp, tierChangeCount, newcomerCount } = recap;
-  const plural = new Intl.PluralRules(language);
   // Rien à dire à gauche : « Qui monte » prend toute la place.
   if (winnerTeam === null && eventMvp === null && tierChangeCount === 0 && newcomerCount === 0) {
     return null;
   }
-  const form = (n: number) => (plural.select(n) === 'one' ? 'one' : 'other');
 
   return (
     <div className="recap-results">

@@ -118,7 +118,7 @@ const NOBODY: AuthSource = {
 };
 
 const refused = () => Promise.reject(new Error('Réservé aux admins.'));
-const REFUSED: AdminSource = {
+export const REFUSED: AdminSource = {
   editions: refused,
   draftMatches: refused,
   lastEditionChange: refused,
@@ -142,6 +142,8 @@ const REFUSED: AdminSource = {
   importDirectory: refused,
   importedIn: refused,
   importEdition: refused,
+  publicationPreview: refused,
+  publishEdition: refused,
 };
 
 /** Une source qui sert des données en mémoire, ou qui échoue. */

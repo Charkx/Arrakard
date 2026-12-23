@@ -1,3 +1,4 @@
+import { mostFrequent } from '../counting.ts';
 import { normalizeAlias, splitTeamTag } from '../identity/names.ts';
 import { resolvePlayer, type DirectoryPlayer, type Resolution } from '../identity/resolve.ts';
 import type { StatsSheet } from './stats-sheet.ts';
@@ -162,9 +163,4 @@ function detectAffectedRosters(
       players.filter((p) => p.teamTag === teamTag && isActiveStarter(p)).length -
       leavingStarterIds.length,
   }));
-}
-
-/** Clé la plus fréquente ; la première rencontrée en cas d'égalité. */
-function mostFrequent(counts: ReadonlyMap<string, number>): string {
-  return [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
 }

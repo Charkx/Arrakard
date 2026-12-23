@@ -61,7 +61,13 @@ export function describePreviewPublicationContract(
         { editionId: LEAGUE_ID },
       );
 
-      expect(preview).toEqual({ editionId: LEAGUE_ID, version: 1, players: [] });
+      expect(preview).toEqual({
+        editionId: LEAGUE_ID,
+        version: 1,
+        winnerTeam: null,
+        eventMvpPlayerId: ZEPHYR_ID,
+        players: [],
+      });
     });
 
     it('les brouillons d’une autre édition n’y entrent pas', async () => {

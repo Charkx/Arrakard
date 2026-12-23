@@ -78,6 +78,8 @@ function serving(form: EditionForm = IH) {
     importedIn: refused,
     importEdition: refused,
     archiveEdition: refused,
+    publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
+    publishEdition: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 

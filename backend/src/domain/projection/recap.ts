@@ -1,8 +1,8 @@
-import type { Facts, MatchFact, PublicationFact } from '../facts.ts';
+import type { Facts, PublicationFact } from '../facts.ts';
 import type { Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
 import { compareStrings } from './played.ts';
-import { previewPublication, type PreviewRow } from './preview.ts';
+import { changesTier, isNewcomer, previewPublication, type PreviewRow } from './preview.ts';
 
 /** Un joueur qui monte (glossaire) : sa note de saison augmente avec la publication. */
 export interface Riser {
@@ -73,17 +73,18 @@ function recap(
   published: Pick<Facts, 'matches' | 'performances'>,
   rules: RatingRules,
 ): Recap {
-  const { players } = previewPublication(publishedBefore, { editionId, ...published }, rules);
+  const { players, winnerTeam, eventMvpPlayerId } = previewPublication(
+    publishedBefore,
+    { editionId, ...published },
+    rules,
+  );
   const changes = players.filter(isChange);
-  const edition = publishedBefore.editions.find((e) => e.id === editionId);
 
   return {
     publicationId: id,
     editionId,
-    winnerTeam: editionWinner(
-      [...publishedBefore.matches, ...published.matches].filter((m) => m.editionId === editionId),
-    ),
-    eventMvpPlayerId: edition?.eventMvpPlayerId ?? null,
+    winnerTeam,
+    eventMvpPlayerId,
     risers: changes
       .filter((c) => c.ratingAfter > c.ratingBefore)
       .sort((a, b) => gain(b) - gain(a) || compareStrings(a.playerId, b.playerId))
@@ -94,8 +95,8 @@ function recap(
         tier: tierAfter,
         tierUp: tierAfter !== tierBefore,
       })),
-    tierChangeCount: changes.filter((c) => c.tierAfter !== c.tierBefore).length,
-    newcomerCount: players.filter((p) => p.ratingBefore === null && p.ratingAfter !== null).length,
+    tierChangeCount: players.filter(changesTier).length,
+    newcomerCount: players.filter(isNewcomer).length,
   };
 }
 
@@ -103,15 +104,3 @@ const isChange = (row: PreviewRow): row is Change =>
   row.ratingBefore !== null && row.ratingAfter !== null;
 
 const gain = (c: Change): number => c.ratingAfter - c.ratingBefore;
-
-/**
- * Le vainqueur d'une édition (glossaire) : l'équipe qui gagne sa finale. Une
- * finale en plusieurs manches se gagne à la dernière.
- */
-function editionWinner(matches: readonly MatchFact[]): string | null {
-  const lastGame = matches
-    .filter((m) => m.isFinal === true)
-    .toSorted((a, b) => a.matchNumber - b.matchNumber)
-    .at(-1);
-  return lastGame?.winnerTeam ?? null;
-}

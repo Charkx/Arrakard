@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { E1_E2_RATING_RULES, V1_RATING_RULES } from '#domain/rating/rules.ts';
 import type { Facts } from '#domain/facts.ts';
 import { project } from '#domain/projection/project.ts';
-import { previewPublication, type Drafts } from '#domain/projection/preview.ts';
+import {
+  changesTier,
+  isNewcomer,
+  previewPublication,
+  ratingChange,
+  type Drafts,
+} from '#domain/projection/preview.ts';
+import { tierOf } from '#domain/rating/tier.ts';
 import { anEdition, drafts, facts, type PerfSpec } from '#support/domain/facts.ts';
 
 const strong: PerfSpec = { playerId: 'zephyr', kills: 12, deaths: 1, assists: 9 };
@@ -31,6 +38,8 @@ describe('previewPublication', () => {
 
     expect(previewPublication(published, drafts('e1', []), V1_RATING_RULES)).toEqual({
       editionId: 'e1',
+      winnerTeam: null,
+      eventMvpPlayerId: null,
       players: [],
     });
   });
@@ -122,6 +131,8 @@ describe('previewPublication', () => {
 
     expect(row).toEqual({
       playerId: 'zephyr',
+      dominantRole: 'MID',
+      team: 'ARK',
       ratingBefore: null,
       ratingAfter: null,
       tierBefore: null,
@@ -143,9 +154,71 @@ describe('previewPublication', () => {
     );
   });
 
+  it('dit le rôle et l’équipe que chaque joueur a le plus souvent dans les brouillons', () => {
+    const published = facts(anEdition('e1', {}, [[{ playerId: 'zephyr', role: 'TOP' }]]));
+    const support: PerfSpec = { playerId: 'zephyr', role: 'SUP', team: 'NOX' };
+
+    const [row] = previewPublication(
+      published,
+      drafts('e1', [[{ playerId: 'zephyr', role: 'ADC' }], [support], [support]], 1),
+      V1_RATING_RULES,
+    ).players;
+
+    expect(row).toMatchObject({ dominantRole: 'SUP', team: 'NOX' });
+  });
+
+  it('annonce le vainqueur que donnera la finale en brouillon', () => {
+    const published = facts(anEdition('e1', {}, []));
+    const pending = drafts('e1', [[strong]]);
+    const final = { ...pending, matches: pending.matches.map((m) => ({ ...m, isFinal: true })) };
+
+    expect(previewPublication(published, pending, V1_RATING_RULES).winnerTeam).toBeNull();
+    expect(previewPublication(published, final, V1_RATING_RULES).winnerTeam).toBe('ARK');
+  });
+
+  it('nomme le MVP de soirée de l’édition', () => {
+    const published = facts(anEdition('e1', { eventMvpPlayerId: 'zephyr' }, []));
+
+    const preview = previewPublication(published, drafts('e1', [[strong]]), V1_RATING_RULES);
+
+    expect(preview.eventMvpPlayerId).toBe('zephyr');
+  });
+
   it('refuse une édition inconnue', () => {
     expect(() => previewPublication(facts(), drafts('e9', []), V1_RATING_RULES)).toThrow(
       'Édition e9 inconnue',
     );
+  });
+});
+
+describe('ce qu’une publication change pour un joueur', () => {
+  const row = (ratingBefore: number | null, ratingAfter: number | null) => ({
+    ratingBefore,
+    ratingAfter,
+    tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
+    tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
+  });
+
+  it('sa note bouge de la différence, à la hausse comme à la baisse', () => {
+    expect(ratingChange(row(72, 77))).toBe(5);
+    expect(ratingChange(row(77, 72))).toBe(-5);
+  });
+
+  it('il change de palier dans un sens comme dans l’autre', () => {
+    expect(changesTier(row(78, 81))).toBe(true);
+    expect(changesTier(row(81, 78))).toBe(true);
+    expect(changesTier(row(74, 75))).toBe(false);
+  });
+
+  it('un nouveau reçoit une note : elle ne bouge pas, et son palier ne change pas', () => {
+    const newcomer = row(null, 80);
+
+    expect(isNewcomer(newcomer)).toBe(true);
+    expect(ratingChange(newcomer)).toBeNull();
+    expect(changesTier(newcomer)).toBe(false);
+  });
+
+  it('sans note après, il n’est pas un nouveau', () => {
+    expect(isNewcomer(row(null, null))).toBe(false);
   });
 });

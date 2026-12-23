@@ -76,7 +76,7 @@ export type {
   SeasonFact,
 } from './facts.ts';
 export { project } from './projection/project.ts';
-export { previewPublication } from './projection/preview.ts';
+export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
 export type { Recap, Riser } from './projection/recap.ts';

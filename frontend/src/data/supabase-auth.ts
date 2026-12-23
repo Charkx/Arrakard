@@ -1,7 +1,14 @@
 import { AuthClient, type Session } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
-import type { BannerPattern, Division, EditionType, Prestige } from '@arrakis/backend/domain';
+import type {
+  BannerPattern,
+  Division,
+  EditionType,
+  Prestige,
+  PublicationPreview,
+} from '@arrakis/backend/domain';
 import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
+import type { PublicationResult } from '../features/admin/preview.ts';
 import type { RosterStatus } from '../features/admin/teams.ts';
 import { CommandFailed, type AdminSource } from './admin-source.ts';
 import type { AuthSource, MemberRole, SignedInUser } from './auth-source.ts';
@@ -452,6 +459,36 @@ export function supabaseSession(
         createdTeams: outcome.createdTeamIds.length,
         transfers: outcome.transferredPlayerIds.length,
       };
+    },
+    async publicationPreview(editionId) {
+      const db = rest(await accessToken());
+      const [outcome, directory] = await Promise.all([
+        command('preview-publication', { editionId }),
+        db
+          .from('import_directory')
+          .select('player_id, nickname')
+          .eq('organization_id', await organizationId(db, organizationSlug))
+          .overrideTypes<{ player_id: string; nickname: string }[], { merge: false }>(),
+      ]);
+      if (directory.error) throw directory.error;
+      const nicknames = new Map(directory.data.map((p) => [p.player_id, p.nickname]));
+      const nicknameOf = (playerId: string) => nicknames.get(playerId) ?? playerId;
+      const { version, winnerTeam, eventMvpPlayerId, players } = outcome as PublicationPreview & {
+        version: number;
+      };
+      return {
+        version,
+        winnerTeam,
+        eventMvpNickname: eventMvpPlayerId === null ? null : nicknameOf(eventMvpPlayerId),
+        players: players.map((row) => ({ ...row, nickname: nicknameOf(row.playerId) })),
+      };
+    },
+    async publishEdition(editionId, version) {
+      const { publicationId, announcement } = (await command('publish-edition', {
+        editionId,
+        version,
+      })) as PublicationResult;
+      return { publicationId, announcement };
     },
     async archiveEdition(editionId, version) {
       await command('archive-edition', { editionId, version });
