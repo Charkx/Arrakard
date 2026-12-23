@@ -9,17 +9,25 @@ import type { V2Publication } from './v2.ts';
  *
  * Leur identifiant est tiré de l'édition et de la journée : deux migrations
  * donnent les mêmes, donc l'adresse d'un récap ne change pas.
+ *
+ * La dernière publication d'une édition qui a un MVP de soirée le désigne (ADR 0048).
  */
 export function planPublications(
   editions: readonly V1Edition[],
   matches: readonly V1Match[],
+  hasEventMvp: (edition: V1Edition) => boolean,
 ): V2Publication[] {
   const matchesByEdition = Map.groupBy(matches, (m) => m.edition_id);
   const inOrder = editions.toSorted((a, b) => (a.id < b.id ? -1 : 1));
 
   return [...Map.groupBy(inOrder, (e) => e.date)].flatMap(([date, sameDay]) =>
     sameDay
-      .flatMap((edition) => matchdaysOf(edition, matchesByEdition.get(edition.id) ?? []))
+      .flatMap((edition) =>
+        matchdaysOf(edition, matchesByEdition.get(edition.id) ?? []).map((matchday, i, all) => ({
+          ...matchday,
+          designates_event_mvp: i === all.length - 1 && hasEventMvp(edition),
+        })),
+      )
       .map((matchday, rank) => ({ ...matchday, published_at: publishedAt(date, rank) })),
   );
 }
@@ -28,7 +36,7 @@ export function planPublications(
 function matchdaysOf(
   edition: V1Edition,
   matches: readonly V1Match[],
-): Omit<V2Publication, 'published_at'>[] {
+): Omit<V2Publication, 'published_at' | 'designates_event_mvp'>[] {
   return [...Map.groupBy(matches, (m) => m.journee)]
     .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
     .map(([matchday, played]) => ({

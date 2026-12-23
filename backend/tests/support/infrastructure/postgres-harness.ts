@@ -165,6 +165,9 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
     },
     publishedMatchIds: async (organizationId) =>
       (await readFacts(sql, organizationId)).matches.map((m) => m.id),
+    eventMvp: async (organizationId, editionId) =>
+      (await readFacts(sql, organizationId)).editions.find((e) => e.id === editionId)
+        ?.eventMvpPlayerId ?? null,
     async season(organizationId, seasonId) {
       const [season] = await sql<
         { status: SeasonStatus; end_date: string | null; planned_end_date: string | null }[]
@@ -323,15 +326,23 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
     },
     async publications(organizationId) {
       const rows = await sql<
-        { edition_id: string; match_ids: string[]; published_at: Date; published_by: string }[]
+        {
+          edition_id: string;
+          match_ids: string[];
+          published_at: Date;
+          published_by: string;
+          designates_event_mvp: boolean;
+        }[]
       >`
-        select edition_id, match_ids, published_at, published_by from publications
+        select edition_id, match_ids, published_at, published_by, designates_event_mvp
+        from publications
         where organization_id = ${organizationId} order by published_at, id`;
       return rows.map((row) => ({
         editionId: row.edition_id,
         matchIds: row.match_ids,
         publishedAt: row.published_at.toISOString(),
         publishedBy: row.published_by,
+        designatesEventMvp: row.designates_event_mvp,
       }));
     },
   };

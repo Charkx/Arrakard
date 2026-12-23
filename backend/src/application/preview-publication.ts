@@ -8,6 +8,8 @@ export interface ReadPublicationPreviewInput {
 /** L'aperçu, et la version de l'édition qu'il décrit : celle que l'admin publiera (ADR 0005). */
 export interface ReadPublicationPreviewOutcome extends PublicationPreview {
   readonly version: number;
+  /** Les joueurs de l'édition, publiés ou en brouillon : ceux qui peuvent en être le MVP. */
+  readonly editionPlayerIds: readonly string[];
 }
 
 /**
@@ -30,6 +32,10 @@ export function readPublicationPreview(
     const rules = await ports.organizations.ratingRules(organizationId);
     const published = await ports.facts.readFacts(organizationId);
     const drafts = await ports.facts.readDrafts(organizationId, editionId);
-    return { ...previewPublication(published, drafts, rules), version: edition.version };
+    return {
+      ...previewPublication(published, drafts, rules),
+      version: edition.version,
+      editionPlayerIds: edition.playerIds,
+    };
   });
 }

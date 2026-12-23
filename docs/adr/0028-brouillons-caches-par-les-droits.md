@@ -1,6 +1,6 @@
 # 0028 — Les brouillons, cachés par les droits d'accès
 
-- **Statut** : Accepté ; précisé par [0045](0045-les-publications-des-editions-de-la-v1.md)
+- **Statut** : Accepté ; précisé par [0045](0045-les-publications-des-editions-de-la-v1.md), complété par [0048](0048-la-publication-designe-le-mvp.md)
 - **Date** : 2026-11-22
 - **Complète** : [0012](0012-publier-les-resultats.md) (comment la base range brouillons et publications)
 

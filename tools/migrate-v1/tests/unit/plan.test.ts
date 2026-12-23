@@ -642,6 +642,36 @@ describe('planMigration', () => {
       expect(publishedMatches(dump)).toEqual([['a1'], ['a2'], ['b1'], ['b2']]);
     });
 
+    it('le MVP d’une ligue est désigné par sa dernière journée (ADR 0048)', () => {
+      const { rows } = planMigration(
+        aV1Dump({
+          editions: [
+            aV1Edition({ mvp_player_name: 'Zéphyr' }),
+            aV1Edition({ id: 'edition-2', display_number: 2 }),
+          ],
+          matches: [
+            aV1Match({ journee: 1 }),
+            aV1Match({ id: 'match-2', journee: 2 }),
+            aV1Match({ id: 'match-3', edition_id: 'edition-2' }),
+          ],
+        }),
+      );
+
+      expect(rows.publications.map((p) => [p.match_ids, p.designates_event_mvp])).toEqual([
+        [['match-1'], false],
+        [['match-2'], true],
+        [['match-3'], false],
+      ]);
+    });
+
+    it('un MVP introuvable n’est désigné par aucune publication', () => {
+      const { rows } = planMigration(
+        aV1Dump({ editions: [aV1Edition({ mvp_player_name: 'Inconnu' })] }),
+      );
+
+      expect(rows.publications.map((p) => p.designates_event_mvp)).toEqual([false]);
+    });
+
     it('ne publie rien pour une édition sans match', () => {
       const { rows } = planMigration(aV1Dump({ matches: [], match_rows: [] }));
 

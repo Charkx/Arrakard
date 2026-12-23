@@ -110,6 +110,8 @@ export interface V2Publication {
   /** Instant ISO. */
   readonly published_at: string;
   readonly match_ids: readonly string[];
+  /** Elle a désigné le MVP de soirée de l'édition (ADR 0048). */
+  readonly designates_event_mvp: boolean;
 }
 
 export interface V2EditionParticipant {

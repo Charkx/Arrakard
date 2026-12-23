@@ -92,8 +92,15 @@ export interface AdminSource {
   ): Promise<ImportSummary>;
   /** Ce que publier les brouillons d'une édition changera (ADR 0042). */
   publicationPreview(editionId: string): Promise<NamedPreview>;
-  /** Publie les brouillons de l'édition, puis l'annonce ; rend le récap et le sort de l'annonce (ADR 0046). */
-  publishEdition(editionId: string, version: number): Promise<PublicationResult>;
+  /**
+   * Publie les brouillons de l'édition, puis l'annonce ; rend le récap et le
+   * sort de l'annonce (ADR 0046). Sans MVP choisi, l'édition garde le sien.
+   */
+  publishEdition(
+    editionId: string,
+    version: number,
+    eventMvpPlayerId: string | null,
+  ): Promise<PublicationResult>;
   /** Archive une édition sans match. */
   archiveEdition(editionId: string, version: number): Promise<void>;
 }
@@ -130,8 +137,8 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     importEdition: async (editionId, version, rows, decisions) =>
       (await source()).importEdition(editionId, version, rows, decisions),
     publicationPreview: async (editionId) => (await source()).publicationPreview(editionId),
-    publishEdition: async (editionId, version) =>
-      (await source()).publishEdition(editionId, version),
+    publishEdition: async (editionId, version, eventMvpPlayerId) =>
+      (await source()).publishEdition(editionId, version, eventMvpPlayerId),
     archiveEdition: async (editionId, version) =>
       (await source()).archiveEdition(editionId, version),
   };

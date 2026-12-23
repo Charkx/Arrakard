@@ -23,7 +23,7 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const players = await db<PlayerRow[]>`
     select id, nickname from players where organization_id = ${organizationId}`;
   const publications = await db<PublicationRow[]>`
-    select id, edition_id, published_at, match_ids
+    select id, edition_id, published_at, match_ids, designates_event_mvp
     from publications where organization_id = ${organizationId}`;
 
   return toFacts({ seasons, editions, matches, performances, players, publications });

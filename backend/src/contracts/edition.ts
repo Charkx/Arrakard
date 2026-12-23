@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Un identifiant de la base : un UUID, sans exiger sa version. */
-const databaseId = z.guid();
+export const databaseId = z.guid();
 
 /**
  * L'entrée d'une commande qui vise une édition : l'organisation où l'admin

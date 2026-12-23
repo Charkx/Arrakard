@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readPublicationPreview } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
-import { LEAGUE_ID, OFF_SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
+import { BRISE_ID, LEAGUE_ID, OFF_SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
 
 /** Un identifiant qu'aucune édition ne porte. */
 const UNKNOWN_EDITION = '00000000-0000-4000-8000-0000000000ee';
@@ -66,8 +66,24 @@ export function describePreviewPublicationContract(
         version: 1,
         winnerTeam: null,
         eventMvpPlayerId: ZEPHYR_ID,
+        editionPlayerIds: [ZEPHYR_ID, SIROCCO_ID],
         players: [],
       });
+    });
+
+    it('donne tous les joueurs de l’édition, publiés ou en brouillon : ceux qui peuvent être MVP', async () => {
+      const { services, seed, addDraftMatch, addPublishedMatch } = harness();
+      const { organizationId, adminId } = await seed();
+      await addPublishedMatch(organizationId, OFF_SEASON_ID, BRISE_ID);
+      await addDraftMatch(organizationId, OFF_SEASON_ID);
+
+      const { editionPlayerIds } = await readPublicationPreview(
+        services,
+        { userId: adminId, organizationId },
+        { editionId: OFF_SEASON_ID },
+      );
+
+      expect(editionPlayerIds).toEqual([ZEPHYR_ID, SIROCCO_ID, BRISE_ID]);
     });
 
     it('les brouillons d’une autre édition n’y entrent pas', async () => {

@@ -24,7 +24,7 @@ export interface Recap {
   readonly editionId: string;
   /** Le vainqueur de l'édition (glossaire) ; null tant qu'aucune finale n'est publiée. */
   readonly winnerTeam: string | null;
-  /** Le MVP de soirée ; null s'il n'est pas désigné. */
+  /** Le MVP de soirée, si cette publication est la dernière à l'avoir désigné ; sinon null (ADR 0048). */
   readonly eventMvpPlayerId: string | null;
   /** De la plus grosse hausse à la plus petite. */
   readonly risers: readonly Riser[];
@@ -49,10 +49,15 @@ export function projectRecaps(facts: Facts, rules: RatingRules): Recap[] {
   );
   const rankOf = new Map(publications.flatMap((p, rank) => p.matchIds.map((id) => [id, rank])));
   const rank = (matchId: string) => rankOf.get(matchId) ?? -1;
+  // Rangées de la plus ancienne à la plus récente : la dernière qui désigne l'emporte.
+  const designatingByEdition = new Map(
+    publications.filter((p) => p.designatesEventMvp).map((p) => [p.editionId, p.id]),
+  );
 
   return publications.map((publication, current) =>
     recap(
       publication,
+      designatingByEdition.get(publication.editionId) === publication.id,
       {
         ...facts,
         matches: facts.matches.filter((m) => rank(m.id) < current),
@@ -69,6 +74,7 @@ export function projectRecaps(facts: Facts, rules: RatingRules): Recap[] {
 
 function recap(
   { id, editionId }: PublicationFact,
+  showsEventMvp: boolean,
   publishedBefore: Facts,
   published: Pick<Facts, 'matches' | 'performances'>,
   rules: RatingRules,
@@ -84,7 +90,7 @@ function recap(
     publicationId: id,
     editionId,
     winnerTeam,
-    eventMvpPlayerId,
+    eventMvpPlayerId: showsEventMvp ? eventMvpPlayerId : null,
     risers: changes
       .filter((c) => c.ratingAfter > c.ratingBefore)
       .sort((a, b) => gain(b) - gain(a) || compareStrings(a.playerId, b.playerId))

@@ -8,8 +8,8 @@ select has_column('public', 'matches', 'draft', 'un match peut être un brouillo
 select col_default_is('public', 'matches', 'draft', 'false', 'un match est publié par défaut : les données migrées de la v1 le restent');
 select has_table('public', 'publications', 'publications');
 select columns_are('public', 'publications',
-  array['id', 'organization_id', 'edition_id', 'published_by', 'published_at', 'match_ids'],
-  'une publication dit quelle édition, quels matchs, quand, par qui');
+  array['id', 'organization_id', 'edition_id', 'published_by', 'published_at', 'match_ids', 'designates_event_mvp'],
+  'une publication dit quelle édition, quels matchs, quand, par qui, et si elle désigne le MVP');
 select col_is_null('public', 'publications', 'published_by',
   'une publication reprise de la v1 n''a pas d''auteur connu');
 

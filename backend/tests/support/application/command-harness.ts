@@ -2,7 +2,6 @@ import type {
   CommandLogEntry,
   EditionDetails,
   CommandServices,
-  Publication,
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
@@ -22,6 +21,15 @@ export interface SeededOrganizations {
   /** Une autre organisation, sans édition, et son admin. */
   readonly otherOrganizationId: string;
   readonly otherAdminId: string;
+}
+
+/** Une publication telle qu'écrite : la base ne garde pas qui elle a désigné, l'édition le dit. */
+export interface PublicationRecord {
+  readonly editionId: string;
+  readonly matchIds: readonly string[];
+  readonly publishedAt: string;
+  readonly publishedBy: string;
+  readonly designatesEventMvp: boolean;
 }
 
 /** Ce qu'une implémentation des ports fournit à la suite de contrat des commandes. */
@@ -80,8 +88,10 @@ export interface CommandHarness {
   ) => Promise<void>;
   /** Les matchs que lit le recalcul : les publiés seulement. */
   readonly publishedMatchIds: (organizationId: string) => Promise<readonly string[]>;
-  /** Les publications de l'organisation. */
-  readonly publications: (organizationId: string) => Promise<readonly Publication[]>;
+  /** Les publications de l'organisation, telles qu'écrites. */
+  readonly publications: (organizationId: string) => Promise<readonly PublicationRecord[]>;
+  /** Le MVP de soirée d'une édition, tel que le recalcul le lit ; null sans MVP. */
+  readonly eventMvp: (organizationId: string, editionId: string) => Promise<string | null>;
   /** Les récaps des publications, tels que le recalcul les a écrits. */
   readonly recaps: (organizationId: string) => Promise<readonly RecapRecord[]>;
   /** L'état d'une saison : ouverte ou clôturée, et sa date de fin. */

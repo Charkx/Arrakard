@@ -3,7 +3,14 @@ import { planCalendar } from './calendar.ts';
 import { resolveIdentities, type Sighting } from './identity.ts';
 import { cardCustomizations, teamMemberships } from './players.ts';
 import { planPublications } from './publications.ts';
-import type { V1Dump, V1EditionType, V1Match, V1MatchRow, V1PlayerEventEntry } from './v1.ts';
+import type {
+  V1Dump,
+  V1Edition,
+  V1EditionType,
+  V1Match,
+  V1MatchRow,
+  V1PlayerEventEntry,
+} from './v1.ts';
 import type { V2Edition, V2Match, V2Performance, V2Rows } from './v2.ts';
 
 export interface Anomaly {
@@ -84,6 +91,8 @@ export function planMigration(dump: V1Dump): MigrationPlan {
   }
 
   const calendar = planCalendar(dump, report);
+  const eventMvpOf = (e: V1Edition) =>
+    e.mvp_player_name === null ? null : (identities.find(e.mvp_player_name) ?? null);
 
   return {
     rows: {
@@ -104,8 +113,7 @@ export function planMigration(dump: V1Dump): MigrationPlan {
         calendar.activeSeasonStart,
       ),
       editions: dump.editions.map((e): V2Edition => {
-        const mvp =
-          e.mvp_player_name === null ? null : (identities.find(e.mvp_player_name) ?? null);
+        const mvp = eventMvpOf(e);
         if (e.mvp_player_name !== null && mvp === null) {
           report.push({
             code: 'unknown-mvp',
@@ -131,7 +139,7 @@ export function planMigration(dump: V1Dump): MigrationPlan {
       }),
       matches: dump.matches.map(toMatch),
       performances: sortPerformances(performances),
-      publications: planPublications(dump.editions, dump.matches),
+      publications: planPublications(dump.editions, dump.matches, (e) => eventMvpOf(e) !== null),
       edition_participants: dump.edition_participants.map(({ edition_id, player_id }) => ({
         edition_id,
         player_id,

@@ -473,20 +473,27 @@ export function supabaseSession(
       if (directory.error) throw directory.error;
       const nicknames = new Map(directory.data.map((p) => [p.player_id, p.nickname]));
       const nicknameOf = (playerId: string) => nicknames.get(playerId) ?? playerId;
-      const { version, winnerTeam, eventMvpPlayerId, players } = outcome as PublicationPreview & {
-        version: number;
-      };
+      const { version, winnerTeam, eventMvpPlayerId, editionPlayerIds, players } =
+        outcome as PublicationPreview & {
+          version: number;
+          editionPlayerIds: string[];
+        };
       return {
         version,
         winnerTeam,
         eventMvpNickname: eventMvpPlayerId === null ? null : nicknameOf(eventMvpPlayerId),
+        editionPlayers: editionPlayerIds
+          .map((playerId) => ({ playerId, nickname: nicknameOf(playerId) }))
+          .sort((a, b) => a.nickname.localeCompare(b.nickname, 'fr')),
         players: players.map((row) => ({ ...row, nickname: nicknameOf(row.playerId) })),
       };
     },
-    async publishEdition(editionId, version) {
+    async publishEdition(editionId, version, eventMvpPlayerId) {
       const { publicationId, announcement } = (await command('publish-edition', {
         editionId,
         version,
+        // Absent sans choix : une fonction en ligne plus ancienne refuserait ce champ.
+        ...(eventMvpPlayerId !== null && { eventMvpPlayerId }),
       })) as PublicationResult;
       return { publicationId, announcement };
     },

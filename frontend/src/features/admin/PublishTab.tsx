@@ -12,6 +12,7 @@ import type { AdminEdition } from './admin.ts';
 import {
   byRatingChange,
   tierChangesOf,
+  type EditionPlayer,
   type NamedPreview,
   type NamedPreviewRow,
   type PublicationResult,
@@ -107,6 +108,7 @@ function EditionPreview({
   const admin = useAdminSource();
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
+  const [mvpId, setMvpId] = useState('');
   const { busy, failure, send } = useCommand(
     () => undefined,
     () => {
@@ -131,56 +133,85 @@ function EditionPreview({
     };
   }, [admin, editionId, reading]);
 
-  const publish = (version: number) => {
+  const publish = (version: number, mvp: EditionPlayer | undefined) => {
     send(
-      () => admin.publishEdition(editionId, version),
+      () => admin.publishEdition(editionId, version, mvp?.playerId ?? null),
       (result) => {
         onPublished({ ...result, editionId, editionName: name });
       },
     );
   };
 
+  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>;
+  if (state.status === 'error') return <p role="alert">{t('admin.publish.error')}</p>;
+  const { preview } = state;
+  if (preview.players.length === 0) {
+    return <p className="admin-empty">{t('admin.publish.nothingLeft')}</p>;
+  }
+  // Relue après la modification d'un autre admin, l'édition peut ne plus avoir le joueur choisi.
+  const mvp = preview.editionPlayers.find((p) => p.playerId === mvpId);
+
   return (
-    <>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.publish.error')}</p>}
-      {state.status === 'ready' &&
-        (state.preview.players.length === 0 ? (
-          <p className="admin-empty">{t('admin.publish.nothingLeft')}</p>
-        ) : (
-          <div className="admin-preview">
-            <Ratings preview={state.preview} />
-            <div className="admin-preview-side">
-              <TierChanges players={state.preview.players} />
-              <Block>
-                <SectionTitle>{t('admin.publish.title')}</SectionTitle>
-                <p className="admin-lead">{t('admin.publish.help')}</p>
-                <button
-                  type="button"
-                  className="auth-button"
-                  disabled={busy}
-                  onClick={() => {
-                    publish(state.preview.version);
-                  }}
-                >
-                  {t('admin.publish.send')}
-                </button>
-                {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
-              </Block>
-            </div>
+    <div className="admin-preview">
+      <Ratings preview={preview} mvpNickname={mvp?.nickname ?? null} />
+      <div className="admin-preview-side">
+        <TierChanges players={preview.players} />
+        <Block>
+          <SectionTitle>{t('admin.publish.title')}</SectionTitle>
+          <p className="admin-lead">{t('admin.publish.help')}</p>
+          <div className="admin-form">
+            <label>
+              {t('admin.publish.mvpChoice')}
+              <select
+                value={mvp?.playerId ?? ''}
+                onChange={(e) => {
+                  setMvpId(e.target.value);
+                }}
+              >
+                <option value="">
+                  {preview.eventMvpNickname === null
+                    ? t('admin.publish.noMvp')
+                    : t('admin.publish.keepMvp', { name: preview.eventMvpNickname })}
+                </option>
+                {preview.editionPlayers.map(({ playerId, nickname }) => (
+                  <option key={playerId} value={playerId}>
+                    {nickname}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        ))}
-    </>
+          <button
+            type="button"
+            className="auth-button"
+            disabled={busy}
+            onClick={() => {
+              publish(preview.version, mvp);
+            }}
+          >
+            {t('admin.publish.send')}
+          </button>
+          {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+        </Block>
+      </div>
+    </div>
   );
 }
 
-function Ratings({ preview }: { readonly preview: NamedPreview }) {
+function Ratings({
+  preview,
+  mvpNickname,
+}: {
+  readonly preview: NamedPreview;
+  /** Le MVP que cette publication va désigner, ou null : son récap ne montre que lui (ADR 0048). */
+  readonly mvpNickname: string | null;
+}) {
   const { t } = useI18n();
   const rows = byRatingChange(preview.players);
   return (
     <Block>
       <SectionTitle>{t('admin.publish.ratings')}</SectionTitle>
-      <p className="admin-preview-summary">{useSummary(preview)}</p>
+      <p className="admin-preview-summary">{useSummary(preview, mvpNickname)}</p>
       {rows.length === 0 ? (
         <p>{t('admin.publish.noRating')}</p>
       ) : (
@@ -191,7 +222,7 @@ function Ratings({ preview }: { readonly preview: NamedPreview }) {
 }
 
 /** « 20 joueurs bougent. 6 joueurs changent de palier. Vainqueur : Freljord. MVP : Sable. » */
-function useSummary({ players, winnerTeam, eventMvpNickname }: NamedPreview): string {
+function useSummary({ players, winnerTeam }: NamedPreview, mvpNickname: string | null): string {
   const { t } = useI18n();
   const form = usePluralForm();
   const moving = players.filter((row) => (ratingChange(row) ?? 0) !== 0).length;
@@ -202,7 +233,7 @@ function useSummary({ players, winnerTeam, eventMvpNickname }: NamedPreview): st
     t(`recap.tierChanges.${form(tierChanges)}`, { n: tierChanges }),
     ...(newcomers > 0 ? [t(`recap.newcomers.${form(newcomers)}`, { n: newcomers })] : []),
     ...(winnerTeam !== null ? [t('admin.publish.winner', { team: winnerTeam })] : []),
-    ...(eventMvpNickname !== null ? [t('admin.publish.mvp', { name: eventMvpNickname })] : []),
+    ...(mvpNickname !== null ? [t('admin.publish.mvp', { name: mvpNickname })] : []),
   ].join(' ');
 }
 

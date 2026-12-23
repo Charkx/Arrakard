@@ -61,6 +61,7 @@ export interface PublicationRow {
   readonly edition_id: string;
   readonly published_at: Date;
   readonly match_ids: readonly string[];
+  readonly designates_event_mvp: boolean;
 }
 
 /** Les lignes vues comme faits du domaine, pour `project()`. */
@@ -103,6 +104,7 @@ export function toFacts(rows: FactRows): Facts {
       editionId: p.edition_id,
       publishedAt: p.published_at.toISOString(),
       matchIds: p.match_ids,
+      ...(p.designates_event_mvp && { designatesEventMvp: true }),
     })),
   };
 }
