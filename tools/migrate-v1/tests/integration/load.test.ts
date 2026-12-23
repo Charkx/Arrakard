@@ -103,6 +103,23 @@ describe('charger une sauvegarde dans la base locale', () => {
     expect(counts?.drafts).toBe(0);
   });
 
+  it('chaque match migré est dans une publication, sans auteur, et chaque publication a son récap', async () => {
+    const { organizationId } = await load();
+
+    const publications = await sql<
+      { match_ids: string[]; published_by: string | null; has_recap: boolean }[]
+    >`
+      select p.match_ids, p.published_by, r.publication_id is not null as has_recap
+      from publications p left join publication_recaps r on r.publication_id = p.id
+      where p.organization_id = ${organizationId}`;
+    const matches = await sql<{ id: string }[]>`
+      select id from matches where organization_id = ${organizationId}`;
+    expect(publications.flatMap((p) => p.match_ids).sort()).toEqual(
+      matches.map((m) => m.id).sort(),
+    );
+    expect(publications.every((p) => p.published_by === null && p.has_recap)).toBe(true);
+  });
+
   it('refuse d’écraser une organisation qui contient déjà des données, sauf demande explicite', async () => {
     await load();
     const before = await contentOfBase();

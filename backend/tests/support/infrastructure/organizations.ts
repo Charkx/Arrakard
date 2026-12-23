@@ -42,6 +42,7 @@ export async function createOrganization(
       editions: rows.editions.map((e, i) => ({ ...e, name: `Édition d’essai ${i + 1}` })),
       matches: rows.matches,
       performances: rows.performances,
+      publications: rows.publications,
       edition_participants: [],
       card_customizations: [],
       registrations: [],
