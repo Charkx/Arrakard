@@ -11,6 +11,7 @@ import { ProfilesPage } from './features/admin/ProfilesPage.tsx';
 import { TeamsPage } from './features/admin/TeamsPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
+import { EditionsPage } from './features/editions/EditionsPage.tsx';
 import { GalleryPage } from './features/gallery/GalleryPage.tsx';
 import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
@@ -35,6 +36,7 @@ export function App() {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/players" element={<GalleryPage />} />
           <Route path="/player/:id" element={<PlayerPage />} />
+          <Route path="/events" element={<EditionsPage />} />
           <Route path="/event/:id" element={<EditionPage />} />
           <Route path="/recap/:id" element={<RecapPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />

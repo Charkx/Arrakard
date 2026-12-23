@@ -28,6 +28,7 @@ function activeLinkOf(navigation: string) {
 }
 
 const PAGES = [
+  ['Événements', '/events'],
   ['Joueurs', '/players'],
   ['Classement', '/leaderboard'],
 ];
@@ -55,6 +56,12 @@ describe.each(['Navigation principale', 'Navigation mobile'])('la barre « %s »
     openSite('/player/p-lanterne');
 
     expect(activeLinkOf(bar)).toEqual([['Joueurs', 'true']]);
+  });
+
+  it('range la page d’une édition sous Événements', () => {
+    openSite('/event/e-1');
+
+    expect(activeLinkOf(bar)).toEqual([['Événements', 'true']]);
   });
 
   it('ne signale rien sur une page hors de ses liens', () => {

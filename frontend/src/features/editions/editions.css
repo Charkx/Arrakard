@@ -1,0 +1,126 @@
+/* La page Événements (maquette : `evenements`). Jetons de la charte seulement
+   (ADR 0041). */
+.editions-intro {
+  max-width: 640px;
+  margin: var(--space-1) 0 var(--space-5);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+.editions-toolbar {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-violet) 16%, transparent);
+  background: color-mix(in srgb, var(--surface-page) 72%, transparent);
+}
+
+/* La barre a déjà son filet. */
+.editions-toolbar .ak-filters {
+  border-bottom: 0;
+}
+
+/* ── Un statut et ses éditions ── */
+.editions-group {
+  margin-top: var(--space-8);
+}
+
+.editions-group .ak-section-title {
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+/* La première et la dernière ligne ont déjà leur marge : celle du bloc suffit. */
+.editions-list {
+  margin: calc(-1 * var(--space-4)) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editions-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Vignette, nom, résultat, type : chacun a sa colonne, même quand le résultat manque. */
+.editions-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 220px) 170px;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background 0.15s var(--ease-out);
+}
+
+.editions-row:hover {
+  background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
+}
+
+.editions-row-main,
+.editions-row-result {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.editions-row-name {
+  font: 700 16px / 22px var(--font-sans);
+}
+
+.editions-row-detail,
+.editions-row-type {
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.editions-row-result {
+  grid-column: 3;
+  font: 500 15px / 20px var(--font-sans);
+}
+
+.editions-row-type {
+  grid-column: 4;
+  text-align: right;
+}
+
+.editions-row-live {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--positive);
+}
+
+.editions-row-live::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+/* Sur téléphone, tout passe sous le nom, à droite de la vignette. */
+@media (max-width: 760px) {
+  .editions-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    row-gap: var(--space-2);
+  }
+
+  .editions-row .ak-banner {
+    grid-row: 1 / span 3;
+  }
+
+  .editions-row-main,
+  .editions-row-result,
+  .editions-row-type {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editions-row {
+    transition: none;
+  }
+}

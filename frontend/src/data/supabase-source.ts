@@ -14,6 +14,7 @@ import {
   type MatchPlayerRow,
   type StandingRow,
 } from '../features/edition/edition.ts';
+import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import type { RecapPageData } from '../features/recap/recap.ts';
@@ -53,6 +54,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
+    loadEditions: () => loadEditions(client, organizationSlug),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
     loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
   };
@@ -283,6 +285,55 @@ async function mergedInto(
     .maybeSingle<{ merged_into: string | null }>();
   if (player.error) throw player.error;
   return player.data?.merged_into ? { mergedInto: player.data.merged_into } : null;
+}
+
+/** Une ligne de la vue `editions_view` (migration 20261224000000_editions_list.sql). */
+interface EditionsViewRow {
+  readonly edition_id: string;
+  readonly name: string;
+  readonly type: ListedEdition['type'];
+  readonly date: string;
+  readonly subtitle: string | null;
+  readonly location: string | null;
+  readonly banner_pattern: BannerPattern | null;
+  readonly streamed: boolean;
+  readonly closed_at: string | null;
+  readonly has_published_results: boolean;
+  readonly has_published_final: boolean;
+  readonly winner_team: string | null;
+  readonly arrakis_won: boolean | null;
+  readonly event_mvp_nickname: string | null;
+  readonly last_matchday: number | null;
+}
+
+async function loadEditions(
+  client: PostgrestClient,
+  slug: string,
+): Promise<readonly ListedEdition[]> {
+  const rows = await client
+    .from('editions_view')
+    .select('*')
+    .eq('organization_id', await organizationId(client, slug))
+    .overrideTypes<EditionsViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+
+  return rows.data.map((row) => ({
+    editionId: row.edition_id,
+    name: row.name,
+    type: row.type,
+    date: row.date,
+    subtitle: row.subtitle,
+    location: row.location,
+    bannerPattern: row.banner_pattern,
+    streamed: row.streamed,
+    closedAt: row.closed_at,
+    hasPublishedResults: row.has_published_results,
+    hasPublishedFinal: row.has_published_final,
+    winnerTeam: row.winner_team,
+    arrakisWon: row.arrakis_won,
+    eventMvp: row.event_mvp_nickname,
+    lastMatchday: row.last_matchday,
+  }));
 }
 
 /**

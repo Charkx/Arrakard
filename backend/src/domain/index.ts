@@ -97,7 +97,7 @@ export type {
   MergePlanResult,
   MergePlayer,
 } from './identity/merge.ts';
-export { editionStatus, isExternal, teamsAreRosters } from './edition/status.ts';
+export { editionStatus, isExternal, isLeague, teamsAreRosters } from './edition/status.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { designatingPublication } from './edition/event-mvp.ts';

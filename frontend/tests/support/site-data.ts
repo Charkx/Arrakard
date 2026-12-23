@@ -5,6 +5,7 @@ import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionPageData } from '#src/features/edition/edition.ts';
+import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { RecapPageData } from '#src/features/recap/recap.ts';
 import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
 
@@ -36,6 +37,28 @@ export function anEntry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardE
 /** Un joueur de la galerie. Sans identifiant précisé, son pseudo en tient lieu. */
 export function aGalleryPlayer(overrides: Partial<GalleryPlayer> = {}): GalleryPlayer {
   return { ...anEntry(), playerId: overrides.nickname ?? 'p-lanterne', aliases: [], ...overrides };
+}
+
+/** Une édition de la liste. Sans identifiant précisé, son nom en tient lieu. */
+export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEdition {
+  return {
+    editionId: overrides.name ?? 'e-1',
+    name: 'ArrakIn House #5',
+    type: 'inhouse',
+    date: '2026-11-21',
+    subtitle: null,
+    location: null,
+    bannerPattern: null,
+    streamed: false,
+    closedAt: null,
+    hasPublishedResults: false,
+    hasPublishedFinal: false,
+    winnerTeam: null,
+    arrakisWon: null,
+    eventMvp: null,
+    lastMatchday: null,
+    ...overrides,
+  };
 }
 
 /** Un profil de joueur, avec une note de saison par défaut. */
@@ -101,6 +124,8 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
 export interface SiteData {
   readonly leaderboard?: LeaderboardData | 'fails';
   readonly gallery?: GalleryData | 'fails';
+  /** La liste des événements. */
+  readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
   readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
   /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
@@ -157,6 +182,7 @@ export const REFUSED: AdminSource = {
 export function inMemorySource({
   leaderboard = { seasonName: 'Saison 3', entries: [] },
   gallery = { seasonName: 'Saison 3', players: [] },
+  listedEditions = [],
   players = {},
   merged = {},
   editions = {},
@@ -166,6 +192,7 @@ export function inMemorySource({
   return {
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
+    loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
     loadPlayer: (id) => {
       if (players === 'fails') return fails();
       const into = merged[id];
