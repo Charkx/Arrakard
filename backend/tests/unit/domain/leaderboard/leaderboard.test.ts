@@ -51,6 +51,16 @@ describe('rankLeaderboard', () => {
     expect(ids(rows)).toEqual(['winrate', 'kda', 'games', 'pseudo-a', 'pseudo-z']);
   });
 
+  it('sans minimum de parties, garde tous les joueurs non archivés, dans le même ordre', () => {
+    const players = [
+      aLeaderboardPlayer({ playerId: 'habitué', rating: 70, games: 20 }),
+      aLeaderboardPlayer({ playerId: 'débutant', rating: 80, games: 1 }),
+      aLeaderboardPlayer({ playerId: 'archivé', rating: 90, archived: true }),
+    ];
+
+    expect(ids(rankLeaderboard(players, { minGames: 0 }))).toEqual(['débutant', 'habitué']);
+  });
+
   it('le départage alphabétique suit le français (accents et casse ignorés)', () => {
     const players = [
       aLeaderboardPlayer({ playerId: 'z', nickname: 'zoé', rating: 70 }),
