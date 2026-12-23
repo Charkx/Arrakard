@@ -130,7 +130,16 @@ l'agent, avec ces limites :
   réelles, la production, ou un service hébergé (Supabase en ligne, Discord,
   Vercel).
 
-Après la bascule, les trois portes reviennent à Charly.
+Depuis le 2026-12-21, ce mode couvre aussi les lots 1 à 3 de la maquette V2
+([ADR 0051](adr/0051-autonomie-sur-les-lots-de-la-maquette.md)) :
+
+- un écran qui suit sa capture (`docs/maquette/screens/`) ne demande pas d'autre
+  accord ; un écran que la maquette ne montre pas en demande un ;
+- **une pause toutes les cinq PR fusionnées** : l'agent s'arrête et en choisit une,
+  que Charly explique avec ses mots, ce qu'elle fait et pourquoi. Si ça coince, sa
+  famille repasse en mode Ensemble.
+
+À la fin du lot 3, donc après la bascule, les trois portes reviennent à Charly.
 
 ### Trois modes
 
@@ -187,13 +196,15 @@ _Décision de Charly du 2026-12-21
 2. **Le plan d'abord.** Pour tout ce qui dépasse une petite correction, l'agent
    montre son plan et attend la validation avant de toucher au dépôt.
 3. **Une revue avant chaque fusion.** Seul, il n'y a pas de relecteur : l'agent
-   lance `revue` sur chaque PR avant de la présenter, joint les deux rapports et
-   corrige ce qui doit l'être. Avant de fusionner, on vérifie qu'on comprend :
+   lance `revue` sur chaque PR avant de la présenter, joint les deux rapports,
+   « Conventions » et « Demande », à la description ou en commentaire, et corrige
+   ce qui doit l'être. Une fois branché, un hook refuse la fusion
+   s'ils n'y sont pas ([garde-fous](#les-garde-fous)). Avant de fusionner, on vérifie qu'on comprend :
    chaque ligne en mode Ensemble, ce que fait la PR et pourquoi dans les deux
    autres modes.
 4. **Une maquette avant tout changement visuel.** On valide ce qu'on va voir
    avant d'écrire le code qui l'affiche.
-5. **Un handoff à la fin de chaque session.** `handoff` note l'état, les
+5. **Un handoff avant une longue pause**, ou quand la session approche de sa limite. `handoff` note l'état, les
    décisions et la prochaine étape dans `.handoff/`, ignoré par git.
 6. **Un debrief à la fin de chaque tranche.** Court : ce qui a marché, ce qui
    a gêné, ce qu'on change. Ses conclusions vont dans le dépôt
@@ -241,12 +252,28 @@ la plus solide à la plus fragile :
   secrets ni les fichiers de données réelles, quel que soit l'outil (`grep`,
   script…). Trois commandes tournent en dehors : `supabase` et `docker`, qui en
   sont exclues, et `gh`, qui n'y fonctionne pas et que l'agent relance hors du
-  bac à sable, avec validation.
+  bac à sable, avec validation. Quelques autres s'y heurtent aussi :
+  [Le poste de l'agent](operations/poste-de-l-agent.md).
 - **Les lectures interdites.** L'outil de lecture de l'agent refuse ces mêmes
   fichiers.
 - **Les commandes interdites.** Le push forcé, le push sur `main` et
   `git diff --no-index` sont refusés d'après le texte de la commande. Ce filtre
   se contourne : il évite les erreurs, il ne protège pas `main`.
+
+S'y ajoutent quatre hooks, des scripts lancés tout seuls à un moment précis. Leur
+code et leurs tests sont dans [`tools/agent/`](../tools/agent/), et ils ne
+tournent que si Charly les a branchés dans `.claude/settings.json` :
+
+- **au démarrage**, `session-start` prépare `pnpm` et affiche l'état du poste ;
+- **après une modification**, `after-edit` lance Prettier depuis la racine ;
+- **avant un commit ou une PR**, `before-commit` refuse les signatures de l'agent et
+  les mentions courantes ;
+- **avant une fusion**, `before-merge` refuse une PR sans ses deux rapports de
+  `revue`.
+
+Eux aussi évitent les oublis, sans être une protection : l'agent peut modifier
+ces scripts, ce qui se voit dans la PR. Les pièges du poste sont dans
+[Le poste de l'agent](operations/poste-de-l-agent.md).
 
 La vraie barrière pour `main` est sa protection sur GitHub : une PR et une CI
 verte obligatoires, y compris pour l'administrateur du dépôt. Elle n'existe que
