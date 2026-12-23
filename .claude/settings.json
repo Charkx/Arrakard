@@ -45,16 +45,9 @@
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": false,
-    "excludedCommands": [
-      "supabase *",
-      "docker *"
-    ],
+    "excludedCommands": ["supabase *", "docker *"],
     "network": {
-      "allowedDomains": [
-        "github.com",
-        "api.github.com",
-        "registry.npmjs.org"
-      ]
+      "allowedDomains": ["github.com", "api.github.com", "registry.npmjs.org"]
     }
   },
   "hooks": {
