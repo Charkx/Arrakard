@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuthSource } from '../../data/DataContext.tsx';
-import type { SignedInUser } from '../../data/auth-source.ts';
+import { SignInFailed, type SignedInUser } from '../../data/auth-source.ts';
+import { withoutDiscordReturn } from '../../data/discord-return.ts';
+import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 
@@ -21,15 +23,23 @@ export function LoginPage() {
   const { t } = useI18n();
   const auth = useAuthSource();
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [failed, setFailed] = useState(false);
+  // Vrai quand la connexion a lu l'adresse : avant, la nettoyer perdrait le code de Discord.
+  const [addressRead, setAddressRead] = useState(false);
 
   useEffect(() => {
     let current = true;
     auth.currentUser().then(
       (user) => {
-        if (current) setState({ status: 'ready', user });
+        if (!current) return;
+        setState({ status: 'ready', user });
+        setAddressRead(true);
       },
-      () => {
-        if (current) setState({ status: 'error' });
+      (error: unknown) => {
+        if (!current) return;
+        setAddressRead(error instanceof SignInFailed);
+        setState({ status: 'error' });
+        setFailed(true);
       },
     );
     return () => {
@@ -37,8 +47,17 @@ export function LoginPage() {
     };
   }, [auth]);
 
+  // Le message s'efface à chaque essai : s'il revient, un lecteur d'écran le relit.
+  const startSignIn = () => {
+    setFailed(false);
+    auth.signIn().catch(() => {
+      setFailed(true);
+    });
+  };
+
   const signIn = (
-    <button type="button" className="auth-button" onClick={() => void auth.signIn()}>
+    <button type="button" className="auth-button auth-button-discord" onClick={startSignIn}>
+      <DiscordLogo />
       {t('auth.signIn')}
     </button>
   );
@@ -49,6 +68,7 @@ export function LoginPage() {
       onClick={() => {
         void auth.signOut().then(() => {
           setState({ status: 'ready', user: null });
+          setFailed(false);
         });
       }}
     >
@@ -58,16 +78,15 @@ export function LoginPage() {
 
   return (
     <section className="auth-page">
+      {addressRead && <CleanAddress />}
       <h1 className="page-title">{t('auth.title')}</h1>
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
+      {failed && <p role="alert">{t('auth.error')}</p>}
       {state.status === 'error' && (
-        <>
-          <p role="alert">{t('auth.error')}</p>
-          <div className="auth-actions">
-            {signIn}
-            {signOut}
-          </div>
-        </>
+        <div className="auth-actions">
+          {signIn}
+          {signOut}
+        </div>
       )}
       {state.status === 'ready' && state.user === null && (
         <>
@@ -98,4 +117,15 @@ export function LoginPage() {
       )}
     </section>
   );
+}
+
+/**
+ * Retire de l'adresse ce que le retour de Discord y a mis : recharger la page
+ * ne redit pas un vieil échec. Passe par le routeur, qui suit donc l'adresse.
+ */
+function CleanAddress() {
+  const { pathname, search, hash } = useLocation();
+  const clean = { search: withoutDiscordReturn(search), hash: withoutDiscordReturn(hash) };
+  if (clean.search === search && clean.hash === hash) return null;
+  return <Navigate to={{ pathname, ...clean }} replace />;
 }

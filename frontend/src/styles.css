@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './shared/components/site-bars.css';
 @import './shared/components/player-card.css';
 @import './features/leaderboard/leaderboard.css';
 @import './features/player/profile.css';
@@ -100,6 +101,20 @@
   --size-touch: 44px;
   --size-content: 1240px;
 
+  /* Barres du site : ce que la page leur réserve, en haut et en bas */
+  --navbar-height: 64px;
+  --bottom-bar-height: 0px;
+  --site-gutter-left: max(
+    var(--space-4),
+    env(safe-area-inset-left, 0px),
+    calc((100% - var(--size-content)) / 2)
+  );
+  --site-gutter-right: max(
+    var(--space-4),
+    env(safe-area-inset-right, 0px),
+    calc((100% - var(--size-content)) / 2)
+  );
+
   /* Polices : Bebas Neue pour les titres et les chiffres (spike #78), DM Sans pour le reste */
   --font-display: 'Bebas Neue', 'DM Sans', Arial, sans-serif;
   --font-sans: 'DM Sans', Arial, system-ui, sans-serif;
@@ -109,7 +124,21 @@
   color-scheme: dark;
 }
 
+@media (max-width: 599px) {
+  :root {
+    /* Un lien de 44 px, 4 px autour, le filet, et la zone du geste d'accueil des téléphones. */
+    --bottom-bar-height: calc(
+      var(--size-touch) + 2 * var(--space-1) + 1px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
 /* ── Base ─────────────────────────────────────────────────────────────────── */
+
+/* Un élément atteint au clavier s'arrête entre les deux barres, pas derrière. */
+html {
+  scroll-padding: var(--navbar-height) 0 var(--bottom-bar-height);
+}
 
 body {
   margin: 0;
@@ -132,116 +161,19 @@ button {
   outline-offset: 2px;
 }
 
-/* ── Barre de navigation ──────────────────────────────────────────────────── */
-
-.navbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 32px;
-  height: 52px;
-  position: sticky;
-  top: 0;
-  z-index: var(--z-nav);
-  background: var(--surface);
-  box-shadow: 0 2px 12px color-mix(in srgb, var(--surface-page) 50%, transparent);
-  border-bottom: 1px solid var(--line);
-}
-
-.navbar-brand {
-  font-family: var(--font-display);
-  font-size: 22px;
-  letter-spacing: 3px;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.navbar-brand-a {
-  color: var(--brand-violet-text);
-}
-.navbar-brand-season {
-  font-size: 14px;
-  letter-spacing: 2px;
-  color: var(--ink-3);
-  margin-left: 6px;
-}
-
-.navbar-links {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.navbar-link {
-  font-family: var(--font-display);
-  font-size: 15px;
-  letter-spacing: 1.5px;
-  color: var(--ink-3);
-  padding: 5px 12px;
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    color 0.12s,
-    background 0.12s,
-    box-shadow 0.12s;
-}
-.navbar-link:hover {
-  color: var(--ink);
-}
-.navbar-link.active {
-  color: var(--brand-violet-text);
-  background: var(--surface-inset);
-  box-shadow: var(--shadow-inset);
-}
-
-.lang-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition:
-    color 0.12s,
-    background 0.12s,
-    border-color 0.12s;
-}
-.lang-toggle:hover {
-  color: var(--ink);
-  border-color: var(--line-strong);
-  background: color-mix(in srgb, var(--brand-violet) 7%, transparent);
-}
-
-/* ── Contenu sous la barre ────────────────────────────────────────────────── */
+/* ── Contenu entre la barre du haut et le pied de page ────────────────────── */
 
 .main-content {
-  min-height: calc(100vh - 52px);
+  flex: 1;
+  width: 100%;
+  max-width: var(--size-content);
+  margin: 0 auto;
   padding: 32px 40px 80px;
-  max-width: 1240px;
-  margin-left: auto;
-  margin-right: auto;
 }
 
 @media (max-width: 1023px) {
   .main-content {
-    padding: 16px max(16px, env(safe-area-inset-right, 0px))
-      calc(32px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  }
-  .navbar {
-    padding: 0 16px;
-  }
-}
-@media (max-width: 480px) {
-  .navbar-brand-season {
-    display: none;
+    padding: var(--space-4) var(--site-gutter-right) var(--space-8) var(--site-gutter-left);
   }
 }
 
@@ -265,6 +197,19 @@ button {
   text-transform: uppercase;
   color: var(--ink-3);
   margin: 6px 0 0;
+}
+
+/* Le lien de retour d'une page introuvable. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  text-decoration: none;
+}
+.back-link:hover {
+  text-decoration: underline;
 }
 
 .neo-panel {

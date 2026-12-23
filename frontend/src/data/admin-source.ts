@@ -11,6 +11,7 @@ import type { EditionDetails, EditionForm } from '../features/admin/edition-form
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { NamedPreview, PublicationResult } from '../features/admin/preview.ts';
 import type { RosterPlace, Rosters } from '../features/admin/teams.ts';
+import { loadOnce } from './load-once.ts';
 
 /** La saison ouverte de l'organisation (ADR 0014). */
 export interface ActiveSeason {
@@ -119,8 +120,7 @@ export interface AdminSource {
 
 /** Une source chargée au premier usage, avec la connexion (ADR 0024). */
 export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
-  let loaded: Promise<AdminSource> | undefined;
-  const source = () => (loaded ??= load());
+  const source = loadOnce(load);
   return {
     editions: async () => (await source()).editions(),
     draftMatches: async (editionId) => (await source()).draftMatches(editionId),

@@ -1,3 +1,5 @@
+import { loadOnce } from './load-once.ts';
+
 /** Le rôle d'un utilisateur dans l'organisation (ADR 0008). */
 export type MemberRole = 'admin' | 'member';
 
@@ -9,11 +11,15 @@ export interface SignedInUser {
   readonly adminExpired: boolean;
 }
 
+/** Discord a renvoyé le site ici, et la connexion n'a pas abouti. */
+export class SignInFailed extends Error {}
+
 /** La connexion. Le site passe par Supabase Auth ; les tests, par une connexion simulée. */
 export interface AuthSource {
   /**
    * L'utilisateur connecté, ou null. Au retour de Discord, termine la
-   * connexion et fait revérifier son rôle par le serveur (ADR 0030).
+   * connexion et fait revérifier son rôle par le serveur (ADR 0030) ; si elle
+   * n'aboutit pas, échoue une fois avec `SignInFailed`, puis rend l'état réel.
    */
   currentUser(): Promise<SignedInUser | null>;
   /** Part se connecter chez Discord ; le site revient ensuite sur `/login`. */
@@ -26,8 +32,7 @@ export interface AuthSource {
  * n'alourdit pas les pages publiques (ADR 0024).
  */
 export function lazyAuthSource(load: () => Promise<AuthSource>): AuthSource {
-  let loaded: Promise<AuthSource> | undefined;
-  const source = () => (loaded ??= load());
+  const source = loadOnce(load);
   return {
     currentUser: async () => (await source()).currentUser(),
     signIn: async () => (await source()).signIn(),

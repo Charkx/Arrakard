@@ -25,6 +25,14 @@
   background: var(--brand-violet-text);
 }
 
+/* Le bouton de connexion, avec le logo Discord. */
+.auth-button-discord {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+}
+
 .auth-button-secondary {
   background: var(--surface-raised);
 }

@@ -17,4 +17,22 @@ describe('lazyAuthSource', () => {
     await auth.signOut();
     expect(load).toHaveBeenCalledOnce();
   });
+
+  it('recharge la connexion après un échec, au lieu de garder l’échec', async () => {
+    const real: AuthSource = {
+      currentUser: () => Promise.resolve(null),
+      signIn: () => Promise.resolve(),
+      signOut: () => Promise.resolve(),
+    };
+    const load = vi
+      .fn<() => Promise<AuthSource>>()
+      .mockRejectedValueOnce(new Error('réseau coupé'))
+      .mockResolvedValue(real);
+    const auth = lazyAuthSource(load);
+    await expect(auth.currentUser()).rejects.toThrow('réseau coupé');
+
+    const user = await auth.currentUser();
+
+    expect(user).toBeNull();
+  });
 });

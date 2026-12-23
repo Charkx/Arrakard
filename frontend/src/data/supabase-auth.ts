@@ -12,7 +12,12 @@ import type { EditionMatch, MatchChange } from '../features/admin/edition-matche
 import type { PublicationResult } from '../features/admin/preview.ts';
 import type { RosterStatus } from '../features/admin/teams.ts';
 import { CommandFailed, type AdminSource } from './admin-source.ts';
-import type { AuthSource, MemberRole, SignedInUser } from './auth-source.ts';
+import {
+  SignInFailed,
+  type AuthSource,
+  type MemberRole,
+  type SignedInUser,
+} from './auth-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { organizationId } from './supabase-source.ts';
 
@@ -37,10 +42,16 @@ export function supabaseSession(
 ): SupabaseSession {
   // À lire avant que la bibliothèque ne nettoie l'adresse : revient-on de Discord ?
   const params = new URLSearchParams(window.location.search);
-  const refusal = params.get('error_description') ?? params.get('error');
-  let returningFromDiscord = params.has('code');
-  /** La synchronisation du retour de Discord, partagée par les appels qui l'attendent. */
-  let synced: Promise<SignedInUser | null> | undefined;
+  // Un refus arrive après « ? », ou après « # » si Supabase n'a pas retrouvé la demande.
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const refusal =
+    params.get('error_description') ??
+    params.get('error') ??
+    hash.get('error_description') ??
+    hash.get('error');
+  let returningFromDiscord = refusal !== null || params.has('code');
+  /** La fin de la connexion, partagée par les appels qui l'attendent. */
+  let finishing: Promise<SignedInUser | null> | undefined;
 
   const client = new AuthClient({
     url: `${api}/auth/v1`,
@@ -99,7 +110,11 @@ export function supabaseSession(
     const { data, error } = await client.getSession();
     if (error) throw error;
     const { session } = data;
-    if (!session) return null;
+    if (!session) {
+      // La bibliothèque tait un code refusé ou périmé : sans session, c'est un échec.
+      if (sync) throw new Error('Retour de Discord : aucune session ouverte.');
+      return null;
+    }
     const providerToken = session.provider_token;
     const role =
       sync && typeof providerToken === 'string'
@@ -108,12 +123,29 @@ export function supabaseSession(
     return { name: displayName(session), ...role };
   }
 
+  /** Termine la connexion au retour de Discord. Le retour ne sert qu'une fois, réussi ou non. */
+  async function finishSignIn(): Promise<SignedInUser | null> {
+    try {
+      // La bibliothèque lit l'adresse et échange le code ; elle rend l'erreur sans la lever.
+      const { error } = await client.initialize();
+      if (refusal !== null) throw new Error(refusal);
+      if (error) throw error;
+      return await load(true);
+    } catch (error) {
+      throw new SignInFailed(error instanceof Error ? error.message : String(error), {
+        cause: error,
+      });
+    } finally {
+      returningFromDiscord = false;
+      finishing = undefined;
+    }
+  }
+
   const auth: AuthSource = {
     currentUser() {
-      if (refusal !== null) return Promise.reject(new Error(refusal));
       // En développement, React lance deux fois l'affichage : les deux attendent
-      // la même synchronisation.
-      if (returningFromDiscord) return (synced ??= load(true));
+      // la même fin de connexion, donc apprennent le même échec.
+      if (returningFromDiscord) return (finishing ??= finishSignIn());
       return load(false);
     },
     async signIn() {
@@ -125,7 +157,6 @@ export function supabaseSession(
     },
     async signOut() {
       returningFromDiscord = false;
-      synced = undefined;
       const { error } = await client.signOut();
       if (error) throw error;
     },

@@ -9,6 +9,7 @@ const PAGES = [
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps' },
+  { name: 'connexion', address: '/login', shows: 'Se déconnecter' },
 ];
 
 /** Les deux largeurs de la maquette (`docs/maquette/screens/`). */
@@ -116,3 +117,58 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
     expect(box.x, `${name} est caché`).toBeGreaterThanOrEqual(fixed.x + fixed.width);
   }
 });
+
+/** Ouvre une page à cette largeur, une fois son contenu affiché. */
+async function openAt(page: Page, site: string | undefined, width: number, address: string) {
+  if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  await isolate(page, site);
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(`/tests/visual/index.html?page=${encodeURIComponent(address)}`);
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveCount(0);
+}
+
+for (const { name, address } of PAGES) {
+  test(`en 390 px, la barre du bas ne cache pas la fin de la page « ${name} »`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 390, address);
+
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+
+    const bar = await page.getByRole('navigation', { name: 'Navigation mobile' }).boundingBox();
+    const lastLink = await page.getByRole('link', { name: 'Twitch' }).last().boundingBox();
+    if (bar === null || lastLink === null) throw new Error('Une barre n’est pas affichée.');
+    expect(bar.y + bar.height, 'La barre touche le bas de l’écran').toBe(844);
+    expect(lastLink.y + lastLink.height).toBeLessThanOrEqual(bar.y);
+  });
+}
+
+for (const { width, shown, hidden } of [
+  { width: 599, shown: 'Navigation mobile', hidden: 'Navigation principale' },
+  { width: 600, shown: 'Navigation principale', hidden: 'Navigation mobile' },
+]) {
+  test(`en ${width} px, seule la « ${shown} » est affichée`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/leaderboard');
+
+    await expect(page.getByRole('navigation', { name: shown })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: hidden })).toHaveCount(0);
+    await page.screenshot({ path: `screens/barres/${width}.png` });
+  });
+}
+
+for (const width of [320, 1320]) {
+  test(`en ${width} px, les barres tiennent en anglais`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/how-it-works');
+
+    await page.getByRole('button', { name: 'Switch to English' }).click();
+
+    await expect(page.getByRole('contentinfo')).toContainText('How it works');
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `screens/barres/anglais-${width}.png`, fullPage: true });
+  });
+}

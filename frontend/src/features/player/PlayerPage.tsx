@@ -46,7 +46,7 @@ export function PlayerPage() {
       <div className="empty-state">
         <h1 className="page-title">{t('profile.notFound')}</h1>
         <p>{t('profile.notFound.message')}</p>
-        <Link to="/leaderboard" className="navbar-link">
+        <Link to="/leaderboard" className="back-link">
           {t('profile.back')}
         </Link>
       </div>
