@@ -9,6 +9,7 @@ import { ProfilesPage } from './features/admin/ProfilesPage.tsx';
 import { TeamsPage } from './features/admin/TeamsPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
+import { GalleryPage } from './features/gallery/GalleryPage.tsx';
 import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
@@ -30,6 +31,8 @@ export function App() {
           {/* Pas encore de page d'accueil : le classement en tient lieu. */}
           <Route path="/" element={<Navigate to="/leaderboard" replace />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
+          {/* Sans lien pour l'instant : il viendra avec le menu (#98). */}
+          <Route path="/players" element={<GalleryPage />} />
           <Route path="/player/:id" element={<PlayerPage />} />
           <Route path="/event/:id" element={<EditionPage />} />
           <Route path="/recap/:id" element={<RecapPage />} />

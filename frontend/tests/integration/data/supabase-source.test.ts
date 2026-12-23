@@ -73,6 +73,30 @@ describe('lire le classement dans la base locale', () => {
   });
 });
 
+describe('lire la galerie dans la base locale', () => {
+  it('donne les mêmes joueurs que le classement, chacun avec ses alias', async () => {
+    const source = supabaseSource();
+    const { entries } = await source.loadLeaderboard();
+
+    const { seasonName, players } = await source.loadGallery();
+
+    expect(seasonName).toBe(activeSeason?.name);
+    expect(players.map((p) => p.playerId).sort()).toEqual(entries.map((e) => e.playerId).sort());
+    const lanterne = players.find((p) => p.nickname === 'Lanterne');
+    const expected = rows.player_aliases
+      .filter((a) => a.player_id === lanterne?.playerId)
+      .map((a) => a.alias);
+    expect(expected.length).toBeGreaterThan(0);
+    expect([...(lanterne?.aliases ?? [])].sort()).toEqual(expected.sort());
+  });
+
+  it('marque le joueur archivé, que la page écarte', async () => {
+    const { players } = await supabaseSource().loadGallery();
+
+    expect(players.find((p) => p.nickname === 'Épave')?.archived).toBe(true);
+  });
+});
+
 describe('lire le profil d’un joueur dans la base locale', () => {
   it('donne sa note de saison, la même que le classement, et ses trois champions', async () => {
     const source = supabaseSource();

@@ -3,6 +3,7 @@ import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
+import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionPageData } from '#src/features/edition/edition.ts';
 import type { RecapPageData } from '#src/features/recap/recap.ts';
 import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
@@ -30,6 +31,11 @@ export function anEntry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardE
     editionsPlayed: 2,
     ...overrides,
   };
+}
+
+/** Un joueur de la galerie. Sans identifiant précisé, son pseudo en tient lieu. */
+export function aGalleryPlayer(overrides: Partial<GalleryPlayer> = {}): GalleryPlayer {
+  return { ...anEntry(), playerId: overrides.nickname ?? 'p-lanterne', aliases: [], ...overrides };
 }
 
 /** Un profil de joueur, avec une note de saison par défaut. */
@@ -94,6 +100,7 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
 
 export interface SiteData {
   readonly leaderboard?: LeaderboardData | 'fails';
+  readonly gallery?: GalleryData | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
   readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
   /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
@@ -149,6 +156,7 @@ export const REFUSED: AdminSource = {
 /** Une source qui sert des données en mémoire, ou qui échoue. */
 export function inMemorySource({
   leaderboard = { seasonName: 'Saison 3', entries: [] },
+  gallery = { seasonName: 'Saison 3', players: [] },
   players = {},
   merged = {},
   editions = {},
@@ -157,6 +165,7 @@ export function inMemorySource({
   const fails = () => Promise.reject(new Error('Base injoignable'));
   return {
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
+    loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadPlayer: (id) => {
       if (players === 'fails') return fails();
       const into = merged[id];
