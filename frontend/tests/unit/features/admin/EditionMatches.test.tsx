@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import { adminAuth, league, servingMatches } from '#support/edition-matches.ts';
@@ -52,7 +52,9 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
 
     expect(await screen.findByText('Match 1 supprimé.')).toBeTruthy();
     expect(admin.deleteMatch).toHaveBeenCalledWith('e-1', 3, 'm-1');
-    expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('« Annuler » ne supprime rien', async () => {
@@ -80,10 +82,10 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
     openEdition(servingMatches(undefined, league('s-2')));
 
     fireEvent.click(await deleteButton(1));
-    expect(screen.getByText(/saison est clôturée/)).toBeTruthy();
+    expect(screen.getByText(/notes finales vont bouger/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer le match 3' }));
 
-    expect(screen.queryByText(/saison est clôturée/)).toBeNull();
+    expect(screen.queryByText(/notes finales vont bouger/)).toBeNull();
   });
 
   it('dit que le MVP de soirée a perdu son titre', async () => {

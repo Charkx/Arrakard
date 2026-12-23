@@ -19,7 +19,9 @@ import {
   type EditionDetails,
   type EditionForm,
 } from './edition-form.ts';
+import { eventMvpCandidates } from './edition-matches.ts';
 import { EditionMatches } from './EditionMatches.tsx';
+import { EventMvpPanel } from './EventMvpPanel.tsx';
 import { ImportPanel } from './ImportPanel.tsx';
 import { useAdminData } from './useAdminData.ts';
 import { useCommand, useStaleEdition } from './useCommand.ts';
@@ -44,6 +46,10 @@ export function EditionFormPage() {
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
   const creating = editionId === null;
+  const candidates =
+    state.status === 'ready'
+      ? eventMvpCandidates(state.data.matches ?? [], state.data.form.players)
+      : [];
 
   return (
     <section className="admin-page">
@@ -68,6 +74,17 @@ export function EditionFormPage() {
               onStale={changedElsewhere}
             />
             {state.data.matches === null && <p role="alert">{t('admin.matches.error')}</p>}
+            {editionId !== null && state.data.form.edition !== null && candidates.length > 0 && (
+              <EventMvpPanel
+                editionId={editionId}
+                version={state.data.form.edition.version}
+                eventMvpPlayerId={state.data.form.edition.eventMvpPlayerId}
+                candidates={candidates}
+                closedSeason={inClosedSeason(state.data.form)}
+                onChanged={saved}
+                onStale={changedElsewhere}
+              />
+            )}
             {editionId !== null && state.data.form.edition !== null && (
               <EditionMatches
                 editionId={editionId}
@@ -131,7 +148,7 @@ function EditionFields({
   const navigate = useNavigate();
   const [details, setDetails] = useState<EditionDetails>(() => {
     if (form.edition === null) return blankEdition(todayInParis(), form);
-    const { version: _read, closedAt: _closed, ...saved } = form.edition;
+    const { version: _read, closedAt: _closed, eventMvpPlayerId: _mvp, ...saved } = form.edition;
     return saved;
   });
   const [search, setSearch] = useState('');

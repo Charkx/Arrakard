@@ -444,6 +444,13 @@ const fr = {
     'Sans cette finale, l’édition n’aura plus de vainqueur, et elle peut repasser « en cours ».',
   'admin.matches.mvpRemoved':
     'Le MVP de soirée n’a plus aucun match publié dans cette édition : il perd son titre.',
+  'admin.mvp.help':
+    'Un joueur d’un match publié. La page de l’édition et le récap changent aussitôt.',
+  'admin.mvp.closedSeason':
+    'Sa saison est clôturée : son classement de soirée va bouger, pas les notes.',
+  'admin.mvp.save': 'Enregistrer le MVP',
+  'admin.mvp.saved': 'MVP de soirée enregistré.',
+  'admin.mvp.removed': 'MVP de soirée retiré.',
   'roster.starter': 'Titulaire',
   'roster.sub': 'Remplaçant',
   'roster.coach': 'Coach',
@@ -887,6 +894,12 @@ const en: Record<TextKey, string> = {
     'Without this final, the edition will have no winner, and it may go back to “ongoing”.',
   'admin.matches.mvpRemoved':
     'The event MVP has no published match left in this edition: they lose their title.',
+  'admin.mvp.help':
+    'A player from a published match. The edition page and the recap change right away.',
+  'admin.mvp.closedSeason': 'Its season is closed: its night standings will move, not the ratings.',
+  'admin.mvp.save': 'Save the MVP',
+  'admin.mvp.saved': 'Night MVP saved.',
+  'admin.mvp.removed': 'Night MVP removed.',
   'roster.starter': 'Starter',
   'roster.sub': 'Substitute',
   'roster.coach': 'Coach',

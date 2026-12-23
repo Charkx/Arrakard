@@ -37,6 +37,12 @@ export interface EditionDetails {
   readonly participantIds: readonly string[];
 }
 
+/** Un joueur à choisir dans une liste. */
+export interface ListedPlayer {
+  readonly id: string;
+  readonly nickname: string;
+}
+
 /** Ce que lit le formulaire : l'édition à modifier (ou null), les saisons et les joueurs. */
 export interface EditionForm {
   readonly edition:
@@ -44,6 +50,8 @@ export interface EditionForm {
         readonly version: number;
         /** Instant ISO de sa clôture (ADR 0013), ou null. */
         readonly closedAt: string | null;
+        /** Son MVP de soirée, ou null ; il se change à part (ADR 0050). */
+        readonly eventMvpPlayerId: string | null;
       })
     | null;
   readonly seasons: readonly {
@@ -51,7 +59,8 @@ export interface EditionForm {
     readonly name: string;
     readonly status: SeasonStatus;
   }[];
-  readonly players: readonly { readonly id: string; readonly nickname: string }[];
+  /** Les joueurs non fusionnés, par pseudo. */
+  readonly players: readonly ListedPlayer[];
 }
 
 /** L'édition est dans une saison clôturée : y corriger un match fait bouger des notes finales (ADR 0049). */

@@ -68,6 +68,7 @@ function serving(
     editionMatches: () => Promise.resolve([]),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
+    changeEventMvp: () => Promise.resolve(),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: vi.fn(() => Promise.resolve(season)),

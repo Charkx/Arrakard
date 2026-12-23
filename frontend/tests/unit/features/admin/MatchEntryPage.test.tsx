@@ -48,6 +48,7 @@ const EDITION: NonNullable<EditionForm['edition']> = {
   participantIds: [],
   version: 3,
   closedAt: null,
+  eventMvpPlayerId: null,
 };
 
 const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION };
@@ -60,6 +61,7 @@ function serving(form: EditionForm = IH) {
     editionMatches: () => Promise.resolve([]),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
+    changeEventMvp: () => Promise.resolve(),
     lastEditionChange: () => Promise.resolve(null),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),

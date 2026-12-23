@@ -46,6 +46,7 @@ function serving(rosters: Rosters = ROSTERS) {
     editionMatches: () => Promise.resolve([]),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
+    changeEventMvp: () => Promise.resolve(),
     lastEditionChange: refused,
     ratingRules: refused,
     activeSeason: refused,

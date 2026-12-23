@@ -25,6 +25,12 @@
   background: var(--brand-violet-text);
 }
 
+/* Rien à envoyer, ou envoi en cours. */
+.auth-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .auth-button-secondary {
   background: var(--surface-raised);
 }

@@ -53,8 +53,8 @@ const BLANK: EditionForm = {
   })),
 };
 
-/** La ligue « Ligue D2 #1 », à la version 3, dans cette saison. */
-export const league = (seasonId = 's-3'): EditionForm => ({
+/** La ligue « Ligue D2 #1 », à la version 3, dans cette saison, avec ce MVP de soirée. */
+export const league = (seasonId = 's-3', eventMvpPlayerId: string | null = null): EditionForm => ({
   ...BLANK,
   edition: {
     ...blankEdition('2026-11-27', BLANK),
@@ -63,6 +63,7 @@ export const league = (seasonId = 's-3'): EditionForm => ({
     seasonId,
     version: 3,
     closedAt: null,
+    eventMvpPlayerId,
   },
 });
 
@@ -84,5 +85,6 @@ export function servingMatches(
     deleteMatch: vi.fn<AdminSource['deleteMatch']>(() =>
       Promise.resolve({ eventMvpRemoved: false }),
     ),
+    changeEventMvp: vi.fn<AdminSource['changeEventMvp']>(() => Promise.resolve()),
   } satisfies AdminSource;
 }
