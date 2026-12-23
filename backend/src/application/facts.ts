@@ -1,4 +1,4 @@
-import type { EditionType, Facts, Prestige, Role } from '../domain/index.ts';
+import type { EditionType, Facts, Prestige, PublicationFact, Role } from '../domain/index.ts';
 
 /**
  * Les faits tels qu'une base les range : une propriété par colonne SQL, et
@@ -99,12 +99,15 @@ export function toFacts(rows: FactRows): Facts {
       gold: p.gold,
     })),
     players: rows.players.map((p) => ({ id: p.id, nickname: p.nickname })),
-    publications: rows.publications.map((p) => ({
-      id: p.id,
-      editionId: p.edition_id,
-      publishedAt: p.published_at.toISOString(),
-      matchIds: p.match_ids,
-      ...(p.designates_event_mvp && { designatesEventMvp: true }),
-    })),
+    publications: rows.publications.map(toPublicationFact),
   };
 }
+
+/** Une ligne de `publications` vue comme fait du domaine. */
+export const toPublicationFact = (p: PublicationRow): PublicationFact => ({
+  id: p.id,
+  editionId: p.edition_id,
+  publishedAt: p.published_at.toISOString(),
+  matchIds: p.match_ids,
+  ...(p.designates_event_mvp && { designatesEventMvp: true }),
+});

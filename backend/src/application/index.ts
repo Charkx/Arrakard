@@ -14,6 +14,7 @@ export type {
   UnitOfWork,
 } from './command.ts';
 export type {
+  DesignatedEventMvp,
   EditionDetails,
   EditionRepository,
   EditionState,
@@ -26,6 +27,8 @@ export { correctMatch } from './commands/correct-match.ts';
 export type { CorrectMatchInput, CorrectMatchOutcome } from './commands/correct-match.ts';
 export { deleteMatch } from './commands/delete-match.ts';
 export type { DeleteMatchInput, DeleteMatchOutcome } from './commands/delete-match.ts';
+export { changeEventMvp } from './commands/change-event-mvp.ts';
+export type { ChangeEventMvpInput, ChangeEventMvpOutcome } from './commands/change-event-mvp.ts';
 export { importEdition } from './commands/import-edition.ts';
 export type { ImportEditionInput, ImportEditionOutcome } from './commands/import-edition.ts';
 export { createEdition } from './commands/create-edition.ts';
@@ -81,7 +84,7 @@ export type {
 } from './teams.ts';
 export type { NewSeason, SeasonRepository, SeasonState, SeasonStatus } from './seasons.ts';
 export type { PublishEditionInput, PublishEditionOutcome } from './commands/publish-edition.ts';
-export { toFacts } from './facts.ts';
+export { toFacts, toPublicationFact } from './facts.ts';
 export type {
   EditionRow,
   FactRows,

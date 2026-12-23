@@ -1,4 +1,11 @@
-import type { BannerPattern, EditionType, MatchEntry, Matchup, Prestige } from '../domain/index.ts';
+import type {
+  BannerPattern,
+  EditionType,
+  MatchEntry,
+  Matchup,
+  Prestige,
+  PublicationFact,
+} from '../domain/index.ts';
 
 /** Ce qu'une commande change d'une édition, hors faits de jeu. */
 export interface EditionState {
@@ -17,6 +24,10 @@ export interface EditionState {
   readonly draftMatchIds: readonly string[];
   /** Les joueurs de ses matchs, publiés ou en brouillon, triés par identifiant. */
   readonly playerIds: readonly string[];
+  /** Les joueurs de ses matchs publiés, triés par identifiant. */
+  readonly publishedPlayerIds: readonly string[];
+  /** Ses publications, sans ordre garanti. */
+  readonly publications: readonly PublicationFact[];
   /** Son MVP de soirée, ou null si elle n'en a pas. */
   readonly eventMvpPlayerId: string | null;
   /** Sa saison est clôturée : elle ne reçoit plus de match (ADR 0014). */
@@ -27,6 +38,13 @@ export interface EditionState {
 export interface FinalMatch {
   readonly matchId: string;
   readonly teams: Matchup;
+}
+
+/** Un MVP de soirée choisi sans publier (ADR 0050). */
+export interface DesignatedEventMvp {
+  readonly playerId: string;
+  /** La publication qui le désigne désormais ; null si l'édition n'en a aucune. */
+  readonly publicationId: string | null;
 }
 
 /** Une publication : quelle édition, quels matchs, quand, par qui (ADR 0012). */
@@ -124,7 +142,22 @@ export interface EditionRepository {
     matchId: string,
     version: number,
   ): Promise<number>;
-  /** Retire son titre au MVP de soirée de l'édition. */
+  /**
+   * Remplace le MVP de soirée, si l'édition est encore à `version` : seule la
+   * publication donnée le désigne désormais. null le retire, et aucune n'en
+   * désigne plus. Rend la nouvelle version.
+   */
+  changeEventMvp(
+    organizationId: string,
+    editionId: string,
+    eventMvp: DesignatedEventMvp | null,
+    version: number,
+  ): Promise<number>;
+  /**
+   * Retire son titre au MVP de soirée de l'édition, dont plus aucune
+   * publication n'en désigne (ADR 0050). La version ne change pas : le
+   * changement de match qui le lui ôte l'a déjà avancée.
+   */
   removeEventMvp(organizationId: string, editionId: string): Promise<void>;
   /**
    * L'édition où ce fichier a déjà été importé, s'il l'a été. `readRows` sont

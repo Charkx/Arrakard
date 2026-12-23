@@ -18,6 +18,7 @@ export { describeEditionContract } from './edition-contract.ts';
 export { describeRecordMatchContract } from './record-match-contract.ts';
 export { describeCorrectMatchContract } from './correct-match-contract.ts';
 export { describeDeleteMatchContract } from './delete-match-contract.ts';
+export { describeChangeEventMvpContract } from './change-event-mvp-contract.ts';
 export { describeSeasonContract } from './season-contract.ts';
 export { inMemoryCommandHarness } from './in-memory-harness.ts';
 export { describePublishEditionContract } from './publish-edition-contract.ts';

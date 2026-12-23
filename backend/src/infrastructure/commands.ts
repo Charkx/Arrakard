@@ -1,13 +1,16 @@
 import {
   CommandRejected,
+  toPublicationFact,
   type Clock,
   type CommandLog,
+  type DesignatedEventMvp,
   type EditionDetails,
   type EditionRepository,
   type FinalMatch,
   type IdentityRepository,
   type MembershipRepository,
   type PlayerRepository,
+  type PublicationRow,
   type SeasonRepository,
   type RosterStatus,
   type SeasonStatus,
@@ -98,6 +101,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           match_ids: string[];
           finals: FinalMatch[];
           player_ids: string[];
+          published_player_ids: string[];
           event_mvp_player_id: string | null;
         }[]
       >`
@@ -119,25 +123,32 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
                 ) f) as finals,
                array(select distinct p.player_id from matches m join performances p on p.match_id = m.id
                      where m.edition_id = e.id order by p.player_id) as player_ids,
+               array(select distinct p.player_id from matches m join performances p on p.match_id = m.id
+                     where m.edition_id = e.id and not m.draft order by p.player_id)
+                 as published_player_ids,
                coalesce(s.status = 'closed', false) as season_closed
         from editions e
         left join seasons s on s.id = e.season_id
         where e.organization_id = ${organizationId} and e.id = ${editionId}`;
-      return (
-        edition && {
-          name: edition.name,
-          version: edition.version,
-          closedAt: toIso(edition.closed_at),
-          draftMatchIds: edition.draft_match_ids,
-          seasonClosed: edition.season_closed,
-          type: edition.type,
-          archived: edition.archived,
-          matchIds: edition.match_ids,
-          finals: edition.finals,
-          playerIds: edition.player_ids,
-          eventMvpPlayerId: edition.event_mvp_player_id,
-        }
-      );
+      if (!edition) return undefined;
+      const publications = await tx<PublicationRow[]>`
+        select id, edition_id, published_at, match_ids, designates_event_mvp from publications
+        where organization_id = ${organizationId} and edition_id = ${editionId}`;
+      return {
+        name: edition.name,
+        version: edition.version,
+        closedAt: toIso(edition.closed_at),
+        draftMatchIds: edition.draft_match_ids,
+        seasonClosed: edition.season_closed,
+        type: edition.type,
+        archived: edition.archived,
+        matchIds: edition.match_ids,
+        finals: edition.finals,
+        playerIds: edition.player_ids,
+        publishedPlayerIds: edition.published_player_ids,
+        publications: publications.map(toPublicationFact),
+        eventMvpPlayerId: edition.event_mvp_player_id,
+      };
     },
     async close(organizationId, editionId, closedAt, version) {
       const newVersion = await bumpVersion(tx, organizationId, editionId, version);
@@ -207,10 +218,13 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         update editions set source_file_hash = null
         where organization_id = ${organizationId} and id = ${editionId}`;
     },
+    async changeEventMvp(organizationId, editionId, eventMvp, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      await writeEventMvp(tx, organizationId, editionId, eventMvp);
+      return newVersion;
+    },
     async removeEventMvp(organizationId, editionId) {
-      await tx`
-        update editions set event_mvp_player_id = null
-        where organization_id = ${organizationId} and id = ${editionId}`;
+      await writeEventMvp(tx, organizationId, editionId, null);
     },
     async create(organizationId, edition) {
       const [created] = await tx<{ id: string }[]>`
@@ -259,6 +273,23 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
       return { publicationId: publication.id, version: newVersion };
     },
   };
+}
+
+/** Écrit le MVP de soirée d'une édition, et quelle publication le désigne (ADR 0050). */
+async function writeEventMvp(
+  tx: TransactionSql,
+  organizationId: string,
+  editionId: string,
+  eventMvp: DesignatedEventMvp | null,
+): Promise<void> {
+  await tx`
+    update editions set event_mvp_player_id = ${eventMvp?.playerId ?? null}
+    where organization_id = ${organizationId} and id = ${editionId}`;
+  // Sans publication à désigner, la comparaison avec null est fausse pour toutes.
+  await tx`
+    update publications
+    set designates_event_mvp = (id is not distinct from ${eventMvp?.publicationId ?? null}::uuid)
+    where organization_id = ${organizationId} and edition_id = ${editionId}`;
 }
 
 /** Écrit les performances d'un match. */

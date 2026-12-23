@@ -18,6 +18,7 @@ import { describeEditionContract } from '#support/application/edition-contract.t
 import { describeRecordMatchContract } from '#support/application/record-match-contract.ts';
 import { describeCorrectMatchContract } from '#support/application/correct-match-contract.ts';
 import { describeDeleteMatchContract } from '#support/application/delete-match-contract.ts';
+import { describeChangeEventMvpContract } from '#support/application/change-event-mvp-contract.ts';
 import { describeImportEditionContract } from '#support/application/import-edition-contract.ts';
 import { describeImportDecisionsContract } from '#support/application/import-decisions-contract.ts';
 import {
@@ -57,6 +58,7 @@ describeEditionContract('Postgres', () => harness);
 describeRecordMatchContract('Postgres', () => harness);
 describeCorrectMatchContract('Postgres', () => harness);
 describeDeleteMatchContract('Postgres', () => harness);
+describeChangeEventMvpContract('Postgres', () => harness);
 describeImportEditionContract('Postgres', () => harness);
 describeImportDecisionsContract('Postgres', () => harness);
 
