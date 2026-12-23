@@ -64,7 +64,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
       expect((await h.seasonRatings(organizationId, SEASON_ID)).size).toBe(0);
     });
 
-    it('le MVP de soirée qui n’a plus aucun match dans l’édition perd son titre', async () => {
+    it('le MVP de soirée qui n’a plus aucun match publié dans l’édition perd son titre', async () => {
       const h = harness();
       const { organizationId, actor } = await startWithPlayers(h);
 

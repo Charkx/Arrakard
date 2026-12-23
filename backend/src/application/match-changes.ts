@@ -1,4 +1,4 @@
-import { currentDesignation, designatingPublication } from '../domain/index.ts';
+import { lastDesignatingPublication, publicationToDesignate } from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
 import { checkVersion } from './edition-checks.ts';
 import type { EditionState } from './editions.ts';
@@ -39,7 +39,8 @@ export async function editionWithMatch(
  * ou une suppression. Il perd son titre s'il n'a plus aucun match publié dans
  * l'édition ; sinon, si la publication qui le désignait est vidée, la dernière
  * qui reste le désigne (ADR 0051). `before` est l'édition d'avant le changement.
- * Dit si le titre a été retiré.
+ * Un MVP de la v1 qui n'y avait déjà aucun match publié reste tel quel. Dit si le
+ * titre a été retiré.
  */
 export async function settleEventMvp(
   { editions }: Repositories,
@@ -56,8 +57,8 @@ export async function settleEventMvp(
     await editions.setEventMvp(organizationId, editionId, null);
     return true;
   }
-  const current = currentDesignation(after.publications);
-  const publicationId = designatingPublication(after.publications, after.matchIds);
+  const current = lastDesignatingPublication(after.publications);
+  const publicationId = publicationToDesignate(after.publications, after.matchIds);
   if (current !== null && current !== publicationId) {
     const eventMvp = { playerId: eventMvpPlayerId, publicationId };
     await editions.setEventMvp(organizationId, editionId, eventMvp);

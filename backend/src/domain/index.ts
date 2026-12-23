@@ -100,7 +100,7 @@ export type {
 export { editionStatus, isExternal, teamsAreRosters } from './edition/status.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
-export { currentDesignation, designatingPublication } from './edition/event-mvp.ts';
+export { lastDesignatingPublication, publicationToDesignate } from './edition/event-mvp.ts';
 export { finalConflict } from './edition/final.ts';
 export type { Matchup } from './edition/final.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';

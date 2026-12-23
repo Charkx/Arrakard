@@ -17,6 +17,8 @@ le 2026-12-23.
    un brouillon.
 2. **Si la publication qui le désigne est vidée** et qu'il garde son titre, la
    dernière publication qui a encore un match le désigne à sa place.
+3. **Un MVP de la v1 qui n'avait déjà aucun match publié** dans l'édition ne change
+   pas : corriger un autre match ne doit pas retirer un titre donné autrement.
 
 ## Options écartées
 
@@ -27,6 +29,8 @@ le 2026-12-23.
 
 ## Conséquences
 
+- Une désignation plus ancienne ne revient pas : si la journée 3 vidée avait remplacé
+  le MVP de la journée 1, c'est la dernière journée restante qui le montre.
 - Un MVP qui a perdu son titre peut le retrouver quand son brouillon est publié,
   si l'admin le désigne à ce moment-là.
 - Supprimer un match peut ajouter un MVP à un autre récap, déjà partagé.

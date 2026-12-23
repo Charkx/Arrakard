@@ -86,13 +86,33 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
       expect((await h.recordedMatch(organizationId, MATCH_ID))?.winnerTeam).toBe('Ionia');
     });
 
-    it('le MVP de soirée qui n’a plus aucun match dans l’édition perd son titre', async () => {
+    it('le MVP de soirée qui n’a plus aucun match publié dans l’édition perd son titre', async () => {
       const h = harness();
       const { organizationId, actor, ids } = await startWithPlayers(h);
 
       const outcome = await executeCommand(h.services, actor, correctMatch, {
         editionId: LEAGUE_ID,
         version: 1,
+        matchId: MATCH_ID,
+        ...matchEntry(ids),
+      });
+
+      expect(outcome.eventMvpRemoved).toBe(true);
+      expect(await h.eventMvp(organizationId, LEAGUE_ID)).toBeNull();
+    });
+
+    it('le MVP de soirée qui ne joue plus que des brouillons perd son titre', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      await executeCommand(h.services, actor, recordMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...matchEntry([ZEPHYR_ID, ...ids]),
+      });
+
+      const outcome = await executeCommand(h.services, actor, correctMatch, {
+        editionId: LEAGUE_ID,
+        version: 2,
         matchId: MATCH_ID,
         ...matchEntry(ids),
       });

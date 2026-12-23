@@ -1,4 +1,5 @@
 import type { Facts, PublicationFact } from '../facts.ts';
+import { lastDesignatingPublication } from '../edition/event-mvp.ts';
 import type { Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
 import { compareStrings, publicationsInOrder } from './played.ts';
@@ -47,15 +48,13 @@ export function projectRecaps(facts: Facts, rules: RatingRules): Recap[] {
   const publications = publicationsInOrder(facts.publications);
   const rankOf = new Map(publications.flatMap((p, rank) => p.matchIds.map((id) => [id, rank])));
   const rank = (matchId: string) => rankOf.get(matchId) ?? -1;
-  // Rangées de la plus ancienne à la plus récente : la dernière qui désigne l'emporte.
-  const designatingByEdition = new Map(
-    publications.filter((p) => p.designatesEventMvp).map((p) => [p.editionId, p.id]),
-  );
 
   return publications.map((publication, current) =>
     recap(
       publication,
-      designatingByEdition.get(publication.editionId) === publication.id,
+      lastDesignatingPublication(
+        publications.filter((p) => p.editionId === publication.editionId),
+      ) === publication.id,
       {
         ...facts,
         matches: facts.matches.filter((m) => rank(m.id) < current),
