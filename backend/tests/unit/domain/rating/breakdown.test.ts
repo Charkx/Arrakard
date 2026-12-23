@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aPerformance, performances, performancesFrom } from '#support/domain/builders.ts';
-import { explainRating } from '#domain/rating/breakdown.ts';
+import { explainRating, RATING_FORMULA } from '#domain/rating/breakdown.ts';
 
 /** Exemple A de la spec : 5 parties en JGL, 4 victoires, 19 / 8 / 44. */
 const exampleA = performancesFrom({
@@ -258,6 +258,17 @@ describe('explainRating', () => {
       expect(breakdown.steps?.contributions.impact).toBeCloseTo(32.55);
       expect(breakdown.steps?.contributions.consistency).toBeCloseTo(23.8);
       expect(breakdown.steps?.contributions.clutch).toBeCloseTo(24);
+    });
+  });
+});
+
+describe('les nombres de la formule que le site affiche', () => {
+  it('sont ceux de la spécification : note de 60 à 99, 35 / 35 / 30 %, 15 parties', () => {
+    expect(RATING_FORMULA).toEqual({
+      lowest: 60,
+      highest: 99,
+      weights: { impact: 0.35, consistency: 0.35, clutch: 0.3 },
+      fullReliabilityGames: 15,
     });
   });
 });
