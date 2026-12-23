@@ -63,7 +63,7 @@ export interface EditionForm {
   readonly players: readonly ListedPlayer[];
 }
 
-/** L'édition est dans une saison clôturée : y corriger un match fait bouger des notes finales (ADR 0049). */
+/** L'édition est dans une saison clôturée : l'écran avertit avant d'en changer les résultats (ADR 0049, ADR 0050). */
 export const inClosedSeason = ({ edition, seasons }: EditionForm): boolean =>
   seasons.some((s) => s.id === edition?.seasonId && s.status === 'closed');
 

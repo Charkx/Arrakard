@@ -16,6 +16,11 @@ afterEach(() => {
 
 const openEdition = (admin: AdminSource) =>
   openSite('/admin/editions/e-1', { auth: adminAuth, admin });
+/** La ligue relue à cette version, avec ce MVP. */
+const atVersion = (version: number, eventMvpPlayerId: string) => {
+  const form = league('s-3', eventMvpPlayerId);
+  return { ...form, edition: form.edition && { ...form.edition, version } };
+};
 const mvpSelect = () => screen.findByRole<HTMLSelectElement>('combobox', { name: 'MVP de soirée' });
 const choose = async (playerId: string) => {
   fireEvent.change(await mvpSelect(), { target: { value: playerId } });
@@ -23,14 +28,16 @@ const choose = async (playerId: string) => {
 const saveButton = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: 'Enregistrer le MVP' });
 
+const published = anEditionMatch();
+/** Un match publié, sans Joueur 0. */
+const withoutPlayer0 = {
+  ...published,
+  performances: published.performances.filter((p) => p.playerId !== 'p-0'),
+};
+
 describe('le MVP de soirée d’une édition publiée, dans l’espace admin', () => {
   it('propose les joueurs des matchs publiés, ou aucun', async () => {
     // Joueur 0 ne joue que le brouillon.
-    const published = anEditionMatch();
-    const withoutPlayer0 = {
-      ...published,
-      performances: published.performances.filter((p) => p.playerId !== 'p-0'),
-    };
     openEdition(servingMatches([withoutPlayer0, anEditionMatch({ matchId: 'm-2', draft: true })]));
 
     const options = within(await mvpSelect()).getAllByRole('option');
@@ -41,14 +48,24 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     ]);
   });
 
-  it('montre le MVP actuel, et n’enregistre que s’il change', async () => {
+  it('montre le MVP actuel, sans rien à enregistrer', async () => {
     openEdition(servingMatches(undefined, league('s-3', 'p-4')));
 
     expect((await mvpSelect()).value).toBe('p-4');
     expect(saveButton().disabled).toBe(true);
-    await choose('p-7');
+  });
 
-    expect(saveButton().disabled).toBe(false);
+  it('un MVP de la v1 sans match publié se voit, et se retire', async () => {
+    const admin = servingMatches([withoutPlayer0], league('s-3', 'p-0'));
+    openEdition(admin);
+    expect((await mvpSelect()).value).toBe('p-0');
+
+    await choose('');
+    fireEvent.click(saveButton());
+
+    await waitFor(() => {
+      expect(admin.changeEventMvp).toHaveBeenCalledWith('e-1', 3, null);
+    });
   });
 
   it('enregistre le MVP choisi, à la version lue, puis relit l’édition', async () => {
@@ -76,14 +93,19 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     expect(admin.changeEventMvp).toHaveBeenCalledWith('e-1', 3, null);
   });
 
-  it('avertit dans une saison clôturée, et seulement là', async () => {
+  it('avertit dans une saison clôturée', async () => {
     openEdition(servingMatches(undefined, league('s-2')));
-    await mvpSelect();
-    expect(screen.getByText(/classement de soirée va bouger, pas les notes/)).toBeTruthy();
-    cleanup();
 
-    openEdition(servingMatches());
     await mvpSelect();
+
+    expect(screen.getByText(/classement de soirée va bouger, pas les notes/)).toBeTruthy();
+  });
+
+  it('n’avertit pas dans une saison ouverte', async () => {
+    openEdition(servingMatches());
+
+    await mvpSelect();
+
     expect(screen.queryByText(/classement de soirée va bouger/)).toBeNull();
   });
 
@@ -106,28 +128,29 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     expect((await screen.findByRole('alert')).textContent).toContain('Joueur refusé.');
   });
 
-  it('une version périmée relit l’édition et le dit', async () => {
+  it('une version périmée montre le MVP qu’un autre admin a choisi, pas l’ancien choix', async () => {
     const admin = servingMatches();
     admin.changeEventMvp.mockRejectedValue(new CommandFailed('Périmée.', 'stale_version'));
     openEdition(admin);
-
     await choose('p-7');
+    admin.editionForm.mockResolvedValue(atVersion(4, 'p-2'));
+
     fireEvent.click(saveButton());
 
-    await waitFor(() => {
-      expect(admin.editionForm).toHaveBeenCalledTimes(2);
-    });
     expect(await screen.findByText(/Un autre admin a modifié cette édition/)).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect((await mvpSelect()).value).toBe('p-2');
+    expect(saveButton().disabled).toBe(true);
   });
 
-  it('enregistrer l’édition n’envoie pas son MVP', async () => {
-    const updateEdition = vi.fn<AdminSource['updateEdition']>(() => Promise.resolve());
-    openEdition({ ...servingMatches(undefined, league('s-3', 'p-4')), updateEdition });
-    await screen.findByLabelText('Nom');
+  it('ne se renvoie pas tant que l’édition n’est pas relue', async () => {
+    const admin = servingMatches();
+    openEdition(admin);
+    await choose('p-7');
+    admin.editionForm.mockReturnValue(new Promise(() => undefined));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    fireEvent.click(saveButton());
 
-    expect(updateEdition.mock.calls[0]?.[2]).not.toHaveProperty('eventMvpPlayerId');
+    expect(await screen.findByText('MVP de soirée enregistré.')).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
   });
 });

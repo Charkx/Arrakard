@@ -68,15 +68,21 @@ export function sheetOf(match: EditionMatch): StartingSheet {
   };
 }
 
-/** Les joueurs, parmi `players`, qui ont joué un match publié : eux seuls peuvent être MVP de soirée (ADR 0050). */
+/**
+ * Les joueurs, parmi `players`, à proposer comme MVP de soirée : ceux d'un match
+ * publié (ADR 0050), et le MVP actuel, qu'un admin doit pouvoir voir et retirer
+ * même sans match publié (ADR 0051). Aucun tant que rien n'est publié.
+ */
 export function eventMvpCandidates(
   matches: readonly EditionMatch[],
   players: readonly ListedPlayer[],
+  eventMvpPlayerId: string | null,
 ): ListedPlayer[] {
   const played = new Set(
     matches.filter((m) => !m.draft).flatMap((m) => m.performances.map((p) => p.playerId)),
   );
-  return players.filter((p) => played.has(p.id));
+  if (played.size === 0) return [];
+  return players.filter((p) => played.has(p.id) || p.id === eventMvpPlayerId);
 }
 
 /** Sans ce match, ou sans sa marque de finale, l'édition n'a plus de vainqueur (ADR 0013). */

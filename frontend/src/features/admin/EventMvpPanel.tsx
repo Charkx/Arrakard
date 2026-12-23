@@ -21,7 +21,7 @@ export function EventMvpPanel({
   readonly version: number;
   /** Le MVP actuel, ou null. */
   readonly eventMvpPlayerId: string | null;
-  /** Les joueurs des matchs publiés de l'édition, par pseudo. */
+  /** Les joueurs à proposer, par pseudo : `eventMvpCandidates`. */
   readonly candidates: readonly ListedPlayer[];
   /** La saison de l'édition est clôturée : son classement de soirée va bouger. */
   readonly closedSeason: boolean;
@@ -30,21 +30,24 @@ export function EventMvpPanel({
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
-  /** Le choix de l'admin, « » pour aucun MVP ; null tant qu'il n'a touché à rien. */
-  const [choice, setChoice] = useState<string | null>(null);
+  /**
+   * Le choix de l'admin (null : aucun MVP), pour la version qu'il avait sous les
+   * yeux : l'édition relue, la liste montre de nouveau le MVP du serveur.
+   */
+  const [choice, setChoice] = useState<{ version: number; playerId: string | null } | null>(null);
+  /** La version pour laquelle un choix est déjà enregistré : on attend la relecture. */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const { busy, failure, send } = useCommand(onChanged, onStale);
 
-  const current = eventMvpPlayerId ?? '';
-  // Relue après la modification d'un autre admin, l'édition peut ne plus avoir le joueur choisi.
-  const stillThere = choice === '' || candidates.some((p) => p.id === choice);
-  const selected = choice !== null && stillThere ? choice : current;
+  const selected = choice?.version === version ? choice.playerId : eventMvpPlayerId;
 
   const save = () => {
     send(
-      () => admin.changeEventMvp(editionId, version, selected === '' ? null : selected),
+      () => admin.changeEventMvp(editionId, version, selected),
       () => {
-        setDone(t(selected === '' ? 'admin.mvp.removed' : 'admin.mvp.saved'));
+        setSavedAt(version);
+        setDone(t(selected === null ? 'admin.mvp.removed' : 'admin.mvp.saved'));
       },
     );
   };
@@ -57,13 +60,13 @@ export function EventMvpPanel({
         </h2>
         <p>{t('admin.mvp.help')}</p>
         {closedSeason && <p>{t('admin.mvp.closedSeason')}</p>}
-        <div className="admin-form">
+        <div className="admin-form admin-mvp">
           <select
             aria-labelledby="admin-event-mvp"
-            value={selected}
+            value={selected ?? ''}
             onChange={(e) => {
               setDone(null);
-              setChoice(e.target.value);
+              setChoice({ version, playerId: e.target.value === '' ? null : e.target.value });
             }}
           >
             <option value="">{t('admin.publish.noMvp')}</option>
@@ -76,7 +79,7 @@ export function EventMvpPanel({
           <button
             type="button"
             className="auth-button"
-            disabled={busy || selected === current}
+            disabled={busy || savedAt === version || selected === eventMvpPlayerId}
             onClick={save}
           >
             {t('admin.mvp.save')}

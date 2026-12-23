@@ -48,7 +48,11 @@ export function EditionFormPage() {
   const creating = editionId === null;
   const candidates =
     state.status === 'ready'
-      ? eventMvpCandidates(state.data.matches ?? [], state.data.form.players)
+      ? eventMvpCandidates(
+          state.data.matches ?? [],
+          state.data.form.players,
+          state.data.form.edition?.eventMvpPlayerId ?? null,
+        )
       : [];
 
   return (

@@ -644,3 +644,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Le MVP n'a pas changé : rien à enregistrer. */
+.admin-mvp .auth-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
