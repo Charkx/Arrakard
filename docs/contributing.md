@@ -300,8 +300,8 @@ usage, et après une montée de version de Playwright, installer son navigateur 
 pnpm --filter @arrakis/frontend exec playwright install chromium
 ```
 
-La commande échoue si une page plante, affiche une erreur, défile horizontalement ou
-appelle une adresse non prévue. Elle ne juge pas la ressemblance avec la maquette :
+La commande échoue si une page plante, reste en chargement, affiche une erreur, défile
+horizontalement ou appelle une adresse non prévue. Elle ne juge pas la ressemblance avec la maquette :
 **toute PR qui change un écran demande de regarder ses captures** à côté de
 `docs/maquette/screens/`. En CI, elles se téléchargent depuis la page du lancement
 (« captures ») ; cette tâche n'est pas obligatoire pour fusionner.
@@ -309,7 +309,7 @@ appelle une adresse non prévue. Elle ne juge pas la ressemblance avec la maquet
 Les données viennent de `frontend/tests/visual/demo-site.ts`. Elles sont inventées et le
 restent : le dépôt est public, ses captures aussi. Une nouvelle page s'ajoute à la liste
 de `screens.spec.ts`. Les images des champions et des rôles sont remplacées par un carré
-neutre.
+neutre : une adresse d'image fausse ne se voit donc pas ici.
 
 ## Définition de « terminé »
 

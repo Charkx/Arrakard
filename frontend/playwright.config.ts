@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
 // Un port à part : `pnpm dev` peut rester ouvert.
-const SITE = 'http://127.0.0.1:5210';
+const PORT = 5210;
+const SITE = `http://127.0.0.1:${PORT}`;
 
 /** Les captures des pages principales, sur des données inventées : `pnpm screens`. */
 export default defineConfig({
@@ -16,7 +17,7 @@ export default defineConfig({
     timezoneId: 'Europe/Paris',
   },
   webServer: {
-    command: 'pnpm exec vite --host 127.0.0.1 --port 5210 --strictPort',
+    command: `pnpm exec vite --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `${SITE}/tests/visual/index.html`,
     reuseExistingServer: false,
   },

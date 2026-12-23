@@ -10,7 +10,7 @@ const PAGES = [
 ];
 
 /** Les deux largeurs de la maquette (`docs/maquette/screens/`). */
-const SCREENS = [
+const VIEWPORTS = [
   { name: 'desktop', width: 1320, height: 900 },
   { name: 'mobile', width: 390, height: 844 },
 ];
@@ -21,7 +21,7 @@ const NEUTRAL_IMAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#556"/></svg>';
 
 /** Coupe le réseau et note tout ce qui ne va pas : une page qui plante, une adresse non prévue. */
-async function watch(page: Page, site: string): Promise<string[]> {
+async function isolate(page: Page, site: string): Promise<string[]> {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(`La page a planté : ${error.message}`));
   // L'horloge figée change une erreur levée dans un minuteur en simple message de console.
@@ -40,29 +40,36 @@ async function watch(page: Page, site: string): Promise<string[]> {
   return problems;
 }
 
-for (const screen of SCREENS) {
+for (const viewport of VIEWPORTS) {
   for (const { name, address, shows } of PAGES) {
-    test(`${name}, ${screen.name}`, async ({ page, baseURL }) => {
+    test(`la page « ${name} » s’affiche sans erreur ni défilement horizontal, en ${viewport.width} px`, async ({
+      page,
+      baseURL,
+    }) => {
       if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
-      const problems = await watch(page, baseURL);
-      await page.setViewportSize(screen);
+      const problems = await isolate(page, baseURL);
+      await page.setViewportSize(viewport);
       // Un jour fixe : les statuts et les « il y a 2 h » ne changent pas d'une capture à l'autre.
       await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
 
       await page.goto(`/tests/visual/index.html?page=${encodeURIComponent(address)}`);
-      await expect(page.getByText(shows).first(), problems.join('\n')).toBeVisible();
+      // `soft` : après un échec, le test continue jusqu'à l'image et la liste des problèmes.
+      await expect.soft(page.getByText(shows).first()).toBeVisible();
+      await expect.soft(page.getByRole('status'), 'La page charge encore').toHaveCount(0);
+      await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
 
-      // L'image d'abord : elle aide à comprendre un échec.
       await page.screenshot({
-        path: `screens/${screen.name}/${name}.png`,
+        path: `screens/${viewport.name}/${name}.png`,
         fullPage: true,
         animations: 'disabled',
       });
-      expect(problems).toEqual([]);
-      await expect(page.getByRole('alert'), 'La page affiche une erreur').toHaveCount(0);
+      await expect.soft(page.getByRole('alert'), 'La page affiche une erreur').toHaveCount(0);
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(screen.width);
+      expect
+        .soft(contentWidth, 'La page défile horizontalement')
+        .toBeLessThanOrEqual(viewport.width);
+      expect(problems).toEqual([]);
     });
   }
 }

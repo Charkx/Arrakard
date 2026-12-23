@@ -1,4 +1,4 @@
-import type { Tier } from '@arrakis/backend/domain';
+import { tierOf } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
@@ -9,11 +9,11 @@ import { aMatch, anEntry, aProfile, NOBODY, REFUSED, type SiteData } from '#supp
 
 const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'] as const;
 const CHAMPIONS = ['Ornn', 'Gnar', 'Garen', 'Ashe', 'Thresh'] as const;
-const PHARES = ['Lanterne', 'Hauban', 'Misaine', 'Boussole', 'Vigie'] as const;
-const MAREES = ['Amarre', 'Cabestan', 'Écume', 'Capitaine-au-long-cours', 'Récif'] as const;
+const LIGHTHOUSES = ['Hauban', 'Lanterne', 'Misaine', 'Boussole', 'Vigie'] as const;
+const TIDES = ['Amarre', 'Cabestan', 'Écume', 'Capitaine-au-long-cours', 'Récif'] as const;
 
 /** Les dix joueurs, équipe par équipe, dans l'ordre des rôles. */
-const PLAYERS = ([['PHA', PHARES] as const, ['MAR', MAREES] as const] as const).flatMap(
+const PLAYERS = ([['PHA', LIGHTHOUSES] as const, ['MAR', TIDES] as const] as const).flatMap(
   ([team, names]) =>
     names.map((nickname, line) => ({
       playerId: nickname === 'Lanterne' ? 'p-lanterne' : `p-${team}-${String(line)}`,
@@ -25,30 +25,36 @@ const PLAYERS = ([['PHA', PHARES] as const, ['MAR', MAREES] as const] as const).
     })),
 );
 
-const RATINGS: readonly (readonly [number, Tier])[] = [
-  [91, 'gold'],
-  [86, 'gold'],
-  [82, 'gold'],
-  [78, 'silver'],
-  [75, 'silver'],
-  [73, 'silver'],
-  [69, 'bronze'],
-  [66, 'bronze'],
-  [62, 'bronze'],
-  [58, 'bronze'],
-];
+const RATINGS = [91, 80, 86, 78, 75, 73, 69, 66, 62, 60] as const;
+
+/** Le profil photographié ; le classement en reprend la note. */
+const LANTERNE = aProfile();
 
 const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
-  const [rating, tier] = RATINGS[i] ?? [60, 'bronze'];
+  const rating = RATINGS[i] ?? 60;
+  const { season } = LANTERNE;
   return anEntry({
     playerId,
     nickname,
     role,
     teamTag: team,
     rating,
-    tier,
+    tier: tierOf(rating),
     previousRating: rating + (i % 3) - 1,
     winrate: 80 - i * 5,
+    ...(playerId === LANTERNE.playerId &&
+      season && {
+        rating: season.rating,
+        tier: season.tier,
+        impact: season.impact,
+        consistency: season.consistency,
+        clutch: season.clutch,
+        previousRating: season.previousRating ?? season.rating,
+        games: season.games,
+        winrate: season.winrate,
+        kda: season.kda,
+        recentForm: season.recentForm,
+      }),
   });
 });
 
@@ -62,7 +68,7 @@ const matchRows = [1, 2, 3].flatMap((matchNumber) =>
       isFinal: matchNumber === 3,
       durationSeconds: 1700 + matchNumber * 120,
       winnerTeam: winner,
-      mvp: winner === 'PHA' ? 'Lanterne' : 'Amarre',
+      mvp: winner === 'PHA' ? 'Hauban' : 'Amarre',
       line,
       side: team === 'PHA' ? 'A' : 'B',
       playerId,
@@ -78,34 +84,44 @@ const matchRows = [1, 2, 3].flatMap((matchNumber) =>
   }),
 );
 
-const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => ({
-  playerId,
-  nickname,
-  rank: i + 1,
-  team,
-  role,
-  champion,
-  wins: team === 'PHA' ? 2 : 1,
-  losses: team === 'PHA' ? 1 : 2,
-  kills: 15 - i,
-  deaths: 9,
-  assists: 24 - i,
-  isEventMvp: i === 0,
-  resultPoints: team === 'PHA' ? 20 : 10,
-  statPoints: 12 - i,
-  mvpPoints: i === 0 ? 5 : 0,
-  points: (team === 'PHA' ? 20 : 10) + 12 - i + (i === 0 ? 5 : 0),
-}));
+const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => {
+  const resultPoints = team === 'PHA' ? 20 : 10;
+  const statPoints = 12 - i;
+  const mvpPoints = i === 0 ? 5 : 0;
+  return {
+    playerId,
+    nickname,
+    rank: i + 1,
+    team,
+    role,
+    champion,
+    wins: team === 'PHA' ? 2 : 1,
+    losses: team === 'PHA' ? 1 : 2,
+    kills: 15 - i,
+    deaths: 9,
+    assists: 24 - i,
+    isEventMvp: i === 0,
+    resultPoints,
+    statPoints,
+    mvpPoints,
+    points: resultPoints + statPoints + mvpPoints,
+  };
+});
 
 export const DEMO_SITE: SiteData = {
   leaderboard: { seasonName: 'Saison 3', entries },
   players: {
     'p-lanterne': {
-      profile: aProfile(),
+      profile: LANTERNE,
       matches: [1, 2, 3].map((matchNumber) =>
         aMatch({
           matchId: `m-${String(matchNumber)}`,
           matchNumber,
+          editionName: 'ArrakIn House #5',
+          editionDate: '2026-11-21',
+          role: 'JGL',
+          champion: 'Gnar',
+          deaths: 3,
           result: matchNumber === 2 ? 'loss' : 'win',
         }),
       ),
@@ -121,7 +137,7 @@ export const DEMO_SITE: SiteData = {
         seasonName: 'Saison 3',
         location: 'En ligne',
         description: 'Une soirée inventée, pour les captures.',
-        eventMvp: 'Lanterne',
+        eventMvp: 'Hauban',
         closedAt: '2026-11-21T22:30:00.000Z',
         hasPublishedResults: true,
         hasPublishedFinal: true,
@@ -138,22 +154,22 @@ export const DEMO_SITE: SiteData = {
       editionId: 'e-1',
       editionName: 'ArrakIn House #5',
       winnerTeam: 'PHA',
-      eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
+      eventMvp: { playerId: 'p-PHA-0', nickname: 'Hauban' },
       risers: [
         {
-          playerId: 'p-PHA-1',
-          nickname: 'Hauban',
+          playerId: 'p-PHA-2',
+          nickname: 'Misaine',
           ratingBefore: 72,
           ratingAfter: 86,
           tier: 'gold',
           tierUp: true,
         },
         {
-          playerId: 'p-PHA-2',
-          nickname: 'Misaine',
-          ratingBefore: 80,
-          ratingAfter: 82,
-          tier: 'gold',
+          playerId: 'p-PHA-3',
+          nickname: 'Boussole',
+          ratingBefore: 76,
+          ratingAfter: 78,
+          tier: 'silver',
           tierUp: false,
         },
       ],
