@@ -22,6 +22,7 @@ const fr = {
 
   'common.all': 'Tous',
   'common.loading': 'Chargement…',
+  'common.trail': 'Fil d’Ariane',
 
   'tier.elite': 'Élite',
   'tier.gold': 'Or',
@@ -76,7 +77,6 @@ const fr = {
   'profile.notFound.message':
     'Ce lien ne mène à aucun joueur. Il a peut-être été fusionné avec un autre profil.',
   'profile.error': 'Le profil n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
-  'profile.trail': 'Fil d’Ariane',
   'profile.tabs': 'Profil de {name}',
   'profile.tab.note': 'Note',
   'profile.sinceLastEdition': 'depuis la dernière édition',
@@ -556,6 +556,7 @@ const en: Record<TextKey, string> = {
 
   'common.all': 'All',
   'common.loading': 'Loading…',
+  'common.trail': 'Breadcrumb',
 
   'tier.elite': 'Elite',
   'tier.gold': 'Gold',
@@ -610,7 +611,6 @@ const en: Record<TextKey, string> = {
   'profile.notFound.message':
     'This link leads to no player. It may have been merged into another profile.',
   'profile.error': 'The profile could not be loaded. Check your connection, then reload the page.',
-  'profile.trail': 'Breadcrumb',
   'profile.tabs': '{name}’s profile',
   'profile.tab.note': 'Rating',
   'profile.sinceLastEdition': 'since the last edition',

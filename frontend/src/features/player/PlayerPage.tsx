@@ -13,6 +13,7 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { Trail } from '../../shared/layout/Trail.tsx';
 import {
   byEdition,
   type MergedPlayer,
@@ -83,11 +84,7 @@ function Profile({
   return (
     <div className="lb-page">
       <header>
-        <nav className="pp-trail" aria-label={t('profile.trail')}>
-          <Link to="/players">{t('nav.players')}</Link>
-          <span aria-hidden="true">›</span>
-          <span aria-current="page">{nickname}</span>
-        </nav>
+        <Trail parent={{ to: '/players', label: t('nav.players') }} current={nickname} />
 
         <div className={season ? 'pp-header pp-header--card' : 'pp-header'}>
           <div className="pp-info">
