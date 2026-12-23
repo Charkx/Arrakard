@@ -80,7 +80,7 @@ Chaque graphie rencontrée dans les lignes devient un **alias** normalisé
 | `registrations`                              | `registrations`                     | Telle quelle                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `player_split_stats`, `player_event_entries` | —                                   | Caches calculés, non migrés (M9). Les résultats de tournoi sans match (M4) sont abandonnés aussi                                                                                                                                                                                                                                                                                                                                                                             |
 | `app_settings`                               | —                                   | Chaînes Twitch et lives manuels : cas d'usage de la tranche 3, non migrés. Conservés dans la sauvegarde                                                                                                                                                                                                                                                                                                                                                                      |
-| —                                            | publications                        | Une publication par édition de la v1, ou par journée quand `journee` est renseignée (ADR 0012)                                                                                                                                                                                                                                                                                                                                                                               |
+| —                                            | `publications`                      | Une publication par édition de la v1, ou par journée quand `journee` est renseignée (ADR 0012) ; les matchs d'une ligue sans journée viennent en dernier. Aucune pour une édition sans match. `published_at` : la date de l'édition à midi UTC, plus une seconde par journée pour garder leur ordre. `published_by` vide : la v1 ne disait pas qui avait saisi. L'identifiant est tiré de l'édition et de la journée : l'adresse d'un récap tient d'un chargement à l'autre  |
 
 ### Quand la migration s'arrête
 
@@ -100,8 +100,7 @@ Le code de `tools/migrate-v1` ne les applique pas encore. Chacune fera
 l'objet d'un ticket :
 
 - les logos sont encore recopiés tels quels (ADR 0015) ;
-- les éditions `completed` ne reçoivent pas encore de clôture (ADR 0013) ;
-- les publications ne sont pas encore créées (ADR 0012, en tranche 2).
+- les éditions `completed` ne reçoivent pas encore de clôture (ADR 0013).
 
 ## Anomalies de la sauvegarde
 

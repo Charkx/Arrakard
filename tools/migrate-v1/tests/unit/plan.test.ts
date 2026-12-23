@@ -576,6 +576,72 @@ describe('planMigration', () => {
     });
   });
 
+  describe('publications (ADR 0012)', () => {
+    /** Les matchs de chaque publication, de la première à la dernière. */
+    const publishedMatches = (dump: ReturnType<typeof aV1Dump>) =>
+      planMigration(dump)
+        .rows.publications.toSorted((a, b) => (a.published_at < b.published_at ? -1 : 1))
+        .map((p) => p.match_ids);
+
+    it('publie d’un coup, à sa date, une édition sans journées', () => {
+      const { rows } = planMigration(
+        aV1Dump({
+          editions: [aV1Edition({ date: '2026-02-01' })],
+          matches: [aV1Match(), aV1Match({ id: 'match-2', match_number: 2 })],
+        }),
+      );
+
+      expect(rows.publications).toHaveLength(1);
+      expect(rows.publications[0]).toMatchObject({
+        edition_id: 'edition-1',
+        match_ids: ['match-1', 'match-2'],
+      });
+      expect(rows.publications[0]?.published_at.slice(0, 10)).toBe('2026-02-01');
+    });
+
+    it('publie une ligue journée par journée, dans l’ordre de leur numéro et non du texte', () => {
+      const dump = aV1Dump({
+        match_rows: [],
+        matches: [
+          aV1Match({ id: 'j10', match_number: 3, journee: 10 }),
+          aV1Match({ id: 'j2', match_number: 2, journee: 2 }),
+          aV1Match({ id: 'j1', match_number: 1, journee: 1 }),
+        ],
+      });
+
+      expect(publishedMatches(dump)).toEqual([['j1'], ['j2'], ['j10']]);
+    });
+
+    it('publie en dernier les matchs d’une ligue dont la journée n’est pas connue', () => {
+      const dump = aV1Dump({
+        match_rows: [],
+        matches: [
+          aV1Match({ id: 'sans-journee', match_number: 1 }),
+          aV1Match({ id: 'j1', match_number: 2, journee: 1 }),
+        ],
+      });
+
+      expect(publishedMatches(dump)).toEqual([['j1'], ['sans-journee']]);
+    });
+
+    it('ne publie rien pour une édition sans match', () => {
+      const { rows } = planMigration(aV1Dump({ matches: [], match_rows: [] }));
+
+      expect(rows.publications).toEqual([]);
+    });
+
+    it('garde l’identifiant de chaque publication d’une migration à l’autre, pour que les liens tiennent', () => {
+      const matches = [aV1Match({ journee: 1 }), aV1Match({ id: 'match-2', journee: 2 })];
+      const idsOf = (dump: ReturnType<typeof aV1Dump>) =>
+        planMigration(dump).rows.publications.map((p) => p.id);
+
+      const ids = idsOf(aV1Dump({ matches }));
+
+      expect(new Set(ids).size).toBe(2);
+      expect(new Set(idsOf(aV1Dump({ matches: matches.toReversed() })))).toEqual(new Set(ids));
+    });
+  });
+
   describe('équipes et cartes', () => {
     it('reprend les équipes telles quelles', () => {
       const plan = planMigration(aV1Dump());

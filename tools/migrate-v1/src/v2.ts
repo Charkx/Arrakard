@@ -13,6 +13,7 @@ export interface V2Rows {
   readonly editions: readonly V2Edition[];
   readonly matches: readonly V2Match[];
   readonly performances: readonly V2Performance[];
+  readonly publications: readonly V2Publication[];
   readonly edition_participants: readonly V2EditionParticipant[];
   readonly card_customizations: readonly V2CardCustomization[];
   readonly registrations: readonly V2Registration[];
@@ -100,6 +101,15 @@ export interface V2Performance {
   readonly deaths: number;
   readonly assists: number;
   readonly gold: number;
+}
+
+/** Sans auteur (`published_by`) : la v1 ne disait pas qui avait saisi un résultat. */
+export interface V2Publication {
+  readonly id: string;
+  readonly edition_id: string;
+  /** Instant ISO. */
+  readonly published_at: string;
+  readonly match_ids: readonly string[];
 }
 
 export interface V2EditionParticipant {

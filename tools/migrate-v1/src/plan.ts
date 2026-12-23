@@ -2,6 +2,7 @@ import type { EditionType, Role } from '@arrakis/backend/domain';
 import { planCalendar } from './calendar.ts';
 import { resolveIdentities, type Sighting } from './identity.ts';
 import { cardCustomizations, teamMemberships } from './players.ts';
+import { planPublications } from './publications.ts';
 import type { V1Dump, V1EditionType, V1Match, V1MatchRow, V1PlayerEventEntry } from './v1.ts';
 import type { V2Edition, V2Match, V2Performance, V2Rows } from './v2.ts';
 
@@ -130,6 +131,7 @@ export function planMigration(dump: V1Dump): MigrationPlan {
       }),
       matches: dump.matches.map(toMatch),
       performances: sortPerformances(performances),
+      publications: planPublications(dump.editions, dump.matches),
       edition_participants: dump.edition_participants.map(({ edition_id, player_id }) => ({
         edition_id,
         player_id,

@@ -1,6 +1,6 @@
-import { toFacts } from '@arrakis/backend/application';
 import { project, V1_RATING_RULES } from '@arrakis/backend/domain';
 import { describe, expect, it } from 'vitest';
+import { factsOf } from '#src/facts.ts';
 import { planMigration, type MigrationPlan } from '#src/plan.ts';
 import {
   aV1Dump,
@@ -22,10 +22,7 @@ const { rows } = plan;
  */
 const referenceOf = (migration: MigrationPlan): V1Reference => {
   const keyOf = new Map([...migration.playerIdByKey].map(([key, id]) => [id, key]));
-  const ratings = project(
-    toFacts({ ...migration.rows, publications: [] }),
-    V1_RATING_RULES,
-  ).seasonRatings;
+  const ratings = project(factsOf(migration.rows), V1_RATING_RULES).seasonRatings;
   return {
     splits: [...migration.seasonIdBySplitId].map(([splitId, seasonId]) => ({
       splitId,
@@ -56,9 +53,9 @@ const withPlayers = (
   return { splits: [{ ...split, players: change(split.players) }] };
 };
 
-describe('toFacts', () => {
+describe('factsOf', () => {
   it('traduit les lignes v2 en faits du domaine', () => {
-    const facts = toFacts({ ...rows, publications: [] });
+    const facts = factsOf(rows);
 
     expect(facts.seasons).toEqual([{ id: 'season-1' }]);
     expect(facts.editions).toEqual([
@@ -95,10 +92,11 @@ describe('toFacts', () => {
       gold: 12000,
     });
     expect(facts.players).toContainEqual({ id: 'player-zephyr', nickname: 'Zéphyr' });
+    expect(facts.publications).toMatchObject([{ editionId: 'edition-1', matchIds: ['match-1'] }]);
   });
 
   it('omet le MVP de soirée quand il n’y en a pas', () => {
-    const facts = toFacts({ ...planMigration(aV1Dump()).rows, publications: [] });
+    const facts = factsOf(planMigration(aV1Dump()).rows);
 
     expect(facts.editions[0]).not.toHaveProperty('eventMvpPlayerId');
   });

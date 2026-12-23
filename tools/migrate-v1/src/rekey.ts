@@ -14,6 +14,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isIdColumn = (column: string, value: string) =>
   (column === 'id' || column === 'merged_into' || column.endsWith('_id')) && UUID.test(value);
 
+/** Une colonne qui porte une liste d'identifiants de lignes : `match_ids`. */
+const isIdListColumn = (column: string, value: unknown): value is string[] =>
+  column.endsWith('_ids') && Array.isArray(value);
+
 /**
  * Le plan à charger dans cette organisation. Un identifiant n'existe qu'une
  * fois dans la base : hors de la production, chaque identifiant du plan est
@@ -29,9 +33,10 @@ export function planForOrganization(plan: MigrationPlan, slug: string): Migratio
     new Map([...map].map(([key, id]) => [key, rekey(id)]));
   return {
     ...plan,
-    rows: JSON.parse(JSON.stringify(plan.rows), (column: string, value: unknown) =>
-      typeof value === 'string' && isIdColumn(column, value) ? rekey(value) : value,
-    ) as MigrationPlan['rows'],
+    rows: JSON.parse(JSON.stringify(plan.rows), (column: string, value: unknown) => {
+      if (isIdListColumn(column, value)) return value.map(rekey);
+      return typeof value === 'string' && isIdColumn(column, value) ? rekey(value) : value;
+    }) as MigrationPlan['rows'],
     playerIdByKey: rekeyValues(plan.playerIdByKey),
     seasonIdBySplitId: rekeyValues(plan.seasonIdBySplitId),
   };

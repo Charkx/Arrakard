@@ -1,7 +1,7 @@
 -- Brouillons et publications (ADR 0012, ticket #43) : un match en brouillon
 -- est invisible du public, dans les tables comme dans toutes les vues.
 begin;
-select plan(14);
+select plan(15);
 
 -- Structure
 select has_column('public', 'matches', 'draft', 'un match peut être un brouillon');
@@ -10,6 +10,8 @@ select has_table('public', 'publications', 'publications');
 select columns_are('public', 'publications',
   array['id', 'organization_id', 'edition_id', 'published_by', 'published_at', 'match_ids'],
   'une publication dit quelle édition, quels matchs, quand, par qui');
+select col_is_null('public', 'publications', 'published_by',
+  'une publication reprise de la v1 n''a pas d''auteur connu');
 
 -- ── Données ──────────────────────────────────────────────────────────────────
 -- Une soirée : le match 1 est publié, le match 2 est un brouillon.

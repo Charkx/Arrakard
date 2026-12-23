@@ -15,6 +15,7 @@ export const FACT_TABLES = [
   'editions',
   'matches',
   'performances',
+  'publications',
   'edition_participants',
   'card_customizations',
   'registrations',

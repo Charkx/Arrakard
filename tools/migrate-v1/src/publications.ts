@@ -1,0 +1,38 @@
+import { stableUuid } from './identity.ts';
+import type { V1Edition, V1Match } from './v1.ts';
+import type { V2Publication } from './v2.ts';
+
+/**
+ * Les publications des éditions de la v1, qui n'en avait pas (ADR 0012) : une
+ * par journée quand elle est connue, sinon une pour toute l'édition. Une
+ * édition sans match n'en a pas.
+ *
+ * Leur identifiant est tiré de l'édition et de la journée : deux migrations
+ * donnent les mêmes, donc l'adresse d'un récap ne change pas.
+ */
+export function planPublications(
+  editions: readonly V1Edition[],
+  matches: readonly V1Match[],
+): V2Publication[] {
+  const matchesByEdition = Map.groupBy(matches, (m) => m.edition_id);
+
+  return editions.flatMap((edition) => {
+    const matchdays = Map.groupBy(matchesByEdition.get(edition.id) ?? [], (m) => m.journee);
+    return [...matchdays]
+      .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+      .map(([matchday, played], rank) => ({
+        id: stableUuid(`publication|${edition.id}|${matchday ?? ''}`),
+        edition_id: edition.id,
+        published_at: publishedAt(edition.date, rank),
+        match_ids: played.toSorted((a, b) => a.match_number - b.match_number).map((m) => m.id),
+      }));
+  });
+}
+
+/**
+ * La v1 ne connaît que la date de l'édition. Midi UTC tombe le même jour en
+ * France ; une seconde par journée garde leur ordre (`projectRecaps`).
+ */
+function publishedAt(date: string, rank: number): string {
+  return new Date(Date.parse(`${date}T12:00:00Z`) + rank * 1000).toISOString();
+}

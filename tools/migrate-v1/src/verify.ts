@@ -1,5 +1,5 @@
-import { toFacts } from '@arrakis/backend/application';
 import { project, V1_RATING_RULES, type SeasonRating } from '@arrakis/backend/domain';
+import { factsOf } from './facts.ts';
 import type { MigrationPlan } from './plan.ts';
 
 /** Une différence entre la note v1 affichée et la note recalculée en v2. */
@@ -59,7 +59,7 @@ const COMPARED: readonly (readonly [
 export function verifyRatings(plan: MigrationPlan, reference: V1Reference): Discrepancy[] {
   const keyOf = (playerId: string, seasonId: string) => `${playerId}|${seasonId}`;
   const v2 = new Map(
-    project(toFacts({ ...plan.rows, publications: [] }), V1_RATING_RULES).seasonRatings.map((r) => [
+    project(factsOf(plan.rows), V1_RATING_RULES).seasonRatings.map((r) => [
       keyOf(r.playerId, r.seasonId),
       r,
     ]),

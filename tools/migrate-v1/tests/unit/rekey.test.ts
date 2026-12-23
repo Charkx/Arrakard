@@ -31,6 +31,16 @@ describe('planForOrganization (ADR 0021)', () => {
     expect(rows.performances.every((p) => players.has(p.player_id))).toBe(true);
   });
 
+  it('une publication reçoit un identifiant neuf et cite les nouveaux matchs', () => {
+    const { rows } = planForOrganization(plan, 'arrakis-essai');
+
+    const before = new Set(plan.rows.publications.map((p) => p.id));
+    const matches = new Set(rows.matches.map((m) => m.id));
+    expect(rows.publications.length).toBeGreaterThan(0);
+    expect(rows.publications.every((p) => !before.has(p.id))).toBe(true);
+    expect(rows.publications.flatMap((p) => p.match_ids).every((id) => matches.has(id))).toBe(true);
+  });
+
   it('donne les mêmes identifiants à chaque chargement, et d’autres à une autre organisation', () => {
     const once = planForOrganization(plan, 'arrakis-essai');
     const twice = planForOrganization(plan, 'arrakis-essai');
