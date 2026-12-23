@@ -139,7 +139,9 @@ Depuis le 2026-12-21, ce mode couvre aussi les lots 1 à 3 de la maquette V2
   que Charly explique avec ses mots, ce qu'elle fait et pourquoi. Si ça coince, sa
   famille repasse en mode Ensemble.
 
-À la fin du lot 3, donc après la bascule, les trois portes reviennent à Charly.
+À la fin du lot 3, donc après la bascule, les trois portes reviennent à Charly. Il
+retire alors `Bash(gh pr merge *)` des commandes autorisées dans
+`.claude/settings.json`.
 
 ### Trois modes
 
@@ -198,7 +200,7 @@ _Décision de Charly du 2026-12-21
 3. **Une revue avant chaque fusion.** Seul, il n'y a pas de relecteur : l'agent
    lance `revue` sur chaque PR avant de la présenter, joint les deux rapports,
    « Conventions » et « Demande », à la description ou en commentaire, et corrige
-   ce qui doit l'être. Une fois branché, un hook refuse la fusion
+   ce qui doit l'être. Un hook refuse la fusion
    s'ils n'y sont pas ([garde-fous](#les-garde-fous)). Avant de fusionner, on vérifie qu'on comprend :
    chaque ligne en mode Ensemble, ce que fait la PR et pourquoi dans les deux
    autres modes.
@@ -261,8 +263,8 @@ la plus solide à la plus fragile :
   se contourne : il évite les erreurs, il ne protège pas `main`.
 
 S'y ajoutent quatre hooks, des scripts lancés tout seuls à un moment précis. Leur
-code et leurs tests sont dans [`tools/agent/`](../tools/agent/), et ils ne
-tournent que si Charly les a branchés dans `.claude/settings.json` :
+code et leurs tests sont dans [`tools/agent/`](../tools/agent/), et
+`.claude/settings.json` les branche :
 
 - **au démarrage**, `session-start` prépare `pnpm` et affiche l'état du poste ;
 - **après une modification**, `after-edit` lance Prettier depuis la racine ;
