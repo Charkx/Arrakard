@@ -52,6 +52,11 @@ const PREVIEW: NamedPreview = {
   version: 4,
   winnerTeam: 'Freljord',
   eventMvpNickname: 'Sable',
+  editionPlayers: [
+    { playerId: 'p-Aurel', nickname: 'Aurel' },
+    { playerId: 'p-Cora', nickname: 'Cora' },
+    { playerId: 'p-Sable', nickname: 'Sable' },
+  ],
   players: [
     row('Orin', { ratingBefore: 70, ratingAfter: 69, tierAfter: 'bronze', dominantRole: 'SUP' }),
     row('Aurel', {}),
@@ -71,7 +76,7 @@ function serving(changes: Partial<AdminSource> = {}) {
     activeSeason: () => Promise.resolve(null),
     editionForm: () => Promise.resolve({ edition: null, seasons: [], players: [] }),
     publicationPreview: vi.fn(() => Promise.resolve(PREVIEW)),
-    publishEdition: vi.fn((_editionId: string, _version: number) => {
+    publishEdition: vi.fn((_editionId: string, _version: number, _mvp: string | null) => {
       published = true;
       return Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const });
     }),
@@ -131,6 +136,7 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
             version: 4,
             winnerTeam: null,
             eventMvpNickname: null,
+            editionPlayers: [{ playerId: 'p-Cora', nickname: 'Cora' }],
             players: [offSeason],
           }),
       }),
@@ -151,11 +157,65 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
 
     const link = await screen.findByRole('link', { name: 'Voir le récap →' });
     expect(link.getAttribute('href')).toBe('/recap/pub-1');
-    expect(admin.publishEdition).toHaveBeenCalledWith('e-ih', 4);
+    expect(admin.publishEdition).toHaveBeenCalledWith('e-ih', 4, null);
     expect(screen.getByText('Les résultats de « IH #6 » sont publiés.')).toBeTruthy();
     expect(screen.getByText('L’annonce est partie sur Discord.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
     expect(admin.editions).toHaveBeenCalledTimes(2);
+  });
+
+  it('publie avec le MVP choisi parmi les joueurs de l’édition, et l’annonce dans le résumé', async () => {
+    const admin = serving();
+    await openPreview(admin);
+
+    const mvp = await screen.findByLabelText<HTMLSelectElement>('MVP de soirée');
+    expect([...mvp.options].map((o) => o.text)).toEqual(['Garder Sable', 'Aurel', 'Cora', 'Sable']);
+    fireEvent.change(mvp, { target: { value: 'p-Cora' } });
+    expect(screen.getByText(/Vainqueur : Freljord\. MVP : Cora\.$/)).toBeTruthy();
+    await publish();
+
+    expect(await screen.findByRole('link', { name: 'Voir le récap →' })).toBeTruthy();
+    expect(admin.publishEdition).toHaveBeenCalledWith('e-ih', 4, 'p-Cora');
+  });
+
+  it('sans MVP encore désigné, propose de publier sans', async () => {
+    await openPreview(
+      serving({
+        publicationPreview: () => Promise.resolve({ ...PREVIEW, eventMvpNickname: null }),
+      }),
+    );
+
+    const mvp = await screen.findByLabelText<HTMLSelectElement>('MVP de soirée');
+    expect(mvp.options[0]?.text).toBe('Pas de MVP');
+    expect(screen.queryByText(/MVP : /)).toBeNull();
+  });
+
+  it('oublie le MVP choisi s’il n’est plus dans l’édition relue', async () => {
+    const admin = serving({
+      publicationPreview: vi
+        .fn()
+        .mockResolvedValueOnce(PREVIEW)
+        .mockResolvedValue({
+          ...PREVIEW,
+          version: 5,
+          editionPlayers: [{ playerId: 'p-Aurel', nickname: 'Aurel' }],
+        }),
+      publishEdition: vi
+        .fn()
+        .mockRejectedValueOnce(new CommandFailed('L’édition a changé.', 'stale_version'))
+        .mockResolvedValue({ publicationId: 'pub-1', announcement: 'sent' }),
+    });
+    await openPreview(admin);
+
+    fireEvent.change(await screen.findByLabelText('MVP de soirée'), {
+      target: { value: 'p-Cora' },
+    });
+    await publish();
+    await screen.findByText(/^Un autre admin a modifié cette édition entre-temps/);
+    await publish();
+
+    expect(await screen.findByRole('link', { name: 'Voir le récap →' })).toBeTruthy();
+    expect(admin.publishEdition).toHaveBeenLastCalledWith('e-ih', 5, null);
   });
 
   it('si l’annonce échoue, donne le lien du récap à poster', async () => {
@@ -257,7 +317,7 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     await publish();
 
     expect(await screen.findByRole('link', { name: 'Voir le récap →' })).toBeTruthy();
-    expect(admin.publishEdition).toHaveBeenLastCalledWith('e-ih', 5);
+    expect(admin.publishEdition).toHaveBeenLastCalledWith('e-ih', 5, null);
     expect(screen.queryByText(/^Un autre admin a modifié/)).toBeNull();
   });
 

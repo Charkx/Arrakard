@@ -29,7 +29,13 @@ describe('lazyAdminSource', () => {
         importDirectory: () => Promise.resolve({ players: [], teamTags: [] }),
         importedIn: () => Promise.resolve(null),
         publicationPreview: () =>
-          Promise.resolve({ version: 3, winnerTeam: null, eventMvpNickname: null, players: [] }),
+          Promise.resolve({
+            version: 3,
+            winnerTeam: null,
+            eventMvpNickname: null,
+            editionPlayers: [],
+            players: [],
+          }),
         publishEdition: () =>
           Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const }),
         importEdition: () =>
@@ -96,7 +102,7 @@ describe('lazyAdminSource', () => {
         .matches,
     ).toBe(3);
     expect((await admin.publicationPreview('e-1')).version).toBe(3);
-    expect((await admin.publishEdition('e-1', 3)).publicationId).toBe('pub-1');
+    expect((await admin.publishEdition('e-1', 3, null)).publicationId).toBe('pub-1');
     await admin.archiveEdition('e-1', 3);
     expect(load).toHaveBeenCalledOnce();
   });

@@ -96,6 +96,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           archived: boolean;
           match_count: number;
           final_matchups: Matchup[];
+          player_ids: string[];
         }[]
       >`
         select e.name, e.version, e.closed_at, e.type, e.archived_at is not null as archived,
@@ -111,6 +112,8 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
                   where m.edition_id = e.id and m.is_final
                   group by m.id
                 ) f) as final_matchups,
+               array(select distinct p.player_id from matches m join performances p on p.match_id = m.id
+                     where m.edition_id = e.id order by p.player_id) as player_ids,
                coalesce(s.status = 'closed', false) as season_closed
         from editions e
         left join seasons s on s.id = e.season_id
@@ -126,6 +129,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           archived: edition.archived,
           matchCount: edition.match_count,
           finalMatchups: edition.final_matchups,
+          playerIds: edition.player_ids,
         }
       );
     },
@@ -204,14 +208,25 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         where organization_id = ${organizationId} and id = ${editionId}`;
       return newVersion;
     },
-    async publish(organizationId, { editionId, matchIds, publishedAt, publishedBy }, version) {
+    async publish(
+      organizationId,
+      { editionId, matchIds, publishedAt, publishedBy, eventMvpPlayerId },
+      version,
+    ) {
       const newVersion = await bumpVersion(tx, organizationId, editionId, version);
       await tx`
         update matches set draft = false
         where organization_id = ${organizationId} and id = any(${matchIds as string[]}::uuid[])`;
+      if (eventMvpPlayerId !== null) {
+        await tx`
+          update editions set event_mvp_player_id = ${eventMvpPlayerId}
+          where organization_id = ${organizationId} and id = ${editionId}`;
+      }
       const [publication] = await tx<{ id: string }[]>`
-        insert into publications (organization_id, edition_id, published_by, published_at, match_ids)
-        values (${organizationId}, ${editionId}, ${publishedBy}, ${publishedAt}, ${matchIds as string[]}::uuid[])
+        insert into publications (organization_id, edition_id, published_by, published_at, match_ids,
+                                  designates_event_mvp)
+        values (${organizationId}, ${editionId}, ${publishedBy}, ${publishedAt},
+                ${matchIds as string[]}::uuid[], ${eventMvpPlayerId !== null})
         returning id`;
       if (!publication) throw new Error('Publication : écriture impossible.');
       return { publicationId: publication.id, version: newVersion };

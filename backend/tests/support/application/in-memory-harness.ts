@@ -66,6 +66,9 @@ export function inMemoryCommandHarness(): CommandHarness {
     publishedMatchIds: async (organizationId) =>
       (await store.facts.readFacts(organizationId)).matches.map((m) => m.id),
     publications: (organizationId) => Promise.resolve(store.publicationsOf(organizationId)),
+    eventMvp: async (organizationId, editionId) =>
+      (await store.facts.readFacts(organizationId)).editions.find((e) => e.id === editionId)
+        ?.eventMvpPlayerId ?? null,
     season(organizationId, seasonId) {
       const season = store.seasonOf(organizationId, seasonId);
       return Promise.resolve(

@@ -40,6 +40,29 @@ describe('toFacts', () => {
     expect(facts.players).toContainEqual({ id: ZEPHYR_ID, nickname: 'Zéphyr' });
   });
 
+  it('dit d’une publication si elle désigne le MVP, et seulement alors', () => {
+    const row = {
+      id: 'p1',
+      edition_id: LEAGUE_ID,
+      published_at: new Date('2026-02-01T12:00:00.000Z'),
+      match_ids: [MATCH_ID],
+      designates_event_mvp: false,
+    };
+    const fact = {
+      id: 'p1',
+      editionId: LEAGUE_ID,
+      publishedAt: '2026-02-01T12:00:00.000Z',
+      matchIds: [MATCH_ID],
+    };
+
+    const { publications } = toFacts({
+      ...FIXTURE_ROWS,
+      publications: [row, { ...row, designates_event_mvp: true }],
+    });
+
+    expect(publications).toEqual([fact, { ...fact, designatesEventMvp: true }]);
+  });
+
   it('garde le MVP de soirée quand il existe, et l’omet sinon', () => {
     expect(facts.editions).toEqual([
       {

@@ -12,6 +12,7 @@ import type { AdminEdition } from './admin.ts';
 import {
   byRatingChange,
   tierChangesOf,
+  type EditionPlayer,
   type NamedPreview,
   type NamedPreviewRow,
   type PublicationResult,
@@ -107,6 +108,7 @@ function EditionPreview({
   const admin = useAdminSource();
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
+  const [mvpId, setMvpId] = useState('');
   const { busy, failure, send } = useCommand(
     () => undefined,
     () => {
@@ -131,46 +133,70 @@ function EditionPreview({
     };
   }, [admin, editionId, reading]);
 
-  const publish = (version: number) => {
+  const publish = (version: number, mvp: EditionPlayer | undefined) => {
     send(
-      () => admin.publishEdition(editionId, version),
+      () => admin.publishEdition(editionId, version, mvp?.playerId ?? null),
       (result) => {
         onPublished({ ...result, editionId, editionName: name });
       },
     );
   };
 
+  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>;
+  if (state.status === 'error') return <p role="alert">{t('admin.publish.error')}</p>;
+  const { preview } = state;
+  if (preview.players.length === 0) {
+    return <p className="admin-empty">{t('admin.publish.nothingLeft')}</p>;
+  }
+  // Relue après la modification d'un autre admin, l'édition peut ne plus avoir le joueur choisi.
+  const mvp = preview.editionPlayers.find((p) => p.playerId === mvpId);
+
   return (
-    <>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.publish.error')}</p>}
-      {state.status === 'ready' &&
-        (state.preview.players.length === 0 ? (
-          <p className="admin-empty">{t('admin.publish.nothingLeft')}</p>
-        ) : (
-          <div className="admin-preview">
-            <Ratings preview={state.preview} />
-            <div className="admin-preview-side">
-              <TierChanges players={state.preview.players} />
-              <Block>
-                <SectionTitle>{t('admin.publish.title')}</SectionTitle>
-                <p className="admin-lead">{t('admin.publish.help')}</p>
-                <button
-                  type="button"
-                  className="auth-button"
-                  disabled={busy}
-                  onClick={() => {
-                    publish(state.preview.version);
-                  }}
-                >
-                  {t('admin.publish.send')}
-                </button>
-                {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
-              </Block>
-            </div>
+    <div className="admin-preview">
+      <Ratings
+        preview={{ ...preview, eventMvpNickname: mvp?.nickname ?? preview.eventMvpNickname }}
+      />
+      <div className="admin-preview-side">
+        <TierChanges players={preview.players} />
+        <Block>
+          <SectionTitle>{t('admin.publish.title')}</SectionTitle>
+          <p className="admin-lead">{t('admin.publish.help')}</p>
+          <div className="admin-form">
+            <label>
+              {t('admin.publish.mvpChoice')}
+              <select
+                value={mvp?.playerId ?? ''}
+                onChange={(e) => {
+                  setMvpId(e.target.value);
+                }}
+              >
+                <option value="">
+                  {preview.eventMvpNickname === null
+                    ? t('admin.publish.noMvp')
+                    : t('admin.publish.keepMvp', { name: preview.eventMvpNickname })}
+                </option>
+                {preview.editionPlayers.map(({ playerId, nickname }) => (
+                  <option key={playerId} value={playerId}>
+                    {nickname}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        ))}
-    </>
+          <button
+            type="button"
+            className="auth-button"
+            disabled={busy}
+            onClick={() => {
+              publish(preview.version, mvp);
+            }}
+          >
+            {t('admin.publish.send')}
+          </button>
+          {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+        </Block>
+      </div>
+    </div>
   );
 }
 

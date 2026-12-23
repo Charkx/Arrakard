@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { executeCommand, mergePlayers, publishEdition } from '#application/index.ts';
 import { NOW, type CommandHarness } from './command-harness.ts';
-import { BRISE_ID, LEAGUE_ID, MATCH_ID, ZEPHYR_ID } from './fixture.ts';
+import { BRISE_ID, LEAGUE_ID, MATCH_ID, OFF_SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
 
 /**
  * La publication des brouillons d'une édition (ADR 0012), contre chaque
@@ -51,6 +51,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
           matchIds: [draftId],
           publishedAt: NOW.toISOString(),
           publishedBy: adminId,
+          designatesEventMvp: false,
         },
       ]);
       expect(outcome).toMatchObject({ editionId: LEAGUE_ID, matchIds: [draftId], version: 2 });
@@ -65,6 +66,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
       const { publicationId } = await executeCommand(services, admin, publishEdition, {
         editionId: LEAGUE_ID,
         version: 1,
+        eventMvpPlayerId: ZEPHYR_ID,
       });
 
       const [recap, ...others] = await recaps(organizationId);
@@ -85,6 +87,70 @@ export function describePublishEditionContract(name: string, harness: () => Comm
       expect(await recaps(organizationId)).toMatchObject([
         { publicationId, eventMvpPlayerId: BRISE_ID, newcomerCount: 0 },
       ]);
+    });
+
+    it('le MVP désigné est celui de l’édition, et de ce récap', async () => {
+      const { services, seed, addDraftMatch, eventMvp, publications, recaps } = harness();
+      const { organizationId, adminId } = await seed();
+      await addDraftMatch(organizationId, LEAGUE_ID);
+
+      await executeCommand(services, { userId: adminId, organizationId }, publishEdition, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        eventMvpPlayerId: SIROCCO_ID,
+      });
+
+      expect(await eventMvp(organizationId, LEAGUE_ID)).toBe(SIROCCO_ID);
+      expect(await publications(organizationId)).toMatchObject([{ designatesEventMvp: true }]);
+      expect(await recaps(organizationId)).toMatchObject([{ eventMvpPlayerId: SIROCCO_ID }]);
+    });
+
+    it('sans MVP désigné, l’édition garde le sien, et ce récap n’en a pas', async () => {
+      const { services, seed, addDraftMatch, eventMvp, recaps } = harness();
+      const { organizationId, adminId } = await seed();
+      await addDraftMatch(organizationId, LEAGUE_ID);
+
+      await executeCommand(services, { userId: adminId, organizationId }, publishEdition, {
+        editionId: LEAGUE_ID,
+        version: 1,
+      });
+
+      expect(await eventMvp(organizationId, LEAGUE_ID)).toBe(ZEPHYR_ID);
+      expect(await recaps(organizationId)).toMatchObject([{ eventMvpPlayerId: null }]);
+    });
+
+    it('un joueur d’un match déjà publié de l’édition peut être désigné', async () => {
+      const { services, seed, addDraftMatch, addPublishedMatch, eventMvp } = harness();
+      const { organizationId, adminId } = await seed();
+      await addPublishedMatch(organizationId, LEAGUE_ID, BRISE_ID);
+      await addDraftMatch(organizationId, LEAGUE_ID);
+
+      await executeCommand(services, { userId: adminId, organizationId }, publishEdition, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        eventMvpPlayerId: BRISE_ID,
+      });
+
+      expect(await eventMvp(organizationId, LEAGUE_ID)).toBe(BRISE_ID);
+    });
+
+    it('un MVP qui n’a pas joué l’édition est refusé, et rien n’est publié', async () => {
+      const { services, seed, addDraftMatch, addPublishedMatch, eventMvp, publications } =
+        harness();
+      const { organizationId, adminId } = await seed();
+      // Brise a joué, mais une autre édition.
+      await addPublishedMatch(organizationId, OFF_SEASON_ID, BRISE_ID);
+      await addDraftMatch(organizationId, LEAGUE_ID);
+
+      await expect(
+        executeCommand(services, { userId: adminId, organizationId }, publishEdition, {
+          editionId: LEAGUE_ID,
+          version: 1,
+          eventMvpPlayerId: BRISE_ID,
+        }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+      expect(await eventMvp(organizationId, LEAGUE_ID)).toBe(ZEPHYR_ID);
+      expect(await publications(organizationId)).toEqual([]);
     });
 
     it('publier une édition sans brouillon est refusé, et rien n’est écrit', async () => {

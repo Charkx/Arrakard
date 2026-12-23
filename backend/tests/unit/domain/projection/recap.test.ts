@@ -178,12 +178,41 @@ describe('projectRecaps', () => {
     expect(recapOf(published(facts(e1, corrected), publication), 'p1').risers).toEqual([]);
   });
 
-  it('donne le MVP de soirée quand il est désigné', () => {
-    const e1 = anEdition('e1', { eventMvpPlayerId: 'zephyr' }, [[strong('zephyr')]]);
+  describe('le MVP de soirée (ADR 0048)', () => {
+    const designating = (publication: PublicationFact): PublicationFact => ({
+      ...publication,
+      designatesEventMvp: true,
+    });
+    const first = aPublication('p1', 'e1', 1, [1]);
+    const second = aPublication('p2', 'e1', 2, [2]);
+    const third = aPublication('p3', 'e1', 3, [3]);
+    const league = facts(
+      anEdition('e1', { eventMvpPlayerId: 'zephyr' }, times(3, [strong('zephyr')])),
+    );
+    const mvps = (...publications: PublicationFact[]) =>
+      projectRecaps(published(league, ...publications), V1_RATING_RULES).map(
+        (r) => r.eventMvpPlayerId,
+      );
 
-    expect(
-      recapOf(published(facts(e1), aPublication('p1', 'e1', 1, [1])), 'p1').eventMvpPlayerId,
-    ).toBe('zephyr');
+    it('n’est que dans le récap de la publication qui l’a désigné', () => {
+      expect(mvps(first, designating(second), third)).toEqual([null, 'zephyr', null]);
+    });
+
+    it('désigné de nouveau, il disparaît du récap précédent', () => {
+      expect(mvps(designating(first), second, designating(third))).toEqual([null, null, 'zephyr']);
+    });
+
+    it('la publication d’une autre édition ne le retire pas', () => {
+      const other = anEdition('e2', { eventMvpPlayerId: 'sirocco' }, [[weak('sirocco')]]);
+      const all = published(
+        facts(anEdition('e1', { eventMvpPlayerId: 'zephyr' }, times(3, [strong('zephyr')])), other),
+        designating(first),
+        designating(aPublication('p4', 'e2', 4, [1])),
+      );
+
+      expect(recapOf(all, 'p1').eventMvpPlayerId).toBe('zephyr');
+      expect(recapOf(all, 'p4').eventMvpPlayerId).toBe('sirocco');
+    });
   });
 
   describe('le vainqueur', () => {

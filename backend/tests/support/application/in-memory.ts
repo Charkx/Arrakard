@@ -13,9 +13,10 @@ import {
   type TransactionPorts,
   type UnitOfWork,
 } from '#application/index.ts';
-import type { DiscordConfig, MemberRole, Publication, SeasonStatus } from '#application/index.ts';
+import type { DiscordConfig, MemberRole, SeasonStatus } from '#application/index.ts';
 import type {
   EditionRecord,
+  PublicationRecord,
   RecordedMatch,
   EditionSnapshot,
   ProfileRecord,
@@ -63,7 +64,7 @@ interface StoredOrganization {
   /** Les fichiers importés : lignes lues → édition. */
   readonly imports: Map<string, string>;
   readonly commandLog: CommandLogEntry[];
-  readonly publications: Publication[];
+  readonly publications: PublicationRecord[];
   projections?: Projections;
 }
 
@@ -124,7 +125,7 @@ export interface InMemoryStore extends RecomputePorts {
   /** Les lignes du journal des commandes de l'organisation. */
   commandLogOf(organizationId: string): readonly CommandLogEntry[];
   /** Les publications de l'organisation. */
-  publicationsOf(organizationId: string): readonly Publication[];
+  publicationsOf(organizationId: string): readonly PublicationRecord[];
   /**
    * L'unité de travail, sans verrou ni annulation : les commandes refusent
    * avant d'écrire, et le verrou se teste sur Postgres. La fraîcheur du rôle
@@ -239,6 +240,7 @@ export function inMemoryStore(): InMemoryStore {
           archived: record.archived,
           matchCount,
           finalMatchups,
+          playerIds: playerIdsOf(organization, editionId),
         });
       },
       close(organizationId, editionId, closedAt, version) {
@@ -302,7 +304,7 @@ export function inMemoryStore(): InMemoryStore {
           return newVersion;
         });
       },
-      publish(organizationId, publication, version) {
+      publish(organizationId, { eventMvpPlayerId, ...publication }, version) {
         return Promise.resolve().then(() => {
           const organization = find(organizationId);
           const newVersion = bump(organization, publication.editionId, version);
@@ -322,15 +324,24 @@ export function inMemoryStore(): InMemoryStore {
                 editionId: publication.editionId,
                 publishedAt: publication.publishedAt,
                 matchIds: publication.matchIds,
+                designatesEventMvp: eventMvpPlayerId !== null,
               },
             ],
+            editions: organization.facts.editions.map((e) =>
+              e.id === publication.editionId && eventMvpPlayerId !== null
+                ? { ...e, eventMvpPlayerId }
+                : e,
+            ),
             matches: [...organization.facts.matches, ...published.map((d) => d.match)],
             performances: [
               ...organization.facts.performances,
               ...published.flatMap((d) => d.performances),
             ],
           };
-          organization.publications.push(publication);
+          organization.publications.push({
+            ...publication,
+            designatesEventMvp: eventMvpPlayerId !== null,
+          });
           return { publicationId, version: newVersion };
         });
       },
@@ -737,6 +748,18 @@ export function inMemoryStore(): InMemoryStore {
     publicationsOf: (organizationId) => organizations.get(organizationId)?.publications ?? [],
     unitOfWork: { run: (_organizationId, work) => work(transactionPorts) },
   };
+}
+
+/** Les joueurs des matchs d'une édition, publiés ou en brouillon, triés par identifiant. */
+function playerIdsOf({ facts, drafts }: StoredOrganization, editionId: string): string[] {
+  const matchIds = new Set(facts.matches.filter((m) => m.editionId === editionId).map((m) => m.id));
+  const performances = [
+    ...facts.performances.filter((p) => matchIds.has(p.matchId)),
+    ...[...drafts.values()]
+      .filter((d) => d.match.editionId === editionId)
+      .flatMap((d) => d.performances),
+  ];
+  return [...new Set(performances.map((p) => p.playerId))].sort();
 }
 
 /** Écrit dans les faits ce que le recalcul lit d'une édition. */

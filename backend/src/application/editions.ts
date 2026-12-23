@@ -15,6 +15,8 @@ export interface EditionState {
   readonly closedAt: string | null;
   /** Les matchs de l'édition encore en brouillon (ADR 0012). */
   readonly draftMatchIds: readonly string[];
+  /** Les joueurs de ses matchs, publiés ou en brouillon, triés par identifiant. */
+  readonly playerIds: readonly string[];
   /** Sa saison est clôturée : elle ne reçoit plus de match (ADR 0014). */
   readonly seasonClosed: boolean;
 }
@@ -25,6 +27,8 @@ export interface Publication {
   readonly matchIds: readonly string[];
   readonly publishedAt: string;
   readonly publishedBy: string;
+  /** Le MVP de soirée qu'elle désigne ; null si elle n'en désigne pas (ADR 0048). */
+  readonly eventMvpPlayerId: string | null;
 }
 
 /** Ce qu'un admin saisit d'une édition, à la création comme à la modification. */
@@ -69,7 +73,8 @@ export interface EditionRepository {
   ): Promise<number>;
   /**
    * Rend publics ces brouillons et enregistre la publication, si l'édition est
-   * encore à la version `version`. Rend l'identifiant de la publication et la
+   * encore à la version `version`. Un MVP désigné remplace celui de l'édition ;
+   * sinon, elle garde le sien. Rend l'identifiant de la publication et la
    * nouvelle version ; refuse par un conflit si la version a changé.
    */
   publish(

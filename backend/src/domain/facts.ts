@@ -68,6 +68,8 @@ export interface PublicationFact {
   /** Instant ISO. */
   readonly publishedAt: string;
   readonly matchIds: readonly string[];
+  /** Elle a désigné le MVP de soirée de l'édition (ADR 0048). */
+  readonly designatesEventMvp?: boolean;
 }
 
 export interface PlayerFact {

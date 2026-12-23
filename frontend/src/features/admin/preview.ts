@@ -3,6 +3,11 @@ import { changesTier, ratingChange, type PreviewRow } from '@arrakis/backend/dom
 /** Un joueur de l'aperçu, avec son pseudo. */
 export type NamedPreviewRow = PreviewRow & { readonly nickname: string };
 
+export interface EditionPlayer {
+  readonly playerId: string;
+  readonly nickname: string;
+}
+
 /** L'aperçu d'une publication, calculé par le serveur (ADR 0042), avec les pseudos. */
 export interface NamedPreview {
   /** La version de l'édition que l'aperçu décrit : celle qu'on publie. */
@@ -10,6 +15,8 @@ export interface NamedPreview {
   readonly winnerTeam: string | null;
   /** Le pseudo du MVP de soirée, ou null. */
   readonly eventMvpNickname: string | null;
+  /** Les joueurs de l'édition, par pseudo : ceux qui peuvent en être le MVP. */
+  readonly editionPlayers: readonly EditionPlayer[];
   readonly players: readonly NamedPreviewRow[];
 }
 

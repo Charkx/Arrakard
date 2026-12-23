@@ -1,7 +1,7 @@
 -- Le récap d'une publication (ADR 0044, ticket #54) : une projection publique,
 -- écrite par le seul recalcul, qui ne nomme pas les joueurs qui baissent.
 begin;
-select plan(14);
+select plan(15);
 
 -- Structure
 select has_table('public', 'publication_recaps', 'récaps');
@@ -11,6 +11,9 @@ select columns_are('public', 'recap_risers',
   'un joueur qui monte a sa note avant, sa note après et son palier');
 select has_view('public', 'recap_view', 'vue de la page d''un récap');
 select has_view('public', 'recap_risers_view', 'vue de « Qui monte »');
+
+select col_default_is('public', 'publications', 'designates_event_mvp', 'false',
+  'une publication ne désigne pas de MVP, sauf si elle le dit');
 
 -- ── Données ──────────────────────────────────────────────────────────────────
 insert into organizations (id, slug, name) values
