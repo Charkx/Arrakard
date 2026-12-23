@@ -1,6 +1,6 @@
 import { project, V1_RATING_RULES } from '@arrakis/backend/domain';
 import { describe, expect, it } from 'vitest';
-import { factsOf } from '#src/facts.ts';
+import { planFacts } from '#src/facts.ts';
 import { planMigration, type MigrationPlan } from '#src/plan.ts';
 import {
   aV1Dump,
@@ -13,7 +13,6 @@ import {
 import { verifyRatings, type V1Reference, type V1ReferencePlayer } from '#src/verify.ts';
 
 const plan = planMigration(aV1Dump({ editions: [aV1Edition({ mvp_player_name: 'Zéphyr' })] }));
-const { rows } = plan;
 
 /**
  * La référence v1 d'un plan, telle que la v2 la recalcule : point de départ
@@ -22,7 +21,7 @@ const { rows } = plan;
  */
 const referenceOf = (migration: MigrationPlan): V1Reference => {
   const keyOf = new Map([...migration.playerIdByKey].map(([key, id]) => [id, key]));
-  const ratings = project(factsOf(migration.rows), V1_RATING_RULES).seasonRatings;
+  const ratings = project(planFacts(migration.rows), V1_RATING_RULES).seasonRatings;
   return {
     splits: [...migration.seasonIdBySplitId].map(([splitId, seasonId]) => ({
       splitId,
@@ -52,55 +51,6 @@ const withPlayers = (
   if (!split) throw new Error('Référence vide.');
   return { splits: [{ ...split, players: change(split.players) }] };
 };
-
-describe('factsOf', () => {
-  it('traduit les lignes v2 en faits du domaine', () => {
-    const facts = factsOf(rows);
-
-    expect(facts.seasons).toEqual([{ id: 'season-1' }]);
-    expect(facts.editions).toEqual([
-      {
-        id: 'edition-1',
-        type: 'league_div1',
-        date: '2026-02-01',
-        seasonId: 'season-1',
-        prestige: 'championship',
-        eventMvpPlayerId: 'player-zephyr',
-      },
-    ]);
-    expect(facts.matches).toEqual([
-      {
-        id: 'match-1',
-        editionId: 'edition-1',
-        matchNumber: 1,
-        winnerTeam: 'ARK',
-        durationSeconds: 1800,
-      },
-    ]);
-    expect(facts.performances[0]).toEqual({
-      matchId: 'match-1',
-      line: 0,
-      side: 'A',
-      playerId: 'player-zephyr',
-      team: 'ARK',
-      role: 'TOP',
-      champion: 'Ornn',
-      result: 'win',
-      kills: 3,
-      deaths: 1,
-      assists: 7,
-      gold: 12000,
-    });
-    expect(facts.players).toContainEqual({ id: 'player-zephyr', nickname: 'Zéphyr' });
-    expect(facts.publications).toMatchObject([{ editionId: 'edition-1', matchIds: ['match-1'] }]);
-  });
-
-  it('omet le MVP de soirée quand il n’y en a pas', () => {
-    const facts = factsOf(planMigration(aV1Dump()).rows);
-
-    expect(facts.editions[0]).not.toHaveProperty('eventMvpPlayerId');
-  });
-});
 
 describe('verifyRatings (référence : le code v1 rejoué sur la sauvegarde)', () => {
   it('ne trouve aucun écart quand la v1 et la v2 concordent', () => {

@@ -624,6 +624,24 @@ describe('planMigration', () => {
       expect(publishedMatches(dump)).toEqual([['j1'], ['sans-journee']]);
     });
 
+    it('publie l’une après l’autre deux éditions du même jour, sans mêler leurs journées', () => {
+      const dump = aV1Dump({
+        match_rows: [],
+        editions: [
+          aV1Edition({ id: 'edition-b', display_number: 2 }),
+          aV1Edition({ id: 'edition-a' }),
+        ],
+        matches: [
+          aV1Match({ id: 'b1', edition_id: 'edition-b', journee: 1 }),
+          aV1Match({ id: 'a1', edition_id: 'edition-a', journee: 1 }),
+          aV1Match({ id: 'b2', edition_id: 'edition-b', journee: 2 }),
+          aV1Match({ id: 'a2', edition_id: 'edition-a', journee: 2 }),
+        ],
+      });
+
+      expect(publishedMatches(dump)).toEqual([['a1'], ['a2'], ['b1'], ['b2']]);
+    });
+
     it('ne publie rien pour une édition sans match', () => {
       const { rows } = planMigration(aV1Dump({ matches: [], match_rows: [] }));
 

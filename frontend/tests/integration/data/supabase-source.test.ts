@@ -1,5 +1,5 @@
 import { project, rankLeaderboard, V1_RATING_RULES } from '@arrakis/backend/domain';
-import { factsOf } from '@arrakis/migrate-v1/src/facts.ts';
+import { planFacts } from '@arrakis/migrate-v1/src/facts.ts';
 import { planMigration } from '@arrakis/migrate-v1/src/plan.ts';
 import { demoBackup } from '@arrakis/migrate-v1/tests/support/demo-backup.ts';
 import { describe, expect, it } from 'vitest';
@@ -25,10 +25,12 @@ function asPage(loaded: unknown): PlayerPageData {
  */
 const { rows } = planMigration(demoBackup());
 const activeSeason = rows.seasons.find((s) => s.status === 'open');
+/** Ce que calcule le domaine à partir de la sauvegarde. */
+const projections = project(planFacts(rows), V1_RATING_RULES);
 /** Les notes de la saison en cours, calculées par le domaine à partir de la sauvegarde. */
 const domainRatings = new Map(
-  project(factsOf(rows), V1_RATING_RULES)
-    .seasonRatings.filter((r) => r.seasonId === activeSeason?.id)
+  projections.seasonRatings
+    .filter((r) => r.seasonId === activeSeason?.id)
     .map((r) => [r.playerId, r.rating.rating]),
 );
 
@@ -109,7 +111,7 @@ describe('lire le profil d’un joueur dans la base locale', () => {
       topChampions: topThree,
     });
     // L'explication lue est celle que calcule le domaine pour ce joueur.
-    const expected = project(factsOf(rows), V1_RATING_RULES).seasonRatings.find(
+    const expected = projections.seasonRatings.find(
       (r) => r.playerId === lanterne?.playerId && r.seasonId === activeSeason?.id,
     );
     expect(page.profile.season?.breakdown).toEqual(expected?.breakdown);
@@ -144,9 +146,7 @@ describe('lire le profil d’un joueur dans la base locale', () => {
 describe('lire une édition dans la base locale', () => {
   it('donne ses matchs complets et le classement de soirée calculé par le domaine', async () => {
     const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
-    const expected = project(factsOf(rows), V1_RATING_RULES).editionStandings.find(
-      (s) => s.editionId === league?.id,
-    );
+    const expected = projections.editionStandings.find((s) => s.editionId === league?.id);
 
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
@@ -180,9 +180,7 @@ describe('lire un récap dans la base locale', () => {
     const publication = rows.publications.find((p) => p.match_ids.includes(final?.id ?? ''));
     if (!edition || !final || !publication) throw new Error('La démonstration n’a pas de finale.');
     // Ce que calcule le domaine pour cette publication, à partir de la sauvegarde.
-    const expected = project(factsOf(rows), V1_RATING_RULES).recaps.find(
-      (r) => r.publicationId === publication.id,
-    );
+    const expected = projections.recaps.find((r) => r.publicationId === publication.id);
 
     const recap = await supabaseSource().loadRecap(publication.id);
 

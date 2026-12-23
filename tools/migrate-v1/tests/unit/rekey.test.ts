@@ -35,10 +35,13 @@ describe('planForOrganization (ADR 0021)', () => {
     const { rows } = planForOrganization(plan, 'arrakis-essai');
 
     const before = new Set(plan.rows.publications.map((p) => p.id));
-    const matches = new Set(rows.matches.map((m) => m.id));
+    // Les lignes gardent leur ordre : le match cité est toujours au même rang.
+    const ranksOf = ({ matches, publications }: typeof rows) =>
+      publications.map((p) => p.match_ids.map((id) => matches.findIndex((m) => m.id === id)));
     expect(rows.publications.length).toBeGreaterThan(0);
     expect(rows.publications.every((p) => !before.has(p.id))).toBe(true);
-    expect(rows.publications.flatMap((p) => p.match_ids).every((id) => matches.has(id))).toBe(true);
+    expect(ranksOf(rows)).toEqual(ranksOf(plan.rows));
+    expect(ranksOf(rows).flat()).not.toContain(-1);
   });
 
   it('donne les mêmes identifiants à chaque chargement, et d’autres à une autre organisation', () => {

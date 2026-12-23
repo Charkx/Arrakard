@@ -15,23 +15,33 @@ export function planPublications(
   matches: readonly V1Match[],
 ): V2Publication[] {
   const matchesByEdition = Map.groupBy(matches, (m) => m.edition_id);
+  const inOrder = editions.toSorted((a, b) => (a.id < b.id ? -1 : 1));
 
-  return editions.flatMap((edition) => {
-    const matchdays = Map.groupBy(matchesByEdition.get(edition.id) ?? [], (m) => m.journee);
-    return [...matchdays]
-      .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
-      .map(([matchday, played], rank) => ({
-        id: stableUuid(`publication|${edition.id}|${matchday ?? ''}`),
-        edition_id: edition.id,
-        published_at: publishedAt(edition.date, rank),
-        match_ids: played.toSorted((a, b) => a.match_number - b.match_number).map((m) => m.id),
-      }));
-  });
+  return [...Map.groupBy(inOrder, (e) => e.date)].flatMap(([date, sameDay]) =>
+    sameDay
+      .flatMap((edition) => matchdaysOf(edition, matchesByEdition.get(edition.id) ?? []))
+      .map((matchday, rank) => ({ ...matchday, published_at: publishedAt(date, rank) })),
+  );
+}
+
+/** Les journées d'une édition, par numéro ; les matchs sans journée viennent en dernier. */
+function matchdaysOf(
+  edition: V1Edition,
+  matches: readonly V1Match[],
+): Omit<V2Publication, 'published_at'>[] {
+  return [...Map.groupBy(matches, (m) => m.journee)]
+    .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+    .map(([matchday, played]) => ({
+      id: stableUuid(`publication|${edition.id}|${matchday ?? ''}`),
+      edition_id: edition.id,
+      match_ids: played.toSorted((a, b) => a.match_number - b.match_number).map((m) => m.id),
+    }));
 }
 
 /**
  * La v1 ne connaît que la date de l'édition. Midi UTC tombe le même jour en
- * France ; une seconde par journée garde leur ordre (`projectRecaps`).
+ * France ; une seconde par publication du même jour garde leur ordre
+ * (`projectRecaps`) : édition par édition, puis journée par journée.
  */
 function publishedAt(date: string, rank: number): string {
   return new Date(Date.parse(`${date}T12:00:00Z`) + rank * 1000).toISOString();
