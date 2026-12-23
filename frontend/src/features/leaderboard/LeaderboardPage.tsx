@@ -1,9 +1,9 @@
 import {
   LEADERBOARD_MIN_GAMES,
   rankLeaderboard,
+  ROLES,
   type LeaderboardRow,
   type LeaderboardSort,
-  type Role,
 } from '@arrakis/backend/domain';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Delta } from './Delta.tsx';
@@ -16,7 +16,7 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import {
-  biggestRisers,
+  biggestGains,
   ratingDelta,
   type LeaderboardData,
   type LeaderboardEntry,
@@ -24,7 +24,6 @@ import {
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 
-const ROLES: readonly Role[] = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
 const ALL_ROLES = 'all';
 const SORTABLE: readonly { readonly sort: LeaderboardSort; readonly label: TextKey }[] = [
   { sort: 'rating', label: 'lb.col.rating' },
@@ -149,7 +148,7 @@ function Leaderboard({ entries }: { readonly entries: readonly LeaderboardEntry[
             />
           )}
         </div>
-        <Risers risers={biggestRisers(season.map((row) => row.entry))} />
+        <Gains gainers={biggestGains(season.map((row) => row.entry))} />
       </div>
     </>
   );
@@ -312,15 +311,15 @@ function Row({ entry, rank }: { readonly entry: LeaderboardEntry; readonly rank:
   );
 }
 
-function Risers({ risers }: { readonly risers: readonly LeaderboardEntry[] }) {
+function Gains({ gainers }: { readonly gainers: readonly LeaderboardEntry[] }) {
   const { t } = useI18n();
-  if (risers.length === 0) return null;
+  if (gainers.length === 0) return null;
   return (
     <aside>
       <Block>
-        <ModuleTitle>{t('lb.risers')}</ModuleTitle>
-        <ul className="lb-risers" aria-label={t('lb.risers')}>
-          {risers.map((entry) => (
+        <ModuleTitle>{t('lb.gains')}</ModuleTitle>
+        <ul className="lb-gains" aria-label={t('lb.gains')}>
+          {gainers.map((entry) => (
             <li key={entry.playerId}>
               <PlayerName nickname={entry.nickname}>
                 <Link to={`/player/${entry.playerId}`}>{entry.nickname}</Link>

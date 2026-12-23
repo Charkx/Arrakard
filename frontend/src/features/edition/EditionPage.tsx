@@ -134,10 +134,10 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           {participants.length === 0 ? (
             <p className="empty-state">{t('edition.noParticipant')}</p>
           ) : (
-            <ul className="filter-group ev-participants">
+            <ul className="ev-participants">
               {participants.map((p) => (
                 <li key={p.playerId}>
-                  <Link className="filter-btn" to={`/player/${p.playerId}`}>
+                  <Link className="ev-participant" to={`/player/${p.playerId}`}>
                     {p.nickname}
                   </Link>
                 </li>

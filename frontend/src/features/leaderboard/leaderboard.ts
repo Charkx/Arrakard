@@ -20,13 +20,13 @@ export interface LeaderboardData {
   readonly entries: readonly LeaderboardEntry[];
 }
 
-/** Ce que la note a gagné (ou perdu) à la dernière édition ; 0 si le joueur la découvrait. */
+/** Ce que la note a gagné (ou perdu) à la dernière édition de la saison ; 0 si le joueur la découvrait. */
 export function ratingDelta(entry: LeaderboardEntry): number {
   return entry.previousRating === undefined ? 0 : entry.rating - entry.previousRating;
 }
 
 /** Les trois joueurs dont la note a le plus monté ; à égalité, l'ordre reçu (celui du classement). */
-export function biggestRisers(ranked: readonly LeaderboardEntry[]): readonly LeaderboardEntry[] {
+export function biggestGains(ranked: readonly LeaderboardEntry[]): readonly LeaderboardEntry[] {
   return ranked
     .filter((entry) => ratingDelta(entry) > 0)
     .sort((a, b) => ratingDelta(b) - ratingDelta(a))

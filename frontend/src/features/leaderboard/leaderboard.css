@@ -213,13 +213,13 @@
 }
 
 /* ── Plus fortes hausses ── */
-.lb-risers {
+.lb-gains {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.lb-risers li {
+.lb-gains li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -228,7 +228,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.lb-risers li:last-child {
+.lb-gains li:last-child {
   border-bottom: 0;
 }
 
@@ -252,9 +252,15 @@
     display: none;
   }
 
-  .lb-table {
+  /* Un en-tête atteint au clavier s'arrête à droite des colonnes fixes, pas dessous. */
+  .lb-scroll {
     --rank-width: 32px;
     --player-width: 148px;
+    --rating-width: 60px;
+    scroll-padding-left: calc(var(--rank-width) + var(--player-width) + var(--rating-width));
+  }
+
+  .lb-table {
     min-width: 580px;
   }
 
@@ -269,7 +275,7 @@
     width: var(--player-width);
   }
   .lb-table th:nth-child(3) {
-    width: 60px;
+    width: var(--rating-width);
   }
 
   .lb-table th:first-child,

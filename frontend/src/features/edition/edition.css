@@ -617,12 +617,6 @@
   }
 }
 
-.ev-participants {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 /* ── Titre de section interne ───────────────────────────────────────────── */
 .ev-kicker {
   display: flex;
@@ -645,12 +639,15 @@
 }
 
 /* ── Pastilles des participants ─────────────────────────────────────────── */
-.filter-group {
+.ev-participants {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.filter-btn {
+.ev-participant {
   font-size: 11px;
   font-weight: 600;
   padding: 5px 10px;
@@ -658,11 +655,10 @@
   border: 0.5px solid var(--line);
   background: transparent;
   color: var(--ink-2);
-  cursor: pointer;
   transition: all 0.12s;
   white-space: nowrap;
 }
-.filter-btn:hover {
+.ev-participant:hover {
   color: var(--ink);
   background: var(--surface-raised);
 }

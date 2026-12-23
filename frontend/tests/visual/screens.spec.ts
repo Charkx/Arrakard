@@ -92,3 +92,26 @@ test('en 390 px, le classement garde rang, joueur et note quand le reste défile
     await expect(page.getByRole('columnheader', { name })).toBeInViewport({ ratio: 1 });
   }
 });
+
+test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les colonnes fixes', async ({
+  page,
+  baseURL,
+}) => {
+  if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  await isolate(page, baseURL);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/tests/visual/index.html?page=${encodeURIComponent('/leaderboard')}`);
+  await page.getByRole('button', { name: 'Parties' }).focus();
+  await page.getByRole('columnheader', { name: 'Évol.' }).scrollIntoViewIfNeeded();
+
+  for (const name of ['KDA', 'WR']) {
+    await page.keyboard.press('Shift+Tab');
+
+    const header = page.getByRole('button', { name });
+    await expect(header).toBeFocused();
+    const fixed = await page.getByRole('columnheader', { name: 'Note' }).boundingBox();
+    const box = await header.boundingBox();
+    if (fixed === null || box === null) throw new Error('Un en-tête n’est pas affiché.');
+    expect(box.x, `${name} est caché`).toBeGreaterThanOrEqual(fixed.x + fixed.width);
+  }
+});
