@@ -153,9 +153,7 @@ function EditionPreview({
 
   return (
     <div className="admin-preview">
-      <Ratings
-        preview={{ ...preview, eventMvpNickname: mvp?.nickname ?? preview.eventMvpNickname }}
-      />
+      <Ratings preview={preview} mvpNickname={mvp?.nickname ?? null} />
       <div className="admin-preview-side">
         <TierChanges players={preview.players} />
         <Block>
@@ -200,13 +198,20 @@ function EditionPreview({
   );
 }
 
-function Ratings({ preview }: { readonly preview: NamedPreview }) {
+function Ratings({
+  preview,
+  mvpNickname,
+}: {
+  readonly preview: NamedPreview;
+  /** Le MVP que cette publication va désigner, ou null : son récap ne montre que lui (ADR 0048). */
+  readonly mvpNickname: string | null;
+}) {
   const { t } = useI18n();
   const rows = byRatingChange(preview.players);
   return (
     <Block>
       <SectionTitle>{t('admin.publish.ratings')}</SectionTitle>
-      <p className="admin-preview-summary">{useSummary(preview)}</p>
+      <p className="admin-preview-summary">{useSummary(preview, mvpNickname)}</p>
       {rows.length === 0 ? (
         <p>{t('admin.publish.noRating')}</p>
       ) : (
@@ -217,7 +222,7 @@ function Ratings({ preview }: { readonly preview: NamedPreview }) {
 }
 
 /** « 20 joueurs bougent. 6 joueurs changent de palier. Vainqueur : Freljord. MVP : Sable. » */
-function useSummary({ players, winnerTeam, eventMvpNickname }: NamedPreview): string {
+function useSummary({ players, winnerTeam }: NamedPreview, mvpNickname: string | null): string {
   const { t } = useI18n();
   const form = usePluralForm();
   const moving = players.filter((row) => (ratingChange(row) ?? 0) !== 0).length;
@@ -228,7 +233,7 @@ function useSummary({ players, winnerTeam, eventMvpNickname }: NamedPreview): st
     t(`recap.tierChanges.${form(tierChanges)}`, { n: tierChanges }),
     ...(newcomers > 0 ? [t(`recap.newcomers.${form(newcomers)}`, { n: newcomers })] : []),
     ...(winnerTeam !== null ? [t('admin.publish.winner', { team: winnerTeam })] : []),
-    ...(eventMvpNickname !== null ? [t('admin.publish.mvp', { name: eventMvpNickname })] : []),
+    ...(mvpNickname !== null ? [t('admin.publish.mvp', { name: mvpNickname })] : []),
   ].join(' ');
 }
 

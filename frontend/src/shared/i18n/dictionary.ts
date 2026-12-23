@@ -231,7 +231,7 @@ const fr = {
   'admin.publish.mvp': 'MVP : {name}.',
   'admin.publish.mvpChoice': 'MVP de soirée',
   'admin.publish.noMvp': 'Pas de MVP',
-  'admin.publish.keepMvp': 'Garder {name}',
+  'admin.publish.keepMvp': 'Pas de nouveau MVP ({name} le reste)',
   'admin.publish.newcomer': 'Nouveau',
   'admin.publish.title': 'Publier',
   'admin.publish.help':
@@ -654,7 +654,7 @@ const en: Record<TextKey, string> = {
   'admin.publish.mvp': 'MVP: {name}.',
   'admin.publish.mvpChoice': 'Night MVP',
   'admin.publish.noMvp': 'No MVP',
-  'admin.publish.keepMvp': 'Keep {name}',
+  'admin.publish.keepMvp': 'No new MVP ({name} stays)',
   'admin.publish.newcomer': 'New',
   'admin.publish.title': 'Publish',
   'admin.publish.help':

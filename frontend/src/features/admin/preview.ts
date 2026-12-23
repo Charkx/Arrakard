@@ -13,7 +13,7 @@ export interface NamedPreview {
   /** La version de l'édition que l'aperçu décrit : celle qu'on publie. */
   readonly version: number;
   readonly winnerTeam: string | null;
-  /** Le pseudo du MVP de soirée, ou null. */
+  /** Le pseudo du MVP que l'édition a déjà, ou null. */
   readonly eventMvpNickname: string | null;
   /** Les joueurs de l'édition, par pseudo : ceux qui peuvent en être le MVP. */
   readonly editionPlayers: readonly EditionPlayer[];

@@ -315,6 +315,7 @@ export function inMemoryStore(): InMemoryStore {
             return draft;
           });
           const publicationId = crypto.randomUUID();
+          const designatesEventMvp = eventMvpPlayerId !== null;
           organization.facts = {
             ...organization.facts,
             publications: [
@@ -324,13 +325,11 @@ export function inMemoryStore(): InMemoryStore {
                 editionId: publication.editionId,
                 publishedAt: publication.publishedAt,
                 matchIds: publication.matchIds,
-                designatesEventMvp: eventMvpPlayerId !== null,
+                designatesEventMvp,
               },
             ],
             editions: organization.facts.editions.map((e) =>
-              e.id === publication.editionId && eventMvpPlayerId !== null
-                ? { ...e, eventMvpPlayerId }
-                : e,
+              e.id === publication.editionId && designatesEventMvp ? { ...e, eventMvpPlayerId } : e,
             ),
             matches: [...organization.facts.matches, ...published.map((d) => d.match)],
             performances: [
@@ -340,7 +339,7 @@ export function inMemoryStore(): InMemoryStore {
           };
           organization.publications.push({
             ...publication,
-            designatesEventMvp: eventMvpPlayerId !== null,
+            designatesEventMvp,
           });
           return { publicationId, version: newVersion };
         });

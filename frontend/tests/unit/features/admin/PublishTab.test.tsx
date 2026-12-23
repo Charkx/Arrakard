@@ -110,7 +110,7 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     ]);
     expect(
       screen.getByText(
-        '2 joueurs bougent. 2 joueurs changent de palier. 1 joueur reçoit sa première note de la saison. Vainqueur : Freljord. MVP : Sable.',
+        '2 joueurs bougent. 2 joueurs changent de palier. 1 joueur reçoit sa première note de la saison. Vainqueur : Freljord.',
       ),
     ).toBeTruthy();
   });
@@ -169,7 +169,14 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     await openPreview(admin);
 
     const mvp = await screen.findByLabelText<HTMLSelectElement>('MVP de soirée');
-    expect([...mvp.options].map((o) => o.text)).toEqual(['Garder Sable', 'Aurel', 'Cora', 'Sable']);
+    expect([...mvp.options].map((o) => o.text)).toEqual([
+      'Pas de nouveau MVP (Sable le reste)',
+      'Aurel',
+      'Cora',
+      'Sable',
+    ]);
+    // Le récap ne montre que le MVP que cette publication désigne (ADR 0048).
+    expect(screen.queryByText(/MVP : /)).toBeNull();
     fireEvent.change(mvp, { target: { value: 'p-Cora' } });
     expect(screen.getByText(/Vainqueur : Freljord\. MVP : Cora\.$/)).toBeTruthy();
     await publish();

@@ -19,3 +19,9 @@ where e.id = p.edition_id
     order by last.published_at desc, last.id desc
     limit 1
   );
+
+-- Les récaps déjà calculés montraient le MVP sur chaque journée. Le prochain
+-- recalcul les corrigerait : on n'attend pas la prochaine commande.
+update publication_recaps r set event_mvp_player_id = null
+from publications p
+where p.id = r.publication_id and not p.designates_event_mvp;

@@ -1,6 +1,6 @@
 # 0045 — Les publications des éditions de la v1
 
-- **Statut** : Accepté ; précise [0028](0028-brouillons-caches-par-les-droits.md)
+- **Statut** : Accepté ; précise [0028](0028-brouillons-caches-par-les-droits.md), complété par [0048](0048-la-publication-designe-le-mvp.md)
 - **Date** : 2026-12-23
 
 ## Contexte
