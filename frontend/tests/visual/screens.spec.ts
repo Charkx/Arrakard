@@ -9,6 +9,10 @@ const PAGES = [
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
+  { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
+  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
+  { name: 'edition-a-venir', address: '/event/e-noel', shows: 'Dans 5 jours' },
+  { name: 'edition-externe', address: '/event/e-lan', shows: 'Misaine' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps' },
@@ -120,6 +124,41 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
     expect(box.x, `${name} est caché`).toBeGreaterThanOrEqual(fixed.x + fixed.width);
   }
 });
+
+for (const { name, width, height } of VIEWPORTS) {
+  test(`en ${width} px, une finale se déplie au clavier et montre ses manches`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/event/e-1');
+    const final = page.locator('.ev-match').last();
+    const summary = final.locator('summary');
+    // Depuis l'onglet : son contenu, puis la première ligne.
+    await page.getByRole('tab', { name: 'Matchs' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.ev-match summary').first()).toBeFocused();
+    await summary.focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(final.locator('.ev-game')).toHaveCount(3);
+    await expect(final.getByRole('link', { name: 'Hauban' }).first()).toBeVisible();
+    await expect(summary).toBeFocused();
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas la finale.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.setViewportSize({ width, height });
+    await page.screenshot({
+      path: `screens/${name}/edition-deplie.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+  });
+}
 
 /** Ouvre une page à cette largeur, une fois son contenu affiché. */
 async function openAt(page: Page, site: string | undefined, width: number, address: string) {

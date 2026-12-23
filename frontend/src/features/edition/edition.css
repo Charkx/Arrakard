@@ -1,229 +1,277 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   Page d'une édition — reprise de la v1 (EventPage.css) : l'en-tête, le
-   classement de soirée et les matchs.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* La page d'une édition (maquette : `event-ih-5`, `event-noel`). Jetons de la
+   charte seulement (ADR 0041). Le tableau du classement de soirée et le détail
+   d'un match gardent leur forme de la v1 jusqu'à #109. */
 
-/* ── Lien de retour ── */
-.btn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: color-mix(in srgb, var(--ink) 30%, transparent);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 12px 0;
-  transition:
-    color 0.12s ease,
-    transform 0.14s ease;
-}
-
-.btn-back:hover {
-  color: var(--brand-violet-text);
-  transform: translateX(-3px);
-}
-
-.btn-back:active {
-  transform: translateX(-5px) scale(0.97);
-}
-
-.pp-topbar {
+/* ── En-tête ── */
+.ev-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-}
-
-.ev-section {
-  overflow: hidden;
-}
-
-.ev-section-title {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
+  margin: var(--space-5) 0 var(--space-2);
+  font: 500 13px / 18px var(--font-sans);
   color: var(--ink-3);
-  padding: 9px 16px;
-  border-bottom: 0.5px solid var(--line);
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
-.ev-section-title::before {
-  content: '';
-  width: 12px;
-  height: 1px;
-  background: var(--brand-violet);
-  flex-shrink: 0;
+.ev-meta > span + span::before {
+  content: '·';
+  margin: 0 var(--space-2);
+  color: var(--ink-3);
 }
 
-.ev-section-body {
-  padding: 14px 16px;
+.ev-status-upcoming,
+.ev-status-ongoing {
+  color: var(--positive);
 }
 
-.ev-hero {
-  position: relative;
-  overflow: hidden;
-  display: block;
-  padding: 0;
-}
-
-.ev-hero-glow {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    130% 150% at 0% 0%,
-    color-mix(in srgb, var(--brand-violet) 16%, transparent),
-    transparent 58%
-  );
-}
-
-.ev-hero-watermark {
-  position: absolute;
-  top: -10px;
-  right: 12px;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 120px;
-  line-height: 1;
-  letter-spacing: 4px;
-  color: color-mix(in srgb, var(--ink) 3%, transparent);
-  pointer-events: none;
-  user-select: none;
-  white-space: nowrap;
-}
-
-.ev-hero-content {
-  position: relative;
-  padding: 24px 24px 20px;
-}
-
-.ev-hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
+.ev-streamed {
   color: var(--brand-violet-text);
-  margin-bottom: 12px;
-}
-
-.ev-hero-eyebrow-dash {
-  width: 20px;
-  height: 1px;
-  background: var(--brand-violet);
-  flex-shrink: 0;
-}
-
-.ev-hero-eyebrow-season {
-  color: var(--ink-3);
-  letter-spacing: 1.5px;
 }
 
 .ev-title {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(30px, 5vw, 46px);
-  letter-spacing: 1px;
-  line-height: 1.02;
-  color: var(--ink);
-  margin: 0 0 14px;
-  max-width: 82%;
-}
-
-.ev-hero-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ev-hero-dates {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.ev-champion-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 9px 16px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--brand-gold) 16%, transparent),
-    color-mix(in srgb, var(--brand-gold) 3%, transparent)
-  );
-  border: 0.5px solid color-mix(in srgb, var(--brand-gold) 35%, transparent);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--brand-gold) 10%, transparent);
-}
-
-.ev-champion-banner svg {
-  color: var(--brand-gold);
-  flex-shrink: 0;
-}
-
-.ev-champion-label {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: 2.5px;
+  margin: 0;
+  font: 400 clamp(32px, 5vw, 40px) / 1 var(--font-display);
+  letter-spacing: 1.5px;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.ev-about,
+.ev-description {
+  margin: var(--space-1) 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+.ev-description {
+  max-width: 640px;
+  margin-top: var(--space-3);
+}
+
+.ev-countdown {
+  margin: var(--space-5) 0 0;
+  font: 400 34px / 1 var(--font-display);
+  letter-spacing: 0.5px;
+  color: var(--accent);
+}
+
+/* Des noms, pas des nombres : la maquette les écrit en DM Sans. */
+.ev-figures {
+  margin-top: var(--space-5);
+}
+
+.ev-figures .ak-key-figure-value {
+  font: 700 18px / 24px var(--font-sans);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.ev-figure-mvp {
   color: var(--tier-gold-text);
 }
 
-.ev-champion-name {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 20px;
-  letter-spacing: 1px;
-  color: var(--brand-gold);
+.ev-figure-gain {
+  font-size: 14px;
+  color: var(--positive);
 }
 
-.ev-badge {
-  font-size: 9px;
+/* ── Onglet Matchs ── une ligne par affiche, qui se déplie. */
+.ev-matchdays {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.ev-matches {
+  margin: calc(-1 * var(--space-2)) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-matches > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ev-match summary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  cursor: pointer;
+  list-style: none;
+  transition: background 0.15s var(--ease-out);
+}
+
+.ev-match summary::-webkit-details-marker {
+  display: none;
+}
+
+.ev-match summary:hover {
+  background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
+}
+
+.ev-match-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Contient son texte masqué, posé en absolu. */
+.ev-side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+  font: 500 15px / 20px var(--font-sans);
+  text-align: right;
+  color: var(--ink-3);
+}
+
+.ev-side .ak-crest {
+  --crest-size: 34px;
+}
+
+/* À droite du score, l'écu passe devant le nom. */
+.ev-score ~ .ev-side {
+  flex-direction: row-reverse;
+  text-align: left;
+}
+
+.ev-side-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ev-side.win {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ev-score {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 64px;
+  font: 400 24px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.ev-score b {
+  font-weight: 400;
+}
+
+.ev-score .win {
+  color: var(--ink);
+}
+
+.ev-match-note {
+  font: 500 12px / 16px var(--font-sans);
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.ev-match-note strong {
+  color: var(--tier-gold-text);
+}
+
+/* Le signe que la ligne se déplie. */
+.ev-match-note::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--space-2);
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.ev-match[open] .ev-match-note::after {
+  transform: rotate(225deg);
+}
+
+/* ── Une manche dépliée ── */
+.ev-game {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.ev-game-head {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.ev-game-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.ev-game-line + .ev-game-line {
+  border-top: 1px solid var(--line);
+}
+
+.ev-game-line .ev-role-pill {
+  justify-self: center;
+}
+
+.ev-perf {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+
+.ev-perf-b {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.ev-perf.win {
+  background: color-mix(in srgb, var(--brand-teal) 6%, transparent);
+}
+
+.ev-perf-champ {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 0.5px solid var(--line);
+}
+
+.ev-perf-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 100px;
-  border: 0.5px solid currentColor;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ev-badge-done {
-  color: var(--brand-teal);
-  border-color: color-mix(in srgb, var(--brand-teal) 40%, transparent);
-  background: color-mix(in srgb, var(--brand-teal) 8%, transparent);
+.ev-perf-kda {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--ink-2);
+  flex-shrink: 0;
 }
 
-.ev-badge-live {
-  color: var(--brand-gold);
-  background: transparent;
-}
-
-.ev-badge-type {
-  color: var(--brand-violet-text);
-  border-color: color-mix(in srgb, var(--accent) 25%, transparent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
-}
-
-.ev-badge-place {
-  color: var(--ink-3);
-  border-color: var(--line);
-  background: transparent;
-}
-
+/* ── Classement de soirée ── */
 .ev-ranking-table {
   width: 100%;
   border-collapse: collapse;
@@ -347,16 +395,8 @@
   border: 0.5px solid color-mix(in srgb, var(--brand-gold) 30%, transparent);
 }
 
-.ev-badge-finalist {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--brand-violet-text);
-  border: 0.5px solid color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.ev-badge-relegated {
-  background: color-mix(in srgb, var(--brand-coral) 10%, transparent);
-  color: var(--negative);
-  border: 0.5px solid color-mix(in srgb, var(--brand-coral) 25%, transparent);
+.ev-soiree-record {
+  white-space: nowrap;
 }
 
 .ev-wins {
@@ -368,22 +408,6 @@
 .ev-losses {
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-}
-
-.ev-soiree-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--surface);
-  border: 0.5px solid var(--line);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--ink-2);
-  flex-shrink: 0;
 }
 
 .ev-soiree-team {
@@ -463,10 +487,6 @@
   }
 }
 
-.ev-podium .ev-role-pill {
-  margin-top: 4px;
-}
-
 .ev-soiree-champ {
   width: 26px;
   height: 26px;
@@ -480,198 +500,6 @@
   background: color-mix(in srgb, var(--ink) 1.2%, transparent);
 }
 
-.ev-matches {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ev-match-card {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 12px;
-  overflow: hidden;
-  transition: border-color 0.14s;
-}
-
-.ev-match-card.open {
-  border-color: var(--line-strong);
-}
-
-.ev-match-head {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 11px 14px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  text-align: left;
-}
-
-.ev-match-no {
-  font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.ev-match-teams {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: center;
-}
-
-.ev-match-team {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
-.ev-match-team.win {
-  color: var(--brand-teal);
-}
-
-.ev-match-vs {
-  font-size: 10px;
-  color: var(--ink-3);
-  opacity: 0.6;
-}
-
-.ev-match-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink-3);
-}
-
-.ev-match-mvp {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--brand-gold);
-  white-space: nowrap;
-}
-
-.ev-match-dur {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-}
-
-.ev-match-chev {
-  transition: transform 0.18s;
-  flex-shrink: 0;
-}
-
-.ev-match-card.open .ev-match-chev {
-  transform: rotate(180deg);
-}
-
-.ev-match-board {
-  padding: 6px 12px 12px;
-  border-top: 1px solid var(--line);
-}
-
-.ev-match-row {
-  display: grid;
-  grid-template-columns: 1fr 44px 1fr;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-}
-
-.ev-match-row + .ev-match-row {
-  border-top: 0.5px solid var(--line);
-}
-
-.ev-match-row .ev-role-pill {
-  justify-self: center;
-}
-
-.ev-perf {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 4px 8px;
-  border-radius: 7px;
-}
-
-.ev-perf-b {
-  flex-direction: row-reverse;
-  text-align: right;
-}
-
-.ev-perf.win {
-  background: color-mix(in srgb, var(--brand-teal) 6%, transparent);
-}
-
-.ev-perf-champ {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  border-radius: 6px;
-  object-fit: cover;
-  border: 0.5px solid var(--line);
-}
-
-.ev-perf-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ev-perf-kda {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-@media (max-width: 560px) {
-  .ev-match-head {
-    grid-template-columns: 1fr auto;
-  }
-  .ev-match-no {
-    display: none;
-  }
-  .ev-perf-name {
-    font-size: 11px;
-  }
-}
-
-/* ── Titre de section interne ───────────────────────────────────────────── */
-.ev-kicker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-display);
-  font-size: 13px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin: 0 0 18px;
-  font-weight: 400;
-}
-.ev-kicker::before {
-  content: '';
-  width: 14px;
-  height: 1px;
-  background: var(--brand-violet);
-  flex-shrink: 0;
-}
-
 /* ── Pastilles des participants ─────────────────────────────────────────── */
 .ev-participants {
   list-style: none;
@@ -679,20 +507,52 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-2);
 }
 .ev-participant {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 100px;
-  border: 0.5px solid var(--line);
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font: 700 15px / 20px var(--font-sans);
+  overflow-wrap: anywhere;
   color: var(--ink-2);
-  transition: all 0.12s;
-  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.12s;
 }
 .ev-participant:hover {
   color: var(--ink);
   background: var(--surface-raised);
+}
+
+@media (max-width: 599px) {
+  .ev-figures .ak-key-figure-value {
+    font-size: 16px;
+  }
+
+  .ev-match-teams {
+    gap: var(--space-2);
+  }
+
+  .ev-ranking-table th,
+  .ev-ranking-table td {
+    padding-inline: 6px;
+  }
+
+  .ev-perf {
+    padding: 4px 0;
+  }
+
+  .ev-perf-name {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-match summary,
+  .ev-participant {
+    transition: none;
+  }
 }

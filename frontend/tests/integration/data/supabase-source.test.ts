@@ -1,4 +1,4 @@
-import { project, rankLeaderboard, V1_RATING_RULES } from '@arrakis/backend/domain';
+import { compareRisers, project, rankLeaderboard, V1_RATING_RULES } from '@arrakis/backend/domain';
 import { planFacts } from '@arrakis/migrate-v1/src/facts.ts';
 import { planMigration } from '@arrakis/migrate-v1/src/plan.ts';
 import { demoBackup } from '@arrakis/migrate-v1/tests/support/demo-backup.ts';
@@ -217,11 +217,29 @@ describe('lire une édition dans la base locale', () => {
     );
   });
 
+  it('donne sa plus grosse progression, celle que calcule le domaine', async () => {
+    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
+    const [top] = projections.recaps
+      .filter((recap) => recap.editionId === league?.id)
+      .flatMap((recap) => recap.risers)
+      .sort(compareRisers);
+    if (!top) throw new Error('Personne ne monte dans la démonstration.');
+
+    const edition = await supabaseSource().loadEdition(league?.id ?? '');
+
+    expect(edition?.topRiser).toEqual({
+      nickname: rows.players.find((p) => p.id === top.playerId)?.nickname,
+      gain: top.ratingAfter - top.ratingBefore,
+    });
+  });
+
   it('donne les participants d’un événement externe', async () => {
     const lan = rows.editions.find((e) => e.type === 'external_event');
 
     const edition = await supabaseSource().loadEdition(lan?.id ?? '');
 
+    expect(edition?.edition.arrakisWon).toBe(lan?.arrakis_won);
+    expect(edition?.topRiser).toBeNull();
     expect(edition?.participants.map((p) => p.nickname).sort()).toEqual(
       rows.edition_participants
         .filter((p) => p.edition_id === lan?.id)

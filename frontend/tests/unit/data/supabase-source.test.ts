@@ -7,13 +7,22 @@ afterEach(() => {
 
 const EDITION_ID = '20000000-0000-4000-8000-000000000001';
 
-/** Une base qui ne connaît qu'une édition, dont `edition_page_view` rend cette ligne. */
-function serveEdition(row: Readonly<Record<string, unknown>>) {
+type Row = Readonly<Record<string, unknown>>;
+
+/**
+ * Une base qui ne connaît qu'une édition, dont `edition_page_view` rend cette ligne.
+ * Une autre vue rend ses lignes de `views`, ou une erreur ; vide par défaut.
+ */
+function serveEdition(row: Row, views: Readonly<Record<string, readonly Row[] | 'fails'>> = {}) {
+  const served = { organizations: [{ id: 'org-1' }], edition_page_view: [row], ...views };
   vi.stubGlobal('fetch', (input: string | URL) => {
-    const view = new URL(input).pathname.split('/').at(-1);
-    const rows =
-      view === 'organizations' ? [{ id: 'org-1' }] : view === 'edition_page_view' ? [row] : [];
-    return Promise.resolve(Response.json(rows));
+    const view = new URL(input).pathname.split('/').at(-1) ?? '';
+    const rows = new Map<string, readonly Row[] | 'fails'>(Object.entries(served)).get(view) ?? [];
+    return Promise.resolve(
+      rows === 'fails'
+        ? Response.json({ code: 'PGRST205', message: 'Vue inconnue' }, { status: 404 })
+        : Response.json(rows),
+    );
   });
 }
 
@@ -32,6 +41,88 @@ describe('lire le motif de bannière d’une édition', () => {
     const page = await supabaseSource().loadEdition(EDITION_ID);
 
     expect(page?.edition.bannerPattern).toBeNull();
+  });
+});
+
+describe('lire l’en-tête d’une édition', () => {
+  it('donne le sous-titre, la diffusion et la victoire déclarée', async () => {
+    serveEdition({
+      edition_id: EDITION_ID,
+      subtitle: 'Nuit des lanternes',
+      streamed: true,
+      arrakis_won: true,
+    });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({
+      subtitle: 'Nuit des lanternes',
+      streamed: true,
+      arrakisWon: true,
+    });
+  });
+
+  it('s’en passe tant que la base en ligne n’a pas les colonnes', async () => {
+    serveEdition({ edition_id: EDITION_ID });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({ subtitle: null, streamed: false });
+  });
+});
+
+describe('lire la plus grosse progression d’une édition', () => {
+  const aRiser = (nickname: string, before: number, after: number, playerId = nickname) => ({
+    player_id: playerId,
+    nickname,
+    rating_before: before,
+    rating_after: after,
+  });
+  const recap_view = [{ publication_id: 'p-1' }, { publication_id: 'p-2' }];
+
+  it('garde le plus grand gain, toutes publications confondues', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID },
+      {
+        recap_view,
+        recap_risers_view: [
+          aRiser('Vigie', 80, 83),
+          aRiser('Misaine', 72, 86),
+          aRiser('Récif', 60, 65),
+        ],
+      },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.topRiser).toEqual({ nickname: 'Misaine', gain: 14 });
+  });
+
+  it('départage deux gains égaux comme le récap, par identifiant de joueur', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID },
+      {
+        recap_view,
+        recap_risers_view: [aRiser('Vigie', 80, 85, 'p-b'), aRiser('Récif', 60, 65, 'p-a')],
+      },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.topRiser?.nickname).toBe('Récif');
+  });
+
+  it.each([
+    ['aucun récap', {}],
+    ['personne ne monte', { recap_view }],
+    ['la vue des récaps manque', { recap_view: 'fails' }],
+    ['la vue des hausses manque', { recap_view, recap_risers_view: 'fails' }],
+  ] as const)('manque, sans bloquer la page : %s', async (_case, views) => {
+    serveEdition({ edition_id: EDITION_ID, name: 'Ligue D1 #2' }, views);
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page).toMatchObject({ edition: { name: 'Ligue D1 #2' }, topRiser: null });
   });
 });
 
