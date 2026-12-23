@@ -128,7 +128,13 @@ describe('la saisie d’un match', () => {
       AdminSource['recordMatch']
     >;
     expect([editionId, version]).toEqual(['e-ih', 3]);
-    expect(match).toMatchObject({ durationSeconds: 1930, winner: 'B', teams: ['Noxus', 'Ionia'] });
+    expect(match).toMatchObject({
+      durationSeconds: 1930,
+      winner: 'B',
+      teams: ['Noxus', 'Ionia'],
+    });
+    // Une case jamais cochée n'envoie rien : la fonction en ligne peut être plus ancienne que le site.
+    expect(match).not.toHaveProperty('isFinal');
     expect(match.lines[0]?.sides[0]).toEqual({
       playerId: 'p-0',
       champion: 'Ornn',
@@ -136,6 +142,25 @@ describe('la saisie d’un match', () => {
       deaths: 0,
       assists: 0,
       gold: 0,
+    });
+  });
+
+  it('envoie la marque de la finale quand l’admin la coche', async () => {
+    const admin = serving();
+    openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin });
+
+    await screen.findByRole('heading', { level: 1, name: 'Saisir un match · IH #10' });
+    fillSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté A' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'C’est la finale' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer en brouillon' }));
+
+    await waitFor(() => {
+      expect(admin.recordMatch).toHaveBeenCalledWith(
+        'e-ih',
+        3,
+        expect.objectContaining({ isFinal: true }),
+      );
     });
   });
 

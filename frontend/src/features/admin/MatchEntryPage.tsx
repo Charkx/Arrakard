@@ -160,7 +160,23 @@ function MatchSheet({
               </label>
             ))}
           </fieldset>
+          <fieldset className="admin-checks">
+            <legend>{t('admin.entry.final')}</legend>
+            <label>
+              <input
+                type="checkbox"
+                checked={match.isFinal === true}
+                aria-describedby="final-help"
+                onChange={(e) => {
+                  const isFinal = e.target.checked;
+                  setMatch((current) => ({ ...current, isFinal }));
+                }}
+              />
+              {t('admin.match.isFinal')}
+            </label>
+          </fieldset>
         </div>
+        <p id="final-help">{t('admin.final.help')}</p>
         <div className="admin-match-sides">
           {SIDES.map((side, s) => (
             <fieldset key={side} className="admin-match-side">

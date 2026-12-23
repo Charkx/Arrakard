@@ -21,16 +21,22 @@ describe('importEditionRequest', () => {
         names: { zephir: { kind: 'existing', playerId: ID }, baited: { kind: 'new' } },
         unknownTeams: { NKR: 'create' },
         transfers: { [ID]: 'ignore' },
+        finalMatches: [12, 13],
       },
     });
 
     expect(decided.decisions?.names.baited).toEqual({ kind: 'new' });
+    expect(decided.decisions?.finalMatches).toEqual([12, 13]);
   });
 
   it.each([
     [
       'une décision inconnue',
       { decisions: { names: {}, unknownTeams: { NKR: 'peut-être' }, transfers: {} } },
+    ],
+    [
+      'un numéro de finale qui n’est pas entier',
+      { decisions: { names: {}, unknownTeams: {}, transfers: {}, finalMatches: [1.5] } },
     ],
     ['aucune ligne', { rows: [] }],
     ['un numéro de ligne nul', { rows: [{ line: 0, cells: {} }] }],

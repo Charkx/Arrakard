@@ -1,5 +1,6 @@
 import {
   analyzeImport,
+  linkedTeam,
   NO_DECISION,
   parseNumberedStatsSheet,
   planImport,
@@ -12,7 +13,7 @@ import {
   type NewPlayerIds,
 } from '../../domain/index.ts';
 import { CommandRejected, type Command, type Repositories } from '../command.ts';
-import { checkEntries, editionTakingMatches } from '../match-recording.ts';
+import { checkEntries, checkFinal, editionTakingMatches } from '../match-recording.ts';
 import type { ImportDirectory } from '../players.ts';
 import type { RosterPlace } from '../teams.ts';
 import { dayInParis } from '../seasons.ts';
@@ -106,6 +107,21 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
         name: `La feuille du match ${String(matchNumber)}`,
         entry,
       })),
+    );
+    checkFinal(
+      edition,
+      // Un nom mal écrit que l'admin a relié désigne la même équipe (ADR 0039).
+      converted.entries.map(
+        ({
+          entry: {
+            teams: [a, b],
+            isFinal,
+          },
+        }) => ({
+          teams: [linkedTeam(a, decisions), linkedTeam(b, decisions)],
+          isFinal,
+        }),
+      ),
     );
     const matchIds: string[] = [];
     let current = version;

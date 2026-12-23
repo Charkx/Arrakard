@@ -84,7 +84,7 @@ describe('reviewImport', () => {
     const review = reviewImport(aMatch(NAMES), DIRECTORY, 'league_div1');
 
     if (review.kind !== 'ready') throw new Error('refusé');
-    expect(review.matchCount).toBe(1);
+    expect(review.matches).toEqual([{ matchNumber: 1, teams: ['NOX', 'ION'] }]);
     expect(review.recognized).toBe(9);
     expect(review.names.map((n) => [n.nickname, n.key, n.resolution.kind])).toEqual([
       ['Zephir', 'zephir', 'unknown'],

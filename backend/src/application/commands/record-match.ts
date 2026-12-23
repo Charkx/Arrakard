@@ -1,6 +1,6 @@
 import type { MatchEntry } from '../../domain/index.ts';
 import type { Command } from '../command.ts';
-import { checkEntries, editionTakingMatches } from '../match-recording.ts';
+import { checkEntries, checkFinal, editionTakingMatches } from '../match-recording.ts';
 
 export interface RecordMatchInput extends MatchEntry {
   readonly editionId: string;
@@ -22,8 +22,9 @@ export interface RecordMatchOutcome {
 export const recordMatch: Command<RecordMatchInput, RecordMatchOutcome> = {
   name: 'recordMatch',
   async run(repositories, { organizationId }, { editionId, version, ...entry }) {
-    await editionTakingMatches(repositories, organizationId, editionId, version);
+    const edition = await editionTakingMatches(repositories, organizationId, editionId, version);
     await checkEntries(repositories, organizationId, [{ name: 'La feuille de match', entry }]);
+    checkFinal(edition, [entry]);
     const recorded = await repositories.editions.recordDraftMatch(
       organizationId,
       editionId,

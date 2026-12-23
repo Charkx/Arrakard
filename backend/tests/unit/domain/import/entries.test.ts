@@ -25,6 +25,7 @@ const aMatch = (overrides: Partial<PlannedMatch> = {}): PlannedMatch => ({
   matchNumber: 1,
   winnerTeam: 'ARK',
   durationSeconds: 1800,
+  isFinal: false,
   performances: ROLES.flatMap((role, i) => [
     performance(`a${String(i)}`, 'ARK', role),
     performance(`b${String(i)}`, 'BLB', role),
@@ -56,6 +57,13 @@ describe('plannedMatchEntries', () => {
 
     if (!result.ok) throw new Error(result.errors.join());
     expect(result.entries[0]?.entry.winner).toBe('B');
+  });
+
+  it('la feuille d’un match de la finale est marquée', () => {
+    const result = plannedMatchEntries([aMatch(), aMatch({ matchNumber: 2, isFinal: true })]);
+
+    if (!result.ok) throw new Error(result.errors.join());
+    expect(result.entries.map(({ entry }) => entry.isFinal)).toEqual([false, true]);
   });
 
   it('refuse un gagnant qui n’est aucune des deux équipes', () => {

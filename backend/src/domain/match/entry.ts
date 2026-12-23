@@ -21,12 +21,17 @@ export interface RoleLine {
   readonly sides: readonly [EntrySide, EntrySide];
 }
 
+/** Ce qui identifie une équipe par son nom : ni la casse ni les espaces autour ne comptent. */
+export const teamKey = (name: string): string => name.trim().toLowerCase();
+
 /** Un match saisi à la main (cas d'usage A14), du TOP au SUP. */
 export interface MatchEntry {
   readonly durationSeconds: number;
   readonly winner: Side;
   /** Le nom de l'équipe du côté A, puis du côté B. */
   readonly teams: readonly [string, string];
+  /** Le match fait partie de la finale de l'édition ; absent, il n'en fait pas partie. */
+  readonly isFinal?: boolean | undefined;
   readonly lines: readonly RoleLine[];
 }
 
@@ -51,7 +56,7 @@ export function matchEntryProblems(entry: MatchEntry): MatchEntryProblem[] {
   if (roles.length !== ROLES.length || roles.some((role, i) => role !== ROLES[i])) {
     problems.push({ kind: 'roles' });
   }
-  const [a, b] = entry.teams.map((team) => team.trim().toLowerCase());
+  const [a, b] = entry.teams.map(teamKey);
   if (!a || !b || a === b) problems.push({ kind: 'teams' });
 
   const seen = new Set<string>();
@@ -86,6 +91,7 @@ export function matchEntryFacts(
       matchNumber,
       winnerTeam: teamOf(entry.winner),
       durationSeconds: entry.durationSeconds,
+      ...(entry.isFinal === true && { isFinal: true }),
     },
     performances: entry.lines.flatMap(({ role, sides }, line) =>
       SIDES.map((side, i) => {

@@ -13,7 +13,7 @@ import {
   type TeamRepository,
   type UnitOfWork,
 } from '../application/index.ts';
-import { matchEntryFacts, type EditionType } from '../domain/index.ts';
+import { matchEntryFacts, type EditionType, type Matchup } from '../domain/index.ts';
 import type { Sql, TransactionSql } from 'postgres';
 import { postgresRecomputePorts } from './ports.ts';
 
@@ -95,12 +95,22 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           type: EditionType;
           archived: boolean;
           match_count: number;
+          final_matchups: Matchup[];
         }[]
       >`
         select e.name, e.version, e.closed_at, e.type, e.archived_at is not null as archived,
                array(select m.id from matches m where m.edition_id = e.id and m.draft order by m.id)
                  as draft_match_ids,
                (select count(*)::int from matches m where m.edition_id = e.id) as match_count,
+               (select coalesce(json_agg(json_build_array(f.team_a, f.team_b) order by f.match_number), '[]')
+                from (
+                  select m.match_number,
+                         min(p.team) filter (where p.side = 'A') as team_a,
+                         min(p.team) filter (where p.side = 'B') as team_b
+                  from matches m join performances p on p.match_id = m.id
+                  where m.edition_id = e.id and m.is_final
+                  group by m.id
+                ) f) as final_matchups,
                coalesce(s.status = 'closed', false) as season_closed
         from editions e
         left join seasons s on s.id = e.season_id
@@ -115,6 +125,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           type: edition.type,
           archived: edition.archived,
           matchCount: edition.match_count,
+          finalMatchups: edition.final_matchups,
         }
       );
     },
@@ -147,9 +158,9 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
       const matchId = crypto.randomUUID();
       const { match, performances } = matchEntryFacts(entry, { matchId, editionId, matchNumber });
       await tx`
-        insert into matches (id, organization_id, edition_id, match_number, winner_team, duration_seconds, draft)
+        insert into matches (id, organization_id, edition_id, match_number, winner_team, duration_seconds, is_final, draft)
         values (${matchId}, ${organizationId}, ${editionId}, ${matchNumber}, ${match.winnerTeam},
-                ${match.durationSeconds}, true)`;
+                ${match.durationSeconds}, ${match.isFinal === true}, true)`;
       await tx`
         insert into performances ${tx(
           performances.map((p) => ({

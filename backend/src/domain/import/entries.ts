@@ -1,4 +1,4 @@
-import type { MatchEntry, RoleLine, Side } from '../match/entry.ts';
+import { teamKey, type MatchEntry, type RoleLine, type Side } from '../match/entry.ts';
 import { ROLES } from '../performance.ts';
 import type { PlannedMatch, PlannedPerformance } from './plan.ts';
 
@@ -58,7 +58,13 @@ function entryOf(
       ? [{ role, sides: [sideOf(first, newPlayerIds), sideOf(second, newPlayerIds)] }]
       : [];
   });
-  return { durationSeconds: match.durationSeconds, winner, teams, lines };
+  return {
+    durationSeconds: match.durationSeconds,
+    winner,
+    teams,
+    isFinal: match.isFinal,
+    lines,
+  };
 }
 
 /** L'équipe d'un côté ; `planImport` range les performances A puis B, ligne par ligne. */
@@ -77,7 +83,7 @@ function sideTeam(match: PlannedMatch, side: Side, errors: string[]): string | u
 }
 
 function winnerOf(winnerTeam: string, teams: readonly [string, string]): Side | undefined {
-  const same = (team: string) => team.toLowerCase() === winnerTeam.trim().toLowerCase();
+  const same = (team: string) => teamKey(team) === teamKey(winnerTeam);
   if (same(teams[0])) return 'A';
   if (same(teams[1])) return 'B';
   return undefined;

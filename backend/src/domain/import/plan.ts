@@ -9,11 +9,16 @@ export type NameDecision =
 /** Une équipe inconnue : la créer, l'ignorer, ou la relier à une équipe connue (un tag mal écrit). */
 export type TeamDecision = 'create' | 'ignore' | { readonly linkTo: string };
 
-/** Choix de l'admin, indexés par clé de nom, tag d'équipe et identifiant de joueur. */
+/**
+ * Choix de l'admin, indexés par clé de nom, tag d'équipe et identifiant de
+ * joueur, et les matchs du fichier qu'il désigne comme finale.
+ */
 export interface ImportDecisions {
   readonly names: Readonly<Record<string, NameDecision>>;
   readonly unknownTeams: Readonly<Record<string, TeamDecision>>;
   readonly transfers: Readonly<Record<string, 'apply' | 'ignore'>>;
+  /** Leurs numéros dans le fichier ; absent, aucun match n'est marqué (ADR 0047). */
+  readonly finalMatches?: readonly number[] | undefined;
 }
 
 /** Les décisions d'un import qui n'a encore rien décidé. */
@@ -34,6 +39,12 @@ function destinationOf(
   if (decision === 'create') return teamTag;
   if (decision === undefined || decision === 'ignore') return null;
   return decision.linkTo;
+}
+
+/** L'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon lui-même. */
+export function linkedTeam(team: string, { unknownTeams }: ImportDecisions): string {
+  const decision = unknownTeams[team];
+  return typeof decision === 'object' ? decision.linkTo : team;
 }
 
 /**
@@ -78,6 +89,7 @@ export interface PlannedMatch {
   readonly matchNumber: number;
   readonly winnerTeam: string;
   readonly durationSeconds: number;
+  readonly isFinal: boolean;
   readonly performances: readonly PlannedPerformance[];
 }
 
@@ -149,6 +161,14 @@ export function planImport(
     }
   }
 
+  // 4. La finale : des matchs du fichier.
+  const finalMatches = new Set(decisions.finalMatches);
+  for (const matchNumber of finalMatches) {
+    if (!sheet.matches.some((m) => m.matchNumber === matchNumber)) {
+      errors.push(`Le match ${matchNumber}, désigné comme finale, n’est pas dans le fichier.`);
+    }
+  }
+
   if (errors.length > 0) return { ok: false, errors };
 
   const teamOfNewPlayer = (teamTag: string | null) =>
@@ -176,6 +196,7 @@ export function planImport(
         matchNumber: match.matchNumber,
         winnerTeam: match.winnerTeam,
         durationSeconds: match.durationSeconds,
+        isFinal: finalMatches.has(match.matchNumber),
         performances: match.lines.flatMap((line) =>
           line.sides.map((side) => {
             const { key } = nameOf(side, context.knownTeamTags);

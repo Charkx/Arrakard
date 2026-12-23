@@ -1,4 +1,4 @@
-import { isExternal, matchEntryProblems, type MatchEntry } from '../domain/index.ts';
+import { finalConflict, isExternal, matchEntryProblems, type MatchEntry } from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
 import { checkVersion } from './edition-checks.ts';
 import type { EditionState } from './editions.ts';
@@ -69,4 +69,24 @@ export async function checkEntries(
       throw new CommandRejected('not_found', `Joueur ${playerId} introuvable.`);
     }
   }
+}
+
+/**
+ * Refuse une finale qui n'oppose pas toujours les deux mêmes équipes
+ * (ADR 0047), en comptant les matchs déjà marqués de l'édition.
+ */
+export function checkFinal(
+  { finalMatchups }: EditionState,
+  entries: readonly Pick<MatchEntry, 'teams' | 'isFinal'>[],
+): void {
+  const added = entries.filter((entry) => entry.isFinal === true).map((entry) => entry.teams);
+  // Rien de neuf à vérifier : les matchs déjà marqués ne bloquent pas les autres.
+  if (added.length === 0) return;
+  const conflict = finalConflict([...finalMatchups, ...added]);
+  if (conflict === null) return;
+  const matchups = conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
+  throw new CommandRejected(
+    'conflict',
+    `La finale oppose toujours les deux mêmes équipes : ${matchups}.`,
+  );
 }
