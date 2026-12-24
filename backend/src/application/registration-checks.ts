@@ -1,4 +1,8 @@
-import { registrationsListed, registrationsOpen, type RegistrationFacts } from '../domain/index.ts';
+import {
+  registrationsRemovable,
+  registrationsOpen,
+  type RegistrationFacts,
+} from '../domain/index.ts';
 import { CommandRejected, type CommandContext, type Repositories } from './command.ts';
 import type { EditionState } from './editions.ts';
 import type { DiscordAccount } from './memberships.ts';
@@ -39,14 +43,14 @@ export async function openEdition(
   return edition;
 }
 
-/** Vérifie que les inscrits de l'édition sont encore visibles aujourd'hui, à Paris : un admin peut en retirer. */
-export async function listedEdition(
+/** Refuse si un admin ne peut plus retirer d'inscrit de cette édition aujourd'hui, à Paris (glossaire). */
+export async function requireRemovable(
   repositories: Repositories,
   { organizationId, now }: CommandContext,
   editionId: string,
 ): Promise<void> {
   const { facts } = await editionWithFacts(repositories, organizationId, editionId);
-  if (!registrationsListed(facts, dayInParis(now))) {
+  if (!registrationsRemovable(facts, dayInParis(now))) {
     throw new CommandRejected(
       'conflict',
       'On ne retire plus un inscrit une fois les premiers résultats publiés ou l’édition terminée.',

@@ -16,14 +16,19 @@ export interface RegistrationFacts extends EditionStatusFacts {
 const OPEN_TYPES: readonly EditionType[] = ['inhouse'];
 
 /**
+ * Un admin peut-il encore retirer un inscrit, au jour `today` (AAAA-MM-JJ) ? Oui
+ * jusqu'aux premiers résultats publiés. Le type ne compte pas : une In House
+ * devenue un tournoi garde ses inscrits, et il faut pouvoir les retirer.
+ */
+export const registrationsRemovable = (edition: RegistrationFacts, today: string): boolean =>
+  !edition.seasonClosed && awaitsResults(edition, today);
+
+/**
  * Montre-t-on les inscrits, au jour `today` (AAAA-MM-JJ) ? Oui jusqu'aux premiers
  * résultats publiés, le jour de la soirée compris : on y voit qui est attendu.
- * Pendant tout ce temps, un admin peut retirer un inscrit.
  */
 export function registrationsListed(edition: RegistrationFacts, today: string): boolean {
-  return (
-    OPEN_TYPES.includes(edition.type) && !edition.seasonClosed && awaitsResults(edition, today)
-  );
+  return OPEN_TYPES.includes(edition.type) && registrationsRemovable(edition, today);
 }
 
 /** Peut-on s'inscrire, changer de rôle ou se désinscrire ? Seulement avant le jour de la soirée. */

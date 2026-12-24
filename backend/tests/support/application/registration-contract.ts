@@ -349,6 +349,20 @@ export function describeRegistrationContract(name: string, harness: () => Comman
       expect(await registered()).toEqual([]);
     });
 
+    it('retire encore un inscrit d’une In House devenue un tournoi', async () => {
+      const { h, admin, target, registered } = await withMember();
+      await executeCommand(h.services, admin, updateEdition, {
+        ...IH,
+        type: 'tournament',
+        editionId: target.editionId,
+        version: 1,
+      });
+
+      await executeCommand(h.services, admin, removeRegistration, target);
+
+      expect(await registered()).toEqual([]);
+    });
+
     it('refuse dès les premiers résultats publiés', async () => {
       const { h, organizationId, admin, target, registered } = await withMember();
       await h.addPublishedMatch(organizationId, target.editionId, BRISE_ID);

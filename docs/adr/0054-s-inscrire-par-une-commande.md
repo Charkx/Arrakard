@@ -84,10 +84,11 @@ nulle part dans l'inscription.
   l'inverse de l'ordre habituel ([mise en ligne](../operations/mise-en-ligne.md)).
 
 > **Précision (2026-12-24, #120).** Un admin retire un inscrit par la commande
-> `removeRegistration`, réservée aux admins, tant que les inscrits sont visibles
-> (`registrationsListed`) : donc aussi le jour de la soirée, jusqu'aux premiers
-> résultats publiés. Rien n'est retenu contre le joueur, qui peut se réinscrire
-> (décisions de Charly).
+> `removeRegistration`, réservée aux admins, jusqu'aux premiers résultats publiés
+> (`registrationsRemovable`), donc aussi le jour de la soirée, si la saison n'est
+> pas clôturée. Le type de l'édition ne compte pas : une In House devenue un
+> tournoi n'a plus de liste publique, mais garde ses inscrits, à retirer. Rien
+> n'est retenu contre le joueur, qui peut se réinscrire (décisions de Charly).
 >
 > - L'admin lit la liste par `admin_registrations(org, edition)` (ADR 0031) :
 >   la même que le public, avec l'identifiant de chaque inscription. Elle montre

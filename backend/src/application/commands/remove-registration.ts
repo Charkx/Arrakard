@@ -1,5 +1,5 @@
 import { CommandRejected, type Command } from '../command.ts';
-import { listedEdition } from '../registration-checks.ts';
+import { requireRemovable } from '../registration-checks.ts';
 
 export interface RemoveRegistrationInput {
   readonly editionId: string;
@@ -18,7 +18,7 @@ export const removeRegistration: Command<RemoveRegistrationInput, RemoveRegistra
   name: 'removeRegistration',
   leavesProjections: true,
   async run(repositories, context, { editionId, registrationId }) {
-    await listedEdition(repositories, context, editionId);
+    await requireRemovable(repositories, context, editionId);
     const removed = await repositories.registrations.removeById(
       context.organizationId,
       editionId,
