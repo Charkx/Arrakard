@@ -7,8 +7,12 @@ export { explainRating, RATING_FORMULA } from './rating/breakdown.ts';
 export type { RatingBreakdown, RatingSteps, RoleBaseline, StatSteps } from './rating/breakdown.ts';
 export type { NextTier, Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
-export { computePlayerStats } from './stats/stats.ts';
-export type { PlayerStats, RecentForm, StatPerformance } from './stats/stats.ts';
+export { computePlayerStats, computeTotals } from './stats/stats.ts';
+export type { PlayerStats, RecentForm, StatPerformance, Totals } from './stats/stats.ts';
+export { mostPlayedChampions } from './stats/champions.ts';
+export type { ChampionTotals } from './stats/champions.ts';
+export { seasonScope } from './season/scope.ts';
+export type { SeasonScope } from './season/scope.ts';
 export { LEADERBOARD_MIN_GAMES, rankLeaderboard } from './leaderboard/leaderboard.ts';
 export type {
   Division,
