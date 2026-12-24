@@ -27,13 +27,14 @@ import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { HomeData, HomeRecap } from '../features/home/home.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import { finalScore } from '../shared/final-score.ts';
+import type { TeamMember, TeamPageData } from '../features/team/team.ts';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { PlayerCustomization } from '../features/player/customization.ts';
 import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
-import { teamColorOf, type TeamWithColor } from '../shared/identity/team-colors.ts';
+import { permanentTeam, type TeamWithColor } from '../shared/identity/team-colors.ts';
 
 /** Une ligne de la vue `leaderboard_view` (migration 20261113000000_leaderboard.sql). */
 interface LeaderboardViewRow {
@@ -69,6 +70,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     loadGallery: () => loadGallery(client, organizationSlug),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadEditions: () => loadEditions(client, organizationSlug),
+    loadTeam: (teamId) => loadTeam(client, organizationSlug, teamId),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
     loadRegistrations: (editionId) => loadRegistrations(client, organizationSlug, editionId),
     loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
@@ -420,6 +422,7 @@ async function loadPlayer(
   if (matches.error) throw matches.error;
 
   const row = profile.data;
+  const team = permanentTeam(teamColors, row.team_tag ?? '');
   return {
     // Sans elle, la page reste entière : la carte garde l'allure de son palier. C'est
     // aussi ce qui arrive tant que la base en ligne n'a pas la vue (ticket #38).
@@ -429,7 +432,8 @@ async function loadPlayer(
       nickname: row.nickname,
       teamTag: row.team_tag,
       teamName: row.team_name,
-      teamColor: teamColorOf(teamColors, row.team_tag ?? '') ?? null,
+      teamId: team?.id ?? null,
+      teamColor: team?.color ?? null,
       seasonName: row.season_name,
       season:
         row.rating === null || row.dominant_role === null || row.breakdown === null
@@ -604,6 +608,110 @@ async function loadEdition(
   };
 }
 
+interface TeamRow {
+  readonly tag: string;
+  readonly name: string;
+  readonly color: string | null;
+  readonly divisions: TeamPageData['divisions'];
+  readonly archived_at: string | null;
+}
+
+/** Une ligne de la vue `team_matches_view` (migration 20261224170000_team_page.sql). */
+interface TeamMatchViewRow {
+  readonly match_id: string;
+  readonly match_number: number;
+  readonly matchday: number | null;
+  readonly is_final: boolean;
+  readonly winner_team: string;
+  readonly mvp_nickname: string | null;
+  readonly edition_id: string;
+  readonly edition_name: string;
+  readonly edition_date: string;
+  readonly season_id: string | null;
+  readonly team_a: string;
+  readonly team_b: string;
+  readonly won: boolean;
+}
+
+async function loadTeam(
+  client: PostgrestClient,
+  slug: string,
+  teamId: string,
+): Promise<TeamPageData | null> {
+  if (!UUID.test(teamId)) return null;
+  const [organization, season] = await Promise.all([
+    organizationId(client, slug),
+    findActiveSeason(client, slug),
+  ]);
+  const [team, stints, matches, entries, teamColors] = await Promise.all([
+    client
+      .from('teams')
+      .select('tag, name, color, divisions, archived_at')
+      .eq('organization_id', organization)
+      .eq('id', teamId)
+      .maybeSingle<TeamRow>(),
+    client
+      .from('team_memberships')
+      .select('player_id, status, players!inner(nickname, archived)')
+      .eq('organization_id', organization)
+      .eq('team_id', teamId)
+      .is('left_on', null)
+      .overrideTypes<
+        {
+          player_id: string;
+          status: TeamMember['status'];
+          players: { nickname: string; archived: boolean };
+        }[],
+        { merge: false }
+      >(),
+    client
+      .from('team_matches_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .eq('team_id', teamId)
+      .overrideTypes<TeamMatchViewRow[], { merge: false }>(),
+    season === null ? [] : loadEntries(client, season.id),
+    loadTeamColors(client, organization),
+  ]);
+  if (team.error) throw team.error;
+  if (!team.data) return null;
+  if (stints.error) throw stints.error;
+  if (matches.error) throw matches.error;
+
+  const cards = new Map(entries.map((entry) => [entry.playerId, entry]));
+  const { archived_at: archivedAt, ...identity } = team.data;
+  return {
+    ...identity,
+    archived: archivedAt !== null,
+    seasonName: season?.name ?? null,
+    // Un joueur archivé est masqué des pages publiques (glossaire).
+    roster: stints.data
+      .filter((stint) => !stint.players.archived)
+      .map((stint) => ({
+        playerId: stint.player_id,
+        nickname: stint.players.nickname,
+        status: stint.status,
+        card: cards.get(stint.player_id) ?? null,
+      })),
+    matches: matches.data.map((m) => ({
+      matchId: m.match_id,
+      matchNumber: m.match_number,
+      matchday: m.matchday,
+      isFinal: m.is_final,
+      winnerTeam: m.winner_team,
+      mvp: m.mvp_nickname,
+      editionId: m.edition_id,
+      editionName: m.edition_name,
+      editionDate: m.edition_date,
+      inActiveSeason: season !== null && m.season_id === season.id,
+      teamA: m.team_a,
+      teamB: m.team_b,
+      won: m.won,
+    })),
+    teamColors,
+  };
+}
+
 /**
  * Les équipes et leur couleur, archivées comprises : leurs anciens matchs restent.
  * Aucune si la lecture échoue : les écus restent neutres. C'est aussi ce qui arrive
@@ -615,10 +723,10 @@ async function loadTeamColors(
 ): Promise<readonly TeamWithColor[]> {
   const teams = await client
     .from('teams')
-    .select('tag, name, color, archived_at')
+    .select('id, tag, name, color, archived_at')
     .eq('organization_id', organization)
     .overrideTypes<
-      { tag: string; name: string; color: string | null; archived_at: string | null }[],
+      { id: string; tag: string; name: string; color: string | null; archived_at: string | null }[],
       { merge: false }
     >();
   if (teams.error) return [];

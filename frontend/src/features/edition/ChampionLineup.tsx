@@ -1,14 +1,9 @@
-import { Link } from 'react-router-dom';
-import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
-import { initialsOf } from '../../shared/identity/initials.ts';
+import { CardTile } from '../../shared/player-cards/CardTile.tsx';
+import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import type { RatedEditionTeam, SeasonCard, TeamPlayer } from './edition.ts';
-import { PlayerTile } from './PlayerTile.tsx';
-
-/** 147 × 245, la taille de la maquette. */
-const CARD_SCALE = 0.46;
+import type { RatedEditionTeam } from './edition.ts';
 
 /**
  * L'équipe championne (glossaire) : une carte par rôle, avec la note de la saison
@@ -32,7 +27,7 @@ export function ChampionLineup({
     <section className="ev-champion-lineup" aria-label={title}>
       <SectionTitle>{title}</SectionTitle>
       {cardsUnread && <p className="ev-note">{t('edition.cards.error')}</p>}
-      <ul className={isRated ? 'ev-champion-cards' : 'ev-tiles'}>
+      <ul className={isRated ? 'ak-card-row' : 'ak-tiles'}>
         {players.map(({ card, ...player }) =>
           card === null ? (
             <PlayerTile
@@ -44,7 +39,7 @@ export function ChampionLineup({
               tier={null}
             />
           ) : (
-            <ChampionCard
+            <CardTile
               key={player.playerId}
               player={player}
               card={card}
@@ -54,44 +49,5 @@ export function ChampionLineup({
         )}
       </ul>
     </section>
-  );
-}
-
-function ChampionCard({
-  player: { playerId, nickname, role },
-  card,
-  teamTag,
-}: {
-  readonly player: Omit<TeamPlayer, 'card'>;
-  readonly card: SeasonCard;
-  readonly teamTag: string | null;
-}) {
-  const { t } = useI18n();
-  return (
-    <li>
-      <Link
-        to={`/player/${playerId}`}
-        aria-label={t('lb.openProfile', { name: nickname })}
-        // Au clavier, le navigateur laisse coupée une carte à demi visible.
-        onFocus={({ currentTarget }) => {
-          currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        }}
-      >
-        <PlayerCard
-          nickname={nickname}
-          initials={initialsOf(nickname)}
-          rating={card.rating}
-          tier={card.tier}
-          teamTag={teamTag}
-          role={role}
-          impact={card.impact}
-          consistency={card.consistency}
-          clutch={card.clutch}
-          games={card.games}
-          editionsPlayed={card.editionsPlayed}
-          scale={CARD_SCALE}
-        />
-      </Link>
-    </li>
   );
 }

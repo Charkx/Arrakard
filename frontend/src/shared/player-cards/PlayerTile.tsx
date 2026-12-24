@@ -1,7 +1,8 @@
 import type { Tier } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
-import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
-import { PlayerName } from '../../shared/identity/PlayerName.tsx';
+import { PlayerAvatar } from '../identity/PlayerAvatar.tsx';
+import { PlayerName } from '../identity/PlayerName.tsx';
+import './player-cards.css';
 
 /** Une tuile de joueur : son avatar, son pseudo, une précision, et sa note s'il en a une. */
 export function PlayerTile({
@@ -19,20 +20,20 @@ export function PlayerTile({
   readonly tier: Tier | null;
 }) {
   return (
-    <li className={`ev-tile ev-tile--${tier ?? 'unrated'}`}>
+    <li className={`ak-tile ak-tile--${tier ?? 'unrated'}`}>
       <PlayerAvatar nickname={nickname} tier={tier} />
-      <div className="ev-tile-text">
+      <div className="ak-tile-text">
         <span data-part="name">
           <PlayerName nickname={nickname}>
             {playerId === null ? nickname : <Link to={`/player/${playerId}`}>{nickname}</Link>}
           </PlayerName>
         </span>
-        <span data-part="role" className="ev-tile-detail">
+        <span data-part="role" className="ak-tile-detail">
           {detail}
         </span>
       </div>
       {rating !== null && (
-        <span data-part="rating" className="ev-tile-rating">
+        <span data-part="rating" className="ak-tile-rating">
           {rating}
         </span>
       )}

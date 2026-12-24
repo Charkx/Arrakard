@@ -4,10 +4,10 @@ import {
   byMatchday,
   finalOf,
   toMatches,
-  toRows,
   type MatchPlayerRow,
   type MatchRow,
 } from '#src/features/edition/edition.ts';
+import { toRows } from '#src/shared/matchup/rows.ts';
 
 function aRow(overrides: Partial<MatchPlayerRow> = {}): MatchPlayerRow {
   return {

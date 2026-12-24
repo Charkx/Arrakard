@@ -1,20 +1,13 @@
-import type { MatchupScore } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { formatDuration } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { crestTagOf } from '../../shared/identity/crest-tag.ts';
-import { teamColorOf, type TeamWithColor } from '../../shared/identity/team-colors.ts';
-import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
+import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import {
-  byMatchday,
-  toRows,
-  type EditionMatch,
-  type MatchPlayer,
-  type MatchRow,
-} from './edition.ts';
+import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import { toRows } from '../../shared/matchup/rows.ts';
+import { byMatchday, type EditionMatch, type MatchPlayer, type MatchRow } from './edition.ts';
 
 /** L'onglet Matchs : une ligne par match ou par finale ; une ligue les groupe par journée. */
 export function Matches({
@@ -82,15 +75,8 @@ function Match({
   return (
     <details className="ev-match">
       <summary>
-        <span className="ev-match-teams">
-          <Team score={score} side={0} colors={colors} />
-          <span className="ev-score">
-            <b className={score.winner === 0 ? 'win' : undefined}>{score.wins[0]}</b>–
-            <b className={score.winner === 1 ? 'win' : undefined}>{score.wins[1]}</b>
-          </span>
-          <Team score={score} side={1} colors={colors} />
-        </span>
-        <span className="ev-match-note">
+        <MatchupTeams score={score} colors={colors} />
+        <span className="ak-matchup-note">
           {isFinal && t('edition.final')}
           {isFinal && mvps.length > 0 && ' · '}
           {mvps.length > 0 && (
@@ -104,32 +90,6 @@ function Match({
         <Game key={game.matchId} game={game} />
       ))}
     </details>
-  );
-}
-
-/** Une équipe et son écu. L'écu répète le nom : un lecteur d'écran l'ignore. */
-function Team({
-  score,
-  side,
-  colors,
-}: {
-  readonly score: MatchupScore;
-  readonly side: 0 | 1;
-  readonly colors: readonly TeamWithColor[];
-}) {
-  const { t } = useI18n();
-  const team = score.teams[side];
-  const won = score.winner === side;
-  return (
-    <span className={`ev-side${won ? ' win' : ''}`}>
-      <span className="ev-side-name">
-        {team}
-        {won && <span className="sr-only"> {t('edition.isWinner')}</span>}
-      </span>
-      <span aria-hidden="true">
-        <TeamCrest teamTag={crestTagOf(team)} color={teamColorOf(colors, team)} />
-      </span>
-    </span>
   );
 }
 

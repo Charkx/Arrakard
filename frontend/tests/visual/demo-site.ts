@@ -16,6 +16,8 @@ import {
   anEntry,
   aProfile,
   aSeasonCard,
+  aTeam,
+  aTeamMatch,
   NOBODY,
   REFUSED,
   type SiteData,
@@ -320,7 +322,7 @@ const CARDS = [
 ];
 
 /** Une équipe en couleur ; les autres gardent un écu neutre. */
-const TEAM_COLORS = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: false }];
+const TEAM_COLORS = [{ id: 't-1', tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: false }];
 
 const NO_RESULT = {
   standings: [],
@@ -380,7 +382,48 @@ const REGISTERED: readonly RegisteredPlayer[] = [
   },
 ];
 
+/** Le roster des Phares : quatre titulaires, dont un sans note, un remplaçant et un coach. */
+const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => ({
+  playerId,
+  nickname,
+  status: i < 4 ? ('starter' as const) : ('sub' as const),
+  card:
+    i === 3
+      ? null
+      : { ...aSeasonCard({ playerId, rating: 88 - i * 6 }), tier: tierOf(88 - i * 6), role },
+}));
+
 export const DEMO_SITE: SiteData = {
+  teams: {
+    't-pha': aTeam({
+      roster: [
+        ...TEAM_ROSTER,
+        { playerId: 'p-coach', nickname: 'Amiral', status: 'coach', card: null },
+      ],
+      matches: [
+        aTeamMatch({ mvp: 'Hauban' }),
+        aTeamMatch({
+          matchId: 'm-2',
+          matchNumber: 2,
+          matchday: 2,
+          teamA: 'Les Gardiens du Grand Large',
+          teamB: 'PHA',
+          winnerTeam: 'Les Gardiens du Grand Large',
+          won: false,
+        }),
+        aTeamMatch({ matchId: 'm-3', matchNumber: 3, isFinal: true, mvp: 'Misaine' }),
+      ],
+      teamColors: TEAM_COLORS,
+    }),
+    't-archivee': aTeam({
+      tag: 'GGL',
+      name: 'Les Gardiens du Grand Large',
+      color: null,
+      archived: true,
+      matches: [aTeamMatch({ teamA: 'GGL', won: false, inActiveSeason: false })],
+    }),
+    't-vide': aTeam({ tag: 'NEU', name: 'Neuve', color: null, divisions: [] }),
+  },
   registrations: () => Promise.resolve(REGISTERED),
   leaderboard: { seasonName: 'Saison 3', entries },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },

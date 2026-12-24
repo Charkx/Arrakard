@@ -14,6 +14,8 @@ export interface PlayerProfile {
   readonly nickname: string;
   readonly teamTag: string | null;
   readonly teamName: string | null;
+  /** De quoi mener à la page de son équipe ; null si elle n'a pas été lue. */
+  readonly teamId: string | null;
   /** La couleur de son équipe, ou null. */
   readonly teamColor: string | null;
   readonly seasonName: string | null;

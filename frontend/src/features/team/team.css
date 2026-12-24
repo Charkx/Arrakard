@@ -1,0 +1,83 @@
+/* La page d'une équipe (maquette : `equipe-spi`). Jetons de la charte seulement (ADR 0041). */
+.tm-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.tm-header > .ak-crest {
+  --crest-size: 96px;
+}
+
+.tm-identity {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.tm-meta,
+.tm-note {
+  margin: 0;
+  font: 500 13px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.tm-title {
+  margin: var(--space-1) 0;
+  font: 400 clamp(32px, 5vw, 40px) / 1 var(--font-display);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.tm-editions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.tm-edition {
+  margin: 0;
+  font: 700 16px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.tm-edition a {
+  color: var(--ink);
+}
+
+.tm-matches {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-matches > li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.tm-matches > li + li {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 599px) {
+  .tm-header > .ak-crest {
+    --crest-size: 80px;
+  }
+
+  .tm-identity {
+    flex-basis: 180px;
+  }
+
+  /* Trois chiffres courts : une seule ligne, comme la maquette. */
+  .tm-header .ak-key-figures {
+    width: 100%;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+  }
+}

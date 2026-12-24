@@ -134,13 +134,15 @@ describe('lire la plus grosse progression d’une édition', () => {
 
 describe('lire les couleurs des équipes', () => {
   it('donne chaque équipe, sa couleur, et si elle est archivée', async () => {
-    const teams = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived_at: '2026-12-01' }];
+    const teams = [
+      { id: 't-1', tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived_at: '2026-12-01' },
+    ];
     serveEdition({ edition_id: EDITION_ID }, { teams });
 
     const page = await supabaseSource().loadEdition(EDITION_ID);
 
     expect(page?.teamColors).toEqual([
-      { tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: true },
+      { id: 't-1', tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: true },
     ]);
   });
 
@@ -543,5 +545,51 @@ describe('lire la carte personnalisée d’un joueur (ADR 0055)', () => {
 
     expect(page).toMatchObject({ profile: { nickname: 'Zéphyr' } });
     expect(page).not.toHaveProperty('customization');
+  });
+});
+
+describe('lire la page d’une équipe', () => {
+  const teams = [
+    { tag: 'PHA', name: 'Phares', color: null, divisions: ['div1'], archived_at: null },
+  ];
+
+  it('donne son roster sans les joueurs archivés, et ses matchs avec leur saison', async () => {
+    const aStint = (playerId: string, archived: boolean) => ({
+      player_id: playerId,
+      status: 'starter',
+      players: { nickname: playerId, archived },
+    });
+    serveEdition(
+      {},
+      {
+        teams,
+        seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: null }],
+        team_memberships: [aStint('p-vigie', false), aStint('p-parti', true)],
+        team_matches_view: [
+          { match_id: 'm-1', season_id: 's-3', won: true },
+          { match_id: 'm-2', season_id: 's-2', won: false },
+        ],
+      },
+    );
+
+    const page = await supabaseSource().loadTeam(EDITION_ID);
+
+    expect(page).toMatchObject({ tag: 'PHA', archived: false, seasonName: 'Saison 3' });
+    expect(page?.roster).toEqual([
+      { playerId: 'p-vigie', nickname: 'p-vigie', status: 'starter', card: null },
+    ]);
+    expect(page?.matches.map((match) => match.inActiveSeason)).toEqual([true, false]);
+  });
+
+  it('ne donne rien pour une adresse mal formée', async () => {
+    serveEdition({}, { teams });
+
+    expect(await supabaseSource().loadTeam('PHA')).toBeNull();
+  });
+
+  it('échoue si ses matchs ne se lisent pas : la page ne les croit pas absents', async () => {
+    serveEdition({}, { teams, team_matches_view: 'fails' });
+
+    await expect(supabaseSource().loadTeam(EDITION_ID)).rejects.toMatchObject({ code: 'PGRST205' });
   });
 });

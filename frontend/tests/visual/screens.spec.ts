@@ -52,6 +52,9 @@ const PAGES: readonly {
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
+  { name: 'equipe', address: '/team/t-pha', shows: 'Ligue des Phares' },
+  { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
+  { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
   { name: 'edition-equipes', address: '/event/e-1?tab=teams', shows: 'Zaun' },
@@ -421,7 +424,7 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
 }) => {
   await openAt(page, baseURL, 320, '/event/e-1');
   await page.screenshot({ path: 'screens/etroit/edition.png', fullPage: true });
-  expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ak-side-name').evaluateAll(brokenTexts)).toEqual([]);
 
   await page.locator('.ev-match summary').last().click();
   await page.evaluate(() => {
@@ -436,7 +439,7 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
   // Une ligue, avec un nom d'équipe très long : il passe à la ligne entre deux mots.
   await openAt(page, baseURL, 320, '/event/e-2');
   await page.screenshot({ path: 'screens/etroit/edition-ligue.png', fullPage: true });
-  expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ak-side-name').evaluateAll(brokenTexts)).toEqual([]);
 });
 
 for (const { name, address, account } of PAGES.filter((page) => page.name.startsWith('accueil'))) {
@@ -897,10 +900,10 @@ test('en 390 px, la carte d’un champion atteinte au clavier entre dans l’éc
   baseURL,
 }) => {
   await openAt(page, baseURL, 390, '/event/e-1');
-  const last = page.locator('.ev-champion-cards a').last();
+  const last = page.locator('.ak-card-row a').last();
   await expect(last).not.toBeInViewport({ ratio: 1 });
 
-  await page.locator('.ev-champion-cards a').first().focus();
+  await page.locator('.ak-card-row a').first().focus();
   for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
 
   await expect(last).toBeFocused();

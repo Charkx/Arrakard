@@ -23,6 +23,7 @@ import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
 import { RecapPage } from './features/recap/RecapPage.tsx';
+import { TeamPage } from './features/team/TeamPage.tsx';
 
 /** Le site : ses barres, la page de l'adresse et le pied de page. Adresses de la v1. */
 export function App() {
@@ -66,6 +67,7 @@ export function App() {
             <Route path="/leaderboard" element={<LeaderboardPage />} />
             <Route path="/players" element={<GalleryPage />} />
             <Route path="/player/:id" element={<PlayerPage />} />
+            <Route path="/team/:id" element={<TeamPage />} />
             <Route path="/events" element={<EditionsPage />} />
             <Route path="/event/:id" element={<EditionPage />} />
             <Route path="/recap/:id" element={<RecapPage />} />

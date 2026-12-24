@@ -195,7 +195,7 @@ describe('le contraste du texte au-dessus d’une particule', () => {
   });
 
   it.each([
-    ['un match', EDITION, '.ev-match summary:hover', '.ev-match summary:hover .ev-match-note'],
+    ['un match', EDITION, '.ev-match summary:hover', '.ev-match summary:hover .ak-matchup-note'],
     ['une édition', EDITIONS, '.editions-row:hover', '.editions-row:hover .editions-row-type'],
   ])('reste d’au moins 4,5:1 sur la ligne survolée d’%s', (_, css, row, text) => {
     const background = tinted(css, row, dimmedBlock);
