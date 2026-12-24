@@ -1,6 +1,6 @@
 # 0023 — Les écritures en trois couches
 
-- **Statut** : Accepté (2026-11-21) ; chemins amendés par [0025](0025-un-front-un-back.md)
+- **Statut** : Accepté (2026-11-21) ; chemins amendés par [0025](0025-un-front-un-back.md) ; amendé par [0054](0054-s-inscrire-par-une-commande.md) (des commandes ouvertes aux membres, ou sans recalcul)
 - **Date** : 2026-11-19
 - **Amende** : [0005](0005-ecritures-par-commandes.md) (où vit la logique d'une commande), [0001](0001-monorepo-et-domaine-pur.md) (les paquets)
 
@@ -177,3 +177,7 @@ moment-là.
 > **Complété par [0042](0042-l-apercu-se-lit-par-une-edge-function.md).** Une
 > lecture qui a besoin d'un calcul du domaine, comme l'aperçu d'une
 > publication, passe par le chemin des écritures, sans rien écrire.
+
+> **Amendé par [0054](0054-s-inscrire-par-une-commande.md).** Une commande peut se
+> dire ouverte aux membres, et sans effet sur les projections : `executeCommand`
+> vérifie alors l'adhésion au lieu du rôle admin, et ne recalcule pas.

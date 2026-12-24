@@ -1,0 +1,212 @@
+/* La galerie (maquette : `joueurs`, vue « cartes »). Jetons de la charte
+   seulement (ADR 0041). */
+.gallery-intro {
+  margin: var(--space-1) 0 var(--space-5);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+/* ── Recherche, filtres et tri ── collés sous la barre du site quand la place
+   le permet ; sur téléphone, ils prendraient la moitié de l'écran. */
+.gallery-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-violet) 16%, transparent);
+  background: color-mix(in srgb, var(--surface-page) 72%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+@media (min-width: 900px) {
+  .gallery-toolbar {
+    position: sticky;
+    top: var(--navbar-height);
+    z-index: 5;
+  }
+
+  .gallery-toolbar .gallery-sort {
+    margin-left: auto;
+  }
+
+  /* Une carte atteinte au clavier s'arrête sous les filtres aussi, pas derrière :
+     133 px quand ils passent sur deux lignes, plus un peu d'air. La barre du site
+     est déjà comptée par `scroll-padding`. */
+  .gallery-card {
+    scroll-margin-top: 148px;
+  }
+}
+
+.gallery-toolbar input,
+.gallery-toolbar select {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--surface-page) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 22%, transparent);
+  font: 500 15px / 1 var(--font-sans);
+  color: var(--ink);
+}
+
+.gallery-toolbar input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 280px;
+}
+
+.gallery-toolbar input::placeholder {
+  color: var(--ink-3);
+}
+
+.gallery-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+/* La barre a déjà son filet. */
+.gallery-toolbar .ak-filters {
+  border-bottom: 0;
+}
+
+.gallery-count {
+  margin: var(--space-4) 0;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.gallery-clear {
+  display: block;
+  min-height: var(--size-touch);
+  margin: var(--space-4) auto 0;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  font: 700 14px / 1 var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.gallery-clear:hover {
+  border-color: var(--line-strong);
+}
+
+/* ── Un palier et ses cartes ── */
+.gallery-group {
+  margin-top: var(--space-8);
+}
+
+.gallery-group .ak-section-title {
+  align-items: center;
+  margin-bottom: var(--space-3);
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.gallery-group .ak-tier {
+  font-size: 18px;
+  line-height: 28px;
+  vertical-align: top;
+}
+
+.gallery-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--card-line);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--brand-violet) 8%, transparent), transparent),
+    color-mix(in srgb, var(--surface-inset) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 12%, transparent);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 0.15s var(--ease-out),
+    box-shadow 0.15s var(--ease-out);
+}
+
+.gallery-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 30%, transparent),
+    var(--shadow-block);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-card:hover {
+    transform: none;
+  }
+}
+
+.gallery-card--elite {
+  --card-line: var(--tier-elite);
+  --card-ink: var(--tier-elite-text);
+}
+.gallery-card--gold {
+  --card-line: var(--tier-gold);
+  --card-ink: var(--tier-gold-text);
+}
+.gallery-card--silver {
+  --card-line: var(--tier-silver);
+  --card-ink: var(--tier-silver-text);
+}
+.gallery-card--bronze {
+  --card-line: var(--tier-bronze);
+  --card-ink: var(--tier-bronze-text);
+}
+
+/* `.ak-avatar` fixe sa taille lui-même : on la règle sur lui. */
+.gallery-card .ak-avatar {
+  --avatar-size: 40px;
+}
+
+.gallery-card-player {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.gallery-card .ak-player-name {
+  font-size: 16px;
+  line-height: 20px;
+}
+
+/* Toute la carte est le lien : au clavier, c'est elle qui déplie un long pseudo. */
+.gallery-card:focus-visible .ak-player-name {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.gallery-card-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.gallery-card-rating {
+  font: 400 28px / 1 var(--font-display);
+  color: var(--card-ink);
+}

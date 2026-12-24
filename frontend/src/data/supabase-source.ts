@@ -1,14 +1,32 @@
-import type { Division, RatingBreakdown, RecentForm, Role, Tier } from '@arrakis/backend/domain';
+import {
+  compareNames,
+  compareRisers,
+  OFFICIAL_SCORING,
+  parseScoring,
+  seasonScope,
+  topRiser,
+  type BannerPattern,
+  type Division,
+  type RatingBreakdown,
+  type RecentForm,
+  type Role,
+  type Tier,
+} from '@arrakis/backend/domain';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import {
   toMatches,
   type EditionHeader,
   type EditionPageData,
   type MatchPlayerRow,
+  type SeasonCard,
   type StandingRow,
 } from '../features/edition/edition.ts';
+import type { ListedEdition } from '../features/editions/editions.ts';
+import type { GalleryData } from '../features/gallery/gallery.ts';
+import type { HomeData } from '../features/home/home.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import type { RecapPageData } from '../features/recap/recap.ts';
+import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
@@ -42,9 +60,13 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   });
   return {
+    loadHome: () => loadHome(client, organizationSlug),
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
+    loadGallery: () => loadGallery(client, organizationSlug),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
+    loadEditions: () => loadEditions(client, organizationSlug),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
+    loadRegistrations: (editionId) => loadRegistrations(client, organizationSlug, editionId),
     loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
   };
 }
@@ -61,30 +83,106 @@ export async function organizationId(client: PostgrestClient, slug: string): Pro
   return organization.data.id;
 }
 
-async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
-  // La saison est cherchée par le slug, en même temps que l'organisation :
-  // un aller-retour de moins sur mobile. L'organisation reste vérifiée, pour
-  // qu'un slug faux soit une erreur et non un classement vide.
+/** La saison active, cherchée par le slug de l'organisation ; null s'il n'y en a pas. */
+async function findActiveSeason(client: PostgrestClient, slug: string) {
+  const season = await client
+    .from('seasons')
+    .select('id, name, planned_end_date, organizations!inner(slug)')
+    .eq('organizations.slug', slug)
+    .eq('status', 'open')
+    .maybeSingle<{ id: string; name: string; planned_end_date: string | null }>();
+  if (season.error) throw season.error;
+  return season.data;
+}
+
+/** La saison active de l'organisation du site ; null s'il n'y en a pas. */
+async function loadActiveSeason(client: PostgrestClient, slug: string) {
+  // La saison est cherchée en même temps que l'organisation : un aller-retour
+  // de moins sur mobile. L'organisation reste vérifiée, pour qu'un slug faux
+  // soit une erreur et non une page vide.
   const [season] = await Promise.all([
-    client
-      .from('seasons')
-      .select('id, name, organizations!inner(slug)')
-      .eq('organizations.slug', slug)
-      .eq('status', 'open')
-      .maybeSingle<{ id: string; name: string }>(),
+    findActiveSeason(client, slug),
     organizationId(client, slug),
   ]);
-  if (season.error) throw season.error;
-  if (!season.data) return { seasonName: null, entries: [] };
+  return season;
+}
 
+async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
+  const [editions, season] = await Promise.all([
+    loadHomeEditions(client, slug),
+    // La saison ne fait que compléter l'accueil : sans elle, les éditions restent.
+    loadHomeSeason(client, slug).catch(() => NO_SEASON),
+  ]);
+  return { editions, ...season };
+}
+
+type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate'>;
+
+const NO_SEASON: HomeSeason = { players: [], plannedEndDate: null };
+
+async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
+  const season = await findActiveSeason(client, slug);
+  if (!season) return NO_SEASON;
+  return {
+    players: await loadEntries(client, season.id),
+    plannedEndDate: season.planned_end_date,
+  };
+}
+
+async function loadHomeEditions(
+  client: PostgrestClient,
+  slug: string,
+): Promise<HomeData['editions']> {
+  const rows = await client
+    .from('edition_page_view')
+    // Pas de colonnes nommées : une seule absente de la base en ligne ferait échouer la lecture.
+    .select('*')
+    .eq('organization_id', await organizationId(client, slug))
+    .overrideTypes<EditionPageRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  return rows.data.map(toHeader);
+}
+
+async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
+  const season = await loadActiveSeason(client, slug);
+  if (!season) return { seasonName: null, entries: [] };
+  return { seasonName: season.name, entries: await loadEntries(client, season.id) };
+}
+
+/** Les joueurs d'une saison, avec leur note. */
+async function loadEntries(
+  client: PostgrestClient,
+  seasonId: string,
+): Promise<readonly LeaderboardEntry[]> {
   const rows = await client
     .from('leaderboard_view')
     .select('*')
-    .eq('season_id', season.data.id)
+    .eq('season_id', seasonId)
     .overrideTypes<LeaderboardViewRow[], { merge: false }>();
   if (rows.error) throw rows.error;
+  return rows.data.map(toEntry);
+}
 
-  return { seasonName: season.data.name, entries: rows.data.map(toEntry) };
+/** Une ligne de la vue `gallery_view` (migration 20261223040000_gallery.sql). */
+interface GalleryViewRow extends LeaderboardViewRow {
+  readonly aliases: readonly string[];
+}
+
+async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
+  const season = await loadActiveSeason(client, slug);
+  if (!season) return { seasonName: null, players: [] };
+
+  const rows = await client
+    .from('gallery_view')
+    .select('*')
+    .eq('season_id', season.id)
+    .overrideTypes<GalleryViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+
+  return {
+    seasonName: season.name,
+    players: rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases })),
+  };
 }
 
 function toEntry(row: LeaderboardViewRow): LeaderboardEntry {
@@ -116,6 +214,7 @@ interface PlayerProfileViewRow {
   readonly nickname: string;
   readonly team_tag: string | null;
   readonly team_name: string | null;
+  readonly season_id: string | null;
   readonly season_name: string | null;
   readonly dominant_role: Role | null;
   readonly rating: number | null;
@@ -141,6 +240,7 @@ interface PlayerMatchViewRow {
   readonly edition_id: string;
   readonly edition_name: string;
   readonly edition_date: string;
+  readonly season_id: string | null;
   readonly match_number: number;
   readonly matchday: number | null;
   readonly role: Role;
@@ -175,7 +275,7 @@ async function loadPlayer(
     client
       .from('player_matches_view')
       .select(
-        'match_id, edition_id, edition_name, edition_date, match_number, matchday, role, champion, result, kills, deaths, assists',
+        'match_id, edition_id, edition_name, edition_date, season_id, match_number, matchday, role, champion, result, kills, deaths, assists',
       )
       .eq('organization_id', organization)
       .eq('player_id', playerId)
@@ -222,6 +322,7 @@ async function loadPlayer(
       editionDate: m.edition_date,
       matchNumber: m.match_number,
       matchday: m.matchday,
+      seasonScope: seasonScope(m.season_id, row.season_id),
       role: m.role,
       champion: m.champion,
       result: m.result,
@@ -246,6 +347,62 @@ async function mergedInto(
     .maybeSingle<{ merged_into: string | null }>();
   if (player.error) throw player.error;
   return player.data?.merged_into ? { mergedInto: player.data.merged_into } : null;
+}
+
+/** Une ligne de la vue `editions_view` (migration 20261224000000_editions_list.sql). */
+interface EditionsViewRow {
+  readonly edition_id: string;
+  readonly name: string;
+  readonly type: ListedEdition['type'];
+  readonly date: string;
+  readonly subtitle: string | null;
+  readonly location: string | null;
+  readonly banner_pattern: BannerPattern | null;
+  readonly streamed: boolean;
+  readonly closed_at: string | null;
+  readonly has_published_results: boolean;
+  readonly has_published_final: boolean;
+  readonly final_games: readonly {
+    readonly match_number: number;
+    readonly winner_team: string;
+  }[];
+  readonly arrakis_won: boolean | null;
+  readonly event_mvp_nickname: string | null;
+  readonly last_matchday: number | null;
+}
+
+async function loadEditions(
+  client: PostgrestClient,
+  slug: string,
+): Promise<readonly ListedEdition[]> {
+  const rows = await client
+    .from('editions_view')
+    .select('*')
+    .eq('organization_id', await organizationId(client, slug))
+    .overrideTypes<EditionsViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+
+  return rows.data.map((row) => ({
+    editionId: row.edition_id,
+    name: row.name,
+    type: row.type,
+    date: row.date,
+    subtitle: row.subtitle,
+    location: row.location,
+    bannerPattern: row.banner_pattern,
+    streamed: row.streamed,
+    closedAt: row.closed_at,
+    hasPublishedResults: row.has_published_results,
+    hasPublishedFinal: row.has_published_final,
+    finalGames: row.final_games.map((game) => ({
+      matchNumber: game.match_number,
+      winnerTeam: game.winner_team,
+      isFinal: true,
+    })),
+    arrakisWon: row.arrakis_won,
+    eventMvp: row.event_mvp_nickname,
+    lastMatchday: row.last_matchday,
+  }));
 }
 
 /**
@@ -275,23 +432,119 @@ async function loadEdition(
 ): Promise<EditionPageData | null> {
   if (!UUID.test(editionId)) return null;
   const organization = await organizationId(client, slug);
-  const [edition] = await rowsOf(client, 'edition_page_view', organization, editionId, toHeader);
-  if (!edition) return null;
+  const [header] = await rowsOf(
+    client,
+    'edition_page_view',
+    organization,
+    editionId,
+    (row: EditionPageRow) => row,
+  );
+  if (!header) return null;
 
-  const [standings, matchRows, participants] = await Promise.all([
+  const [standings, matchRows, participants, topRiser, cards] = await Promise.all([
     rowsOf(client, 'edition_standings_view', organization, editionId, toStanding),
     rowsOf(client, 'edition_matches_view', organization, editionId, toMatchPlayer),
     rowsOf(client, 'edition_participants_view', organization, editionId, (r: ParticipantRow) => ({
       playerId: r.player_id,
       nickname: r.nickname,
     })),
+    // Un chiffre clé de plus : sans lui, la page s'affiche quand même.
+    loadTopRiser(client, organization, editionId).catch(() => null),
+    // Sans les cartes non plus : null, et la page dit qu'elles manquent.
+    loadSeasonCards(client, header).catch(() => null),
   ]);
   return {
-    edition,
-    standings: standings.sort((a, b) => a.rank - b.rank),
+    edition: toHeader(header),
+    // À rang égal, l'ordre du domaine : par pseudo.
+    standings: standings.sort((a, b) => a.rank - b.rank || compareNames(a.nickname, b.nickname)),
     matches: toMatches(matchRows),
     participants: participants.sort((a, b) => a.nickname.localeCompare(b.nickname)),
+    topRiser,
+    cards,
   };
+}
+
+/**
+ * Les cartes de la saison de l'édition, telles qu'elle les a laissées si elle est
+ * close. Un joueur archivé n'a plus de carte publique (glossaire).
+ */
+async function loadSeasonCards(
+  client: PostgrestClient,
+  { season_id: seasonId, match_count: matchCount }: EditionPageRow,
+): Promise<readonly SeasonCard[]> {
+  if (seasonId === null || matchCount === 0) return [];
+  const rows = await client
+    .from('leaderboard_view')
+    .select('*')
+    .eq('season_id', seasonId)
+    .overrideTypes<LeaderboardViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  return rows.data.map(toEntry).filter((entry) => !entry.archived);
+}
+
+/** Une ligne de la vue `edition_registrations_view` (migration 20261224100000_registration.sql). */
+interface RegistrationViewRow {
+  readonly role: RegisteredPlayer['role'];
+  readonly player_id: string | null;
+  readonly nickname: string;
+  readonly rating: number | null;
+  readonly tier: Tier | null;
+  readonly team_tag: string | null;
+}
+
+/** Le code de l'API pour une vue que la base n'a pas. */
+const UNKNOWN_VIEW = 'PGRST205';
+
+async function loadRegistrations(
+  client: PostgrestClient,
+  slug: string,
+  editionId: string,
+): Promise<readonly RegisteredPlayer[] | null> {
+  const rows = await client
+    .from('edition_registrations_view')
+    .select('*')
+    .eq('organization_id', await organizationId(client, slug))
+    .eq('edition_id', editionId)
+    .overrideTypes<RegistrationViewRow[], { merge: false }>();
+  // Le site déployé ne doit pas devancer la base (ticket #38).
+  if (rows.error?.code === UNKNOWN_VIEW) return null;
+  if (rows.error) throw rows.error;
+  return rows.data.map((row) => ({
+    playerId: row.player_id,
+    nickname: row.nickname,
+    role: row.role,
+    rating: row.rating,
+    tier: row.tier,
+    teamTag: row.team_tag,
+  }));
+}
+
+/** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
+async function loadTopRiser(
+  client: PostgrestClient,
+  organization: string,
+  editionId: string,
+): Promise<EditionPageData['topRiser']> {
+  // `recap_risers_view` ne connaît que la publication : on passe par les récaps de l'édition.
+  const recaps = await rowsOf(
+    client,
+    'recap_view',
+    organization,
+    editionId,
+    (r: Pick<RecapViewRow, 'publication_id'>) => r.publication_id,
+  );
+  if (recaps.length === 0) return null;
+
+  const risers = await client
+    .from('recap_risers_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .in('publication_id', recaps)
+    .overrideTypes<RecapRiserViewRow[], { merge: false }>();
+  if (risers.error) throw risers.error;
+
+  const top = topRiser(risers.data.map(toRiser));
+  return top && { nickname: top.riser.nickname, gain: top.gain };
 }
 
 interface EditionPageRow {
@@ -299,15 +552,25 @@ interface EditionPageRow {
   readonly name: string;
   readonly type: EditionHeader['type'];
   readonly date: string;
-  readonly season_name: string | null;
   readonly location: string | null;
   readonly description: string | null;
+  readonly arrakis_won: boolean | null;
+  readonly season_id: string | null;
   readonly event_mvp_nickname: string | null;
   // Absentes tant que la base en ligne n'a pas reçu la migration du statut :
   // le site déployé ne doit pas devancer la base (ticket #38).
   readonly closed_at?: string | null;
   readonly match_count: number;
   readonly has_final?: boolean;
+  // Absentes, elles, tant que la base n'a pas la migration des champs d'affichage (ticket #80).
+  readonly banner_pattern?: BannerPattern | null;
+  readonly subtitle?: string | null;
+  readonly streamed?: boolean;
+  readonly capacity?: number | null;
+  // Absente tant que la base n'a pas la migration des inscriptions (ticket #53).
+  readonly season_status?: 'open' | 'closed' | null;
+  // Absente tant que la base n'a pas la migration du barème (ticket #109).
+  readonly scoring?: unknown;
 }
 
 const toHeader = (r: EditionPageRow): EditionHeader => ({
@@ -315,14 +578,22 @@ const toHeader = (r: EditionPageRow): EditionHeader => ({
   name: r.name,
   type: r.type,
   date: r.date,
-  seasonName: r.season_name,
+  subtitle: r.subtitle ?? null,
   location: r.location,
   description: r.description,
+  bannerPattern: r.banner_pattern ?? null,
+  streamed: r.streamed ?? false,
+  capacity: r.capacity ?? null,
+  seasonClosed: r.season_status === 'closed',
+  arrakisWon: r.arrakis_won,
   eventMvp: r.event_mvp_nickname,
   closedAt: r.closed_at ?? null,
   // Le public ne voit que les matchs publiés : les droits cachent les brouillons (ADR 0028).
   hasPublishedResults: r.match_count > 0,
   hasPublishedFinal: r.has_final ?? false,
+  // Sans la colonne, on ignore si l'édition a son propre barème : on n'annonce pas l'officiel.
+  // Mal formé, il vaut l'officiel, comme dans le calcul des points.
+  scoring: r.scoring === undefined ? null : (parseScoring(r.scoring) ?? OFFICIAL_SCORING),
 });
 
 interface StandingViewRow {
@@ -435,6 +706,15 @@ interface RecapRiserViewRow {
   readonly tier_up: boolean;
 }
 
+const toRiser = (r: RecapRiserViewRow) => ({
+  playerId: r.player_id,
+  nickname: r.nickname,
+  ratingBefore: r.rating_before,
+  ratingAfter: r.rating_after,
+  tier: r.tier,
+  tierUp: r.tier_up,
+});
+
 async function loadRecap(
   client: PostgrestClient,
   slug: string,
@@ -471,21 +751,7 @@ async function loadRecap(
       row.event_mvp_player_id === null || row.event_mvp_nickname === null
         ? null
         : { playerId: row.event_mvp_player_id, nickname: row.event_mvp_nickname },
-    risers: risers.data
-      .map((r) => ({
-        playerId: r.player_id,
-        nickname: r.nickname,
-        ratingBefore: r.rating_before,
-        ratingAfter: r.rating_after,
-        tier: r.tier,
-        tierUp: r.tier_up,
-      }))
-      // Le même ordre que le domaine (`projectRecaps`).
-      .sort(
-        (a, b) =>
-          b.ratingAfter - b.ratingBefore - (a.ratingAfter - a.ratingBefore) ||
-          (a.playerId < b.playerId ? -1 : 1),
-      ),
+    risers: risers.data.map(toRiser).sort(compareRisers),
     tierChangeCount: row.tier_change_count,
     newcomerCount: row.newcomer_count,
     emptied: row.emptied === true,

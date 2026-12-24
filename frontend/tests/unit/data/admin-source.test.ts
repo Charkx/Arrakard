@@ -9,6 +9,8 @@ describe('lazyAdminSource', () => {
         editions: () => Promise.resolve([]),
         draftMatches: () => Promise.resolve([]),
         editionMatches: () => Promise.resolve([]),
+        registrations: () => Promise.resolve(null),
+        removeRegistration: () => Promise.resolve(),
         correctMatch: () => Promise.resolve({ eventMvpRemoved: false }),
         deleteMatch: () => Promise.resolve({ eventMvpRemoved: true }),
         lastEditionChange: () => Promise.resolve(null),
@@ -51,6 +53,8 @@ describe('lazyAdminSource', () => {
     expect(await admin.editions()).toEqual([]);
     expect(await admin.draftMatches('e-1')).toEqual([]);
     expect(await admin.editionMatches('e-1')).toEqual([]);
+    expect(await admin.registrations('e-1')).toBeNull();
+    await admin.removeRegistration('e-1', 'r-1');
     expect(await admin.correctMatch('e-1', 2, 'm-1', blankMatch())).toEqual({
       eventMvpRemoved: false,
     });

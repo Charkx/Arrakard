@@ -1,7 +1,9 @@
 import type {
   CommandLogEntry,
+  DiscordAccount,
   EditionDetails,
   CommandServices,
+  Registration,
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
@@ -38,6 +40,18 @@ export interface CommandHarness {
   readonly services: CommandServices;
   /** Crée les organisations d'essai, avec le jeu d'essai, leurs admins et un membre. */
   readonly seed: () => Promise<SeededOrganizations>;
+  /** L'utilisateur s'est connecté avec ce compte Discord. */
+  readonly connectDiscord: (userId: string, account: DiscordAccount) => Promise<void>;
+  /** Les inscriptions à une édition, triées par pseudo. */
+  readonly registrations: (
+    organizationId: string,
+    editionId: string,
+  ) => Promise<readonly Omit<Registration, 'editionId'>[]>;
+  /** Les identifiants des inscriptions à une édition, dans le même ordre. */
+  readonly registrationIds: (
+    organizationId: string,
+    editionId: string,
+  ) => Promise<readonly string[]>;
   /** La version et la clôture d'une édition, telles qu'écrites. */
   readonly edition: (
     organizationId: string,

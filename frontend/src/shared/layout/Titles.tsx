@@ -17,7 +17,14 @@ export function SectionTitle({
   );
 }
 
-/** Titre de module : petites capitales, trait lavande à gauche. */
-export function ModuleTitle({ children }: { readonly children: ReactNode }) {
-  return <h3 className="ak-module-title">{children}</h3>;
+/** Titre de module : petites capitales, trait lavande à gauche. Son niveau suit la page. */
+export function ModuleTitle({
+  level = 3,
+  children,
+}: {
+  readonly level?: 2 | 3;
+  readonly children: ReactNode;
+}) {
+  const Heading = `h${level}` as const;
+  return <Heading className="ak-module-title">{children}</Heading>;
 }

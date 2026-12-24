@@ -5,15 +5,16 @@ import { App } from './App.tsx';
 import { lazyAdminSource } from './data/admin-source.ts';
 import { lazyAuthSource } from './data/auth-source.ts';
 import { DataProvider } from './data/DataContext.tsx';
+import { loadOnce } from './data/load-once.ts';
 import { supabaseSource } from './data/supabase-source.ts';
 import { I18nProvider } from './shared/i18n/i18n.tsx';
 import './styles.css';
 
 // La bibliothèque de connexion n'est téléchargée qu'au premier usage (ADR 0024),
 // une fois pour la connexion et les lectures d'admin, qui partagent la session.
-let session: Promise<import('./data/supabase-auth.ts').SupabaseSession> | undefined;
-const loadSession = () =>
-  (session ??= import('./data/supabase-auth.ts').then(({ supabaseSession }) => supabaseSession()));
+const loadSession = loadOnce(() =>
+  import('./data/supabase-auth.ts').then(({ supabaseSession }) => supabaseSession()),
+);
 const auth = lazyAuthSource(() => loadSession().then(({ auth }) => auth));
 const admin = lazyAdminSource(() => loadSession().then(({ admin }) => admin));
 

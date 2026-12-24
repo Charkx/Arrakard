@@ -16,7 +16,7 @@ concernés par A6 dans le rapport de la [mise en ligne](mise-en-ligne.md)
 **Le nouveau site d'Arrakis est en ligne, en lecture seule** : https://arrakard.vercel.app
 
 Vous y trouverez le classement de la saison, votre carte, vos matchs, chaque
-édition, et une nouveauté : **« Pourquoi cette note ? »**, qui détaille le
+édition, et une nouveauté : **« D'où vient la note »**, qui détaille le
 calcul de votre note, étape par étape.
 
 Les résultats se saisissent encore sur l'ancien site : le nouveau est mis à
@@ -44,8 +44,8 @@ Un doute sur un chiffre ? Écrivez-nous, avec le lien de votre profil.
 **The new Arrakis site is live, read-only**: https://arrakard.vercel.app
 
 You will find the season leaderboard, your card, your matches, every event,
-and something new: **"Why this rating?"**, which walks through how your rating
-is calculated, step by step.
+and something new: **"Where the rating comes from"**, which walks through how
+your rating is calculated, step by step.
 
 Results are still entered on the old site: the new one is updated after each
 event.

@@ -1,4 +1,16 @@
-import type { EditionType, MatchResult, Role } from '@arrakis/backend/domain';
+import {
+  championLineup,
+  editionTeams,
+  matchupScore,
+  teamKey,
+  type BannerPattern,
+  type EditionType,
+  type MatchResult,
+  type MatchupScore,
+  type Role,
+  type ScoringRules,
+  type Tier,
+} from '@arrakis/backend/domain';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
 export interface EditionHeader {
@@ -7,15 +19,27 @@ export interface EditionHeader {
   readonly type: EditionType;
   /** Date ISO (AAAA-MM-JJ). */
   readonly date: string;
-  readonly seasonName: string | null;
+  readonly subtitle: string | null;
   readonly location: string | null;
   readonly description: string | null;
+  /** Le motif choisi par l'admin, ou null : `bannerPatternOf` donne celui à afficher. */
+  readonly bannerPattern: BannerPattern | null;
+  /** Diffusée sur Twitch. */
+  readonly streamed: boolean;
+  /** Le nombre maximal d'inscrits, ou null. */
+  readonly capacity: number | null;
+  /** Sa saison est close : elle ne reçoit plus d'inscription. */
+  readonly seasonClosed: boolean;
+  /** Pour un événement externe : la victoire déclarée par l'admin. */
+  readonly arrakisWon: boolean | null;
   readonly eventMvp: string | null;
   /** Date de la clôture par un admin, ou null (ADR 0013). */
   readonly closedAt: string | null;
   /** L'édition a-t-elle des matchs publiés, et parmi eux son match final ? */
   readonly hasPublishedResults: boolean;
   readonly hasPublishedFinal: boolean;
+  /** Son barème, ou l'officiel ; null tant que la base en ligne ne le donne pas. */
+  readonly scoring: ScoringRules | null;
 }
 
 /** Une ligne du classement de soirée (vue `edition_standings_view`), calculée par la base. */
@@ -88,6 +112,24 @@ export interface EditionPageData {
   readonly standings: readonly StandingRow[];
   readonly matches: readonly EditionMatch[];
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
+  /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
+  readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
+  /** Les cartes de la saison de l'édition ; vide si elle est hors saison, null si leur lecture échoue. */
+  readonly cards: readonly SeasonCard[] | null;
+}
+
+/** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */
+export interface SeasonCard {
+  readonly playerId: string;
+  readonly rating: number;
+  readonly tier: Tier;
+  /** Le tag de son équipe actuelle, même pour une saison clôturée. */
+  readonly teamTag: string | null;
+  readonly impact: number;
+  readonly consistency: number;
+  readonly clutch: number;
+  readonly games: number;
+  readonly editionsPlayed: number;
 }
 
 /** Rassemble les lignes de la vue en matchs, dans l'ordre des numéros, chaque ligne de rôle dans l'ordre. */
@@ -127,11 +169,128 @@ function player(row: MatchPlayerRow): MatchPlayer {
   return { playerId, nickname, champion, result, kills, deaths, assists };
 }
 
-/** Les matchs d'une ligue, groupés par journée dans l'ordre ; null pour les matchs sans journée. */
+/** Une ligne de l'onglet Matchs : un match, ou toutes les manches de la finale. */
+export interface MatchRow {
+  readonly score: MatchupScore;
+  readonly isFinal: boolean;
+  /** Celle du match, ou de la dernière manche. */
+  readonly matchday: number | null;
+  readonly games: readonly EditionMatch[];
+}
+
+/**
+ * Une ligne par match, dans l'ordre reçu. Les manches de la finale n'en font
+ * qu'une, à la place de la dernière ; des manches qui n'opposent pas les mêmes
+ * équipes (données d'avant l'ADR 0047) restent séparées.
+ */
+export function toRows(matches: readonly EditionMatch[]): MatchRow[] {
+  const finalGames = matches.filter((match) => match.isFinal);
+  const final = toRow(finalGames);
+  return matches.flatMap((match) => {
+    if (!match.isFinal || final === null) return toRow([match]) ?? [];
+    return match === finalGames.at(-1) ? final : [];
+  });
+}
+
+function toRow(games: readonly EditionMatch[]): MatchRow | null {
+  const score = scoreOf(games);
+  const last = games.at(-1);
+  if (score === null || last === undefined) return null;
+  return { score, isFinal: last.isFinal, matchday: last.matchday, games };
+}
+
+type ScoredMatch = Pick<EditionMatch, 'matchNumber' | 'isFinal' | 'winnerTeam' | 'teamA' | 'teamB'>;
+
+const scoreOf = (games: readonly ScoredMatch[]): MatchupScore | null =>
+  matchupScore(
+    games.map(({ matchNumber, winnerTeam, teamA, teamB }) => ({
+      matchNumber,
+      winnerTeam,
+      teams: [teamA, teamB],
+    })),
+  );
+
+/** Le résultat de la finale, vainqueur d'abord : « Demacia 2–1 Targon ». Null sans finale. */
+export function finalOf(matches: readonly ScoredMatch[]): string | null {
+  const score = scoreOf(matches.filter((match) => match.isFinal));
+  if (score === null) return null;
+  const { teams, wins, winner } = score;
+  const loser = winner === 0 ? 1 : 0;
+  return `${teams[winner]} ${String(wins[winner])}–${String(wins[loser])} ${teams[loser]}`;
+}
+
+/** Un joueur d'une équipe de l'édition, et sa carte s'il a une note dans la saison de l'édition. */
+export interface TeamPlayer {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly role: Role;
+  readonly card: SeasonCard | null;
+}
+
+/** Une équipe de l'édition (`EditionTeam` du domaine), avec les notes de ses joueurs. */
+export interface RatedEditionTeam {
+  readonly team: string;
+  readonly players: readonly TeamPlayer[];
+}
+
+type TeamFacts = Pick<EditionPageData, 'matches' | 'cards'>;
+
+/** Les joueurs d'un match, chacun avec son équipe et son rôle. */
+const performancesOf = ({ lines, teamA, teamB }: EditionMatch) =>
+  lines.flatMap(({ role, a, b }) => [
+    ...(a === null ? [] : [{ ...a, role, team: teamA }]),
+    ...(b === null ? [] : [{ ...b, role, team: teamB }]),
+  ]);
+
+/** Donne sa carte à un joueur qui a joué l'édition. */
+const withCard =
+  (cards: EditionPageData['cards']) =>
+  ({ playerId, nickname, role }: Omit<TeamPlayer, 'card'>): TeamPlayer => ({
+    playerId,
+    nickname,
+    role,
+    card: cards?.find((card) => card.playerId === playerId) ?? null,
+  });
+
+/** L'équipe championne (glossaire) ; null si l'édition n'a pas de vainqueur. */
+export function ratedChampionLineup({ matches, cards }: TeamFacts): RatedEditionTeam | null {
+  const lineup = championLineup(
+    matches.map((match) => ({ ...match, performances: performancesOf(match) })),
+  );
+  const [first] = lineup;
+  if (first === undefined) return null;
+  return { team: first.team, players: lineup.map(withCard(cards)) };
+}
+
+/** Les équipes de l'édition (glossaire), vues dans ses matchs. */
+export function ratedEditionTeams({ matches, cards }: TeamFacts): readonly RatedEditionTeam[] {
+  const performances = matches.flatMap(performancesOf);
+  const nicknames = new Map(performances.map((p) => [p.playerId, p.nickname]));
+  return editionTeams(performances).map(({ team, players }) => ({
+    team,
+    players: players
+      .map((player) => ({ ...player, nickname: nicknames.get(player.playerId) ?? '' }))
+      .map(withCard(cards)),
+  }));
+}
+
+/** Combien d'équipes et de joueurs différents ont joué ces matchs. */
+export function attendance(matches: readonly EditionMatch[]): {
+  readonly teams: number;
+  readonly players: number;
+} {
+  const players = matches.flatMap((match) => match.lines.flatMap(({ a, b }) => [a, b]));
+  return {
+    teams: new Set(matches.flatMap(({ teamA, teamB }) => [teamA, teamB].map(teamKey))).size,
+    players: new Set(players.flatMap((player) => player?.playerId ?? [])).size,
+  };
+}
+
+/** Les lignes d'une ligue, groupées par journée dans l'ordre ; null pour les matchs sans journée. */
 export function byMatchday(
-  matches: readonly EditionMatch[],
-): { readonly matchday: number | null; readonly matches: readonly EditionMatch[] }[] {
-  return [...Map.groupBy(matches, (m) => m.matchday)]
+  rows: readonly MatchRow[],
+): { readonly matchday: number | null; readonly rows: readonly MatchRow[] }[] {
+  return [...Map.groupBy(rows, (row) => row.matchday)]
     .sort(([x], [y]) => (x ?? Infinity) - (y ?? Infinity))
-    .map(([matchday, grouped]) => ({ matchday, matches: grouped }));
+    .map(([matchday, grouped]) => ({ matchday, rows: grouped }));
 }

@@ -1,5 +1,5 @@
 import { mostFrequent } from '../counting.ts';
-import { normalizeAlias, splitTeamTag } from '../identity/names.ts';
+import { compareNames, normalizeAlias, splitTeamTag } from '../identity/names.ts';
 import { resolvePlayer, type DirectoryPlayer, type Resolution } from '../identity/resolve.ts';
 import type { StatsSheet } from './stats-sheet.ts';
 
@@ -47,8 +47,6 @@ export interface ImportAnalysis {
     readonly startersAfter: number;
   }[];
 }
-
-const collator = new Intl.Collator('fr', { sensitivity: 'base' });
 
 /**
  * Ce que l'import changerait : à qui correspond chaque pseudo, quelles équipes
@@ -131,7 +129,7 @@ function detectUnknownTeams(names: readonly ImportName[], knownTeamTags: readonl
   }
   return [...nicknamesByTeam].map(([teamTag, nicknames]) => ({
     teamTag,
-    nicknames: nicknames.sort(collator.compare),
+    nicknames: nicknames.sort(compareNames),
   }));
 }
 

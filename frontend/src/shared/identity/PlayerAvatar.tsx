@@ -4,17 +4,18 @@ import './identity.css';
 
 /**
  * L'avatar d'un joueur : un hexagone détouré de la couleur de son palier, avec
- * ses initiales. Décoratif : son pseudo est toujours écrit à côté.
+ * ses initiales. Sans note, donc sans palier, il reste neutre. Décoratif : son
+ * pseudo est toujours écrit à côté.
  */
 export function PlayerAvatar({
   nickname,
   tier,
 }: {
   readonly nickname: string;
-  readonly tier: Tier;
+  readonly tier: Tier | null;
 }) {
   return (
-    <span className={`ak-avatar ak-avatar--${tier}`} aria-hidden="true">
+    <span className={`ak-avatar ak-avatar--${tier ?? 'unrated'}`} aria-hidden="true">
       {initialsOf(nickname)}
     </span>
   );

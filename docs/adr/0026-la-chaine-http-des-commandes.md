@@ -113,3 +113,7 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > `stale_version`, toujours en `409` : l'édition a changé depuis la lecture de
 > l'admin. C'est elle qui demande de recharger la page, et le site la reconnaît
 > pour relire l'édition et le dire. `conflict` ne garde que les règles métier.
+
+> **Précision (2026-12-24, #53).** `edition_full` répond aussi en `409` :
+> l'édition a atteint sa capacité
+> ([ADR 0054](0054-s-inscrire-par-une-commande.md)).

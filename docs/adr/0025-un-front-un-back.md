@@ -49,6 +49,8 @@ reprennent l'arborescence :
 - `tests/integration/` : les tests sur la base locale, lancés par `pnpm test:db`
   (ils remplacent le suffixe `.db.test.ts`) ;
 - `tests/support/` : jeux d'essai, entrepôts en mémoire, suites de contrat, outils des tests.
+- `tests/visual/` (site seulement, ajouté le 2026-12-23) : les captures des pages, lancées
+  par `pnpm screens`.
 
 Les tests importent le code par les imports internes du paquet (champ `imports`
 du `package.json`, standard de Node) : `#domain/…`, `#application/…`,

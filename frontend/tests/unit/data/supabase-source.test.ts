@@ -1,0 +1,356 @@
+import { OFFICIAL_SCORING } from '@arrakis/backend/domain';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { supabaseSource } from '#src/data/supabase-source.ts';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const EDITION_ID = '20000000-0000-4000-8000-000000000001';
+
+type Row = Readonly<Record<string, unknown>>;
+
+/**
+ * Une base qui ne connaît qu'une édition, dont `edition_page_view` rend cette ligne.
+ * Une autre vue rend ses lignes de `views`, ou une erreur ; vide par défaut.
+ * Rend les vues demandées, chacune avec ses filtres.
+ */
+function serveEdition(row: Row, views: Readonly<Record<string, readonly Row[] | 'fails'>> = {}) {
+  const served = { organizations: [{ id: 'org-1' }], edition_page_view: [row], ...views };
+  const asked = new Map<string, URLSearchParams>();
+  vi.stubGlobal('fetch', (input: string | URL) => {
+    const { pathname, searchParams } = new URL(input);
+    const view = pathname.split('/').at(-1) ?? '';
+    asked.set(view, searchParams);
+    const rows = new Map<string, readonly Row[] | 'fails'>(Object.entries(served)).get(view) ?? [];
+    return Promise.resolve(
+      rows === 'fails'
+        ? Response.json({ code: 'PGRST205', message: 'Vue inconnue' }, { status: 404 })
+        : Response.json(rows),
+    );
+  });
+  return asked;
+}
+
+describe('lire le motif de bannière d’une édition', () => {
+  it('donne le motif choisi par l’admin', async () => {
+    serveEdition({ edition_id: EDITION_ID, banner_pattern: 'snow' });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition.bannerPattern).toBe('snow');
+  });
+
+  it('n’en donne aucun tant que la base en ligne n’a pas la colonne', async () => {
+    serveEdition({ edition_id: EDITION_ID });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition.bannerPattern).toBeNull();
+  });
+});
+
+describe('lire l’en-tête d’une édition', () => {
+  it('donne le sous-titre, la diffusion et la victoire déclarée', async () => {
+    serveEdition({
+      edition_id: EDITION_ID,
+      subtitle: 'Nuit des lanternes',
+      streamed: true,
+      arrakis_won: true,
+    });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({
+      subtitle: 'Nuit des lanternes',
+      streamed: true,
+      arrakisWon: true,
+    });
+  });
+
+  it('s’en passe tant que la base en ligne n’a pas les colonnes', async () => {
+    serveEdition({ edition_id: EDITION_ID });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({ subtitle: null, streamed: false });
+  });
+});
+
+describe('lire la plus grosse progression d’une édition', () => {
+  const aRiser = (nickname: string, before: number, after: number, playerId = nickname) => ({
+    player_id: playerId,
+    nickname,
+    rating_before: before,
+    rating_after: after,
+  });
+  const recap_view = [{ publication_id: 'p-1' }, { publication_id: 'p-2' }];
+
+  it('garde le plus grand gain, toutes publications confondues', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID },
+      {
+        recap_view,
+        recap_risers_view: [
+          aRiser('Vigie', 80, 83),
+          aRiser('Misaine', 72, 86),
+          aRiser('Récif', 60, 65),
+        ],
+      },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.topRiser).toEqual({ nickname: 'Misaine', gain: 14 });
+  });
+
+  it('départage deux gains égaux comme le récap, par identifiant de joueur', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID },
+      {
+        recap_view,
+        recap_risers_view: [aRiser('Vigie', 80, 85, 'p-b'), aRiser('Récif', 60, 65, 'p-a')],
+      },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.topRiser?.nickname).toBe('Récif');
+  });
+
+  it.each([
+    ['aucun récap', {}],
+    ['personne ne monte', { recap_view }],
+    ['la vue des récaps manque', { recap_view: 'fails' }],
+    ['la vue des hausses manque', { recap_view, recap_risers_view: 'fails' }],
+  ] as const)('manque, sans bloquer la page : %s', async (_case, views) => {
+    serveEdition({ edition_id: EDITION_ID, name: 'Ligue D1 #2' }, views);
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page).toMatchObject({ edition: { name: 'Ligue D1 #2' }, topRiser: null });
+  });
+});
+
+describe('lire le barème d’une édition', () => {
+  const scoringOf = async (row: Row) => {
+    serveEdition({ edition_id: EDITION_ID, ...row });
+    return (await supabaseSource().loadEdition(EDITION_ID))?.edition.scoring;
+  };
+
+  it('donne celui de l’édition', async () => {
+    const own = { ...OFFICIAL_SCORING, win: 7 };
+
+    expect(await scoringOf({ scoring: own })).toEqual(own);
+  });
+
+  it('donne l’officiel quand l’édition n’en a pas à elle', async () => {
+    expect(await scoringOf({ scoring: null })).toEqual(OFFICIAL_SCORING);
+  });
+
+  it('donne l’officiel pour un barème mal formé, comme le calcul des points', async () => {
+    expect(await scoringOf({ scoring: { win: 1 } })).toEqual(OFFICIAL_SCORING);
+  });
+
+  it('n’en donne aucun tant que la base en ligne n’a pas la colonne', async () => {
+    expect(await scoringOf({})).toBeNull();
+  });
+});
+
+describe('lire les cartes des joueurs d’une édition', () => {
+  const aCard = (player_id: string, overrides: Row = {}) => ({
+    player_id,
+    archived: false,
+    rating: 80,
+    tier: 'gold',
+    ...overrides,
+  });
+
+  it('les prend dans la saison de l’édition, sans les joueurs archivés', async () => {
+    const asked = serveEdition(
+      { edition_id: EDITION_ID, season_id: 's-2', match_count: 1 },
+      { leaderboard_view: [aCard('p-1'), aCard('p-2', { archived: true })] },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.cards).toMatchObject([{ playerId: 'p-1', rating: 80, tier: 'gold' }]);
+    expect(asked.get('leaderboard_view')?.get('season_id')).toBe('eq.s-2');
+  });
+
+  it.each([
+    ['hors saison', { season_id: null, match_count: 1 }],
+    ['sans match publié', { season_id: 's-2', match_count: 0 }],
+  ])('ne demande rien pour une édition %s', async (_case, row) => {
+    const asked = serveEdition(
+      { edition_id: EDITION_ID, ...row },
+      { leaderboard_view: [aCard('p-1')] },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.cards).toEqual([]);
+    expect(asked.has('leaderboard_view')).toBe(false);
+  });
+
+  it('dit qu’elles manquent, sans bloquer la page, si elles ne se lisent pas', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID, season_id: 's-2', match_count: 1 },
+      { leaderboard_view: 'fails' },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.cards).toBeNull();
+  });
+});
+
+describe('lire la liste des événements', () => {
+  it('échoue tant que la base en ligne n’a pas la vue : la page le dira', async () => {
+    vi.stubGlobal('fetch', (input: string | URL) =>
+      Promise.resolve(
+        new URL(input).pathname.endsWith('/organizations')
+          ? Response.json([{ id: 'org-1' }])
+          : Response.json({ code: 'PGRST205', message: 'Vue inconnue' }, { status: 404 }),
+      ),
+    );
+
+    await expect(supabaseSource().loadEditions()).rejects.toMatchObject({ code: 'PGRST205' });
+  });
+});
+
+describe('lire l’accueil', () => {
+  const edition = {
+    edition_id: EDITION_ID,
+    name: 'ArrakIn House #6',
+    capacity: 40,
+    match_count: 0,
+  };
+
+  it('donne les éditions, les joueurs de la saison active et sa fin prévue', async () => {
+    serveEdition(edition, {
+      seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: '2026-12-31' }],
+      leaderboard_view: [{ player_id: 'p-1', nickname: 'Hauban', kda: '3.5' }],
+    });
+
+    expect(await supabaseSource().loadHome()).toMatchObject({
+      editions: [{ name: 'ArrakIn House #6', capacity: 40, hasPublishedResults: false }],
+      players: [{ nickname: 'Hauban', kda: 3.5 }],
+      plannedEndDate: '2026-12-31',
+    });
+  });
+
+  it('sans saison active, donne les éditions seules', async () => {
+    serveEdition(edition, { leaderboard_view: 'fails' });
+
+    expect(await supabaseSource().loadHome()).toMatchObject({
+      editions: [{ name: 'ArrakIn House #6' }],
+      players: [],
+      plannedEndDate: null,
+    });
+  });
+
+  it.each(['seasons', 'leaderboard_view'])(
+    'garde les éditions quand la lecture de %s échoue, sans top 3 ni fin de saison',
+    async (view) => {
+      serveEdition(edition, {
+        seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: '2026-12-31' }],
+        [view]: 'fails',
+      });
+
+      expect(await supabaseSource().loadHome()).toMatchObject({
+        editions: [{ name: 'ArrakIn House #6' }],
+        players: [],
+        plannedEndDate: null,
+      });
+    },
+  );
+
+  it.each(['organizations', 'edition_page_view'])(
+    'échoue quand la lecture de %s échoue : la page le dira',
+    async (view) => {
+      serveEdition(edition, { [view]: 'fails' });
+
+      await expect(supabaseSource().loadHome()).rejects.toMatchObject({ code: 'PGRST205' });
+    },
+  );
+});
+
+describe('lire les inscrits d’une édition', () => {
+  it('donne leur nom, leur rôle, et la note et l’équipe de leur carte', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID },
+      {
+        edition_registrations_view: [
+          {
+            role: 'TOP',
+            player_id: 'p-1',
+            nickname: 'Hauban',
+            rating: 91,
+            tier: 'elite',
+            team_tag: 'PHA',
+          },
+        ],
+      },
+    );
+
+    expect(await supabaseSource().loadRegistrations(EDITION_ID)).toEqual([
+      {
+        playerId: 'p-1',
+        nickname: 'Hauban',
+        role: 'TOP',
+        rating: 91,
+        tier: 'elite',
+        teamTag: 'PHA',
+      },
+    ]);
+  });
+
+  it('rend null tant que la base en ligne n’a pas la vue', async () => {
+    serveEdition({ edition_id: EDITION_ID }, { edition_registrations_view: 'fails' });
+
+    expect(await supabaseSource().loadRegistrations(EDITION_ID)).toBeNull();
+  });
+});
+
+describe('savoir si une édition reçoit des inscriptions', () => {
+  it('lit la capacité et la saison close', async () => {
+    serveEdition({ edition_id: EDITION_ID, capacity: 40, season_status: 'closed' });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({ capacity: 40, seasonClosed: true });
+  });
+
+  it('s’en passe tant que la base en ligne n’a pas les colonnes', async () => {
+    serveEdition({ edition_id: EDITION_ID });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({ capacity: null, seasonClosed: false });
+  });
+});
+
+describe('lire la portée de saison des matchs d’un joueur', () => {
+  const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
+  /** La portée de chaque match, selon la saison de son édition. */
+  const scopes = async (activeSeasonId: string | null, seasonIds: readonly (string | null)[]) => {
+    serveEdition(
+      {},
+      {
+        player_profile_view: [{ player_id: PLAYER_ID, season_id: activeSeasonId, rating: null }],
+        player_matches_view: seasonIds.map((season_id) => ({ season_id })),
+      },
+    );
+    const page = await supabaseSource().loadPlayer(PLAYER_ID);
+    return page && 'matches' in page ? page.matches.map((m) => m.seasonScope) : null;
+  };
+
+  it('distingue la saison active, une saison clôturée et hors saison', async () => {
+    expect(await scopes('s-3', ['s-3', 's-2', null])).toEqual(['active', 'closed', 'offSeason']);
+  });
+
+  it('entre deux saisons, aucun match n’est dans la saison active', async () => {
+    expect(await scopes(null, ['s-3', null])).toEqual(['closed', 'offSeason']);
+  });
+});

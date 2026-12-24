@@ -38,7 +38,7 @@ export async function editionWithMatch(
  * Remet le MVP de soirée d'accord avec les matchs restants, après une correction
  * ou une suppression. Il perd son titre s'il n'a plus aucun match publié dans
  * l'édition ; sinon, si la publication qui le désignait est vidée, la dernière
- * qui reste le désigne (ADR 0051). `before` est l'édition d'avant le changement.
+ * qui reste le désigne (ADR 0052). `before` est l'édition d'avant le changement.
  * Un MVP de la v1 qui n'y avait déjà aucun match publié reste tel quel. Dit si le
  * titre a été retiré.
  */

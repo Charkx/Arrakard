@@ -485,5 +485,14 @@ verify_jwt = false
 [functions.change-event-mvp]
 verify_jwt = false
 
+[functions.register]
+verify_jwt = false
+
+[functions.unregister]
+verify_jwt = false
+
+[functions.remove-registration]
+verify_jwt = false
+
 [functions.import-edition]
 verify_jwt = false

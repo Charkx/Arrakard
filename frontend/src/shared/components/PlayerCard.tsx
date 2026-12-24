@@ -129,6 +129,23 @@ export function PlayerCard(props: PlayerCardProps) {
     };
   }, []);
 
+  // Hors de l'écran, les animations du cadre continuent de coûter (#79) : on les
+  // met en pause. La marge couvre la lueur, qui dépasse de la carte.
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        scene.classList.toggle('pch-paused', entries.at(-1)?.isIntersecting === false);
+      },
+      { rootMargin: '80px' },
+    );
+    observer.observe(scene);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
   const host = scale === 1 ? undefined : { width: CARD_WIDTH * scale, height: CARD_HEIGHT * scale };
   const stage =
     scale === 1

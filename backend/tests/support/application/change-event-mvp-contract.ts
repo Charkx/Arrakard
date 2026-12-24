@@ -22,7 +22,7 @@ import { matchEntry, startWithPlayers } from './match-entry.ts';
 
 /**
  * Changer ou retirer le MVP de soirée sans publier (ADR 0050), et quel récap le
- * montre après une suppression (ADR 0051), contre chaque implémentation des ports. `LEAGUE_ID` a un match publié, sans publication :
+ * montre après une suppression (ADR 0052), contre chaque implémentation des ports. `LEAGUE_ID` a un match publié, sans publication :
  * Zéphyr, MVP de soirée, y bat Sirocco. `OFF_SEASON_ID` n'a encore rien.
  */
 export function describeChangeEventMvpContract(name: string, harness: () => CommandHarness): void {

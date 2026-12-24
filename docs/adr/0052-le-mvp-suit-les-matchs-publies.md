@@ -1,4 +1,4 @@
-# 0051 — Après une correction, le MVP de soirée suit les matchs publiés
+# 0052 — Après une correction, le MVP de soirée suit les matchs publiés
 
 - **Statut** : Accepté ; amende [0049](0049-corriger-et-supprimer-un-match.md) (point 4) ; complète [0050](0050-changer-le-mvp-sans-publier.md)
 - **Date** : 2026-12-23

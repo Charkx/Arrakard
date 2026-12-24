@@ -1,0 +1,698 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
+const PAGES: readonly {
+  readonly name: string;
+  readonly address: string;
+  readonly shows: string;
+  /** Le compte connecté (`DEMO_ACCOUNTS`) ; sans lui, un visiteur. */
+  readonly account?: string;
+}[] = [
+  { name: 'accueil', address: '/', shows: 'S’inscrire avec Discord' },
+  { name: 'accueil-connecte', address: '/', shows: 'Annuler mon inscription', account: 'inscrit' },
+  { name: 'accueil-non-inscrit', address: '/', shows: 'S’inscrire', account: 'carte' },
+  {
+    name: 'accueil-sans-inscription',
+    address: '/?home=sans-inscription',
+    shows: 'Tournoi de Noël',
+  },
+  { name: 'accueil-jour-j', address: '/?home=jour-j', shows: 'Aujourd’hui' },
+  { name: 'accueil-aucun-evenement', address: '/?home=aucun-evenement', shows: 'Aucun événement' },
+  { name: 'accueil-saison-sans-match', address: '/?home=saison-sans-match', shows: 'Ensuite' },
+  { name: 'accueil-deux-classes', address: '/?home=deux-classes', shows: 'Ensuite' },
+  { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
+  { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
+  { name: 'joueurs', address: '/players', shows: 'Hauban' },
+  { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
+  { name: 'profil-matchs', address: '/player/p-lanterne?tab=matches', shows: 'Hors saison' },
+  { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
+  {
+    name: 'profil-matchs-aucun',
+    address: '/player/p-embrun?tab=matches',
+    shows: 'Aucun match enregistré',
+  },
+  {
+    name: 'profil-matchs-entre-saisons',
+    address: '/player/p-vigie?tab=matches',
+    shows: 'Tous les matchs',
+  },
+  {
+    name: 'profil-statistiques-aucune',
+    address: '/player/p-embrun?tab=statistics',
+    shows: 'Pas encore de partie',
+  },
+  { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
+  { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
+  { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
+  { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
+  { name: 'edition-equipes', address: '/event/e-1?tab=teams', shows: 'Zaun' },
+  { name: 'edition-format', address: '/event/e-1?tab=format', shows: 'MVP de soirée' },
+  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
+  { name: 'edition-ligue-finie', address: '/event/e-finie', shows: 'L’équipe championne · PHA' },
+  { name: 'edition-ligue-classement', address: '/event/e-finie?tab=standings', shows: 'Total' },
+  { name: 'edition-ligue-equipes', address: '/event/e-finie?tab=teams', shows: 'Balise' },
+  { name: 'edition-ligue-format', address: '/event/e-finie?tab=format', shows: 'MVP de soirée' },
+  { name: 'edition-sans-vainqueur', address: '/event/e-sans-vainqueur', shows: 'Terminée' },
+  {
+    name: 'edition-hors-saison',
+    address: '/event/e-hors-saison',
+    shows: 'L’équipe championne · Demacia',
+  },
+  {
+    name: 'edition-champion-archive',
+    address: '/event/e-champion-archive',
+    shows: 'L’équipe championne · PHA',
+  },
+  {
+    name: 'edition-cartes-illisibles',
+    address: '/event/e-cartes-illisibles',
+    shows: 'Les notes n’ont pas pu être chargées.',
+  },
+  { name: 'edition-a-venir', address: '/event/e-noel', shows: 'Dans 5 jours' },
+  { name: 'inscription-visiteur', address: '/event/e-ih', shows: 'S’inscrire avec Discord' },
+  {
+    name: 'inscription-inscrit',
+    address: '/event/e-ih',
+    shows: 'Tu es inscrit · Jungle',
+    account: 'inscrit',
+  },
+  {
+    name: 'inscription-sans-carte',
+    address: '/event/e-ih',
+    shows: 'Tu n’as pas encore de carte',
+    account: 'sans-carte',
+  },
+  {
+    name: 'inscription-hors-discord',
+    address: '/event/e-ih',
+    shows: 'Rejoindre le Discord',
+    account: 'hors-discord',
+  },
+  { name: 'inscription-pleine', address: '/event/e-pleine', shows: 'Complet', account: 'carte' },
+  { name: 'inscription-pleine-visiteur', address: '/event/e-pleine', shows: 'Déjà inscrit ?' },
+  { name: 'inscription-jour-j', address: '/event/e-soir', shows: 'Inscrits · 12 / 40' },
+  { name: 'edition-externe', address: '/event/e-lan', shows: 'Misaine' },
+  { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
+  { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
+  { name: 'admin', address: '/admin', shows: 'Tournoi de printemps', account: 'carte' },
+  {
+    name: 'admin-inscrits',
+    address: '/admin/editions/e-ih',
+    shows: 'Inscrits · 12 / 20',
+    account: 'carte',
+  },
+  {
+    name: 'admin-inscrits-aucun',
+    address: '/admin/editions/e-vide',
+    shows: 'Personne n’est encore inscrit.',
+    account: 'carte',
+  },
+  {
+    name: 'admin-inscrits-apres-resultats',
+    address: '/admin/editions/e-jouee',
+    shows: 'Cette liste ne se modifie plus',
+    account: 'carte',
+  },
+  { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
+];
+
+/** L'adresse d'une page du site de démonstration. */
+const demoUrl = (address: string, account = '') =>
+  `/tests/visual/index.html?${new URLSearchParams({ page: address, account }).toString()}`;
+
+/** Les deux largeurs de la maquette (`docs/maquette/screens/`). */
+const VIEWPORTS = [
+  { name: 'desktop', width: 1320, height: 900 },
+  { name: 'mobile', width: 390, height: 844 },
+];
+
+/** Les sites d'images des champions et des rôles : remplacés par une image neutre. */
+const IMAGE_HOSTS = ['ddragon.leagueoflegends.com', 'raw.communitydragon.org'];
+const NEUTRAL_IMAGE =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#556"/></svg>';
+
+/** Coupe le réseau et note tout ce qui ne va pas : une page qui plante, une adresse non prévue. */
+async function isolate(page: Page, site: string): Promise<string[]> {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(`La page a planté : ${error.message}`));
+  // L'horloge figée change une erreur levée dans un minuteur en simple message de console.
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`Erreur en console : ${message.text()}`);
+  });
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === new URL(site).origin) return route.continue();
+    if (IMAGE_HOSTS.includes(url.hostname)) {
+      return route.fulfill({ contentType: 'image/svg+xml', body: NEUTRAL_IMAGE });
+    }
+    problems.push(`Adresse non prévue : ${url.origin}${url.pathname}`);
+    return route.abort();
+  });
+  return problems;
+}
+
+for (const viewport of VIEWPORTS) {
+  for (const { name, address, shows, account } of PAGES) {
+    test(`la page « ${name} » s’affiche sans erreur ni défilement horizontal, en ${viewport.width} px`, async ({
+      page,
+      baseURL,
+    }) => {
+      if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+      const problems = await isolate(page, baseURL);
+      await page.setViewportSize(viewport);
+      // Un jour fixe : les statuts et les « il y a 2 h » ne changent pas d'une capture à l'autre.
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+
+      await page.goto(demoUrl(address, account));
+      // `soft` : après un échec, le test continue jusqu'à l'image et la liste des problèmes.
+      await expect.soft(page.getByText(shows).first()).toBeVisible();
+      await expect.soft(page.getByRole('status'), 'La page charge encore').toHaveCount(0);
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
+      await waitForFlux(page);
+
+      await page.screenshot({
+        path: `screens/${viewport.name}/${name}.png`,
+        fullPage: true,
+        animations: 'disabled',
+      });
+      await expect.soft(page.getByRole('alert'), 'La page affiche une erreur').toHaveCount(0);
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect
+        .soft(contentWidth, 'La page défile horizontalement')
+        .toBeLessThanOrEqual(viewport.width);
+      expect(problems).toEqual([]);
+    });
+  }
+}
+
+test('en 390 px, le classement garde rang, joueur et note quand le reste défile', async ({
+  page,
+  baseURL,
+}) => {
+  if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  await isolate(page, baseURL);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(demoUrl('/leaderboard'));
+  const lastColumn = page.getByRole('columnheader', { name: 'Évol.' });
+  await expect(lastColumn).not.toBeInViewport({ ratio: 1 });
+
+  await lastColumn.scrollIntoViewIfNeeded();
+
+  for (const name of ['#', 'Joueur', 'Note', 'Évol.']) {
+    await expect(page.getByRole('columnheader', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les colonnes fixes', async ({
+  page,
+  baseURL,
+}) => {
+  if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  await isolate(page, baseURL);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(demoUrl('/leaderboard'));
+  await page.getByRole('button', { name: 'Parties' }).focus();
+  await page.getByRole('columnheader', { name: 'Évol.' }).scrollIntoViewIfNeeded();
+
+  for (const name of ['KDA', 'WR']) {
+    await page.keyboard.press('Shift+Tab');
+
+    const header = page.getByRole('button', { name });
+    await expect(header).toBeFocused();
+    const fixed = await page.getByRole('columnheader', { name: 'Note' }).boundingBox();
+    const box = await header.boundingBox();
+    if (fixed === null || box === null) throw new Error('Un en-tête n’est pas affiché.');
+    expect(box.x, `${name} est caché`).toBeGreaterThanOrEqual(fixed.x + fixed.width);
+  }
+});
+
+for (const { name, width, height } of VIEWPORTS) {
+  test(`en ${width} px, une finale se déplie au clavier et montre ses manches`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/event/e-1');
+    const final = page.locator('.ev-match').last();
+    const summary = final.locator('summary');
+    // Depuis l'onglet : son contenu, puis la première ligne.
+    await page.getByRole('tab', { name: 'Matchs' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.ev-match summary').first()).toBeFocused();
+    await summary.focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(final.locator('.ev-game')).toHaveCount(3);
+    await expect(final.getByRole('link', { name: 'Hauban' }).first()).toBeVisible();
+    await expect(summary).toBeFocused();
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas la finale.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.setViewportSize({ width, height });
+    await page.screenshot({
+      path: `screens/${name}/edition-deplie.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+  });
+}
+
+/** Les textes de ces éléments qui ne tiennent pas : coupés par une ellipse, ou en plein mot. */
+const brokenTexts = (elements: (HTMLElement | SVGElement)[]) =>
+  elements
+    .filter((element) => {
+      if (element.scrollWidth > element.clientWidth + 1) return true;
+      const text = element.firstChild;
+      if (!(text instanceof Text)) return false;
+      return [...text.data.matchAll(/[^\s-]+/g)].some((word) => {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1;
+      });
+    })
+    .map((element) => element.textContent);
+
+test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en entier', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 320, '/event/e-1');
+  await page.screenshot({ path: 'screens/etroit/edition.png', fullPage: true });
+  expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
+
+  await page.locator('.ev-match summary').last().click();
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+
+  await page.screenshot({ path: 'screens/etroit/edition-deplie.png', fullPage: true });
+  expect(await page.locator('[open] .ev-perf-name').evaluateAll(brokenTexts)).toEqual([]);
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth).toBeLessThanOrEqual(320);
+
+  // Une ligue, avec un nom d'équipe très long : il passe à la ligne entre deux mots.
+  await openAt(page, baseURL, 320, '/event/e-2');
+  await page.screenshot({ path: 'screens/etroit/edition-ligue.png', fullPage: true });
+  expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
+});
+
+for (const { name, address, account } of PAGES.filter((page) => page.name.startsWith('accueil'))) {
+  test(`en 320 px, la page « ${name} » et les quatre liens de la barre du bas tiennent`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 320, address, account);
+    await expect(page.locator('.reg-panel[aria-busy]')).toHaveCount(0);
+
+    await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+    const links = page.locator('.bottom-bar a');
+    expect(await links.count()).toBe(4);
+    expect(await links.evaluateAll(brokenTexts)).toEqual([]);
+    for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
+  });
+}
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, le choix du rôle s’ouvre sous le bouton et tient`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/event/e-ih', 'carte');
+    await page.getByRole('button', { name: 'S’inscrire' }).click();
+    await page.getByRole('radio', { name: 'Jungle' }).check();
+
+    await expect(page.getByRole('button', { name: 'Confirmer' })).toBeEnabled();
+    for (const choice of await page.locator('.reg-role, .reg-button').all()) {
+      expect((await choice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `screens/${folder}/inscription-choix.png`, fullPage: true });
+  });
+}
+
+for (const [name, address, account] of [
+  ['visiteur', '/event/e-ih', undefined],
+  ['inscrit', '/event/e-ih', 'inscrit'],
+  ['hors-discord', '/event/e-ih', 'hors-discord'],
+  ['pleine', '/event/e-pleine', 'carte'],
+  ['pleine-visiteur', '/event/e-pleine', undefined],
+  ['jour-j', '/event/e-soir', undefined],
+] as const) {
+  test(`en 320 px, l’inscription tient (${name})`, async ({ page, baseURL }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 320, address, account);
+    await expect(page.locator('.ev-registered')).toBeVisible();
+    await expect(page.locator('.reg-panel[aria-busy]')).toHaveCount(0);
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(320);
+    await page.screenshot({ path: `screens/etroit/inscription-${name}.png`, fullPage: true });
+  });
+}
+
+/** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, retirer un inscrit se confirme au clavier`, async ({ page, baseURL }) => {
+    // Le jour des autres captures : l'édition est à venir, ses inscriptions sont ouvertes.
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin/editions/e-ih', 'carte');
+    const remove = page.getByRole('button', { name: 'Retirer Capitaine-au-long-cours' });
+    await remove.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText(/Retirer Capitaine-au-long-cours de cette édition/)).toBeFocused();
+    await page.screenshot({
+      path: `screens/${folder}/admin-inscrits-confirmation.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Oui, retirer' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(remove).toBeFocused();
+  });
+}
+
+for (const { name, address } of [
+  { name: 'admin-inscrits', address: '/admin/editions/e-ih' },
+  { name: 'admin-inscrits-aucun', address: '/admin/editions/e-vide' },
+]) {
+  test(`en 320 px, le bloc des inscrits tient (${name})`, async ({ page, baseURL }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 320, address, 'carte');
+    await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+  });
+}
+
+for (const width of [320, 390]) {
+  test(`en ${width} px, le classement de soirée montre le total sans défiler`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/event/e-1?tab=standings');
+
+    await page.screenshot({ path: `screens/etroit/classement-${width}.png`, fullPage: true });
+    const table = page.locator('.ev-soiree-scroll');
+    const hidden = await table.evaluate((box) => box.scrollWidth - box.clientWidth);
+    expect(hidden, 'Le tableau défile sur le côté').toBeLessThanOrEqual(0);
+    // L'équipe championne passe avant : on descend jusqu'au tableau.
+    const total = page.getByRole('columnheader', { name: 'Total' });
+    await total.scrollIntoViewIfNeeded();
+    await expect(total).toBeInViewport({ ratio: 1 });
+    expect(await page.locator('.ev-team-link').evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
+
+for (const [name, address, texts] of [
+  [
+    'equipes',
+    '/event/e-1?tab=teams',
+    '.ev-team-head h2, .ev-team-players .ak-player-name, .ev-team-players a',
+  ],
+  [
+    'ligue-equipes',
+    '/event/e-finie?tab=teams',
+    '.ev-team-head h2, .ev-team-players .ak-player-name, .ev-team-players a',
+  ],
+  ['format', '/event/e-1?tab=format', '.ev-scoring dt'],
+  [
+    'hors-saison',
+    '/event/e-hors-saison',
+    '.ev-champion-lineup .ak-player-name, .ev-champion-lineup .ak-player-name a',
+  ],
+] as const) {
+  test(`en 320 px, une édition se lit en entier (${name})`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, 320, address);
+
+    await page.screenshot({ path: `screens/etroit/edition-${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+    expect(await page.locator(texts).count()).toBeGreaterThan(0);
+    expect(await page.locator(texts).evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
+
+test('en 390 px, la carte d’un champion atteinte au clavier entre dans l’écran', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/event/e-1');
+  const last = page.locator('.ev-champion-cards a').last();
+  await expect(last).not.toBeInViewport({ ratio: 1 });
+
+  await page.locator('.ev-champion-cards a').first().focus();
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
+
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+for (const tab of ['matches', 'statistics']) {
+  test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un champion`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 320, `/player/p-lanterne?tab=${tab}`);
+
+    await page.screenshot({ path: `screens/etroit/profil-${tab}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+    const champions = page.locator('.pp-champion-name');
+    expect(await champions.count()).toBeGreaterThan(0);
+    expect(await champions.evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
+
+/** Ouvre une page à cette largeur, une fois son contenu affiché. */
+async function openAt(
+  page: Page,
+  site: string | undefined,
+  width: number,
+  address: string,
+  account?: string,
+) {
+  if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  await isolate(page, site);
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(demoUrl(address, account));
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveCount(0);
+  // Les mesures dépendent des polices : la police de secours est plus large.
+  await page.evaluate(() => document.fonts.ready);
+  await waitForFlux(page);
+}
+
+for (const { name, address, account } of PAGES) {
+  test(`en 390 px, la barre du bas ne cache pas la fin de la page « ${name} »`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 390, address, account);
+
+    await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+
+    const bar = await page.getByRole('navigation', { name: 'Navigation mobile' }).boundingBox();
+    const lastLink = await page.getByRole('link', { name: 'Twitch' }).last().boundingBox();
+    if (bar === null || lastLink === null) throw new Error('Une barre n’est pas affichée.');
+    expect(bar.y + bar.height, 'La barre touche le bas de l’écran').toBe(844);
+    expect(lastLink.y + lastLink.height).toBeLessThanOrEqual(bar.y);
+  });
+}
+
+for (const { width, shown, hidden } of [
+  { width: 820, shown: 'Navigation principale', hidden: 'Navigation mobile' },
+  { width: 599, shown: 'Navigation mobile', hidden: 'Navigation principale' },
+  { width: 600, shown: 'Navigation principale', hidden: 'Navigation mobile' },
+]) {
+  test(`en ${width} px, seule la « ${shown} » est affichée`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/leaderboard');
+
+    await expect(page.getByRole('navigation', { name: shown })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: hidden })).toHaveCount(0);
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `screens/barres/${width}.png` });
+  });
+}
+
+for (const width of [320, 600, 1320]) {
+  test(`en ${width} px, les barres tiennent en anglais`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/how-it-works');
+
+    await page.getByRole('button', { name: 'Switch to English' }).click();
+
+    await expect(page.getByRole('contentinfo')).toContainText('How it works');
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `screens/barres/anglais-${width}.png`, fullPage: true });
+  });
+}
+
+/** La barre sans débordement : ni la page ni la barre ne dépassent l'écran. */
+async function expectBarFits(page: Page, width: number) {
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+  const toggle = await page
+    .getByRole('button', { name: /Menu du compte|Account menu/ })
+    .boundingBox();
+  const lang = await page.locator('.lang-toggle').boundingBox();
+  const pill = await page.locator('.account-pill').boundingBox();
+  if (toggle === null || lang === null || pill === null)
+    throw new Error('La barre est incomplète.');
+  expect(toggle.x + toggle.width, 'La flèche sort de l’écran').toBeLessThanOrEqual(width);
+  expect(lang.x + lang.width, 'La pastille recouvre la langue').toBeLessThanOrEqual(pill.x);
+}
+
+const ACCOUNTS = ['carte', 'sans-carte', 'sans-note', 'pseudo-long', 'indisponible'];
+
+for (const width of [1320, 820, 600, 390, 320]) {
+  for (const account of ACCOUNTS) {
+    test(`en ${width} px, la barre du compte « ${account} » et son menu tiennent`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, '/how-it-works', account);
+      await expect(page.locator('.account-pill')).toBeVisible();
+      await expectBarFits(page, width);
+
+      await page.getByRole('button', { name: 'Menu du compte' }).click();
+
+      await expect(page.getByRole('link', { name: 'Admin', exact: true })).toBeVisible();
+      const menu = await page.locator('.account-panel').boundingBox();
+      if (menu === null) throw new Error('Le menu n’est pas affiché.');
+      expect(menu.x).toBeGreaterThanOrEqual(0);
+      expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+      await page.screenshot({ path: `screens/compte/${account}-${width}.png` });
+    });
+  }
+}
+
+for (const width of [320, 600, 1320]) {
+  test(`en ${width} px, la barre du compte tient en anglais`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/how-it-works', 'carte');
+    await page.getByRole('button', { name: 'Switch to English' }).click();
+
+    await page.getByRole('button', { name: 'Account menu' }).click();
+
+    await expect(page.getByRole('link', { name: 'My card', exact: true })).toBeVisible();
+    await expectBarFits(page, width);
+    await page.screenshot({ path: `screens/compte/anglais-${width}.png` });
+  });
+}
+
+test('la barre ne saute pas quand la carte arrive', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 1320, '/how-it-works', 'en-attente');
+  const waiting = await page.locator('.account-loading').boundingBox();
+  await page.screenshot({ path: 'screens/compte/en-attente-1320.png' });
+
+  await openAt(page, baseURL, 1320, '/how-it-works', 'carte');
+  const ready = await page.locator('.account-pill').boundingBox();
+
+  if (waiting === null || ready === null) throw new Error('La pastille n’est pas affichée.');
+  expect(ready.y).toBe(waiting.y);
+  expect(ready.height).toBe(waiting.height);
+  expect(Math.abs(ready.width - waiting.width)).toBeLessThanOrEqual(16);
+});
+
+test('le menu du compte s’ouvre, se parcourt et se ferme au clavier', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 1320, '/how-it-works', 'carte');
+  const toggle = page.getByRole('button', { name: 'Menu du compte' });
+  await toggle.focus();
+
+  await page.keyboard.press('Enter');
+  for (const name of ['Ma carte', 'Admin']) {
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name, exact: true })).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toBeFocused();
+  await page.keyboard.press('Escape');
+
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  await page.keyboard.press('Space');
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
+  await expect(toggle, 'Sortir du menu le ferme').toHaveAttribute('aria-expanded', 'false');
+});
+
+test('un clic dans le vide ferme le menu et rend le focus à la flèche', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 1320, '/how-it-works', 'carte');
+  const toggle = page.getByRole('button', { name: 'Menu du compte' });
+  await toggle.click();
+
+  await page.getByRole('heading', { level: 1 }).click();
+
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+});
+
+test('une déconnexion refusée se voit sous la barre', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/how-it-works', 'deconnexion-refusee');
+  await page.getByRole('button', { name: 'Menu du compte' }).click();
+
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'screens/compte/deconnexion-refusee-390.png' });
+});
+
+test('le fond Flux donne la même image à chaque ouverture', async ({ page, baseURL }) => {
+  const capture = async () => {
+    await openAt(page, baseURL, 390, '/how-it-works');
+    return page.locator('canvas.flux').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  };
+
+  expect(await capture()).toBe(await capture());
+});
+
+test('le fond Flux bouge quand l’écran accepte le mouvement', async ({ page, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openAt(page, baseURL, 390, '/how-it-works');
+  const flux = page.locator('canvas.flux');
+
+  const before = await flux.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
+  await expect
+    .poll(() => flux.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()))
+    .not.toBe(before);
+});
+
+/** Attend le fond Flux : il démarre après le premier affichage, donc parfois après le contenu. */
+async function waitForFlux(page: Page) {
+  const isDrawn = () =>
+    page.locator('canvas.flux').evaluate((canvas: HTMLCanvasElement) => {
+      const pen = canvas.getContext('2d');
+      return pen?.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0);
+    });
+  await expect.poll(isDrawn, 'Le fond Flux est vide').toBe(true);
+}

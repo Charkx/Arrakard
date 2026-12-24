@@ -11,6 +11,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -137,5 +138,32 @@ describe('la carte collector', () => {
 
     expect(frame.style.getPropertyValue('--pointer')).toBe('');
     expect(frame.style.getPropertyValue('--ry')).toBe('');
+  });
+
+  it('met ses animations en pause hors de l’écran, et les reprend en y revenant', () => {
+    let scroll: (isIntersecting: boolean) => void = () => undefined;
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          scroll = (isIntersecting) => {
+            callback([{ isIntersecting }]);
+          };
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      },
+    );
+    const { container, unmount } = renderCard();
+    const isPaused = () => container.querySelector('.pch-paused') !== null;
+
+    scroll(false);
+    expect(isPaused()).toBe(true);
+    scroll(true);
+    expect(isPaused()).toBe(false);
+
+    unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 });

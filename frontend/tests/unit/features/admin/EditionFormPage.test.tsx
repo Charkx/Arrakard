@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
-import { openSite } from '#support/render.tsx';
+import { NOBODY, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -18,13 +18,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const ADMIN: SignedInUser = { name: 'Kinox', role: 'admin', adminExpired: false };
+const ADMIN: SignedInUser = { accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false };
 
 function authAs(user: SignedInUser | null): AuthSource {
   return {
+    ...NOBODY,
     currentUser: () => Promise.resolve(user),
-    signIn: () => Promise.resolve(),
-    signOut: () => Promise.resolve(),
   };
 }
 
@@ -66,6 +65,8 @@ function serving(form: EditionForm = FORM) {
     editions: () => Promise.resolve([]),
     draftMatches: () => Promise.resolve([]),
     editionMatches: () => Promise.resolve([]),
+    registrations: () => Promise.resolve([]),
+    removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: () => Promise.resolve(null),
@@ -302,7 +303,7 @@ describe('le formulaire d’édition', () => {
 
   it('renvoie un simple membre vers la connexion', async () => {
     openSite('/admin/editions/new', {
-      auth: authAs({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: authAs({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
       admin: serving(),
     });
 
