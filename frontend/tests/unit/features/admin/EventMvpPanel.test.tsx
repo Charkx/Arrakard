@@ -208,7 +208,10 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     fireEvent.click(saveButton());
 
     expect(await screen.findByText(/Un autre admin a modifié cette édition/)).toBeTruthy();
-    expect((await mvpSelect()).value).toBe('p-2');
+    // Le message paraît avant la fin de la relecture.
+    await waitFor(async () => {
+      expect((await mvpSelect()).value).toBe('p-2');
+    });
     expect(saveButton().disabled).toBe(true);
   });
 
