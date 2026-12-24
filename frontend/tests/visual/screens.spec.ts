@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { accessibilityProblems } from './accessibility.ts';
 
 /** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
 const PAGES: readonly {
@@ -127,6 +128,7 @@ const PAGES: readonly {
     account: 'carte',
   },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
+  { name: 'connexion-visiteur', address: '/login', shows: 'Se connecter avec Discord' },
 ];
 
 /** L'adresse d'une page du site de démonstration. */
@@ -197,6 +199,7 @@ for (const viewport of VIEWPORTS) {
       expect
         .soft(contentWidth, 'La page défile horizontalement')
         .toBeLessThanOrEqual(viewport.width);
+      expect.soft(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
       expect(problems).toEqual([]);
     });
   }
@@ -275,6 +278,7 @@ for (const { width, folder } of [
       });
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+      expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
       expect(problems).toEqual([]);
     });
   }
@@ -605,7 +609,9 @@ for (const { width, folder } of [
     await remove.focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByText(/Retirer Capitaine-au-long-cours de cette édition/)).toBeFocused();
+    await expect(page.locator('.admin-confirm:focus')).toContainText(
+      /Retirer Capitaine-au-long-cours de cette édition/,
+    );
     await page.screenshot({
       path: `screens/${folder}/admin-inscrits-confirmation.png`,
       fullPage: true,
@@ -944,4 +950,93 @@ async function waitForFlux(page: Page) {
       return pen?.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0);
     });
   await expect.poll(isDrawn, 'Le fond Flux est vide').toBe(true);
+}
+
+/** Tout se parcourt au clavier (#126) : chaque arrêt se voit, en entier et sous aucune barre. */
+for (const { width, height } of VIEWPORTS) {
+  for (const [name, address, account] of [
+    ['accueil', '/', undefined],
+    ['classement', '/leaderboard', undefined],
+    ['joueurs', '/players', undefined],
+    ['profil', '/player/p-lanterne', undefined],
+    ['édition', '/event/e-1', undefined],
+    ['inscription', '/event/e-ih', 'inscrit'],
+    ['admin', '/admin', 'carte'],
+    ['admin d’une édition', '/admin/editions/e-ih', 'carte'],
+  ] as const) {
+    test(`en ${width} px, « ${name} » se parcourt au clavier sans perdre le focus de vue`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await openAt(page, baseURL, width, address, account);
+      await page.setViewportSize({ width, height });
+      const hidden: string[] = [];
+      let stops = 0;
+
+      for (; stops < 200; stops += 1) {
+        await page.keyboard.press('Tab');
+        const stop = await page.evaluate(focusedStop);
+        if (stop === 'fin') break;
+        if (stop !== null) hidden.push(stop);
+      }
+
+      expect(stops).toBeGreaterThan(8);
+      expect(stops, 'Le clavier reste coincé').toBeLessThan(200);
+      expect(hidden).toEqual([]);
+    });
+  }
+}
+
+/** Dans la page : ce qui cache l'élément au focus ; null s'il se voit, « fin » après le dernier. */
+function focusedStop(): string | null {
+  const element = document.activeElement;
+  if (element === null || element === document.body) return 'fin';
+  const name = element.getAttribute('aria-label') ?? element.textContent;
+  if (getComputedStyle(element).outlineStyle === 'none') return `${name} : sans contour`;
+  const box = element.getBoundingClientRect();
+  const x = Math.max(0, box.left) + Math.min(box.width, innerWidth) / 2;
+  // Un contenu d'onglet dépasse l'écran : son début suffit.
+  for (const y of [box.top + 2, Math.min(box.bottom, box.top + 300) - 2]) {
+    const top = document.elementFromPoint(x, y);
+    if (top === null || !(element.contains(top) || top.contains(element))) {
+      return `${name} : caché`;
+    }
+  }
+  return null;
+}
+
+test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/leaderboard');
+
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Aller au contenu' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'screens/barres/aller-au-contenu-390.png' });
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+
+  // Le premier lien du contenu : la carte du premier du classement.
+  await expect(page.locator('main :focus')).toHaveAttribute('href', /^\/player\//);
+});
+
+for (const [name, address, account] of [
+  ['accueil', '/', undefined],
+  ['classement', '/leaderboard', undefined],
+  ['profil', '/player/p-lanterne', undefined],
+  ['edition', '/event/e-1', undefined],
+  ['admin', '/admin', 'carte'],
+  ['admin-edition', '/admin/editions/e-ih', 'carte'],
+] as const) {
+  test(`agrandie à 200 % sur un écran de 1320 px, « ${name} » tient en largeur`, async ({
+    page,
+    baseURL,
+  }) => {
+    // Un zoom de 200 % divise par deux la largeur que la page voit.
+    await openAt(page, baseURL, 660, address, account);
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(660);
+  });
 }
