@@ -2,7 +2,7 @@
 -- (ticket #113, plan de la maquette V2, P26) : qui, quand, et si c'est
 -- l'admin qui lit. Réservé aux admins de l'organisation (ADR 0031).
 begin;
-select plan(9);
+select plan(10);
 
 select has_function('public', 'admin_last_edition_change', array['uuid', 'uuid'],
   'l''espace admin lit la dernière modification d''une édition par une fonction');
@@ -43,7 +43,12 @@ insert into command_log (organization_id, command, actor_user_id, input, outcome
    '{"name": "IH #7"}', '{"editionId": "20000000-0000-0000-0000-000000000002"}', '2026-12-22 20:20+00'),
   -- IH #8 : l'admin trois, sans carte de joueur liée à son compte Discord.
   ('00000000-0000-0000-0000-00000000000a', 'updateEdition', '70000000-0000-0000-0000-000000000003',
-   '{"editionId": "20000000-0000-0000-0000-000000000003"}', '{}', '2026-12-22 20:30+00');
+   '{"editionId": "20000000-0000-0000-0000-000000000003"}', '{}', '2026-12-22 20:30+00'),
+  -- IH #7, ensuite : l'inscription puis la désinscription d'un membre (ADR 0054).
+  ('00000000-0000-0000-0000-00000000000a', 'register', '70000000-0000-0000-0000-000000000004',
+   '{"editionId": "20000000-0000-0000-0000-000000000002", "role": "TOP"}', '{"editionId": "20000000-0000-0000-0000-000000000002"}', '2026-12-22 20:40+00'),
+  ('00000000-0000-0000-0000-00000000000a', 'unregister', '70000000-0000-0000-0000-000000000004',
+   '{"editionId": "20000000-0000-0000-0000-000000000002"}', '{"editionId": "20000000-0000-0000-0000-000000000002"}', '2026-12-22 20:50+00');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "70000000-0000-0000-0000-000000000001", "role": "authenticated"}';
@@ -56,6 +61,10 @@ select results_eq(
   $$ select by_me from admin_last_edition_change('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000002') $$,
   $$ values (true) $$,
   'elle dit aussi quand c''est l''admin qui lit, y compris par la création de l''édition');
+select results_eq(
+  $$ select changed_at from admin_last_edition_change('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000002') $$,
+  $$ values ('2026-12-22 20:20+00'::timestamptz) $$,
+  'l''inscription d''un membre n''est pas une modification de l''édition');
 select results_eq(
   $$ select by_me, admin_name from admin_last_edition_change('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000003') $$,
   $$ values (false, null::text) $$,
