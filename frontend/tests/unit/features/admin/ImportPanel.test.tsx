@@ -223,6 +223,8 @@ describe('l’import du fichier Excel d’une édition', () => {
 
     // Sirocco joue pour NOX : son transfert reste proposé.
     expect(screen.getByRole('radiogroup', { name: 'Sirocco : VNT → NOX' })).toBeTruthy();
+    // La finale se choisit sous le nom qui sera enregistré.
+    expect(screen.getByRole('checkbox', { name: 'Match 1 · NOX vs VNT' })).toBeTruthy();
   });
 
   it('prévient qu’un fichier a déjà été importé, sans proposer de l’importer', async () => {

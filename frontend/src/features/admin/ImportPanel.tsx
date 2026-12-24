@@ -13,6 +13,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { MissingSheet, readStatsSheet } from './excel.ts';
 import {
   everythingDecided,
+  linkedMatches,
   reviewImport,
   transfersOf,
   type DirectoryEntry,
@@ -236,7 +237,7 @@ function Decisions({
         </fieldset>
       )}
       <FinalChoice
-        matches={review.matches}
+        matches={linkedMatches(review, decisions)}
         chosen={decisions.finalMatches ?? []}
         onChoose={(finalMatches) => {
           onChange({ ...decisions, finalMatches });

@@ -1,6 +1,7 @@
 import { mostFrequent } from '../counting.ts';
 import { compareNames, normalizeAlias, splitTeamTag } from '../identity/names.ts';
 import { resolvePlayer, type DirectoryPlayer, type Resolution } from '../identity/resolve.ts';
+import { teamKey } from '../match/entry.ts';
 import type { StatsSheet } from './stats-sheet.ts';
 
 export type RosterStatus = 'starter' | 'sub' | 'coach';
@@ -68,7 +69,7 @@ export function analyzeImport(sheet: StatsSheet, context: ImportContext): Import
   const transfers = detectTransfers(names, context.players);
   return {
     names,
-    unknownTeams: detectUnknownTeams(names, context.knownTeamTags),
+    unknownTeams: detectUnknownTeams(sheet, names, context.knownTeamTags),
     transfers,
     affectedRosters: detectAffectedRosters(transfers, context.players),
   };
@@ -121,16 +122,35 @@ function collectNames(
   }));
 }
 
-function detectUnknownTeams(names: readonly ImportName[], knownTeamTags: readonly string[]) {
-  const nicknamesByTeam = new Map<string, string[]>();
-  for (const { teamTag, nickname } of names) {
-    if (teamTag === null || knownTeamTags.includes(teamTag)) continue;
-    nicknamesByTeam.set(teamTag, [...(nicknamesByTeam.get(teamTag) ?? []), nickname]);
+/**
+ * Toute équipe de la feuille qu'aucun tag connu ne désigne, même écrite dans un seul match,
+ * avec ses joueurs. Une variante de casse d'une équipe connue ou déjà listée n'est pas
+ * redemandée, sauf si c'est l'équipe d'un joueur : son rattachement en dépend.
+ */
+function detectUnknownTeams(
+  sheet: StatsSheet,
+  names: readonly ImportName[],
+  knownTeamTags: readonly string[],
+): ImportAnalysis['unknownTeams'] {
+  const nicknamesByTeam = new Map<string, Set<string>>();
+  for (const side of sheet.matches.flatMap((m) => m.lines.flatMap((line) => line.sides))) {
+    if (knownTeamTags.includes(side.team)) continue;
+    const { key } = nameOf(side, knownTeamTags);
+    const nickname = names.find((n) => normalizeAlias(n.nickname) === key)?.nickname;
+    const nicknames = nicknamesByTeam.get(side.team) ?? new Set<string>();
+    if (nickname !== undefined) nicknames.add(nickname);
+    nicknamesByTeam.set(side.team, nicknames);
   }
-  return [...nicknamesByTeam].map(([teamTag, nicknames]) => ({
-    teamTag,
-    nicknames: nicknames.sort(compareNames),
-  }));
+
+  const teamsOfPlayers = new Set(names.map((n) => n.teamTag));
+  const asked = new Set([...knownTeamTags, ...teamsOfPlayers].map((tag) => teamKey(tag ?? '')));
+  return [...nicknamesByTeam].flatMap(([teamTag, nicknames]) => {
+    if (!teamsOfPlayers.has(teamTag)) {
+      if (asked.has(teamKey(teamTag))) return [];
+      asked.add(teamKey(teamTag));
+    }
+    return [{ teamTag, nicknames: [...nicknames].sort(compareNames) }];
+  });
 }
 
 function detectTransfers(names: readonly ImportName[], players: readonly ImportPlayer[]) {

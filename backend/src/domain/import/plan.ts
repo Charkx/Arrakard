@@ -46,7 +46,7 @@ function destinationOf(
  * Donne l'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon
  * lui-même. Seule une équipe inconnue se relie, quelle que soit sa casse d'une ligne à l'autre.
  */
-function teamLinks(
+export function teamLinks(
   { unknownTeams }: ImportAnalysis,
   decisions: ImportDecisions,
   knownTeamTags: readonly string[],

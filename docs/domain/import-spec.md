@@ -23,6 +23,9 @@ est refusé avec la liste des décisions manquantes :
 | Équipe inconnue (ligue, tournoi)  | Créer, ignorer ou relier à une équipe connue, que ses matchs nomment alors. Un nouveau joueur n'est rattaché qu'à une équipe connue ou créée |
 | Transfert détecté                 | Appliquer ou ignorer                                                                                                                         |
 
+Toute équipe inconnue est proposée, même écrite dans un seul match. Une simple
+différence de casse avec une équipe déjà vue ou connue n'est pas redemandée.
+
 En In House, les équipes sont éphémères (régions de Runeterra) : il n'y a ni
 équipe inconnue ni transfert.
 
