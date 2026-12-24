@@ -33,7 +33,19 @@ const PAGES: readonly {
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
+  { name: 'edition-equipes', address: '/event/e-1?tab=teams', shows: 'Zaun' },
+  { name: 'edition-format', address: '/event/e-1?tab=format', shows: 'MVP de soirée' },
   { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
+  { name: 'edition-ligue-finie', address: '/event/e-finie', shows: 'L’équipe championne · PHA' },
+  { name: 'edition-ligue-classement', address: '/event/e-finie?tab=standings', shows: 'Total' },
+  { name: 'edition-ligue-equipes', address: '/event/e-finie?tab=teams', shows: 'Balise' },
+  { name: 'edition-ligue-format', address: '/event/e-finie?tab=format', shows: 'MVP de soirée' },
+  { name: 'edition-sans-vainqueur', address: '/event/e-sans-vainqueur', shows: 'Terminée' },
+  {
+    name: 'edition-hors-saison',
+    address: '/event/e-hors-saison',
+    shows: 'L’équipe championne · Demacia',
+  },
   { name: 'edition-a-venir', address: '/event/e-noel', shows: 'Dans 5 jours' },
   { name: 'inscription-visiteur', address: '/event/e-ih', shows: 'S’inscrire avec Discord' },
   {
@@ -214,15 +226,15 @@ for (const { name, width, height } of VIEWPORTS) {
 const brokenTexts = (elements: (HTMLElement | SVGElement)[]) =>
   elements
     .filter((element) => {
+      if (element.scrollWidth > element.clientWidth + 1) return true;
       const text = element.firstChild;
       if (!(text instanceof Text)) return false;
-      const isWordCut = [...text.data.matchAll(/[^\s-]+/g)].some((word) => {
+      return [...text.data.matchAll(/[^\s-]+/g)].some((word) => {
         const range = document.createRange();
         range.setStart(text, word.index);
         range.setEnd(text, word.index + word[0].length);
         return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1;
       });
-      return isWordCut || element.scrollWidth > element.clientWidth + 1;
     })
     .map((element) => element.textContent);
 
@@ -305,10 +317,57 @@ for (const width of [320, 390]) {
     const table = page.locator('.ev-soiree-scroll');
     const hidden = await table.evaluate((box) => box.scrollWidth - box.clientWidth);
     expect(hidden, 'Le tableau défile sur le côté').toBeLessThanOrEqual(0);
-    await expect(page.getByRole('columnheader', { name: 'Total' })).toBeInViewport({ ratio: 1 });
+    // L'équipe championne passe avant : on descend jusqu'au tableau.
+    const total = page.getByRole('columnheader', { name: 'Total' });
+    await total.scrollIntoViewIfNeeded();
+    await expect(total).toBeInViewport({ ratio: 1 });
     expect(await page.locator('.ev-team-link').evaluateAll(brokenTexts)).toEqual([]);
   });
 }
+
+for (const [name, address, texts] of [
+  [
+    'equipes',
+    '/event/e-1?tab=teams',
+    '.ev-team-head h2, .ev-team-players .ak-player-name, .ev-team-players a',
+  ],
+  [
+    'ligue-equipes',
+    '/event/e-finie?tab=teams',
+    '.ev-team-head h2, .ev-team-players .ak-player-name, .ev-team-players a',
+  ],
+  ['format', '/event/e-1?tab=format', '.ev-scoring dt'],
+  [
+    'hors-saison',
+    '/event/e-hors-saison',
+    '.ev-champions .ak-player-name, .ev-champions .ak-player-name a',
+  ],
+] as const) {
+  test(`en 320 px, une édition se lit en entier (${name})`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, 320, address);
+
+    await page.screenshot({ path: `screens/etroit/edition-${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+    expect(await page.locator(texts).count()).toBeGreaterThan(0);
+    expect(await page.locator(texts).evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
+
+test('en 390 px, la carte d’un champion atteinte au clavier entre dans l’écran', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/event/e-1');
+  const last = page.locator('.ev-champion-cards a').last();
+  await expect(last).not.toBeInViewport({ ratio: 1 });
+
+  await page.locator('.ev-champion-cards a').first().focus();
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
+
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
 
 for (const tab of ['matches', 'statistics']) {
   test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un champion`, async ({
