@@ -80,6 +80,89 @@ const APPRENTI = aProfile({
   },
 });
 
+/** Les parties de sa saison (4 victoires sur 5, 19 / 8 / 44), puis celles qui n'y comptent pas. */
+const LANTERNE_MATCHES = [
+  ...(
+    [
+      [1, 'Ornn', 'win', 6, 1, 11],
+      [2, 'Gnar', 'loss', 1, 4, 5],
+      [3, 'Ornn', 'win', 5, 1, 10],
+    ] as const
+  ).map(([matchNumber, champion, result, kills, deaths, assists]) =>
+    aMatch({
+      matchId: `ih-${String(matchNumber)}`,
+      matchNumber,
+      editionName: 'ArrakIn House #5',
+      editionDate: '2026-11-21',
+      role: 'JGL',
+      champion,
+      result,
+      kills,
+      deaths,
+      assists,
+    }),
+  ),
+  ...(
+    [
+      [1, 'Garen', 4, 1, 9],
+      [2, 'Gnar', 3, 1, 9],
+    ] as const
+  ).map(([matchNumber, champion, kills, deaths, assists]) =>
+    aMatch({
+      matchId: `ligue-${String(matchNumber)}`,
+      editionId: 'e-2',
+      matchNumber,
+      matchday: 1,
+      editionName: 'Ligue des Marées',
+      editionDate: '2026-12-04',
+      role: 'JGL',
+      champion,
+      kills,
+      deaths,
+      assists,
+    }),
+  ),
+  aMatch({
+    matchId: 'amical',
+    editionId: 'e-amical',
+    editionName: 'Soirée amicale du grand large',
+    editionDate: '2026-08-14',
+    seasonScope: 'offSeason',
+    role: 'JGL',
+    champion: 'Aurelion Sol',
+    kills: 12,
+    deaths: 10,
+    assists: 14,
+  }),
+  aMatch({
+    matchId: 'ancien',
+    editionId: 'e-ancien',
+    editionName: 'Ligue des Phares',
+    editionDate: '2025-10-03',
+    seasonScope: 'closed',
+    matchday: 2,
+    matchNumber: 11,
+    role: 'TOP',
+    champion: 'Garen',
+    result: 'loss',
+  }),
+];
+
+const APPRENTI_MATCHES = (['win', 'win', 'loss'] as const).map((result, i) =>
+  aMatch({
+    matchId: `apprenti-${String(i)}`,
+    matchNumber: i + 1,
+    editionName: 'ArrakIn House #5',
+    editionDate: '2026-11-21',
+    role: 'SUP',
+    champion: 'Thresh',
+    result,
+    kills: 1,
+    deaths: 4,
+    assists: 9,
+  }),
+);
+
 const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
   const rating = RATINGS[i] ?? 60;
   const { season } = LANTERNE;
@@ -301,24 +384,13 @@ export const DEMO_SITE: SiteData = {
   players: {
     'p-lanterne': {
       profile: LANTERNE,
-      matches: [1, 2, 3].map((matchNumber) =>
-        aMatch({
-          matchId: `m-${String(matchNumber)}`,
-          matchNumber,
-          editionName: 'ArrakIn House #5',
-          editionDate: '2026-11-21',
-          role: 'JGL',
-          champion: 'Gnar',
-          deaths: 3,
-          result: matchNumber === 2 ? 'loss' : 'win',
-        }),
-      ),
+      matches: LANTERNE_MATCHES,
     },
     'p-embrun': {
       profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
       matches: [],
     },
-    'p-apprenti': { profile: APPRENTI, matches: [] },
+    'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
   },
   editions: {
     'e-1': {
