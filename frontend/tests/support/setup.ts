@@ -12,3 +12,7 @@ if (typeof window.matchMedia !== 'function') {
     dispatchEvent: () => false,
   });
 }
+
+// jsdom n'a pas de canvas non plus, et écrit une erreur à chaque appel : on répond
+// « pas de contexte de dessin », comme un navigateur qui n'en fournit pas.
+HTMLCanvasElement.prototype.getContext = () => null;

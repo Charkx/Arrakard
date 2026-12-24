@@ -36,6 +36,12 @@ describe('le site', () => {
     expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
   });
 
+  it('a le fond Flux, atténué tant que la racine mène au classement', () => {
+    const { container } = openSite('/');
+
+    expect(container.querySelector('canvas')?.className).toBe('flux flux--dimmed');
+  });
+
   it('s’affiche en français pour un navigateur en français', () => {
     givenBrowserLanguage('fr-FR');
 

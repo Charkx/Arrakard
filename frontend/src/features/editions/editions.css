@@ -54,6 +54,8 @@
 }
 
 .editions-row:hover {
+  /* Le survol éclaircit la ligne : le texte discret s'éclaircit avec elle (contraste). */
+  --ink-3: var(--ink-2);
   background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
 }
 

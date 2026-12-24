@@ -53,7 +53,8 @@
 
 .lb-place-rank {
   font: 400 28px / 1 var(--font-display);
-  color: var(--ink-3);
+  /* La lueur des cartes éclaircit le bloc : `--ink-3` y passerait sous 4,5:1. */
+  color: var(--ink-2);
 }
 
 .lb-place-1 {

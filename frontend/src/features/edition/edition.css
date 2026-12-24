@@ -107,6 +107,8 @@
 }
 
 .ev-match summary:hover {
+  /* Le survol éclaircit la ligne : le texte discret s'éclaircit avec elle (contraste). */
+  --ink-3: var(--ink-2);
   background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
 }
 
@@ -460,6 +462,8 @@
 }
 
 .ev-soiree-rank-1 td {
+  /* La teinte dorée éclaircit la ligne : le texte discret s'éclaircit avec elle (contraste). */
+  --ink-3: var(--ink-2);
   background: color-mix(in srgb, var(--tier-gold-text) 5%, transparent);
 }
 
