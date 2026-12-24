@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type ActiveSeason, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
@@ -512,7 +512,9 @@ describe('le focus, dans le panneau de la saison', () => {
     press(screen.getByRole('button', { name: 'Oui, clôturer' }));
 
     await screen.findByText(/Aucune saison n’est ouverte/);
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    });
   });
 
   it('va au titre du panneau une fois la saison ouverte', async () => {
@@ -524,6 +526,8 @@ describe('le focus, dans le panneau de la saison', () => {
     press(screen.getByRole('button', { name: 'Ouvrir la saison' }));
 
     await screen.findByText('Saison 4 est la saison active.');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    });
   });
 });
