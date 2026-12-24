@@ -134,7 +134,7 @@ describe('la page des profils', () => {
     fireEvent.click(within(merge).getByRole('button', { name: 'Fusionner' }));
     fireEvent.click(within(merge).getByRole('button', { name: 'Annuler' }));
 
-    expect(within(merge).getByRole('button', { name: 'Fusionner' })).toBeTruthy();
+    expect(document.activeElement).toBe(within(merge).getByRole('button', { name: 'Fusionner' }));
     expect(admin.mergePlayers).not.toHaveBeenCalled();
   });
 

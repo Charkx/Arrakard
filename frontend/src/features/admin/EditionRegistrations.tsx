@@ -12,6 +12,7 @@ import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { desiredRoleKey } from '../../shared/registration/registration.ts';
 import { todayInParis } from '../../shared/today.ts';
+import { Confirmation } from './Confirmation.tsx';
 import { byDesiredRole, isBack, type AdminRegistration } from './registrations.ts';
 import { useCommand } from './useCommand.ts';
 
@@ -235,12 +236,6 @@ function RemovalConfirmation({
   const { t } = useI18n();
   const admin = useAdminSource();
   const { busy, failure, send } = useCommand(() => undefined);
-  const text = useRef<HTMLParagraphElement>(null);
-
-  // À l'ouverture, puis après un refus : le bouton cliqué s'est désactivé entre-temps.
-  useEffect(() => {
-    text.current?.focus();
-  }, [failure]);
 
   /** Rend si c'était déjà fait : retiré par un autre admin, ou désinscrit. Ce n'est pas un échec. */
   const remove = async () => {
@@ -254,31 +249,16 @@ function RemovalConfirmation({
   };
 
   return (
-    <div className="admin-registration-confirm">
-      <p ref={text} tabIndex={-1}>
-        {question}
-      </p>
+    <Confirmation
+      confirmLabel={t('admin.registrations.confirmYes')}
+      busy={busy}
+      onConfirm={() => {
+        send(remove, onRemoved);
+      }}
+      onCancel={onCancel}
+    >
+      <p>{question}</p>
       {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
-      <div className="auth-actions">
-        <button
-          type="button"
-          className="auth-button"
-          disabled={busy}
-          onClick={() => {
-            send(remove, onRemoved);
-          }}
-        >
-          {t('admin.registrations.confirmYes')}
-        </button>
-        <button
-          type="button"
-          className="auth-button auth-button-secondary"
-          disabled={busy}
-          onClick={onCancel}
-        >
-          {t('admin.cancel')}
-        </button>
-      </div>
-    </div>
+    </Confirmation>
   );
 }

@@ -182,6 +182,11 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     expect(screen.getByText('Les résultats de « IH #6 » sont publiés.')).toBeTruthy();
     expect(screen.getByText('L’annonce est partie sur Discord.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
+    // Le focus va à la nouvelle, pas dans le vide laissé par le bouton.
+    await vi.waitFor(() => {
+      expect(document.activeElement?.contains(link)).toBe(true);
+      expect(document.activeElement).not.toBe(document.body);
+    });
     // La relecture part après la publication : on l'attend.
     await vi.waitFor(() => {
       expect(admin.editions).toHaveBeenCalledTimes(2);

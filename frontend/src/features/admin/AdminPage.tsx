@@ -4,12 +4,14 @@ import { useAdminSource, useAuthSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason, AdminSource } from '../../data/admin-source.ts';
 import type { AuthSource } from '../../data/auth-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
 import { todayInParis } from '../../shared/today.ts';
 import {
   adminSummary,
@@ -102,6 +104,7 @@ function ChangeNotice({ change }: { readonly change: EditionChange }) {
 /** L'espace admin : trois cartes de résumé, puis les onglets (ticket #104, maquette `admin-events`). */
 export function AdminPage() {
   const { t } = useI18n();
+  usePageTitle(t('admin.title'));
   const auth = useAuthSource();
   const admin = useAdminSource();
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -193,7 +196,7 @@ export function AdminPage() {
             }}
           />
           {lastChange !== null && !lastChange.byMe && <ChangeNotice change={lastChange} />}
-          <nav className="admin-links">
+          <nav className="admin-links" aria-label={t('admin.title')}>
             <span className="admin-who">{t('admin.signedInAs', { name: state.name })}</span>
             <Link className="admin-back" to="/admin/teams">
               {t('admin.teams.link')}
@@ -354,12 +357,12 @@ function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
             {state.matches.map((match) => (
               <li key={match.matchNumber} className="admin-draft">
                 <span className="admin-draft-phase">{phase(match)}</span>
-                <span className="admin-draft-team">
-                  <TeamCrest teamTag={match.teamA} />
+                <span className="admin-draft-team" title={match.teamA}>
+                  <TeamCrest teamTag={crestTagOf(match.teamA)} />
                 </span>
                 <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
-                <span className="admin-draft-team">
-                  <TeamCrest teamTag={match.teamB} />
+                <span className="admin-draft-team" title={match.teamB}>
+                  <TeamCrest teamTag={crestTagOf(match.teamB)} />
                 </span>
                 <span className="admin-draft-winner">
                   <span className="admin-card-label">{t('admin.entry.winner')}</span>
@@ -401,7 +404,7 @@ function SeasonSection({ section }: { readonly section: AdminSeasonSection }) {
   return (
     <section className="admin-season" aria-label={title}>
       <h2 className="admin-season-title">{title}</h2>
-      <table className="admin-table">
+      <table className="admin-table" aria-label={title}>
         <thead>
           <tr>
             <th scope="col">{t('admin.col.edition')}</th>

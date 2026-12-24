@@ -4,6 +4,8 @@ import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { listedOr } from './listed.ts';
 import type { AdminProfile } from './profiles.ts';
 import { useAdminData } from './useAdminData.ts';
@@ -15,6 +17,7 @@ const readProfiles = (admin: AdminSource) => admin.profiles();
 export function ProfilesPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readProfiles);
+  usePageTitle(t('admin.profiles.title'));
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
 
@@ -87,6 +90,7 @@ function MergePanel({
   const [chosenAbsorbed, setAbsorbed] = useState('');
   const [chosenKept, setKept] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const { ref: mergeButton, giveBack } = useFocusReturn();
   const { busy, failure, send } = useCommand(onChanged);
   const ids = profiles.map((p) => p.id);
   const absorbedId = listedOr(chosenAbsorbed, ids);
@@ -97,47 +101,32 @@ function MergePanel({
     event.preventDefault();
     setConfirming(true);
   };
+  /** Le formulaire revient, et le focus à son bouton. */
+  const close = () => {
+    giveBack();
+    setConfirming(false);
+  };
 
   return (
     <section className="admin-panel" aria-label={t('admin.profiles.merge')}>
       <h2 className="admin-season-title">{t('admin.profiles.merge')}</h2>
       <div className="admin-panel-body">
         {confirming ? (
-          <>
+          <Confirmation
+            confirmLabel={t('admin.profiles.confirmYes')}
+            busy={busy}
+            onConfirm={() => {
+              send(() => admin.mergePlayers(absorbedId, keptId), close);
+            }}
+            onCancel={close}
+          >
             <p>
               {t('admin.profiles.confirm', {
                 absorbed: nickname(absorbedId),
                 kept: nickname(keptId),
               })}
             </p>
-            <div className="auth-actions">
-              <button
-                type="button"
-                className="auth-button"
-                disabled={busy}
-                onClick={() => {
-                  send(
-                    () => admin.mergePlayers(absorbedId, keptId),
-                    () => {
-                      setConfirming(false);
-                    },
-                  );
-                }}
-              >
-                {t('admin.profiles.confirmYes')}
-              </button>
-              <button
-                type="button"
-                className="auth-button auth-button-secondary"
-                disabled={busy}
-                onClick={() => {
-                  setConfirming(false);
-                }}
-              >
-                {t('admin.cancel')}
-              </button>
-            </div>
-          </>
+          </Confirmation>
         ) : (
           <form className="admin-form" onSubmit={ask}>
             <ProfileSelect
@@ -152,7 +141,12 @@ function MergePanel({
               value={keptId}
               onChange={setKept}
             />
-            <button type="submit" className="auth-button" disabled={absorbedId === keptId}>
+            <button
+              ref={mergeButton}
+              type="submit"
+              className="auth-button"
+              disabled={absorbedId === keptId}
+            >
               {t('admin.profiles.mergeButton')}
             </button>
           </form>

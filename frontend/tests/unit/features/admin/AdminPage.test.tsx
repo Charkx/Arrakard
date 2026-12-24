@@ -205,6 +205,8 @@ describe('l’espace admin', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
 
     expect(screen.getByText('Saison 3 est la saison active.')).toBeTruthy();
+    // Le bouton est revenu à la place de la question, et le focus avec lui.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Clôturer la saison' }));
     expect(admin.closeSeason).not.toHaveBeenCalled();
   });
 

@@ -1,8 +1,9 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { todayInParis } from '../../shared/today.ts';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { useCommand } from './useCommand.ts';
 
 /**
@@ -22,9 +23,13 @@ export function SeasonPanel({
   const [name, setName] = useState('');
   const [year, setYear] = useState(Number(todayInParis().slice(0, 4)));
   const { busy, failure, send } = useCommand(onChanged);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { ref: closeButton, giveBack } = useFocusReturn();
   const reset = () => {
     setConfirming(false);
     setName('');
+    // Le bouton cliqué disparaît avec l'ancien état du panneau.
+    heading.current?.focus();
   };
 
   const open = (event: SyntheticEvent) => {
@@ -34,7 +39,9 @@ export function SeasonPanel({
 
   return (
     <section className="admin-panel" aria-label={t('admin.active.title')}>
-      <h2 className="admin-season-title">{t('admin.active.title')}</h2>
+      <h2 ref={heading} className="admin-season-title" tabIndex={-1}>
+        {t('admin.active.title')}
+      </h2>
       <div className="admin-panel-body">
         {activeSeason === null ? (
           <>
@@ -70,35 +77,24 @@ export function SeasonPanel({
             </form>
           </>
         ) : confirming ? (
-          <>
+          <Confirmation
+            confirmLabel={t('admin.active.confirmYes')}
+            busy={busy}
+            onConfirm={() => {
+              send(() => admin.closeSeason(activeSeason.id), reset);
+            }}
+            onCancel={() => {
+              giveBack();
+              setConfirming(false);
+            }}
+          >
             <p>{t('admin.active.confirm', { season: activeSeason.name })}</p>
-            <div className="auth-actions">
-              <button
-                type="button"
-                className="auth-button"
-                disabled={busy}
-                onClick={() => {
-                  send(() => admin.closeSeason(activeSeason.id), reset);
-                }}
-              >
-                {t('admin.active.confirmYes')}
-              </button>
-              <button
-                type="button"
-                className="auth-button auth-button-secondary"
-                disabled={busy}
-                onClick={() => {
-                  setConfirming(false);
-                }}
-              >
-                {t('admin.cancel')}
-              </button>
-            </div>
-          </>
+          </Confirmation>
         ) : (
           <>
             <p>{t('admin.active.current', { season: activeSeason.name })}</p>
             <button
+              ref={closeButton}
               type="button"
               className="auth-button auth-button-secondary"
               onClick={() => {

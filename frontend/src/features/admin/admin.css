@@ -136,7 +136,8 @@
   font-size: 12px;
 }
 
-.admin-form input {
+.admin-form input:not([type='checkbox'], [type='radio']) {
+  min-height: var(--size-touch);
   padding: 8px 10px;
   border: 0.5px solid var(--line);
   border-radius: var(--radius-sm);
@@ -148,6 +149,7 @@
 
 .admin-form select,
 .admin-card-choice {
+  min-height: var(--size-touch);
   padding: 8px 10px;
   border: 0.5px solid var(--line);
   border-radius: var(--radius-sm);
@@ -160,7 +162,6 @@
 /* Choisir l'édition à publier, à la place de son nom (#150). */
 .admin-card-choice {
   width: 100%;
-  min-height: var(--size-touch);
   margin-top: var(--space-2);
   font-weight: 700;
   text-overflow: ellipsis;
@@ -182,9 +183,14 @@
 .admin-checks label {
   flex-direction: row;
   align-items: center;
+  min-height: var(--size-touch);
 }
 
 .admin-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--size-touch);
   color: var(--ink-2);
   font-size: 13px;
   text-decoration: none;
@@ -261,6 +267,7 @@
 .admin-form .admin-check {
   flex-direction: row;
   align-items: center;
+  min-height: var(--size-touch);
   gap: 6px;
 }
 
@@ -281,6 +288,12 @@
 @media (max-width: 900px) {
   .admin-match-sides {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Au doigt, chaque champ de la feuille se touche sans viser. */
+  .admin-match-side select,
+  .admin-match-side input {
+    min-height: var(--size-touch);
   }
 }
 
@@ -413,6 +426,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  min-height: var(--size-touch);
   gap: 8px 12px;
 }
 
@@ -528,9 +542,11 @@
   gap: var(--space-3);
 }
 
-.admin-match-confirm {
-  grid-column: 1 / -1;
+/* Une question avant un geste qui ne s'annule pas : sur toute la largeur de sa ligne. */
+.admin-confirm {
   display: grid;
+  grid-column: 1 / -1;
+  flex-basis: 100%;
   gap: var(--space-2);
 }
 
@@ -662,17 +678,6 @@
   }
 }
 
-.admin-mvp select,
-.admin-mvp .auth-button {
-  min-height: var(--size-touch);
-}
-
-/* Le MVP n'a pas changé : rien à enregistrer. */
-.admin-mvp .auth-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054). */
 .admin-registrations-news {
   color: var(--positive);
@@ -728,11 +733,4 @@
 
 .admin-registration-remove {
   align-self: center;
-  min-height: var(--size-touch);
-}
-
-.admin-registration-confirm {
-  display: grid;
-  flex-basis: 100%;
-  gap: var(--space-2);
 }

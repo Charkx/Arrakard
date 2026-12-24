@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
+import { Confirmation } from './Confirmation.tsx';
 import { losesWinner, teamsOf, type EditionMatch } from './edition-matches.ts';
 import { useCommand } from './useCommand.ts';
 
@@ -30,6 +32,12 @@ export function EditionMatches({
   const admin = useAdminSource();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const doneText = useRef<HTMLParagraphElement>(null);
+  // La ligne du match disparaît avec ses boutons : le focus va au message qui le dit.
+  useEffect(() => {
+    if (done !== null) doneText.current?.focus();
+  }, [done]);
   const { busy, failure, send } = useCommand(onDeleted, () => {
     setConfirming(null);
     onStale();
@@ -65,12 +73,12 @@ export function EditionMatches({
                       {match.isFinal && ` · ${t('admin.entry.final')}`}
                       {match.draft && ` · ${t('admin.matches.draft')}`}
                     </span>
-                    <span className="admin-draft-team">
-                      <TeamCrest teamTag={teamA} />
+                    <span className="admin-draft-team" title={teamA}>
+                      <TeamCrest teamTag={crestTagOf(teamA)} />
                     </span>
                     <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
-                    <span className="admin-draft-team">
-                      <TeamCrest teamTag={teamB} />
+                    <span className="admin-draft-team" title={teamB}>
+                      <TeamCrest teamTag={crestTagOf(teamB)} />
                     </span>
                     <span className="admin-draft-winner">
                       <span className="admin-card-label">{t('admin.entry.winner')}</span>
@@ -88,7 +96,8 @@ export function EditionMatches({
                         type="button"
                         className="auth-button auth-button-secondary"
                         aria-label={t('admin.matches.deleteLabel', { n })}
-                        onClick={() => {
+                        onClick={(event) => {
+                          opener.current = event.currentTarget;
                           setDone(null);
                           setConfirming(match.matchId);
                         }}
@@ -97,34 +106,22 @@ export function EditionMatches({
                       </button>
                     </span>
                     {confirming === match.matchId && (
-                      <div className="admin-match-confirm">
+                      <Confirmation
+                        confirmLabel={t('admin.matches.deleteYes')}
+                        busy={busy}
+                        onConfirm={() => {
+                          remove(match);
+                        }}
+                        onCancel={() => {
+                          setConfirming(null);
+                          opener.current?.focus();
+                        }}
+                      >
                         <p>{t('admin.matches.confirmDelete', { n, a: teamA, b: teamB })}</p>
                         {!match.draft && <p>{t('admin.matches.published')}</p>}
                         {!match.draft && closedSeason && <p>{t('admin.matches.closedSeason')}</p>}
                         {losesWinner(matches, match) && <p>{t('admin.matches.losesWinner')}</p>}
-                        <div className="auth-actions">
-                          <button
-                            type="button"
-                            className="auth-button"
-                            disabled={busy}
-                            onClick={() => {
-                              remove(match);
-                            }}
-                          >
-                            {t('admin.matches.deleteYes')}
-                          </button>
-                          <button
-                            type="button"
-                            className="auth-button auth-button-secondary"
-                            disabled={busy}
-                            onClick={() => {
-                              setConfirming(null);
-                            }}
-                          >
-                            {t('admin.cancel')}
-                          </button>
-                        </div>
-                      </div>
+                      </Confirmation>
                     )}
                   </li>
                 );
@@ -135,7 +132,11 @@ export function EditionMatches({
         </div>
       )}
       {/* Hors de la liste : il reste affiché quand le dernier match est supprimé. */}
-      {done !== null && <p role="status">{done}</p>}
+      {done !== null && (
+        <p ref={doneText} role="status" tabIndex={-1}>
+          {done}
+        </p>
+      )}
     </>
   );
 }

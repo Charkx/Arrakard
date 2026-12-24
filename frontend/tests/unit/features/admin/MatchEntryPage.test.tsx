@@ -132,6 +132,8 @@ describe('la saisie d’un match', () => {
         'Match 2 enregistré en brouillon : il sera visible après la publication.',
       ),
     ).toBeTruthy();
+    // La feuille neuve a remplacé l'ancienne : le clavier repart du titre.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
     const [editionId, version, match] = admin.recordMatch.mock.calls[0] as unknown as Parameters<
       AdminSource['recordMatch']
     >;

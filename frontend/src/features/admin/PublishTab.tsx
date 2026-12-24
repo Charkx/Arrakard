@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isNewcomer, ratingChange } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
@@ -57,9 +57,21 @@ export function PublishTab({
   // Ici et non dans l'aperçu, qui disparaît si l'autre admin a tout publié.
   // L'édition et pas un oui ou non (`useStaleEdition`) : la page peut passer à une autre.
   const [stale, setStale] = useState<AdminEdition | null>(null);
+  const news = useRef<HTMLDivElement>(null);
+  const justPublished = useRef(false);
+  // L'aperçu disparaît avec le bouton cliqué : le focus va à ce qui le remplace.
+  useEffect(() => {
+    if (!justPublished.current) return;
+    justPublished.current = false;
+    news.current?.focus();
+  }, [published]);
   return (
     <>
-      {published !== null && <Published published={published} />}
+      {published !== null && (
+        <div ref={news} tabIndex={-1}>
+          <Published published={published} />
+        </div>
+      )}
       {stale !== null && (
         <p role="status">
           {edition === null || edition.editionId === stale.editionId
@@ -76,6 +88,7 @@ export function PublishTab({
           onSending={onSending}
           onPublished={(done) => {
             setStale(null);
+            justPublished.current = true;
             onPublished(done);
             onReload();
           }}

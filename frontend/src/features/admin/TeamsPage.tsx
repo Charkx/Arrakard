@@ -1,10 +1,12 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import type { Division } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { listedOr } from './listed.ts';
 import {
   ROSTER_STATUSES,
@@ -24,6 +26,8 @@ const readRosters = (admin: AdminSource) => admin.rosters();
 export function TeamsPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readRosters);
+  usePageTitle(t('admin.teams.title'));
+  const list = useRef<HTMLDivElement>(null);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
 
@@ -50,13 +54,17 @@ export function TeamsPage() {
           {state.data.teams.length === 0 ? (
             <p>{t('admin.teams.empty')}</p>
           ) : (
-            <div className="admin-teams">
+            <div ref={list} className="admin-teams" tabIndex={-1}>
               {state.data.teams.map((team) => (
                 <TeamCard
                   key={team.id}
                   team={team}
                   players={rosterOf(team.id, state.data.players)}
-                  onChanged={reload}
+                  onArchived={() => {
+                    // La fiche va disparaître avec son bouton : le clavier repart de la liste.
+                    list.current?.focus();
+                    reload();
+                  }}
                 />
               ))}
             </div>
@@ -247,16 +255,17 @@ function TransferPanel({
 function TeamCard({
   team,
   players,
-  onChanged,
+  onArchived,
 }: {
   readonly team: AdminTeam;
   readonly players: readonly RosterMember[];
-  readonly onChanged: () => void;
+  readonly onArchived: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
   const [confirming, setConfirming] = useState(false);
-  const { busy, failure, send } = useCommand(onChanged);
+  const { ref: archiveButton, giveBack } = useFocusReturn();
+  const { busy, failure, send } = useCommand(onArchived);
   const title = `${team.tag} · ${team.name}`;
 
   return (
@@ -283,38 +292,27 @@ function TeamCard({
           </ul>
         )}
         {confirming ? (
-          <>
-            <p>{t('admin.teams.confirm', { team: team.tag })}</p>
-            <div className="auth-actions">
-              <button
-                type="button"
-                className="auth-button"
-                disabled={busy}
-                onClick={() => {
-                  send(
-                    () => admin.archiveTeam(team.id),
-                    () => {
-                      setConfirming(false);
-                    },
-                  );
-                }}
-              >
-                {t('admin.teams.confirmYes')}
-              </button>
-              <button
-                type="button"
-                className="auth-button auth-button-secondary"
-                disabled={busy}
-                onClick={() => {
+          <Confirmation
+            confirmLabel={t('admin.teams.confirmYes')}
+            busy={busy}
+            onConfirm={() => {
+              send(
+                () => admin.archiveTeam(team.id),
+                () => {
                   setConfirming(false);
-                }}
-              >
-                {t('admin.cancel')}
-              </button>
-            </div>
-          </>
+                },
+              );
+            }}
+            onCancel={() => {
+              giveBack();
+              setConfirming(false);
+            }}
+          >
+            <p>{t('admin.teams.confirm', { team: team.tag })}</p>
+          </Confirmation>
         ) : (
           <button
+            ref={archiveButton}
             type="button"
             className="auth-button auth-button-secondary admin-archive"
             onClick={() => {

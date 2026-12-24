@@ -28,7 +28,8 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
     );
 
     expect(rows).toHaveLength(3);
-    expect(rows[0]?.textContent).toContain('Noxus');
+    // L'écu n'a la place que d'un tag ; le nom entier est au survol.
+    expect(rows[0]?.querySelector('[title="Noxus"]')?.textContent).toBe('NOX');
     expect(rows[1]?.textContent).toContain('Finale');
     expect(rows[1]?.textContent).not.toContain('Brouillon');
     expect(rows[2]?.textContent).toContain('Brouillon');
@@ -55,6 +56,32 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
     // La page relit l'édition juste après avoir affiché le résultat.
     await waitFor(() => {
       expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('se confirme au clavier : la question prend le focus, Échap le rend au bouton', async () => {
+    const admin = servingMatches();
+    openEdition(admin);
+
+    fireEvent.click(await deleteButton(1));
+    const question = screen.getByText(/^Supprimer le match 1/);
+    expect(document.activeElement?.contains(question)).toBe(true);
+    fireEvent.keyDown(question, { key: 'Escape' });
+
+    expect(screen.queryByRole('button', { name: 'Oui, supprimer' })).toBeNull();
+    expect(document.activeElement).toBe(await deleteButton(1));
+    expect(admin.deleteMatch).not.toHaveBeenCalled();
+  });
+
+  it('un match supprimé, le focus va au message qui le dit', async () => {
+    openEdition(servingMatches());
+
+    fireEvent.click(await deleteButton(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
+
+    const done = await screen.findByText('Match 1 supprimé.');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(done);
     });
   });
 

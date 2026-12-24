@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
 import { inClosedSeason } from './edition-form.ts';
 import { losesWinner, sheetOf, type MatchChange } from './edition-matches.ts';
 import { MatchSheet } from './MatchSheet.tsx';
@@ -30,11 +31,17 @@ export function MatchCorrectionPage() {
   const { state, reload, reread } = useAdminData(load);
   const { stale, saved, changedElsewhere } = useStaleEdition(reload);
   const [corrected, setCorrected] = useState<MatchChange | null>(null);
-
-  if (state.status === 'refused') return <Navigate to="/login" replace />;
   const data = state.status === 'ready' ? state.data : null;
   const edition = data?.form.edition ?? null;
   const match = data?.matches.find((m) => m.matchId === matchId);
+  const title =
+    edition === null || match === undefined
+      ? t('admin.matches.correctTitleAlone')
+      : t('admin.matches.correctTitle', { n: match.matchNumber, edition: edition.name });
+  usePageTitle(title);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  if (state.status === 'refused') return <Navigate to="/login" replace />;
 
   return (
     <LoadArea
@@ -48,10 +55,8 @@ export function MatchCorrectionPage() {
           <Link className="admin-back" to={`/admin/editions/${editionId}`}>
             {t('admin.match.back')}
           </Link>
-          <h1 className="page-title">
-            {edition === null || match === undefined
-              ? t('admin.matches.correctTitleAlone')
-              : t('admin.matches.correctTitle', { n: match.matchNumber, edition: edition.name })}
+          <h1 ref={heading} className="page-title" tabIndex={-1}>
+            {title}
           </h1>
         </>
       }
@@ -81,6 +86,8 @@ export function MatchCorrectionPage() {
             }}
             onSaved={(change) => {
               setCorrected(change);
+              // La feuille relue remplace celle-ci, avec le bouton cliqué.
+              heading.current?.focus({ preventScroll: true });
               saved();
             }}
             onStale={changedElsewhere}

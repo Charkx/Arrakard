@@ -214,6 +214,20 @@ describe('le formulaire d’édition', () => {
       ...details,
       location: 'Futuroscope',
     });
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+  });
+
+  it('Échap referme la question et rend le focus au bouton qui l’a posée', async () => {
+    const admin = serving({ ...FORM, edition: LAN });
+    openSite('/admin/editions/e-lan', { auth: authAs(ADMIN), admin });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Archiver l’édition' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Oui, archiver' }), { key: 'Escape' });
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Archiver l’édition' }));
+    expect(admin.archiveEdition).not.toHaveBeenCalled();
   });
 
   it('relit l’édition qu’un autre admin a modifiée entre-temps, et le dit', async () => {

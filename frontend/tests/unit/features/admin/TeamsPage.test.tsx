@@ -224,6 +224,8 @@ describe('la page des équipes', () => {
     await vi.waitFor(() => {
       expect(screen.queryByRole('region', { name: 'ARK · Arrakis' })).toBeNull();
     });
+    // Le focus n'est pas parti avec la fiche : le clavier repart de la liste.
+    expect(document.activeElement).not.toBe(document.body);
     fireEvent.click(screen.getByRole('button', { name: 'Transférer' }));
 
     expect(admin.transferPlayer).toHaveBeenCalledWith('p-sirocco', {
@@ -240,7 +242,8 @@ describe('la page des équipes', () => {
     fireEvent.click(within(ark).getByRole('button', { name: 'Archiver' }));
     fireEvent.click(within(ark).getByRole('button', { name: 'Annuler' }));
 
-    expect(within(ark).getByRole('button', { name: 'Archiver' })).toBeTruthy();
+    // Le bouton est revenu à la place de la question, et le focus avec lui.
+    expect(document.activeElement).toBe(within(ark).getByRole('button', { name: 'Archiver' }));
     expect(admin.archiveTeam).not.toHaveBeenCalled();
   });
 });
