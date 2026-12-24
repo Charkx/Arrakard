@@ -48,7 +48,11 @@ insert into command_log (organization_id, command, actor_user_id, input, outcome
   ('00000000-0000-0000-0000-00000000000a', 'register', '70000000-0000-0000-0000-000000000004',
    '{"editionId": "20000000-0000-0000-0000-000000000002", "role": "TOP"}', '{"editionId": "20000000-0000-0000-0000-000000000002"}', '2026-12-22 20:40+00'),
   ('00000000-0000-0000-0000-00000000000a', 'unregister', '70000000-0000-0000-0000-000000000004',
-   '{"editionId": "20000000-0000-0000-0000-000000000002"}', '{"editionId": "20000000-0000-0000-0000-000000000002"}', '2026-12-22 20:50+00');
+   '{"editionId": "20000000-0000-0000-0000-000000000002"}', '{"editionId": "20000000-0000-0000-0000-000000000002"}', '2026-12-22 20:50+00'),
+  -- IH #6, ensuite : l'admin un, celui qui lit, retire un inscrit (#120).
+  ('00000000-0000-0000-0000-00000000000a', 'removeRegistration', '70000000-0000-0000-0000-000000000001',
+   '{"editionId": "20000000-0000-0000-0000-000000000001", "registrationId": "80000000-0000-0000-0000-000000000001"}',
+   '{"editionId": "20000000-0000-0000-0000-000000000001"}', '2026-12-22 21:00+00');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "70000000-0000-0000-0000-000000000001", "role": "authenticated"}';
@@ -56,7 +60,7 @@ select results_eq(
   $$ select by_me, admin_name, changed_at
      from admin_last_edition_change('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001') $$,
   $$ values (false, 'Essai Deux'::text, '2026-12-22 20:10+00'::timestamptz) $$,
-  'la dernière commande sur l''édition dit qui l''a envoyée, par sa carte de joueur, et quand');
+  'la dernière commande sur l''édition dit qui l''a envoyée, par sa carte de joueur, et quand ; retirer ensuite un inscrit ne la cache pas');
 select results_eq(
   $$ select by_me from admin_last_edition_change('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000002') $$,
   $$ values (true) $$,
