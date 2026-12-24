@@ -996,8 +996,10 @@ function focusedStop(): string | null {
   if (getComputedStyle(element).outlineStyle === 'none') return `${name} : sans contour`;
   const box = element.getBoundingClientRect();
   const x = Math.max(0, box.left) + Math.min(box.width, innerWidth) / 2;
-  // Un contenu d'onglet dépasse l'écran : son début suffit.
-  for (const y of [box.top + 2, Math.min(box.bottom, box.top + 300) - 2]) {
+  // Un contenu d'onglet dépasse l'écran : son début suffit. D'un grand champ de texte, Chrome
+  // ne montre que la ligne où l'on écrit.
+  const end = element.matches('textarea') ? box.top + 24 : Math.min(box.bottom, box.top + 300);
+  for (const y of [box.top + 2, end - 2]) {
     const top = document.elementFromPoint(x, y);
     if (top === null || !(element.contains(top) || top.contains(element))) {
       return `${name} : caché`;
@@ -1039,4 +1041,44 @@ for (const [name, address, account] of [
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(660);
   });
+}
+
+/** Ce qui ne s'affiche qu'après un geste se lit et se nomme aussi bien que le reste (#126). */
+for (const { width } of VIEWPORTS) {
+  for (const [name, address, account, open] of [
+    ['menu du compte', '/how-it-works', 'carte', (page: Page) => clickOn(page, 'Menu du compte')],
+    ['choix du rôle', '/event/e-ih', 'carte', (page: Page) => clickOn(page, 'S’inscrire')],
+    [
+      'confirmation',
+      '/admin/editions/e-ih',
+      'carte',
+      (page: Page) => clickOn(page, 'Retirer Capitaine-au-long-cours'),
+    ],
+    [
+      'bouton survolé',
+      '/admin',
+      'carte',
+      (page: Page) => page.locator('.auth-button:not(.auth-button-secondary)').first().hover(),
+    ],
+    ['accueil en anglais', '/', undefined, inEnglish],
+    ['classement en anglais', '/leaderboard', undefined, inEnglish],
+    ['profil en anglais', '/player/p-lanterne', undefined, inEnglish],
+  ] as const) {
+    test(`en ${width} px, « ${name} » se lit et se nomme`, async ({ page, baseURL }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await openAt(page, baseURL, width, address, account);
+
+      await open(page);
+
+      expect(await accessibilityProblems(page)).toEqual([]);
+    });
+  }
+}
+
+function clickOn(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true }).click();
+}
+
+function inEnglish(page: Page) {
+  return clickOn(page, 'Switch to English');
 }

@@ -13,14 +13,22 @@ interface ShownText {
  * dédié : ils ne remplacent pas un essai avec un vrai lecteur d'écran.
  */
 export async function accessibilityProblems(page: Page): Promise<string[]> {
-  return [...(await structureProblems(page)), ...(await contrastProblems(page))];
+  // Le détail d'un match se lit aussi : on ouvre tout le temps de la mesure.
+  const setOpen = (open: boolean) =>
+    page.locator('main details').evaluateAll((all, value) => {
+      for (const details of all) (details as HTMLDetailsElement).open = value;
+    }, open);
+  await setOpen(true);
+  const problems = [...(await structureProblems(page)), ...(await contrastProblems(page))];
+  await setOpen(false);
+  return problems;
 }
 
 /** Les titres, les noms des contrôles et des repères, la taille des cibles. */
 async function structureProblems(page: Page): Promise<string[]> {
   const problems = await page.evaluate(() => {
     const found: string[] = [];
-    const shown = (element: Element) => element.getClientRects().length > 0;
+    const shown = (element: Element) => element.checkVisibility({ visibilityProperty: true });
 
     let level = 0;
     for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
@@ -84,11 +92,20 @@ async function structureProblems(page: Page): Promise<string[]> {
  * face aux pixels qui sont vraiment derrière lui, dégradés et transparences compris.
  */
 async function contrastProblems(page: Page): Promise<string[]> {
-  const texts = await page.evaluate(readTexts);
+  // La barre du bas suit la fenêtre et couvre le contenu : chacun se mesure à part.
+  const bar = await measureTexts(page, '.bottom-bar', '');
+  const rest = await measureTexts(page, 'body', '.bottom-bar');
+  return [...bar, ...rest];
+}
+
+async function measureTexts(page: Page, zone: string, hidden: string): Promise<string[]> {
+  const texts = await page.evaluate(readTexts, { zone, hidden });
+  if (texts.length === 0) return [];
   // `-webkit-text-fill-color` cache les lettres sans toucher à `currentColor`.
   const hideTexts = await page.addStyleTag({
     content: `*, *::before, *::after, *::placeholder {
-      -webkit-text-fill-color: transparent !important; text-shadow: none !important; }`,
+      -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
+      ${hidden || 'no-element'} { visibility: hidden !important; }`,
   });
   const image = await page.screenshot({ fullPage: true, animations: 'disabled' });
   await hideTexts.evaluate((style) => {
@@ -98,7 +115,7 @@ async function contrastProblems(page: Page): Promise<string[]> {
 }
 
 /** Dans la page : les textes visibles, hors ceux des contrôles inactifs (exclus des WCAG). */
-function readTexts(): ShownText[] {
+function readTexts({ zone, hidden }: { zone: string; hidden: string }): ShownText[] {
   const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   if (!pen) throw new Error('Pas de canvas.');
   /** La couleur rouge, vert, bleu et opacité, quelle que soit son écriture. */
@@ -116,14 +133,18 @@ function readTexts(): ShownText[] {
   const boxOf = ({ x, y, width, height }: DOMRect, inset = 0) =>
     [x + scrollX + inset, y + scrollY + inset, width - 2 * inset, height - 2 * inset] as const;
 
+  const isMeasured = (element: Element) =>
+    element.closest(zone) !== null &&
+    (hidden === '' || element.closest(hidden) === null) &&
+    element.checkVisibility({ visibilityProperty: true }) &&
+    element.closest('.sr-only, .skip-link, script, style, option, :disabled') === null;
+
   const texts: ShownText[] = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const element = walker.currentNode.parentElement;
     const text = walker.currentNode.textContent?.trim() ?? '';
-    if (!element || text === '') continue;
-    // Les barres suivent la fenêtre et couvriraient le texte d'une autre partie de la page.
-    if (element.closest('.sr-only, .skip-link, script, style, option, :disabled')) continue;
+    if (!element || text === '' || !isMeasured(element)) continue;
     const range = document.createRange();
     range.selectNodeContents(walker.currentNode);
     const boxes = [...range.getClientRects()].filter((box) => {
@@ -143,7 +164,7 @@ function readTexts(): ShownText[] {
   for (const field of document.querySelectorAll<HTMLInputElement>(
     'input:not([type=checkbox], [type=radio], [type=file]), select, textarea',
   )) {
-    if (field.disabled) continue;
+    if (!isMeasured(field)) continue;
     const empty = field.value === '' && field.placeholder;
     texts.push({
       text: field.value || field.placeholder || field.tagName,
