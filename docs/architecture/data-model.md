@@ -338,6 +338,11 @@ elle ne montre rien de plus que les tables qu'elle rassemble, et ne s'écrit pas
 | `recap_view`                | Récap      | Une ligne par publication : sa date, son édition, le vainqueur, le MVP, les comptes de paliers et de nouveaux, et si tous ses matchs ont été supprimés ([ADR 0044](../adr/0044-le-recap-est-une-projection-publique.md)). |
 | `recap_risers_view`         | Récap      | Une ligne par joueur qui monte : son pseudo, sa note avant et après, son palier.                                                                                                                                          |
 
+La pastille « ma carte » de la barre ne passe pas par une vue : le lien entre un
+compte Discord et une carte est privé. Le joueur connecté lit la sienne par la
+fonction `my_card(org)`, qui ne répond que pour celui qui l'appelle
+([ADR 0053](../adr/0053-un-joueur-lit-sa-carte-par-une-fonction.md)).
+
 `player_season_ratings.breakdown` garde l'explication de note en JSON, telle
 que le domaine la calcule (`RatingBreakdown`, voir la
 [spécification de la note](../domain/rating-spec.md#explication-de-note)).

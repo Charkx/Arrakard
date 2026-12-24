@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { useAuthSource } from '../../data/DataContext.tsx';
-import { SignInFailed, type SignedInUser } from '../../data/auth-source.ts';
+import { useAccount, useAuthSource } from '../../data/DataContext.tsx';
+import type { SignedInUser } from '../../data/auth-source.ts';
 import { withoutDiscordReturn } from '../../data/discord-return.ts';
 import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
-
-type State =
-  | { readonly status: 'loading' }
-  | { readonly status: 'error' }
-  | { readonly status: 'ready'; readonly user: SignedInUser | null };
 
 /** Ce que la page dit du rôle de l'utilisateur connecté. */
 function roleText({ role, adminExpired }: SignedInUser): TextKey {
@@ -18,40 +13,41 @@ function roleText({ role, adminExpired }: SignedInUser): TextKey {
   return role === 'member' ? 'auth.role.member' : 'auth.role.none';
 }
 
+/** Le dernier essai de connexion ou de déconnexion fait sur cette page. */
+type Attempt = 'none' | 'started' | 'signInFailed' | 'signOutFailed';
+
+/** L'échec à dire. Celui du chargement s'efface dès qu'on essaie autre chose. */
+function failureText(attempt: Attempt, loadFailed: boolean): TextKey | null {
+  if (attempt === 'signInFailed') return 'auth.error';
+  if (attempt === 'signOutFailed') return 'account.signOutError';
+  return attempt === 'none' && loadFailed ? 'auth.error' : null;
+}
+
 /** Se connecter avec Discord, voir son rôle, se déconnecter (ADR 0030). */
 export function LoginPage() {
   const { t } = useI18n();
   const auth = useAuthSource();
-  const [state, setState] = useState<State>({ status: 'loading' });
-  const [failed, setFailed] = useState(false);
-  // Vrai quand la connexion a lu l'adresse : avant, la nettoyer perdrait le code de Discord.
-  const [addressRead, setAddressRead] = useState(false);
+  const { account, returnFailed, refresh, signOut: closeSession } = useAccount();
+  const [attempt, setAttempt] = useState<Attempt>('none');
+  const failure = failureText(attempt, returnFailed || account.status === 'error');
+  // La connexion a lu l'adresse : avant, la nettoyer perdrait le code de Discord.
+  const addressRead =
+    returnFailed || account.status === 'signedIn' || account.status === 'signedOut';
 
-  useEffect(() => {
-    let current = true;
-    auth.currentUser().then(
-      (user) => {
-        if (!current) return;
-        setState({ status: 'ready', user });
-        setAddressRead(true);
-      },
-      (error: unknown) => {
-        if (!current) return;
-        setAddressRead(error instanceof SignInFailed);
-        setState({ status: 'error' });
-        setFailed(true);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [auth]);
+  // Relit le compte à chaque visite, session enregistrée ou non : on revient peut-être de Discord.
+  useEffect(refresh, [refresh]);
 
   // Le message s'efface à chaque essai : s'il revient, un lecteur d'écran le relit.
   const startSignIn = () => {
-    setFailed(false);
+    setAttempt('started');
     auth.signIn().catch(() => {
-      setFailed(true);
+      setAttempt('signInFailed');
+    });
+  };
+  const startSignOut = () => {
+    setAttempt('started');
+    closeSession().catch(() => {
+      setAttempt('signOutFailed');
     });
   };
 
@@ -62,16 +58,7 @@ export function LoginPage() {
     </button>
   );
   const signOut = (
-    <button
-      type="button"
-      className="auth-button auth-button-secondary"
-      onClick={() => {
-        void auth.signOut().then(() => {
-          setState({ status: 'ready', user: null });
-          setFailed(false);
-        });
-      }}
-    >
+    <button type="button" className="auth-button auth-button-secondary" onClick={startSignOut}>
       {t('auth.signOut')}
     </button>
   );
@@ -80,32 +67,32 @@ export function LoginPage() {
     <section className="auth-page">
       {addressRead && <CleanAddress />}
       <h1 className="page-title">{t('auth.title')}</h1>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {failed && <p role="alert">{t('auth.error')}</p>}
-      {state.status === 'error' && (
+      {account.status === 'unknown' && <p role="status">{t('common.loading')}</p>}
+      {failure && <p role="alert">{t(failure)}</p>}
+      {account.status === 'error' && (
         <div className="auth-actions">
           {signIn}
           {signOut}
         </div>
       )}
-      {state.status === 'ready' && state.user === null && (
+      {account.status === 'signedOut' && (
         <>
           <p>{t('auth.intro')}</p>
           {signIn}
         </>
       )}
-      {state.status === 'ready' && state.user !== null && (
+      {account.status === 'signedIn' && (
         <>
-          <p>{t('auth.signedInAs', { name: state.user.name })}</p>
-          <p>{t(roleText(state.user))}</p>
-          {state.user.adminExpired ? (
+          <p>{t('auth.signedInAs', { name: account.user.name })}</p>
+          <p>{t(roleText(account.user))}</p>
+          {account.user.adminExpired ? (
             <div className="auth-actions">
               {signIn}
               {signOut}
             </div>
           ) : (
             <div className="auth-actions">
-              {state.user.role === 'admin' && (
+              {account.user.role === 'admin' && (
                 <Link to="/admin" className="auth-button">
                   {t('auth.openAdmin')}
                 </Link>

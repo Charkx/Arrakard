@@ -12,7 +12,7 @@ import {
 import { DataProvider } from '#src/data/DataContext.tsx';
 import { supabaseSession } from '#src/data/supabase-auth.ts';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
-import { inMemorySource, openSite, REFUSED } from '#support/render.tsx';
+import { inMemorySource, NOBODY, openSite, REFUSED } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -27,6 +27,7 @@ afterEach(() => {
 /** Une connexion simulée : cet utilisateur est connecté, ou personne. */
 function fakeAuth(user: SignedInUser | null | 'fails') {
   const auth = {
+    ...NOBODY,
     currentUser: vi.fn(() =>
       user === 'fails' ? Promise.reject(new Error('Discord injoignable')) : Promise.resolve(user),
     ),
@@ -47,7 +48,9 @@ describe('la page de connexion', () => {
   });
 
   it('dit à un admin qu’il est admin de l’organisation', async () => {
-    openSite('/login', { auth: fakeAuth({ name: 'Kinox', role: 'admin', adminExpired: false }) });
+    openSite('/login', {
+      auth: fakeAuth({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false }),
+    });
 
     expect(await screen.findByText('Connecté en tant que Kinox.')).toBeTruthy();
     expect(screen.getByText('Tu es admin d’Arrakis.')).toBeTruthy();
@@ -57,20 +60,22 @@ describe('la page de connexion', () => {
 
   it('dit à un joueur du serveur qu’il est membre, sans droits d’admin', async () => {
     openSite('/login', {
-      auth: fakeAuth({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: fakeAuth({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
     });
 
     expect(await screen.findByText('Tu es membre d’Arrakis, sans droits d’admin.')).toBeTruthy();
   });
 
   it('dit à un compte hors du serveur Discord qu’il n’est pas membre', async () => {
-    openSite('/login', { auth: fakeAuth({ name: 'Visiteur', role: null, adminExpired: false }) });
+    openSite('/login', {
+      auth: fakeAuth({ accountId: 'u-1', name: 'Visiteur', role: null, adminExpired: false }),
+    });
 
     expect(await screen.findByText(/pas sur le serveur Discord d’Arrakis/)).toBeTruthy();
   });
 
   it('demande à un admin non revérifié depuis 7 jours de se reconnecter', async () => {
-    const auth = fakeAuth({ name: 'Kinox', role: 'admin', adminExpired: true });
+    const auth = fakeAuth({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: true });
     openSite('/login', { auth });
 
     expect(await screen.findByText(/pas été revérifiés depuis 7 jours/)).toBeTruthy();
@@ -79,7 +84,7 @@ describe('la page de connexion', () => {
   });
 
   it('déconnecte, puis propose de se reconnecter', async () => {
-    const auth = fakeAuth({ name: 'Kinox', role: 'admin', adminExpired: false });
+    const auth = fakeAuth({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false });
     openSite('/login', { auth });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
@@ -149,7 +154,7 @@ describe('l’adresse au retour de Discord', () => {
 
   it('perd le code une fois la connexion terminée', async () => {
     openSite('/login?code=abc', {
-      auth: fakeAuth({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: fakeAuth({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
     });
 
     await screen.findByText('Connecté en tant que Lanterne.');

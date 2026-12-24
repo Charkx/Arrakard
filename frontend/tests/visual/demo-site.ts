@@ -1,6 +1,6 @@
 import { explainRating, tierOf } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
-import type { AuthSource } from '#src/data/auth-source.ts';
+import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import {
   toMatches,
@@ -424,9 +424,31 @@ const LEAGUE: AdminEdition = {
   registrationCount: 0,
 };
 
-export const DEMO_AUTH: AuthSource = {
+/** Un admin inventé dont la session est enregistrée, avec cette carte. */
+const signedInWith = (card: () => Promise<MyCard | null>): AuthSource => ({
   ...NOBODY,
-  currentUser: () => Promise.resolve({ name: 'Gardien', role: 'admin', adminExpired: false }),
+  hasSavedSession: () => true,
+  currentUser: () =>
+    Promise.resolve({ accountId: 'u-1', name: 'Gardien', role: 'admin', adminExpired: false }),
+  myCard: card,
+});
+const myCard = (nickname: string, seasonRating: MyCard['seasonRating']) => () =>
+  Promise.resolve({ playerId: 'p-lanterne', nickname, seasonRating });
+
+/** Les comptes des captures, choisis par `?account=` ; sans lui, un visiteur. */
+export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
+  carte: signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
+  'sans-carte': signedInWith(() => Promise.resolve(null)),
+  'sans-note': signedInWith(myCard('Lanterne', null)),
+  'pseudo-long': signedInWith(
+    myCard('Apprentitimonierdugrandlarge', { rating: 91, tier: 'elite' }),
+  ),
+  indisponible: signedInWith(() => Promise.reject(new Error('Fonction absente.'))),
+  'en-attente': signedInWith(() => new Promise<never>(() => undefined)),
+  'deconnexion-refusee': {
+    ...signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
+    signOut: () => Promise.reject(new Error('Réseau coupé.')),
+  },
 };
 
 /** Ce que la page d'accueil de l'admin lit ; toute commande reste refusée. */

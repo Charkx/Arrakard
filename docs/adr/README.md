@@ -49,11 +49,11 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0027](0027-statut-calcule-a-l-affichage.md)             | Le statut d'une édition se calcule à l'affichage                  | Accepté                                      |
 | [0028](0028-brouillons-caches-par-les-droits.md)         | Les brouillons, cachés par les droits d'accès                     | Accepté, précisé par 0045, complété par 0048 |
 | [0029](0029-le-site-par-fonctionnalite.md)               | Le site rangé par fonctionnalité                                  | Accepté                                      |
-| [0030](0030-le-role-admin-vient-de-discord.md)           | Le rôle admin vient de Discord, à chaque connexion                | Accepté                                      |
-| [0031](0031-lectures-admin-par-fonctions.md)             | L’espace admin lit par des fonctions réservées                    | Accepté, complété par 0042                   |
+| [0030](0030-le-role-admin-vient-de-discord.md)           | Le rôle admin vient de Discord, à chaque connexion                | Accepté, amendé par 0053                     |
+| [0031](0031-lectures-admin-par-fonctions.md)             | L’espace admin lit par des fonctions réservées                    | Accepté, complété par 0042 et 0053           |
 | [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) | Une saison clôturée ne reçoit plus de match                       | Accepté, amendé par 0049                     |
 | [0033](0033-transferts-dates-du-jour.md)                 | Les transferts sont datés du jour, l'archivage libère les joueurs | Accepté                                      |
-| [0034](0034-fusionner-deux-profils.md)                   | Fusionner deux profils, lier une carte à Discord                  | Accepté                                      |
+| [0034](0034-fusionner-deux-profils.md)                   | Fusionner deux profils, lier une carte à Discord                  | Accepté, amendé par 0036, complété par 0053  |
 | [0035](0035-editions-saisies-par-l-admin.md)             | Les éditions saisies par l'admin, et leur archivage               | Accepté                                      |
 | [0036](0036-la-fusion-suit-le-plan-du-domaine.md)        | La fusion suit le plan du domaine                                 | Accepté                                      |
 | [0037](0037-saisir-un-match-a-la-main.md)                | Saisir un match à la main                                         | Accepté, précisé par 0047                    |
@@ -71,3 +71,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0049](0049-corriger-et-supprimer-un-match.md)           | Corriger ou supprimer un match                                    | Accepté, complété par 0050                   |
 | [0050](0050-changer-le-mvp-sans-publier.md)              | Changer ou retirer le MVP de soirée sans publier                  | Accepté                                      |
 | [0051](0051-autonomie-sur-les-lots-de-la-maquette.md)    | L'autonomie couvre les lots de la maquette, avec une pause        | Accepté                                      |
+| [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md)  | Un joueur connecté lit sa carte par une fonction                  | Accepté                                      |

@@ -85,6 +85,10 @@
 .ak-avatar--bronze {
   --avatar-tier: var(--tier-bronze);
 }
+/* Sans note : ni palier, ni couleur de palier. */
+.ak-avatar--unrated {
+  --avatar-tier: var(--ink-3);
+}
 
 /* ── Écu d'équipe ── bouclier, et non hexagone : la forme seule suffit à le
    distinguer de l'avatar d'un joueur. Détouré de la couleur de l'équipe et

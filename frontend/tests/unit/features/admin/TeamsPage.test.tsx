@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { Rosters } from '#src/features/admin/teams.ts';
-import { openSite } from '#support/render.tsx';
+import { NOBODY, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -15,13 +15,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const ADMIN: SignedInUser = { name: 'Kinox', role: 'admin', adminExpired: false };
+const ADMIN: SignedInUser = { accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false };
 
 function authAs(user: SignedInUser | null): AuthSource {
   return {
+    ...NOBODY,
     currentUser: () => Promise.resolve(user),
-    signIn: () => Promise.resolve(),
-    signOut: () => Promise.resolve(),
   };
 }
 
@@ -102,7 +101,7 @@ describe('la page des équipes', () => {
 
   it('renvoie un simple membre vers la connexion', async () => {
     openSite('/admin/teams', {
-      auth: authAs({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: authAs({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
       admin: serving(),
     });
 

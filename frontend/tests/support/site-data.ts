@@ -141,6 +141,8 @@ export interface SiteData {
 }
 
 export const NOBODY: AuthSource = {
+  hasSavedSession: () => false,
+  myCard: () => Promise.resolve(null),
   currentUser: () => Promise.resolve(null),
   signIn: () => Promise.resolve(),
   signOut: () => Promise.resolve(),

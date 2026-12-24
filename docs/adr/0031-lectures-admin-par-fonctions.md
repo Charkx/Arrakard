@@ -49,3 +49,7 @@ est chargée à la demande avec la connexion, dont elle partage la session.
 > **Complété par [0042](0042-l-apercu-se-lit-par-une-edge-function.md).** Une
 > lecture d'admin qui a besoin d'un calcul du domaine, comme l'aperçu d'une
 > publication, passe par une Edge Function.
+
+> **Complété par [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md).** Un
+> joueur connecté lit sa carte par une fonction du même genre, sans rôle à
+> vérifier : elle ne répond que pour celui qui l'appelle.

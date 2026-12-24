@@ -1,6 +1,6 @@
 # 0030 — Le rôle admin vient de Discord, à chaque connexion
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md) (les pages publiques chargent la connexion si une session est enregistrée)
 - **Date** : 2026-11-22
 - **Amende** : [0024](0024-lire-avec-postgrest-js.md) (`auth-js` au lieu de `supabase-js`)
 
@@ -50,6 +50,11 @@ fois par semaine.
 connexion, et non `supabase-js` entier. Les pages publiques ne le
 téléchargent pas : le script de poids de la CI ne compte que les fichiers que
 cite `index.html`, et échoue si la bibliothèque de connexion s'y trouve.
+
+> **Amendé par [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md).** La
+> barre du site montre le compte connecté : les pages publiques chargent la
+> bibliothèque quand une session est enregistrée dans le navigateur, et
+> seulement alors.
 
 ## Options écartées
 

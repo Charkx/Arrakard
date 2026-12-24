@@ -95,6 +95,7 @@ describe('le retour de Discord', () => {
     await expect(auth.currentUser()).rejects.toThrow('code refusé');
 
     expect(await auth.currentUser()).toEqual({
+      accountId: 'u-1',
       name: 'Lanterne',
       role: 'member',
       adminExpired: false,
@@ -107,5 +108,60 @@ describe('le retour de Discord', () => {
     const { auth } = supabaseSession(CONFIG);
 
     expect(await auth.currentUser()).toBeNull();
+  });
+});
+
+describe('ma carte', () => {
+  /** L'API reconnaît la session, et répond ceci à la lecture de la carte. */
+  function givenCardResponse(card: () => Response) {
+    givenOldSession();
+    const others = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL | Request, init?: RequestInit) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input);
+        return pathname.endsWith('/rpc/my_card') ? Promise.resolve(card()) : others(input, init);
+      }),
+    );
+  }
+
+  it('est lue avec sa note et son palier de la saison active', async () => {
+    givenCardResponse(() =>
+      Response.json([{ player_id: 'p-1', nickname: 'Lanterne', rating: 83, tier: 'gold' }]),
+    );
+
+    const card = await supabaseSession(CONFIG).auth.myCard();
+
+    expect(card).toEqual({
+      playerId: 'p-1',
+      nickname: 'Lanterne',
+      seasonRating: { rating: 83, tier: 'gold' },
+    });
+  });
+
+  it('n’a pas de note sans partie dans la saison active', async () => {
+    givenCardResponse(() =>
+      Response.json([{ player_id: 'p-1', nickname: 'Lanterne', rating: null, tier: null }]),
+    );
+
+    const card = await supabaseSession(CONFIG).auth.myCard();
+
+    expect(card).toEqual({ playerId: 'p-1', nickname: 'Lanterne', seasonRating: null });
+  });
+
+  it('n’existe pas pour un compte qu’aucun admin n’a lié', async () => {
+    givenCardResponse(() => Response.json([]));
+
+    expect(await supabaseSession(CONFIG).auth.myCard()).toBeNull();
+  });
+
+  it('est un échec, et non une absence de carte, quand la base n’a pas encore la fonction', async () => {
+    givenCardResponse(() =>
+      Response.json({ code: 'PGRST202', message: 'fonction absente' }, { status: 404 }),
+    );
+
+    await expect(supabaseSession(CONFIG).auth.myCard()).rejects.toMatchObject({
+      code: 'PGRST202',
+    });
   });
 });

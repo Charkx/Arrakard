@@ -61,3 +61,6 @@ admin lit les profils par `admin_profiles` (ADR 0031).
   avec lui.
 - Ce lien permettra plus tard à un joueur connecté de retrouver sa carte (sa
   personnalisation, cas d'usage du joueur), sans nouvelle donnée.
+
+> **Complété par [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md).** Le
+> joueur connecté retrouve sa carte par la fonction `my_card`.

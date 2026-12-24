@@ -85,8 +85,7 @@
   margin-left: auto;
 }
 
-.lang-toggle,
-.navbar-sign-in {
+.lang-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -110,17 +109,6 @@
   border-color: var(--line);
 }
 
-.navbar-sign-in {
-  padding: 0 var(--space-5);
-  background: var(--brand-violet);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.navbar-sign-in:hover {
-  background: var(--brand-violet-text);
-}
-
 /* ── Barre du bas ── sur téléphone seulement. */
 .bottom-bar {
   display: none;
@@ -129,18 +117,6 @@
 @media (max-width: 599px) {
   .navbar-links {
     display: none;
-  }
-
-  /* Il ne reste que le logo ; son texte est encore lu aux lecteurs d'écran. */
-  .navbar-sign-in {
-    padding: 0;
-  }
-  .navbar-sign-in-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .bottom-bar {
