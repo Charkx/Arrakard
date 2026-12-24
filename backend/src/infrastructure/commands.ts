@@ -1,5 +1,6 @@
 import {
   CommandRejected,
+  type CardRepository,
   toPublicationFact,
   type Clock,
   type CommandLog,
@@ -18,7 +19,12 @@ import {
   type TeamRepository,
   type UnitOfWork,
 } from '../application/index.ts';
-import { matchEntryFacts, type EditionType, type PerformanceFact } from '../domain/index.ts';
+import {
+  matchEntryFacts,
+  type Career,
+  type EditionType,
+  type PerformanceFact,
+} from '../domain/index.ts';
 import type { Sql, TransactionSql } from 'postgres';
 import { postgresRecomputePorts } from './ports.ts';
 
@@ -45,6 +51,7 @@ export function postgresUnitOfWork(sql: Sql): UnitOfWork {
           teams: postgresTeams(tx),
           players: postgresPlayers(tx),
           registrations: postgresRegistrations(tx),
+          cards: postgresCards(tx),
           commandLog: postgresCommandLog(tx),
         });
       })) as Awaited<ReturnType<typeof work>>;
@@ -711,6 +718,56 @@ function postgresRegistrations(tx: TransactionSql): RegistrationRepository {
           and id = ${registrationId}
         returning id`;
       return removed.length > 0;
+    },
+  };
+}
+
+function postgresCards(tx: TransactionSql): CardRepository {
+  return {
+    async ownCard(organizationId, discordUserId) {
+      // Le parcours vient de la vue que lit le site : la page et le serveur
+      // jugent les options sur les mêmes chiffres (ADR 0055).
+      const [card] = await tx<
+        {
+          player_id: string;
+          games: number;
+          wins: number;
+          kills: number;
+          deaths: number;
+          assists: number;
+          roles: Career['roles'];
+          teams: string[];
+          event_mvps: number;
+          rating: number | null;
+          impact: number;
+          consistency: number;
+          clutch: number;
+        }[]
+      >`
+        select v.player_id, v.games, v.wins, v.kills, v.deaths, v.assists, v.roles, v.teams,
+               v.event_mvps, v.rating, v.impact, v.consistency, v.clutch
+        from players p
+        join player_card_view v on v.organization_id = p.organization_id and v.player_id = p.id
+        where p.organization_id = ${organizationId} and p.discord_user_id = ${discordUserId}`;
+      if (!card) return undefined;
+      const { player_id: playerId, event_mvps: eventMvps, ...row } = card;
+      const { rating, impact, consistency, clutch, ...totals } = row;
+      const seasonRating = rating === null ? null : { rating, impact, consistency, clutch };
+      return { playerId, career: { ...totals, eventMvps, seasonRating } };
+    },
+    async customize(organizationId, playerId, { title, background, riotAccounts }) {
+      const changes = {
+        ...(title !== undefined && { title }),
+        ...(background !== undefined && { background }),
+        ...(riotAccounts && { riot_accounts: tx.json(riotAccounts as never) }),
+      };
+      await tx`
+        insert into card_customizations (organization_id, player_id)
+        values (${organizationId}, ${playerId})
+        on conflict (player_id) do nothing`;
+      await tx`
+        update card_customizations set ${tx(changes)}
+        where organization_id = ${organizationId} and player_id = ${playerId}`;
     },
   };
 }

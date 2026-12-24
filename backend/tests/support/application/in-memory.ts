@@ -1,5 +1,6 @@
 import {
   matchEntryFacts,
+  type Career,
   type Facts,
   type MatchFact,
   type PerformanceFact,
@@ -22,6 +23,7 @@ import type {
   SeasonStatus,
 } from '#application/index.ts';
 import type {
+  StoredCustomization,
   EditionRecord,
   PublicationRecord,
   RecordedMatch,
@@ -73,6 +75,10 @@ interface StoredOrganization {
   readonly aliases: Map<string, Set<string>>;
   /** Les fichiers importés : lignes lues → édition. */
   readonly imports: Map<string, string>;
+  /** Les personnalisations, par joueur. */
+  readonly customizations: Map<string, StoredCustomization>;
+  /** Les notes de saison qu'un test impose, par joueur : elles priment sur les projections. */
+  readonly forcedRatings: Map<string, Career['seasonRating']>;
   /** Les inscriptions, par ordre d'arrivée. */
   registrations: StoredRegistration[];
   readonly commandLog: CommandLogEntry[];
@@ -120,6 +126,16 @@ export interface InMemoryStore extends RecomputePorts {
     organizationId: string,
     match: MatchFact,
     performances: readonly PerformanceFact[],
+  ): void;
+  /** Remplace la note du joueur dans la saison active ; null : il n'en a pas. */
+  setSeasonRating(organizationId: string, playerId: string, rating: Career['seasonRating']): void;
+  /** La personnalisation d'un joueur, ou `undefined`. */
+  customizationOf(organizationId: string, playerId: string): StoredCustomization | undefined;
+  /** Écrit la personnalisation d'un joueur. */
+  setCustomization(
+    organizationId: string,
+    playerId: string,
+    customization: StoredCustomization,
   ): void;
   /** Un profil de l'organisation, ou `undefined`. */
   profileOf(organizationId: string, playerId: string): ProfileRecord | undefined;
@@ -713,6 +729,28 @@ export function inMemoryStore(): InMemoryStore {
         return Promise.resolve(removed);
       },
     },
+    cards: {
+      ownCard(organizationId, discordUserId) {
+        const organization = find(organizationId);
+        // La mémoire n'archive pas les joueurs : ce refus se teste sur Postgres.
+        const playerId = [...organization.discordLinks].find(([, d]) => d === discordUserId)?.[0];
+        if (playerId === undefined || organization.mergedInto.has(playerId)) {
+          return Promise.resolve(undefined);
+        }
+        return Promise.resolve({ playerId, career: careerOf(organization, playerId) });
+      },
+      customize(organizationId, playerId, { title, background, riotAccounts }) {
+        const { customizations } = find(organizationId);
+        const stored = customizations.get(playerId) ?? NO_CUSTOMIZATION;
+        customizations.set(playerId, {
+          ...stored,
+          ...(title !== undefined && { title }),
+          ...(background !== undefined && { background }),
+          ...(riotAccounts && { riotAccounts }),
+        });
+        return Promise.resolve();
+      },
+    },
     commandLog: {
       append(entry) {
         return Promise.resolve().then(() => {
@@ -772,6 +810,8 @@ export function inMemoryStore(): InMemoryStore {
         mergedInto: new Map(),
         discordLinks: new Map(),
         aliases: new Map(),
+        customizations: new Map(),
+        forcedRatings: new Map(),
         registrations: [],
         commandLog: [],
         publishers: new Map(),
@@ -803,6 +843,14 @@ export function inMemoryStore(): InMemoryStore {
         matches: [...organization.facts.matches, match],
         performances: [...organization.facts.performances, ...performances],
       };
+    },
+    setSeasonRating(organizationId, playerId, rating) {
+      find(organizationId).forcedRatings.set(playerId, rating);
+    },
+    customizationOf: (organizationId, playerId) =>
+      find(organizationId).customizations.get(playerId),
+    setCustomization(organizationId, playerId, customization) {
+      find(organizationId).customizations.set(playerId, customization);
     },
     profileOf(organizationId, playerId) {
       const organization = organizations.get(organizationId);
@@ -944,6 +992,37 @@ function setEditionFact(
     editions: [...others, { ...previous, id: editionId, type, date, seasonId, prestige }],
   };
 }
+
+/** Le parcours d'un joueur, comme la vue `player_card_view` le compte. */
+function careerOf(organization: StoredOrganization, playerId: string): Career {
+  const { facts, seasons, editionRecords, projections, forcedRatings } = organization;
+  const played = facts.performances.filter((p) => p.playerId === playerId);
+  const total = (stat: 'kills' | 'deaths' | 'assists') => played.reduce((n, p) => n + p[stat], 0);
+  const projected = projections?.seasonRatings.find(
+    (r) => r.playerId === playerId && seasons.get(r.seasonId)?.status === 'open',
+  )?.rating;
+  const forced = forcedRatings.get(playerId);
+  return {
+    games: played.length,
+    wins: played.filter((p) => p.result === 'win').length,
+    kills: total('kills'),
+    deaths: total('deaths'),
+    assists: total('assists'),
+    roles: played.map((p) => p.role),
+    teams: played.map((p) => p.team),
+    eventMvps: facts.editions.filter(
+      (e) => e.eventMvpPlayerId === playerId && editionRecords.get(e.id)?.archived !== true,
+    ).length,
+    seasonRating: forced === undefined ? (projected ?? null) : forced,
+  };
+}
+
+const NO_CUSTOMIZATION: StoredCustomization = {
+  title: null,
+  background: null,
+  selectedBadges: [],
+  riotAccounts: [],
+};
 
 const EMPTY: Facts = {
   seasons: [],

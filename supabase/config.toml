@@ -496,3 +496,6 @@ verify_jwt = false
 
 [functions.import-edition]
 verify_jwt = false
+
+[functions.customize-card]
+verify_jwt = false

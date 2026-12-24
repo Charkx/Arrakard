@@ -4,6 +4,7 @@ import {
   executeCommand,
   publishEdition,
   recomputeProjections,
+  customizeCard,
   register,
   type Command,
 } from '#application/index.ts';
@@ -18,6 +19,7 @@ import { describeTeamContract } from '#support/application/team-contract.ts';
 import { describePlayerContract } from '#support/application/player-contract.ts';
 import { describeEditionContract } from '#support/application/edition-contract.ts';
 import { describeRegistrationContract } from '#support/application/registration-contract.ts';
+import { describeCustomizeCardContract } from '#support/application/customize-card-contract.ts';
 import { describeRecordMatchContract } from '#support/application/record-match-contract.ts';
 import { describeCorrectMatchContract } from '#support/application/correct-match-contract.ts';
 import { describeDeleteMatchContract } from '#support/application/delete-match-contract.ts';
@@ -60,6 +62,7 @@ describePlayerContract('Postgres', () => harness);
 describeEditionContract('Postgres', () => harness);
 describeRecordMatchContract('Postgres', () => harness);
 describeRegistrationContract('Postgres', () => harness);
+describeCustomizeCardContract('Postgres', () => harness);
 describeCorrectMatchContract('Postgres', () => harness);
 describeDeleteMatchContract('Postgres', () => harness);
 describeChangeEventMvpContract('Postgres', () => harness);
@@ -105,6 +108,22 @@ describe('deux commandes en même temps (ADR 0009)', () => {
     const [log] = await sql<{ count: number }[]>`
       select count(*)::int as count from command_log where organization_id = ${organizationId}`;
     expect(log?.count).toBe(1);
+  });
+});
+
+describe('personnaliser sa carte (ADR 0055)', () => {
+  it('refuse un profil archivé : ce n’est plus une carte', async () => {
+    const { organizationId, memberId } = await seed();
+    await harness.connectDiscord(memberId, { id: '900000000000000051', name: 'Ancien' });
+    await sql`
+      update players set archived = true, discord_user_id = '900000000000000051'
+      where organization_id = ${organizationId} and id = ${ZEPHYR_ID}`;
+
+    await expect(
+      executeCommand(services, { userId: memberId, organizationId }, customizeCard, {
+        title: null,
+      }),
+    ).rejects.toMatchObject({ reason: 'not_found' });
   });
 });
 
