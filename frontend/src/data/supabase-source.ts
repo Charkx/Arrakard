@@ -79,45 +79,68 @@ export async function organizationId(client: PostgrestClient, slug: string): Pro
   return organization.data.id;
 }
 
-/** L'organisation du site et sa saison active ; null s'il n'y en a pas. */
+/** La saison active, cherchée par le slug de l'organisation ; null s'il n'y en a pas. */
+async function findActiveSeason(client: PostgrestClient, slug: string) {
+  const season = await client
+    .from('seasons')
+    .select('id, name, planned_end_date, organizations!inner(slug)')
+    .eq('organizations.slug', slug)
+    .eq('status', 'open')
+    .maybeSingle<{ id: string; name: string; planned_end_date: string | null }>();
+  if (season.error) throw season.error;
+  return season.data;
+}
+
+/** La saison active de l'organisation du site ; null s'il n'y en a pas. */
 async function loadActiveSeason(client: PostgrestClient, slug: string) {
-  // La saison est cherchée par le slug, en même temps que l'organisation :
-  // un aller-retour de moins sur mobile. L'organisation reste vérifiée, pour
-  // qu'un slug faux soit une erreur et non une page vide.
-  const [season, organization] = await Promise.all([
-    client
-      .from('seasons')
-      .select('id, name, planned_end_date, organizations!inner(slug)')
-      .eq('organizations.slug', slug)
-      .eq('status', 'open')
-      .maybeSingle<{ id: string; name: string; planned_end_date: string | null }>(),
+  // La saison est cherchée en même temps que l'organisation : un aller-retour
+  // de moins sur mobile. L'organisation reste vérifiée, pour qu'un slug faux
+  // soit une erreur et non une page vide.
+  const [season] = await Promise.all([
+    findActiveSeason(client, slug),
     organizationId(client, slug),
   ]);
-  if (season.error) throw season.error;
-  return { organization, season: season.data };
+  return season;
 }
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
-  const { organization, season } = await loadActiveSeason(client, slug);
-  const [editions, players] = await Promise.all([
-    client
-      .from('edition_page_view')
-      .select('*')
-      .eq('organization_id', organization)
-      .overrideTypes<EditionPageRow[], { merge: false }>(),
-    season ? loadEntries(client, season.id) : [],
+  const [editions, season] = await Promise.all([
+    loadHomeEditions(client, slug),
+    // La saison ne fait que compléter l'accueil : sans elle, les éditions restent.
+    loadHomeSeason(client, slug).catch(() => NO_SEASON),
   ]);
-  if (editions.error) throw editions.error;
+  return { editions, ...season };
+}
 
+type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate'>;
+
+const NO_SEASON: HomeSeason = { players: [], plannedEndDate: null };
+
+async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
+  const season = await findActiveSeason(client, slug);
+  if (!season) return NO_SEASON;
   return {
-    editions: editions.data.map(toHeader),
-    players,
-    plannedEndDate: season?.planned_end_date ?? null,
+    players: await loadEntries(client, season.id),
+    plannedEndDate: season.planned_end_date,
   };
 }
 
+async function loadHomeEditions(
+  client: PostgrestClient,
+  slug: string,
+): Promise<HomeData['editions']> {
+  const rows = await client
+    .from('edition_page_view')
+    // Pas de colonnes nommées : une seule absente de la base en ligne ferait échouer la lecture.
+    .select('*')
+    .eq('organization_id', await organizationId(client, slug))
+    .overrideTypes<EditionPageRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  return rows.data.map(toHeader);
+}
+
 async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
-  const { season } = await loadActiveSeason(client, slug);
+  const season = await loadActiveSeason(client, slug);
   if (!season) return { seasonName: null, entries: [] };
   return { seasonName: season.name, entries: await loadEntries(client, season.id) };
 }
@@ -142,7 +165,7 @@ interface GalleryViewRow extends LeaderboardViewRow {
 }
 
 async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
-  const { season } = await loadActiveSeason(client, slug);
+  const season = await loadActiveSeason(client, slug);
   if (!season) return { seasonName: null, players: [] };
 
   const rows = await client

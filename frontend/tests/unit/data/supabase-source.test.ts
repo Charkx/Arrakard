@@ -170,6 +170,31 @@ describe('lire l’accueil', () => {
       plannedEndDate: null,
     });
   });
+
+  it.each(['seasons', 'leaderboard_view'])(
+    'garde les éditions quand la lecture de %s échoue, sans top 3 ni fin de saison',
+    async (view) => {
+      serveEdition(edition, {
+        seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: '2026-12-31' }],
+        [view]: 'fails',
+      });
+
+      expect(await supabaseSource().loadHome()).toMatchObject({
+        editions: [{ name: 'ArrakIn House #6' }],
+        players: [],
+        plannedEndDate: null,
+      });
+    },
+  );
+
+  it.each(['organizations', 'edition_page_view'])(
+    'échoue quand la lecture de %s échoue : la page le dira',
+    async (view) => {
+      serveEdition(edition, { [view]: 'fails' });
+
+      await expect(supabaseSource().loadHome()).rejects.toMatchObject({ code: 'PGRST205' });
+    },
+  );
 });
 
 describe('lire les inscrits d’une édition', () => {
