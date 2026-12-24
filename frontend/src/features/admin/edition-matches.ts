@@ -15,7 +15,7 @@ export interface EditionMatch {
 
 /** Ce qu'une correction ou une suppression a changé en plus du match. */
 export interface MatchChange {
-  /** Le MVP de soirée n'a plus aucun match dans l'édition : il a perdu son titre. */
+  /** Le MVP de soirée n'a plus aucun match publié dans l'édition : il a perdu son titre. */
   readonly eventMvpRemoved: boolean;
 }
 

@@ -17,8 +17,10 @@ le 2026-12-23.
    un brouillon.
 2. **Si la publication qui le désigne est vidée** et qu'il garde son titre, la
    dernière publication qui a encore un match le désigne à sa place.
-3. **Un MVP de la v1 qui n'avait déjà aucun match publié** dans l'édition ne change
-   pas : corriger un autre match ne doit pas retirer un titre donné autrement.
+3. **Un MVP de la v1 qui n'avait déjà aucun match publié** dans l'édition garde
+   son titre : corriger un autre match ne doit pas retirer un titre donné autrement.
+   Il le perd seulement si le changement lui retire son dernier match, même un
+   brouillon. Le point 2 vaut aussi pour lui.
 
 ## Options écartées
 

@@ -18,12 +18,13 @@ import {
   SIROCCO_ID,
   ZEPHYR_ID,
 } from './fixture.ts';
-import { matchEntry, startWithPlayers } from './match-entry.ts';
+import { giveV1EventMvp, matchEntry, startWithPlayers } from './match-entry.ts';
 
 /**
  * Changer ou retirer le MVP de soirée sans publier (ADR 0050), et quel récap le
- * montre après une suppression (ADR 0052), contre chaque implémentation des ports. `LEAGUE_ID` a un match publié, sans publication :
- * Zéphyr, MVP de soirée, y bat Sirocco. `OFF_SEASON_ID` n'a encore rien.
+ * montre après une suppression (ADR 0052), contre chaque implémentation des
+ * ports. `LEAGUE_ID` a un match publié, sans publication : Zéphyr, MVP de soirée,
+ * y bat Sirocco. `OFF_SEASON_ID` n'a encore rien.
  */
 export function describeChangeEventMvpContract(name: string, harness: () => CommandHarness): void {
   describe(`changer le MVP de soirée : ${name}`, () => {
@@ -143,6 +144,41 @@ export function describeChangeEventMvpContract(name: string, harness: () => Comm
       expect(outcome.eventMvpRemoved).toBe(false);
       expect(await h.eventMvp(organizationId, OFF_SEASON_ID)).toBe(ids[0]);
       expect(await recapMvps(h, organizationId, day1, day2, day3)).toEqual([null, null, ids[0]]);
+    });
+
+    it('la seule publication est vidée : il garde son titre, et aucun récap ne le montre', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      // Un match de la v1, publié sans publication.
+      await h.addPublishedMatch(organizationId, OFF_SEASON_ID, ids[0] ?? '');
+      const day1 = await publishMatchday(h, actor, ids, 1, ids[0]);
+
+      const outcome = await executeCommand(h.services, actor, deleteMatch, {
+        editionId: OFF_SEASON_ID,
+        version: 3,
+        matchId: day1.matchId,
+      });
+
+      expect(outcome.eventMvpRemoved).toBe(false);
+      expect(await h.eventMvp(organizationId, OFF_SEASON_ID)).toBe(ids[0]);
+      expect(await recapMvps(h, organizationId, day1)).toEqual([null]);
+    });
+
+    it('un MVP de la v1 sans match passe aussi au récap de la dernière', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      const day1 = await publishMatchday(h, actor, ids, 1);
+      const day2 = await publishMatchday(h, actor, ids, 2);
+      await giveV1EventMvp(h, organizationId, OFF_SEASON_ID, BRISE_ID, day1.publicationId);
+
+      await executeCommand(h.services, actor, deleteMatch, {
+        editionId: OFF_SEASON_ID,
+        version: 5,
+        matchId: day1.matchId,
+      });
+
+      expect(await h.eventMvp(organizationId, OFF_SEASON_ID)).toBe(BRISE_ID);
+      expect(await recapMvps(h, organizationId, day1, day2)).toEqual([null, BRISE_ID]);
     });
 
     it('supprimer un autre match ne déplace pas la désignation', async () => {
