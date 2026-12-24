@@ -20,6 +20,8 @@ begin
   if not public.is_org_admin(org) then
     raise exception 'Réservé aux admins de l’organisation.' using errcode = '42501';
   end if;
+  -- La même jointure que `public_registrations` (20261224100000_registration.sql) :
+  -- les deux listes doivent nommer un inscrit de la même façon. Changer l'une, c'est changer l'autre.
   return query
   select r.id, r.role, p.id, coalesce(p.nickname, r.pseudo), rating.rating, rating.tier
   from public.registrations r
