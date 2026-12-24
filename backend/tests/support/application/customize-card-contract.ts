@@ -7,7 +7,7 @@ import {
   customizeCard,
 } from '#application/index.ts';
 import type { CommandHarness, StoredCustomization } from './command-harness.ts';
-import { BRISE_ID, LEAGUE_ID, SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
+import { BRISE_ID, LEAGUE_ID, OFF_SEASON_ID, SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
 
 const DISCORD = { id: '900000000000000021', name: 'zephyr.essai' };
 const SILVER = { rating: 70, impact: 60, consistency: 60, clutch: 60 };
@@ -117,30 +117,55 @@ export function describeCustomizeCardContract(name: string, harness: () => Comma
       });
     });
 
-    it('compte tous les matchs publiés, le MVP de soirée et la saison active', async () => {
+    it('compte tous les matchs publiés, même hors saison', async () => {
       const { h, organizationId, customize, rate, stored } = await start();
-      await rate({ ...SILVER, clutch: 88 });
-      // Un MVP dans la ligue du jeu d'essai ; un second match publié ne change pas les autres.
-      await h.addPublishedMatch(organizationId, LEAGUE_ID, ZEPHYR_ID);
-
-      await customize({ title: 'risingstar' });
-      await customize({ title: 'closer' });
-      expect(await stored()).toMatchObject({ title: 'closer' });
-      // 9 K+A par match, 1,5 mort par match, mais deux matchs seulement.
-      await expect(customize({ title: 'untouchable' })).rejects.toMatchObject({
+      await rate(SILVER);
+      // « phantom » demande 4 kills par match : 3 dans la ligue, puis 5 hors saison.
+      await expect(customize({ title: 'phantom' })).rejects.toMatchObject({
         reason: 'option_locked',
       });
+
+      await h.addPublishedMatch(organizationId, OFF_SEASON_ID, ZEPHYR_ID);
+      await customize({ title: 'phantom' });
+
+      expect(await stored()).toMatchObject({ title: 'phantom' });
     });
 
-    it('un joueur redescendu garde ses choix, et peut toujours les retirer', async () => {
+    it('un MVP de soirée débloque un titre', async () => {
+      const { customize, rate, stored } = await start();
+      await rate(SILVER);
+
+      await customize({ title: 'risingstar' });
+
+      expect(await stored()).toMatchObject({ title: 'risingstar' });
+    });
+
+    it('une sous-note de la saison active débloque un titre', async () => {
+      const { customize, rate, stored } = await start();
+      await rate({ ...SILVER, clutch: 88 });
+
+      await customize({ title: 'closer' });
+
+      expect(await stored()).toMatchObject({ title: 'closer' });
+    });
+
+    it('un joueur redescendu garde ses choix', async () => {
       const { customize, rate, stored } = await start();
       await rate(ELITE);
       await customize({ title: 'rookie', background: 'desert' });
 
       await rate(BRONZE);
       await customize({ riotAccounts: [{ riotId: 'Zéphyr#EUW', main: false }] });
-      expect(await stored()).toMatchObject({ title: 'rookie', background: 'desert' });
 
+      expect(await stored()).toMatchObject({ title: 'rookie', background: 'desert' });
+    });
+
+    it('un joueur redescendu peut toujours retirer ses choix', async () => {
+      const { customize, rate, stored } = await start();
+      await rate(ELITE);
+      await customize({ title: 'rookie', background: 'desert' });
+
+      await rate(BRONZE);
       await customize({ title: null, background: null });
       expect(await stored()).toMatchObject({ title: null, background: null });
     });

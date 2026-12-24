@@ -72,16 +72,18 @@ describe('la fonction qui personnalise une carte', () => {
     expect(await accounts()).toEqual(riotAccounts);
   });
 
-  it('refuse par 409 une option que la carte n’ouvre pas, même envoyée sans le site', async () => {
-    // Zéphyr n'a pas de note de saison ici : ni titre, ni fond.
-    for (const option of [{ title: 'rookie' }, { background: 'void' }]) {
-      const response = await callFunction(
-        'customize-card',
-        { organizationId, ...option },
-        member.token,
-      );
-      expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({ error: 'option_locked' });
-    }
+  // Zéphyr n'a pas de note de saison ici : ni titre, ni fond.
+  it.each([
+    ['un titre', { title: 'rookie' }],
+    ['un fond', { background: 'void' }],
+  ])('refuse par 409 %s que la carte n’ouvre pas, même envoyé sans le site', async (_c, option) => {
+    const response = await callFunction(
+      'customize-card',
+      { organizationId, ...option },
+      member.token,
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: 'option_locked' });
   });
 });
