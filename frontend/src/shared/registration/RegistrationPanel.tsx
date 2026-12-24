@@ -110,7 +110,7 @@ export function RegistrationPanel({
           <button
             ref={main}
             type="button"
-            className={full ? 'reg-button reg-button-quiet' : 'reg-button'}
+            className={full ? 'reg-button reg-button-text' : 'reg-button'}
             disabled={pending}
             onClick={() => void send(actions.signIn)}
           >

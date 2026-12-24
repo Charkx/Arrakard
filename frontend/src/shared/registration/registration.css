@@ -54,6 +54,18 @@
   background: var(--line);
 }
 
+.reg-button-text {
+  padding: 0;
+  background: none;
+  color: var(--ink-2);
+  text-decoration: underline;
+}
+
+.reg-button-text:hover {
+  background: none;
+  color: var(--ink);
+}
+
 .reg-button:disabled {
   background: var(--surface-raised);
   box-shadow: var(--shadow-inset);
