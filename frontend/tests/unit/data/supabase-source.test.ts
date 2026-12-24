@@ -1,3 +1,4 @@
+import { OFFICIAL_SCORING } from '@arrakis/backend/domain';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { supabaseSource } from '#src/data/supabase-source.ts';
 
@@ -12,11 +13,15 @@ type Row = Readonly<Record<string, unknown>>;
 /**
  * Une base qui ne connaît qu'une édition, dont `edition_page_view` rend cette ligne.
  * Une autre vue rend ses lignes de `views`, ou une erreur ; vide par défaut.
+ * Rend les vues demandées, chacune avec ses filtres.
  */
 function serveEdition(row: Row, views: Readonly<Record<string, readonly Row[] | 'fails'>> = {}) {
   const served = { organizations: [{ id: 'org-1' }], edition_page_view: [row], ...views };
+  const asked = new Map<string, URLSearchParams>();
   vi.stubGlobal('fetch', (input: string | URL) => {
-    const view = new URL(input).pathname.split('/').at(-1) ?? '';
+    const { pathname, searchParams } = new URL(input);
+    const view = pathname.split('/').at(-1) ?? '';
+    asked.set(view, searchParams);
     const rows = new Map<string, readonly Row[] | 'fails'>(Object.entries(served)).get(view) ?? [];
     return Promise.resolve(
       rows === 'fails'
@@ -24,6 +29,7 @@ function serveEdition(row: Row, views: Readonly<Record<string, readonly Row[] | 
         : Response.json(rows),
     );
   });
+  return asked;
 }
 
 describe('lire le motif de bannière d’une édition', () => {
@@ -123,6 +129,75 @@ describe('lire la plus grosse progression d’une édition', () => {
     const page = await supabaseSource().loadEdition(EDITION_ID);
 
     expect(page).toMatchObject({ edition: { name: 'Ligue D1 #2' }, topRiser: null });
+  });
+});
+
+describe('lire le barème d’une édition', () => {
+  const scoringOf = async (row: Row) => {
+    serveEdition({ edition_id: EDITION_ID, ...row });
+    return (await supabaseSource().loadEdition(EDITION_ID))?.edition.scoring;
+  };
+
+  it('donne celui de l’édition', async () => {
+    const own = { ...OFFICIAL_SCORING, win: 7 };
+
+    expect(await scoringOf({ scoring: own })).toEqual(own);
+  });
+
+  it('donne l’officiel quand l’édition n’en a pas à elle', async () => {
+    expect(await scoringOf({ scoring: null })).toEqual(OFFICIAL_SCORING);
+  });
+
+  it('n’en donne aucun tant que la base en ligne n’a pas la colonne', async () => {
+    expect(await scoringOf({})).toBeNull();
+  });
+});
+
+describe('lire les cartes des joueurs d’une édition', () => {
+  const aCard = (player_id: string, overrides: Row = {}) => ({
+    player_id,
+    archived: false,
+    rating: 80,
+    tier: 'gold',
+    ...overrides,
+  });
+
+  it('les prend dans la saison de l’édition, sans les joueurs archivés', async () => {
+    const asked = serveEdition(
+      { edition_id: EDITION_ID, season_id: 's-2', match_count: 1 },
+      { leaderboard_view: [aCard('p-1'), aCard('p-2', { archived: true })] },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.cards).toMatchObject([{ playerId: 'p-1', rating: 80, tier: 'gold' }]);
+    expect(asked.get('leaderboard_view')?.get('season_id')).toBe('eq.s-2');
+  });
+
+  it.each([
+    ['hors saison', { season_id: null, match_count: 1 }],
+    ['sans match publié', { season_id: 's-2', match_count: 0 }],
+  ])('ne demande rien pour une édition %s', async (_case, row) => {
+    const asked = serveEdition(
+      { edition_id: EDITION_ID, ...row },
+      { leaderboard_view: [aCard('p-1')] },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.cards).toEqual([]);
+    expect(asked.has('leaderboard_view')).toBe(false);
+  });
+
+  it('s’en passe, sans bloquer la page, si elles ne se lisent pas', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID, season_id: 's-2', match_count: 1 },
+      { leaderboard_view: 'fails' },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.cards).toEqual([]);
   });
 });
 

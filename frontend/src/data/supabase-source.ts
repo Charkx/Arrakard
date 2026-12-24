@@ -1,5 +1,6 @@
 import {
   compareRisers,
+  OFFICIAL_SCORING,
   seasonScope,
   topRiser,
   type BannerPattern,
@@ -7,6 +8,7 @@ import {
   type RatingBreakdown,
   type RecentForm,
   type Role,
+  type ScoringRules,
   type Tier,
 } from '@arrakis/backend/domain';
 import { PostgrestClient } from '@supabase/postgrest-js';
@@ -15,6 +17,7 @@ import {
   type EditionHeader,
   type EditionPageData,
   type MatchPlayerRow,
+  type SeasonCard,
   type StandingRow,
 } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
@@ -378,10 +381,16 @@ async function loadEdition(
 ): Promise<EditionPageData | null> {
   if (!UUID.test(editionId)) return null;
   const organization = await organizationId(client, slug);
-  const [edition] = await rowsOf(client, 'edition_page_view', organization, editionId, toHeader);
-  if (!edition) return null;
+  const [header] = await rowsOf(
+    client,
+    'edition_page_view',
+    organization,
+    editionId,
+    (row: EditionPageRow) => row,
+  );
+  if (!header) return null;
 
-  const [standings, matchRows, participants, topRiser] = await Promise.all([
+  const [standings, matchRows, participants, topRiser, cards] = await Promise.all([
     rowsOf(client, 'edition_standings_view', organization, editionId, toStanding),
     rowsOf(client, 'edition_matches_view', organization, editionId, toMatchPlayer),
     rowsOf(client, 'edition_participants_view', organization, editionId, (r: ParticipantRow) => ({
@@ -390,14 +399,38 @@ async function loadEdition(
     })),
     // Un chiffre clé de plus : sans lui, la page s'affiche quand même.
     loadTopRiser(client, organization, editionId).catch(() => null),
+    // Sans les cartes non plus : ses joueurs s'affichent sans note.
+    loadSeasonCards(client, header).catch(() => []),
   ]);
   return {
-    edition,
-    standings: standings.sort((a, b) => a.rank - b.rank),
+    edition: toHeader(header),
+    // À rang égal, l'ordre du domaine : par pseudo.
+    standings: standings.sort(
+      (a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'fr'),
+    ),
     matches: toMatches(matchRows),
     participants: participants.sort((a, b) => a.nickname.localeCompare(b.nickname)),
     topRiser,
+    cards,
   };
+}
+
+/**
+ * Les cartes de la saison de l'édition, telles qu'elle les a laissées si elle est
+ * close. Un joueur archivé n'a plus de carte publique (glossaire).
+ */
+async function loadSeasonCards(
+  client: PostgrestClient,
+  { season_id: seasonId, match_count: matchCount }: EditionPageRow,
+): Promise<readonly SeasonCard[]> {
+  if (seasonId === null || matchCount === 0) return [];
+  const rows = await client
+    .from('leaderboard_view')
+    .select('*')
+    .eq('season_id', seasonId)
+    .overrideTypes<LeaderboardViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  return rows.data.map(toEntry).filter((entry) => !entry.archived);
 }
 
 /** Une ligne de la vue `edition_registrations_view` (migration 20261224100000_registration.sql). */
@@ -473,6 +506,7 @@ interface EditionPageRow {
   readonly location: string | null;
   readonly description: string | null;
   readonly arrakis_won: boolean | null;
+  readonly season_id: string | null;
   readonly event_mvp_nickname: string | null;
   // Absentes tant que la base en ligne n'a pas reçu la migration du statut :
   // le site déployé ne doit pas devancer la base (ticket #38).
@@ -486,6 +520,8 @@ interface EditionPageRow {
   readonly capacity?: number | null;
   // Absente tant que la base n'a pas la migration des inscriptions (ticket #53).
   readonly season_status?: 'open' | 'closed' | null;
+  // Absente tant que la base n'a pas la migration du barème (ticket #109).
+  readonly scoring?: ScoringRules | null;
 }
 
 const toHeader = (r: EditionPageRow): EditionHeader => ({
@@ -506,6 +542,8 @@ const toHeader = (r: EditionPageRow): EditionHeader => ({
   // Le public ne voit que les matchs publiés : les droits cachent les brouillons (ADR 0028).
   hasPublishedResults: r.match_count > 0,
   hasPublishedFinal: r.has_final ?? false,
+  // Sans la colonne, on ignore si l'édition a son propre barème : on n'annonce pas l'officiel.
+  scoring: r.scoring === undefined ? null : (r.scoring ?? OFFICIAL_SCORING),
 });
 
 interface StandingViewRow {

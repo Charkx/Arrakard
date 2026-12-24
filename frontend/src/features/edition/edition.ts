@@ -1,4 +1,6 @@
 import {
+  championLineup,
+  editionTeams,
   matchupScore,
   teamKey,
   type BannerPattern,
@@ -6,6 +8,8 @@ import {
   type MatchResult,
   type MatchupScore,
   type Role,
+  type ScoringRules,
+  type Tier,
 } from '@arrakis/backend/domain';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
@@ -34,6 +38,8 @@ export interface EditionHeader {
   /** L'édition a-t-elle des matchs publiés, et parmi eux son match final ? */
   readonly hasPublishedResults: boolean;
   readonly hasPublishedFinal: boolean;
+  /** Son barème, ou l'officiel ; null tant que la base en ligne ne le donne pas. */
+  readonly scoring: ScoringRules | null;
 }
 
 /** Une ligne du classement de soirée (vue `edition_standings_view`), calculée par la base. */
@@ -108,6 +114,22 @@ export interface EditionPageData {
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
   /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
   readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
+  /** Les cartes de la saison de l'édition ; vide si elle est hors saison. */
+  readonly cards: readonly SeasonCard[];
+}
+
+/** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */
+export interface SeasonCard {
+  readonly playerId: string;
+  readonly rating: number;
+  readonly tier: Tier;
+  /** Le tag de son équipe actuelle, même pour une saison clôturée. */
+  readonly teamTag: string | null;
+  readonly impact: number;
+  readonly consistency: number;
+  readonly clutch: number;
+  readonly games: number;
+  readonly editionsPlayed: number;
 }
 
 /** Rassemble les lignes de la vue en matchs, dans l'ordre des numéros, chaque ligne de rôle dans l'ordre. */
@@ -195,6 +217,68 @@ export function finalOf(matches: readonly ScoredMatch[]): string | null {
   const { teams, wins, winner } = score;
   const loser = winner === 0 ? 1 : 0;
   return `${teams[winner]} ${String(wins[winner])}–${String(wins[loser])} ${teams[loser]}`;
+}
+
+/** Un joueur d'une équipe de l'édition, et sa carte s'il a une note dans la saison de l'édition. */
+export interface TeamPlayer {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly role: Role;
+  readonly card: SeasonCard | null;
+}
+
+export interface Team {
+  readonly team: string;
+  readonly players: readonly TeamPlayer[];
+}
+
+type TeamFacts = Pick<EditionPageData, 'matches' | 'cards'>;
+
+/** Les joueurs d'un match, chacun avec son équipe et son rôle. */
+const performancesOf = ({ lines, teamA, teamB }: EditionMatch) =>
+  lines.flatMap(({ role, a, b }) => [
+    ...(a === null ? [] : [{ ...a, role, team: teamA }]),
+    ...(b === null ? [] : [{ ...b, role, team: teamB }]),
+  ]);
+
+const cardIn =
+  (cards: readonly SeasonCard[]) =>
+  (playerId: string): SeasonCard | null =>
+    cards.find((card) => card.playerId === playerId) ?? null;
+
+/** L'équipe championne (glossaire) ; null si l'édition n'a pas de vainqueur. */
+export function championsOf({ matches, cards }: TeamFacts): Team | null {
+  const lineup = championLineup(
+    matches.map((match) => ({ ...match, performances: performancesOf(match) })),
+  );
+  const [first] = lineup;
+  if (first === undefined) return null;
+  const cardOf = cardIn(cards);
+  return {
+    team: first.team,
+    players: lineup.map(({ playerId, nickname, role }) => ({
+      playerId,
+      nickname,
+      role,
+      card: cardOf(playerId),
+    })),
+  };
+}
+
+/** Les équipes de l'édition (glossaire), vues dans ses matchs. */
+export function teamsOf({ matches, cards }: TeamFacts): readonly Team[] {
+  const performances = matches.flatMap(performancesOf);
+  const nicknames = new Map(performances.map((p) => [p.playerId, p.nickname]));
+  const cardOf = cardIn(cards);
+  return editionTeams(performances).map(({ team, players }) => ({
+    team,
+    players: players.map(({ playerId, role }) => ({
+      playerId,
+      nickname: nicknames.get(playerId) ?? '',
+      role,
+      card: cardOf(playerId),
+    })),
+  }));
 }
 
 /** Combien d'équipes et de joueurs différents ont joué ces matchs. */

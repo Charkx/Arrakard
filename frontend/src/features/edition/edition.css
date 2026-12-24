@@ -1,6 +1,5 @@
 /* La page d'une édition (maquette : `event-ih-5`, `event-noel`). Jetons de la
-   charte seulement (ADR 0041). Le tableau du classement de soirée et le détail
-   d'un match gardent leur forme de la v1 jusqu'à #109. */
+   charte seulement (ADR 0041). Le détail d'un match garde sa forme de la v1. */
 
 /* ── En-tête ── */
 .ev-meta {
@@ -56,8 +55,9 @@
   color: var(--accent);
 }
 
-/* ── Inscrits ── quatre par ligne sur grand écran, un sur téléphone. */
-.ev-registered {
+/* ── Tuiles de joueurs ── inscrits, et champions sans note : quatre par ligne sur
+   grand écran, une sur téléphone. */
+.ev-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
   gap: var(--space-3);
@@ -66,10 +66,10 @@
   list-style: none;
 }
 
-.ev-registrant {
+.ev-tile {
   /* Sans note : neutre, pour ne pas ressembler à un Élite. */
-  --registrant-line: var(--ink-3);
-  --registrant-ink: var(--ink);
+  --tile-line: var(--ink-3);
+  --tile-ink: var(--ink);
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -77,58 +77,58 @@
   min-width: 0;
   min-height: 72px;
   padding: var(--space-3) var(--space-4);
-  border-left: 2px solid var(--registrant-line);
+  border-left: 2px solid var(--tile-line);
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--brand-violet) 8%, transparent), transparent),
     color-mix(in srgb, var(--surface-inset) 55%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 12%, transparent);
 }
 
-.ev-registrant .ak-avatar {
+.ev-tile .ak-avatar {
   --avatar-size: 40px;
 }
 
-.ev-registrant--elite {
-  --registrant-line: var(--tier-elite);
-  --registrant-ink: var(--tier-elite-text);
+.ev-tile--elite {
+  --tile-line: var(--tier-elite);
+  --tile-ink: var(--tier-elite-text);
 }
 
-.ev-registrant--gold {
-  --registrant-line: var(--tier-gold);
-  --registrant-ink: var(--tier-gold-text);
+.ev-tile--gold {
+  --tile-line: var(--tier-gold);
+  --tile-ink: var(--tier-gold-text);
 }
 
-.ev-registrant--silver {
-  --registrant-line: var(--tier-silver);
-  --registrant-ink: var(--tier-silver-text);
+.ev-tile--silver {
+  --tile-line: var(--tier-silver);
+  --tile-ink: var(--tier-silver-text);
 }
 
-.ev-registrant--bronze {
-  --registrant-line: var(--tier-bronze);
-  --registrant-ink: var(--tier-bronze-text);
+.ev-tile--bronze {
+  --tile-line: var(--tier-bronze);
+  --tile-ink: var(--tier-bronze-text);
 }
 
-.ev-registrant-text {
+.ev-tile-text {
   flex: 1;
   min-width: 0;
   font: 700 16px / 22px var(--font-sans);
   color: var(--ink);
 }
 
-.ev-registrant-role {
+.ev-tile-detail {
   display: block;
   font: 500 13px / 18px var(--font-sans);
   color: var(--ink-3);
 }
 
-.ev-registrant-rating {
+.ev-tile-rating {
   font: 400 28px / 1 var(--font-display);
   font-variant-numeric: tabular-nums;
-  color: var(--registrant-ink);
+  color: var(--tile-ink);
 }
 
-.ev-registered-note {
-  margin: 0;
+.ev-note {
+  margin: 0 0 var(--space-4);
   color: var(--ink-2);
 }
 
@@ -345,210 +345,208 @@
   flex-shrink: 0;
 }
 
-/* ── Classement de soirée ── */
-.ev-ranking-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
+/* ── Équipe championne ── cinq cartes de front ; sur un écran étroit, elles
+   défilent seules, comme dans la maquette. */
+.ev-champions {
+  margin-top: var(--space-6);
 }
 
-.ev-ranking-table th {
-  padding: 7px 12px;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  text-align: left;
-  background: var(--surface-raised);
-  border-bottom: 0.5px solid var(--line);
-  white-space: nowrap;
+/* La marge laisse voir la lueur des cartes, que le défilement couperait. */
+.ev-champion-cards {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-1) var(--space-6);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 
-.ev-ranking-table td {
-  padding: 8px 12px;
-  border-bottom: 0.5px solid var(--line);
-  vertical-align: middle;
-  color: var(--ink-2);
+.ev-champion-cards > li {
+  flex: none;
 }
 
-.ev-ranking-table tbody tr {
-  transition: background 0.12s;
+.ev-champion-cards a {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
 }
 
-.ev-ranking-table tr:last-child td {
-  border-bottom: none;
+/* ── Onglet Équipes ── deux blocs par ligne sur grand écran. */
+.ev-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-4);
 }
 
-.ev-ranking-table tbody tr:hover td {
-  background: var(--surface-raised);
-}
-
-.ev-row-highlight td {
-  background: color-mix(in srgb, var(--brand-violet) 4%, transparent);
-}
-
-.ev-rank-num {
-  display: inline-flex;
+.ev-team-head {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  font-family: var(--font-display);
-  font-size: 14px;
-  /* Des lignes du classement sont teintées : `--ink-3` y passerait sous 4,5:1. */
-  color: var(--ink-2);
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.ev-team-head h2 {
+  min-width: 0;
+  margin: 0;
+  font: 700 18px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.ev-team-players,
+.ev-scoring {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-team-players li,
+.ev-scoring > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  border-top: 1px solid var(--line);
+}
+
+.ev-scoring > div:first-child {
+  border-top: 0;
+}
+
+.ev-team-role {
+  flex: 0 0 60px;
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+/* Un pseudo long passe à la ligne : ici, rien d'autre ne le donne en entier. */
+.ev-team-players .ak-player-name {
+  flex: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Contient son texte masqué, posé en absolu. */
+.ev-team-rating {
+  position: relative;
+  font: 400 22px / 1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 
-.ev-rank-num.medal {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  font-size: 12px;
+.ev-team-rating--elite {
+  color: var(--tier-elite-text);
 }
-
-.ev-rank-1 {
+.ev-team-rating--gold {
   color: var(--tier-gold-text);
 }
-
-.ev-rank-2 {
+.ev-team-rating--silver {
   color: var(--tier-silver-text);
 }
-
-.ev-rank-3 {
+.ev-team-rating--bronze {
   color: var(--tier-bronze-text);
 }
 
-.ev-rank-n {
+/* ── Onglet Format ── une règle du barème par ligne. */
+.ev-scoring > div {
+  justify-content: space-between;
+}
+
+.ev-scoring dt {
   color: var(--ink-2);
 }
 
-.ev-rank-1.medal {
-  background: color-mix(in srgb, var(--brand-gold) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 40%, transparent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--brand-gold) 15%, transparent);
+.ev-scoring dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
-.ev-rank-2.medal {
-  background: color-mix(in srgb, var(--tier-silver) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tier-silver) 35%, transparent);
+/* ── Classement de soirée ── les mesures du tableau de la page Classement. */
+.ev-soiree-scroll {
+  overflow-x: auto;
 }
 
-.ev-rank-3.medal {
-  background: color-mix(in srgb, var(--tier-bronze) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tier-bronze) 32%, transparent);
+.ev-soiree-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-soiree-table th {
+  height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font: 600 12px / 16px var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+.ev-soiree-table td {
+  height: 52px;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.ev-soiree-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ev-soiree-table .ev-soiree-rank {
+  font: 400 18px / 1 var(--font-display);
+  color: var(--ink-3);
+}
+
+.ev-soiree-table .ev-soiree-pts {
+  font: 400 22px / 1 var(--font-display);
 }
 
 .ev-team-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
+  white-space: normal;
 }
 
 .ev-player {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
+  flex-direction: column;
   min-width: 0;
 }
 
 .ev-team-link {
-  font-weight: 600;
+  font-weight: 700;
+  overflow-wrap: anywhere;
   color: var(--ink);
   text-decoration: none;
-  transition: color 0.12s;
 }
 
 .ev-team-link:hover {
-  color: var(--brand-violet-text);
+  text-decoration: underline;
 }
 
-.ev-row-badge {
-  font-size: 8px;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 3px;
-  white-space: nowrap;
-}
-
-.ev-badge-champion {
-  background: color-mix(in srgb, var(--brand-gold) 12%, transparent);
-  color: var(--brand-gold);
-  border: 0.5px solid color-mix(in srgb, var(--brand-gold) 30%, transparent);
-}
-
-.ev-soiree-record {
-  white-space: nowrap;
-}
-
-.ev-wins {
-  font-weight: 600;
-  color: var(--brand-teal);
-  font-variant-numeric: tabular-nums;
-}
-
-.ev-losses {
-  /* Même raison que `.ev-rank-num`. */
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-
-.ev-soiree-team {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: var(--surface-inset);
-}
-
-.ev-soiree-pts {
-  font-weight: 800;
+.ev-soiree-detail {
   font-size: 13px;
-  color: var(--brand-violet-text);
-  font-variant-numeric: tabular-nums;
-}
-
-.ev-soiree-kda {
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
-}
-
-.ev-soiree-table .ev-row-highlight .ev-soiree-pts {
-  color: var(--brand-gold);
-}
-
-.ev-soiree-scroll {
-  overflow-x: auto;
-}
-
-.ev-soiree-sub {
+  line-height: 18px;
   color: var(--ink-3);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
 }
 
-.ev-soiree-table .ev-soiree-pts {
-  font-size: 14px;
+.ev-soiree-detail strong {
+  color: var(--tier-gold-text);
 }
 
-.ev-soiree-rank-1 td {
-  background: color-mix(in srgb, var(--tier-gold-text) 5%, transparent);
-}
-
-.ev-soiree-rank-1 .ev-soiree-pts {
-  color: var(--brand-gold);
-}
-
-.ev-soiree-rank-2 .ev-soiree-pts {
-  color: var(--tier-silver-text);
-}
-
-.ev-soiree-rank-3 .ev-soiree-pts {
-  color: var(--tier-bronze-text);
+@media (max-width: 720px) {
+  .ev-soiree-hide-sm {
+    display: none;
+  }
 }
 
 .ev-role-pill {
@@ -563,16 +561,6 @@
   /* Charte : les rôles n'ont pas de couleur, ils s'écrivent. */
   color: var(--ink-2);
   border: 1px solid var(--line);
-}
-
-@media (max-width: 720px) {
-  .ev-soiree-hide-sm {
-    display: none;
-  }
-}
-
-.ev-soiree-table tbody tr:nth-child(even) td {
-  background: color-mix(in srgb, var(--ink) 1.2%, transparent);
 }
 
 /* ── Pastilles des participants ─────────────────────────────────────────── */
@@ -623,15 +611,18 @@
     min-width: 56px;
   }
 
-  /* L'équipe et le MVP passent sous le pseudo : le total reste à l'écran. */
-  .ev-ranking-table th,
-  .ev-ranking-table td {
-    padding-inline: 5px;
+  /* Le total reste à l'écran. */
+  .ev-soiree-table th,
+  .ev-soiree-table td {
+    padding-inline: var(--space-1);
   }
 
-  .ev-team-link {
-    flex-basis: 100%;
-    overflow-wrap: anywhere;
+  .ev-soiree-table td {
+    font-size: 13px;
+  }
+
+  .ev-team-cell {
+    gap: var(--space-2);
   }
 
   /* Le K/D/A passe sous le pseudo, qui se lit en entier. */
