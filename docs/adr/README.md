@@ -77,3 +77,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0055](0055-personnaliser-sa-carte-par-une-commande.md)     | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté                                             |
 | [0056](0056-la-frise-est-une-projection-par-publication.md) | La frise d'un joueur est une projection par publication              | Accepté                                             |
 | [0058](0058-les-recompenses-de-saison.md)                   | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté                                             |
+| [0059](0059-le-direct-twitch-par-une-fonction.md)           | Le direct Twitch : une fonction demande, le lecteur attend le clic   | Proposé                                             |
