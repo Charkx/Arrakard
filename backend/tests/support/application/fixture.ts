@@ -24,6 +24,7 @@ export const FIXTURE_ROWS: FactRows = {
       season_id: SEASON_ID,
       prestige: 'championship',
       event_mvp_player_id: ZEPHYR_ID,
+      scoring: null,
     },
     {
       id: OFF_SEASON_ID,
@@ -32,6 +33,7 @@ export const FIXTURE_ROWS: FactRows = {
       season_id: null,
       prestige: 'normal',
       event_mvp_player_id: null,
+      scoring: null,
     },
   ],
   matches: [
@@ -42,6 +44,7 @@ export const FIXTURE_ROWS: FactRows = {
       winner_team: 'ARK',
       duration_seconds: 1800,
       is_final: false,
+      mvp_player_id: null,
     },
   ],
   performances: [

@@ -6,6 +6,7 @@ import {
   isLeague,
   registrationsListed,
   registrationsOpen,
+  teamsAreRosters,
   type EditionStatus,
 } from '@arrakis/backend/domain';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -22,10 +23,19 @@ import { Trail } from '../../shared/layout/Trail.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
-import { attendance, finalOf, type EditionPageData } from './edition.ts';
+import { ChampionLineup } from './ChampionLineup.tsx';
+import {
+  attendance,
+  finalOf,
+  ratedChampionLineup,
+  ratedEditionTeams,
+  type EditionPageData,
+} from './edition.ts';
+import { Format } from './Format.tsx';
 import { Matches } from './Matches.tsx';
 import { Registered } from './Registered.tsx';
 import { Standings } from './Standings.tsx';
+import { Teams } from './Teams.tsx';
 import './edition.css';
 
 const loadEdition = (source: DataSource, editionId: string): Promise<EditionPageData | null> =>
@@ -80,6 +90,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   const count = registered.status === 'ready' ? registered.data?.length : undefined;
   const full = count !== undefined && isEditionFull(count, edition.capacity);
   const hasResults = matches.length > 0 || standings.length > 0;
+  const lineup = status === 'completed' ? ratedChampionLineup(data) : null;
 
   return (
     <div className="lb-page">
@@ -111,6 +122,14 @@ function Edition({ data }: { readonly data: EditionPageData }) {
       </header>
 
       {listed && <Registered registered={registered} capacity={edition.capacity} />}
+
+      {lineup && (
+        <ChampionLineup
+          lineup={lineup}
+          isRoster={teamsAreRosters(edition.type)}
+          cardsUnread={data.cards === null}
+        />
+      )}
 
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.
@@ -235,34 +254,76 @@ function Participants({ participants }: Pick<EditionPageData, 'participants'>) {
   );
 }
 
-/** Les onglets Matchs et Classement : un onglet sans contenu ne paraît pas. */
-function Results({ data: { edition, matches, standings } }: { readonly data: EditionPageData }) {
+/** Les onglets d'une édition : un onglet sans contenu ne paraît pas. */
+function Results({ data }: { readonly data: EditionPageData }) {
   const { t } = useI18n();
+  const { edition, matches, standings } = data;
+  const inMatchdays = isLeague(edition.type);
+  const isInhouse = edition.type === 'inhouse';
   // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
   const [params, setParams] = useSearchParams();
   const tabs = [
-    ...(matches.length > 0 ? [{ id: 'matches', label: t('edition.matches') }] : []),
-    ...(standings.length > 0 ? [{ id: 'standings', label: t('edition.tab.standings') }] : []),
+    ...(matches.length > 0
+      ? [
+          {
+            id: 'matches',
+            label: t(inMatchdays ? 'edition.tab.matchdays' : 'edition.matches'),
+            content: <Matches matches={matches} inMatchdays={inMatchdays} />,
+          },
+        ]
+      : []),
+    ...(standings.length > 0
+      ? [
+          {
+            id: 'standings',
+            label: t('edition.tab.standings'),
+            content: (
+              <Block>
+                <Standings rows={standings} />
+              </Block>
+            ),
+          },
+        ]
+      : []),
+    ...(matches.length > 0
+      ? [
+          {
+            id: 'teams',
+            label: t(isInhouse ? 'edition.tab.teams.night' : 'edition.tab.teams'),
+            content: (
+              <Teams
+                teams={ratedEditionTeams(data)}
+                isInhouse={isInhouse}
+                cardsUnread={data.cards === null}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(edition.scoring === null
+      ? []
+      : [
+          {
+            id: 'format',
+            label: t('edition.tab.format'),
+            content: <Format scoring={edition.scoring} />,
+          },
+        ]),
   ];
-  const first = tabs[0]?.id ?? 'matches';
-  const selected = tabs.find((tab) => tab.id === params.get('tab'))?.id ?? first;
+  const [first] = tabs;
+  const selected = tabs.find((tab) => tab.id === params.get('tab')) ?? first;
+  if (selected === undefined) return null;
 
   return (
     <Tabs
       label={t('edition.tabs', { name: edition.name })}
       tabs={tabs}
-      selected={selected}
+      selected={selected.id}
       onSelect={(id) => {
-        setParams(id === first ? {} : { tab: id }, { replace: true });
+        setParams(id === first?.id ? {} : { tab: id }, { replace: true });
       }}
     >
-      {selected === 'matches' ? (
-        <Matches matches={matches} inMatchdays={isLeague(edition.type)} />
-      ) : (
-        <Block>
-          <Standings rows={standings} />
-        </Block>
-      )}
+      {selected.content}
     </Tabs>
   );
 }

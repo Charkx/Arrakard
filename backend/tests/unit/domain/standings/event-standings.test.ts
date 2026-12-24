@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { aMatchPerformance, anEventMatch } from '#support/domain/builders.ts';
-import { computeEventStandings, OFFICIAL_SCORING } from '#domain/standings/event-standings.ts';
+import {
+  computeEventStandings,
+  OFFICIAL_SCORING,
+  parseScoring,
+} from '#domain/standings/event-standings.ts';
 
 const nicknames: Record<string, string> = { ahri: 'Ahri', bard: 'Bard', zed: 'Zed' };
 const nicknameOf = (playerId: string) => nicknames[playerId] ?? playerId;
@@ -97,10 +101,46 @@ describe('computeEventStandings', () => {
     const rows = computeEventStandings(event, nicknameOf);
 
     // ahri et zed : 5 pts, 0 kill → pseudo ; bard : −3 + 9 = 6 pts.
+    expect(rows.map((r) => r.playerId)).toEqual(['bard', 'ahri', 'zed']);
+  });
+
+  it('donne le même rang aux joueurs que ni les points ni les kills ne départagent', () => {
+    const event = {
+      matches: [
+        anEventMatch([
+          aMatchPerformance({ playerId: 'bard', result: 'win', kills: 1 }),
+          aMatchPerformance({ playerId: 'zed', result: 'win' }),
+          aMatchPerformance({ playerId: 'ahri', result: 'win' }),
+          aMatchPerformance({ playerId: 'lux', result: 'loss' }),
+        ]),
+      ],
+    };
+
+    const rows = computeEventStandings(event, nicknameOf);
+
     expect(rows.map((r) => [r.playerId, r.rank])).toEqual([
       ['bard', 1],
       ['ahri', 2],
-      ['zed', 3],
+      ['zed', 2],
+      ['lux', 4],
+    ]);
+  });
+
+  it('à points égaux, plus de kills donne un meilleur rang', () => {
+    const event = {
+      matches: [
+        anEventMatch([
+          aMatchPerformance({ playerId: 'ahri', result: 'win', assists: 3 }),
+          aMatchPerformance({ playerId: 'zed', result: 'win', kills: 2 }),
+        ]),
+      ],
+    };
+
+    const rows = computeEventStandings(event, nicknameOf);
+
+    expect(rows.map((r) => [r.playerId, r.points, r.rank])).toEqual([
+      ['zed', 11, 1],
+      ['ahri', 11, 2],
     ]);
   });
 
@@ -122,5 +162,27 @@ describe('computeEventStandings', () => {
     const [row] = computeEventStandings(event, nicknameOf);
 
     expect(row).toMatchObject({ role: 'SUP', champion: 'Ahri', team: 'Noxus' });
+  });
+});
+
+describe('parseScoring', () => {
+  it('rend un barème complet, sans ses clés inconnues', () => {
+    expect(parseScoring({ ...OFFICIAL_SCORING, win: 7, note: 'finale' })).toEqual({
+      ...OFFICIAL_SCORING,
+      win: 7,
+    });
+  });
+
+  it.each([
+    ['absent', null],
+    ['partiel', { win: 1 }],
+    ['avec un texte', { ...OFFICIAL_SCORING, kill: '3' }],
+    [
+      'avec un nombre à virgule, que les points ne savent pas ranger',
+      { ...OFFICIAL_SCORING, kill: 0.5 },
+    ],
+    ['qui n’est pas un objet', 5],
+  ])('refuse un barème %s', (_case, saved) => {
+    expect(parseScoring(saved)).toBeNull();
   });
 });

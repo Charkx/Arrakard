@@ -1,10 +1,10 @@
-import { explainRating } from '@arrakis/backend/domain';
+import { explainRating, OFFICIAL_SCORING } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
-import type { EditionHeader, EditionPageData } from '#src/features/edition/edition.ts';
+import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
@@ -81,6 +81,21 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
   closedAt: null,
   hasPublishedResults: false,
   hasPublishedFinal: false,
+  scoring: OFFICIAL_SCORING,
+  ...overrides,
+});
+
+/** La carte d'un joueur dans la saison d'une édition. */
+export const aSeasonCard = (overrides: Partial<SeasonCard> = {}): SeasonCard => ({
+  playerId: 'p-lanterne',
+  rating: 75,
+  tier: 'silver',
+  teamTag: 'PHA',
+  impact: 75,
+  consistency: 75,
+  clutch: 75,
+  games: 10,
+  editionsPlayed: 2,
   ...overrides,
 });
 
@@ -91,6 +106,7 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   matches: [],
   participants: [],
   topRiser: null,
+  cards: [],
 });
 
 /** Un profil de joueur, avec une note de saison par défaut. */

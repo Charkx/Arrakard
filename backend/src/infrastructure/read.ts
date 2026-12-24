@@ -17,7 +17,7 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const seasons = await db<SeasonRow[]>`
     select id from seasons where organization_id = ${organizationId}`;
   const editions = await db<EditionRow[]>`
-    select id, type, date::text, season_id, prestige, event_mvp_player_id
+    select id, type, date::text, season_id, prestige, event_mvp_player_id, scoring
     from editions where organization_id = ${organizationId}`;
   const { matches, performances } = await readMatchRows(db, organizationId, { draft: false });
   const players = await db<PlayerRow[]>`
@@ -55,7 +55,8 @@ async function readMatchRows(
 ): Promise<Pick<FactRows, 'matches' | 'performances'>> {
   const ofEdition = editionId === undefined ? db`` : db`and m.edition_id = ${editionId}`;
   const matches = await db<MatchRow[]>`
-    select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds, m.is_final
+    select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds, m.is_final,
+           m.mvp_player_id
     from matches m
     where m.organization_id = ${organizationId} and m.draft = ${draft} ${ofEdition}`;
   const performances = await db<PerformanceRow[]>`
@@ -85,9 +86,11 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     select s.edition_id, s.player_id, s.rank, s.team, s.role, s.champion, s.games, s.wins,
            s.losses, s.kills, s.deaths, s.assists, s.is_event_mvp, s.match_mvp_count,
            s.result_points, s.stat_points, s.mvp_points, s.points
-    from edition_standings s join editions e on e.id = s.edition_id
+    from edition_standings s
+    join editions e on e.id = s.edition_id
+    join players p on p.id = s.player_id
     where s.organization_id = ${organizationId}
-    order by e.date, e.id, s.rank, s.player_id`;
+    order by e.date, e.id, s.rank, p.nickname collate "fr-x-icu", s.player_id`;
   const recaps = await db<ProjectionRows['publication_recaps'][number][]>`
     select r.publication_id, r.edition_id, r.winner_team, r.event_mvp_player_id, r.tier_change_count,
            r.newcomer_count

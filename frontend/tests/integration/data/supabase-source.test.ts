@@ -1,4 +1,10 @@
-import { project, rankLeaderboard, topRiser, V1_RATING_RULES } from '@arrakis/backend/domain';
+import {
+  OFFICIAL_SCORING,
+  project,
+  rankLeaderboard,
+  topRiser,
+  V1_RATING_RULES,
+} from '@arrakis/backend/domain';
 import { planFacts } from '@arrakis/migrate-v1/src/facts.ts';
 import { planMigration } from '@arrakis/migrate-v1/src/plan.ts';
 import { demoBackup } from '@arrakis/migrate-v1/tests/support/demo-backup.ts';
@@ -249,6 +255,26 @@ describe('lire une édition dans la base locale', () => {
       nickname: rows.players.find((p) => p.id === top.riser.playerId)?.nickname,
       gain: top.gain,
     });
+  });
+
+  it('donne les cartes de la saison de l’édition, même close, et son barème', async () => {
+    const closed = rows.seasons.find((s) => s.status === 'closed');
+    const past = rows.editions.find(
+      (e) => e.season_id === closed?.id && rows.matches.some((m) => m.edition_id === e.id),
+    );
+    if (!past) throw new Error('La démonstration n’a pas d’édition jouée dans une saison close.');
+    const archived = new Set(rows.players.filter((p) => p.archived).map((p) => p.id));
+
+    const edition = await supabaseSource().loadEdition(past.id);
+
+    expect(new Map(edition?.cards?.map((c) => [c.playerId, c.rating]))).toEqual(
+      new Map(
+        projections.seasonRatings
+          .filter((r) => r.seasonId === past.season_id && !archived.has(r.playerId))
+          .map((r) => [r.playerId, r.rating.rating]),
+      ),
+    );
+    expect(edition?.edition.scoring).toEqual(OFFICIAL_SCORING);
   });
 
   it('donne les participants d’un événement externe', async () => {

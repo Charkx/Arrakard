@@ -1,4 +1,4 @@
-import { ROLES, type MatchResult, type Role } from '../performance.ts';
+import { compareRoles, ROLES, type MatchResult, type Role } from '../performance.ts';
 
 /** Une ligne brute de la feuille, telle que l'extrait la bibliothèque Excel. */
 export type SheetRow = Readonly<Record<string, unknown>>;
@@ -161,7 +161,7 @@ function parseMatch(
     const at = rows.map((row) => row.line).join(', ');
     warnings.push(`Match ${matchNumber} (lignes ${at}) : ${lines.length} ligne(s) au lieu de 5.`);
   }
-  lines.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+  lines.sort((a, b) => compareRoles(a.role, b.role));
 
   // Les infos de match sont portées par la première ligne du groupe.
   const first = rows[0].cells;

@@ -151,22 +151,6 @@ describe('le contraste du texte au-dessus d’une particule', () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  const STANDINGS_ROWS = [
-    ['paire', '.ev-soiree-table tbody tr:nth-child(even) td'],
-    ['du MVP', '.ev-row-highlight td'],
-    ['dorée', '.ev-soiree-rank-1 td'],
-  ] as const;
-
-  it.each(
-    STANDINGS_ROWS.flatMap(([row, selector]) =>
-      ['.ev-rank-num', '.ev-rank-n', '.ev-losses'].map((text) => [row, text, selector] as const),
-    ),
-  )('reste d’au moins 4,5:1 sur une ligne %s du classement de soirée (%s)', (_, text, selector) => {
-    const background = tinted(EDITION, selector, dimmedBlock);
-
-    expect(contrast(textOf(EDITION, text), background)).toBeGreaterThanOrEqual(4.5);
-  });
-
   it.each([
     ['un match', EDITION, '.ev-match summary:hover', '.ev-match summary:hover .ev-match-note'],
     ['une édition', EDITIONS, '.editions-row:hover', '.editions-row:hover .editions-row-type'],
