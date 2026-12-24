@@ -57,7 +57,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | A5  | **Fusionner** deux profils qui désignent le même joueur                                                                                                             | T2              |
 | A6  | Lier une carte à un compte Discord                                                                                                                                  | T2              |
 | A7  | Ouvrir et clôturer une **saison** (la clôture fige les notes de la saison)                                                                                          | T2              |
-| A8  | Désigner le **MVP de soirée** et ajuster le **barème** d'une édition                                                                                                | T2, peut suivre |
+| A8  | Désigner le **MVP de soirée**, le changer ou le retirer, et ajuster le **barème** d'une édition                                                                     | T2, peut suivre |
 | A9  | Consulter et gérer les inscriptions d'une édition                                                                                                                   | T2              |
 | A10 | Configurer les chaînes Twitch suivies                                                                                                                               | T3              |
 | A11 | **Publier** les résultats en brouillon d'une édition, après avoir lu l'**aperçu** de ce qui va changer. _Nouveau_                                                   | T2              |
