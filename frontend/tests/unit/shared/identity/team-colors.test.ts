@@ -7,8 +7,8 @@ const css = (file: string) =>
   readFileSync(`${import.meta.dirname}/../../../../src/${file}`, 'utf8');
 
 const TEAMS = [
-  { id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', archived: false },
-  { id: 't-1', tag: 'REC', name: 'Récifs', color: '#e58fb0', archived: false },
+  { id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', divisions: [], archived: false },
+  { id: 't-1', tag: 'REC', name: 'Récifs', color: '#e58fb0', divisions: [], archived: false },
 ];
 
 describe('la couleur d’une équipe nommée dans un match', () => {
@@ -22,9 +22,17 @@ describe('la couleur d’une équipe nommée dans un match', () => {
       tag: 'OLD',
       name: 'Vent du Sud',
       color: '#e58fb0',
+      divisions: [],
       archived: true,
     };
-    const current = { id: 't-1', tag: 'VNT', name: 'Vent du Sud', color: null, archived: false };
+    const current = {
+      id: 't-1',
+      tag: 'VNT',
+      name: 'Vent du Sud',
+      color: null,
+      divisions: [],
+      archived: false,
+    };
 
     expect(teamColorOf([archived, current], 'Vent du Sud')).toBeUndefined();
     expect(teamColorOf([archived, current], 'OLD')).toBe('#e58fb0');

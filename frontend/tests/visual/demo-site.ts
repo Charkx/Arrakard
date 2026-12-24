@@ -315,6 +315,21 @@ const FINISHED_LEAGUE_MATCHES = toMatches([
   ),
 ]);
 
+/** Les équipes de la Div 2 : une en couleur, une au nom très long, une qui n'a pas encore joué. */
+const LEAGUE_TEAMS = [
+  ['MAR', 'Marées', '#e58fb0'],
+  ['PHA', 'Les Phares', '#3fb8c9'],
+  ['GGL', 'Les Gardiens du Grand Large', null],
+  ['VNT', 'Vent du Sud', '#b7c95a'],
+].map(([tag, name, color]) => ({
+  id: `t-${String(tag)}`,
+  tag: tag ?? '',
+  name: name ?? '',
+  color: color ?? null,
+  divisions: ['div2' as const],
+  archived: false,
+}));
+
 /** Les cartes de la saison ; l'équipe de Zaun n'en a pas. */
 const CARDS = [
   ...entries,
@@ -323,7 +338,7 @@ const CARDS = [
 
 /** Une équipe en couleur ; les autres gardent un écu neutre. */
 const TEAM_COLORS = [
-  { id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', archived: false },
+  { id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', divisions: [], archived: false },
 ];
 
 const NO_RESULT = {
@@ -636,6 +651,19 @@ export const DEMO_SITE: SiteData = {
       standings,
       matches: LEAGUE_MATCHES,
       cards: CARDS,
+      teamColors: LEAGUE_TEAMS,
+    },
+    // Une ligue sans match publié : toutes ses équipes sont à zéro.
+    'e-ligue-neuve': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-ligue-neuve',
+        name: 'Ligue des Courants',
+        type: 'league_div2',
+        date: '2026-12-04',
+        subtitle: 'Phase régulière',
+      }),
+      teamColors: LEAGUE_TEAMS,
     },
     'e-ih': anUpcomingInhouse({
       editionId: 'e-ih',

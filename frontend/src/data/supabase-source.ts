@@ -725,10 +725,10 @@ async function loadTeamColors(
 ): Promise<readonly TeamWithColor[]> {
   const teams = await client
     .from('teams')
-    .select('id, tag, name, color, archived_at')
+    .select('id, tag, name, color, divisions, archived_at')
     .eq('organization_id', organization)
     .overrideTypes<
-      { id: string; tag: string; name: string; color: string | null; archived_at: string | null }[],
+      (Omit<TeamWithColor, 'archived'> & { archived_at: string | null })[],
       { merge: false }
     >();
   if (teams.error) return [];

@@ -90,8 +90,8 @@ describe('la page d’une équipe', () => {
     const final = { isFinal: true, editionName: 'Coupe' };
     openTeam({
       teamColors: [
-        { id: 't-1', tag: 'PHA', name: 'Les Phares', color: null, archived: false },
-        { id: 't-2', tag: 'MAR', name: 'Marées', color: null, archived: false },
+        { id: 't-1', tag: 'PHA', name: 'Les Phares', color: null, divisions: [], archived: false },
+        { id: 't-2', tag: 'MAR', name: 'Marées', color: null, divisions: [], archived: false },
       ],
       matches: [
         aTeamMatch({ ...final, matchId: 'f-1', matchNumber: 1 }),
@@ -113,7 +113,9 @@ describe('la page d’une équipe', () => {
 
   it('met l’équipe à gauche, sous son nom et avec le tag de chacune', async () => {
     openTeam({
-      teamColors: [{ id: 't-2', tag: 'MAR', name: 'Marées', color: null, archived: false }],
+      teamColors: [
+        { id: 't-2', tag: 'MAR', name: 'Marées', color: null, divisions: [], archived: false },
+      ],
       matches: [aTeamMatch({ teamA: 'MAR', teamB: 'PHA', winnerTeam: 'MAR', won: false })],
     });
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });

@@ -1,14 +1,18 @@
 import {
   championLineup,
+  editionStatus,
   editionTeams,
+  isLeague,
+  leagueStandings,
   teamKey,
   type BannerPattern,
   type EditionType,
+  type LeagueStandingRow,
   type MatchResult,
   type Role,
   type ScoringRules,
 } from '@arrakis/backend/domain';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
+import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 import type { MatchupRow } from '../../shared/matchup/rows.ts';
@@ -228,6 +232,38 @@ export function ratedEditionTeams({ matches, cards }: TeamFacts): readonly Rated
       .map((player) => ({ ...player, nickname: nicknames.get(player.playerId) ?? '' }))
       .map(withCard(cards)),
   }));
+}
+
+/** Une ligne du classement de ligue, et l'équipe permanente qu'elle nomme si on la connaît. */
+export interface LeagueTableRow extends LeagueStandingRow {
+  readonly permanent: TeamWithColor | undefined;
+}
+
+/**
+ * Le classement de ligue d'une édition, au jour `today` ; vide si ce n'est pas une ligue.
+ * Tant qu'elle n'est pas terminée, les équipes actuelles de sa division y sont toutes, à zéro
+ * sans match. Terminée, elle ne montre que celles qui ont joué : la division a pu changer.
+ */
+export function leagueTable(
+  { edition, matches, teamColors }: Pick<EditionPageData, 'edition' | 'matches' | 'teamColors'>,
+  today: string,
+): readonly LeagueTableRow[] {
+  if (!isLeague(edition.type)) return [];
+  const division = edition.type === 'league_div1' ? 'div1' : 'div2';
+  const engaged =
+    editionStatus(edition, today) === 'completed'
+      ? []
+      : teamColors.filter((team) => !team.archived && team.divisions.includes(division));
+  // Le tag est unique : une équipe écrite par son nom et par son tag n'a qu'une ligne.
+  const tagOf = (team: string) => permanentTeam(teamColors, team)?.tag ?? team;
+  return leagueStandings(
+    engaged.map(({ tag }) => tag),
+    matches.map(({ teamA, teamB, winnerTeam, isFinal }) => ({
+      teams: [tagOf(teamA), tagOf(teamB)],
+      winnerTeam: tagOf(winnerTeam),
+      isFinal,
+    })),
+  ).map((row) => ({ ...row, permanent: permanentTeam(teamColors, row.team) }));
 }
 
 /** Combien d'équipes et de joueurs différents ont joué ces matchs. */
