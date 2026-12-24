@@ -53,3 +53,9 @@ reste en **DM Sans**, toutes deux libres (OFL) et servies par le site.
   à chiffres tabulaires.
 - Les pages gardent leur mise en page de la v1 jusqu'à leurs issues du lot 1 ;
   seules leurs couleurs et leurs ombres changent ici.
+
+> **Précision (2026-12-24, #126).** Deux variables s'ajoutent aux jetons de la
+> charte, pour les boutons violets : le texte blanc n'y atteignait pas le contraste
+> de 4,5:1 (WCAG). Validées par Charly, elles se calculent depuis `--brand-violet`,
+> qui ne change pas. Au repos, `--brand-violet-button` (`#6f68c2`) passe de 3,76:1 à
+> 4,74:1 ; au survol, `--brand-violet-button-hover` (`#625bac`), de 2,53:1 à 5,81:1.
