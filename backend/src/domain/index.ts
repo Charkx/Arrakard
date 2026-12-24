@@ -61,7 +61,14 @@ export type {
   RosterStatus,
 } from './import/analyze.ts';
 export { nameOf } from './import/analyze.ts';
-export { NO_DECISION, planImport, teamLinks, transfersToDecide } from './import/plan.ts';
+export {
+  createdTeams,
+  NO_DECISION,
+  planImport,
+  recordedTeams,
+  teamDecisionOf,
+  transfersToDecide,
+} from './import/plan.ts';
 export type {
   ImportDecisions,
   ImportPlan,
