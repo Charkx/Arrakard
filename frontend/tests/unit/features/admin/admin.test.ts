@@ -91,11 +91,11 @@ describe('bySeason', () => {
 
 describe('adminSummary', () => {
   it('ne propose rien sans édition', () => {
-    expect(adminSummary([], '2026-12-22')).toEqual({ drafts: [], next: null });
+    expect(adminSummary([], '2026-12-22')).toEqual({ editionsWithDrafts: [], next: null });
   });
 
   it('liste les éditions qui ont des brouillons, la plus récente d’abord', () => {
-    const { drafts } = adminSummary(
+    const { editionsWithDrafts } = adminSummary(
       [
         anEdition({ editionId: 'sans', date: '2026-12-20', draftCount: 0 }),
         anEdition({ editionId: 'ancienne', date: '2026-11-02', draftCount: 3 }),
@@ -104,7 +104,7 @@ describe('adminSummary', () => {
       '2026-12-22',
     );
 
-    expect(drafts.map((e) => e.editionId)).toEqual(['recente', 'ancienne']);
+    expect(editionsWithDrafts.map((e) => e.editionId)).toEqual(['recente', 'ancienne']);
   });
 
   it('annonce l’édition à venir la plus proche, avec ses inscrits', () => {

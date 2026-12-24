@@ -40,7 +40,7 @@ interface EditionChoice {
 
 /** Les trois cartes du haut : à publier, prochain événement, formule de note. */
 export function Summary({
-  summary: { drafts, next },
+  summary: { editionsWithDrafts, next },
   rules,
   ...choice
 }: EditionChoice & {
@@ -62,7 +62,7 @@ export function Summary({
 
   return (
     <div className="admin-summary">
-      <ToPublishCard drafts={drafts} {...choice} />
+      <ToPublishCard editionsWithDrafts={editionsWithDrafts} {...choice} />
       <SummaryCard
         label={t('admin.summary.next')}
         value={next?.name ?? t('admin.summary.noNext')}
@@ -81,11 +81,11 @@ export function Summary({
 
 /** L'édition à publier ; une liste pour en changer quand plusieurs ont des brouillons. */
 function ToPublishCard({
-  drafts,
+  editionsWithDrafts,
   toPublish,
   locked,
   onChoose,
-}: EditionChoice & { readonly drafts: readonly AdminEdition[] }) {
+}: EditionChoice & { readonly editionsWithDrafts: readonly AdminEdition[] }) {
   const { t } = useI18n();
   const labelOf = useEditionLabel();
   if (toPublish === null) {
@@ -96,7 +96,7 @@ function ToPublishCard({
     <SummaryCard
       label={t('admin.summary.toPublish')}
       value={
-        drafts.length === 1 ? (
+        editionsWithDrafts.length === 1 ? (
           toPublish.name
         ) : (
           <select
@@ -108,7 +108,7 @@ function ToPublishCard({
               onChoose(e.target.value);
             }}
           >
-            {drafts.map((edition) => (
+            {editionsWithDrafts.map((edition) => (
               <option key={edition.editionId} value={edition.editionId}>
                 {closedSeasonOf(edition) === null
                   ? labelOf(edition)

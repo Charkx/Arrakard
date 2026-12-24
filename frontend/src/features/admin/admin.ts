@@ -74,14 +74,14 @@ export type RatingRulesName = 'v1' | 'e1_e2';
 /** Ce que les cartes du haut de l'espace admin résument. */
 export interface AdminSummary {
   /** Les éditions qui ont des matchs en brouillon, la plus récente d'abord. */
-  readonly drafts: readonly AdminEdition[];
+  readonly editionsWithDrafts: readonly AdminEdition[];
   /** L'édition sans résultat publié la plus proche, aujourd'hui compris : une soirée du jour, encore « en cours » pour l'ADR 0013, reste la prochaine à préparer. */
   readonly next: AdminEdition | null;
 }
 
 /** Les cartes du haut : les éditions en brouillon et la prochaine, au jour `today`. */
 export function adminSummary(editions: readonly AdminEdition[], today: string): AdminSummary {
-  const drafts = editions
+  const editionsWithDrafts = editions
     .filter((e) => e.draftCount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
   const next = editions
@@ -90,7 +90,7 @@ export function adminSummary(editions: readonly AdminEdition[], today: string): 
       (best, e) => (best === null || e.date < best.date ? e : best),
       null,
     );
-  return { drafts, next };
+  return { editionsWithDrafts, next };
 }
 
 /** La saison d'une édition si elle est clôturée : le serveur refuse alors de la publier (ADR 0032). */
@@ -98,17 +98,17 @@ export const closedSeasonOf = ({ season }: AdminEdition): AdminSeason | null =>
   season?.status === 'closed' ? season : null;
 
 /**
- * L'édition à saisir et à publier, parmi celles en brouillon (`drafts`, la plus
+ * L'édition à saisir et à publier, parmi celles qui ont des brouillons (la plus
  * récente d'abord) : celle déjà affichée (`shownId`) tant qu'elle y est, sinon la
  * plus récente qui peut se publier, sinon la plus récente (#150).
  */
 export const editionToPublish = (
-  drafts: readonly AdminEdition[],
+  editionsWithDrafts: readonly AdminEdition[],
   shownId: string | null,
 ): AdminEdition | null =>
-  drafts.find((e) => e.editionId === shownId) ??
-  drafts.find((e) => closedSeasonOf(e) === null) ??
-  drafts[0] ??
+  editionsWithDrafts.find((e) => e.editionId === shownId) ??
+  editionsWithDrafts.find((e) => closedSeasonOf(e) === null) ??
+  editionsWithDrafts[0] ??
   null;
 
 /** Une saison de l'espace admin, ou les éditions hors saison (`season` null). */

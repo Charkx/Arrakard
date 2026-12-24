@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { isNewcomer, ratingChange } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
+import { CommandFailed } from '../../data/admin-source.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
@@ -21,7 +22,7 @@ import {
 } from './preview.ts';
 import { useCommand } from './useCommand.ts';
 
-/** Une publication qui vient d'être faite, et le nom de son édition. */
+/** Une publication qui vient d'être faite, et le nom de son édition, daté si plusieurs attendaient. */
 export interface JustPublished extends PublicationResult {
   readonly editionId: string;
   readonly editionName: string;
@@ -38,7 +39,7 @@ export function PublishTab({
   published,
   onSending,
   onPublished,
-  onStale,
+  onReload,
 }: {
   readonly edition: AdminEdition | null;
   /** D'autres éditions attendent aussi : l'onglet nomme celle qu'il publie. */
@@ -48,10 +49,12 @@ export function PublishTab({
   readonly onSending: (sending: boolean) => void;
   readonly onPublished: (published: JustPublished) => void;
   /** L'édition a changé, ici ou ailleurs : la page relit ses éditions. */
-  readonly onStale: () => void;
+  readonly onReload: () => void;
 }) {
   const { t } = useI18n();
+  const labelOf = useEditionLabel();
   // Ici et non dans l'aperçu, qui disparaît si l'autre admin a tout publié.
+  // L'édition et pas un oui ou non (`useStaleEdition`) : la page peut passer à une autre.
   const [stale, setStale] = useState<AdminEdition | null>(null);
   return (
     <>
@@ -60,7 +63,7 @@ export function PublishTab({
         <p role="status">
           {edition === null || edition.editionId === stale.editionId
             ? t('admin.staleVersion')
-            : t('admin.publish.staleGone', { edition: stale.name })}
+            : t('admin.publish.staleGone', { edition: labelOf(stale) })}
         </p>
       )}
       {edition !== null && (
@@ -73,12 +76,13 @@ export function PublishTab({
           onPublished={(done) => {
             setStale(null);
             onPublished(done);
-            onStale();
+            onReload();
           }}
           onStale={() => {
             setStale(edition);
-            onStale();
+            onReload();
           }}
+          onReload={onReload}
         />
       )}
       {edition === null && published === null && (
@@ -119,17 +123,21 @@ function EditionPreview({
   onSending,
   onPublished,
   onStale,
+  onReload,
 }: {
   readonly edition: AdminEdition;
   readonly named: boolean;
   readonly onSending: (sending: boolean) => void;
   readonly onPublished: (published: JustPublished) => void;
   readonly onStale: () => void;
+  readonly onReload: () => void;
 }) {
   const { t } = useI18n();
   const labelOf = useEditionLabel();
   const admin = useAdminSource();
-  const { editionId, name } = edition;
+  const { editionId } = edition;
+  /** Le nom seul suffit quand une seule édition attend ; sinon, la date les distingue. */
+  const label = named ? labelOf(edition) : edition.name;
   const closedSeason = closedSeasonOf(edition);
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
@@ -162,12 +170,19 @@ function EditionPreview({
     send(
       () => {
         onSending(true);
-        return admin.publishEdition(editionId, version, mvp?.playerId ?? null).finally(() => {
-          onSending(false);
-        });
+        return admin
+          .publishEdition(editionId, version, mvp?.playerId ?? null)
+          .catch((error: unknown) => {
+            // Clôturée depuis la lecture de la page : relue, elle dira pourquoi (ADR 0032).
+            if (error instanceof CommandFailed && error.reason === 'season_closed') onReload();
+            throw error;
+          })
+          .finally(() => {
+            onSending(false);
+          });
       },
       (result) => {
-        onPublished({ ...result, editionId, editionName: name });
+        onPublished({ ...result, editionId, editionName: label });
       },
     );
   };
@@ -188,9 +203,7 @@ function EditionPreview({
         <TierChanges players={preview.players} />
         <Block>
           <SectionTitle>
-            {named
-              ? t('admin.publish.titleOf', { edition: labelOf(edition) })
-              : t('admin.publish.title')}
+            {named ? t('admin.publish.titleOf', { edition: label }) : t('admin.publish.title')}
           </SectionTitle>
           {closedSeason !== null ? (
             <p className="admin-lead">

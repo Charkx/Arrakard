@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAdminSource, useAuthSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason, AdminSource } from '../../data/admin-source.ts';
 import type { AuthSource } from '../../data/auth-source.ts';
@@ -17,7 +17,6 @@ import {
   timeSince,
   type AdminEdition,
   type AdminSeasonSection,
-  type AdminSummary,
   type DraftMatch,
   type EditionChange,
   type RatingRulesName,
@@ -27,32 +26,24 @@ import { Published, PublishTab, type JustPublished } from './PublishTab.tsx';
 import { SeasonPanel } from './SeasonPanel.tsx';
 import { Summary } from './Summary.tsx';
 
-/** Ce que la page lit pour un admin à jour. */
-interface Loaded {
-  readonly status: 'ready';
-  readonly name: string;
-  readonly editions: AdminEdition[];
-  readonly activeSeason: ActiveSeason | null;
-  readonly rules: RatingRulesName;
-  readonly summary: AdminSummary;
-  /** La dernière modification de chaque édition en brouillon, si elle en a une. */
-  readonly lastChanges: ReadonlyMap<string, EditionChange | null>;
-}
-
-/** La page lue, et l'édition que ses onglets montrent. */
-type Ready = Loaded & { readonly toPublish: AdminEdition | null };
-
-type NotReady =
+type State =
   | { readonly status: 'loading' }
   | { readonly status: 'signedOut' }
   /** Connecté, mais pas admin, ou admin à revérifier (ADR 0030). */
   | { readonly status: 'refused'; readonly expired: boolean }
-  | { readonly status: 'error' };
-
-type State = NotReady | Ready;
+  | { readonly status: 'error' }
+  | {
+      readonly status: 'ready';
+      readonly name: string;
+      readonly editions: AdminEdition[];
+      readonly activeSeason: ActiveSeason | null;
+      readonly rules: RatingRulesName;
+      /** La dernière modification de chaque édition qui a des brouillons, si elle en a une. */
+      readonly lastChanges: ReadonlyMap<string, EditionChange | null>;
+    };
 
 /** Un admin à jour, puis ses éditions ; sinon, un refus (ADR 0030). */
-async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<NotReady | Loaded> {
+async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
   const user = await auth.currentUser();
   if (user === null) return { status: 'signedOut' };
   // Le garde `isFreshAdmin` ne dit rien d'un refus : son motif se lit avant.
@@ -63,44 +54,31 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<NotReady
     admin.activeSeason(),
     admin.ratingRules(),
   ]);
-  const summary = adminSummary(editions, todayInParis());
   // Le bandeau n'est qu'un avertissement : sans journal lisible, la page s'affiche quand même.
-  // Lu d'avance pour chaque brouillon : changer d'édition n'attend rien.
+  // Lu d'avance pour chaque édition : changer d'édition n'attend rien.
   const lastChanges = new Map(
     await Promise.all(
-      summary.drafts.map(
+      editionsWithDraftsOf(editions).map(
         async ({ editionId }) =>
           [editionId, await admin.lastEditionChange(editionId).catch(() => null)] as const,
       ),
     ),
   );
-  return { status: 'ready', name: user.name, editions, activeSeason, rules, summary, lastChanges };
+  return { status: 'ready', name: user.name, editions, activeSeason, rules, lastChanges };
 }
 
-/** La page relue garde l'édition affichée tant qu'elle a des brouillons. */
-function showing(loaded: NotReady | Loaded, before: State): State {
-  if (loaded.status !== 'ready') return loaded;
-  const shown = before.status === 'ready' ? before.toPublish : null;
-  return {
-    ...loaded,
-    toPublish: editionToPublish(loaded.summary.drafts, shown?.editionId ?? null),
-  };
-}
+const editionsWithDraftsOf = (editions: readonly AdminEdition[]) =>
+  adminSummary(editions, todayInParis()).editionsWithDrafts;
 
-/** L'admin choisit l'édition que les onglets montrent (#150). */
-const choosing = (state: State, editionId: string): State =>
+const withoutDrafts = (state: State, publishedId: string): State =>
   state.status === 'ready'
-    ? { ...state, toPublish: editionToPublish(state.summary.drafts, editionId) }
+    ? {
+        ...state,
+        editions: state.editions.map((e) =>
+          e.editionId === publishedId ? { ...e, draftCount: 0 } : e,
+        ),
+      }
     : state;
-
-/** Une édition publiée n'a plus de brouillon : la page le montre sans attendre sa relecture. */
-function withoutDrafts(state: State, publishedId: string): State {
-  if (state.status !== 'ready') return state;
-  const editions = state.editions.map((e) =>
-    e.editionId === publishedId ? { ...e, draftCount: 0 } : e,
-  );
-  return showing({ ...state, editions, summary: adminSummary(editions, todayInParis()) }, state);
-}
 
 type TabId = 'editions' | 'entry' | 'publish';
 
@@ -130,14 +108,24 @@ export function AdminPage() {
   const [version, setVersion] = useState(0);
   const [published, setPublished] = useState<JustPublished | null>(null);
   const [publishing, setPublishing] = useState(false);
-  /** Combien de fois l'admin a choisi une édition : chaque choix repart d'un onglet neuf. */
+  const [params, setParams] = useSearchParams();
+  // L'édition affichée, que l'adresse retient pour le retour d'une autre page (#150).
+  const [shownId, setShownId] = useState(params.get('edition'));
+  // Chaque choix de l'admin repart d'un onglet neuf. Pas `shownId` : quand la page change
+  // d'édition d'elle-même, l'onglet doit garder le message qui dit pourquoi.
   const [choices, setChoices] = useState(0);
 
   useEffect(() => {
     let current = true;
     loadAdmin(auth, admin).then(
       (loaded) => {
-        if (current) setState((before) => showing(loaded, before));
+        if (!current) return;
+        setState(loaded);
+        if (loaded.status !== 'ready') return;
+        // Retenue même sans choix : une relecture ne saute pas vers une édition plus récente.
+        setShownId(
+          (id) => editionToPublish(editionsWithDraftsOf(loaded.editions), id)?.editionId ?? null,
+        );
       },
       () => {
         if (current) setState({ status: 'error' });
@@ -148,9 +136,15 @@ export function AdminPage() {
     };
   }, [auth, admin, version]);
 
+  const reload = () => {
+    setVersion((v) => v + 1);
+  };
+
+  const summary = adminSummary(state.status === 'ready' ? state.editions : [], todayInParis());
+  const toPublish = editionToPublish(summary.editionsWithDrafts, shownId);
   const lastChange =
-    state.status === 'ready' && state.toPublish !== null
-      ? (state.lastChanges.get(state.toPublish.editionId) ?? null)
+    state.status === 'ready' && toPublish !== null
+      ? (state.lastChanges.get(toPublish.editionId) ?? null)
       : null;
 
   if (state.status === 'signedOut') return <Navigate to="/login" replace />;
@@ -169,12 +163,13 @@ export function AdminPage() {
       {state.status === 'ready' && (
         <>
           <Summary
-            summary={state.summary}
+            summary={summary}
             rules={state.rules}
-            toPublish={state.toPublish}
+            toPublish={toPublish}
             locked={publishing}
             onChoose={(editionId) => {
-              setState((before) => choosing(before, editionId));
+              setShownId(editionId);
+              setParams({ edition: editionId }, { replace: true });
               setChoices((n) => n + 1);
             }}
           />
@@ -204,26 +199,24 @@ export function AdminPage() {
               <EditionsTab
                 editions={state.editions}
                 activeSeason={state.activeSeason}
-                onChanged={() => {
-                  setVersion((v) => v + 1);
-                }}
+                onChanged={reload}
               />
             )}
-            {tab === 'entry' && <EntryTab edition={state.toPublish} />}
+            {tab === 'entry' && <EntryTab edition={toPublish} />}
             {tab === 'publish' && (
               <PublishTab
                 key={choices}
-                edition={state.toPublish}
-                several={state.summary.drafts.length > 1}
+                edition={toPublish}
+                several={summary.editionsWithDrafts.length > 1}
                 published={published}
                 onSending={setPublishing}
                 onPublished={(done) => {
                   setPublished(done);
+                  // Sans attendre la relecture : l'édition publiée n'a plus de brouillon.
                   setState((before) => withoutDrafts(before, done.editionId));
+                  setShownId(null);
                 }}
-                onStale={() => {
-                  setVersion((v) => v + 1);
-                }}
+                onReload={reload}
               />
             )}
           </Tabs>

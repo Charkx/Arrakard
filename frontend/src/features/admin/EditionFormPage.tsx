@@ -49,7 +49,7 @@ export function EditionFormPage() {
 
   return (
     <section className="admin-page">
-      <Link className="admin-back" to="/admin">
+      <Link className="admin-back" to={creating ? '/admin' : `/admin?edition=${editionId}`}>
         {t('admin.back')}
       </Link>
       <h1 className="page-title">{t(creating ? 'admin.edition.new' : 'admin.edition.edit')}</h1>
