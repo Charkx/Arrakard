@@ -12,6 +12,10 @@ export interface EditionState {
   readonly name: string;
   readonly version: number;
   readonly type: EditionType;
+  /** Date ISO (AAAA-MM-JJ). */
+  readonly date: string;
+  /** Le nombre maximal d'inscriptions, ou null s'il n'y en a pas. */
+  readonly capacity: number | null;
   /** L'édition est archivée : elle n'est plus sur les pages publiques. */
   readonly archived: boolean;
   /** Ses matchs, publiés ou en brouillon. */

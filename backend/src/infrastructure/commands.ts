@@ -11,6 +11,7 @@ import {
   type MembershipRepository,
   type PlayerRepository,
   type PublicationRow,
+  type RegistrationRepository,
   type SeasonRepository,
   type RosterStatus,
   type SeasonStatus,
@@ -43,6 +44,7 @@ export function postgresUnitOfWork(sql: Sql): UnitOfWork {
           seasons: postgresSeasons(tx),
           teams: postgresTeams(tx),
           players: postgresPlayers(tx),
+          registrations: postgresRegistrations(tx),
           commandLog: postgresCommandLog(tx),
         });
       })) as Awaited<ReturnType<typeof work>>;
@@ -57,6 +59,12 @@ function postgresMemberships(tx: TransactionSql): MembershipRepository {
       const [result] = await tx<{ admin: boolean }[]>`
         select public.is_admin_of(${organizationId}, ${userId}) as admin`;
       return result?.admin === true;
+    },
+    async isMember(organizationId, userId) {
+      const [membership] = await tx`
+        select 1 from organization_members
+        where organization_id = ${organizationId} and user_id = ${userId}`;
+      return membership !== undefined;
     },
     async setRole(organizationId, userId, role, syncedAt) {
       if (role === null) {
@@ -83,6 +91,18 @@ function postgresIdentities(tx: TransactionSql): IdentityRepository {
         where user_id = ${userId} and provider = 'discord'`;
       return identity?.provider_id;
     },
+    async discordAccount(userId) {
+      // Le nom affiché, puis à défaut le nom d'utilisateur : comme l'en-tête du site.
+      const [account] = await tx<{ id: string; name: string | null }[]>`
+        select provider_id as id,
+               left(coalesce(
+                 nullif(btrim(identity_data -> 'custom_claims' ->> 'global_name'), ''),
+                 nullif(btrim(identity_data ->> 'full_name'), ''),
+                 nullif(btrim(identity_data ->> 'name'), '')), 80) as name
+        from auth.identities
+        where user_id = ${userId} and provider = 'discord'`;
+      return account?.name ? { id: account.id, name: account.name } : undefined;
+    },
   };
 }
 
@@ -97,6 +117,8 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           draft_match_ids: string[];
           season_closed: boolean;
           type: EditionType;
+          date: string;
+          capacity: number | null;
           archived: boolean;
           match_ids: string[];
           finals: FinalMatch[];
@@ -105,7 +127,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           event_mvp_player_id: string | null;
         }[]
       >`
-        select e.name, e.version, e.closed_at, e.type, e.event_mvp_player_id,
+        select e.name, e.version, e.closed_at, e.type, e.date::text, e.capacity, e.event_mvp_player_id,
                e.archived_at is not null as archived,
                array(select m.id from matches m where m.edition_id = e.id and m.draft order by m.id)
                  as draft_match_ids,
@@ -141,6 +163,8 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         draftMatchIds: edition.draft_match_ids,
         seasonClosed: edition.season_closed,
         type: edition.type,
+        date: edition.date,
+        capacity: edition.capacity,
         archived: edition.archived,
         matchIds: edition.match_ids,
         finals: edition.finals,
@@ -644,10 +668,48 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
         where organization_id = ${organizationId} and discord_user_id = ${discordUserId}`;
       return player?.id;
     },
+    async linkedCard(organizationId, discordUserId) {
+      const [card] = await tx<{ id: string; nickname: string }[]>`
+        select id, nickname from players
+        where organization_id = ${organizationId} and discord_user_id = ${discordUserId}
+          and merged_into is null and not archived`;
+      return card && { playerId: card.id, nickname: card.nickname };
+    },
     async linkDiscord(organizationId, playerId, discordUserId) {
       await tx`
         update players set discord_user_id = ${discordUserId}
         where organization_id = ${organizationId} and id = ${playerId}`;
+    },
+  };
+}
+
+function postgresRegistrations(tx: TransactionSql): RegistrationRepository {
+  return {
+    async count(organizationId, editionId) {
+      const [result] = await tx<{ count: number }[]>`
+        select count(*)::int as count from registrations
+        where organization_id = ${organizationId} and edition_id = ${editionId}`;
+      return result?.count ?? 0;
+    },
+    async isRegistered(organizationId, editionId, discordUserId) {
+      const [registration] = await tx`
+        select 1 from registrations
+        where organization_id = ${organizationId} and edition_id = ${editionId}
+          and discord_user_id = ${discordUserId}`;
+      return registration !== undefined;
+    },
+    async save(organizationId, { editionId, discordUserId, pseudo, role }) {
+      await tx`
+        insert into registrations (organization_id, edition_id, discord_user_id, pseudo, role)
+        values (${organizationId}, ${editionId}, ${discordUserId}, ${pseudo}, ${role})
+        on conflict (edition_id, discord_user_id)
+        do update set pseudo = excluded.pseudo, role = excluded.role`;
+    },
+    async remove(organizationId, editionId, discordUserId) {
+      await tx`
+        delete from registrations
+        where organization_id = ${organizationId} and edition_id = ${editionId}
+          and discord_user_id = ${discordUserId}`;
     },
   };
 }

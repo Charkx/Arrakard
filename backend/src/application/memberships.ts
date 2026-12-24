@@ -14,6 +14,11 @@ export interface MembershipRepository {
    * jours ne compte plus (ADR 0030).
    */
   isAdmin(organizationId: string, userId: string): Promise<boolean>;
+  /**
+   * A-t-il une adhésion, membre ou admin ? Un rôle admin trop ancien compte
+   * encore ici : il ne donne que les droits d'un membre.
+   */
+  isMember(organizationId: string, userId: string): Promise<boolean>;
   /** Donne ce rôle, vérifié à cette date ISO ; `null` retire l'adhésion. */
   setRole(
     organizationId: string,
@@ -23,8 +28,16 @@ export interface MembershipRepository {
   ): Promise<void>;
 }
 
+/** Un compte Discord : son identifiant et le nom qu'il affiche. */
+export interface DiscordAccount {
+  readonly id: string;
+  readonly name: string;
+}
+
 /** Les comptes avec lesquels un utilisateur s'est connecté (Supabase Auth). */
 export interface IdentityRepository {
   /** Son identifiant Discord, ou `undefined` s'il ne s'est pas connecté avec Discord. */
   discordUserId(userId: string): Promise<string | undefined>;
+  /** Son compte Discord, ou `undefined` s'il n'en a pas ou si on n'en connaît pas le nom. */
+  discordAccount(userId: string): Promise<DiscordAccount | undefined>;
 }

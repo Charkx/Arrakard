@@ -1,5 +1,6 @@
 import { V1_RATING_RULES } from '#domain/index.ts';
 import { describe, expect, it } from 'vitest';
+import * as application from '#application/index.ts';
 import { executeCommand, toFacts, type Command } from '#application/index.ts';
 import { NOW } from '#support/application/command-harness.ts';
 import { FIXTURE_ROWS } from '#support/application/fixture.ts';
@@ -8,6 +9,7 @@ import { inMemoryStore } from '#support/application/in-memory.ts';
 const ORGANIZATION = '00000000-0000-4000-8000-000000000001';
 const ADMIN = '00000000-0000-4000-8000-0000000000a1';
 const MEMBER = '00000000-0000-4000-8000-0000000000a2';
+const STRANGER = '00000000-0000-4000-8000-0000000000a3';
 
 /** Une commande d'essai, qui note ce qu'elle reçoit et rend son entrée doublée. */
 function doubling() {
@@ -80,5 +82,67 @@ describe('executeCommand', () => {
       },
     ]);
     expect(store.projectionsOf(ORGANIZATION)).toBeDefined();
+  });
+
+  describe('une commande ouverte aux membres (ADR 0054)', () => {
+    const openCommand = () => {
+      const { command, calls } = doubling();
+      return { command: { ...command, openToMembers: true as const }, calls };
+    };
+
+    it.each([
+      ['un simple membre', MEMBER],
+      ['un admin', ADMIN],
+    ])('s’exécute pour %s, et entre au journal', async (_who, userId) => {
+      const { services, store } = setup();
+
+      const outcome = await executeCommand(
+        services,
+        { userId, organizationId: ORGANIZATION },
+        openCommand().command,
+        21,
+      );
+
+      expect(outcome).toBe(42);
+      expect(store.commandLogOf(ORGANIZATION)).toMatchObject([{ actorUserId: userId }]);
+    });
+
+    it('reste refusée à qui n’a pas d’adhésion', async () => {
+      const { services, store } = setup();
+      const { command, calls } = openCommand();
+
+      await expect(
+        executeCommand(services, { userId: STRANGER, organizationId: ORGANIZATION }, command, 21),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
+      expect(calls).toEqual([]);
+      expect(store.commandLogOf(ORGANIZATION)).toEqual([]);
+    });
+  });
+
+  it('ne recalcule rien après une commande sans effet sur les projections', async () => {
+    const { services, store } = setup();
+
+    await executeCommand(
+      services,
+      { userId: ADMIN, organizationId: ORGANIZATION },
+      { ...doubling().command, leavesProjections: true },
+      21,
+    );
+
+    expect(store.projectionsOf(ORGANIZATION)).toBeUndefined();
+  });
+
+  it('s’inscrire et se désinscrire sont les seules commandes ouvertes aux membres', () => {
+    const commands = Object.values<unknown>(application).filter(
+      (exported): exported is Pick<Command<unknown, unknown>, 'name' | 'openToMembers'> =>
+        typeof exported === 'object' && exported !== null && 'run' in exported,
+    );
+
+    // Le garde-fou ne vaut que s'il voit bien les commandes d'admin.
+    expect(commands.length).toBeGreaterThan(15);
+    expect(commands.filter((c) => c.openToMembers).map((c) => c.name)).toEqual([
+      'register',
+      'unregister',
+    ]);
   });
 });

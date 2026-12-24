@@ -6,6 +6,12 @@ export interface PlayerState {
   readonly discordUserId: string | null;
 }
 
+/** La carte liée à un compte Discord. */
+export interface LinkedCard {
+  readonly playerId: string;
+  readonly nickname: string;
+}
+
 /** Lit et écrit les profils des joueurs d'une organisation. */
 export interface PlayerRepository {
   /** Le profil de cette organisation, ou `undefined` s'il n'y est pas ou s'il est fusionné. */
@@ -34,6 +40,8 @@ export interface PlayerRepository {
   addAlias(organizationId: string, playerId: string, alias: string): Promise<void>;
   /** Le profil lié à ce compte Discord, s'il y en a un, fusionné ou non (contrainte d'unicité). */
   discordOwner(organizationId: string, discordUserId: string): Promise<string | undefined>;
+  /** La carte liée à ce compte Discord ; un profil fusionné ou archivé n'en est plus une. */
+  linkedCard(organizationId: string, discordUserId: string): Promise<LinkedCard | undefined>;
   /** Lie la carte à ce compte Discord, ou la délie (null). */
   linkDiscord(
     organizationId: string,
