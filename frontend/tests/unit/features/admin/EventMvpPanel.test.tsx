@@ -17,7 +17,7 @@ afterEach(() => {
 const openEdition = (admin: AdminSource) =>
   openSite('/admin/editions/e-1', { auth: adminAuth, admin });
 /** La ligue relue à cette version, avec ce MVP. */
-const atVersion = (version: number, eventMvpPlayerId: string) => {
+const atVersion = (version: number, eventMvpPlayerId: string | null) => {
   const form = league('s-3', eventMvpPlayerId);
   return { ...form, edition: form.edition && { ...form.edition, version } };
 };
@@ -80,6 +80,27 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     await waitFor(() => {
       expect(admin.editionForm).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('n’annonce plus le MVP enregistré quand supprimer un match lui a retiré son titre', async () => {
+    const admin = servingMatches();
+    openEdition(admin);
+    await choose('p-7');
+    admin.editionForm.mockResolvedValue(atVersion(4, 'p-7'));
+    fireEvent.click(saveButton());
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText('MVP de soirée enregistré.')).toBeTruthy();
+
+    admin.editionForm.mockResolvedValue(atVersion(5, null));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer le match 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('MVP de soirée enregistré.')).toBeNull();
+    });
+    expect((await mvpSelect()).value).toBe('');
   });
 
   it('« Pas de MVP » retire le titre', async () => {

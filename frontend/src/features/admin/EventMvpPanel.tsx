@@ -35,19 +35,18 @@ export function EventMvpPanel({
    * yeux : l'édition relue, la liste montre de nouveau le MVP du serveur.
    */
   const [choice, setChoice] = useState<{ version: number; playerId: string | null } | null>(null);
-  /** La version pour laquelle un choix est déjà enregistré : on attend la relecture. */
-  const [savedAt, setSavedAt] = useState<number | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  /** Le dernier choix enregistré, et la version à laquelle il est parti. */
+  const [saved, setSaved] = useState<{ version: number; playerId: string | null } | null>(null);
   const { busy, failure, send } = useCommand(onChanged, onStale);
 
   const selected = choice?.version === version ? choice.playerId : eventMvpPlayerId;
 
   const save = () => {
+    setSaved(null);
     send(
       () => admin.changeEventMvp(editionId, version, selected),
       () => {
-        setSavedAt(version);
-        setDone(t(selected === null ? 'admin.mvp.removed' : 'admin.mvp.saved'));
+        setSaved({ version, playerId: selected });
       },
     );
   };
@@ -65,7 +64,6 @@ export function EventMvpPanel({
             aria-labelledby="admin-event-mvp"
             value={selected ?? ''}
             onChange={(e) => {
-              setDone(null);
               setChoice({ version, playerId: e.target.value === '' ? null : e.target.value });
             }}
           >
@@ -79,13 +77,17 @@ export function EventMvpPanel({
           <button
             type="button"
             className="auth-button"
-            disabled={busy || savedAt === version || selected === eventMvpPlayerId}
+            // Déjà enregistré à cette version : on attend la relecture.
+            disabled={busy || saved?.version === version || selected === eventMvpPlayerId}
             onClick={save}
           >
             {t('admin.mvp.save')}
           </button>
         </div>
-        {done !== null && <p role="status">{done}</p>}
+        {/* Il disparaît dès que la liste montre autre chose : un nouveau choix, un titre perdu. */}
+        {saved !== null && saved.playerId === selected && (
+          <p role="status">{t(selected === null ? 'admin.mvp.removed' : 'admin.mvp.saved')}</p>
+        )}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
     </div>
