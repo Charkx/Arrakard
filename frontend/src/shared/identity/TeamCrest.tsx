@@ -11,7 +11,7 @@ export function TeamCrest({
   color,
 }: {
   readonly teamTag: string;
-  readonly color?: string;
+  readonly color?: string | undefined;
 }) {
   return (
     <span

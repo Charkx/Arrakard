@@ -360,15 +360,22 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
     },
     async team(organizationId, teamId) {
       const [team] = await sql<
-        { tag: string; name: string; divisions: Division[]; archived_at: Date | null }[]
+        {
+          tag: string;
+          name: string;
+          divisions: Division[];
+          color: string | null;
+          archived_at: Date | null;
+        }[]
       >`
-        select tag, name, divisions, archived_at from teams
+        select tag, name, divisions, color, archived_at from teams
         where organization_id = ${organizationId} and id = ${teamId}`;
       return (
         team && {
           tag: team.tag,
           name: team.name,
           divisions: team.divisions,
+          color: team.color,
           archivedAt: team.archived_at?.toISOString() ?? null,
         }
       );

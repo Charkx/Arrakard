@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   archiveTeam,
+  changeTeamColor,
   createTeam,
   executeCommand,
   transferPlayer,
@@ -42,6 +43,7 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
         tag: 'ARK',
         name: 'Arrakis',
         divisions: ['div1'],
+        color: null,
         archivedAt: null,
       });
     });
@@ -262,6 +264,84 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
       expect(await stints(organizationId, SIROCCO_ID)).toEqual([
         { teamId: vnt, status: 'coach', joinedOn: TODAY, leftOn: null },
       ]);
+    });
+
+    it('un admin donne une couleur à une équipe, et à elle seule', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      const vnt = await create(services, actor, VNT);
+
+      await executeCommand(services, actor, changeTeamColor, { teamId: ark, color: '#3fb8c9' });
+
+      expect((await team(organizationId, ark))?.color).toBe('#3fb8c9');
+      expect((await team(organizationId, vnt))?.color).toBeNull();
+    });
+
+    it('un admin retire la couleur d’une équipe', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      await executeCommand(services, actor, changeTeamColor, { teamId: ark, color: '#3fb8c9' });
+
+      await executeCommand(services, actor, changeTeamColor, { teamId: ark, color: null });
+
+      expect((await team(organizationId, ark))?.color).toBeNull();
+    });
+
+    it('un simple membre ne change pas la couleur d’une équipe', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId, memberId } = await seed();
+      const ark = await create(services, { userId: adminId, organizationId }, ARK);
+
+      await expect(
+        executeCommand(services, { userId: memberId, organizationId }, changeTeamColor, {
+          teamId: ark,
+          color: '#3fb8c9',
+        }),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
+      expect((await team(organizationId, ark))?.color).toBeNull();
+    });
+
+    it('une couleur illisible sur le fond du site est refusée', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+
+      await expect(
+        executeCommand(services, actor, changeTeamColor, { teamId: ark, color: '#000000' }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+      expect((await team(organizationId, ark))?.color).toBeNull();
+    });
+
+    it('la couleur d’une équipe archivée ne change plus', async () => {
+      const { services, seed } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      await executeCommand(services, actor, archiveTeam, { teamId: ark });
+
+      await expect(
+        executeCommand(services, actor, changeTeamColor, { teamId: ark, color: '#3fb8c9' }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+    });
+
+    it('l’équipe d’une autre organisation est introuvable pour qui veut la colorer', async () => {
+      const { services, seed } = harness();
+      const { organizationId, adminId, otherOrganizationId, otherAdminId } = await seed();
+      const ark = await create(services, { userId: adminId, organizationId }, ARK);
+
+      await expect(
+        executeCommand(
+          services,
+          { userId: otherAdminId, organizationId: otherOrganizationId },
+          changeTeamColor,
+          { teamId: ark, color: '#3fb8c9' },
+        ),
+      ).rejects.toMatchObject({ reason: 'not_found' });
     });
 
     it('une équipe ne s’archive pas deux fois', async () => {

@@ -1,10 +1,12 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import type { Division } from '@arrakis/backend/domain';
+import { isTeamColor, type Division } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { SUGGESTED_TEAM_COLOR } from '../../shared/identity/team-colors.ts';
+import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { Confirmation, useFocusReturn } from './Confirmation.tsx';
@@ -23,7 +25,7 @@ import { useCommand } from './useCommand.ts';
 
 const readRosters = (admin: AdminSource) => admin.rosters();
 
-/** Les équipes et leurs rosters : créer, transférer, archiver (cas d'usage A4, ADR 0033). */
+/** Les équipes et leurs rosters : créer, colorer, transférer, archiver (cas d'usage A4, ADR 0033). */
 export function TeamsPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readRosters);
@@ -64,7 +66,7 @@ export function TeamsPage() {
                   key={team.id}
                   team={team}
                   players={rosterOf(team.id, state.data.players)}
-                  onArchived={reload}
+                  onChanged={reload}
                 />
               ))
             )}
@@ -260,17 +262,17 @@ function TransferPanel({
 function TeamCard({
   team,
   players,
-  onArchived,
+  onChanged,
 }: {
   readonly team: AdminTeam;
   readonly players: readonly RosterMember[];
-  readonly onArchived: () => void;
+  readonly onChanged: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
   const [confirming, setConfirming] = useState(false);
   const { ref: archiveButton, giveBack } = useFocusReturn();
-  const { busy, failure, send } = useCommand(onArchived);
+  const { busy, failure, send } = useCommand(onChanged);
   const title = `${team.tag} · ${team.name}`;
   /** Le bouton revient, et le focus avec lui. */
   const close = () => {
@@ -301,6 +303,7 @@ function TeamCard({
             ))}
           </ul>
         )}
+        <TeamColorForm team={team} onChanged={onChanged} />
         {confirming ? (
           <Confirmation
             confirmLabel={t('admin.teams.confirmYes')}
@@ -327,5 +330,80 @@ function TeamCard({
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
     </section>
+  );
+}
+
+/** La couleur de l'écu : un aperçu, un choix, et de quoi revenir à l'écu neutre. */
+function TeamColorForm({
+  team,
+  onChanged,
+}: {
+  readonly team: AdminTeam;
+  readonly onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  const admin = useAdminSource();
+  /** Ce que l'admin a choisi (null : aucune couleur), ou undefined tant qu'il n'a touché à rien. */
+  const [chosen, setChosen] = useState<string | null>();
+  const { busy, failure, send, clearFailure } = useCommand(onChanged);
+  const color = chosen === undefined ? team.color : chosen;
+  const changed = color !== null && color !== team.color;
+  // « Retirer » disparaît une fois la couleur retirée : le clavier reprend au sélecteur.
+  const picker = useLostFocus<HTMLLabelElement>(team.color === null);
+  // La même règle que le serveur, pour le dire avant l'envoi : c'est lui qui décide.
+  const unreadable = changed && !isTeamColor(color);
+
+  const change = (next: string | null) => {
+    send(() => admin.changeTeamColor(team.id, next));
+  };
+
+  return (
+    <>
+      <form
+        className="admin-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (changed && !unreadable) change(color);
+        }}
+      >
+        <span aria-hidden="true">
+          <TeamCrest teamTag={team.tag} color={color ?? undefined} />
+        </span>
+        <label ref={picker}>
+          {t('admin.teams.color')}
+          <input
+            type="color"
+            className="admin-color"
+            value={color ?? SUGGESTED_TEAM_COLOR}
+            onChange={(e) => {
+              clearFailure();
+              setChosen(e.target.value);
+            }}
+          />
+        </label>
+        <button
+          type="submit"
+          className="auth-button"
+          aria-disabled={busy || !changed || unreadable}
+        >
+          {t('admin.teams.colorSave')}
+        </button>
+        {team.color !== null && (
+          <button
+            type="button"
+            className="auth-button auth-button-secondary"
+            aria-disabled={busy}
+            onClick={() => {
+              setChosen(null);
+              change(null);
+            }}
+          >
+            {t('admin.teams.colorRemove')}
+          </button>
+        )}
+      </form>
+      {unreadable && <p role="alert">{t('admin.teams.colorTooDark')}</p>}
+      {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+    </>
   );
 }

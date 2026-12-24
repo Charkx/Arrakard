@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { archiveTeamRequest, createTeamRequest, transferPlayerRequest } from '#contracts/team.ts';
+import {
+  archiveTeamRequest,
+  changeTeamColorRequest,
+  createTeamRequest,
+  transferPlayerRequest,
+} from '#contracts/team.ts';
 
 const ORGANIZATION = '00000000-0000-4000-8000-000000000001';
 const ID = '00000000-0000-4000-8000-000000000002';
@@ -50,6 +55,24 @@ describe('transferPlayerRequest', () => {
         to: { teamId: ID, status: 'captain' },
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('changeTeamColorRequest', () => {
+  const withColor = (color: unknown) =>
+    changeTeamColorRequest.safeParse({ organizationId: ORGANIZATION, teamId: ID, color });
+
+  it('accepte une couleur #rrggbb, mise en minuscules, ou aucune', () => {
+    expect(withColor('#3FB8C9').data?.color).toBe('#3fb8c9');
+    expect(withColor(null).data?.color).toBeNull();
+  });
+
+  it.each([
+    ['une couleur mal écrite', 'bleu'],
+    ['une couleur courte', '#3fb'],
+    ['une couleur absente', undefined],
+  ])('refuse %s', (_case, color) => {
+    expect(withColor(color).success).toBe(false);
   });
 });
 

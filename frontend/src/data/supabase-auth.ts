@@ -28,6 +28,9 @@ import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { organizationId, toLook, UUID, type LookRow } from './supabase-source.ts';
 
+/** Le code de Postgres pour une colonne que la base n'a pas. */
+const UNKNOWN_COLUMN = '42703';
+
 /**
  * Ce que Discord permet au site de lire : le compte (`identify`), et ses rôles
  * sur le serveur, sans bot (`guilds.members.read`, ADR 0030).
@@ -347,7 +350,7 @@ export function supabaseSession(
       // Les équipes et les passages sont publics (ADR 0031) : l'API ordinaire.
       const db = rest(await accessToken());
       const organization = await organizationId(db, organizationSlug);
-      const [teams, players, stints] = await Promise.all([
+      const [teams, players, stints, colors] = await Promise.all([
         db
           .from('teams')
           .select('id, tag, name, divisions')
@@ -374,6 +377,13 @@ export function supabaseSession(
             { player_id: string; team_id: string; status: RosterStatus }[],
             { merge: false }
           >(),
+        // À part : tant que la base en ligne n'a pas la colonne, la page s'affiche (ticket #38).
+        db
+          .from('teams')
+          .select('id, color')
+          .eq('organization_id', organization)
+          .not('color', 'is', null)
+          .overrideTypes<{ id: string; color: string }[], { merge: false }>(),
       ]);
       if (teams.error) throw teams.error;
       if (players.error) throw players.error;
@@ -381,8 +391,10 @@ export function supabaseSession(
       const places = new Map(
         stints.data.map((s) => [s.player_id, { teamId: s.team_id, status: s.status }]),
       );
+      if (colors.error && colors.error.code !== UNKNOWN_COLUMN) throw colors.error;
+      const colorOfTeam = new Map(colors.data?.map((team) => [team.id, team.color]));
       return {
-        teams: teams.data,
+        teams: teams.data.map((team) => ({ ...team, color: colorOfTeam.get(team.id) ?? null })),
         players: players.data.map((p) => ({ ...p, place: places.get(p.id) ?? null })),
       };
     },
@@ -391,6 +403,9 @@ export function supabaseSession(
     },
     transferPlayer: async (playerId, to) => {
       await command('transfer-player', { playerId, to });
+    },
+    changeTeamColor: async (teamId, color) => {
+      await command('change-team-color', { teamId, color });
     },
     archiveTeam: async (teamId) => {
       await command('archive-team', { teamId });

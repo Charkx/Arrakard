@@ -59,3 +59,10 @@ reste en **DM Sans**, toutes deux libres (OFL) et servies par le site.
 > de 4,5:1 (WCAG). Validées par Charly, elles se calculent depuis `--brand-violet`,
 > qui ne change pas. Au repos, `--brand-violet-button` (`#6f68c2`) passe de 3,76:1 à
 > 4,74:1 ; au survol, `--brand-violet-button-hover` (`#625bac`), de 2,53:1 à 5,81:1.
+
+> **Précision (2026-12-24, #83).** Deux couleurs de la charte sont recopiées hors
+> de la feuille de style, faute de pouvoir l'y lire : le fond de page, pour que le
+> domaine juge le contraste d'une couleur d'équipe (`PAGE_BACKGROUND`), et le
+> violet proposé par le sélecteur (`SUGGESTED_TEAM_COLOR`). Un test vérifie
+> qu'elles restent égales à leurs jetons. La couleur d'une équipe, elle, est une
+> donnée, et non un jeton.

@@ -4,6 +4,7 @@ import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { formatDuration } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
+import { teamColorOf, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
@@ -19,22 +20,25 @@ import {
 export function Matches({
   matches,
   inMatchdays,
+  colors,
 }: {
   readonly matches: readonly EditionMatch[];
   readonly inMatchdays: boolean;
+  readonly colors: readonly TeamWithColor[];
 }) {
   const { t } = useI18n();
   const rows = toRows(matches);
-  if (!inMatchdays) return <Rows rows={rows} />;
+  if (!inMatchdays) return <Rows rows={rows} colors={colors} />;
   return (
     <div className="ev-matchdays">
       {byMatchday(rows).map((day) => {
-        if (day.matchday === null) return <Rows key="sans-journee" rows={day.rows} />;
+        if (day.matchday === null)
+          return <Rows key="sans-journee" rows={day.rows} colors={colors} />;
         const title = t('edition.matchday', { n: day.matchday });
         return (
           <section key={day.matchday} aria-label={title}>
             <SectionTitle>{title}</SectionTitle>
-            <Rows rows={day.rows} />
+            <Rows rows={day.rows} colors={colors} />
           </section>
         );
       })}
@@ -42,13 +46,19 @@ export function Matches({
   );
 }
 
-function Rows({ rows }: { readonly rows: readonly MatchRow[] }) {
+function Rows({
+  rows,
+  colors,
+}: {
+  readonly rows: readonly MatchRow[];
+  readonly colors: readonly TeamWithColor[];
+}) {
   return (
     <Block>
       <ol className="ev-matches">
         {rows.map((row) => (
           <li key={row.games[0]?.matchId}>
-            <Match row={row} />
+            <Match row={row} colors={colors} />
           </li>
         ))}
       </ol>
@@ -57,7 +67,13 @@ function Rows({ rows }: { readonly rows: readonly MatchRow[] }) {
 }
 
 /** Une affiche et son score ; dépliée, le détail de chacune de ses manches. */
-function Match({ row }: { readonly row: MatchRow }) {
+function Match({
+  row,
+  colors,
+}: {
+  readonly row: MatchRow;
+  readonly colors: readonly TeamWithColor[];
+}) {
   const { t } = useI18n();
   const { score, isFinal, games } = row;
   // Chaque manche de la finale a son MVP : le même joueur n'est nommé qu'une fois.
@@ -67,12 +83,12 @@ function Match({ row }: { readonly row: MatchRow }) {
     <details className="ev-match">
       <summary>
         <span className="ev-match-teams">
-          <Team score={score} side={0} />
+          <Team score={score} side={0} colors={colors} />
           <span className="ev-score">
             <b className={score.winner === 0 ? 'win' : undefined}>{score.wins[0]}</b>–
             <b className={score.winner === 1 ? 'win' : undefined}>{score.wins[1]}</b>
           </span>
-          <Team score={score} side={1} />
+          <Team score={score} side={1} colors={colors} />
         </span>
         <span className="ev-match-note">
           {isFinal && t('edition.final')}
@@ -92,7 +108,15 @@ function Match({ row }: { readonly row: MatchRow }) {
 }
 
 /** Une équipe et son écu. L'écu répète le nom : un lecteur d'écran l'ignore. */
-function Team({ score, side }: { readonly score: MatchupScore; readonly side: 0 | 1 }) {
+function Team({
+  score,
+  side,
+  colors,
+}: {
+  readonly score: MatchupScore;
+  readonly side: 0 | 1;
+  readonly colors: readonly TeamWithColor[];
+}) {
   const { t } = useI18n();
   const team = score.teams[side];
   const won = score.winner === side;
@@ -103,7 +127,7 @@ function Team({ score, side }: { readonly score: MatchupScore; readonly side: 0 
         {won && <span className="sr-only"> {t('edition.isWinner')}</span>}
       </span>
       <span aria-hidden="true">
-        <TeamCrest teamTag={crestTagOf(team)} />
+        <TeamCrest teamTag={crestTagOf(team)} color={teamColorOf(colors, team)} />
       </span>
     </span>
   );

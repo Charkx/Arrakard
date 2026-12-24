@@ -63,7 +63,7 @@ describe('les fonctions des équipes', () => {
     expect(response.status).toBe(400);
   });
 
-  it('laissent l’admin créer une équipe, y transférer un joueur, puis l’archiver', async () => {
+  it('laissent l’admin créer une équipe, y transférer un joueur, la colorer, puis l’archiver', async () => {
     const created = await callFunction(
       'create-team',
       { organizationId, tag: 'ark', name: 'Arrakis', divisions: ['div1'] },
@@ -79,15 +79,28 @@ describe('les fonctions des équipes', () => {
     );
     expect(transferred.status).toBe(200);
 
+    const colored = await callFunction(
+      'change-team-color',
+      { organizationId, teamId, color: '#3FB8C9' },
+      admin.token,
+    );
+    expect(colored.status).toBe(200);
+    const unreadable = await callFunction(
+      'change-team-color',
+      { organizationId, teamId, color: '#000000' },
+      admin.token,
+    );
+    expect(unreadable.status).toBe(409);
+
     const archived = await callFunction('archive-team', { organizationId, teamId }, admin.token);
     expect(archived.status).toBe(200);
 
     const again = await callFunction('archive-team', { organizationId, teamId }, admin.token);
     expect(again.status).toBe(409);
 
-    const [team] = await sql<{ tag: string; archived: boolean }[]>`
-      select tag, archived_at is not null as archived from teams where id = ${teamId}`;
-    expect(team).toEqual({ tag: 'ARK', archived: true });
+    const [team] = await sql<{ tag: string; color: string | null; archived: boolean }[]>`
+      select tag, color, archived_at is not null as archived from teams where id = ${teamId}`;
+    expect(team).toEqual({ tag: 'ARK', color: '#3fb8c9', archived: true });
     const stints = await sql<{ left_on: string | null }[]>`
       select left_on::text from team_memberships where player_id = ${ZEPHYR_ID}`;
     expect(stints).toHaveLength(1);

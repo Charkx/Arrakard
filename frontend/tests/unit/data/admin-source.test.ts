@@ -22,6 +22,7 @@ describe('lazyAdminSource', () => {
         rosters: () => Promise.resolve({ teams: [], players: [] }),
         createTeam: () => Promise.resolve(),
         transferPlayer: () => Promise.resolve(),
+        changeTeamColor: () => Promise.resolve(),
         archiveTeam: () => Promise.resolve(),
         profiles: () => Promise.resolve([]),
         mergePlayers: () => Promise.resolve(),

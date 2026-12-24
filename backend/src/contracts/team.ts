@@ -24,6 +24,17 @@ export const transferPlayerRequest = z.strictObject({
   to: z.strictObject({ teamId: z.guid(), status: z.enum(['starter', 'sub', 'coach']) }).nullable(),
 });
 
+/** L'entrée de « changer la couleur d'une équipe » (#rrggbb), ou null pour la retirer. */
+export const changeTeamColorRequest = z.strictObject({
+  organizationId: z.guid(),
+  teamId: z.guid(),
+  color: z
+    .string()
+    .toLowerCase()
+    .regex(/^#[0-9a-f]{6}$/)
+    .nullable(),
+});
+
 /** L'entrée de « archiver une équipe ». */
 export const archiveTeamRequest = z.strictObject({
   organizationId: z.guid(),
@@ -32,4 +43,5 @@ export const archiveTeamRequest = z.strictObject({
 
 export type CreateTeamRequest = z.infer<typeof createTeamRequest>;
 export type TransferPlayerRequest = z.infer<typeof transferPlayerRequest>;
+export type ChangeTeamColorRequest = z.infer<typeof changeTeamColorRequest>;
 export type ArchiveTeamRequest = z.infer<typeof archiveTeamRequest>;

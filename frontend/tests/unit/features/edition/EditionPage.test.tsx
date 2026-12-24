@@ -102,6 +102,7 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
     participants: [],
     topRiser: null,
     cards: [],
+    teamColors: [],
     ...overrides,
   };
 }
@@ -665,5 +666,30 @@ describe('le statut d’une édition (ADR 0013)', () => {
 
     const trail = within(await screen.findByRole('navigation', { name: 'Fil d’Ariane' }));
     expect(trail.getByRole('link', { name: 'Événements' }).getAttribute('href')).toBe('/events');
+  });
+});
+
+describe('les couleurs des équipes', () => {
+  const crestColors = () =>
+    [...document.querySelectorAll<HTMLElement>('.ak-crest')].map((crest) =>
+      crest.style.getPropertyValue('--crest-team'),
+    );
+  const matches = toMatches(aFullMatch(1));
+  const teamColors = [
+    { tag: matches[0]?.teamA ?? '', name: 'Une équipe', color: '#3fb8c9', archived: false },
+  ];
+
+  it('teintent l’écu dans une ligue ; une équipe sans couleur reste neutre', async () => {
+    openEdition({ type: 'league_div1' }, { matches, teamColors });
+    await theMatch();
+
+    expect(crestColors()).toEqual(['#3fb8c9', '']);
+  });
+
+  it('ne teintent pas les équipes d’un soir, même du même nom', async () => {
+    openEdition({ type: 'inhouse' }, { matches, teamColors });
+    await theMatch();
+
+    expect(crestColors()).toEqual(['', '']);
   });
 });

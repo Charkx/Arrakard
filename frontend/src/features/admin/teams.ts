@@ -11,6 +11,8 @@ export interface AdminTeam {
   readonly tag: string;
   readonly name: string;
   readonly divisions: readonly Division[];
+  /** La couleur de son écu (#rrggbb), ou null : il reste neutre. */
+  readonly color: string | null;
 }
 
 /** La place d'un joueur dans une équipe. */
