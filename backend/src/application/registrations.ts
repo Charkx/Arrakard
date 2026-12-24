@@ -19,4 +19,6 @@ export interface RegistrationRepository {
   save(organizationId: string, registration: Registration): Promise<void>;
   /** Retire l'inscription de ce compte. */
   remove(organizationId: string, editionId: string, discordUserId: string): Promise<void>;
+  /** Retire cette inscription de cette édition ; faux si elle n'y est pas. */
+  removeById(organizationId: string, editionId: string, registrationId: string): Promise<boolean>;
 }

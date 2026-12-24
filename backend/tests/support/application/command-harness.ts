@@ -47,6 +47,11 @@ export interface CommandHarness {
     organizationId: string,
     editionId: string,
   ) => Promise<readonly Omit<Registration, 'editionId'>[]>;
+  /** Les identifiants des inscriptions à une édition, dans le même ordre. */
+  readonly registrationIds: (
+    organizationId: string,
+    editionId: string,
+  ) => Promise<readonly string[]>;
   /** La version et la clôture d'une édition, telles qu'écrites. */
   readonly edition: (
     organizationId: string,

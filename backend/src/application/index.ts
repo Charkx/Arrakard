@@ -71,6 +71,11 @@ export { register } from './commands/register.ts';
 export type { RegisterInput, RegisterOutcome } from './commands/register.ts';
 export { unregister } from './commands/unregister.ts';
 export type { UnregisterInput, UnregisterOutcome } from './commands/unregister.ts';
+export { removeRegistration } from './commands/remove-registration.ts';
+export type {
+  RemoveRegistrationInput,
+  RemoveRegistrationOutcome,
+} from './commands/remove-registration.ts';
 export type { Registration, RegistrationRepository } from './registrations.ts';
 export type { ImportDirectory, PlayerRepository, PlayerState } from './players.ts';
 export { createTeam } from './commands/create-team.ts';

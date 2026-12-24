@@ -1,18 +1,15 @@
-import { registrationsOpen } from '../domain/index.ts';
+import { registrationsListed, registrationsOpen, type RegistrationFacts } from '../domain/index.ts';
 import { CommandRejected, type CommandContext, type Repositories } from './command.ts';
 import type { EditionState } from './editions.ts';
 import type { DiscordAccount } from './memberships.ts';
 import { dayInParis } from './seasons.ts';
 
-/**
- * L'édition, si ses inscriptions sont ouvertes aujourd'hui, à Paris (glossaire).
- * Une édition archivée n'est plus publique : elle est introuvable.
- */
-export async function openEdition(
+/** L'édition et ce dont dépendent ses inscriptions. Archivée, elle n'est plus publique : introuvable. */
+async function editionWithFacts(
   { editions }: Repositories,
-  { organizationId, now }: CommandContext,
+  organizationId: string,
   editionId: string,
-): Promise<EditionState> {
+): Promise<{ readonly edition: EditionState; readonly facts: RegistrationFacts }> {
   const edition = await editions.find(organizationId, editionId);
   if (!edition || edition.archived) {
     throw new CommandRejected('not_found', `Édition ${editionId} introuvable.`);
@@ -26,10 +23,35 @@ export async function openEdition(
     hasPublishedResults: edition.matchIds.length > edition.draftMatchIds.length,
     hasPublishedFinal: publishedFinals.length > 0,
   };
+  return { edition, facts };
+}
+
+/** L'édition, si ses inscriptions sont ouvertes aujourd'hui, à Paris (glossaire). */
+export async function openEdition(
+  repositories: Repositories,
+  { organizationId, now }: CommandContext,
+  editionId: string,
+): Promise<EditionState> {
+  const { edition, facts } = await editionWithFacts(repositories, organizationId, editionId);
   if (!registrationsOpen(facts, dayInParis(now))) {
     throw new CommandRejected('conflict', 'Les inscriptions à cette édition ne sont pas ouvertes.');
   }
   return edition;
+}
+
+/** Vérifie que les inscrits de l'édition sont encore visibles aujourd'hui, à Paris : un admin peut en retirer. */
+export async function listedEdition(
+  repositories: Repositories,
+  { organizationId, now }: CommandContext,
+  editionId: string,
+): Promise<void> {
+  const { facts } = await editionWithFacts(repositories, organizationId, editionId);
+  if (!registrationsListed(facts, dayInParis(now))) {
+    throw new CommandRejected(
+      'conflict',
+      'On ne retire plus un inscrit une fois les premiers résultats publiés ou l’édition terminée.',
+    );
+  }
 }
 
 /** Le compte Discord de qui exécute la commande : jamais reçu du site (ADR 0002). */

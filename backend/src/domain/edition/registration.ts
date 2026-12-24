@@ -18,6 +18,7 @@ const OPEN_TYPES: readonly EditionType[] = ['inhouse'];
 /**
  * Montre-t-on les inscrits, au jour `today` (AAAA-MM-JJ) ? Oui jusqu'aux premiers
  * résultats publiés, le jour de la soirée compris : on y voit qui est attendu.
+ * Pendant tout ce temps, un admin peut retirer un inscrit.
  */
 export function registrationsListed(edition: RegistrationFacts, today: string): boolean {
   return (

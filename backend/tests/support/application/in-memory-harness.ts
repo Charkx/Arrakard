@@ -46,8 +46,15 @@ export function inMemoryCommandHarness(): CommandHarness {
       Promise.resolve(
         store
           .registrationsOf(organizationId, editionId)
-          .map(({ editionId: _id, ...registration }) => registration)
+          .map(({ id: _id, editionId: _edition, ...registration }) => registration)
           .sort((a, b) => a.pseudo.localeCompare(b.pseudo)),
+      ),
+    registrationIds: (organizationId, editionId) =>
+      Promise.resolve(
+        store
+          .registrationsOf(organizationId, editionId)
+          .toSorted((a, b) => a.pseudo.localeCompare(b.pseudo))
+          .map((r) => r.id),
       ),
     edition: (organizationId, editionId) =>
       Promise.resolve(store.editionOf(organizationId, editionId)),

@@ -38,6 +38,9 @@ interface DraftMatch {
   readonly performances: readonly PerformanceFact[];
 }
 
+/** Une inscription telle que la mémoire la garde, avec l'identifiant que donne la base. */
+type StoredRegistration = Registration & { readonly id: string };
+
 /** Une saison telle que la mémoire la garde. */
 interface StoredSeason {
   readonly name: string;
@@ -71,7 +74,7 @@ interface StoredOrganization {
   /** Les fichiers importés : lignes lues → édition. */
   readonly imports: Map<string, string>;
   /** Les inscriptions, par ordre d'arrivée. */
-  registrations: Registration[];
+  registrations: StoredRegistration[];
   readonly commandLog: CommandLogEntry[];
   /** Qui a publié : publication → admin. */
   readonly publishers: Map<string, string>;
@@ -97,7 +100,7 @@ export interface InMemoryStore extends RecomputePorts {
   /** L'utilisateur s'est connecté avec ce compte Discord. */
   addDiscordIdentity(userId: string, discordUserId: string, name?: string): void;
   /** Les inscriptions à une édition de l'organisation. */
-  registrationsOf(organizationId: string, editionId: string): readonly Registration[];
+  registrationsOf(organizationId: string, editionId: string): readonly StoredRegistration[];
   /** L'utilisateur n'a plus de compte Discord lié. */
   removeDiscordIdentity(userId: string): void;
   /** Ajoute un match en brouillon, avec ses performances. */
@@ -686,9 +689,10 @@ export function inMemoryStore(): InMemoryStore {
         ),
       save(organizationId, registration) {
         const organization = find(organizationId);
+        const existing = organization.registrations.find((r) => sameRegistration(r, registration));
         organization.registrations = [
-          ...organization.registrations.filter((r) => !sameRegistration(r, registration)),
-          registration,
+          ...organization.registrations.filter((r) => r !== existing),
+          { ...registration, id: existing?.id ?? crypto.randomUUID() },
         ];
         return Promise.resolve();
       },
@@ -698,6 +702,15 @@ export function inMemoryStore(): InMemoryStore {
           (r) => !sameRegistration(r, { editionId, discordUserId }),
         );
         return Promise.resolve();
+      },
+      removeById(organizationId, editionId, registrationId) {
+        const organization = find(organizationId);
+        const kept = organization.registrations.filter(
+          (r) => r.id !== registrationId || r.editionId !== editionId,
+        );
+        const removed = kept.length < organization.registrations.length;
+        organization.registrations = kept;
+        return Promise.resolve(removed);
       },
     },
     commandLog: {

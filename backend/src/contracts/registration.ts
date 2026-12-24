@@ -15,5 +15,9 @@ export const registerRequest = unregisterRequest.extend({
   role: z.enum(['TOP', 'JGL', 'MID', 'ADC', 'SUP', 'FILL']),
 });
 
+/** L'entrée de « retirer un inscrit », pour un admin : l'édition et l'inscription, rien de personnel. */
+export const removeRegistrationRequest = unregisterRequest.extend({ registrationId: databaseId });
+
+export type RemoveRegistrationRequest = z.infer<typeof removeRegistrationRequest>;
 export type UnregisterRequest = z.infer<typeof unregisterRequest>;
 export type RegisterRequest = z.infer<typeof registerRequest>;
