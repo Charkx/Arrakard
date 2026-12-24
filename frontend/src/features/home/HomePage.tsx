@@ -15,12 +15,14 @@ import { daysUntil, todayInParis } from '../../shared/today.ts';
 import {
   announcedEditions,
   daysToSeasonEnd,
+  tierOfMvp,
   topThree,
   type HomeAgenda,
   type HomeData,
   type HomeEdition,
   type HomePlayer,
 } from './home.ts';
+import { LastRecap } from './LastRecap.tsx';
 import './home.css';
 
 const loadHome = (source: DataSource): Promise<HomeData> => source.loadHome();
@@ -49,7 +51,11 @@ export function HomePage() {
   );
 }
 
-function Home({ data: { editions, players, plannedEndDate } }: { readonly data: HomeData }) {
+function Home({
+  data: { editions, players, plannedEndDate, lastRecap },
+}: {
+  readonly data: HomeData;
+}) {
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const { nextEdition, agenda } = announcedEditions(editions, today);
@@ -65,8 +71,10 @@ function Home({ data: { editions, players, plannedEndDate } }: { readonly data: 
         )}
         {top3.length > 0 && <TopThree players={top3} />}
       </div>
-      {/* Le récap de la dernière édition (#121) viendra ici, à gauche de l'agenda. */}
       <div className="home-columns">
+        {lastRecap !== null && (
+          <LastRecap recap={lastRecap} mvpTier={tierOfMvp(lastRecap, players)} today={today} />
+        )}
         <Agenda
           agenda={agenda}
           seasonEndsIn={daysToSeasonEnd(plannedEndDate, today)}

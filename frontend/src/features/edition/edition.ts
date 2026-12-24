@@ -1,7 +1,6 @@
 import {
   championLineup,
   editionTeams,
-  matchupScore,
   teamKey,
   type BannerPattern,
   type EditionType,
@@ -11,6 +10,7 @@ import {
   type ScoringRules,
   type Tier,
 } from '@arrakis/backend/domain';
+import { finalScore, scoreOf, type ScoredMatch } from '../../shared/final-score.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
 export interface EditionHeader {
@@ -199,24 +199,11 @@ function toRow(games: readonly EditionMatch[]): MatchRow | null {
   return { score, isFinal: last.isFinal, matchday: last.matchday, games };
 }
 
-type ScoredMatch = Pick<EditionMatch, 'matchNumber' | 'isFinal' | 'winnerTeam' | 'teamA' | 'teamB'>;
-
-const scoreOf = (games: readonly ScoredMatch[]): MatchupScore | null =>
-  matchupScore(
-    games.map(({ matchNumber, winnerTeam, teamA, teamB }) => ({
-      matchNumber,
-      winnerTeam,
-      teams: [teamA, teamB],
-    })),
-  );
-
 /** Le résultat de la finale, vainqueur d'abord : « Demacia 2–1 Targon ». Null sans finale. */
 export function finalOf(matches: readonly ScoredMatch[]): string | null {
-  const score = scoreOf(matches.filter((match) => match.isFinal));
-  if (score === null) return null;
-  const { teams, wins, winner } = score;
-  const loser = winner === 0 ? 1 : 0;
-  return `${teams[winner]} ${String(wins[winner])}–${String(wins[loser])} ${teams[loser]}`;
+  const final = finalScore(matches);
+  if (final === null) return null;
+  return `${final.winner} ${String(final.wins)}–${String(final.losses)} ${final.loser}`;
 }
 
 /** Un joueur d'une équipe de l'édition, et sa carte s'il a une note dans la saison de l'édition. */

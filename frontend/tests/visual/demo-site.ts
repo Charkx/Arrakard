@@ -7,6 +7,7 @@ import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
 import {
   aHeader,
+  aHomeRecap,
   anUpcomingInhouse,
   aListedEdition,
   aMatch,
@@ -624,10 +625,34 @@ const HOME_INHOUSE = aHeader({
   streamed: true,
   capacity: 40,
 });
+/** Le dernier récap : six joueurs montent, l'accueil en montre cinq. */
+const HOME_RECAP = aHomeRecap({
+  eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
+  tierChangeCount: 9,
+  newcomerCount: 1,
+  risers: (
+    [
+      ['Misaine', 72, 86],
+      ['Capitaine-au-long-cours', 54, 66],
+      ['Boussole', 69, 78],
+      ['Cabestan', 60, 69],
+      ['Hauban', 84, 91],
+      ['Vigie', 73, 75],
+    ] as const
+  ).map(([nickname, ratingBefore, ratingAfter]) => ({
+    playerId: playerIdOf(nickname),
+    nickname,
+    ratingBefore,
+    ratingAfter,
+    tier: tierOf(ratingAfter),
+    tierUp: tierOf(ratingAfter) !== tierOf(ratingBefore),
+  })),
+});
 const HOME: HomeData = {
   editions: [HOME_INHOUSE, ...HOME_AGENDA],
   players: entries,
   plannedEndDate: '2026-12-31',
+  lastRecap: HOME_RECAP,
 };
 
 /** Les états de l'accueil, choisis par `/?home=`. */
@@ -650,6 +675,33 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
   'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
   'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null },
   'saison-sans-match': { ...HOME, players: [] },
+  'sans-recap': { ...HOME, lastRecap: null },
+  // Une journée de ligue : ni vainqueur, ni MVP ; et un nom d'édition très long.
+  'recap-journee': {
+    ...HOME,
+    lastRecap: {
+      ...HOME_RECAP,
+      editionName: 'Ligue des Gardiens de phare du grand large',
+      winnerTeam: null,
+      final: null,
+      eventMvp: null,
+      eventMvpRole: null,
+      tierChangeCount: 1,
+      newcomerCount: 0,
+      risers: HOME_RECAP.risers.slice(0, 2),
+    },
+  },
+  // Un nom d'équipe et un pseudo très longs ; personne ne monte.
+  'recap-noms-longs': {
+    ...HOME,
+    lastRecap: {
+      ...HOME_RECAP,
+      winnerTeam: 'Les Gardiens du Grand Large',
+      final: { winner: 'Les Gardiens du Grand Large', loser: 'Targon', wins: 1, losses: 0 },
+      eventMvp: { playerId: 'p-apprenti', nickname: 'Apprentitimonierdugrandlarge' },
+      risers: [],
+    },
+  },
   'deux-classes': { ...HOME, players: entries.slice(0, 2) },
 };
 

@@ -1,9 +1,9 @@
 import type { DesiredRole } from '@arrakis/backend/domain';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { returnPath } from '#src/data/discord-return.ts';
 import type { HomeEdition } from '#src/features/home/home.ts';
-import { aHeader, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
+import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T21:40:00Z') });
@@ -268,5 +268,172 @@ describe('l’agenda', () => {
     openHome({ plannedEndDate: date });
 
     expect((await agenda()).textContent).not.toContain('Fin de la saison');
+  });
+});
+
+describe('le récap de la dernière publication', () => {
+  const block = () => screen.findByRole('region', { name: 'Dernière édition' });
+  const aRiser = (n: number) => ({
+    playerId: `p-${String(n)}`,
+    nickname: `Joueur ${String(n)}`,
+    ratingBefore: 70,
+    ratingAfter: 90 - n,
+    tier: 'gold' as const,
+    tierUp: n === 1,
+  });
+
+  it('dit quelle édition, quand, son vainqueur, le résumé et le MVP avec son rôle', async () => {
+    openHome({ lastRecap: aHomeRecap({ newcomerCount: 1 }) });
+
+    const zone = await block();
+    expect(within(zone).getByRole('heading', { level: 2 }).textContent).toBe('ArrakIn House #5');
+    // 22 h 30 UTC : encore le 21 novembre à Paris.
+    expect(within(zone).getByText('Dernière édition · 21 novembre')).toBeDefined();
+    expect(within(zone).getByText('Demacia')).toBeDefined();
+    expect(zone.querySelector('.recap-summary')?.textContent.trim()).toBe(
+      'Finale gagnée 2–1 contre Targon. 3 joueurs changent de palier. 1 joueur reçoit sa première note de la saison.',
+    );
+    expect(zone.querySelector('.recap-mvp')?.textContent).toContain('LanterneJungle');
+    expect(linksIn(zone)).toEqual([
+      ['Détails', '/event/e-1'],
+      ['Lanterne', '/player/p-lanterne'],
+      ['Hauban', '/player/p-hauban'],
+    ]);
+  });
+
+  it('écrit l’année d’une publication qui n’est pas de cette année', async () => {
+    openHome({ lastRecap: aHomeRecap({ publishedAt: '2025-04-11T12:00:00Z' }) });
+
+    expect((await block()).textContent).toContain('Dernière édition · 11 avril 2025');
+  });
+
+  it('montre les cinq premiers qui montent, avec leur palier et leur hausse', async () => {
+    openHome({ lastRecap: aHomeRecap({ risers: [1, 2, 3, 4, 5, 6].map(aRiser) }) });
+
+    const list = within(await block()).getByRole('list', { name: 'Qui monte' });
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('a')?.textContent),
+    ).toEqual(['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
+    expect(list.textContent).toContain('Or+19');
+  });
+
+  it('ne dit rien de ce qu’il ne connaît pas', async () => {
+    openHome({
+      lastRecap: aHomeRecap({
+        winnerTeam: null,
+        final: null,
+        eventMvp: null,
+        eventMvpRole: null,
+        tierChangeCount: 0,
+        risers: [],
+      }),
+    });
+
+    const zone = await block();
+    expect(within(zone).queryByText('Vainqueur')).toBeNull();
+    expect(within(zone).queryByText('MVP')).toBeNull();
+    expect(zone.querySelector('.recap-summary')).toBeNull();
+    expect(within(zone).getByText('Aucune note ne monte avec ces résultats.')).toBeDefined();
+  });
+
+  it('garde le vainqueur quand le score de la finale n’est pas connu', async () => {
+    openHome({ lastRecap: aHomeRecap({ final: null }) });
+
+    const zone = await block();
+    expect(within(zone).getByText('Demacia')).toBeDefined();
+    expect(zone.textContent).not.toContain('Finale gagnée');
+  });
+
+  it('est masqué tant que rien n’est publié', async () => {
+    openHome({ lastRecap: null });
+
+    await agenda();
+    expect(screen.queryByRole('region', { name: 'Dernière édition' })).toBeNull();
+  });
+
+  it('se lit en anglais', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    openHome({ lastRecap: aHomeRecap() });
+
+    const zone = await screen.findByRole('region', { name: 'Latest edition' });
+    expect(zone.textContent).toContain('Latest edition · 21 November');
+    expect(zone.textContent).toContain('Won the final 2–1 against Targon.');
+    expect(within(zone).getByRole('button', { name: 'Share' })).toBeDefined();
+  });
+});
+
+describe('partager le dernier récap', () => {
+  const LINK = `${window.location.origin}/recap/r-1`;
+  const withClipboard = (clipboard: Partial<Clipboard> | undefined) => {
+    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: clipboard } }));
+  };
+  const share = async () => {
+    openHome({ lastRecap: aHomeRecap() });
+    fireEvent.click(await screen.findByRole('button', { name: 'Partager' }));
+    await act(() => Promise.resolve());
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('copie le lien du récap, et le dit', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    withClipboard({ writeText });
+
+    await share();
+
+    expect(writeText).toHaveBeenCalledWith(LINK);
+    const news = await screen.findByText('Lien copié.');
+    expect(news.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('remplace l’annonce à une seconde copie : elle se remarque, et se relit', async () => {
+    withClipboard({ writeText: () => Promise.resolve() });
+    await share();
+    const first = await screen.findByText('Lien copié.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Partager' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Lien copié.')).not.toBe(first);
+    });
+  });
+
+  it.each([
+    ['refuse', { writeText: () => Promise.reject(new Error('Refusé')) }],
+    ['n’a pas de presse-papiers', undefined],
+  ])('montre le lien sélectionné si le navigateur %s', async (_case, clipboard) => {
+    withClipboard(clipboard);
+
+    await share();
+
+    const field = await screen.findByRole<HTMLInputElement>('textbox', {
+      name: /^La copie n’a pas marché. Copie ce lien/,
+    });
+    expect(field.value).toBe(LINK);
+    expect(field.readOnly).toBe(true);
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, LINK.length]);
+    expect(screen.queryByText('Lien copié.')).toBeNull();
+  });
+
+  it('sélectionne de nouveau le lien après un second refus', async () => {
+    withClipboard(undefined);
+    await share();
+    const field = await screen.findByRole<HTMLInputElement>('textbox');
+    field.setSelectionRange(0, 0);
+
+    const button = screen.getByRole('button', { name: 'Partager' });
+    button.focus();
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field);
+    });
+    expect(field.selectionEnd).toBe(LINK.length);
   });
 });

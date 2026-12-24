@@ -329,6 +329,23 @@ describe('lire un récap dans la base locale', () => {
     );
   });
 
+  it('donne à l’accueil le récap de la publication la plus récente', async () => {
+    const last = projections.recaps.at(-1);
+    const mvp = projections.editionStandings
+      .find((standings) => standings.editionId === last?.editionId)
+      ?.rows.find((row) => row.playerId === last?.eventMvpPlayerId);
+
+    const { lastRecap } = await supabaseSource().loadHome();
+
+    expect(lastRecap).toMatchObject({
+      publicationId: last?.publicationId,
+      editionId: last?.editionId,
+      winnerTeam: last?.winnerTeam,
+      eventMvpRole: mvp?.role ?? null,
+    });
+    expect(lastRecap?.risers.map((r) => r.playerId)).toEqual(last?.risers.map((r) => r.playerId));
+  });
+
   it('rend null pour une publication inconnue ou une adresse mal formée', async () => {
     const source = supabaseSource();
 

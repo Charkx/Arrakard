@@ -20,6 +20,13 @@ const PAGES: readonly {
   { name: 'accueil-aucun-evenement', address: '/?home=aucun-evenement', shows: 'Aucun événement' },
   { name: 'accueil-saison-sans-match', address: '/?home=saison-sans-match', shows: 'Ensuite' },
   { name: 'accueil-deux-classes', address: '/?home=deux-classes', shows: 'Ensuite' },
+  { name: 'accueil-sans-recap', address: '/?home=sans-recap', shows: 'Ensuite' },
+  { name: 'accueil-recap-journee', address: '/?home=recap-journee', shows: 'Qui monte' },
+  {
+    name: 'accueil-recap-noms-longs',
+    address: '/?home=recap-noms-longs',
+    shows: 'Aucune note ne monte',
+  },
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
@@ -364,6 +371,59 @@ for (const [name, address, account] of [
     await page.screenshot({ path: `screens/etroit/inscription-${name}.png`, fullPage: true });
   });
 }
+
+/** Partager le récap (#121) : le vrai navigateur accepte, puis refuse la copie. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, un refus de copie montre le lien du récap, sélectionné`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await page.addInitScript(() => {
+      navigator.clipboard.writeText = () => Promise.reject(new Error('Refusé.'));
+    });
+    await openAt(page, baseURL, width, '/');
+    const share = page.getByRole('button', { name: 'Partager' });
+    await share.focus();
+    await page.keyboard.press('Enter');
+
+    const field = page.getByRole('textbox', { name: /Copie ce lien/ });
+    await expect(field).toBeFocused();
+    const link = `${new URL(page.url()).origin}/recap/r-1`;
+    await expect(field).toHaveValue(link);
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe(link);
+    expect((await field.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await share.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas le bloc.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.screenshot({ path: `screens/${folder}/accueil-recap-refus.png`, fullPage: true });
+  });
+}
+
+test('la copie acceptée met le lien du récap dans le presse-papiers et le dit', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openAt(page, baseURL, 1320, '/');
+
+  await page.getByRole('button', { name: 'Partager' }).click();
+
+  await expect(page.getByText('Lien copié.')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    `${new URL(page.url()).origin}/recap/r-1`,
+  );
+  await page.screenshot({ path: 'screens/desktop/accueil-recap-copie.png', fullPage: true });
+});
 
 /** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
 for (const { width, folder } of [

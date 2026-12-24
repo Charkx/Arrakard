@@ -276,6 +276,122 @@ describe('lire l’accueil', () => {
   );
 });
 
+describe('lire le dernier récap pour l’accueil', () => {
+  const recap = {
+    publication_id: 'r-9',
+    published_at: '2026-12-13T21:00:00Z',
+    edition_id: EDITION_ID,
+    edition_name: 'ArrakIn House #6',
+    winner_team: 'Demacia',
+    event_mvp_player_id: 'p-1',
+    event_mvp_nickname: 'Hauban',
+    tier_change_count: 3,
+    newcomer_count: 1,
+    emptied: false,
+  };
+  const riser = (player_id: string, rating_after: number) => ({
+    player_id,
+    nickname: player_id,
+    rating_before: 70,
+    rating_after,
+    tier: 'silver',
+    tier_up: false,
+  });
+  const finalGame = (match_number: number, winner_team: string) =>
+    (['A', 'B'] as const).map((side) => ({
+      match_id: `m-${String(match_number)}`,
+      match_number,
+      is_final: true,
+      winner_team,
+      line: 0,
+      side,
+      team: side === 'A' ? 'Demacia' : 'Targon',
+      role: 'TOP',
+    }));
+  const views = {
+    recap_view: [recap],
+    recap_risers_view: [riser('p-b', 72), riser('p-a', 79)],
+    edition_standings_view: [{ role: 'JGL' }],
+    edition_matches_view: [
+      ...finalGame(5, 'Demacia'),
+      ...finalGame(6, 'Targon'),
+      ...finalGame(7, 'Demacia'),
+    ],
+  };
+  const lastRecap = async (overrides: Parameters<typeof serveEdition>[1] = {}) => {
+    const asked = serveEdition({ edition_id: EDITION_ID }, { ...views, ...overrides });
+    const home = await supabaseSource().loadHome();
+    return { recap: home.lastRecap, editions: home.editions, asked };
+  };
+
+  it('demande la publication la plus récente dont il reste un match, dans l’organisation', async () => {
+    const { asked } = await lastRecap();
+
+    const filters = asked.get('recap_view');
+    expect(filters?.get('organization_id')).toBe('eq.org-1');
+    expect(filters?.get('emptied')).toBe('eq.false');
+    // À égalité de date, l'ordre du domaine (`publicationsInOrder`) : l'identifiant.
+    expect(filters?.get('order')).toBe('published_at.desc,publication_id.desc');
+    expect(filters?.get('limit')).toBe('1');
+  });
+
+  it('donne le vainqueur, le score de la finale, le MVP et son rôle, et qui monte', async () => {
+    const { recap: last, asked } = await lastRecap();
+
+    expect(last).toMatchObject({
+      publicationId: 'r-9',
+      editionName: 'ArrakIn House #6',
+      winnerTeam: 'Demacia',
+      final: { winner: 'Demacia', loser: 'Targon', wins: 2, losses: 1 },
+      eventMvp: { playerId: 'p-1', nickname: 'Hauban' },
+      eventMvpRole: 'JGL',
+      tierChangeCount: 3,
+      newcomerCount: 1,
+    });
+    expect(last?.risers.map((r) => r.playerId)).toEqual(['p-a', 'p-b']);
+    expect(asked.get('recap_risers_view')?.get('publication_id')).toBe('eq.r-9');
+    expect(asked.get('edition_standings_view')?.get('player_id')).toBe('eq.p-1');
+    expect(asked.get('edition_matches_view')?.get('is_final')).toBe('eq.true');
+  });
+
+  it('sans vainqueur ni MVP, ne cherche ni finale ni rôle', async () => {
+    const { recap: last, asked } = await lastRecap({
+      recap_view: [
+        { ...recap, winner_team: null, event_mvp_player_id: null, event_mvp_nickname: null },
+      ],
+    });
+
+    expect(last).toMatchObject({
+      winnerTeam: null,
+      final: null,
+      eventMvp: null,
+      eventMvpRole: null,
+    });
+    expect(asked.has('edition_matches_view')).toBe(false);
+    expect(asked.has('edition_standings_view')).toBe(false);
+  });
+
+  it('se passe du score et du rôle quand ils ne se lisent pas', async () => {
+    const { recap: last } = await lastRecap({
+      edition_matches_view: 'fails',
+      edition_standings_view: 'fails',
+    });
+
+    expect(last).toMatchObject({ winnerTeam: 'Demacia', final: null, eventMvpRole: null });
+  });
+
+  it.each([
+    ['aucune publication', { recap_view: [] }],
+    ['la vue des récaps manque', { recap_view: 'fails' }],
+    ['la vue des hausses manque', { recap_risers_view: 'fails' }],
+  ] as const)('n’en donne pas, et garde l’accueil : %s', async (_case, overrides) => {
+    const { recap: last, editions } = await lastRecap(overrides);
+
+    expect(last).toBeNull();
+    expect(editions).toHaveLength(1);
+  });
+});
+
 describe('lire les inscrits d’une édition', () => {
   it('donne leur nom, leur rôle, et la note et l’équipe de leur carte', async () => {
     serveEdition(

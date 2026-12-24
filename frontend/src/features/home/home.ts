@@ -5,9 +5,12 @@ import {
   type EditionStatus,
   type LeaderboardPlayer,
   type RegistrationFacts,
+  type Role,
   type Tier,
 } from '@arrakis/backend/domain';
 import { compareEditions, compareLatestFirst } from '../../shared/edition-order.ts';
+import type { FinalScore } from '../../shared/final-score.ts';
+import type { RecapData } from '../../shared/recap/recap.ts';
 import { daysUntil } from '../../shared/today.ts';
 
 /** Une édition de l'accueil : ce qu'il en affiche, et les faits de son statut et de ses inscriptions. */
@@ -29,6 +32,14 @@ export interface HomePlayer extends LeaderboardPlayer {
   readonly editionsPlayed: number;
 }
 
+/** Le récap de la dernière publication (glossaire), et ce que l'accueil y ajoute. */
+export interface HomeRecap extends RecapData {
+  /** Le score de la finale ; null s'il n'est pas connu. */
+  readonly final: FinalScore | null;
+  /** Le rôle du MVP dans l'édition ; null sans MVP, ou s'il n'est pas connu. */
+  readonly eventMvpRole: Role | null;
+}
+
 export interface HomeData {
   /** Toutes les éditions, sans les archivées. */
   readonly editions: readonly HomeEdition[];
@@ -36,6 +47,8 @@ export interface HomeData {
   readonly players: readonly HomePlayer[];
   /** La fin prévue de la saison active (AAAA-MM-JJ) ; null sans saison active ni fin prévue. */
   readonly plannedEndDate: string | null;
+  /** Null tant que rien n'est publié : l'accueil masque alors le bloc. */
+  readonly lastRecap: HomeRecap | null;
 }
 
 /** Les éditions en cours, puis celles à venir, sans la prochaine (glossaire). */
@@ -79,6 +92,12 @@ export function topThree(players: readonly HomePlayer[]): readonly HomePlayer[] 
     .slice(0, 3)
     .flatMap(({ playerId }) => byId.get(playerId) ?? []);
 }
+
+/** Le palier du MVP du récap dans la saison active ; null s'il n'y a pas de note. */
+export const tierOfMvp = (
+  { eventMvp }: Pick<HomeRecap, 'eventMvp'>,
+  players: readonly HomePlayer[],
+): Tier | null => players.find((player) => player.playerId === eventMvp?.playerId)?.tier ?? null;
 
 /** Les jours avant la fin prévue de la saison ; null si elle est inconnue ou passée. */
 export function daysToSeasonEnd(plannedEndDate: string | null, today: string): number | null {
