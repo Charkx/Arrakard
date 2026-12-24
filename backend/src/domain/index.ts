@@ -81,7 +81,7 @@ export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
-export { compareRisers } from './projection/recap.ts';
+export { compareRisers, topRiser } from './projection/recap.ts';
 export type { Recap, Riser } from './projection/recap.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
 export {
