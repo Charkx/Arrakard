@@ -98,6 +98,7 @@ export function EditionFormPage() {
             {state.data.matches === null && <p role="alert">{t('admin.matches.error')}</p>}
             {editionId !== null && state.data.form.edition !== null && candidates.length > 0 && (
               <EventMvpPanel
+                key={editionId}
                 editionId={editionId}
                 version={state.data.form.edition.version}
                 eventMvpPlayerId={state.data.form.edition.eventMvpPlayerId}

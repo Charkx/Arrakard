@@ -30,7 +30,12 @@ export function useCommand(onChanged: () => void, onStale?: () => void) {
     );
   };
 
-  return { busy, failure, send };
+  /** Oublie le dernier refus, quand l'admin change ce qu'il allait envoyer. */
+  const clearFailure = () => {
+    setFailure(null);
+  };
+
+  return { busy, failure, send, clearFailure };
 }
 
 /**

@@ -1,8 +1,12 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '#src/App.tsx';
+import { DataProvider } from '#src/data/DataContext.tsx';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
+import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 import { adminAuth, anEditionMatch, league, servingMatches } from '#support/edition-matches.ts';
-import { openSite } from '#support/render.tsx';
+import { inMemorySource, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -55,10 +59,15 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     expect(saveButton().disabled).toBe(true);
   });
 
-  it('un MVP de la v1 sans match publié se voit, et se retire', async () => {
+  it('montre un MVP de la v1 sans match publié', async () => {
+    openEdition(servingMatches([withoutPlayer0], league('s-3', 'p-0')));
+
+    expect((await mvpSelect()).value).toBe('p-0');
+  });
+
+  it('retire un MVP de la v1 sans match publié', async () => {
     const admin = servingMatches([withoutPlayer0], league('s-3', 'p-0'));
     openEdition(admin);
-    expect((await mvpSelect()).value).toBe('p-0');
 
     await choose('');
     fireEvent.click(saveButton());
@@ -147,6 +156,46 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     fireEvent.click(saveButton());
 
     expect((await screen.findByRole('alert')).textContent).toContain('Joueur refusé.');
+  });
+
+  it('un nouveau choix efface le refus du précédent', async () => {
+    const admin = servingMatches();
+    admin.changeEventMvp.mockRejectedValue(new CommandFailed('Joueur refusé.', 'conflict'));
+    openEdition(admin);
+    await choose('p-7');
+    fireEvent.click(saveButton());
+    await screen.findByRole('alert');
+
+    await choose('p-2');
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('repart de zéro en passant à une autre édition, même à la même version', async () => {
+    const admin = servingMatches();
+    render(
+      <MemoryRouter initialEntries={['/admin/editions/e-1']}>
+        <I18nProvider>
+          <DataProvider source={inMemorySource({})} auth={adminAuth} admin={admin}>
+            <App />
+            <Link to="/admin/editions/e-2">Autre édition</Link>
+          </DataProvider>
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+    await choose('p-7');
+    fireEvent.click(saveButton());
+    await screen.findByText('MVP de soirée enregistré.');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Autre édition' }));
+    await waitFor(() => {
+      expect(admin.editionMatches).toHaveBeenCalledWith('e-2');
+    });
+
+    expect((await mvpSelect()).value).toBe('');
+    expect(screen.queryByText('MVP de soirée enregistré.')).toBeNull();
+    await choose('p-7');
+    expect(saveButton().disabled).toBe(false);
   });
 
   it('une version périmée montre le MVP qu’un autre admin a choisi, pas l’ancien choix', async () => {

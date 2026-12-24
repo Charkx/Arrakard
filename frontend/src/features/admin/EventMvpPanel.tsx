@@ -4,6 +4,12 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { ListedPlayer } from './edition-form.ts';
 import { useCommand } from './useCommand.ts';
 
+/** Un MVP choisi (null : aucun), et la version de l'édition que l'admin avait sous les yeux. */
+interface MvpChoice {
+  readonly version: number;
+  readonly playerId: string | null;
+}
+
 /**
  * Changer ou retirer le MVP de soirée sans rien publier (cas d'usage A8,
  * ADR 0050) : un seul clic, sans confirmation, puisque le choix se refait.
@@ -31,13 +37,13 @@ export function EventMvpPanel({
   const { t } = useI18n();
   const admin = useAdminSource();
   /**
-   * Le choix de l'admin (null : aucun MVP), pour la version qu'il avait sous les
-   * yeux : l'édition relue, la liste montre de nouveau le MVP du serveur.
+   * Le choix en cours. Il ne vaut que pour sa version : l'édition relue, la liste
+   * montre de nouveau le MVP du serveur.
    */
-  const [choice, setChoice] = useState<{ version: number; playerId: string | null } | null>(null);
-  /** Le dernier choix enregistré, et la version à laquelle il est parti. */
-  const [saved, setSaved] = useState<{ version: number; playerId: string | null } | null>(null);
-  const { busy, failure, send } = useCommand(onChanged, onStale);
+  const [choice, setChoice] = useState<MvpChoice | null>(null);
+  /** Le dernier choix enregistré. */
+  const [saved, setSaved] = useState<MvpChoice | null>(null);
+  const { busy, failure, send, clearFailure } = useCommand(onChanged, onStale);
 
   const selected = choice?.version === version ? choice.playerId : eventMvpPlayerId;
 
@@ -64,6 +70,7 @@ export function EventMvpPanel({
             aria-labelledby="admin-event-mvp"
             value={selected ?? ''}
             onChange={(e) => {
+              clearFailure();
               setChoice({ version, playerId: e.target.value === '' ? null : e.target.value });
             }}
           >
