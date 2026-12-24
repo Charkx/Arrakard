@@ -35,6 +35,8 @@ export type {
   MatchPerformance,
   ScoringRules,
 } from './standings/event-standings.ts';
+export { leagueStandings } from './standings/league-standings.ts';
+export type { LeagueMatch, LeagueStandingRow } from './standings/league-standings.ts';
 export { rankSeasonMvps } from './standings/season-mvp.ts';
 export type { SeasonMvpEvent, SeasonMvpRow } from './standings/season-mvp.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
@@ -113,6 +115,7 @@ export {
   editionStatus,
   isExternal,
   isLeague,
+  leagueDivision,
   teamsAreRosters,
 } from './edition/status.ts';
 export {

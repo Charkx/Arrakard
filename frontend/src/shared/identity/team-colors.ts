@@ -1,4 +1,4 @@
-import { teamKey } from '@arrakis/backend/domain';
+import { teamKey, type Division } from '@arrakis/backend/domain';
 
 /** Une équipe permanente : de quoi la reconnaître dans un match, et sa couleur si elle en a une. */
 export interface TeamWithColor {
@@ -6,6 +6,7 @@ export interface TeamWithColor {
   readonly tag: string;
   readonly name: string;
   readonly color: string | null;
+  readonly divisions: readonly Division[];
   readonly archived: boolean;
 }
 

@@ -2,6 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamMember, TeamPageData } from '#src/features/team/team.ts';
 import { aSeasonCard, aTeam, aTeamMatch, openSite } from '#support/render.tsx';
+import { aPermanentTeam } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -90,8 +91,8 @@ describe('la page d’une équipe', () => {
     const final = { isFinal: true, editionName: 'Coupe' };
     openTeam({
       teamColors: [
-        { id: 't-1', tag: 'PHA', name: 'Les Phares', color: null, archived: false },
-        { id: 't-2', tag: 'MAR', name: 'Marées', color: null, archived: false },
+        aPermanentTeam({ id: 't-1', tag: 'PHA', name: 'Les Phares' }),
+        aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' }),
       ],
       matches: [
         aTeamMatch({ ...final, matchId: 'f-1', matchNumber: 1 }),
@@ -113,7 +114,7 @@ describe('la page d’une équipe', () => {
 
   it('met l’équipe à gauche, sous son nom et avec le tag de chacune', async () => {
     openTeam({
-      teamColors: [{ id: 't-2', tag: 'MAR', name: 'Marées', color: null, archived: false }],
+      teamColors: [aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' })],
       matches: [aTeamMatch({ teamA: 'MAR', teamB: 'PHA', winnerTeam: 'MAR', won: false })],
     });
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });

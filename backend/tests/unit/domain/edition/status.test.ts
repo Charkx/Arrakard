@@ -3,6 +3,7 @@ import {
   awaitsResults,
   editionStatus,
   isLeague,
+  leagueDivision,
   teamsAreRosters,
   type EditionStatusFacts,
 } from '#domain/edition/status.ts';
@@ -122,5 +123,15 @@ describe('isLeague', () => {
     ['inhouse', false],
   ] as const)('une édition %s est une ligue : %s', (type, league) => {
     expect(isLeague(type)).toBe(league);
+  });
+});
+
+describe('leagueDivision', () => {
+  it.each([
+    ['league_div1', 'div1'],
+    ['league_div2', 'div2'],
+    ['tournament', null],
+  ] as const)('%s : %s', (type, division) => {
+    expect(leagueDivision(type)).toBe(division);
   });
 });
