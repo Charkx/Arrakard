@@ -28,20 +28,29 @@ réponse donne lieu à un ADR et à des tests.
 ### Note
 
 Reportées après la tranche 2, qui garde la note v1 : elles partent dans un
-questionnaire aux admins ([ADR 0022](adr/0022-perimetre-de-la-tranche-2.md)).
+questionnaire aux admins ([ADR 0022](adr/0022-perimetre-de-la-tranche-2.md)), qui est
+[prêt](questionnaires/note-v2.md). L'effet de chaque proposition est
+[chiffré](domain/rating-evolutions.md).
 
 **Q2 bis — Quel multiplicateur pour chaque type d'édition ?**
 Proposition de départ, à valider : Div 1 ×1,6 · Div 2 ×1,3 · tournoi et LAN
-×1,6. Les In House sont hors note (Q3). Les événements externes n'ont pas de
+×1,6. Les In House sont hors note (Q3). La place des LAN est à confirmer : la maquette les sort de la note. Les événements externes n'ont pas de
 matchs.
 
 **Q4 — Une note Div 1 et une note Div 2 sont-elles comparables ?**
 Aujourd'hui, avec le même prestige, un joueur de Div 2 peut dépasser un
-joueur de Div 1 au classement général. Q2 bis réduit l'écart sans le
-supprimer.
+joueur de Div 1 au classement général. Q2 bis n'y change rien pour un joueur
+qui ne joue que dans une division : le poids s'annule dans les moyennes.
 
 **Q5 — Faut-il garder le plancher à 60 ?**
-Il masque les différences en bas du classement (anomalie A2).
+Il masque les différences en bas du classement (anomalie A2). Si on le retire, faut-il
+aussi changer d'échelle (0–100) ?
+
+**Q20 — Le MVP compte-t-il dans la note ?**
+La maquette donne +2 par titre, 8 au plus. En v1, il ne compte pas.
+
+**Q21 — La forme récente compte-t-elle dans la note ?**
+La maquette la compte sur 5 matchs. En v1, c'est une flèche sur 3 matchs.
 
 ### Produit
 
