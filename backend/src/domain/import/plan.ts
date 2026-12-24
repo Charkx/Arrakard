@@ -1,4 +1,5 @@
 import { normalizeAlias } from '../identity/names.ts';
+import { teamKey } from '../match/entry.ts';
 import type { MatchResult, Role } from '../performance.ts';
 import { nameOf, type ImportAnalysis, type ImportContext } from './analyze.ts';
 import type { StatsSheet } from './stats-sheet.ts';
@@ -41,10 +42,22 @@ function destinationOf(
   return decision.linkTo;
 }
 
-/** L'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon lui-même. */
-export function linkedTeam(team: string, { unknownTeams }: ImportDecisions): string {
-  const decision = unknownTeams[team];
-  return typeof decision === 'object' ? decision.linkTo : team;
+/**
+ * Donne l'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon
+ * lui-même. Seule une équipe inconnue se relie, quelle que soit sa casse d'une ligne à l'autre.
+ */
+function teamLinks(
+  { unknownTeams }: ImportAnalysis,
+  decisions: ImportDecisions,
+  knownTeamTags: readonly string[],
+): (team: string) => string {
+  const links = new Map(
+    unknownTeams.flatMap(({ teamTag }) => {
+      const decision = decisions.unknownTeams[teamTag];
+      return typeof decision === 'object' ? [[teamKey(teamTag), decision.linkTo] as const] : [];
+    }),
+  );
+  return (team) => (knownTeamTags.includes(team) ? team : (links.get(teamKey(team)) ?? team));
 }
 
 /**
@@ -171,6 +184,7 @@ export function planImport(
 
   if (errors.length > 0) return { ok: false, errors };
 
+  const linkedTeam = teamLinks(analysis, decisions, context.knownTeamTags);
   const teamOfNewPlayer = (teamTag: string | null) =>
     teamTag === null ? null : destinationOf(teamTag, decisions.unknownTeams, context.knownTeamTags);
 
@@ -194,7 +208,7 @@ export function planImport(
       transfers: transfers.filter((t) => decisions.transfers[t.playerId] === 'apply'),
       matches: sheet.matches.map((match) => ({
         matchNumber: match.matchNumber,
-        winnerTeam: match.winnerTeam,
+        winnerTeam: linkedTeam(match.winnerTeam),
         durationSeconds: match.durationSeconds,
         isFinal: finalMatches.has(match.matchNumber),
         performances: match.lines.flatMap((line) =>
@@ -205,7 +219,7 @@ export function planImport(
             if (player === undefined) throw new Error(`Nom absent de l'analyse : « ${key} ».`);
             return {
               player,
-              team: side.team,
+              team: linkedTeam(side.team),
               role: line.role,
               champion: side.champion,
               result: side.result,
