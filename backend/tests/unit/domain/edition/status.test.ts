@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  awaitsResults,
   editionStatus,
   isLeague,
   teamsAreRosters,
@@ -86,6 +87,18 @@ describe('editionStatus (ADR 0013)', () => {
     expect(editionStatus(league({ closedAt }), TODAY)).toBe('completed');
     expect(editionStatus(league({ closedAt, date: '2026-12-01' }), TODAY)).toBe('completed');
     expect(editionStatus(league({ closedAt, date: '2026-09-01' }), TODAY)).toBe('completed');
+  });
+});
+
+describe('awaitsResults', () => {
+  it.each([
+    ['à venir', { date: '2026-12-01' }, true],
+    ['le jour même', { date: TODAY }, true],
+    ['commencée, sans résultat', { date: '2026-09-01' }, true],
+    ['dès les premiers résultats publiés', { date: TODAY, hasPublishedResults: true }, false],
+    ['clôturée sans résultat', { date: TODAY, closedAt: '2026-11-20T20:00:00.000Z' }, false],
+  ] as const)('une ligue %s : %s', (_when, facts, awaits) => {
+    expect(awaitsResults(league(facts), TODAY)).toBe(awaits);
   });
 });
 

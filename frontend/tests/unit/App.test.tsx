@@ -30,14 +30,16 @@ afterEach(() => {
 });
 
 describe('le site', () => {
-  it('ouvre le classement à la racine, faute de page d’accueil', () => {
-    openSite('/');
+  it('ramène une adresse inconnue à l’accueil', () => {
+    openSite('/une-page-de-la-v1');
 
-    expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
+    expect(screen.getByTestId('address').textContent).toBe('/');
   });
 
-  it('ouvre la racine sur un fond Flux déjà atténué, sans passer par le fond plein', () => {
-    // Le fond demande son dessin dès le premier rendu, avant la redirection.
+  it.each([
+    ['plein sur l’accueil', '/', 'full'],
+    ['atténué sur une autre page', '/leaderboard', 'dimmed'],
+  ])('a un fond Flux %s, dès le premier rendu', (_case, address, intensity) => {
     const seen: string[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
       this: HTMLCanvasElement,
@@ -46,9 +48,9 @@ describe('le site', () => {
       return null;
     });
 
-    openSite('/');
+    openSite(address);
 
-    expect(seen).toEqual(['flux flux--dimmed']);
+    expect(seen).toEqual([`flux flux--${intensity}`]);
   });
 
   it('s’affiche en français pour un navigateur en français', () => {

@@ -1,7 +1,6 @@
 import {
   bannerPatternOf,
   editionStatus,
-  isEditionFull,
   isExternal,
   isLeague,
   registrationsListed,
@@ -84,11 +83,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   const open = registrationsOpen(edition, today);
   // Le jour de la soirée, la liste reste sans le bouton (ADR 0054).
   const listed = registrationsListed(edition, today);
-  const { registered, mine, actions } = useRegistrations(edition.editionId, { listed, open });
-  // Sans la vue des inscrits, la base en ligne ne sait pas encore inscrire (ADR 0054).
-  const offered = open && !(registered.status === 'ready' && registered.data === null);
-  const count = registered.status === 'ready' ? registered.data?.length : undefined;
-  const full = count !== undefined && isEditionFull(count, edition.capacity);
+  const { registered, offered, mine, full, actions } = useRegistrations(edition, { listed, open });
   const hasResults = matches.length > 0 || standings.length > 0;
   const lineup = status === 'completed' ? ratedChampionLineup(data) : null;
 
@@ -100,7 +95,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
         <p className="ev-meta">
           <span>{t(`edition.type.${edition.type}`)}</span>
           <span className={`ev-status-${status}`}>
-            {open && count !== undefined && !full
+            {offered && registered.status === 'ready' && !full
               ? t('registration.open')
               : t(`edition.status.${status}`)}
           </span>
@@ -110,14 +105,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
         <About data={data} status={status} />
         {edition.description && <p className="ev-description">{edition.description}</p>}
         {status === 'upcoming' && <Countdown days={daysUntil(edition.date, today)} />}
-        {offered && (
-          <RegistrationPanel
-            // Tant qu'on ne sait pas si elle est pleine, le bouton attend, à sa place.
-            mine={registered.status === 'loading' ? { status: 'loading' } : mine}
-            full={full}
-            actions={actions}
-          />
-        )}
+        {offered && <RegistrationPanel mine={mine} full={full} actions={actions} />}
         {status === 'completed' && <Summary data={data} />}
       </header>
 

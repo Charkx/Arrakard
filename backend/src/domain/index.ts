@@ -108,7 +108,13 @@ export type {
   MergePlanResult,
   MergePlayer,
 } from './identity/merge.ts';
-export { editionStatus, isExternal, isLeague, teamsAreRosters } from './edition/status.ts';
+export {
+  awaitsResults,
+  editionStatus,
+  isExternal,
+  isLeague,
+  teamsAreRosters,
+} from './edition/status.ts';
 export {
   DESIRED_ROLES,
   isEditionFull,

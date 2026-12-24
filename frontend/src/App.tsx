@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomBar } from './shared/components/BottomBar.tsx';
 import { Footer } from './shared/components/Footer.tsx';
 import { Navbar } from './shared/components/Navbar.tsx';
@@ -15,6 +15,7 @@ import { LoginPage } from './features/auth/LoginPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
 import { EditionsPage } from './features/editions/EditionsPage.tsx';
 import { GalleryPage } from './features/gallery/GalleryPage.tsx';
+import { HomePage } from './features/home/HomePage.tsx';
 import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
@@ -23,11 +24,12 @@ import { RecapPage } from './features/recap/RecapPage.tsx';
 /** Le site : ses barres, la page de l'adresse et le pied de page. Adresses de la v1. */
 export function App() {
   const { t } = useI18n();
+  const { pathname } = useLocation();
 
   return (
     <div className="site">
-      {/* Atténué partout tant que `/` renvoie au classement. L'accueil (#114) le mettra plein sur `/`. */}
-      <Flux intensity="dimmed" />
+      {/* Avant le reste : flux.css couvre davantage ce qui le suit quand il est plein. */}
+      <Flux intensity={pathname === '/' ? 'full' : 'dimmed'} />
       <Navbar account={<AccountArea />} />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
       <p role="note" className="old-site-banner">
@@ -35,8 +37,7 @@ export function App() {
       </p>
       <main className="main-content">
         <Routes>
-          {/* Pas encore de page d'accueil : le classement en tient lieu. */}
-          <Route path="/" element={<Navigate to="/leaderboard" replace />} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/players" element={<GalleryPage />} />
           <Route path="/player/:id" element={<PlayerPage />} />
@@ -55,7 +56,7 @@ export function App() {
             path="/admin/editions/:editionId/match/:matchId"
             element={<MatchCorrectionPage />}
           />
-          <Route path="*" element={<Navigate to="/leaderboard" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       <Footer />

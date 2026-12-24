@@ -3,6 +3,7 @@ import {
   advance,
   elapsedSteps,
   forEachLink,
+  isChoppy,
   isTooSlow,
   particleCount,
   placeDots,
@@ -60,6 +61,17 @@ describe('le filet des appareils lents', () => {
   it('ne se déclenche pas à 8 ms tout juste, ni pour une seule image lente', () => {
     expect(isTooSlow(Array<number>(60).fill(8))).toBe(false);
     expect(isTooSlow([...Array<number>(59).fill(2), 200])).toBe(false);
+  });
+
+  it('se déclenche aussi quand plus d’une image sur dix arrive en retard', () => {
+    const images = (late: number) => [
+      ...Array<number>(60 - late).fill(1),
+      ...Array<number>(late).fill(2),
+    ];
+
+    expect(isChoppy(images(7))).toBe(true);
+    expect(isChoppy(images(6))).toBe(false);
+    expect(isChoppy(images(7).slice(1))).toBe(false);
   });
 });
 

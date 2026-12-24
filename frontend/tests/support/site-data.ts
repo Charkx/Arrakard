@@ -6,6 +6,7 @@ import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboar
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
+import type { HomeData } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { RecapPageData } from '#src/features/recap/recap.ts';
 import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
@@ -170,6 +171,7 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
 }
 
 export interface SiteData {
+  readonly home?: Partial<HomeData> | 'fails';
   readonly leaderboard?: LeaderboardData | 'fails';
   readonly gallery?: GalleryData | 'fails';
   /** La liste des événements. */
@@ -235,6 +237,7 @@ export const REFUSED: AdminSource = {
 
 /** Une source qui sert des données en mémoire, ou qui échoue. */
 export function inMemorySource({
+  home = {},
   leaderboard = { seasonName: 'Saison 3', entries: [] },
   gallery = { seasonName: 'Saison 3', players: [] },
   listedEditions = [],
@@ -246,6 +249,10 @@ export function inMemorySource({
 }: SiteData): DataSource {
   const fails = () => Promise.reject(new Error('Base injoignable'));
   return {
+    loadHome: () =>
+      home === 'fails'
+        ? fails()
+        : Promise.resolve({ editions: [], players: [], plannedEndDate: null, ...home }),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),

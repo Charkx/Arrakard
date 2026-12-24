@@ -5,6 +5,7 @@ import {
   type EditionStatusFacts,
   type EditionType,
 } from '@arrakis/backend/domain';
+import { compareEditions, compareLatestFirst } from '../../shared/edition-order.ts';
 import type { WinnerFacts } from '../../shared/winner-label.ts';
 
 /** Une édition de la page Événements : ce que sa ligne affiche, et les faits de son statut. */
@@ -38,8 +39,6 @@ export interface EditionGroup {
 
 const GROUPS: readonly EditionStatus[] = ['ongoing', 'upcoming', 'completed'];
 
-const byName = new Intl.Collator('fr', { numeric: true });
-
 /** Les éditions à montrer au jour `today` (AAAA-MM-JJ), groupées par statut, sans groupe vide. */
 export function editionGroups(
   editions: readonly ListedEdition[],
@@ -48,21 +47,17 @@ export function editionGroups(
 ): readonly EditionGroup[] {
   const kept = editions
     .filter(({ type }) => filter === undefined || matches(type, filter))
-    .toSorted((a, b) => byDate(a, b) || byName.compare(a.name, b.name));
+    .toSorted(compareEditions);
 
   return GROUPS.map((status) => {
     const group = kept.filter((edition) => editionStatus(edition, today) === status);
     return {
       status,
       // À venir : le plus proche d'abord. Le reste : le plus récent d'abord.
-      editions: status === 'upcoming' ? group : group.toSorted((a, b) => byDate(b, a)),
+      editions: status === 'upcoming' ? group : group.toSorted(compareLatestFirst),
     };
   }).filter((group) => group.editions.length > 0);
 }
 
 const matches = (type: EditionType, filter: EditionFilter): boolean =>
   type === filter || (filter === 'lan' && type === 'external_lan');
-
-/** Les dates AAAA-MM-JJ se rangent comme du texte. */
-const byDate = (a: ListedEdition, b: ListedEdition): number =>
-  a.date === b.date ? 0 : a.date < b.date ? -1 : 1;

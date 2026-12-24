@@ -8,6 +8,8 @@ function aBrowser() {
   let now = 0;
   let nextId = 1;
   let drawMs = 0;
+  let lateEvery = 0;
+  let passed = 0;
   const frames = new Map<number, FrameRequestCallback>();
   const observers = new Set<() => void>();
   const motionListeners = new Set<() => void>();
@@ -74,10 +76,15 @@ function aBrowser() {
     getContext,
     pending: () => frames.size,
     watchers: () => observers.size + motionListeners.size,
+    /** L'affichage saute une image sur `n`, sans que le tracé soit long. */
+    skipsOneFrameIn(n: number) {
+      lateEvery = n;
+    },
     /** Laisse passer des images, à 60 par seconde. */
     frames(count: number) {
       for (let i = 0; i < count; i += 1) {
-        now += 1000 / 60;
+        passed += 1;
+        now += (lateEvery > 0 && passed % lateEvery === 0 ? 2 : 1) * (1000 / 60);
         const due = [...frames.values()];
         frames.clear();
         due.forEach((callback) => {
@@ -248,6 +255,51 @@ describe('le fond Flux', () => {
 
     expect(browser.drawn.dots).toHaveLength(39);
     browser.frames(120);
+    expect(browser.drawn.dots).toHaveLength(39);
+  });
+
+  it('perd la moitié de ses particules si l’affichage saute des images, même avec un tracé court', () => {
+    browser.skipsOneFrameIn(5);
+    openFlux();
+
+    browser.frames(62);
+
+    expect(browser.drawn.dots).toHaveLength(39);
+  });
+
+  it('pardonne quelques images en retard, comme au chargement de la page', () => {
+    browser.skipsOneFrameIn(20);
+    openFlux();
+
+    browser.frames(62);
+
+    expect(browser.drawn.dots).toHaveLength(78);
+  });
+
+  it('se remesure en passant au plein : une visite commencée en atténué garde le filet', () => {
+    browser.drawingTakes(5);
+    const { rerender } = openFlux('dimmed');
+    browser.frames(120);
+
+    browser.drawingTakes(9);
+    rerender(<Flux intensity="full" />);
+    expect(browser.drawn.dots).toHaveLength(78);
+    browser.frames(62);
+
+    expect(browser.drawn.dots).toHaveLength(39);
+  });
+
+  it('reste allégé une fois jugé trop lent, quelle que soit l’intensité', () => {
+    browser.drawingTakes(9);
+    const { rerender } = openFlux('full');
+    browser.frames(62);
+
+    browser.drawingTakes(1);
+    rerender(<Flux intensity="dimmed" />);
+    browser.frames(62);
+    rerender(<Flux intensity="full" />);
+    browser.frames(62);
+
     expect(browser.drawn.dots).toHaveLength(39);
   });
 

@@ -15,6 +15,7 @@ import {
   REFUSED,
   type SiteData,
 } from '#support/site-data.ts';
+import type { HomeData } from '#src/features/home/home.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
@@ -593,6 +594,61 @@ export const DEMO_SITE: SiteData = {
       emptied: false,
     },
   },
+};
+
+/** Les éditions de l'accueil, autour de la prochaine. */
+const HOME_AGENDA = [
+  aHeader({
+    editionId: 'e-2',
+    name: 'Ligue des Marées',
+    type: 'league_div2',
+    date: '2026-12-04',
+    streamed: true,
+    hasPublishedResults: true,
+  }),
+  aHeader({ editionId: 'e-lan-2', name: 'LAN d’hiver', type: 'lan', date: '2027-02-13' }),
+  aHeader({
+    editionId: 'e-port',
+    name: 'Fête du port',
+    type: 'external_event',
+    date: '2027-04-03',
+  }),
+];
+const HOME_INHOUSE = aHeader({
+  editionId: 'e-ih',
+  name: 'ArrakIn House #6',
+  date: '2026-12-20',
+  subtitle: 'Nuit des lanternes',
+  streamed: true,
+  capacity: 40,
+});
+const HOME: HomeData = {
+  editions: [HOME_INHOUSE, ...HOME_AGENDA],
+  players: entries,
+  plannedEndDate: '2026-12-31',
+};
+
+/** Les états de l'accueil, choisis par `/?home=`. */
+export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
+  inhouse: HOME,
+  'sans-inscription': {
+    ...HOME,
+    editions: [
+      aHeader({
+        editionId: 'e-noel',
+        name: 'Tournoi de Noël de tous les équipages du grand large',
+        type: 'tournament',
+        date: '2026-12-20',
+        subtitle: 'Édition spéciale fêtes',
+        streamed: true,
+      }),
+      ...HOME_AGENDA,
+    ],
+  },
+  'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
+  'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null },
+  'saison-sans-match': { ...HOME, players: [] },
+  'deux-classes': { ...HOME, players: entries.slice(0, 2) },
 };
 
 const LEAGUE: AdminEdition = {
