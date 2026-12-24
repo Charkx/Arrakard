@@ -1,6 +1,8 @@
 import {
+  TIER_RANGES,
   awaitsResults,
   editionStatus,
+  leagueDivision,
   rankLeaderboard,
   type EditionStatus,
   type LeaderboardPlayer,
@@ -11,6 +13,8 @@ import {
 import { compareEditions, compareLatestFirst } from '../../shared/edition-order.ts';
 import type { FinalScore } from '../../shared/final-score.ts';
 import type { RecapData } from '../../shared/recap/recap.ts';
+import type { LeagueFacts } from '../../shared/league-table.ts';
+import { ratingDelta } from '../../shared/rating-delta.ts';
 import { daysUntil } from '../../shared/today.ts';
 
 /** Une édition de l'accueil : ce qu'il en affiche, et les faits de son statut et de ses inscriptions. */
@@ -40,6 +44,18 @@ export interface HomeRecap extends RecapData {
   readonly eventMvpRole: Role | null;
 }
 
+/** Une édition de la saison active qui a des matchs publiés : de quoi la compter. */
+export interface PlayedEdition {
+  readonly matchCount: number;
+  /** Le pseudo de son MVP de soirée, ou null. */
+  readonly eventMvp: string | null;
+}
+
+/** La ligue que suit l'accueil, avec de quoi la classer. */
+export interface HomeLeague extends LeagueFacts {
+  readonly edition: HomeEdition;
+}
+
 export interface HomeData {
   /** Toutes les éditions, sans les archivées. */
   readonly editions: readonly HomeEdition[];
@@ -49,6 +65,10 @@ export interface HomeData {
   readonly plannedEndDate: string | null;
   /** Null tant que rien n'est publié : l'accueil masque alors le bloc. */
   readonly lastRecap: HomeRecap | null;
+  /** Les éditions jouées de la saison active ; aucune sans saison active. */
+  readonly playedEditions: readonly PlayedEdition[];
+  /** Null si aucune ligue n'est en cours, ou si ses matchs n'ont pas pu être lus. */
+  readonly league: HomeLeague | null;
 }
 
 /** Les éditions en cours, puis celles à venir, sans la prochaine (glossaire). */
@@ -104,4 +124,76 @@ export function daysToSeasonEnd(plannedEndDate: string | null, today: string): n
   if (plannedEndDate === null) return null;
   const days = daysUntil(plannedEndDate, today);
   return days < 0 ? null : days;
+}
+
+/** La ligue en cours que suit l'accueil : la plus récente s'il y en a deux ; null s'il n'y en a pas. */
+export const followedLeague = (
+  editions: readonly HomeEdition[],
+  today: string,
+): HomeEdition | null =>
+  editions
+    .filter(({ type }) => leagueDivision(type) !== null)
+    .filter((edition) => editionStatus(edition, today) === 'ongoing')
+    .toSorted(compareLatestFirst)[0] ?? null;
+
+/** Le meilleur joueur de la saison sur une mesure, et sa valeur. */
+export interface SeasonRecord {
+  readonly kind: 'kda' | 'eventMvps' | 'winrate' | 'rise';
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly value: number;
+}
+
+/**
+ * Les records de la saison. Seuls les joueurs du classement y figurent : non archivés, avec son
+ * minimum de parties. Un record que personne ne tient manque. À égalité, le mieux classé.
+ */
+export function seasonRecords(
+  players: readonly HomePlayer[],
+  playedEditions: readonly PlayedEdition[],
+): readonly SeasonRecord[] {
+  const byId = new Map(players.map((player) => [player.playerId, player]));
+  const ranked = rankLeaderboard(players).flatMap(({ playerId }) => byId.get(playerId) ?? []);
+  const record = (
+    kind: SeasonRecord['kind'],
+    valueOf: (player: HomePlayer) => number,
+  ): SeasonRecord[] => {
+    const value = Math.max(...ranked.map(valueOf));
+    const holder = ranked.find((player) => valueOf(player) === value);
+    if (holder === undefined || value <= 0) return [];
+    return [{ kind, playerId: holder.playerId, nickname: holder.nickname, value }];
+  };
+  return [
+    ...record('kda', ({ kda }) => kda),
+    ...record(
+      'eventMvps',
+      ({ nickname }) => playedEditions.filter(({ eventMvp }) => eventMvp === nickname).length,
+    ),
+    ...record('winrate', ({ winrate }) => winrate),
+    ...record('rise', ratingDelta),
+  ];
+}
+
+/** La communauté en chiffres dans la saison active. */
+export interface CommunityFigures {
+  readonly players: number;
+  readonly editions: number;
+  readonly matches: number;
+  /** Les joueurs de chaque palier, du plus haut au plus bas ; un palier vide manque. */
+  readonly tiers: readonly { readonly tier: Tier; readonly count: number }[];
+}
+
+export function communityFigures(
+  players: readonly HomePlayer[],
+  playedEditions: readonly PlayedEdition[],
+): CommunityFigures {
+  const shown = players.filter(({ archived }) => !archived);
+  return {
+    players: shown.length,
+    editions: playedEditions.length,
+    matches: playedEditions.reduce((sum, { matchCount }) => sum + matchCount, 0),
+    tiers: TIER_RANGES.toReversed()
+      .map(({ tier }) => ({ tier, count: shown.filter((p) => p.tier === tier).length }))
+      .filter(({ count }) => count > 0),
+  };
 }

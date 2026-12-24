@@ -147,7 +147,14 @@ const EDITION = {
   teamColors: [],
 };
 const SEASON = { seasonName: 'Saison 3', entries: [], players: [] };
-const HOME = { editions: [], players: [], plannedEndDate: null, lastRecap: null };
+const HOME = {
+  editions: [],
+  players: [],
+  plannedEndDate: null,
+  lastRecap: null,
+  playedEditions: [],
+  league: null,
+};
 const PLAYER = { profile: aProfile(), matches: [] };
 
 /** Chaque page publique qui lit la base : son titre en attendant, un texte une fois lue, la réponse. */

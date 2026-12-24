@@ -30,13 +30,12 @@ import { ChampionLineup } from './ChampionLineup.tsx';
 import {
   attendance,
   finalOf,
-  leagueTable,
   ratedChampionLineup,
   ratedEditionTeams,
   type EditionPageData,
-  type LeagueTableRow,
 } from './edition.ts';
 import { Format } from './Format.tsx';
+import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
 import { LeagueTable } from './LeagueTable.tsx';
 import { Matches } from './Matches.tsx';
 import { Registered } from './Registered.tsx';

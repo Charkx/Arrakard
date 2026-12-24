@@ -25,6 +25,7 @@ import {
   type HomeEdition,
   type HomePlayer,
 } from './home.ts';
+import { HomeModules } from './HomeModules.tsx';
 import { LastRecap } from './LastRecap.tsx';
 import './home.css';
 
@@ -56,11 +57,8 @@ export function HomePage() {
   );
 }
 
-function Home({
-  data: { editions, players, plannedEndDate, lastRecap },
-}: {
-  readonly data: HomeData;
-}) {
+function Home({ data }: { readonly data: HomeData }) {
+  const { editions, players, plannedEndDate, lastRecap } = data;
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const { nextEdition, agenda } = announcedEditions(editions, today);
@@ -86,6 +84,7 @@ function Home({
           today={today}
         />
       </div>
+      <HomeModules data={data} today={today} />
     </>
   );
 }

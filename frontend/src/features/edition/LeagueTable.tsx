@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
-import type { LeagueTableRow } from './edition.ts';
+import type { LeagueTableRow } from '../../shared/league-table.ts';
 
 /** Le classement de ligue (glossaire) : les équipes, leurs victoires et leurs défaites. */
 export function LeagueTable({ rows }: { readonly rows: readonly LeagueTableRow[] }) {

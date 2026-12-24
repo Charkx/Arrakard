@@ -24,12 +24,13 @@ import {
 } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
-import type { HomeData, HomeRecap } from '../features/home/home.ts';
+import { followedLeague, type HomeData, type HomeRecap } from '../features/home/home.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import { finalScore } from '../shared/final-score.ts';
 import type { TeamMember, TeamPageData } from '../features/team/team.ts';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
+import { todayInParis } from '../shared/today.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { PlayerCustomization } from '../features/player/customization.ts';
@@ -120,13 +121,13 @@ async function loadActiveSeason(client: PostgrestClient, slug: string) {
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
   const organizationPromise = organizationId(client, slug);
-  const [editions, season, lastRecap] = await Promise.all([
+  const [{ editions, playedEditions, league }, season, lastRecap] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
     loadHomeSeason(client, slug).catch(() => NO_SEASON),
     loadLastRecap(client, organizationPromise).catch(() => null),
   ]);
-  return { editions, ...season, lastRecap };
+  return { editions, playedEditions, league, ...season, lastRecap };
 }
 
 type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate'>;
@@ -145,15 +146,40 @@ async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<Ho
 async function loadHomeEditions(
   client: PostgrestClient,
   organizationPromise: Promise<string>,
-): Promise<HomeData['editions']> {
+): Promise<Pick<HomeData, 'editions' | 'playedEditions' | 'league'>> {
+  const organization = await organizationPromise;
   const rows = await client
     .from('edition_page_view')
     // Pas de colonnes nommées : une seule absente de la base en ligne ferait échouer la lecture.
     .select('*')
-    .eq('organization_id', await organizationPromise)
+    .eq('organization_id', organization)
     .overrideTypes<EditionPageRow[], { merge: false }>();
   if (rows.error) throw rows.error;
-  return rows.data.map(toHeader);
+  const editions = rows.data.map(toHeader);
+  return {
+    editions,
+    playedEditions: rows.data
+      // Une saison ouverte est la saison active (glossaire).
+      .filter((row) => row.season_status === 'open' && row.match_count > 0)
+      .map((row) => ({ matchCount: row.match_count, eventMvp: row.event_mvp_nickname })),
+    // Un module de plus : sans lui, l'accueil s'affiche quand même.
+    league: await loadHomeLeague(client, organization, editions).catch(() => null),
+  };
+}
+
+/** La ligue en cours, ses matchs publiés et les équipes ; null s'il n'y en a pas. */
+async function loadHomeLeague(
+  client: PostgrestClient,
+  organization: string,
+  editions: HomeData['editions'],
+): Promise<HomeData['league']> {
+  const edition = followedLeague(editions, todayInParis());
+  if (edition === null) return null;
+  const [rows, teamColors] = await Promise.all([
+    rowsOf(client, 'edition_matches_view', organization, edition.editionId, toMatchPlayer),
+    loadTeamColors(client, organization),
+  ]);
+  return { edition, matches: toMatches(rows), teamColors };
 }
 
 /**

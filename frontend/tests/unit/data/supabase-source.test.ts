@@ -313,6 +313,61 @@ describe('lire l’accueil', () => {
   );
 });
 
+describe('lire les modules de l’accueil', () => {
+  const league = {
+    edition_id: EDITION_ID,
+    name: 'Ligue D2',
+    type: 'league_div2',
+    date: '2026-01-05',
+    match_count: 1,
+    event_mvp_nickname: 'Hauban',
+    season_status: 'open',
+  };
+  const rows = (['A', 'B'] as const).map((side) => ({
+    match_id: 'm-1',
+    match_number: 1,
+    is_final: false,
+    winner_team: 'PHA',
+    line: 0,
+    side,
+    team: side === 'A' ? 'PHA' : 'MAR',
+    role: 'TOP',
+  }));
+
+  it('donne la ligue en cours avec ses matchs, et les éditions jouées de la saison', async () => {
+    const asked = serveEdition(league, { edition_matches_view: rows });
+
+    expect(await supabaseSource().loadHome()).toMatchObject({
+      playedEditions: [{ matchCount: 1, eventMvp: 'Hauban' }],
+      league: {
+        edition: { name: 'Ligue D2' },
+        matches: [{ teamA: 'PHA', teamB: 'MAR', winnerTeam: 'PHA' }],
+      },
+    });
+    expect(asked.get('edition_matches_view')?.get('edition_id')).toBe(`eq.${EDITION_ID}`);
+  });
+
+  it('ne compte pas une édition sans match, ni celle d’une autre saison', async () => {
+    serveEdition(league, {
+      edition_page_view: [
+        { ...league, match_count: 0 },
+        { ...league, season_status: 'closed' },
+      ],
+    });
+
+    expect((await supabaseSource().loadHome()).playedEditions).toEqual([]);
+  });
+
+  it('garde l’accueil quand les matchs de la ligue ne se lisent pas', async () => {
+    serveEdition(league, { edition_matches_view: 'fails' });
+
+    expect(await supabaseSource().loadHome()).toMatchObject({
+      editions: [{ name: 'Ligue D2' }],
+      league: null,
+    });
+  });
+});
+
 describe('lire le dernier récap pour l’accueil', () => {
   const recap = {
     publication_id: 'r-9',
