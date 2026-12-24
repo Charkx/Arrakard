@@ -322,7 +322,9 @@ const CARDS = [
 ];
 
 /** Une équipe en couleur ; les autres gardent un écu neutre. */
-const TEAM_COLORS = [{ id: 't-1', tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: false }];
+const TEAM_COLORS = [
+  { id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', archived: false },
+];
 
 const NO_RESULT = {
   standings: [],

@@ -86,6 +86,49 @@ describe('la page d’une équipe', () => {
     expect(document.querySelectorAll('.tm-matches > li')).toHaveLength(2);
   });
 
+  it('compte un seul titre quand la finale écrit l’équipe de deux façons', async () => {
+    const final = { isFinal: true, editionName: 'Coupe' };
+    openTeam({
+      teamColors: [
+        { id: 't-1', tag: 'PHA', name: 'Les Phares', color: null, archived: false },
+        { id: 't-2', tag: 'MAR', name: 'Marées', color: null, archived: false },
+      ],
+      matches: [
+        aTeamMatch({ ...final, matchId: 'f-1', matchNumber: 1 }),
+        aTeamMatch({
+          ...final,
+          matchId: 'f-2',
+          matchNumber: 2,
+          teamA: 'marées',
+          teamB: 'Les Phares',
+          winnerTeam: 'Les Phares',
+        }),
+      ],
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(figures()).toEqual(['Victoires1', 'Défaites0', 'Titres1']);
+    expect(document.querySelector('.ak-score')?.textContent).toBe('2–0');
+  });
+
+  it('met l’équipe à gauche, sous son nom et avec le tag de chacune', async () => {
+    openTeam({
+      teamColors: [{ id: 't-2', tag: 'MAR', name: 'Marées', color: null, archived: false }],
+      matches: [aTeamMatch({ teamA: 'MAR', teamB: 'PHA', winnerTeam: 'MAR', won: false })],
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    const sides = [...document.querySelectorAll('.ak-side-name')].map((side) => side.textContent);
+    expect(sides).toEqual(['Les Phares', 'Marées (vainqueur)']);
+  });
+
+  it('dit que les notes manquent quand elles n’ont pas pu être lues', async () => {
+    openTeam({ cardsUnread: true, roster: [aMember('Vigie')] });
+
+    expect(await screen.findByRole('link', { name: 'Vigie' })).toBeDefined();
+    expect(document.querySelector('.tm-note')).not.toBeNull();
+  });
+
   it('garde la page d’une équipe archivée, marquée comme telle, avec ses matchs', async () => {
     openTeam({ archived: true, matches: [aTeamMatch()] });
 

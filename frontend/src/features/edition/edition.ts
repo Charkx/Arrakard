@@ -7,10 +7,10 @@ import {
   type MatchResult,
   type Role,
   type ScoringRules,
-  type Tier,
 } from '@arrakis/backend/domain';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
+import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 import type { MatchupRow } from '../../shared/matchup/rows.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
@@ -122,17 +122,10 @@ export interface EditionPageData {
 }
 
 /** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */
-export interface SeasonCard {
+export interface SeasonCard extends ShownCard {
   readonly playerId: string;
-  readonly rating: number;
-  readonly tier: Tier;
   /** Le tag de son équipe actuelle, même pour une saison clôturée. */
   readonly teamTag: string | null;
-  readonly impact: number;
-  readonly consistency: number;
-  readonly clutch: number;
-  readonly games: number;
-  readonly editionsPlayed: number;
 }
 
 /** Rassemble les lignes de la vue en matchs, dans l'ordre des numéros, chaque ligne de rôle dans l'ordre. */

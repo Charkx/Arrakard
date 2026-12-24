@@ -60,3 +60,6 @@ soit le même partout.
 > couleur des équipes dans la table `teams`, à côté de leurs vues : c'est une
 > question simple, et le site garde des écus neutres si la lecture échoue ou si
 > la base en ligne n'a pas encore la colonne.
+>
+> La page d'une équipe lit de même son roster dans `team_memberships` et `players`
+> (ADR 0033) ; ses matchs, eux, ont leur vue (`team_matches_view`).

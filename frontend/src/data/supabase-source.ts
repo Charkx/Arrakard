@@ -670,7 +670,8 @@ async function loadTeam(
       .eq('organization_id', organization)
       .eq('team_id', teamId)
       .overrideTypes<TeamMatchViewRow[], { merge: false }>(),
-    season === null ? [] : loadEntries(client, season.id),
+    // Sans les notes, la page reste entière et dit qu'elles manquent.
+    season === null ? [] : loadEntries(client, season.id).catch(() => null),
     loadTeamColors(client, organization),
   ]);
   if (team.error) throw team.error;
@@ -678,7 +679,7 @@ async function loadTeam(
   if (stints.error) throw stints.error;
   if (matches.error) throw matches.error;
 
-  const cards = new Map(entries.map((entry) => [entry.playerId, entry]));
+  const cards = new Map(entries?.map((entry) => [entry.playerId, entry]));
   const { archived_at: archivedAt, ...identity } = team.data;
   return {
     ...identity,
@@ -693,6 +694,7 @@ async function loadTeam(
         status: stint.status,
         card: cards.get(stint.player_id) ?? null,
       })),
+    cardsUnread: entries === null,
     matches: matches.data.map((m) => ({
       matchId: m.match_id,
       matchNumber: m.match_number,

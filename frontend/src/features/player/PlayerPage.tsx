@@ -6,7 +6,14 @@ import {
   type StoredLook,
 } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  type Location,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer } from './CardCustomizer.tsx';

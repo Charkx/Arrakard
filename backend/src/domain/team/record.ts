@@ -15,7 +15,7 @@ export interface TeamRecord {
 
 /**
  * Les victoires et les défaites de la saison active, par affiche : une finale en
- * trois manches compte une fois. Les titres sont les finales gagnées, toutes
+ * trois manches compte une fois. Les titres d'équipe sont les finales gagnées, toutes
  * saisons confondues : un palmarès ne s'efface pas.
  */
 export function teamRecord(results: readonly TeamResult[]): TeamRecord {

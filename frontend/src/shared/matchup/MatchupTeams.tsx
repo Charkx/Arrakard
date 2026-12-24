@@ -1,7 +1,7 @@
 import type { MatchupScore } from '@arrakis/backend/domain';
 import { useI18n } from '../i18n/i18n.tsx';
 import { crestTagOf } from '../identity/crest-tag.ts';
-import { teamColorOf, type TeamWithColor } from '../identity/team-colors.ts';
+import { permanentTeam, type TeamWithColor } from '../identity/team-colors.ts';
 import { TeamCrest } from '../identity/TeamCrest.tsx';
 import './matchup.css';
 
@@ -38,14 +38,18 @@ function Team({
   const { t } = useI18n();
   const team = score.teams[side];
   const won = score.winner === side;
+  const permanent = permanentTeam(colors, team);
   return (
     <span className={`ak-side${won ? ' win' : ''}`}>
       <span className="ak-side-name">
         {team}
-        {won && <span className="sr-only"> {t('edition.isWinner')}</span>}
+        {won && <span className="sr-only"> {t('matchup.isWinner')}</span>}
       </span>
       <span aria-hidden="true">
-        <TeamCrest teamTag={crestTagOf(team)} color={teamColorOf(colors, team)} />
+        <TeamCrest
+          teamTag={permanent?.tag ?? crestTagOf(team)}
+          color={permanent?.color ?? undefined}
+        />
       </span>
     </span>
   );

@@ -11,6 +11,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
+import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { CardTile } from '../../shared/player-cards/CardTile.tsx';
@@ -74,7 +75,7 @@ export function TeamPage() {
 
 function Team({ team }: { readonly team: TeamPageData }) {
   const { t } = useI18n();
-  const editions = teamEditions(team.matches);
+  const editions = teamEditions(team);
   const starters = startersOf(team.roster);
   const bench = benchOf(team.roster);
   return (
@@ -84,6 +85,7 @@ function Team({ team }: { readonly team: TeamPageData }) {
       {!team.archived && (
         <section aria-label={t('team.starters')}>
           <SectionTitle>{t('team.starters')}</SectionTitle>
+          {team.cardsUnread && <p className="tm-note">{t('edition.cards.error')}</p>}
           {starters.length === 0 ? (
             <p className="tm-note">{t('team.noStarter')}</p>
           ) : (
@@ -207,7 +209,6 @@ function EditionMatches({
       </h3>
       <ol className="tm-matches">
         {rows.map(({ score, isFinal, matchday, games }) => {
-          const mvps = [...new Set(games.flatMap((game) => game.mvp ?? []))];
           const when = isFinal
             ? t('edition.final')
             : matchday === null
@@ -216,15 +217,7 @@ function EditionMatches({
           return (
             <li key={games[0]?.matchId}>
               <MatchupTeams score={score} colors={colors} />
-              <span className="ak-matchup-note">
-                {when}
-                {when !== null && mvps.length > 0 && ' · '}
-                {mvps.length > 0 && (
-                  <>
-                    {t('edition.mvp')} <strong>{mvps.join(', ')}</strong>
-                  </>
-                )}
-              </span>
+              <MatchupNote about={when} games={games} />
             </li>
           );
         })}

@@ -55,8 +55,6 @@
   color: var(--accent);
 }
 
-/* ── Tuiles de joueurs ── inscrits, et champions sans note : quatre par ligne sur
-   grand écran, une sur téléphone. */
 .ev-note {
   margin: 0 0 var(--space-4);
   color: var(--ink-2);

@@ -1,12 +1,14 @@
 import {
   averageRating,
   compareRoles,
+  teamKey,
   teamRecord,
   type Division,
   type Role,
+  type RosterStatus,
   type TeamRecord,
 } from '@arrakis/backend/domain';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
+import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { toRows, type ListedMatch, type MatchupRow } from '../../shared/matchup/rows.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 
@@ -14,7 +16,7 @@ import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 export interface TeamMember {
   readonly playerId: string;
   readonly nickname: string;
-  readonly status: 'starter' | 'sub' | 'coach';
+  readonly status: RosterStatus;
   readonly card: (ShownCard & { readonly role: Role }) | null;
 }
 
@@ -40,6 +42,8 @@ export interface TeamPageData {
   /** La saison active, ou null. */
   readonly seasonName: string | null;
   readonly roster: readonly TeamMember[];
+  /** La lecture des notes a échoué : on ne sait pas qui en a une. */
+  readonly cardsUnread: boolean;
   readonly matches: readonly TeamMatch[];
   readonly teamColors: readonly TeamWithColor[];
 }
@@ -51,28 +55,51 @@ export interface TeamEdition {
   readonly rows: readonly MatchupRow<TeamMatch>[];
 }
 
+/**
+ * Un match vu par l'équipe de la page : elle est à gauche, et chaque équipe permanente
+ * porte son nom, que le match l'ait écrite par son tag ou par son nom. Sans cela, une
+ * finale où elle est écrite de deux façons ne se regrouperait pas.
+ */
+function seenBy({ name, teamColors }: TeamPageData, match: TeamMatch): TeamMatch {
+  const isWinner = (side: string) => teamKey(side) === teamKey(match.winnerTeam);
+  const opponent = isWinner(match.teamA) === match.won ? match.teamB : match.teamA;
+  const opponentName = permanentTeam(teamColors, opponent)?.name ?? opponent;
+  return {
+    ...match,
+    teamA: name,
+    teamB: opponentName,
+    winnerTeam: match.won ? name : opponentName,
+  };
+}
+
 /** Les éditions où l'équipe a joué, la plus récente d'abord. */
-export function teamEditions(matches: readonly TeamMatch[]): TeamEdition[] {
+export function teamEditions(team: TeamPageData): TeamEdition[] {
+  const matches = team.matches.map((match) => seenBy(team, match));
   return [...Map.groupBy(matches, (match) => match.editionId).values()]
     .map((played) => played.toSorted((a, b) => a.matchNumber - b.matchNumber))
-    .sort((x, y) => (y[0]?.editionDate ?? '').localeCompare(x[0]?.editionDate ?? ''))
     .flatMap((played) => {
       const [first] = played;
-      if (first === undefined) return [];
-      return { editionId: first.editionId, name: first.editionName, rows: toRows(played) };
-    });
+      return first === undefined ? [] : { first, rows: toRows(played) };
+    })
+    .sort(
+      ({ first: a }, { first: b }) =>
+        b.editionDate.localeCompare(a.editionDate) || a.editionId.localeCompare(b.editionId),
+    )
+    .map(({ first, rows }) => ({ editionId: first.editionId, name: first.editionName, rows }));
 }
 
 /** Le bilan de l'équipe (glossaire). */
 export const recordOf = (editions: readonly TeamEdition[]): TeamRecord =>
   teamRecord(
-    editions.flatMap(({ rows }) =>
-      rows.flatMap(({ games, isFinal }) => {
-        // La dernière manche fait le vainqueur (`editionWinner`).
-        const last = games.at(-1);
-        return last ? { won: last.won, inActiveSeason: last.inActiveSeason, isFinal } : [];
-      }),
-    ),
+    editions.flatMap(({ rows }) => {
+      // Une édition n'a qu'un vainqueur : la dernière affiche de finale le désigne.
+      const decider = rows.findLast((row) => row.isFinal);
+      return rows.map((row) => ({
+        won: row.score.winner === 0,
+        isFinal: row === decider,
+        inActiveSeason: row.games.every((game) => game.inActiveSeason),
+      }));
+    }),
   );
 
 const isStarter = (member: TeamMember) => member.status === 'starter';
@@ -88,7 +115,9 @@ export const startersOf = (roster: readonly TeamMember[]): TeamMember[] =>
 export const benchOf = (roster: readonly TeamMember[]): TeamMember[] =>
   roster
     .filter((member) => !isStarter(member))
-    .sort((a, b) => b.status.localeCompare(a.status) || byNickname(a, b));
+    .sort(
+      (a, b) => Number(a.status === 'coach') - Number(b.status === 'coach') || byNickname(a, b),
+    );
 
 export const teamAverage = (roster: readonly TeamMember[]): number | null =>
   averageRating(roster.filter(isStarter).flatMap((member) => member.card?.rating ?? []));

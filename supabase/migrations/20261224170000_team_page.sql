@@ -2,7 +2,8 @@
 --
 -- Un match nomme ses équipes par un texte : le tag ou le nom, sans égard à la casse
 -- ni aux espaces autour (`teamKey` du domaine). Un tag est unique dans l'organisation,
--- un nom non : le tag passe d'abord, puis l'équipe de ce nom qui n'est pas archivée.
+-- un nom non : le tag passe d'abord, puis l'équipe de ce nom qui n'est pas archivée,
+-- comme `permanentTeam` sur le site.
 -- Seules une ligue et un tournoi opposent des équipes permanentes (`teamsAreRosters`).
 create view team_matches_view with (security_invoker = true) as
 with sides as (

@@ -138,6 +138,7 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   archived: false,
   seasonName: 'Saison 3',
   roster: [],
+  cardsUnread: false,
   matches: [],
   teamColors: [],
   ...overrides,

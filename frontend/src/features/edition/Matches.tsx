@@ -5,6 +5,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
 import { toRows } from '../../shared/matchup/rows.ts';
 import { byMatchday, type EditionMatch, type MatchPlayer, type MatchRow } from './edition.ts';
@@ -69,22 +70,12 @@ function Match({
 }) {
   const { t } = useI18n();
   const { score, isFinal, games } = row;
-  // Chaque manche de la finale a son MVP : le même joueur n'est nommé qu'une fois.
-  const mvps = [...new Set(games.flatMap((game) => game.mvp ?? []))];
 
   return (
     <details className="ev-match">
       <summary>
         <MatchupTeams score={score} colors={colors} />
-        <span className="ak-matchup-note">
-          {isFinal && t('edition.final')}
-          {isFinal && mvps.length > 0 && ' · '}
-          {mvps.length > 0 && (
-            <>
-              {t('edition.mvp')} <strong>{mvps.join(', ')}</strong>
-            </>
-          )}
-        </span>
+        <MatchupNote about={isFinal ? t('edition.final') : null} games={games} />
       </summary>
       {games.map((game) => (
         <Game key={game.matchId} game={game} />
