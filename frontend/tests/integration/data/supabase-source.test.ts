@@ -157,6 +157,10 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     );
     expect(seasonsPlayed.size).toBeGreaterThan(1);
     expect(page.matches).toHaveLength(played.length);
+    // Ceux de la saison active sont ceux que compte sa note.
+    const { season } = page.profile;
+    if (!season) throw new Error('Lanterne a joué la saison active.');
+    expect(page.matches.filter((m) => m.seasonScope === 'active')).toHaveLength(season.games);
   });
 
   it('ne trouve aucun joueur derrière un identifiant inconnu', async () => {

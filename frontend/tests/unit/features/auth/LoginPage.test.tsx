@@ -133,7 +133,9 @@ describe('la page de connexion', () => {
       openSite('/login?error=access_denied', { auth });
 
       expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué.');
-      expect(address()).toBe('/login');
+      await waitFor(() => {
+        expect(address()).toBe('/login');
+      });
       expect(sessionStorage.getItem('arrakis_return')).toBe('/event/e-1');
     });
 

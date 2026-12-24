@@ -1,12 +1,12 @@
 import type { MatchupScore } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
+import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { formatDuration } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import { ChampionIcon } from './ChampionIcon.tsx';
 import {
   byMatchday,
   toRows,

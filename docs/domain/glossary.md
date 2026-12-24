@@ -18,6 +18,7 @@ donne l'identifiant à utiliser, et il n'y en a qu'un.
 | **Prévision de fin de saison** | `planSeasonEnd`  | Action admin qui fixe, déplace ou efface la fin prévue d'une saison ouverte. Une fin prévue antérieure à l'ouverture de la saison est refusée ; une date passée est acceptée et ne clôt rien.                                                                                                    |
 | **Instantané de saison**       | `SeasonSnapshot` | Note et statistiques d'un joueur dans une saison clôturée. Toujours recalculées, elles ne changent plus puisque la saison ne reçoit plus de match (ADR 0032), sauf si un admin en corrige ou en supprime un (ADR 0049). _Projection._                                                            |
 | **Édition hors saison**        | `seasonId: null` | Édition rattachée à aucune saison. Elle ne compte dans aucune note de saison, mais reste dans l'historique du joueur. _À ne pas confondre avec une édition d'une saison clôturée, qui n'est plus dans la saison active._                                                                         |
+| **Portée de saison**           | `seasonScope`    | Où se place un match pour la note live : `active` (son édition est de la saison active), `closed` (d'une saison clôturée) ou `offSeason` (édition hors saison). Seul `active` compte dans la note live.                                                                                          |
 
 Il n'y a qu'un niveau de période
 ([ADR 0014](../adr/0014-une-seule-periode-la-saison.md)). Le calcul, la
@@ -84,16 +85,17 @@ Voir l'[ADR 0012](../adr/0012-publier-les-resultats.md).
 
 ## Matchs
 
-| Terme             | Code           | Définition                                                                                                                                                                        |
-| ----------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Match**         | `Match`        | Une partie entre deux équipes au sein d'une édition. Contient exactement 5 lignes de rôle.                                                                                        |
-| **Ligne de rôle** | `RoleLine`     | Les deux joueurs qui s'affrontent sur le même rôle dans un match.                                                                                                                 |
-| **Côté**          | `Side`         | `A` ou `B` : l'une des deux équipes d'un match.                                                                                                                                   |
-| **Place saisie**  | `EntrySide`    | Ce qu'un admin saisit d'un joueur dans un match : le joueur, son champion, ses kills, morts, assists et son or.                                                                   |
-| **Performance**   | `Performance`  | Ce qu'un joueur a fait dans un match : rôle, champion, K/D/A, or, résultat. **Unité de base de tous les calculs.** Référence le joueur par son `playerId`, jamais par son pseudo. |
-| **Rôle**          | `Role`         | `TOP`, `JGL`, `MID`, `ADC`, `SUP`. _Un seul énuméré dans tout le code : la v1 en avait deux (`JUNGLE`/`JGL`)._                                                                    |
-| **Rôle dominant** | `dominantRole` | Le rôle le plus joué par un joueur sur la période considérée.                                                                                                                     |
-| **KDA**           | `kda`          | (kills + assists) / max(deaths, 1), calculé sur les **totaux**, jamais comme moyenne de KDA par match.                                                                            |
+| Terme                        | Code                  | Définition                                                                                                                                                                                                             |
+| ---------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Match**                    | `Match`               | Une partie entre deux équipes au sein d'une édition. Contient exactement 5 lignes de rôle.                                                                                                                             |
+| **Ligne de rôle**            | `RoleLine`            | Les deux joueurs qui s'affrontent sur le même rôle dans un match.                                                                                                                                                      |
+| **Côté**                     | `Side`                | `A` ou `B` : l'une des deux équipes d'un match.                                                                                                                                                                        |
+| **Place saisie**             | `EntrySide`           | Ce qu'un admin saisit d'un joueur dans un match : le joueur, son champion, ses kills, morts, assists et son or.                                                                                                        |
+| **Performance**              | `Performance`         | Ce qu'un joueur a fait dans un match : rôle, champion, K/D/A, or, résultat. **Unité de base de tous les calculs.** Référence le joueur par son `playerId`, jamais par son pseudo.                                      |
+| **Rôle**                     | `Role`                | `TOP`, `JGL`, `MID`, `ADC`, `SUP`. _Un seul énuméré dans tout le code : la v1 en avait deux (`JUNGLE`/`JGL`)._                                                                                                         |
+| **Rôle dominant**            | `dominantRole`        | Le rôle le plus joué par un joueur sur la période considérée.                                                                                                                                                          |
+| **KDA**                      | `kda`                 | (kills + assists) / max(deaths, 1), calculé sur les **totaux**, jamais comme moyenne de KDA par match.                                                                                                                 |
+| **Champions les plus joués** | `mostPlayedChampions` | Les champions d'un joueur sur la période considérée, du plus joué au moins joué, puis par ordre alphabétique, chacun avec ses parties, son winrate et son KDA. La carte montre les trois premiers de la saison active. |
 
 ## Joueurs et équipes
 

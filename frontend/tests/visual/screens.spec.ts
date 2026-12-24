@@ -12,6 +12,23 @@ const PAGES: readonly {
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
+  { name: 'profil-matchs', address: '/player/p-lanterne?tab=matches', shows: 'Hors saison' },
+  { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
+  {
+    name: 'profil-matchs-aucun',
+    address: '/player/p-embrun?tab=matches',
+    shows: 'Aucun match enregistré',
+  },
+  {
+    name: 'profil-matchs-entre-saisons',
+    address: '/player/p-vigie?tab=matches',
+    shows: 'Tous les matchs',
+  },
+  {
+    name: 'profil-statistiques-aucune',
+    address: '/player/p-embrun?tab=statistics',
+    shows: 'Pas encore de partie',
+  },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
@@ -285,6 +302,22 @@ for (const width of [320, 390]) {
     expect(hidden, 'Le tableau défile sur le côté').toBeLessThanOrEqual(0);
     await expect(page.getByRole('columnheader', { name: 'Total' })).toBeInViewport({ ratio: 1 });
     expect(await page.locator('.ev-team-link').evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
+
+for (const tab of ['matches', 'statistics']) {
+  test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un champion`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 320, `/player/p-lanterne?tab=${tab}`);
+
+    await page.screenshot({ path: `screens/etroit/profil-${tab}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+    const champions = page.locator('.pp-champion-name');
+    expect(await champions.count()).toBeGreaterThan(0);
+    expect(await champions.evaluateAll(brokenTexts)).toEqual([]);
   });
 }
 

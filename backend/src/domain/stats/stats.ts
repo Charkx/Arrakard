@@ -2,14 +2,14 @@ import type { Performance } from '../performance.ts';
 
 export type RecentForm = 'up' | 'stable' | 'down';
 
-/** Ce dont les statistiques affichées ont besoin d'une performance. */
-export type StatPerformance = Pick<
-  Performance,
-  'result' | 'kills' | 'deaths' | 'assists' | 'gold' | 'gpm'
->;
+/** Le résultat et le K/D/A d'une performance. */
+export type ResultLine = Pick<Performance, 'result' | 'kills' | 'deaths' | 'assists'>;
 
-/** Statistiques brutes affichées sur la carte et le profil (jamais pondérées). */
-export interface PlayerStats {
+/** Ce dont les statistiques affichées ont besoin d'une performance. */
+export type StatPerformance = ResultLine & Pick<Performance, 'gold' | 'gpm'>;
+
+/** Des totaux, et ce qui s'en déduit (jamais pondérés). */
+export interface Totals {
   readonly games: number;
   readonly wins: number;
   readonly losses: number;
@@ -20,6 +20,10 @@ export interface PlayerStats {
   readonly kills: number;
   readonly deaths: number;
   readonly assists: number;
+}
+
+/** Statistiques brutes affichées sur la carte et le profil (jamais pondérées). */
+export interface PlayerStats extends Totals {
   readonly avgGold: number;
   readonly avgGpm: number;
   readonly recentForm: RecentForm;
@@ -27,11 +31,8 @@ export interface PlayerStats {
 
 const RECENT_FORM_WINDOW = 3;
 
-/**
- * Statistiques affichées d'un joueur. Les performances doivent être fournies
- * dans l'ordre chronologique : la forme récente lit les dernières.
- */
-export function computePlayerStats(performances: readonly StatPerformance[]): PlayerStats {
+/** Les totaux de ces performances, dans n'importe quel ordre. */
+export function computeTotals(performances: readonly ResultLine[]): Totals {
   const games = performances.length;
   const wins = count(performances, (p) => p.result === 'win');
   const kills = sum(performances, (p) => p.kills);
@@ -47,6 +48,19 @@ export function computePlayerStats(performances: readonly StatPerformance[]): Pl
     kills,
     deaths,
     assists,
+  };
+}
+
+/**
+ * Statistiques affichées d'un joueur. Les performances doivent être fournies
+ * dans l'ordre chronologique : la forme récente lit les dernières.
+ */
+export function computePlayerStats(performances: readonly StatPerformance[]): PlayerStats {
+  const totals = computeTotals(performances);
+  const { games } = totals;
+
+  return {
+    ...totals,
     avgGold: games === 0 ? 0 : Math.round(sum(performances, (p) => p.gold) / games),
     avgGpm: games === 0 ? 0 : Math.round(sum(performances, (p) => p.gpm) / games),
     recentForm: recentFormOf(performances),

@@ -194,3 +194,27 @@ describe('savoir si une édition reçoit des inscriptions', () => {
     expect(page?.edition).toMatchObject({ capacity: null, seasonClosed: false });
   });
 });
+
+describe('lire la portée de saison des matchs d’un joueur', () => {
+  const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
+  /** La portée de chaque match, selon la saison de son édition. */
+  const scopes = async (activeSeasonId: string | null, seasonIds: readonly (string | null)[]) => {
+    serveEdition(
+      {},
+      {
+        player_profile_view: [{ player_id: PLAYER_ID, season_id: activeSeasonId, rating: null }],
+        player_matches_view: seasonIds.map((season_id) => ({ season_id })),
+      },
+    );
+    const page = await supabaseSource().loadPlayer(PLAYER_ID);
+    return page && 'matches' in page ? page.matches.map((m) => m.seasonScope) : null;
+  };
+
+  it('distingue la saison active, une saison clôturée et hors saison', async () => {
+    expect(await scopes('s-3', ['s-3', 's-2', null])).toEqual(['active', 'closed', 'offSeason']);
+  });
+
+  it('entre deux saisons, aucun match n’est dans la saison active', async () => {
+    expect(await scopes(null, ['s-3', null])).toEqual(['closed', 'offSeason']);
+  });
+});
