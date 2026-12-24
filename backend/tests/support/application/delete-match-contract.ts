@@ -8,8 +8,8 @@ import {
   recordMatch,
 } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
-import { LEAGUE_ID, MATCH_ID, OFF_SEASON_ID, SEASON_ID, ZEPHYR_ID } from './fixture.ts';
-import { matchEntry, startWithPlayers } from './match-entry.ts';
+import { BRISE_ID, LEAGUE_ID, MATCH_ID, OFF_SEASON_ID, SEASON_ID, ZEPHYR_ID } from './fixture.ts';
+import { giveV1EventMvp, matchEntry, startWithPlayers } from './match-entry.ts';
 import { sheetMatch } from './sheet-rows.ts';
 
 /**
@@ -64,7 +64,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
       expect((await h.seasonRatings(organizationId, SEASON_ID)).size).toBe(0);
     });
 
-    it('le MVP de soirée qui n’a plus aucun match dans l’édition perd son titre', async () => {
+    it('le MVP de soirée qui n’a plus aucun match publié dans l’édition perd son titre', async () => {
       const h = harness();
       const { organizationId, actor } = await startWithPlayers(h);
 
@@ -72,6 +72,45 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
         editionId: LEAGUE_ID,
         version: 1,
         matchId: MATCH_ID,
+      });
+
+      expect(outcome.eventMvpRemoved).toBe(true);
+      expect(await h.eventMvp(organizationId, LEAGUE_ID)).toBeNull();
+    });
+
+    it('le MVP de soirée qui ne joue plus que des brouillons perd son titre', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      await executeCommand(h.services, actor, recordMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...matchEntry([ZEPHYR_ID, ...ids]),
+      });
+
+      const outcome = await executeCommand(h.services, actor, deleteMatch, {
+        editionId: LEAGUE_ID,
+        version: 2,
+        matchId: MATCH_ID,
+      });
+
+      expect(outcome.eventMvpRemoved).toBe(true);
+      expect(await h.eventMvp(organizationId, LEAGUE_ID)).toBeNull();
+    });
+
+    it('un MVP de la v1 qui perd son dernier match, un brouillon, perd son titre', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      await giveV1EventMvp(h, organizationId, LEAGUE_ID, BRISE_ID);
+      const { matchId } = await executeCommand(h.services, actor, recordMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...matchEntry([BRISE_ID, ...ids]),
+      });
+
+      const outcome = await executeCommand(h.services, actor, deleteMatch, {
+        editionId: LEAGUE_ID,
+        version: 2,
+        matchId,
       });
 
       expect(outcome.eventMvpRemoved).toBe(true);
