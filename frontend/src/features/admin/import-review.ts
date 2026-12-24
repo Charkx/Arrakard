@@ -2,8 +2,8 @@ import {
   analyzeImport,
   normalizeAlias,
   parseNumberedStatsSheet,
+  recordedTeams,
   teamDecisionOf,
-  teamLinks,
   teamsAreRosters,
   transfersToDecide,
   type EditionType,
@@ -101,7 +101,7 @@ export function linkedMatches(
   { matches, analysis, context }: ReadyReview,
   decisions: ImportDecisions,
 ): readonly MatchToImport[] {
-  const linked = teamLinks(analysis, decisions, context);
+  const linked = recordedTeams(analysis, decisions, context);
   return matches.map(({ matchNumber, teams: [a, b] }) => ({
     matchNumber,
     teams: [linked(a), linked(b)],

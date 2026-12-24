@@ -119,7 +119,7 @@ function collectNames(
         };
         byAlias.set(alias, acc);
         acc.appearances += 1;
-        const team = teamTags.get(side.team) ?? side.team;
+        const team = teamTagOf(teamTags, side.team);
         acc.teams.set(team, (acc.teams.get(team) ?? 0) + 1);
       }
     }
@@ -155,6 +155,10 @@ function collectTeamTags(
   return new Map([...written.keys()].map((team) => [team, tagOf(team)]));
 }
 
+/** Le tag que désigne un nom d'équipe de la feuille ; le nom lui-même en In House. */
+export const teamTagOf = (teamTags: ImportAnalysis['teamTags'], team: string): string =>
+  teamTags.get(team) ?? team;
+
 /** Toute équipe de la feuille qu'aucun tag connu ne désigne, même écrite dans un seul match, avec ses joueurs. */
 function detectUnknownTeams(
   sheet: StatsSheet,
@@ -165,7 +169,7 @@ function detectUnknownTeams(
   const nicknameByKey = new Map(names.map((n) => [normalizeAlias(n.nickname), n.nickname]));
   const nicknamesByTeam = new Map<string, Set<string>>();
   for (const side of sheet.matches.flatMap((m) => m.lines.flatMap((line) => line.sides))) {
-    const tag = teamTags.get(side.team) ?? side.team;
+    const tag = teamTagOf(teamTags, side.team);
     // Sans nom d'équipe, il n'y a rien à créer ni à relier : l'enregistrement refusera le match.
     if (teamKey(tag) === '' || knownTeamTags.includes(tag)) continue;
     const { nickname, key } = nameOf(side, knownTeamTags);

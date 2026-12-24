@@ -65,8 +65,8 @@ export {
   createdTeams,
   NO_DECISION,
   planImport,
+  recordedTeams,
   teamDecisionOf,
-  teamLinks,
   transfersToDecide,
 } from './import/plan.ts';
 export type {

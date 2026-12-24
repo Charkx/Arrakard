@@ -27,7 +27,8 @@ Toute équipe inconnue est proposée, même écrite dans un seul match. **La cas
 distingue pas deux équipes** : « blb » désigne BLB si BLB est connue ; « ION » et
 « Ion », inconnues, ne se décident qu'une fois, sous la graphie la plus fréquente du
 fichier. Les matchs et les joueurs portent ce tag. Un import ne crée donc jamais deux
-équipes qui ne diffèrent que par la casse.
+équipes qui ne diffèrent que par la casse. « Ion » désigne ION même archivée : comme elle ne
+recrute plus, un import qui lui amènerait un joueur est refusé.
 
 Relier à une équipe du fichier n'est possible que si elle est créée. Si l'admin change
 d'avis sur elle, l'équipe reliée est de nouveau à décider.

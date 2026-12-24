@@ -225,25 +225,38 @@ describe('l’import du fichier Excel d’une édition', () => {
     expect(screen.getByRole('radiogroup', { name: 'Sirocco : VNT → NOX' })).toBeTruthy();
   });
 
-  it('propose de relier une équipe à une autre créée par le même import, tant qu’elle est créée', async () => {
+  /** Le fichier choisi, avec deux équipes inconnues : NOX et ION. */
+  async function twoUnknownTeams() {
     const directory = { players: DIRECTORY.players, teamTags: ['VNT'] };
     const admin = { ...serving(), importDirectory: () => Promise.resolve(directory) };
     openSite('/admin/editions/e-j3', { auth: ADMIN, admin });
     await choose(aMatchWorkbook(NAMES));
-    const ion = await screen.findByLabelText<HTMLSelectElement>(/^ION ·/);
-    const nox = screen.getByLabelText<HTMLSelectElement>(/^NOX ·/);
-    const linkToIon = () =>
-      within(nox).queryByRole('option', { name: 'Relier à ION (créée par cet import)' });
-    expect(linkToIon()).toBeNull();
+    return {
+      ion: await screen.findByLabelText<HTMLSelectElement>(/^ION ·/),
+      nox: screen.getByLabelText<HTMLSelectElement>(/^NOX ·/),
+    };
+  }
+
+  it('propose de relier une équipe à une autre, une fois celle-ci créée par le même import', async () => {
+    const { ion, nox } = await twoUnknownTeams();
+    const linkToIon = (select: HTMLElement) =>
+      within(select).queryByRole('option', { name: 'Relier à ION (créée par cet import)' });
+    expect(linkToIon(nox)).toBeNull();
 
     fireEvent.change(ion, { target: { value: 'create' } });
-    expect(linkToIon()).toBeTruthy();
-    expect(within(ion).queryByRole('option', { name: /^Relier à ION/ })).toBeNull();
+
+    expect(linkToIon(nox)).toBeTruthy();
+    expect(linkToIon(ion)).toBeNull();
+  });
+
+  it('une équipe reliée est de nouveau à décider si l’autre n’est plus créée', async () => {
+    const { ion, nox } = await twoUnknownTeams();
+    fireEvent.change(ion, { target: { value: 'create' } });
     fireEvent.change(nox, { target: { value: 'team:ION' } });
     expect(nox.value).toBe('team:ION');
 
-    // ION n'est plus créée : NOX est de nouveau à décider.
     fireEvent.change(ion, { target: { value: 'ignore' } });
+
     expect(nox.value).toBe('');
   });
 

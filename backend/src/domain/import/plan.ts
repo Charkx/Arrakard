@@ -1,6 +1,6 @@
 import { normalizeAlias } from '../identity/names.ts';
 import type { MatchResult, Role } from '../performance.ts';
-import { nameOf, type ImportAnalysis, type ImportContext } from './analyze.ts';
+import { nameOf, teamTagOf, type ImportAnalysis, type ImportContext } from './analyze.ts';
 import type { StatsSheet } from './stats-sheet.ts';
 
 export type NameDecision =
@@ -70,13 +70,13 @@ function destinationOf(
  * Donne l'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon celle
  * de son tag, quelle que soit sa casse d'une ligne à l'autre. Seule une équipe inconnue se relie.
  */
-export function teamLinks(
+export function recordedTeams(
   analysis: ImportAnalysis,
   decisions: ImportDecisions,
   context: ImportContext,
 ): (team: string) => string {
   return (team) => {
-    const tag = analysis.teamTags.get(team) ?? team;
+    const tag = teamTagOf(analysis.teamTags, team);
     const decision = teamDecisionOf(tag, analysis, decisions, context);
     return typeof decision === 'object' ? decision.linkTo : tag;
   };
@@ -203,7 +203,7 @@ export function planImport(
 
   if (errors.length > 0) return { ok: false, errors };
 
-  const linkedTeam = teamLinks(analysis, decisions, context);
+  const linkedTeam = recordedTeams(analysis, decisions, context);
   const teamOfNewPlayer = (teamTag: string | null) =>
     teamTag === null ? null : destinationOf(teamTag, analysis, decisions, context);
 

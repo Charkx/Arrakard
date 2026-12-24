@@ -264,7 +264,7 @@ describe('planImport', () => {
     });
 
     it.each(['create', 'ignore'] as const)(
-      '« %s » laisse aux matchs le nom du fichier',
+      '« %s » laisse aux matchs le tag du fichier',
       (choice) => {
         expect(teamsOf(sheet, { NKR: choice })).toEqual([
           { winnerTeam: 'ARK', teams: ['ARK', 'NKR'] },
