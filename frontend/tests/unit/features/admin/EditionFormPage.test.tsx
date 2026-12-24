@@ -4,6 +4,7 @@ import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { NOBODY, openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -214,9 +215,6 @@ describe('le formulaire d’édition', () => {
       ...details,
       location: 'Futuroscope',
     });
-    await vi.waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
-    });
   });
 
   it('Échap referme la question et rend le focus au bouton qui l’a posée', async () => {
@@ -333,5 +331,52 @@ describe('le formulaire d’édition', () => {
     });
 
     expect(await screen.findByText('Impossible de charger le formulaire.')).toBeTruthy();
+  });
+});
+
+describe('le focus, dans le formulaire d’édition', () => {
+  const saveButton = () => screen.findByRole('button', { name: 'Enregistrer' });
+
+  it('va au titre quand le formulaire relu remplace l’ancien', async () => {
+    const admin = serving({ ...FORM, edition: LAN });
+    openSite('/admin/editions/e-lan', { auth: authAs(ADMIN), admin });
+    const button = await saveButton();
+    admin.editionForm.mockResolvedValue({ ...FORM, edition: { ...LAN, version: 5 } });
+
+    press(button);
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+  });
+
+  it('reste sur « Enregistrer » après un refus, même avec une question ouverte', async () => {
+    const admin = {
+      ...serving({ ...FORM, edition: LAN }),
+      updateEdition: () => Promise.reject(new CommandFailed('Nom déjà pris.')),
+    };
+    openSite('/admin/editions/e-lan', { auth: authAs(ADMIN), admin });
+    press(await screen.findByRole('button', { name: 'Archiver l’édition' }));
+
+    press(await saveButton());
+
+    await screen.findByText(/Nom déjà pris/);
+    expect(document.activeElement).toBe(await saveButton());
+  });
+
+  it('Échap n’interrompt pas un archivage en cours', async () => {
+    const admin = {
+      ...serving({ ...FORM, edition: LAN }),
+      archiveEdition: () => new Promise<void>(() => undefined),
+    };
+    openSite('/admin/editions/e-lan', { auth: authAs(ADMIN), admin });
+    press(await screen.findByRole('button', { name: 'Archiver l’édition' }));
+    const confirm = screen.getByRole('button', { name: 'Oui, archiver' });
+    press(confirm);
+
+    fireEvent.keyDown(confirm, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(document.activeElement).toBe(confirm);
   });
 });

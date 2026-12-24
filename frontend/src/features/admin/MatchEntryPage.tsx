@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { isExternal } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
@@ -29,7 +30,8 @@ export function MatchEntryPage() {
   const [sheet, setSheet] = useState(0);
   const { stale, saved: editionSaved, changedElsewhere } = useStaleEdition(reload);
   const [recorded, setRecorded] = useState<number | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // La feuille neuve remplace l'ancienne, avec le bouton cliqué.
+  const heading = useLostFocus<HTMLHeadingElement>(sheet);
   const edition = state.status === 'ready' ? state.data.edition : null;
   const title =
     edition === null
@@ -41,8 +43,6 @@ export function MatchEntryPage() {
   const saved = (matchNumber: number) => {
     setRecorded(matchNumber);
     setSheet((n) => n + 1);
-    // La feuille neuve remplace l'ancienne, avec le bouton cliqué.
-    heading.current?.focus({ preventScroll: true });
     editionSaved();
   };
 
@@ -58,7 +58,7 @@ export function MatchEntryPage() {
           <Link className="admin-back" to={`/admin/editions/${editionId}`}>
             {t('admin.match.back')}
           </Link>
-          <h1 ref={heading} className="page-title" tabIndex={-1}>
+          <h1 ref={heading} className="page-title">
             {title}
           </h1>
         </>

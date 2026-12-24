@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useEscape } from '../../shared/escape.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 
 /**
@@ -22,30 +23,29 @@ export function Confirmation({
   const { t } = useI18n();
   const question = useRef<HTMLDivElement>(null);
 
-  // À l'ouverture, puis après un refus : le bouton cliqué s'est désactivé entre-temps.
   useEffect(() => {
-    if (!busy) question.current?.focus();
-  }, [busy]);
+    question.current?.focus();
+  }, []);
+
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
+  useEscape(true, cancel);
 
   return (
-    <div
-      className="admin-confirm"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && !busy) onCancel();
-      }}
-    >
+    <div className="admin-confirm">
       <div ref={question} className="admin-confirm" tabIndex={-1}>
         {children}
       </div>
       <div className="auth-actions">
-        <button type="button" className="auth-button" disabled={busy} onClick={onConfirm}>
+        <button type="button" className="auth-button" aria-disabled={busy} onClick={onConfirm}>
           {confirmLabel}
         </button>
         <button
           type="button"
           className="auth-button auth-button-secondary"
-          disabled={busy}
-          onClick={onCancel}
+          aria-disabled={busy}
+          onClick={cancel}
         >
           {t('admin.cancel')}
         </button>

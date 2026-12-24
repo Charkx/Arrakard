@@ -4,6 +4,7 @@ import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { Rosters } from '#src/features/admin/teams.ts';
 import { NOBODY, openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -224,8 +225,6 @@ describe('la page des équipes', () => {
     await vi.waitFor(() => {
       expect(screen.queryByRole('region', { name: 'ARK · Arrakis' })).toBeNull();
     });
-    // Le focus n'est pas parti avec la fiche : le clavier repart de la liste.
-    expect(document.activeElement).not.toBe(document.body);
     fireEvent.click(screen.getByRole('button', { name: 'Transférer' }));
 
     expect(admin.transferPlayer).toHaveBeenCalledWith('p-sirocco', {
@@ -242,8 +241,63 @@ describe('la page des équipes', () => {
     fireEvent.click(within(ark).getByRole('button', { name: 'Archiver' }));
     fireEvent.click(within(ark).getByRole('button', { name: 'Annuler' }));
 
-    // Le bouton est revenu à la place de la question, et le focus avec lui.
-    expect(document.activeElement).toBe(within(ark).getByRole('button', { name: 'Archiver' }));
+    expect(within(ark).getByRole('button', { name: 'Archiver' })).toBeTruthy();
     expect(admin.archiveTeam).not.toHaveBeenCalled();
+  });
+});
+
+describe('le focus, sur la page des équipes', () => {
+  const card = async () => within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+
+  it('revient à « Archiver » quand on annule', async () => {
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin: serving() });
+    const ark = await card();
+
+    press(ark.getByRole('button', { name: 'Archiver' }));
+    press(ark.getByRole('button', { name: 'Annuler' }));
+
+    expect(document.activeElement).toBe(ark.getByRole('button', { name: 'Archiver' }));
+  });
+
+  it('va à la liste quand la dernière équipe est archivée', async () => {
+    const admin = serving({ ...ROSTERS, teams: ROSTERS.teams.slice(0, 1) });
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const ark = await card();
+    admin.rosters.mockResolvedValue({ ...ROSTERS, teams: [] });
+
+    press(ark.getByRole('button', { name: 'Archiver' }));
+    press(ark.getByRole('button', { name: 'Oui, archiver' }));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'ARK · Arrakis' })).toBeNull();
+      expect(document.activeElement).toBe(document.querySelector('.admin-teams'));
+    });
+  });
+
+  it('reste sur « Transférer » pendant et après l’envoi', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    await card();
+    const transfer = screen.getByRole('button', { name: 'Transférer' });
+
+    press(transfer);
+    expect(document.activeElement).toBe(transfer);
+
+    await vi.waitFor(() => {
+      expect(admin.rosters).toHaveBeenCalledTimes(2);
+    });
+    expect(document.activeElement).toBe(transfer);
+  });
+
+  it('un double clic ne transfère qu’une fois', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    await card();
+    const transfer = screen.getByRole('button', { name: 'Transférer' });
+
+    fireEvent.click(transfer);
+    fireEvent.click(transfer);
+
+    expect(admin.transferPlayer).toHaveBeenCalledOnce();
   });
 });

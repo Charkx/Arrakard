@@ -7,6 +7,7 @@ import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 import { adminAuth, anEditionMatch, league, servingMatches } from '#support/edition-matches.ts';
 import { inMemorySource, openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -56,7 +57,7 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     openEdition(servingMatches(undefined, league('s-3', 'p-4')));
 
     expect((await mvpSelect()).value).toBe('p-4');
-    expect(saveButton().disabled).toBe(true);
+    expect(saveButton().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('montre un MVP de la v1 sans match publié', async () => {
@@ -195,7 +196,7 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     expect((await mvpSelect()).value).toBe('');
     expect(screen.queryByText('MVP de soirée enregistré.')).toBeNull();
     await choose('p-7');
-    expect(saveButton().disabled).toBe(false);
+    expect(saveButton().getAttribute('aria-disabled')).toBe('false');
   });
 
   it('une version périmée montre le MVP qu’un autre admin a choisi, pas l’ancien choix', async () => {
@@ -212,7 +213,7 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     await waitFor(async () => {
       expect((await mvpSelect()).value).toBe('p-2');
     });
-    expect(saveButton().disabled).toBe(true);
+    expect(saveButton().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('ne se renvoie pas tant que l’édition n’est pas relue', async () => {
@@ -224,6 +225,18 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
     fireEvent.click(saveButton());
 
     expect(await screen.findByText('MVP de soirée enregistré.')).toBeTruthy();
-    expect(saveButton().disabled).toBe(true);
+    expect(saveButton().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(saveButton());
+    expect(admin.changeEventMvp).toHaveBeenCalledOnce();
+  });
+
+  it('garde le focus sur le bouton une fois le MVP enregistré', async () => {
+    openEdition(servingMatches());
+    await choose('p-7');
+
+    press(saveButton());
+
+    await screen.findByText('MVP de soirée enregistré.');
+    expect(document.activeElement).toBe(saveButton());
   });
 });

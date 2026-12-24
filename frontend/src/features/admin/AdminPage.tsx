@@ -4,8 +4,6 @@ import { useAdminSource, useAuthSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason, AdminSource } from '../../data/admin-source.ts';
 import type { AuthSource } from '../../data/auth-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { crestTagOf } from '../../shared/identity/crest-tag.ts';
-import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -13,6 +11,7 @@ import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { todayInParis } from '../../shared/today.ts';
+import { MatchTeam } from './MatchTeam.tsx';
 import {
   adminSummary,
   bySeason,
@@ -357,13 +356,9 @@ function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
             {state.matches.map((match) => (
               <li key={match.matchNumber} className="admin-draft">
                 <span className="admin-draft-phase">{phase(match)}</span>
-                <span className="admin-draft-team" title={match.teamA}>
-                  <TeamCrest teamTag={crestTagOf(match.teamA)} />
-                </span>
+                <MatchTeam name={match.teamA} />
                 <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
-                <span className="admin-draft-team" title={match.teamB}>
-                  <TeamCrest teamTag={crestTagOf(match.teamB)} />
-                </span>
+                <MatchTeam name={match.teamB} />
                 <span className="admin-draft-winner">
                   <span className="admin-card-label">{t('admin.entry.winner')}</span>
                   <strong>{match.winnerTeam}</strong>

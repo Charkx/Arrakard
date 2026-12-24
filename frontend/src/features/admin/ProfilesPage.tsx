@@ -2,6 +2,7 @@ import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
@@ -99,7 +100,8 @@ function MergePanel({
 
   const ask = (event: SyntheticEvent) => {
     event.preventDefault();
-    setConfirming(true);
+    // Le bouton le dit par `aria-disabled` : il garde le focus après une fusion.
+    if (absorbedId !== keptId) setConfirming(true);
   };
   /** Le formulaire revient, et le focus à son bouton. */
   const close = () => {
@@ -145,7 +147,7 @@ function MergePanel({
               ref={mergeButton}
               type="submit"
               className="auth-button"
-              disabled={absorbedId === keptId}
+              aria-disabled={absorbedId === keptId}
             >
               {t('admin.profiles.mergeButton')}
             </button>
@@ -174,6 +176,8 @@ function DiscordPanel({
     profiles.map((p) => p.id),
   );
   const linked = profiles.find((p) => p.id === playerId)?.discordUserId ?? null;
+  // « Délier » disparaît une fois le compte délié.
+  const idField = useLostFocus<HTMLInputElement>(linked);
 
   const link = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -199,6 +203,7 @@ function DiscordPanel({
           <label>
             {t('admin.profiles.discordId')}
             <input
+              ref={idField}
               value={discordUserId}
               required
               inputMode="numeric"
@@ -208,7 +213,7 @@ function DiscordPanel({
               }}
             />
           </label>
-          <button type="submit" className="auth-button" disabled={busy}>
+          <button type="submit" className="auth-button" aria-disabled={busy}>
             {t('admin.profiles.link')}
           </button>
         </form>
@@ -221,7 +226,7 @@ function DiscordPanel({
           <button
             type="button"
             className="auth-button auth-button-secondary admin-archive"
-            disabled={busy}
+            aria-disabled={busy}
             onClick={() => {
               send(() => admin.linkDiscordAccount(playerId, null));
             }}

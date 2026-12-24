@@ -38,7 +38,8 @@
 }
 
 /* Inactif, un bouton reste lisible. */
-.auth-button:disabled {
+.auth-button:disabled,
+.auth-button[aria-disabled='true'] {
   background: var(--surface-raised);
   color: var(--ink-2);
   cursor: not-allowed;

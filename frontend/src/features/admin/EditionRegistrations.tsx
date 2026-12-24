@@ -7,6 +7,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { CommandFailed } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
@@ -57,7 +58,8 @@ export function EditionRegistrations({
   const [reading, setReading] = useState(0);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [removal, setRemoval] = useState<Removal | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // La ligne d'un inscrit retiré disparaît avec le bouton cliqué.
+  const heading = useLostFocus<HTMLHeadingElement>(removal);
 
   useEffect(() => {
     let current = true;
@@ -107,8 +109,7 @@ export function EditionRegistrations({
   return (
     <div className="admin-panel">
       <div className="admin-panel-body">
-        {/* Le focus y revient quand la ligne d'un inscrit retiré disparaît. */}
-        <h2 ref={heading} className="admin-import-title" tabIndex={-1}>
+        <h2 ref={heading} className="admin-import-title">
           {title()}
         </h2>
         <p className="admin-registrations-news" aria-live="polite">
@@ -143,7 +144,6 @@ export function EditionRegistrations({
                     setConfirming(null);
                     setRemoval({ registration, alreadyDone, before: registrations });
                     setReading((r) => r + 1);
-                    heading.current?.focus();
                   }}
                 />
               ))}

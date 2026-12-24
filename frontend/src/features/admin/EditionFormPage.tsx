@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState, type SyntheticEvent } from 'react';
+import { useCallback, useState, type SyntheticEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -53,7 +54,10 @@ export function EditionFormPage() {
   const creating = editionId === null;
   const title = t(creating ? 'admin.edition.new' : 'admin.edition.edit');
   usePageTitle(title);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // Le formulaire relu en remplace un autre, avec le bouton cliqué.
+  const heading = useLostFocus<HTMLHeadingElement>(
+    state.status === 'ready' ? state.data.form.edition?.version : undefined,
+  );
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
   const candidates =
@@ -77,7 +81,7 @@ export function EditionFormPage() {
           <Link className="admin-back" to={creating ? '/admin' : `/admin?edition=${editionId}`}>
             {t('admin.back')}
           </Link>
-          <h1 ref={heading} className="page-title" tabIndex={-1}>
+          <h1 ref={heading} className="page-title">
             {title}
           </h1>
         </>
@@ -95,11 +99,7 @@ export function EditionFormPage() {
               key={state.data.form.edition?.version ?? 0}
               editionId={editionId}
               form={state.data.form}
-              onSaved={() => {
-                // Le formulaire relu en remplace un autre, avec le bouton cliqué.
-                heading.current?.focus({ preventScroll: true });
-                saved();
-              }}
+              onSaved={saved}
               onStale={changedElsewhere}
             />
             {editionId !== null && state.data.form.edition !== null && (
@@ -430,7 +430,7 @@ function EditionFields({
               ))}
             </fieldset>
           )}
-          <button type="submit" className="auth-button" disabled={busy}>
+          <button type="submit" className="auth-button" aria-disabled={busy}>
             {t(editionId === null ? 'admin.edition.create' : 'admin.edition.save')}
           </button>
         </form>

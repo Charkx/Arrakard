@@ -1,6 +1,7 @@
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { todayInParis } from '../../shared/today.ts';
 import { Confirmation, useFocusReturn } from './Confirmation.tsx';
@@ -23,13 +24,14 @@ export function SeasonPanel({
   const [name, setName] = useState('');
   const [year, setYear] = useState(Number(todayInParis().slice(0, 4)));
   const { busy, failure, send } = useCommand(onChanged);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // Le bouton cliqué disparaît avec l'ancien état du panneau.
+  const heading = useLostFocus<HTMLHeadingElement>(
+    `${activeSeason?.id ?? ''} ${String(confirming)}`,
+  );
   const { ref: closeButton, giveBack } = useFocusReturn();
   const reset = () => {
     setConfirming(false);
     setName('');
-    // Le bouton cliqué disparaît avec l'ancien état du panneau.
-    heading.current?.focus();
   };
 
   const open = (event: SyntheticEvent) => {
@@ -39,7 +41,7 @@ export function SeasonPanel({
 
   return (
     <section className="admin-panel" aria-label={t('admin.active.title')}>
-      <h2 ref={heading} className="admin-season-title" tabIndex={-1}>
+      <h2 ref={heading} className="admin-season-title">
         {t('admin.active.title')}
       </h2>
       <div className="admin-panel-body">
@@ -71,7 +73,7 @@ export function SeasonPanel({
                   }}
                 />
               </label>
-              <button type="submit" className="auth-button" disabled={busy}>
+              <button type="submit" className="auth-button" aria-disabled={busy}>
                 {t('admin.active.open')}
               </button>
             </form>
