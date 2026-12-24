@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toFacts } from '#application/facts.ts';
+import { OFFICIAL_SCORING } from '#domain/index.ts';
 import {
   FIXTURE_ROWS,
   LEAGUE_ID,
@@ -81,5 +82,32 @@ describe('toFacts', () => {
         prestige: 'normal',
       },
     ]);
+  });
+
+  describe('le barème d’une édition', () => {
+    const scoringOf = (scoring: unknown) =>
+      toFacts({
+        ...FIXTURE_ROWS,
+        editions: FIXTURE_ROWS.editions.slice(0, 1).map((e) => ({ ...e, scoring })),
+      }).editions[0]?.scoring;
+
+    it('est transmis au calcul', () => {
+      const own = { ...OFFICIAL_SCORING, win: 7 };
+
+      expect(scoringOf(own)).toEqual(own);
+    });
+
+    it('mal formé, est omis : le calcul garde l’officiel au lieu de donner NaN', () => {
+      expect(scoringOf({ win: 1 })).toBeUndefined();
+    });
+  });
+
+  it('transmet le MVP d’un match quand il existe', () => {
+    const { matches } = toFacts({
+      ...FIXTURE_ROWS,
+      matches: FIXTURE_ROWS.matches.map((m) => ({ ...m, mvp_player_id: ZEPHYR_ID })),
+    });
+
+    expect(matches[0]?.mvpPlayerId).toBe(ZEPHYR_ID);
   });
 });

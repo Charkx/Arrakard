@@ -6,6 +6,9 @@ import type { V2Rows } from './v2.ts';
 export function planFacts(rows: V2Rows): Facts {
   return toFacts({
     ...rows,
+    // La v1 n'avait ni barème par édition ni MVP de match.
+    editions: rows.editions.map((e) => ({ ...e, scoring: null })),
+    matches: rows.matches.map((m) => ({ ...m, mvp_player_id: null })),
     publications: rows.publications.map((p) => ({
       ...p,
       published_at: new Date(p.published_at),

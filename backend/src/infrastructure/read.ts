@@ -17,7 +17,7 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const seasons = await db<SeasonRow[]>`
     select id from seasons where organization_id = ${organizationId}`;
   const editions = await db<EditionRow[]>`
-    select id, type, date::text, season_id, prestige, event_mvp_player_id
+    select id, type, date::text, season_id, prestige, event_mvp_player_id, scoring
     from editions where organization_id = ${organizationId}`;
   const { matches, performances } = await readMatchRows(db, organizationId, { draft: false });
   const players = await db<PlayerRow[]>`
@@ -55,7 +55,8 @@ async function readMatchRows(
 ): Promise<Pick<FactRows, 'matches' | 'performances'>> {
   const ofEdition = editionId === undefined ? db`` : db`and m.edition_id = ${editionId}`;
   const matches = await db<MatchRow[]>`
-    select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds, m.is_final
+    select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds, m.is_final,
+           m.mvp_player_id
     from matches m
     where m.organization_id = ${organizationId} and m.draft = ${draft} ${ofEdition}`;
   const performances = await db<PerformanceRow[]>`

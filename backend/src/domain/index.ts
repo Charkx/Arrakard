@@ -23,7 +23,11 @@ export type {
 } from './leaderboard/leaderboard.ts';
 export { leaderboardPosition } from './leaderboard/position.ts';
 export type { LeaderboardPosition } from './leaderboard/position.ts';
-export { computeEventStandings, OFFICIAL_SCORING } from './standings/event-standings.ts';
+export {
+  computeEventStandings,
+  OFFICIAL_SCORING,
+  parseScoring,
+} from './standings/event-standings.ts';
 export type {
   EventFacts,
   EventMatch,
@@ -33,7 +37,7 @@ export type {
 } from './standings/event-standings.ts';
 export { rankSeasonMvps } from './standings/season-mvp.ts';
 export type { SeasonMvpEvent, SeasonMvpRow } from './standings/season-mvp.ts';
-export { normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';
 export type { DirectoryPlayer, Resolution } from './identity/resolve.ts';
 export { parseDuration, parseNumberedStatsSheet, parseStatsSheet } from './import/stats-sheet.ts';

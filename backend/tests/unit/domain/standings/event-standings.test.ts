@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { aMatchPerformance, anEventMatch } from '#support/domain/builders.ts';
-import { computeEventStandings, OFFICIAL_SCORING } from '#domain/standings/event-standings.ts';
+import {
+  computeEventStandings,
+  OFFICIAL_SCORING,
+  parseScoring,
+} from '#domain/standings/event-standings.ts';
 
 const nicknames: Record<string, string> = { ahri: 'Ahri', bard: 'Bard', zed: 'Zed' };
 const nicknameOf = (playerId: string) => nicknames[playerId] ?? playerId;
@@ -158,5 +162,27 @@ describe('computeEventStandings', () => {
     const [row] = computeEventStandings(event, nicknameOf);
 
     expect(row).toMatchObject({ role: 'SUP', champion: 'Ahri', team: 'Noxus' });
+  });
+});
+
+describe('parseScoring', () => {
+  it('rend un barème complet, sans ses clés inconnues', () => {
+    expect(parseScoring({ ...OFFICIAL_SCORING, win: 7, note: 'finale' })).toEqual({
+      ...OFFICIAL_SCORING,
+      win: 7,
+    });
+  });
+
+  it.each([
+    ['absent', null],
+    ['partiel', { win: 1 }],
+    ['avec un texte', { ...OFFICIAL_SCORING, kill: '3' }],
+    [
+      'avec un nombre à virgule, que les points ne savent pas ranger',
+      { ...OFFICIAL_SCORING, kill: 0.5 },
+    ],
+    ['qui n’est pas un objet', 5],
+  ])('refuse un barème %s', (_case, saved) => {
+    expect(parseScoring(saved)).toBeNull();
   });
 });
