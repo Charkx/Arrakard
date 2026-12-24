@@ -26,6 +26,9 @@ describe('lazyAuthSource', () => {
     });
     await auth.signIn();
     await auth.myCard();
+    await auth.myRegistration('e-1');
+    await auth.register('e-1', 'TOP');
+    await auth.unregister('e-1');
     await auth.signOut();
     expect(load).toHaveBeenCalledOnce();
   });

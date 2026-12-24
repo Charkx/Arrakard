@@ -139,3 +139,58 @@ describe('lire la liste des événements', () => {
     await expect(supabaseSource().loadEditions()).rejects.toMatchObject({ code: 'PGRST205' });
   });
 });
+
+describe('lire les inscrits d’une édition', () => {
+  it('donne leur nom, leur rôle, et la note et l’équipe de leur carte', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID },
+      {
+        edition_registrations_view: [
+          {
+            role: 'TOP',
+            player_id: 'p-1',
+            nickname: 'Hauban',
+            rating: 91,
+            tier: 'elite',
+            team_tag: 'PHA',
+          },
+        ],
+      },
+    );
+
+    expect(await supabaseSource().loadRegistrations(EDITION_ID)).toEqual([
+      {
+        playerId: 'p-1',
+        nickname: 'Hauban',
+        role: 'TOP',
+        rating: 91,
+        tier: 'elite',
+        teamTag: 'PHA',
+      },
+    ]);
+  });
+
+  it('rend null tant que la base en ligne n’a pas la vue', async () => {
+    serveEdition({ edition_id: EDITION_ID }, { edition_registrations_view: 'fails' });
+
+    expect(await supabaseSource().loadRegistrations(EDITION_ID)).toBeNull();
+  });
+});
+
+describe('savoir si une édition reçoit des inscriptions', () => {
+  it('lit la capacité et la saison close', async () => {
+    serveEdition({ edition_id: EDITION_ID, capacity: 40, season_status: 'closed' });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({ capacity: 40, seasonClosed: true });
+  });
+
+  it('s’en passe tant que la base en ligne n’a pas les colonnes', async () => {
+    serveEdition({ edition_id: EDITION_ID });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.edition).toMatchObject({ capacity: null, seasonClosed: false });
+  });
+});

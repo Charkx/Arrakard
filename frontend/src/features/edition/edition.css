@@ -56,6 +56,82 @@
   color: var(--accent);
 }
 
+/* ── Inscrits ── quatre par ligne sur grand écran, un sur téléphone. */
+.ev-registered {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-registrant {
+  /* Sans note : neutre, pour ne pas ressembler à un Élite. */
+  --registrant-line: var(--ink-3);
+  --registrant-ink: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--registrant-line);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--brand-violet) 8%, transparent), transparent),
+    color-mix(in srgb, var(--surface-inset) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 12%, transparent);
+}
+
+.ev-registrant .ak-avatar {
+  --avatar-size: 40px;
+}
+
+.ev-registrant--elite {
+  --registrant-line: var(--tier-elite);
+  --registrant-ink: var(--tier-elite-text);
+}
+
+.ev-registrant--gold {
+  --registrant-line: var(--tier-gold);
+  --registrant-ink: var(--tier-gold-text);
+}
+
+.ev-registrant--silver {
+  --registrant-line: var(--tier-silver);
+  --registrant-ink: var(--tier-silver-text);
+}
+
+.ev-registrant--bronze {
+  --registrant-line: var(--tier-bronze);
+  --registrant-ink: var(--tier-bronze-text);
+}
+
+.ev-registrant-text {
+  flex: 1;
+  min-width: 0;
+  font: 700 16px / 22px var(--font-sans);
+  color: var(--ink);
+}
+
+.ev-registrant-role {
+  display: block;
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.ev-registrant-rating {
+  font: 400 28px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--registrant-ink);
+}
+
+.ev-registered-note {
+  margin: 0;
+  color: var(--ink-2);
+}
+
 /* Des noms, pas des nombres : la maquette les écrit en DM Sans. */
 .ev-figures {
   margin-top: var(--space-5);

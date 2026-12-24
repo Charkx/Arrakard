@@ -1,4 +1,4 @@
-import type { Tier } from '@arrakis/backend/domain';
+import type { DesiredRole, Tier } from '@arrakis/backend/domain';
 import { loadOnce } from './load-once.ts';
 import { hasSavedSession } from './saved-session.ts';
 
@@ -42,6 +42,15 @@ export interface AuthSource {
   currentUser(): Promise<SignedInUser | null>;
   /** Sa carte, ou null si aucune n'est liée à son compte. Échoue si on ne peut pas le savoir. */
   myCard(): Promise<MyCard | null>;
+  /**
+   * Le rôle qu'il a choisi en s'inscrivant à cette édition, ou null s'il n'y est
+   * pas inscrit (ADR 0054). Échoue si on ne peut pas le savoir.
+   */
+  myRegistration(editionId: string): Promise<DesiredRole | null>;
+  /** L'inscrit à cette édition, ou change son rôle. Un refus est un `CommandFailed`. */
+  register(editionId: string, role: DesiredRole): Promise<void>;
+  /** Annule son inscription. */
+  unregister(editionId: string): Promise<void>;
   /** Part se connecter chez Discord ; le site revient ensuite sur `/login`. */
   signIn(): Promise<void>;
   signOut(): Promise<void>;
@@ -57,6 +66,9 @@ export function lazyAuthSource(load: () => Promise<AuthSource>): AuthSource {
     hasSavedSession,
     currentUser: async () => (await source()).currentUser(),
     myCard: async () => (await source()).myCard(),
+    myRegistration: async (editionId) => (await source()).myRegistration(editionId),
+    register: async (editionId, role) => (await source()).register(editionId, role),
+    unregister: async (editionId) => (await source()).unregister(editionId),
     signIn: async () => (await source()).signIn(),
     signOut: async () => (await source()).signOut(),
   };

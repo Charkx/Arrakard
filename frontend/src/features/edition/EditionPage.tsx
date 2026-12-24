@@ -1,13 +1,16 @@
 import {
   bannerPatternOf,
   editionStatus,
+  isEditionFull,
   isExternal,
   isLeague,
+  registrationsOpen,
   type EditionStatus,
 } from '@arrakis/backend/domain';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { useRegistrations } from '../../data/use-registration.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
@@ -15,10 +18,12 @@ import { KeyFigures, type KeyFigure } from '../../shared/layout/KeyFigures.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
+import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
 import { attendance, finalOf, type EditionPageData } from './edition.ts';
 import { Matches } from './Matches.tsx';
+import { Registered } from './Registered.tsx';
 import { Standings } from './Standings.tsx';
 import './edition.css';
 
@@ -65,6 +70,12 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const status = editionStatus(edition, today);
+  const open = registrationsOpen(edition, today);
+  const { registered, mine, actions } = useRegistrations(edition.editionId, open);
+  // Sans la vue des inscrits, la base en ligne ne sait pas encore inscrire (ADR 0054).
+  const offered = open && !(registered.status === 'ready' && registered.data === null);
+  const count = registered.status === 'ready' ? registered.data?.length : undefined;
+  const full = count !== undefined && isEditionFull(count, edition.capacity);
   const hasResults = matches.length > 0 || standings.length > 0;
 
   return (
@@ -74,15 +85,27 @@ function Edition({ data }: { readonly data: EditionPageData }) {
         <EditionBanner pattern={bannerPatternOf(edition)} />
         <p className="ev-meta">
           <span>{t(`edition.type.${edition.type}`)}</span>
-          <span className={`ev-status-${status}`}>{t(`edition.status.${status}`)}</span>
+          <span className={`ev-status-${status}`}>
+            {count !== undefined && !full ? t('registration.open') : t(`edition.status.${status}`)}
+          </span>
           {edition.streamed && <span className="ev-streamed">{t('edition.streamed')}</span>}
         </p>
         <h1 className="ev-title">{edition.name}</h1>
         <About data={data} status={status} />
         {edition.description && <p className="ev-description">{edition.description}</p>}
         {status === 'upcoming' && <Countdown days={daysUntil(edition.date, today)} />}
+        {offered && (
+          <RegistrationPanel
+            // Tant qu'on ne sait pas si elle est pleine, le bouton attend, à sa place.
+            mine={registered.status === 'loading' ? { status: 'loading' } : mine}
+            full={full}
+            actions={actions}
+          />
+        )}
         {status === 'completed' && <Summary data={data} />}
       </header>
+
+      {open && <Registered registered={registered} capacity={edition.capacity} />}
 
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.

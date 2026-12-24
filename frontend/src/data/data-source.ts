@@ -4,6 +4,7 @@ import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
 import type { RecapPageData } from '../features/recap/recap.ts';
+import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 
 /** Ce que les pages lisent. Le site lit la base ; les tests, des données en mémoire. */
 export interface DataSource {
@@ -16,6 +17,11 @@ export interface DataSource {
   loadEditions(): Promise<readonly ListedEdition[]>;
   /** Une édition : son en-tête, son classement de soirée, ses matchs ; null si elle n'existe pas. */
   loadEdition(editionId: string): Promise<EditionPageData | null>;
+  /**
+   * Les inscrits à une édition, sans ordre garanti ; null tant que la base en
+   * ligne n'a pas la vue (ADR 0054).
+   */
+  loadRegistrations(editionId: string): Promise<readonly RegisteredPlayer[] | null>;
   /** Le récap d'une publication : ce qu'elle a changé ; null s'il n'existe pas. */
   loadRecap(publicationId: string): Promise<RecapPageData | null>;
 }

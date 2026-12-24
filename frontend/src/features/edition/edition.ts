@@ -22,6 +22,10 @@ export interface EditionHeader {
   readonly bannerPattern: BannerPattern | null;
   /** Diffusée sur Twitch. */
   readonly streamed: boolean;
+  /** Le nombre maximal d'inscrits, ou null. */
+  readonly capacity: number | null;
+  /** Sa saison est close : elle ne reçoit plus d'inscription. */
+  readonly seasonClosed: boolean;
   /** Pour un événement externe : la victoire déclarée par l'admin. */
   readonly arrakisWon: boolean | null;
   readonly eventMvp: string | null;
