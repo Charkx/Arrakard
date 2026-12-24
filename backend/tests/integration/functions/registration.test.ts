@@ -27,9 +27,12 @@ let outsider: SignedUp;
 
 /** Lie un compte Discord d'essai à cet utilisateur, comme une connexion par Discord. */
 async function connectDiscord(userId: string, id: string, name: string): Promise<void> {
+  const data = sql.json({ sub: id, provider_id: id, full_name: name });
+  // Sans ses dates, Supabase Auth ne sait pas relire l'identité, et refuse le jeton.
   await sql`
-    insert into auth.identities (provider_id, user_id, identity_data, provider)
-    values (${id}, ${userId}, ${sql.json({ sub: id, provider_id: id, full_name: name })}, 'discord')`;
+    insert into auth.identities
+      (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    values (${id}, ${userId}, ${data}, 'discord', now(), now(), now())`;
 }
 
 const registered = () =>
