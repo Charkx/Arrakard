@@ -61,7 +61,7 @@ function Recap({ recap }: { readonly recap: RecapData }) {
     <div className="recap-page">
       <header className="recap-head">
         <div>
-          <p className="recap-date">{t('recap.date', { date })}</p>
+          <p className="recap-label">{t('recap.date', { date })}</p>
           <h1 className="page-title">{recap.editionName}</h1>
         </div>
         <Link className="recap-details" to={`/event/${recap.editionId}`}>

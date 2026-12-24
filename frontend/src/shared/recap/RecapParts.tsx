@@ -29,9 +29,7 @@ export function RecapResults({
   const { t } = useI18n();
   const form = usePluralForm();
   const summary = [
-    // Une manche qui manque peut donner 1–1 : le vainqueur est connu, pas le score.
     final !== null &&
-      final.wins > final.losses &&
       t('recap.final', {
         score: `${String(final.wins)}–${String(final.losses)}`,
         loser: final.loser,

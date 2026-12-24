@@ -257,6 +257,18 @@
   margin: 0;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .home-share-news span {
+    animation: home-share-news 0.4s var(--ease-out);
+  }
+}
+
+@keyframes home-share-news {
+  from {
+    opacity: 0;
+  }
+}
+
 .home-share-link {
   display: flex;
   flex-direction: column;

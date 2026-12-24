@@ -20,6 +20,9 @@ export interface RecapData {
   readonly emptied: boolean;
 }
 
+/** La page d'un récap. */
+export const recapPath = (publicationId: string): string => `/recap/${publicationId}`;
+
 /** L'adresse d'un récap sur le site ouvert : le lien à partager. */
 export const recapUrl = (publicationId: string): string =>
-  `${window.location.origin}/recap/${publicationId}`;
+  window.location.origin + recapPath(publicationId);

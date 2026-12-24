@@ -47,7 +47,10 @@ export function LastRecap({
           </div>
         </div>
         <p className="home-share-news" aria-live="polite">
-          {share.result?.copied === true && t('home.recap.copied')}
+          {share.result?.copied === true && (
+            // Un texte neuf à chaque copie : il réapparaît, et un lecteur d'écran le relit.
+            <span key={share.result.attempt}>{t('home.recap.copied')}</span>
+          )}
         </p>
         {share.result?.copied === false && <LinkToCopy url={share.url} refusal={share.result} />}
         <div className="home-recap-columns">
@@ -66,13 +69,14 @@ export function LastRecap({
 /** Le résultat d'un essai de copie : un objet neuf à chaque clic. */
 interface CopyResult {
   readonly copied: boolean;
+  readonly attempt: number;
 }
 
 function useShare(url: string) {
   const [result, setResult] = useState<CopyResult | null>(null);
   const copy = () => {
     void copyText(url).then((copied) => {
-      setResult({ copied });
+      setResult((last) => ({ copied, attempt: (last?.attempt ?? 0) + 1 }));
     });
   };
   return { url, result, copy };

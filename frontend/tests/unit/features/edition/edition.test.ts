@@ -177,6 +177,15 @@ describe('finalOf', () => {
   it('manque sans finale', () => {
     expect(finalOf([])).toBeNull();
   });
+
+  it('manque quand les manches connues font égalité, comme sur l’accueil', () => {
+    expect(
+      finalOf([
+        { matchNumber: 1, isFinal: true, winnerTeam: 'PHA', teamA: 'PHA', teamB: 'MAR' },
+        { matchNumber: 2, isFinal: true, winnerTeam: 'MAR', teamA: 'PHA', teamB: 'MAR' },
+      ]),
+    ).toBeNull();
+  });
 });
 
 describe('attendance', () => {

@@ -109,12 +109,12 @@ async function loadActiveSeason(client: PostgrestClient, slug: string) {
 }
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
-  const organization = organizationId(client, slug);
+  const organizationPromise = organizationId(client, slug);
   const [editions, season, lastRecap] = await Promise.all([
-    loadHomeEditions(client, organization),
+    loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
     loadHomeSeason(client, slug).catch(() => NO_SEASON),
-    loadLastRecap(client, organization).catch(() => null),
+    loadLastRecap(client, organizationPromise).catch(() => null),
   ]);
   return { editions, ...season, lastRecap };
 }
@@ -134,13 +134,13 @@ async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<Ho
 
 async function loadHomeEditions(
   client: PostgrestClient,
-  organization: Promise<string>,
+  organizationPromise: Promise<string>,
 ): Promise<HomeData['editions']> {
   const rows = await client
     .from('edition_page_view')
     // Pas de colonnes nommées : une seule absente de la base en ligne ferait échouer la lecture.
     .select('*')
-    .eq('organization_id', await organization)
+    .eq('organization_id', await organizationPromise)
     .overrideTypes<EditionPageRow[], { merge: false }>();
   if (rows.error) throw rows.error;
   return rows.data.map(toHeader);

@@ -25,11 +25,15 @@ export const scoreOf = (games: readonly ScoredMatch[]): MatchupScore | null =>
     })),
   );
 
-/** Le résultat de la finale parmi les matchs d'une édition ; null sans finale. */
+/**
+ * Le résultat de la finale parmi les matchs d'une édition ; null sans finale. Null aussi
+ * si le vainqueur n'a pas plus de manches que l'autre : il en manque une.
+ */
 export function finalScore(matches: readonly ScoredMatch[]): FinalScore | null {
   const score = scoreOf(matches.filter((match) => match.isFinal));
   if (score === null) return null;
   const { teams, wins, winner } = score;
   const loser = winner === 0 ? 1 : 0;
+  if (wins[winner] <= wins[loser]) return null;
   return { winner: teams[winner], loser: teams[loser], wins: wins[winner], losses: wins[loser] };
 }

@@ -21,6 +21,10 @@ describe('finalScore', () => {
     expect(score).toEqual({ winner: 'Targon', loser: 'Demacia', wins: 2, losses: 1 });
   });
 
+  it('est null quand le vainqueur n’a pas plus de manches : il en manque une', () => {
+    expect(finalScore([aGame(1, 'Demacia'), aGame(2, 'Targon')])).toBeNull();
+  });
+
   it('est null sans finale', () => {
     expect(finalScore([aGame(1, 'Demacia', false)])).toBeNull();
   });

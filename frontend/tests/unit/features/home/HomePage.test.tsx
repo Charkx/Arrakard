@@ -288,7 +288,7 @@ describe('le récap de la dernière publication', () => {
     const zone = await block();
     expect(within(zone).getByRole('heading', { level: 2 }).textContent).toBe('ArrakIn House #5');
     // 22 h 30 UTC : encore le 21 novembre à Paris.
-    expect(within(zone).getByText('Dernière édition · publiée le 21 novembre')).toBeDefined();
+    expect(within(zone).getByText('Dernière édition · 21 novembre')).toBeDefined();
     expect(within(zone).getByText('Demacia')).toBeDefined();
     expect(zone.querySelector('.recap-summary')?.textContent.trim()).toBe(
       'Finale gagnée 2–1 contre Targon. 3 joueurs changent de palier. 1 joueur reçoit sa première note de la saison.',
@@ -304,7 +304,7 @@ describe('le récap de la dernière publication', () => {
   it('écrit l’année d’une publication qui n’est pas de cette année', async () => {
     openHome({ lastRecap: aHomeRecap({ publishedAt: '2025-04-11T12:00:00Z' }) });
 
-    expect((await block()).textContent).toContain('publiée le 11 avril 2025');
+    expect((await block()).textContent).toContain('Dernière édition · 11 avril 2025');
   });
 
   it('montre les cinq premiers qui montent, avec leur palier et leur hausse', async () => {
@@ -338,9 +338,8 @@ describe('le récap de la dernière publication', () => {
     expect(within(zone).getByText('Aucune note ne monte avec ces résultats.')).toBeDefined();
   });
 
-  it('ne dit pas « gagnée 1–1 » d’une finale dont une manche manque', async () => {
-    const final = { winner: 'Demacia', loser: 'Targon', wins: 1, losses: 1 };
-    openHome({ lastRecap: aHomeRecap({ final }) });
+  it('garde le vainqueur quand le score de la finale n’est pas connu', async () => {
+    openHome({ lastRecap: aHomeRecap({ final: null }) });
 
     const zone = await block();
     expect(within(zone).getByText('Demacia')).toBeDefined();
@@ -359,7 +358,7 @@ describe('le récap de la dernière publication', () => {
     openHome({ lastRecap: aHomeRecap() });
 
     const zone = await screen.findByRole('region', { name: 'Latest edition' });
-    expect(zone.textContent).toContain('Latest edition · published on 21 November');
+    expect(zone.textContent).toContain('Latest edition · 21 November');
     expect(zone.textContent).toContain('Won the final 2–1 against Targon.');
     expect(within(zone).getByRole('button', { name: 'Share' })).toBeDefined();
   });
@@ -388,8 +387,20 @@ describe('partager le dernier récap', () => {
 
     expect(writeText).toHaveBeenCalledWith(LINK);
     const news = await screen.findByText('Lien copié.');
-    expect(news.getAttribute('aria-live')).toBe('polite');
+    expect(news.closest('[aria-live="polite"]')).not.toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('remplace l’annonce à une seconde copie : elle se remarque, et se relit', async () => {
+    withClipboard({ writeText: () => Promise.resolve() });
+    await share();
+    const first = await screen.findByText('Lien copié.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Partager' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Lien copié.')).not.toBe(first);
+    });
   });
 
   it.each([

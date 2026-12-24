@@ -8,7 +8,7 @@ import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import { recapUrl } from '../../shared/recap/recap.ts';
+import { recapPath, recapUrl } from '../../shared/recap/recap.ts';
 import type { AdminEdition } from './admin.ts';
 import {
   byRatingChange,
@@ -74,7 +74,6 @@ export function PublishTab({
 export function Published({ published }: { readonly published: JustPublished }) {
   const { t } = useI18n();
   const { editionName, publicationId, announcement } = published;
-  const recap = `/recap/${publicationId}`;
   return (
     <Block>
       <div role="status" className="admin-published">
@@ -84,7 +83,7 @@ export function Published({ published }: { readonly published: JustPublished }) 
           <p className="admin-published-url">{recapUrl(publicationId)}</p>
         )}
       </div>
-      <Link className="admin-back" to={recap}>
+      <Link className="admin-back" to={recapPath(publicationId)}>
         {t('admin.publish.recap')}
       </Link>
     </Block>
