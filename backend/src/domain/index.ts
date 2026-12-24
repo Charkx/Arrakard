@@ -105,7 +105,12 @@ export type {
   MergePlayer,
 } from './identity/merge.ts';
 export { editionStatus, isExternal, isLeague, teamsAreRosters } from './edition/status.ts';
-export { DESIRED_ROLES, isEditionFull, registrationsOpen } from './edition/registration.ts';
+export {
+  DESIRED_ROLES,
+  isEditionFull,
+  registrationsListed,
+  registrationsOpen,
+} from './edition/registration.ts';
 export type { DesiredRole, RegistrationFacts } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
