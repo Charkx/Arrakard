@@ -28,7 +28,9 @@ réponse donne lieu à un ADR et à des tests.
 ### Note
 
 Reportées après la tranche 2, qui garde la note v1 : elles partent dans un
-questionnaire aux admins ([ADR 0022](adr/0022-perimetre-de-la-tranche-2.md)).
+questionnaire aux admins ([ADR 0022](adr/0022-perimetre-de-la-tranche-2.md)), qui est
+[prêt](questionnaires/note-v2.md). L'effet de chaque proposition est
+[chiffré](domain/rating-evolutions.md).
 
 **Q2 bis — Quel multiplicateur pour chaque type d'édition ?**
 Proposition de départ, à valider : Div 1 ×1,6 · Div 2 ×1,3 · tournoi et LAN
@@ -37,8 +39,8 @@ matchs.
 
 **Q4 — Une note Div 1 et une note Div 2 sont-elles comparables ?**
 Aujourd'hui, avec le même prestige, un joueur de Div 2 peut dépasser un
-joueur de Div 1 au classement général. Q2 bis réduit l'écart sans le
-supprimer.
+joueur de Div 1 au classement général. Q2 bis n'y change rien pour un joueur
+qui ne joue que dans une division : le poids s'annule dans les moyennes.
 
 **Q5 — Faut-il garder le plancher à 60 ?**
 Il masque les différences en bas du classement (anomalie A2).
