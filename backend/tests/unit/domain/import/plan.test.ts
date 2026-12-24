@@ -215,32 +215,60 @@ describe('planImport', () => {
       ]);
     });
 
-    it('« relier » donne aux matchs le tag de l’équipe connue, vainqueur compris', () => {
-      const [match] = sheet.matches;
-      if (match === undefined) throw new Error('Un match est attendu.');
-      // Le gagnant du fichier n'a pas toujours la casse des lignes.
-      const typed = { ...sheet, matches: [{ ...match, winnerTeam: 'nkr' }] };
-
-      const result = plan(typed, {
-        ...noDecision,
-        names,
-        unknownTeams: { NKR: { linkTo: 'BLB' } },
-      });
-
+    const teamsOf = (
+      theSheet: StatsSheet,
+      unknownTeams: ImportDecisions['unknownTeams'],
+      ctx = context,
+    ) => {
+      const result = plan(theSheet, { ...noDecision, names, unknownTeams }, ctx);
       if (!result.ok) throw new Error(result.errors.join());
-      const [planned] = result.plan.matches;
-      expect(planned?.winnerTeam).toBe('BLB');
-      expect(planned?.performances[1]?.team).toBe('BLB');
+      return result.plan.matches.map(({ winnerTeam, performances }) => ({
+        winnerTeam,
+        teams: performances.map(({ team }) => team),
+      }));
+    };
+
+    it('« relier » donne aux matchs le tag de l’équipe connue, vainqueur compris', () => {
+      const won = oneLineSheet(['NKR', 'NKR Baited'], ['ARK', 'ARK Meta']);
+
+      expect(teamsOf(won, { NKR: { linkTo: 'BLB' } })).toEqual([
+        { winnerTeam: 'BLB', teams: ['BLB', 'ARK'] },
+      ]);
+    });
+
+    it('« relier » vaut quelle que soit la casse, d’une ligne ou d’un match à l’autre', () => {
+      const [first] = oneLineSheet(['NKR', 'NKR Baited'], ['ARK', 'ARK Meta']).matches;
+      const [second] = oneLineSheet(['nkr', 'nkr Baited'], ['ARK', 'ARK Meta']).matches;
+      if (first === undefined || second === undefined) throw new Error('Deux matchs attendus.');
+      const typed: StatsSheet = {
+        warnings: [],
+        matches: [
+          { ...first, winnerTeam: 'Nkr' },
+          { ...first, matchNumber: 2 },
+          { ...second, matchNumber: 3 },
+        ],
+      };
+
+      expect(teamsOf(typed, { NKR: { linkTo: 'BLB' } })).toEqual(
+        [1, 2, 3].map(() => ({ winnerTeam: 'BLB', teams: ['BLB', 'ARK'] })),
+      );
+    });
+
+    it('ne relie ni une équipe connue, ni celles d’une édition sans rosters', () => {
+      const played = [{ winnerTeam: 'ARK', teams: ['ARK', 'NKR'] }];
+
+      expect(teamsOf(sheet, { NKR: 'ignore', ARK: { linkTo: 'XYZ' } })).toEqual(played);
+      expect(
+        teamsOf(sheet, { NKR: { linkTo: 'BLB' } }, { ...context, teamsAreRosters: false }),
+      ).toEqual(played);
     });
 
     it.each(['create', 'ignore'] as const)(
       '« %s » laisse aux matchs le nom du fichier',
       (choice) => {
-        const result = plan(sheet, { ...noDecision, names, unknownTeams: { NKR: choice } });
-
-        if (!result.ok) throw new Error(result.errors.join());
-        const [planned] = result.plan.matches;
-        expect(planned?.performances[1]?.team).toBe('NKR');
+        expect(teamsOf(sheet, { NKR: choice })).toEqual([
+          { winnerTeam: 'ARK', teams: ['ARK', 'NKR'] },
+        ]);
       },
     );
 

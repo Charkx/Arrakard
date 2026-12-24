@@ -68,4 +68,4 @@ enregistrer : c'est le serveur qui l'écrit.
 > **Précision (2026-12-24, #185).** Un match importé porte le tag de l'équipe à laquelle
 > l'admin a relié le nom du fichier, pas ce nom : sinon il ne serait rattaché à aucune
 > équipe. Les matchs importés avant gardent le nom du fichier ; un admin peut les corriger
-> un par un (ADR 0049).
+> un par un. Pour une finale en plusieurs manches, il décoche d'abord « Finale » (ADR 0049).

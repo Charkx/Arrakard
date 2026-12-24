@@ -16,12 +16,12 @@ première touche au fichier.
 Après l'analyse (`analyzeImport`), l'admin doit trancher, sans quoi le plan
 est refusé avec la liste des décisions manquantes :
 
-| Cas                               | Décisions possibles                                                                |
-| --------------------------------- | ---------------------------------------------------------------------------------- |
-| Pseudo inconnu ou homonyme ambigu | Nouveau joueur, ou joueur existant (la graphie devient un alias)                   |
-| Pseudo reconnu automatiquement    | Rien à faire, mais une décision peut corriger le rattachement                      |
-| Équipe inconnue (ligue, tournoi)  | Créer ou ignorer. Un nouveau joueur n'est rattaché qu'à une équipe connue ou créée |
-| Transfert détecté                 | Appliquer ou ignorer                                                               |
+| Cas                               | Décisions possibles                                                                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pseudo inconnu ou homonyme ambigu | Nouveau joueur, ou joueur existant (la graphie devient un alias)                                                                             |
+| Pseudo reconnu automatiquement    | Rien à faire, mais une décision peut corriger le rattachement                                                                                |
+| Équipe inconnue (ligue, tournoi)  | Créer, ignorer ou relier à une équipe connue, que ses matchs nomment alors. Un nouveau joueur n'est rattaché qu'à une équipe connue ou créée |
+| Transfert détecté                 | Appliquer ou ignorer                                                                                                                         |
 
 En In House, les équipes sont éphémères (régions de Runeterra) : il n'y a ni
 équipe inconnue ni transfert.

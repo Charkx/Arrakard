@@ -42,10 +42,22 @@ function destinationOf(
   return decision.linkTo;
 }
 
-/** L'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon lui-même. */
-function linkedTeam(team: string, { unknownTeams }: ImportDecisions): string {
-  const decision = unknownTeams[team];
-  return typeof decision === 'object' ? decision.linkTo : team;
+/**
+ * Donne l'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon
+ * lui-même. Seule une équipe inconnue se relie, quelle que soit sa casse d'une ligne à l'autre.
+ */
+function teamLinks(
+  { unknownTeams }: ImportAnalysis,
+  decisions: ImportDecisions,
+  knownTeamTags: readonly string[],
+): (team: string) => string {
+  const links = new Map(
+    unknownTeams.flatMap(({ teamTag }) => {
+      const decision = decisions.unknownTeams[teamTag];
+      return typeof decision === 'object' ? [[teamKey(teamTag), decision.linkTo] as const] : [];
+    }),
+  );
+  return (team) => (knownTeamTags.includes(team) ? team : (links.get(teamKey(team)) ?? team));
 }
 
 /**
@@ -172,6 +184,7 @@ export function planImport(
 
   if (errors.length > 0) return { ok: false, errors };
 
+  const linkedTeam = teamLinks(analysis, decisions, context.knownTeamTags);
   const teamOfNewPlayer = (teamTag: string | null) =>
     teamTag === null ? null : destinationOf(teamTag, decisions.unknownTeams, context.knownTeamTags);
 
@@ -195,7 +208,7 @@ export function planImport(
       transfers: transfers.filter((t) => decisions.transfers[t.playerId] === 'apply'),
       matches: sheet.matches.map((match) => ({
         matchNumber: match.matchNumber,
-        winnerTeam: linkedTeam(winnerAsPlayed(match), decisions),
+        winnerTeam: linkedTeam(match.winnerTeam),
         durationSeconds: match.durationSeconds,
         isFinal: finalMatches.has(match.matchNumber),
         performances: match.lines.flatMap((line) =>
@@ -206,7 +219,7 @@ export function planImport(
             if (player === undefined) throw new Error(`Nom absent de l'analyse : « ${key} ».`);
             return {
               player,
-              team: linkedTeam(side.team, decisions),
+              team: linkedTeam(side.team),
               role: line.role,
               champion: side.champion,
               result: side.result,
@@ -220,12 +233,6 @@ export function planImport(
       })),
     },
   };
-}
-
-/** Le gagnant, écrit comme sur ses lignes : le fichier peut changer de casse entre les deux. */
-function winnerAsPlayed({ winnerTeam, lines }: StatsSheet['matches'][number]): string {
-  const teams = lines.flatMap(({ sides }) => sides.map(({ team }) => team));
-  return teams.find((team) => teamKey(team) === teamKey(winnerTeam)) ?? winnerTeam;
 }
 
 function refFor(

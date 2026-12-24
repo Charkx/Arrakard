@@ -289,6 +289,7 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
         ['NOX', 'ION'],
         ['NOX', 'ION'],
       ]);
+      expect(matches.map((match) => match?.winnerTeam)).toEqual(['ION', 'ION', 'ION']);
     });
 
     it('refuse une finale entre des équipes différentes, et rien n’est écrit', async () => {
