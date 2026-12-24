@@ -3,8 +3,8 @@ import type { Riser } from '@arrakis/backend/domain';
 /** Un joueur qui monte, avec son pseudo (vue `recap_risers_view`). */
 export type NamedRiser = Riser & { readonly nickname: string };
 
-/** Ce que lit la page d'un récap (vue `recap_view`), calculé par le serveur (ADR 0044). */
-export interface RecapPageData {
+/** Un récap tel que le site l'affiche (vue `recap_view`), calculé par le serveur (ADR 0044). */
+export interface RecapData {
   readonly publicationId: string;
   /** Instant ISO. */
   readonly publishedAt: string;
@@ -19,3 +19,7 @@ export interface RecapPageData {
   /** Tous les matchs de la publication ont été supprimés (ADR 0049). */
   readonly emptied: boolean;
 }
+
+/** L'adresse d'un récap sur le site ouvert : le lien à partager. */
+export const recapUrl = (publicationId: string): string =>
+  `${window.location.origin}/recap/${publicationId}`;

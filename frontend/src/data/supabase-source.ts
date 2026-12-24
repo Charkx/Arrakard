@@ -23,9 +23,10 @@ import {
 } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
-import type { HomeData } from '../features/home/home.ts';
+import type { HomeData, HomeRecap } from '../features/home/home.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
-import type { RecapPageData } from '../features/recap/recap.ts';
+import { finalScore } from '../shared/final-score.ts';
+import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
@@ -108,12 +109,14 @@ async function loadActiveSeason(client: PostgrestClient, slug: string) {
 }
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
-  const [editions, season] = await Promise.all([
-    loadHomeEditions(client, slug),
-    // La saison ne fait que compléter l'accueil : sans elle, les éditions restent.
+  const organization = organizationId(client, slug);
+  const [editions, season, lastRecap] = await Promise.all([
+    loadHomeEditions(client, organization),
+    // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
     loadHomeSeason(client, slug).catch(() => NO_SEASON),
+    loadLastRecap(client, organization).catch(() => null),
   ]);
-  return { editions, ...season };
+  return { editions, ...season, lastRecap };
 }
 
 type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate'>;
@@ -131,16 +134,83 @@ async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<Ho
 
 async function loadHomeEditions(
   client: PostgrestClient,
-  slug: string,
+  organization: Promise<string>,
 ): Promise<HomeData['editions']> {
   const rows = await client
     .from('edition_page_view')
     // Pas de colonnes nommées : une seule absente de la base en ligne ferait échouer la lecture.
     .select('*')
-    .eq('organization_id', await organizationId(client, slug))
+    .eq('organization_id', await organization)
     .overrideTypes<EditionPageRow[], { merge: false }>();
   if (rows.error) throw rows.error;
   return rows.data.map(toHeader);
+}
+
+/**
+ * Le récap de la dernière publication (glossaire) : la plus récente dont il
+ * reste un match. Les droits cachent celles d'une édition archivée (ADR 0035).
+ */
+async function loadLastRecap(
+  client: PostgrestClient,
+  organizationPromise: Promise<string>,
+): Promise<HomeRecap | null> {
+  const organization = await organizationPromise;
+  const last = await client
+    .from('recap_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('emptied', false)
+    // Le même ordre que le domaine (`publicationsInOrder`), de la plus récente à la plus ancienne.
+    .order('published_at', { ascending: false })
+    .order('publication_id', { ascending: false })
+    .limit(1)
+    .maybeSingle<RecapViewRow>();
+  if (last.error) throw last.error;
+  if (!last.data) return null;
+
+  const row = last.data;
+  const [risers, final, eventMvpRole] = await Promise.all([
+    loadRisers(client, organization, row.publication_id),
+    // Le score et le rôle précisent le récap : sans eux, il s'affiche quand même.
+    row.winner_team === null
+      ? null
+      : loadFinalScore(client, organization, row.edition_id).catch(() => null),
+    row.event_mvp_player_id === null
+      ? null
+      : loadRoleIn(client, organization, row.edition_id, row.event_mvp_player_id).catch(() => null),
+  ]);
+  return { ...toRecap(row, risers), final, eventMvpRole };
+}
+
+/** Le score de la finale d'une édition ; null s'il ne se compte pas. */
+async function loadFinalScore(client: PostgrestClient, organization: string, editionId: string) {
+  const rows = await client
+    .from('edition_matches_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('edition_id', editionId)
+    .eq('is_final', true)
+    .overrideTypes<MatchViewRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  return finalScore(toMatches(rows.data.map(toMatchPlayer)));
+}
+
+/** Le rôle d'un joueur dans une édition ; null s'il n'est pas à son classement. */
+async function loadRoleIn(
+  client: PostgrestClient,
+  organization: string,
+  editionId: string,
+  playerId: string,
+): Promise<Role | null> {
+  const row = await client
+    .from('edition_standings_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('edition_id', editionId)
+    .eq('player_id', playerId)
+    .maybeSingle<StandingViewRow>();
+  if (row.error) throw row.error;
+  return row.data?.role ?? null;
 }
 
 async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
@@ -715,11 +785,23 @@ const toRiser = (r: RecapRiserViewRow) => ({
   tierUp: r.tier_up,
 });
 
+/** Ceux qui montent avec une publication, dans l'ordre du récap. */
+async function loadRisers(client: PostgrestClient, organization: string, publicationId: string) {
+  const risers = await client
+    .from('recap_risers_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('publication_id', publicationId)
+    .overrideTypes<RecapRiserViewRow[], { merge: false }>();
+  if (risers.error) throw risers.error;
+  return risers.data.map(toRiser).sort(compareRisers);
+}
+
 async function loadRecap(
   client: PostgrestClient,
   slug: string,
   publicationId: string,
-): Promise<RecapPageData | null> {
+): Promise<RecapData | null> {
   if (!UUID.test(publicationId)) return null;
   const organization = await organizationId(client, slug);
   const [recap, risers] = await Promise.all([
@@ -729,31 +811,24 @@ async function loadRecap(
       .eq('organization_id', organization)
       .eq('publication_id', publicationId)
       .maybeSingle<RecapViewRow>(),
-    client
-      .from('recap_risers_view')
-      .select('*')
-      .eq('organization_id', organization)
-      .eq('publication_id', publicationId)
-      .overrideTypes<RecapRiserViewRow[], { merge: false }>(),
+    loadRisers(client, organization, publicationId),
   ]);
   if (recap.error) throw recap.error;
-  if (!recap.data) return null;
-  if (risers.error) throw risers.error;
-
-  const row = recap.data;
-  return {
-    publicationId: row.publication_id,
-    publishedAt: row.published_at,
-    editionId: row.edition_id,
-    editionName: row.edition_name,
-    winnerTeam: row.winner_team,
-    eventMvp:
-      row.event_mvp_player_id === null || row.event_mvp_nickname === null
-        ? null
-        : { playerId: row.event_mvp_player_id, nickname: row.event_mvp_nickname },
-    risers: risers.data.map(toRiser).sort(compareRisers),
-    tierChangeCount: row.tier_change_count,
-    newcomerCount: row.newcomer_count,
-    emptied: row.emptied === true,
-  };
+  return recap.data && toRecap(recap.data, risers);
 }
+
+const toRecap = (row: RecapViewRow, risers: RecapData['risers']): RecapData => ({
+  publicationId: row.publication_id,
+  publishedAt: row.published_at,
+  editionId: row.edition_id,
+  editionName: row.edition_name,
+  winnerTeam: row.winner_team,
+  eventMvp:
+    row.event_mvp_player_id === null || row.event_mvp_nickname === null
+      ? null
+      : { playerId: row.event_mvp_player_id, nickname: row.event_mvp_nickname },
+  risers,
+  tierChangeCount: row.tier_change_count,
+  newcomerCount: row.newcomer_count,
+  emptied: row.emptied === true,
+});

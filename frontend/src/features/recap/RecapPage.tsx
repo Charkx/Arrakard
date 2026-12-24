@@ -1,15 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
-import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
-import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
-import { PlayerName } from '../../shared/identity/PlayerName.tsx';
-import { TierLabel } from '../../shared/identity/TierLabel.tsx';
+import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
-import type { RecapPageData, NamedRiser } from './recap.ts';
+import type { RecapData } from '../../shared/recap/recap.ts';
+import { RecapResults, RecapRisers } from '../../shared/recap/RecapParts.tsx';
 import './recap.css';
 
-const loadRecap = (source: DataSource, publicationId: string): Promise<RecapPageData | null> =>
+const loadRecap = (source: DataSource, publicationId: string): Promise<RecapData | null> =>
   source.loadRecap(publicationId);
 
 /**
@@ -50,7 +48,7 @@ export function RecapPage() {
   return <Recap recap={loaded.data} />;
 }
 
-function Recap({ recap }: { readonly recap: RecapPageData }) {
+function Recap({ recap }: { readonly recap: RecapData }) {
   const { t, language } = useI18n();
   const date = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
     day: 'numeric',
@@ -75,71 +73,11 @@ function Recap({ recap }: { readonly recap: RecapPageData }) {
           <p className="recap-none">{t('recap.emptied')}</p>
         ) : (
           <div className="recap-columns">
-            <Results recap={recap} />
-            <Risers risers={recap.risers} />
+            <RecapResults recap={recap} />
+            <RecapRisers risers={recap.risers} />
           </div>
         )}
       </Block>
-    </div>
-  );
-}
-
-function Results({ recap }: { readonly recap: RecapPageData }) {
-  const { t } = useI18n();
-  const form = usePluralForm();
-  const { winnerTeam, eventMvp, tierChangeCount, newcomerCount } = recap;
-  // Rien à dire à gauche : « Qui monte » prend toute la place.
-  if (winnerTeam === null && eventMvp === null && tierChangeCount === 0 && newcomerCount === 0) {
-    return null;
-  }
-
-  return (
-    <div className="recap-results">
-      {winnerTeam !== null && (
-        <div>
-          <p className="recap-label">{t('recap.winner')}</p>
-          <p className="recap-winner">{winnerTeam}</p>
-        </div>
-      )}
-      {tierChangeCount > 0 && (
-        <p>{t(`recap.tierChanges.${form(tierChangeCount)}`, { n: tierChangeCount })}</p>
-      )}
-      {newcomerCount > 0 && (
-        <p>{t(`recap.newcomers.${form(newcomerCount)}`, { n: newcomerCount })}</p>
-      )}
-      {eventMvp !== null && (
-        <p className="recap-mvp">
-          <span className="recap-label">{t('edition.mvp')}</span>
-          <Link to={`/player/${eventMvp.playerId}`}>{eventMvp.nickname}</Link>
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Risers({ risers }: { readonly risers: readonly NamedRiser[] }) {
-  const { t } = useI18n();
-  if (risers.length === 0) return <p className="recap-none">{t('recap.noRiser')}</p>;
-  return (
-    <div>
-      <h2 className="recap-label" id="recap-risers">
-        {t('recap.risers')}
-      </h2>
-      <ul className="recap-risers" aria-labelledby="recap-risers">
-        {risers.map((riser) => (
-          <li key={riser.playerId}>
-            <PlayerAvatar nickname={riser.nickname} tier={riser.tier} />
-            <PlayerName nickname={riser.nickname}>
-              <Link to={`/player/${riser.playerId}`}>{riser.nickname}</Link>
-            </PlayerName>
-            <span className="recap-tier">
-              {riser.tierUp && <span className="recap-tier-up">{t('recap.tierUp')}</span>}
-              <TierLabel tier={riser.tier} />
-            </span>
-            <span className="recap-gain">+{riser.ratingAfter - riser.ratingBefore}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

@@ -6,9 +6,9 @@ import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboar
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
-import type { HomeData } from '#src/features/home/home.ts';
+import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
-import type { RecapPageData } from '#src/features/recap/recap.ts';
+import type { RecapData } from '#src/shared/recap/recap.ts';
 import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
 
 // Sans outil de test : ce fichier sert aussi dans un vrai navigateur (`tests/visual/`).
@@ -170,6 +170,38 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
   };
 }
 
+/** Un récap : une soirée gagnée par Demacia, avec un MVP et un joueur qui monte. */
+export const aRecap = (overrides: Partial<RecapData> = {}): RecapData => ({
+  publicationId: 'r-1',
+  publishedAt: '2026-11-21T22:30:00.000Z',
+  editionId: 'e-1',
+  editionName: 'ArrakIn House #5',
+  winnerTeam: 'Demacia',
+  eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
+  risers: [
+    {
+      playerId: 'p-hauban',
+      nickname: 'Hauban',
+      ratingBefore: 72,
+      ratingAfter: 86,
+      tier: 'gold',
+      tierUp: true,
+    },
+  ],
+  tierChangeCount: 3,
+  newcomerCount: 0,
+  emptied: false,
+  ...overrides,
+});
+
+/** Le même sur l'accueil, avec le score de la finale et le rôle du MVP. */
+export const aHomeRecap = (overrides: Partial<HomeRecap> = {}): HomeRecap => ({
+  ...aRecap(),
+  final: { winner: 'Demacia', loser: 'Targon', wins: 2, losses: 1 },
+  eventMvpRole: 'JGL',
+  ...overrides,
+});
+
 export interface SiteData {
   readonly home?: Partial<HomeData> | 'fails';
   readonly leaderboard?: LeaderboardData | 'fails';
@@ -185,7 +217,7 @@ export interface SiteData {
   /** Les inscrits à toute édition ; par défaut, personne. */
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** Les récaps, par identifiant de publication. */
-  readonly recaps?: Readonly<Record<string, RecapPageData>> | 'fails';
+  readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** La connexion ; par défaut, personne n'est connecté. */
   readonly auth?: AuthSource;
   /** Les lectures d'admin ; par défaut, refusées. */
@@ -254,7 +286,13 @@ export function inMemorySource({
     loadHome: () =>
       home === 'fails'
         ? fails()
-        : Promise.resolve({ editions: [], players: [], plannedEndDate: null, ...home }),
+        : Promise.resolve({
+            editions: [],
+            players: [],
+            plannedEndDate: null,
+            lastRecap: null,
+            ...home,
+          }),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),

@@ -1,7 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { RecapPageData } from '#src/features/recap/recap.ts';
-import { openSite } from '#support/render.tsx';
+import type { RecapData } from '#src/shared/recap/recap.ts';
+import { aRecap, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -13,40 +13,19 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function aRecap(overrides: Partial<RecapPageData> = {}): RecapPageData {
-  return {
-    publicationId: 'r-1',
-    publishedAt: '2026-11-21T22:30:00.000Z',
-    editionId: 'e-1',
-    editionName: 'ArrakIn House #5',
-    winnerTeam: 'Demacia',
-    eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
-    risers: [
-      {
-        playerId: 'p-hauban',
-        nickname: 'Hauban',
-        ratingBefore: 72,
-        ratingAfter: 86,
-        tier: 'gold',
-        tierUp: true,
-      },
-      {
-        playerId: 'p-misaine',
-        nickname: 'Misaine',
-        ratingBefore: 73,
-        ratingAfter: 75,
-        tier: 'silver',
-        tierUp: false,
-      },
-    ],
-    tierChangeCount: 3,
-    newcomerCount: 0,
-    emptied: false,
-    ...overrides,
-  };
-}
+const TWO_RISERS = [
+  ...aRecap().risers,
+  {
+    playerId: 'p-misaine',
+    nickname: 'Misaine',
+    ratingBefore: 73,
+    ratingAfter: 75,
+    tier: 'silver' as const,
+    tierUp: false,
+  },
+];
 
-const open = (recap: RecapPageData = aRecap()) =>
+const open = (recap: RecapData = aRecap({ risers: TWO_RISERS })) =>
   openSite('/recap/r-1', { recaps: { 'r-1': recap } });
 
 describe('la page d’un récap', () => {

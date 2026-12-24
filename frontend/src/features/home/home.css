@@ -173,13 +173,141 @@
   text-decoration: underline;
 }
 
-/* ── Les blocs ── l'agenda prend toute la ligne tant qu'il est seul ; un bloc posé
-   avant lui (#121) se placera à sa gauche. */
+/* ── Les blocs ── le récap à gauche de l'agenda, ou au-dessus quand la place manque.
+   Sans récap, l'agenda prend toute la ligne. */
 .home-columns {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-8);
+}
+
+/* Il prend toute la place que l'agenda (320 px) ne prend pas. */
+.home-recap {
+  flex: 999 1 560px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.home-recap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.home-recap-head > div:first-child {
+  min-width: 0;
+}
+
+.home-recap-head .recap-label {
+  margin-bottom: 0;
+}
+
+.home-recap-head h2 {
+  margin: 0;
+  font: 700 clamp(24px, 4vw, 32px) / 1.2 var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.home-recap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.home-recap-actions a,
+.home-share {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: none;
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.home-recap-actions a:hover {
+  text-decoration: underline;
+}
+
+.home-recap-actions .home-share {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-inset);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.home-share:hover {
+  background: var(--line);
+}
+
+.home-share-news {
+  margin: var(--space-2) 0 0;
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--positive);
+}
+
+.home-share-news:empty {
+  margin: 0;
+}
+
+.home-share-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.home-share-link input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface-inset);
+  font: 500 16px / 24px var(--font-sans);
+  color: var(--ink);
+}
+
+.home-recap-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+/* Deux colonnes selon la place du bloc, et non de l'écran : l'agenda en prend une part. */
+@container (min-width: 720px) {
+  .home-recap-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+
+  /* Le filet entre les deux ; une colonne seule prend toute la largeur. */
+  .home-recap-columns > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  .home-recap-columns > * + * {
+    padding-left: var(--space-8);
+    border-left: 1px solid var(--line);
+  }
+
+  /* Deux textes ne tiennent pas sur la ligne : « Nouveau palier » passe sous le palier. */
+  .home-recap .recap-tier {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 0;
+  }
 }
 
 .home-agenda {

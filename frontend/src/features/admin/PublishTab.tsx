@@ -8,6 +8,7 @@ import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { recapUrl } from '../../shared/recap/recap.ts';
 import type { AdminEdition } from './admin.ts';
 import {
   byRatingChange,
@@ -80,7 +81,7 @@ export function Published({ published }: { readonly published: JustPublished }) 
         <p>{t('admin.publish.done', { edition: editionName })}</p>
         <p>{t(`admin.publish.announcement.${announcement}`)}</p>
         {announcement === 'failed' && (
-          <p className="admin-published-url">{window.location.origin + recap}</p>
+          <p className="admin-published-url">{recapUrl(publicationId)}</p>
         )}
       </div>
       <Link className="admin-back" to={recap}>
