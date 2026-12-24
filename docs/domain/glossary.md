@@ -182,16 +182,21 @@ Voir l'[ADR 0012](../adr/0012-publier-les-resultats.md).
 ## Prévu en tranche 3
 
 Ces termes servent déjà dans la [vision](../product/vision.md) et les
-[cas d'usage](../product/use-cases.md). Leur identifiant de code sera fixé à
-l'ouverture de leur ticket.
+[cas d'usage](../product/use-cases.md). Un identifiant de code absent sera fixé à
+l'ouverture du ticket.
 
-| Terme                    | Code | Définition                                                                                                                       |
-| ------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Album de saison**      | —    | Les cartes de tous les joueurs telles que la clôture d'une saison les a figées, avec les récompenses de cette saison.            |
-| **Récompense de saison** | —    | Badge attribué une fois par saison, à sa clôture : meilleure progression, révélation, meilleur duo.                              |
-| **Bilan de saison**      | —    | Résumé de la saison d'un joueur, en une image à partager.                                                                        |
-| **Note de patch**        | —    | Annonce d'un changement de règle de calcul de la note : ce qui change, pourquoi, et la note de chacun avant et après (ADR 0007). |
-| **Fiche de match**       | —    | Page préparée pour les commentateurs avant un match : les dix cartes, les duels par rôle, l'historique entre les deux équipes.   |
+| Terme                     | Code             | Définition                                                                                                                                                                                        |
+| ------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Album de saison**       | `seasonAlbum`    | Les cartes de tous les joueurs telles que la clôture d'une saison les a figées, avec les récompenses de cette saison. Pour la saison en cours, un aperçu marqué comme tel.                        |
+| **Récompense de saison**  | `SeasonReward`   | Distinction calculée pour une saison, avec un seul gagnant (deux joueurs pour le duo) : les cinq ci-dessous. Elle manque si personne n'y a droit (ADR 0058). _Projection._                        |
+| **Champion de la saison** | `seasonChampion` | Récompense du premier du classement de la saison. _À distinguer de l'équipe championne, qui gagne une édition, et du champion joué._                                                              |
+| **Meilleure progression** | `mostImproved`   | Récompense du joueur classé dont la note a le plus monté entre la première étape de sa frise dans la saison et sa note finale. _À distinguer de la plus grosse progression, celle d'une édition._ |
+| **Révélation**            | `breakthrough`   | Récompense du mieux classé des joueurs sans aucun match dans une saison plus ancienne. Aucune dans la première saison.                                                                            |
+| **Roi des MVP**           | `mostMvps`       | Récompense du joueur qui a le plus de titres de MVP de soirée dans la saison.                                                                                                                     |
+| **Meilleur duo**          | `bestDuo`        | Récompense des deux joueurs classés au meilleur winrate ensemble, dans la même équipe, sur 5 matchs communs au moins.                                                                             |
+| **Bilan de saison**       | `seasonReview`   | Résumé de la saison d'un joueur, en une image à partager.                                                                                                                                         |
+| **Note de patch**         | —                | Annonce d'un changement de règle de calcul de la note : ce qui change, pourquoi, et la note de chacun avant et après (ADR 0007).                                                                  |
+| **Fiche de match**        | —                | Page préparée pour les commentateurs avant un match : les dix cartes, les duels par rôle, l'historique entre les deux équipes.                                                                    |
 
 ## Architecture
 
