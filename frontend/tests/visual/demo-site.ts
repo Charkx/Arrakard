@@ -3,6 +3,8 @@ import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import type { EditionForm } from '#src/features/admin/edition-form.ts';
+import { anEditionMatch } from '#support/edition-matches.ts';
 import {
   aHeader,
   anUpcomingInhouse,
@@ -701,7 +703,27 @@ export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
   },
 };
 
-/** Ce que la page d'accueil de l'admin lit ; toute commande reste refusée. */
+/** Une In House telle que le formulaire de l'admin la lit : ce soir pour `e-soir` et `e-jouee`, sinon à venir. */
+const anAdminInhouse = (editionId: string): NonNullable<EditionForm['edition']> => ({
+  name: 'Soirée des Brumes',
+  subtitle: 'Nuit sans lune',
+  type: 'inhouse',
+  date: ['e-soir', 'e-jouee'].includes(editionId) ? '2026-12-15' : '2026-12-22',
+  seasonId: 's-3',
+  prestige: 'normal',
+  location: null,
+  url: null,
+  description: null,
+  bannerPattern: null,
+  streamed: false,
+  capacity: 20,
+  arrakisWon: null,
+  participantIds: [],
+  version: 1,
+  closedAt: null,
+});
+
+/** Ce que l'espace admin lit ; toute commande reste refusée. */
 export const DEMO_ADMIN: AdminSource = {
   ...REFUSED,
   editions: () =>
@@ -721,12 +743,24 @@ export const DEMO_ADMIN: AdminSource = {
     ]),
   activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
   ratingRules: () => Promise.resolve('v1'),
-  editionForm: () =>
+  editionForm: (editionId) =>
     Promise.resolve({
-      edition: null,
+      edition: editionId === null ? null : anAdminInhouse(editionId),
       seasons: [{ id: 's-3', name: 'Saison 3', status: 'open' }],
       players: PLAYERS.map(({ playerId, nickname }) => ({ id: playerId, nickname })),
     }),
+  editionMatches: (editionId) =>
+    Promise.resolve(editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : []),
+  // Ceux de la page publique, avec l'identifiant que l'admin reçoit en plus.
+  registrations: (editionId) =>
+    Promise.resolve(
+      editionId === 'e-vide'
+        ? []
+        : REGISTERED.map(({ teamTag: _team, ...player }, i) => ({
+            ...player,
+            registrationId: `r-${String(i)}`,
+          })),
+    ),
   lastEditionChange: () =>
     Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
 };

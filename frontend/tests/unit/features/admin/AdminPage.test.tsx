@@ -65,6 +65,8 @@ function serving(
     editions: vi.fn(() => Promise.resolve(editions)),
     draftMatches: vi.fn((_editionId: string) => Promise.resolve(DRAFTS)),
     editionMatches: () => Promise.resolve([]),
+    registrations: () => Promise.resolve([]),
+    removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
@@ -237,6 +239,16 @@ describe('l’espace admin', () => {
     expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
     const rules = screen.getByRole('region', { name: 'Formule de note' });
     expect(within(rules).getByText('v1')).toBeTruthy();
+  });
+
+  it('sans capacité, la prochaine édition ne compte que ses inscrits', async () => {
+    openSite('/admin', {
+      auth: authAs(ADMIN),
+      admin: serving([{ ...NOEL, type: 'inhouse', capacity: null }]),
+    });
+
+    const next = await screen.findByRole('region', { name: 'Prochain événement' });
+    expect(within(next).getByText('11 inscrits')).toBeTruthy();
   });
 
   it('prévient quand un autre admin a modifié le brouillon à publier', async () => {

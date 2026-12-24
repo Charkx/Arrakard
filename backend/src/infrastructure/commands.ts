@@ -704,6 +704,14 @@ function postgresRegistrations(tx: TransactionSql): RegistrationRepository {
         where organization_id = ${organizationId} and edition_id = ${editionId}
           and discord_user_id = ${discordUserId}`;
     },
+    async removeById(organizationId, editionId, registrationId) {
+      const removed = await tx`
+        delete from registrations
+        where organization_id = ${organizationId} and edition_id = ${editionId}
+          and id = ${registrationId}
+        returning id`;
+      return removed.length > 0;
+    },
   };
 }
 

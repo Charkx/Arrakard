@@ -32,5 +32,9 @@ export { changeEventMvpRequest } from './change-event-mvp.ts';
 export type { ChangeEventMvpRequest } from './change-event-mvp.ts';
 export { importEditionRequest } from './import-edition.ts';
 export type { ImportEditionRequest } from './import-edition.ts';
-export { registerRequest, unregisterRequest } from './registration.ts';
-export type { RegisterRequest, UnregisterRequest } from './registration.ts';
+export { registerRequest, removeRegistrationRequest, unregisterRequest } from './registration.ts';
+export type {
+  RegisterRequest,
+  RemoveRegistrationRequest,
+  UnregisterRequest,
+} from './registration.ts';

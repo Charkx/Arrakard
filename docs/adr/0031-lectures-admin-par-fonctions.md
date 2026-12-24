@@ -53,3 +53,7 @@ est chargée à la demande avec la connexion, dont elle partage la session.
 > **Complété par [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md).** Un
 > joueur connecté lit sa carte par une fonction du même genre, sans rôle à
 > vérifier : elle ne répond que pour celui qui l'appelle.
+
+> **Précision (2026-12-24, #120).** `admin_registrations` montre une donnée déjà
+> publique, la liste des inscrits, mais avec l'identifiant de chaque inscription,
+> qui ne l'est pas ([ADR 0054](0054-s-inscrire-par-une-commande.md)).

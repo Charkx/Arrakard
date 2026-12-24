@@ -78,6 +78,7 @@ export function servingMatches(
     ...REFUSED,
     editionForm: vi.fn(() => Promise.resolve(form)),
     editionMatches: vi.fn(() => Promise.resolve([...matches])),
+    registrations: () => Promise.resolve([]),
     correctMatch: vi.fn<AdminSource['correctMatch']>(() =>
       Promise.resolve({ eventMvpRemoved: false }),
     ),

@@ -95,6 +95,24 @@ const PAGES: readonly {
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps', account: 'carte' },
+  {
+    name: 'admin-inscrits',
+    address: '/admin/editions/e-ih',
+    shows: 'Inscrits · 12 / 20',
+    account: 'carte',
+  },
+  {
+    name: 'admin-inscrits-aucun',
+    address: '/admin/editions/e-vide',
+    shows: 'Personne n’est encore inscrit.',
+    account: 'carte',
+  },
+  {
+    name: 'admin-inscrits-apres-resultats',
+    address: '/admin/editions/e-jouee',
+    shows: 'Cette liste ne se modifie plus',
+    account: 'carte',
+  },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
 ];
 
@@ -344,6 +362,49 @@ for (const [name, address, account] of [
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth).toBeLessThanOrEqual(320);
     await page.screenshot({ path: `screens/etroit/inscription-${name}.png`, fullPage: true });
+  });
+}
+
+/** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, retirer un inscrit se confirme au clavier`, async ({ page, baseURL }) => {
+    // Le jour des autres captures : l'édition est à venir, ses inscriptions sont ouvertes.
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin/editions/e-ih', 'carte');
+    const remove = page.getByRole('button', { name: 'Retirer Capitaine-au-long-cours' });
+    await remove.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByText(/Retirer Capitaine-au-long-cours de cette édition/)).toBeFocused();
+    await page.screenshot({
+      path: `screens/${folder}/admin-inscrits-confirmation.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Oui, retirer' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(remove).toBeFocused();
+  });
+}
+
+for (const { name, address } of [
+  { name: 'admin-inscrits', address: '/admin/editions/e-ih' },
+  { name: 'admin-inscrits-aucun', address: '/admin/editions/e-vide' },
+]) {
+  test(`en 320 px, le bloc des inscrits tient (${name})`, async ({ page, baseURL }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 320, address, 'carte');
+    await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
   });
 }
 

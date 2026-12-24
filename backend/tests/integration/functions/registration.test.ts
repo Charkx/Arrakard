@@ -10,7 +10,7 @@ import {
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-/** Les Edge Functions `register` et `unregister`, sur l'API locale (`pnpm db:start`). */
+/** Les Edge Functions `register`, `unregister` et `remove-registration`, sur l'API locale (`pnpm db:start`). */
 const SLUG = 'essai-fonction-inscription';
 const USERS_DOMAIN = 'fonction-inscription.essai.local';
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
@@ -24,6 +24,7 @@ let organizationId: string;
 let editionId: string;
 let member: SignedUp;
 let outsider: SignedUp;
+let admin: SignedUp;
 
 /** Lie un compte Discord d'essai à cet utilisateur, comme une connexion par Discord. */
 async function connectDiscord(userId: string, id: string, name: string): Promise<void> {
@@ -44,9 +45,10 @@ beforeAll(async () => {
   organizationId = await createOrganization(sql, SLUG, V1_RATING_RULES, FIXTURE_ROWS);
   member = await signUp(`membre@${USERS_DOMAIN}`);
   outsider = await signUp(`ailleurs@${USERS_DOMAIN}`);
+  admin = await signUp(`admin@${USERS_DOMAIN}`);
   await sql`
     insert into organization_members (organization_id, user_id, role)
-    values (${organizationId}, ${member.id}, 'member')`;
+    values (${organizationId}, ${member.id}, 'member'), (${organizationId}, ${admin.id}, 'admin')`;
   await connectDiscord(member.id, '900000000000000031', 'membre.essai');
   await connectDiscord(outsider.id, '900000000000000032', 'ailleurs.essai');
   // L'horloge des fonctions est la vraie : une date lointaine reste à venir.
@@ -110,5 +112,37 @@ describe('les fonctions qui inscrivent à une édition', () => {
 
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ error: 'edition_full' });
+  });
+});
+
+describe('la fonction qui retire un inscrit', () => {
+  /** Inscrit un joueur sorti du Discord, et rend ce que la commande attend. */
+  async function registeredPlayer() {
+    const [row] = await sql<{ id: string }[]>`
+      insert into registrations (organization_id, edition_id, discord_user_id, pseudo, role)
+      values (${organizationId}, ${editionId}, '900000000000000034', 'Parti', 'MID') returning id`;
+    return { organizationId, editionId, registrationId: row?.id ?? '' };
+  }
+
+  it('refuse un visiteur et un simple membre', async () => {
+    const input = await registeredPlayer();
+
+    expect((await callFunction('remove-registration', input)).status).toBe(401);
+    expect((await callFunction('remove-registration', input, member.token)).status).toBe(403);
+    expect(await registered()).toHaveLength(1);
+  });
+
+  it('laisse un admin le retirer, puis répond que c’est déjà fait', async () => {
+    const input = await registeredPlayer();
+
+    const response = await callFunction('remove-registration', input, admin.token);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ editionId });
+    expect(await registered()).toHaveLength(0);
+
+    const again = await callFunction('remove-registration', input, admin.token);
+    expect(again.status).toBe(409);
+    expect(await again.json()).toMatchObject({ error: 'already_done' });
   });
 });

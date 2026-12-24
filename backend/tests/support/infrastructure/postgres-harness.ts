@@ -97,6 +97,13 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         role: r.role,
       }));
     },
+    async registrationIds(organizationId, editionId) {
+      const rows = await sql<{ id: string }[]>`
+        select id from registrations
+        where organization_id = ${organizationId} and edition_id = ${editionId}
+        order by pseudo`;
+      return rows.map((r) => r.id);
+    },
     async edition(organizationId, editionId) {
       const [edition] = await sql<{ version: number; closed_at: Date | null }[]>`
         select version, closed_at from editions

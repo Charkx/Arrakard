@@ -208,6 +208,8 @@ export const REFUSED: AdminSource = {
   editions: refused,
   draftMatches: refused,
   editionMatches: refused,
+  registrations: refused,
+  removeRegistration: refused,
   correctMatch: refused,
   deleteMatch: refused,
   lastEditionChange: refused,

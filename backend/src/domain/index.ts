@@ -120,6 +120,7 @@ export {
   isEditionFull,
   registrationsListed,
   registrationsOpen,
+  registrationsRemovable,
 } from './edition/registration.ts';
 export type { DesiredRole, RegistrationFacts } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';

@@ -344,7 +344,8 @@ compte Discord et une carte est privé. Le joueur connecté lit la sienne par la
 fonction `my_card(org)`, qui ne répond que pour celui qui l'appelle
 ([ADR 0053](../adr/0053-un-joueur-lit-sa-carte-par-une-fonction.md)). De même, il
 lit sa propre inscription par `my_registration(edition)`
-([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)).
+([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Un admin lit les inscrits
+d'une édition, avec de quoi les retirer, par `admin_registrations(org, edition)`.
 
 `player_season_ratings.breakdown` garde l'explication de note en JSON, telle
 que le domaine la calcule (`RatingBreakdown`, voir la

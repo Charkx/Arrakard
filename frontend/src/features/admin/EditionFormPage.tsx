@@ -20,6 +20,8 @@ import {
   type EditionForm,
 } from './edition-form.ts';
 import { EditionMatches } from './EditionMatches.tsx';
+import { registrationFacts } from './registrations.ts';
+import { EditionRegistrations } from './EditionRegistrations.tsx';
 import { ImportPanel } from './ImportPanel.tsx';
 import { useAdminData } from './useAdminData.ts';
 import { useCommand, useStaleEdition } from './useCommand.ts';
@@ -67,6 +69,22 @@ export function EditionFormPage() {
               onSaved={saved}
               onStale={changedElsewhere}
             />
+            {editionId !== null && state.data.form.edition !== null && (
+              <EditionRegistrations
+                editionId={editionId}
+                capacity={state.data.form.edition.capacity}
+                facts={
+                  // Sans les matchs, on ne sait pas si des résultats sont publiés.
+                  state.data.matches === null
+                    ? null
+                    : registrationFacts(
+                        state.data.form.edition,
+                        inClosedSeason(state.data.form),
+                        state.data.matches,
+                      )
+                }
+              />
+            )}
             {state.data.matches === null && <p role="alert">{t('admin.matches.error')}</p>}
             {editionId !== null && state.data.form.edition !== null && (
               <EditionMatches

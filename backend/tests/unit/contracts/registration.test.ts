@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { registerRequest, unregisterRequest } from '#contracts/registration.ts';
+import {
+  registerRequest,
+  removeRegistrationRequest,
+  unregisterRequest,
+} from '#contracts/registration.ts';
 import { DESIRED_ROLES } from '#domain/edition/registration.ts';
 
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -28,5 +32,22 @@ describe('unregisterRequest', () => {
   it('ne prend que l’édition', () => {
     expect(unregisterRequest.safeParse(TARGET).success).toBe(true);
     expect(unregisterRequest.safeParse({ ...TARGET, discordUserId: '9' }).success).toBe(false);
+  });
+});
+
+describe('removeRegistrationRequest', () => {
+  const REMOVAL = { ...TARGET, registrationId: ID };
+
+  it('désigne une inscription d’une édition', () => {
+    expect(removeRegistrationRequest.parse(REMOVAL)).toEqual(REMOVAL);
+  });
+
+  it.each([
+    ['sans inscription', TARGET],
+    ['une inscription mal formée', { ...REMOVAL, registrationId: 'r-1' }],
+    // Le journal recopie l'entrée : elle ne porte ni compte Discord, ni nom.
+    ['un compte Discord', { ...REMOVAL, discordUserId: '900000000000000001' }],
+  ])('refuse %s', (_case, body) => {
+    expect(removeRegistrationRequest.safeParse(body).success).toBe(false);
   });
 });

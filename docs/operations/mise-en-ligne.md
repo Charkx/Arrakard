@@ -248,7 +248,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -263,6 +263,16 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase functions deploy register unregister
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **Même exception pour retirer un inscrit** (#120) : `remove-registration`
+   d'abord, puis la migration `20261224140000_admin_registrations.sql`, qui fait
+   apparaître la liste et ses boutons dans l'espace admin.
+
+   ```sh
+   supabase functions deploy remove-registration
    supabase db push --remote --dry-run
    supabase db push --remote
    ```

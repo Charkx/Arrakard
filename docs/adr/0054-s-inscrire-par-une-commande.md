@@ -82,3 +82,20 @@ nulle part dans l'inscription.
 - Le site se redéploie avant la base. Sans la vue, il ne montre ni bouton ni
   liste. Les fonctions se mettent donc en ligne **avant** la migration, à
   l'inverse de l'ordre habituel ([mise en ligne](../operations/mise-en-ligne.md)).
+
+> **Précision (2026-12-24, #120).** Un admin retire un inscrit par la commande
+> `removeRegistration`, réservée aux admins, jusqu'aux premiers résultats publiés
+> (`registrationsRemovable`), donc aussi le jour de la soirée, si la saison n'est
+> pas clôturée. Le type de l'édition ne compte pas : une In House devenue un
+> tournoi n'a plus de liste publique, mais garde ses inscrits, à retirer. Rien
+> n'est retenu contre le joueur, qui peut se réinscrire (décisions de Charly).
+>
+> - L'admin lit la liste par `admin_registrations(org, edition)` (ADR 0031) :
+>   la même que le public, avec l'identifiant de chaque inscription. Elle montre
+>   aussi la carte ou le nom Discord, jamais les deux.
+> - Le journal ne retient que l'édition et cet identifiant, ni nom ni compte
+>   Discord. Une fois l'inscription retirée, il dit donc quel admin a retiré une
+>   inscription, et quand, mais pas de qui elle était.
+> - Le retrait ne paraît pas dans « dernière modification par un autre admin ».
+>   Cette lecture ne rend que la dernière commande : le retrait cacherait la
+>   saisie d'un autre admin, que le bandeau doit signaler.

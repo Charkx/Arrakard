@@ -6,6 +6,7 @@ import {
   executeCommand,
   linkDiscordAccount,
   register,
+  removeRegistration,
   unregister,
   updateEdition,
   type EditionDetails,
@@ -259,6 +260,188 @@ export function describeRegistrationContract(name: string, harness: () => Comman
       await expect(
         executeCommand(h.services, member, updateEdition, { ...IH, editionId, version: 1 }),
       ).rejects.toMatchObject({ reason: 'forbidden' });
+    });
+  });
+
+  describe(`retirer un inscrit : ${name}`, () => {
+    /** Le jour de la soirée, à 20 h à Paris. */
+    const EVENING = new Date('2026-11-27T19:00:00Z');
+
+    /** Une In House à venir où le membre est inscrit. */
+    async function withMember(details: Partial<EditionDetails> = {}) {
+      const s = await start(details);
+      await executeCommand(s.h.services, s.member, register, {
+        editionId: s.editionId,
+        role: 'TOP',
+      });
+      const [registrationId = ''] = await s.h.registrationIds(s.organizationId, s.editionId);
+      return { ...s, target: { editionId: s.editionId, registrationId } };
+    }
+
+    it('un admin retire un inscrit, et lui seul', async () => {
+      const { h, admin, target, registered } = await withMember();
+      await executeCommand(h.services, admin, register, {
+        editionId: target.editionId,
+        role: 'ADC',
+      });
+
+      const outcome = await executeCommand(h.services, admin, removeRegistration, target);
+
+      expect(outcome).toEqual({ editionId: target.editionId });
+      expect((await registered()).map((r) => r.pseudo)).toEqual(['admin.essai']);
+    });
+
+    it('le journal retient qui a retiré quelle inscription, sans nom ni compte Discord', async () => {
+      const { h, organizationId, admin, target } = await withMember();
+
+      await executeCommand(h.services, admin, removeRegistration, target);
+
+      const log = await h.commandLog(organizationId);
+      expect(log.find((entry) => entry.command === 'removeRegistration')).toMatchObject({
+        actorUserId: admin.userId,
+        input: target,
+        outcome: { editionId: target.editionId },
+      });
+      expect(JSON.stringify(log)).not.toContain(MEMBER_DISCORD.id);
+      expect(JSON.stringify(log)).not.toContain(MEMBER_DISCORD.name);
+    });
+
+    it('ne recalcule rien, et l’édition garde sa version', async () => {
+      const { h, organizationId, admin, target } = await withMember();
+      const before = await h.hasProjections(organizationId);
+
+      await executeCommand(h.services, admin, removeRegistration, target);
+
+      expect(removeRegistration.leavesProjections).toBe(true);
+      expect(await h.hasProjections(organizationId)).toBe(before);
+      expect(await h.edition(organizationId, target.editionId)).toMatchObject({ version: 1 });
+    });
+
+    it('retire aussi quelqu’un qui a quitté le Discord', async () => {
+      const { h, organizationId, admin, member, target, registered } = await withMember();
+      await h.services.unitOfWork.run(organizationId, ({ memberships }) =>
+        memberships.setRole(organizationId, member.userId, null, '2026-11-22T20:00:00.000Z'),
+      );
+
+      await executeCommand(h.services, admin, removeRegistration, target);
+
+      expect(await registered()).toEqual([]);
+    });
+
+    it('le joueur retiré peut se réinscrire, et reprend une place', async () => {
+      const { h, admin, member, target, registered } = await withMember({ capacity: 1 });
+      await executeCommand(h.services, admin, removeRegistration, target);
+
+      await executeCommand(h.services, member, register, {
+        editionId: target.editionId,
+        role: 'SUP',
+      });
+
+      expect((await registered()).map((r) => r.role)).toEqual(['SUP']);
+    });
+
+    it('le jour de la soirée, un admin retire encore un inscrit', async () => {
+      const { h, admin, target, registered } = await withMember();
+      const services = { ...h.services, clock: { now: () => EVENING } };
+
+      await executeCommand(services, admin, removeRegistration, target);
+
+      expect(await registered()).toEqual([]);
+    });
+
+    it('retire encore un inscrit d’une In House devenue un tournoi', async () => {
+      const { h, admin, target, registered } = await withMember();
+      await executeCommand(h.services, admin, updateEdition, {
+        ...IH,
+        type: 'tournament',
+        editionId: target.editionId,
+        version: 1,
+      });
+
+      await executeCommand(h.services, admin, removeRegistration, target);
+
+      expect(await registered()).toEqual([]);
+    });
+
+    it('refuse dès les premiers résultats publiés', async () => {
+      const { h, organizationId, admin, target, registered } = await withMember();
+      await h.addPublishedMatch(organizationId, target.editionId, BRISE_ID);
+
+      await expect(
+        executeCommand(h.services, admin, removeRegistration, target),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+      expect(await registered()).toHaveLength(1);
+    });
+
+    it('refuse une édition d’une saison clôturée', async () => {
+      const { h, admin, target } = await withMember();
+      await executeCommand(h.services, admin, closeSeason, { seasonId: SEASON_ID });
+
+      await expect(
+        executeCommand(h.services, admin, removeRegistration, target),
+      ).rejects.toMatchObject({ reason: 'season_closed' });
+    });
+
+    it('une inscription déjà retirée est déjà faite', async () => {
+      const { h, admin, target } = await withMember();
+      await executeCommand(h.services, admin, removeRegistration, target);
+
+      await expect(
+        executeCommand(h.services, admin, removeRegistration, target),
+      ).rejects.toMatchObject({ reason: 'already_done' });
+    });
+
+    it('l’inscription à une autre édition ne se retire pas par celle-ci', async () => {
+      const { h, admin, target, registered } = await withMember();
+      const other = await executeCommand(h.services, admin, createEdition, {
+        ...IH,
+        name: 'IH #11',
+      });
+
+      await expect(
+        executeCommand(h.services, admin, removeRegistration, {
+          ...target,
+          editionId: other.editionId,
+        }),
+      ).rejects.toMatchObject({ reason: 'already_done' });
+      expect(await registered()).toHaveLength(1);
+    });
+
+    it('un admin d’une autre organisation ne trouve pas l’édition', async () => {
+      const h = harness();
+      const seeded = await h.seed();
+      const { organizationId, adminId, memberId } = seeded;
+      await h.connectDiscord(memberId, MEMBER_DISCORD);
+      const { editionId } = await executeCommand(
+        h.services,
+        { userId: adminId, organizationId },
+        createEdition,
+        IH,
+      );
+      await executeCommand(h.services, { userId: memberId, organizationId }, register, {
+        editionId,
+        role: 'TOP',
+      });
+      const [registrationId = ''] = await h.registrationIds(organizationId, editionId);
+
+      await expect(
+        executeCommand(
+          h.services,
+          { userId: seeded.otherAdminId, organizationId: seeded.otherOrganizationId },
+          removeRegistration,
+          { editionId, registrationId },
+        ),
+      ).rejects.toMatchObject({ reason: 'not_found' });
+      expect(await h.registrations(organizationId, editionId)).toHaveLength(1);
+    });
+
+    it('un simple membre ne retire personne, pas même lui', async () => {
+      const { h, member, target, registered } = await withMember();
+
+      await expect(
+        executeCommand(h.services, member, removeRegistration, target),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
+      expect(await registered()).toHaveLength(1);
     });
   });
 }

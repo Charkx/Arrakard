@@ -491,5 +491,8 @@ verify_jwt = false
 [functions.unregister]
 verify_jwt = false
 
+[functions.remove-registration]
+verify_jwt = false
+
 [functions.import-edition]
 verify_jwt = false

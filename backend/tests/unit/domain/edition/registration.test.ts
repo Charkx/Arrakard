@@ -3,6 +3,7 @@ import {
   isEditionFull,
   registrationsListed,
   registrationsOpen,
+  registrationsRemovable,
   type RegistrationFacts,
 } from '#domain/edition/registration.ts';
 
@@ -64,6 +65,26 @@ describe('registrationsListed (ADR 0054)', () => {
     ['pour un type sans inscription', { type: 'tournament' }],
   ])('ne les montre plus %s', (_when, facts) => {
     expect(registrationsListed(inhouse(facts), TODAY)).toBe(false);
+  });
+});
+
+describe('registrationsRemovable (ADR 0054)', () => {
+  it.each<[string, Partial<RegistrationFacts>]>([
+    ['à venir', {}],
+    ['le jour de la soirée', { date: TODAY }],
+    // Un admin a changé son type après coup : ses inscrits restent à retirer.
+    ['devenue un tournoi', { type: 'tournament' }],
+  ])('un admin retire encore un inscrit d’une édition %s', (_case, facts) => {
+    expect(registrationsRemovable(inhouse(facts), TODAY)).toBe(true);
+  });
+
+  it.each<[string, Partial<RegistrationFacts>]>([
+    ['dès les premiers résultats publiés', { date: TODAY, hasPublishedResults: true }],
+    ['quand un admin a clôturé l’édition', { closedAt: '2026-12-20T20:00:00Z' }],
+    ['quand la saison est clôturée', { seasonClosed: true }],
+  ])('plus %s, quel que soit le type', (_case, facts) => {
+    expect(registrationsRemovable(inhouse(facts), TODAY)).toBe(false);
+    expect(registrationsRemovable(inhouse({ ...facts, type: 'tournament' }), TODAY)).toBe(false);
   });
 });
 

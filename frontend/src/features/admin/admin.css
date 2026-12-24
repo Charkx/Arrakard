@@ -369,8 +369,15 @@
 
 .admin-import {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   justify-items: start;
+}
+
+/* Le champ de fichier a une largeur propre, trop grande pour un écran de 320 px. */
+.admin-import > label,
+.admin-import input[type='file'] {
+  max-width: 100%;
 }
 
 .admin-import-title {
@@ -643,4 +650,68 @@
   .admin-preview {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054). */
+.admin-registrations-news {
+  color: var(--positive);
+}
+
+/* Toujours dans la page pour être annoncé ; vide, il ne prend pas de place. */
+.admin-registrations-news:empty {
+  position: absolute;
+}
+
+.admin-registrations-role {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.admin-registrations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-registration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-registration:last-child {
+  border-bottom: 0;
+}
+
+/* Une base nulle : un long pseudo se coupe au lieu de pousser le bouton à la ligne. */
+.admin-registration-text {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.admin-registration-detail {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.admin-registration-rating {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.admin-registration-remove {
+  align-self: center;
+  min-height: var(--size-touch);
+}
+
+.admin-registration-confirm {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--space-2);
 }
