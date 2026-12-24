@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { BottomBar } from './shared/components/BottomBar.tsx';
 import { Footer } from './shared/components/Footer.tsx';
 import { Navbar } from './shared/components/Navbar.tsx';
+import { Flux } from './shared/flux/Flux.tsx';
 import { useI18n } from './shared/i18n/i18n.tsx';
 import { AdminPage } from './features/admin/AdminPage.tsx';
 import { EditionFormPage } from './features/admin/EditionFormPage.tsx';
@@ -25,6 +26,8 @@ export function App() {
 
   return (
     <div className="site">
+      {/* Atténué partout tant que `/` renvoie au classement. L'accueil (#114) le mettra plein sur `/`. */}
+      <Flux intensity="dimmed" />
       <Navbar account={<AccountArea />} />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
       <p role="note" className="read-only-banner">

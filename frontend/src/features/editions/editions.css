@@ -89,6 +89,12 @@
   position: relative;
 }
 
+/* Le survol éclaircit la ligne : `--ink-3` y passerait sous 4,5:1. */
+.editions-row:hover .editions-row-detail,
+.editions-row:hover .editions-row-type {
+  color: var(--ink-2);
+}
+
 .editions-row-live {
   display: flex;
   align-items: center;

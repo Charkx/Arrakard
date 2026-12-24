@@ -110,6 +110,13 @@
   background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
 }
 
+/* Le survol éclaircit la ligne : `--ink-3` y passerait sous 4,5:1. */
+.ev-match summary:hover .ev-side:not(.win),
+.ev-match summary:hover .ev-score,
+.ev-match summary:hover .ev-match-note {
+  color: var(--ink-2);
+}
+
 .ev-match-teams {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -321,7 +328,8 @@
   min-width: 22px;
   font-family: var(--font-display);
   font-size: 14px;
-  color: var(--ink-3);
+  /* Des lignes du classement sont teintées : `--ink-3` y passerait sous 4,5:1. */
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -345,7 +353,7 @@
 }
 
 .ev-rank-n {
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 .ev-rank-1.medal {
@@ -414,7 +422,8 @@
 }
 
 .ev-losses {
-  color: var(--ink-3);
+  /* Même raison que `.ev-rank-num`. */
+  color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 

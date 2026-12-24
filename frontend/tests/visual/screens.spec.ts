@@ -78,6 +78,7 @@ for (const viewport of VIEWPORTS) {
       await expect.soft(page.getByRole('status'), 'La page charge encore').toHaveCount(0);
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
+      await waitForFlux(page);
 
       await page.screenshot({
         path: `screens/${viewport.name}/${name}.png`,
@@ -242,6 +243,7 @@ async function openAt(
   await expect(page.getByRole('status')).toHaveCount(0);
   // Les mesures dépendent des polices : la police de secours est plus large.
   await page.evaluate(() => document.fonts.ready);
+  await waitForFlux(page);
 }
 
 for (const { name, address, account } of PAGES) {
@@ -403,3 +405,34 @@ test('une déconnexion refusée se voit sous la barre', async ({ page, baseURL }
   await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'screens/compte/deconnexion-refusee-390.png' });
 });
+
+test('le fond Flux donne la même image à chaque ouverture', async ({ page, baseURL }) => {
+  const capture = async () => {
+    await openAt(page, baseURL, 390, '/how-it-works');
+    return page.locator('canvas.flux').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  };
+
+  expect(await capture()).toBe(await capture());
+});
+
+test('le fond Flux bouge quand l’écran accepte le mouvement', async ({ page, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openAt(page, baseURL, 390, '/how-it-works');
+  const flux = page.locator('canvas.flux');
+
+  const before = await flux.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
+  await expect
+    .poll(() => flux.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()))
+    .not.toBe(before);
+});
+
+/** Attend le fond Flux : il démarre après le premier affichage, donc parfois après le contenu. */
+async function waitForFlux(page: Page) {
+  const isDrawn = () =>
+    page.locator('canvas.flux').evaluate((canvas: HTMLCanvasElement) => {
+      const pen = canvas.getContext('2d');
+      return pen?.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0);
+    });
+  await expect.poll(isDrawn, 'Le fond Flux est vide').toBe(true);
+}

@@ -1,6 +1,6 @@
 import type { BannerPattern } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
-import { seededRandom } from './random.ts';
+import { seededRandom } from '../random.ts';
 
 /** Le cadre du dessin, dans ses propres unités : la page l'agrandit ou le rogne. */
 export const WIDTH = 600;

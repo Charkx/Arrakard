@@ -36,6 +36,21 @@ describe('le site', () => {
     expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
   });
 
+  it('ouvre la racine sur un fond Flux déjà atténué, sans passer par le fond plein', () => {
+    // Le fond demande son dessin dès le premier rendu, avant la redirection.
+    const seen: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      seen.push(this.className);
+      return null;
+    });
+
+    openSite('/');
+
+    expect(seen).toEqual(['flux flux--dimmed']);
+  });
+
   it('s’affiche en français pour un navigateur en français', () => {
     givenBrowserLanguage('fr-FR');
 

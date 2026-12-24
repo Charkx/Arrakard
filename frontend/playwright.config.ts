@@ -15,6 +15,8 @@ export default defineConfig({
     baseURL: SITE,
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
+    // Le fond Flux devient une image fixe, la même à chaque ouverture : les captures aussi.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: {
     command: `pnpm exec vite --host 127.0.0.1 --port ${PORT} --strictPort`,
