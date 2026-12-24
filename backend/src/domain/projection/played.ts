@@ -83,6 +83,12 @@ function goldPerMinute(gold: number, durationSeconds: number): number {
   return Math.round((gold / (durationSeconds / 60)) * 10) / 10;
 }
 
+/** Le pseudo d'un joueur ; son identifiant s'il est inconnu. */
+export function nicknamesOf(facts: Pick<Facts, 'players'>): (playerId: string) => string {
+  const nicknames = new Map(facts.players.map((p) => [p.id, p.nickname]));
+  return (playerId) => nicknames.get(playerId) ?? playerId;
+}
+
 /** Un ordre fixe, le même sur toutes les machines. */
 export function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;

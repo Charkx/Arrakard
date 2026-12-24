@@ -123,4 +123,4 @@ export function topRiser<T extends RiserGain>(
 
 type RiserGain = Pick<Riser, 'playerId' | 'ratingBefore' | 'ratingAfter'>;
 
-const gain = (riser: RiserGain): number => riser.ratingAfter - riser.ratingBefore;
+export const gain = (riser: RiserGain): number => riser.ratingAfter - riser.ratingBefore;

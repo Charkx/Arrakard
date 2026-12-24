@@ -66,6 +66,6 @@ ne départage deux joueurs à égalité. #90 a besoin de règles écrites.
   l'album montre (anomalie A2, question Q5).
 - Un joueur qui n'a joué que des matchs hors saison n'a pas de saison passée.
 - L'accueil départage les titres de MVP par le pseudo seul et cache les archivés. À
-  égalité, il peut nommer un autre joueur que l'aperçu de l'album : #90 devra les accorder.
+  égalité, il peut nommer un autre joueur que l'aperçu de l'album : #107 devra les accorder.
 - #90 n'a besoin d'aucune saisie nouvelle : tout se calcule avec les faits (matchs,
   performances, publications, MVP) et les projections existantes.

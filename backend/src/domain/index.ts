@@ -102,6 +102,7 @@ export type { EditionHistoryEntry, EditionStandings, Projections } from './proje
 export { compareRisers, topRiser } from './projection/recap.ts';
 export type { Recap, Riser } from './projection/recap.ts';
 export type { TimelineStep } from './projection/timeline.ts';
+export type { SeasonReward } from './projection/season-rewards.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
 export {
   E1_E2_RATING_RULES,

@@ -8,9 +8,16 @@ import {
 } from '../standings/event-standings.ts';
 import { computePlayerStats, type PlayerStats } from '../stats/stats.ts';
 import type { EditionFact, Facts } from '../facts.ts';
-import { chronological, compareStrings, editionsInOrder, type Played } from './played.ts';
+import {
+  chronological,
+  compareStrings,
+  editionsInOrder,
+  nicknamesOf,
+  type Played,
+} from './played.ts';
 import { projectRecaps, type Recap } from './recap.ts';
 import { projectTimeline, type TimelineStep } from './timeline.ts';
+import { projectSeasonRewards, type SeasonReward } from './season-rewards.ts';
 import { projectSeasonRatings, type SeasonRating } from './season-ratings.ts';
 
 /** Ce qu'un joueur a fait lors d'une édition, et sa note de carrière à l'issue. */
@@ -37,6 +44,8 @@ export interface Projections {
   readonly recaps: readonly Recap[];
   /** La frise de tous les joueurs (glossaire). */
   readonly timeline: readonly TimelineStep[];
+  /** Les récompenses de chaque saison, celle en cours comprise (ADR 0058). */
+  readonly seasonRewards: readonly SeasonReward[];
 }
 
 /**
@@ -46,13 +55,16 @@ export interface Projections {
 export function project(facts: Facts, rules: RatingRules): Projections {
   const editions = editionsInOrder(facts);
   const played = chronological(facts, editions, rules);
+  const seasonRatings = projectSeasonRatings(played);
+  const timeline = projectTimeline(played, facts.publications);
 
   return {
-    seasonRatings: projectSeasonRatings(played),
+    seasonRatings,
     editionHistory: projectEditionHistory(played, editions),
     editionStandings: projectEditionStandings(played, editions, facts),
     recaps: projectRecaps(facts, rules),
-    timeline: projectTimeline(played, facts.publications),
+    timeline,
+    seasonRewards: projectSeasonRewards(facts, played, seasonRatings, timeline),
   };
 }
 
@@ -91,8 +103,7 @@ function projectEditionStandings(
   editions: readonly EditionFact[],
   facts: Facts,
 ): EditionStandings[] {
-  const nicknames = new Map(facts.players.map((p) => [p.id, p.nickname]));
-  const nicknameOf = (playerId: string) => nicknames.get(playerId) ?? playerId;
+  const nicknameOf = nicknamesOf(facts);
   const byEdition = Map.groupBy(played, (p) => p.edition.id);
 
   return editions.flatMap((edition) => {
