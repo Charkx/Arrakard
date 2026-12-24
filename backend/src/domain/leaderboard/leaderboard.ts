@@ -1,3 +1,4 @@
+import { compareNames } from '../identity/names.ts';
 import type { Role } from '../performance.ts';
 
 export type Division = 'div1' | 'div2';
@@ -49,8 +50,7 @@ const byWinrate = descending((p) => p.winrate);
 const byKda = descending((p) => p.kda);
 const byGames = descending((p) => p.games);
 
-const collator = new Intl.Collator('fr', { sensitivity: 'base' });
-const byNickname: Criterion = (a, b) => collator.compare(a.nickname, b.nickname);
+const byNickname: Criterion = (a, b) => compareNames(a.nickname, b.nickname);
 
 /** Critère principal, puis cascade de départage déterministe. */
 const CASCADES: Record<LeaderboardSort, readonly Criterion[]> = {

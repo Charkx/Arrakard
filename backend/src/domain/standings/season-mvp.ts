@@ -1,4 +1,5 @@
 import { countBy } from '../counting.ts';
+import { compareNames } from '../identity/names.ts';
 
 export interface SeasonMvpEvent {
   readonly eventMvpPlayerId?: string;
@@ -14,8 +15,6 @@ export interface SeasonMvpRow {
   /** MVP de match, à titre informatif et pour départager. */
   readonly matchMvps: number;
 }
-
-const collator = new Intl.Collator('fr', { sensitivity: 'base' });
 
 /**
  * Classement MVP sur une période (règlement, art. 1 : seul le titre de MVP de
@@ -38,7 +37,7 @@ export function rankSeasonMvps(
       (a, b) =>
         b.titles - a.titles ||
         b.matchMvps - a.matchMvps ||
-        collator.compare(nicknameOf(a.playerId), nicknameOf(b.playerId)),
+        compareNames(nicknameOf(a.playerId), nicknameOf(b.playerId)),
     )
     .map((row, index) => ({ rank: index + 1, ...row }));
 }

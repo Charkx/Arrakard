@@ -10,6 +10,7 @@ import {
   aMatch,
   anEntry,
   aProfile,
+  aSeasonCard,
   NOBODY,
   REFUSED,
   type SiteData,
@@ -264,22 +265,38 @@ const LEAGUE_MATCHES = toMatches([
   ...aDemoMatch(4, ['MAR', 'PHA'], 'MAR', { matchday: 2 }),
 ]);
 
-const NO_RESULT = { standings: [], matches: [], participants: [], topRiser: null };
+/** Une ligue terminée : deux journées, puis une finale en un match, avec un remplaçant. */
+const FINISHED_LEAGUE_MATCHES = toMatches([
+  ...aDemoMatch(1, ['PHA', 'MAR'], 'MAR', { matchday: 1 }),
+  ...aDemoMatch(2, ['Les Gardiens du Grand Large', 'PHA'], 'PHA', { matchday: 2 }),
+  ...aDemoMatch(3, ['PHA', 'MAR'], 'PHA', { matchday: 3, isFinal: true }).map((row) =>
+    row.nickname === 'Vigie' ? { ...row, playerId: 'p-Balise', nickname: 'Balise' } : row,
+  ),
+]);
+
+/** Les cartes de la saison ; l'équipe de Zaun n'en a pas. */
+const CARDS = [
+  ...entries,
+  aSeasonCard({ playerId: 'p-Balise', rating: 74, impact: 68, clutch: 81, teamTag: null }),
+];
+
+const NO_RESULT = { standings: [], matches: [], participants: [], topRiser: null, cards: [] };
 
 const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => {
   const resultPoints = team === 'PHA' ? 20 : 10;
-  const statPoints = 12 - i;
+  const statPoints = 12 - (i === 2 ? 1 : i);
   const mvpPoints = i === 0 ? 5 : 0;
   return {
     playerId,
     nickname,
-    rank: i + 1,
+    // Lanterne et Misaine à égalité, au même rang.
+    rank: i === 2 ? 2 : i + 1,
     team: team === 'PHA' ? 'Demacia' : 'Targon',
     role,
     champion,
     wins: team === 'PHA' ? 2 : 1,
     losses: team === 'PHA' ? 1 : 2,
-    kills: 15 - i,
+    kills: 15 - (i === 2 ? 1 : i),
     deaths: 9,
     assists: 24 - i,
     isEventMvp: i === 0,
@@ -417,6 +434,82 @@ export const DEMO_SITE: SiteData = {
       matches: INHOUSE_MATCHES,
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
+      cards: CARDS,
+    },
+    'e-finie': {
+      edition: aHeader({
+        editionId: 'e-finie',
+        name: 'Ligue des Phares',
+        type: 'league_div1',
+        date: '2026-10-03',
+        subtitle: 'Phase régulière',
+        streamed: true,
+        eventMvp: 'Hauban',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      participants: [],
+      topRiser: { nickname: 'Misaine', gain: 14 },
+      cards: CARDS,
+    },
+    // Clôturée par un admin, sans finale : ni vainqueur, ni équipe championne.
+    'e-sans-vainqueur': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-sans-vainqueur',
+        name: 'Tournoi interrompu',
+        type: 'tournament',
+        closedAt: '2026-11-22T10:00:00.000Z',
+        hasPublishedResults: true,
+      }),
+      standings,
+      matches: INHOUSE_MATCHES.filter((match) => !match.isFinal),
+      cards: CARDS,
+    },
+    // Hors saison : une équipe championne, mais aucune note à montrer.
+    'e-hors-saison': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-hors-saison',
+        name: 'Soirée amicale du grand large',
+        date: '2026-08-14',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: INHOUSE_MATCHES,
+    },
+    // Un champion archivé n'a plus de carte : il garde sa place entre les autres.
+    'e-champion-archive': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-champion-archive',
+        name: 'Ligue des Récifs',
+        type: 'league_div1',
+        date: '2026-09-05',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      cards: CARDS.filter((card) => card.playerId !== 'p-lanterne'),
+    },
+    // Les cartes n'ont pas pu être lues : la page le dit.
+    'e-cartes-illisibles': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-cartes-illisibles',
+        name: 'Ligue des Brumes',
+        type: 'league_div1',
+        date: '2026-09-12',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      cards: null,
     },
     'e-2': {
       ...NO_RESULT,
@@ -431,6 +524,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: LEAGUE_MATCHES,
+      cards: CARDS,
     },
     'e-ih': anUpcomingInhouse({
       editionId: 'e-ih',

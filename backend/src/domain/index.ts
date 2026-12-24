@@ -23,7 +23,11 @@ export type {
 } from './leaderboard/leaderboard.ts';
 export { leaderboardPosition } from './leaderboard/position.ts';
 export type { LeaderboardPosition } from './leaderboard/position.ts';
-export { computeEventStandings, OFFICIAL_SCORING } from './standings/event-standings.ts';
+export {
+  computeEventStandings,
+  OFFICIAL_SCORING,
+  parseScoring,
+} from './standings/event-standings.ts';
 export type {
   EventFacts,
   EventMatch,
@@ -33,7 +37,7 @@ export type {
 } from './standings/event-standings.ts';
 export { rankSeasonMvps } from './standings/season-mvp.ts';
 export type { SeasonMvpEvent, SeasonMvpRow } from './standings/season-mvp.ts';
-export { normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';
 export type { DirectoryPlayer, Resolution } from './identity/resolve.ts';
 export { parseDuration, parseNumberedStatsSheet, parseStatsSheet } from './import/stats-sheet.ts';
@@ -115,8 +119,10 @@ export type { DesiredRole, RegistrationFacts } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { designatingPublication } from './edition/event-mvp.ts';
-export { editionWinner, finalConflict, matchupScore } from './edition/final.ts';
+export { championLineup, editionWinner, finalConflict, matchupScore } from './edition/final.ts';
 export type { Matchup, MatchupScore } from './edition/final.ts';
+export { editionTeams } from './edition/teams.ts';
+export type { EditionTeam } from './edition/teams.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';

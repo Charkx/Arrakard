@@ -1,4 +1,5 @@
 import { mostFrequent } from '../counting.ts';
+import { compareNames } from '../identity/names.ts';
 import type { MatchResult, Role } from '../performance.ts';
 
 /** Barème du classement de soirée (glossaire : « Barème »). */
@@ -24,6 +25,21 @@ export const OFFICIAL_SCORING: ScoringRules = {
   mvpEvent: 10,
   mvpMatch: 0,
 };
+
+/**
+ * Le barème enregistré avec une édition, ou null s'il n'y en a pas ou s'il est
+ * incomplet ou mal formé : l'édition suit alors l'officiel. Des points entiers,
+ * comme le classement les range.
+ */
+export function parseScoring(saved: unknown): ScoringRules | null {
+  if (typeof saved !== 'object' || saved === null) return null;
+  const { win, loss, kill, assist, death, mvpEvent, mvpMatch } = saved as Record<string, unknown>;
+  const scoring = { win, loss, kill, assist, death, mvpEvent, mvpMatch };
+  return isComplete(scoring) ? scoring : null;
+}
+
+const isComplete = (scoring: Record<keyof ScoringRules, unknown>): scoring is ScoringRules =>
+  Object.values(scoring).every(Number.isInteger);
 
 /** Performance d'un joueur identifié, dans un match d'une édition. */
 export interface MatchPerformance {
@@ -77,11 +93,9 @@ export interface EventStandingRow {
   readonly points: number;
 }
 
-const collator = new Intl.Collator('fr', { sensitivity: 'base' });
-
 /**
  * Classement en points d'une édition selon son barème. Départage : points,
- * puis kills, puis pseudo.
+ * puis kills. Les joueurs encore à égalité ont le même rang, rangés par pseudo.
  */
 export function computeEventStandings(
   event: EventFacts,
@@ -124,15 +138,16 @@ export function computeEventStandings(
     };
   });
 
+  const byScore = (a: Score, b: Score) => b.points - a.points || b.kills - a.kills;
   return rows
-    .sort(
-      (a, b) =>
-        b.points - a.points ||
-        b.kills - a.kills ||
-        collator.compare(nicknameOf(a.playerId), nicknameOf(b.playerId)),
-    )
-    .map((row, index) => ({ rank: index + 1, ...row }));
+    .sort((a, b) => byScore(a, b) || compareNames(nicknameOf(a.playerId), nicknameOf(b.playerId)))
+    .map((row, _index, sorted) => ({
+      rank: sorted.findIndex((other) => byScore(other, row) === 0) + 1,
+      ...row,
+    }));
 }
+
+type Score = Pick<EventStandingRow, 'points' | 'kills'>;
 
 interface PlayerAccumulator {
   playerId: string;

@@ -1,3 +1,8 @@
+const collator = new Intl.Collator('fr', { sensitivity: 'base' });
+
+/** Range deux noms (pseudos ou équipes) par ordre alphabétique, casse et accents ignorés. */
+export const compareNames = (a: string, b: string): number => collator.compare(a, b);
+
 /** Forme canonique d'une graphie de pseudo : minuscules, sans accents, espaces simples. */
 export function normalizeAlias(name: string): string {
   return name
