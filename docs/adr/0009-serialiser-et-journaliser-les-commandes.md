@@ -3,6 +3,7 @@
 - **Statut** : Accepté, précisé par [0046](0046-annoncer-apres-la-publication.md) (le sort d'une annonce entre au journal)
 - **Date** : 2026-10-06 (accepté le 2026-11-11)
 - **Complète** : [0005](0005-ecritures-par-commandes.md)
+- **Complété par** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (une commande tait au journal une entrée privée)
 
 ## Contexte
 

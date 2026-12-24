@@ -199,6 +199,10 @@ pendant la tranche 1, rien n'est donc perdu. Le chargement se fait en une
 seule transaction : s'il échoue, le site garde les données d'avant. Le site
 n'a pas besoin d'être redéployé.
 
+**Attention** : depuis que les joueurs s'inscrivent et personnalisent leur carte
+sur le nouveau site, un rechargement efface leurs inscriptions et leurs choix (titre,
+fond, comptes Riot), et remet ceux de la v1.
+
 Si une migration a été fusionnée depuis le dernier rechargement, lance
 d'abord `supabase db push --remote`.
 
@@ -248,7 +252,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -273,6 +277,18 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase functions deploy remove-registration
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **Même exception pour personnaliser sa carte**
+   ([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)) :
+   `customize-card` d'abord, puis la migration
+   `20261224150000_card_customization.sql`, qui fait apparaître le bouton
+   « Personnaliser » et cache les comptes Riot secondaires.
+
+   ```sh
+   supabase functions deploy customize-card
    supabase db push --remote --dry-run
    supabase db push --remote
    ```
