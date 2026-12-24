@@ -39,4 +39,7 @@ l'écart E16 l'a refusé : l'historique se recalcule.
   milliers de lignes au plus à l'échelle du projet.
 - La migration part **avant** les fonctions : sans la table, tout recalcul
   échouerait, donc toute commande.
-- La frise reste vide jusqu'à la première commande qui suit la migration.
+- La frise reste vide jusqu'à la première commande qui suit la migration ; d'ici là,
+  l'onglet d'un joueur noté ne paraît pas.
+- L'historique de note reste au grain de l'édition : la frise couvre le grain de la
+  publication que l'ADR 0012 prévoyait.

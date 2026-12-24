@@ -5,7 +5,8 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
-import type { PlayerProfile, PlayerStep } from './player.ts';
+import { Delta } from './Delta.tsx';
+import type { PlayerProfile, TimelineStepView } from './player.ts';
 
 /** L'échelle de la carte sur la maquette : 180 px de large. */
 const CARD_SCALE = 0.56;
@@ -18,7 +19,7 @@ export function TimelineTab({
 }: {
   readonly profile: PlayerProfile;
   /** De la plus ancienne à la plus récente. */
-  readonly steps: readonly PlayerStep[];
+  readonly steps: readonly TimelineStepView[];
   readonly look: CardLook;
 }) {
   const { t, language } = useI18n();
@@ -41,8 +42,12 @@ export function TimelineTab({
     month: 'short',
     timeZone: 'Europe/Paris',
   });
-  const labelOf = ({ editionName, publishedAt }: PlayerStep) =>
-    `${editionName} · ${day.format(new Date(publishedAt))}`;
+  const labels = numbered(
+    steps.map(
+      ({ editionName, publishedAt }) => `${editionName} · ${day.format(new Date(publishedAt))}`,
+    ),
+  );
+  const label = labels[index] ?? '';
 
   return (
     <Block>
@@ -76,7 +81,7 @@ export function TimelineTab({
                 min={0}
                 max={steps.length - 1}
                 value={index}
-                aria-valuetext={t('timeline.value', { step: labelOf(step), rating: step.rating })}
+                aria-valuetext={t('timeline.value', { step: label, rating: step.rating })}
                 onChange={(event) => {
                   setIndex(event.target.valueAsNumber);
                 }}
@@ -92,7 +97,7 @@ export function TimelineTab({
                         setIndex(i);
                       }}
                     >
-                      {labelOf(each)}
+                      {labels[i]}
                     </button>
                   </li>
                 ))}
@@ -100,7 +105,7 @@ export function TimelineTab({
             </>
           )}
           <div aria-live="polite">
-            <StepDetail step={step} label={labelOf(step)} nickname={profile.nickname} />
+            <StepDetail step={step} label={label} nickname={profile.nickname} />
           </div>
         </div>
       </div>
@@ -108,13 +113,21 @@ export function TimelineTab({
   );
 }
 
+/** Une ligue peut publier plusieurs journées le même jour : à nom égal, un numéro les distingue. */
+const numbered = (labels: readonly string[]): string[] =>
+  labels.map((label, i) =>
+    labels.indexOf(label) === labels.lastIndexOf(label)
+      ? label
+      : `${label} (${labels.slice(0, i + 1).filter((other) => other === label).length})`,
+  );
+
 /** Ce que cette publication a changé pour le joueur. */
 function StepDetail({
   step: { ratingBefore, rating, tier },
   label,
   nickname,
 }: {
-  readonly step: PlayerStep;
+  readonly step: TimelineStepView;
   readonly label: string;
   readonly nickname: string;
 }) {
@@ -125,12 +138,7 @@ function StepDetail({
     <>
       <p className="pp-step-head">
         <span className="pp-step-rating">{rating}</span>
-        {delta !== 0 && (
-          <strong className={delta > 0 ? 'pp-up' : 'pp-down'}>
-            {delta > 0 ? '+' : ''}
-            {delta}
-          </strong>
-        )}
+        {delta !== 0 && <Delta value={delta} />}
         <span className="pp-timeline-hint">{t('timeline.after', { step: label })}</span>
       </p>
       {ratingBefore === null && (

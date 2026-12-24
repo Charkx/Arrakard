@@ -18,6 +18,7 @@ import {
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer } from './CardCustomizer.tsx';
+import { Delta } from './Delta.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
@@ -295,8 +296,9 @@ function ProfileTabs({
 }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
-  // Sans la frise, la base en ligne n'est pas prête : rien à montrer (ADR 0056).
-  const shown = TABS.filter((id) => id !== 'timeline' || timeline !== undefined);
+  // Frise absente, ou vide pour un joueur noté : la base en ligne n'est pas prête (ADR 0056).
+  const hasTimeline = timeline !== undefined && (timeline.length > 0 || profile.season === null);
+  const shown = TABS.filter((id) => id !== 'timeline' || hasTimeline);
   const selected = shown.find((id) => id === params.get('tab')) ?? 'note';
 
   return (
@@ -385,11 +387,7 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
             ...(delta !== 0 && {
               detail: (
                 <>
-                  <strong className={delta > 0 ? 'pp-up' : 'pp-down'}>
-                    {delta > 0 ? '+' : ''}
-                    {delta}
-                  </strong>{' '}
-                  {t('profile.sinceLastEdition')}
+                  <Delta value={delta} /> {t('profile.sinceLastEdition')}
                 </>
               ),
             }),

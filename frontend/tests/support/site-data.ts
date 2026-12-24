@@ -12,7 +12,7 @@ import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type {
-  PlayerStep,
+  TimelineStepView,
   PlayedMatch,
   PlayerPageData,
   PlayerProfile,
@@ -162,7 +162,7 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
 });
 
 /** Une étape de la frise d'un joueur : sa première note de la saison, par défaut. */
-export const aStep = (overrides: Partial<PlayerStep> = {}): PlayerStep => ({
+export const aStep = (overrides: Partial<TimelineStepView> = {}): TimelineStepView => ({
   publicationId: 'pub-1',
   publishedAt: '2026-11-20T21:00:00.000Z',
   editionName: 'IH #1',

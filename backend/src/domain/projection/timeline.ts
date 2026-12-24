@@ -2,7 +2,7 @@ import type { Facts } from '../facts.ts';
 import type { Role } from '../performance.ts';
 import type { RatingResult } from '../rating/rating.ts';
 import { mostPlayedChampions } from '../stats/champions.ts';
-import { compareStrings, publicationsInOrder, type Played } from './played.ts';
+import { compareStrings, publicationRank, publicationsInOrder, type Played } from './played.ts';
 import { projectSeasonRatings } from './season-ratings.ts';
 
 /** Combien de champions une carte montre. */
@@ -35,40 +35,47 @@ export function projectTimeline(
   publications: Facts['publications'],
 ): TimelineStep[] {
   const inOrder = publicationsInOrder(publications);
-  const rankOf = new Map(inOrder.flatMap((p, rank) => p.matchIds.map((id) => [id, rank])));
-  const rank = ({ match }: Played) => rankOf.get(match.id) ?? -1;
+  const rank = publicationRank(inOrder);
   // La note de saison d'un joueur ne dépend que de ses propres matchs de la saison.
-  const bySeasonPlayer = Map.groupBy(
-    played.filter((p) => p.counts && p.edition.seasonId !== null),
-    (p) => JSON.stringify([p.edition.seasonId, p.fact.playerId]),
-  );
+  const bySeasonPlayer = [
+    ...Map.groupBy(
+      played.filter((p) => p.counts && p.edition.seasonId !== null),
+      (p) => JSON.stringify([p.edition.seasonId, p.fact.playerId]),
+    ).values(),
+  ];
 
-  return [...bySeasonPlayer.values()]
-    .flatMap((own) =>
-      [...new Set(own.map(rank))].flatMap((current) => {
-        const publication = inOrder[current];
-        const sofar = own.filter((p) => rank(p) <= current);
-        const [after] = projectSeasonRatings(sofar);
-        if (publication === undefined || after === undefined) return [];
-        const [before] = projectSeasonRatings(own.filter((p) => rank(p) < current));
-        return {
-          current,
-          step: {
-            playerId: after.playerId,
-            publicationId: publication.id,
-            seasonId: after.seasonId,
-            ratingBefore: before?.rating.rating ?? null,
-            rating: after.rating,
-            dominantRole: after.dominantRole,
-            games: after.stats.games,
-            editionsPlayed: new Set(sofar.map((p) => p.edition.id)).size,
-            topChampions: mostPlayedChampions(sofar.map((p) => p.fact))
-              .slice(0, SHOWN_CHAMPIONS)
-              .map(({ champion }) => champion),
-          },
-        };
-      }),
-    )
-    .sort((a, b) => a.current - b.current || compareStrings(a.step.playerId, b.step.playerId))
-    .map(({ step }) => step);
+  return inOrder.flatMap(({ id }, current) =>
+    bySeasonPlayer
+      .filter((own) => own.some((p) => rank(p.match.id) === current))
+      .flatMap((own) =>
+        stepAfter(
+          id,
+          own.filter((p) => rank(p.match.id) < current),
+          own.filter((p) => rank(p.match.id) <= current),
+        ),
+      )
+      .sort((a, b) => compareStrings(a.playerId, b.playerId)),
+  );
+}
+
+/** L'étape d'un joueur : ses matchs de la saison avant la publication, puis avec elle. */
+function stepAfter(
+  publicationId: string,
+  before: readonly Played[],
+  sofar: readonly Played[],
+): TimelineStep[] {
+  const [ratedBefore] = projectSeasonRatings(before);
+  return projectSeasonRatings(sofar).map((after) => ({
+    playerId: after.playerId,
+    publicationId,
+    seasonId: after.seasonId,
+    ratingBefore: ratedBefore?.rating.rating ?? null,
+    rating: after.rating,
+    dominantRole: after.dominantRole,
+    games: after.stats.games,
+    editionsPlayed: new Set(sofar.map((p) => p.edition.id)).size,
+    topChampions: mostPlayedChampions(sofar.map((p) => p.fact))
+      .slice(0, SHOWN_CHAMPIONS)
+      .map(({ champion }) => champion),
+  }));
 }

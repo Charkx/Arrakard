@@ -64,7 +64,7 @@ export interface PlayedMatch {
 }
 
 /** Une étape de la frise du joueur (vue `player_timeline_view`) : sa carte après une publication. */
-export interface PlayerStep {
+export interface TimelineStepView {
   readonly publicationId: string;
   /** Date et heure ISO. */
   readonly publishedAt: string;
@@ -96,7 +96,7 @@ export interface PlayerPageData {
    * Sa frise de la saison active, de la plus ancienne étape à la plus récente. Absente tant
    * que la base en ligne n'a pas la vue, ou si elle n'a pas pu être lue (ADR 0056).
    */
-  readonly timeline?: readonly PlayerStep[] | undefined;
+  readonly timeline?: readonly TimelineStepView[] | undefined;
 }
 
 /** Les matchs du plus récent au plus ancien : par date d'édition, puis par numéro de match. */

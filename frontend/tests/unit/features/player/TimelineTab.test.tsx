@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlayerPageData, PlayerStep } from '#src/features/player/player.ts';
+import type { PlayerPageData, TimelineStepView } from '#src/features/player/player.ts';
 import { aProfile, openSite } from '#support/render.tsx';
 import { aStep } from '#support/site-data.ts';
 
@@ -34,7 +34,7 @@ const DOWN = aStep({
 });
 
 const openTimeline = async (
-  timeline: readonly PlayerStep[],
+  timeline: readonly TimelineStepView[],
   data: Partial<PlayerPageData> = {},
 ) => {
   openSite('/player/p-lanterne?tab=timeline', {
@@ -90,9 +90,32 @@ describe('l’onglet Frise', () => {
   });
 
   it('sans étape, dit que le joueur n’a pas encore joué', async () => {
-    const tab = await openTimeline([]);
+    const tab = await openTimeline([], { profile: aProfile({ season: null }) });
 
     expect(tab.getByText(/Pas encore de partie/)).toBeDefined();
+  });
+
+  it('numérote les étapes d’une même édition publiées le même jour', async () => {
+    const tab = await openTimeline([
+      FIRST,
+      aStep({ publicationId: 'pub-2', publishedAt: '2026-11-20T21:00:01.000Z' }),
+      DOWN,
+    ]);
+
+    expect(tab.getAllByRole('button').map((step) => step.textContent)).toEqual([
+      'IH #1 · 20 nov. (1)',
+      'IH #1 · 20 nov. (2)',
+      'IH #3 · 4 déc.',
+    ]);
+  });
+
+  it('ne paraît pas pour un joueur noté dont la frise n’est pas encore calculée', async () => {
+    openSite('/player/p-lanterne?tab=timeline', {
+      players: { 'p-lanterne': { profile: aProfile(), matches: [], timeline: [] } },
+    });
+
+    expect(await screen.findByRole('tab', { name: 'Note', selected: true })).toBeDefined();
+    expect(screen.queryByRole('tab', { name: 'Frise' })).toBeNull();
   });
 
   it('ne paraît pas tant que la frise n’a pas pu être lue', async () => {

@@ -37,7 +37,7 @@ import type {
   MergedPlayer,
   PlayedMatch,
   PlayerPageData,
-  PlayerStep,
+  TimelineStepView,
 } from '../features/player/player.ts';
 import { permanentTeam, type TeamWithColor } from '../shared/identity/team-colors.ts';
 
@@ -379,7 +379,7 @@ interface PlayerTimelineViewRow {
   readonly top_champions: readonly string[];
 }
 
-const toStep = (row: PlayerTimelineViewRow): PlayerStep => ({
+const toStep = (row: PlayerTimelineViewRow): TimelineStepView => ({
   publicationId: row.publication_id,
   publishedAt: row.published_at,
   editionName: row.edition_name,
