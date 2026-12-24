@@ -225,6 +225,15 @@ describe('l’import du fichier Excel d’une édition', () => {
     expect(screen.getByRole('radiogroup', { name: 'Sirocco : VNT → NOX' })).toBeTruthy();
   });
 
+  it('nomme les matchs de la finale avec l’équipe reliée, qui sera enregistrée', async () => {
+    openSite('/admin/editions/e-j3', { auth: ADMIN, admin: serving() });
+    await choose(aMatchWorkbook(NAMES));
+
+    fireEvent.change(await screen.findByLabelText(/^ION ·/), { target: { value: 'team:VNT' } });
+
+    expect(screen.getByRole('checkbox', { name: 'Match 1 · NOX vs VNT' })).toBeTruthy();
+  });
+
   it('prévient qu’un fichier a déjà été importé, sans proposer de l’importer', async () => {
     openSite('/admin/editions/e-j3', { auth: ADMIN, admin: serving(undefined, 'IH #12') });
 

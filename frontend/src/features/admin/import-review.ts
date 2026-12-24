@@ -2,6 +2,7 @@ import {
   analyzeImport,
   normalizeAlias,
   parseNumberedStatsSheet,
+  teamLinks,
   teamsAreRosters,
   transfersToDecide,
   type EditionType,
@@ -93,6 +94,18 @@ export function reviewImport(
 /** Les transferts à trancher, selon ce que l'admin a décidé des équipes (`transfersToDecide`). */
 export const transfersOf = (review: ReadyReview, decisions: ImportDecisions) =>
   transfersToDecide(review.analysis, decisions, review.context);
+
+/** Les matchs, chaque équipe sous le nom qui sera enregistré : celle à laquelle l'admin l'a reliée. */
+export function linkedMatches(
+  { matches, analysis, context }: ReadyReview,
+  decisions: ImportDecisions,
+): readonly MatchToImport[] {
+  const linked = teamLinks(analysis, decisions, context);
+  return matches.map(({ matchNumber, teams: [a, b] }) => ({
+    matchNumber,
+    teams: [linked(a), linked(b)],
+  }));
+}
 
 /** L'admin a-t-il décidé chaque cas de la revue d'import ? */
 export function everythingDecided(review: ReadyReview, decisions: ImportDecisions): boolean {
