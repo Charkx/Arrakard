@@ -76,4 +76,5 @@ enregistrer : c'est le serveur qui l'écrit.
 > matchs portent le tag connu, sinon la graphie la plus fréquente du fichier.
 
 > **Précision (2026-12-24, #195).** L'équipe où va un joueur se calcule après les liens : un
-> tag mal écrit puis relié compte avec les matchs de la bonne équipe.
+> tag mal écrit puis relié compte avec les matchs de la bonne équipe. Cette équipe départage
+> aussi les homonymes. Le préfixe d'un pseudo est retiré aussi quand c'est une équipe du fichier.

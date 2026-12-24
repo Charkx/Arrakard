@@ -16,6 +16,7 @@ import { MissingSheet, readStatsSheet } from './excel.ts';
 import {
   everythingDecided,
   linkedMatches,
+  namesOf,
   reviewImport,
   transfersOf,
   type DirectoryEntry,
@@ -178,17 +179,21 @@ function Decisions({
 }) {
   const { t } = useI18n();
   const nicknameOf = nicknames(directory.players);
+  const names = namesOf(review, decisions);
   const transfers = transfersOf(review, decisions);
 
   return (
     <>
       <p>
-        {t('admin.import.summary', { count: review.matches.length, recognized: review.recognized })}
+        {t('admin.import.summary', {
+          count: review.matches.length,
+          recognized: review.analysis.names.length - names.length,
+        })}
       </p>
-      {review.names.length > 0 && (
+      {names.length > 0 && (
         <fieldset className="admin-import-cases">
-          <legend>{t('admin.import.names', { count: review.names.length })}</legend>
-          {review.names.map((name) => (
+          <legend>{t('admin.import.names', { count: names.length })}</legend>
+          {names.map((name) => (
             <NameChoice
               key={name.key}
               name={name}

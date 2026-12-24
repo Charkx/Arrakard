@@ -56,13 +56,12 @@ export { analyzeImport } from './import/analyze.ts';
 export type {
   ImportAnalysis,
   ImportContext,
-  ImportName,
   ImportPlayer,
   RosterStatus,
 } from './import/analyze.ts';
-export { nameOf } from './import/analyze.ts';
 export {
   createdTeams,
+  importNames,
   NO_DECISION,
   planImport,
   recordedTeams,
@@ -71,8 +70,10 @@ export {
 } from './import/plan.ts';
 export type {
   ImportDecisions,
+  ImportName,
   ImportPlan,
   ImportPlanResult,
+  ImportTransfer,
   NameDecision,
   PlannedMatch,
   PlannedPerformance,

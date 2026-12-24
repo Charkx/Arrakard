@@ -34,12 +34,13 @@ Relier à une équipe du fichier n'est possible que si elle est créée. Si l'ad
 d'avis sur elle, l'équipe reliée est de nouveau à décider.
 
 **L'équipe principale d'un joueur** est celle de la plupart de ses matchs, une fois les
-équipes reliées : les nouveaux joueurs la rejoignent, et les transferts se comparent à elle.
-Si elle est ignorée, le joueur ne change pas d'équipe.
+équipes reliées : les nouveaux joueurs la rejoignent, les transferts se comparent à elle, et
+elle départage deux homonymes. Relier une équipe peut donc changer les pseudos à décider. Si
+elle est ignorée, le joueur ne change pas d'équipe.
 
-**Le préfixe d'un pseudo** (« ION Nova ») est retiré si c'est une équipe connue ou écrite
-dans le fichier, ou l'équipe de la ligne dans n'importe quelle casse. « Ark Angel » reste un
-pseudo quand il joue pour BLB, même si ARK existe.
+**Le préfixe d'un pseudo** (« ION Nova ») est retiré si c'est une équipe connue ou, hors In
+House, écrite dans le fichier. L'équipe de la ligne est aussi reconnue dans une autre casse,
+sauf si le pseudo entier est déjà celui d'un joueur (« Ark Angel »).
 
 En In House, les équipes sont éphémères (régions de Runeterra) : il n'y a ni
 équipe inconnue ni transfert.

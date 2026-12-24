@@ -372,7 +372,7 @@ describe('planImport', () => {
   });
 
   describe('équipe principale, une fois les équipes reliées', () => {
-    /** Le joueur A joue un match pour chaque équipe citée, contre Zed, d'ARK. */
+    /** Ce joueur joue un match pour chaque équipe citée, contre Zed, d'ARK. */
     const matchesFor = (nickname: string, teams: readonly string[]): StatsSheet => ({
       warnings: [],
       matches: teams.flatMap((team, i) =>
@@ -411,6 +411,31 @@ describe('planImport', () => {
       expect(transfersToDecide(analysis, { ...noDecision, unknownTeams }, ctx)).toEqual([
         { playerId: 'meta', fromTeamTag: 'BLB', toTeamTag: 'ION' },
       ]);
+    });
+
+    it('deux homonymes sont départagés par l’équipe principale, une fois les équipes reliées', () => {
+      const known = { ...ctx, knownTeamTags: ['ARK', 'BLB', 'ION'] };
+      const homonyms = {
+        ...known,
+        players: [
+          aPlayer({ playerId: 'nova-blb', aliases: ['nova'], teamTag: 'BLB' }),
+          aPlayer({ playerId: 'nova-ion', aliases: ['nova'], teamTag: 'ION' }),
+          aPlayer({ playerId: 'zed', teamTag: 'ARK' }),
+        ],
+      };
+
+      const result = plan(
+        matchesFor('Nova', teams),
+        { ...noDecision, unknownTeams: { IONN: { linkTo: 'ION' } } },
+        homonyms,
+      );
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.transfers).toEqual([]);
+      expect(result.plan.matches[0]?.performances[0]?.player).toEqual({
+        kind: 'existing',
+        playerId: 'nova-ion',
+      });
     });
 
     it('un joueur surtout vu dans une équipe ignorée n’en rejoint aucune autre', () => {

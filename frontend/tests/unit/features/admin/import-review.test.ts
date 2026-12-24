@@ -3,6 +3,7 @@ import type { NumberedRow } from '@arrakis/backend/domain';
 import { NO_DECISION } from '@arrakis/backend/domain';
 import {
   everythingDecided,
+  namesOf,
   reviewImport,
   transfersOf,
   type DirectoryEntry,
@@ -85,10 +86,9 @@ describe('reviewImport', () => {
 
     if (review.kind !== 'ready') throw new Error('refusé');
     expect(review.matches).toEqual([{ matchNumber: 1, teams: ['NOX', 'ION'] }]);
-    expect(review.recognized).toBe(9);
-    expect(review.names.map((n) => [n.nickname, n.key, n.resolution.kind])).toEqual([
-      ['Zephir', 'zephir', 'unknown'],
-    ]);
+    expect(namesOf(review, NO_DECISION).map((n) => [n.nickname, n.key, n.resolution.kind])).toEqual(
+      [['Zephir', 'zephir', 'unknown']],
+    );
     expect(review.unknownTeams.map((t) => t.teamTag)).toEqual(['ION']);
     expect(transfersOf(review, NO_DECISION)).toEqual([
       { playerId: 'p-Sirocco', fromTeamTag: 'VNT', toTeamTag: 'NOX' },
@@ -101,6 +101,24 @@ describe('reviewImport', () => {
     if (review.kind !== 'ready') throw new Error('refusé');
     expect(review.unknownTeams).toEqual([]);
     expect(transfersOf(review, NO_DECISION)).toEqual([]);
+  });
+});
+
+describe('namesOf', () => {
+  it('montre l’équipe du joueur une fois les équipes reliées, et garde un pseudo déjà décidé', () => {
+    const review = reviewImport(aMatch(NAMES), DIRECTORY, 'league_div1');
+    if (review.kind !== 'ready') throw new Error('refusé');
+
+    const names = namesOf(review, {
+      ...NO_DECISION,
+      names: { brise: { kind: 'new' } },
+      unknownTeams: { ION: { linkTo: 'VNT' } },
+    });
+
+    expect(names.map((n) => [n.nickname, n.teamTag])).toEqual([
+      ['Brise', 'NOX'],
+      ['Zephir', 'VNT'],
+    ]);
   });
 });
 
