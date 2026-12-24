@@ -110,7 +110,7 @@
 /* Inscrit, le panneau commence par une ligne de texte : le lien descend au niveau des boutons. */
 @media (min-width: 640px) {
   .reg-panel:has(.reg-state:not(:empty)) + .home-all {
-    margin-top: calc(22px + var(--space-3));
+    margin-top: calc(var(--reg-state-line) + var(--space-3));
   }
 }
 

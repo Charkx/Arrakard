@@ -1,5 +1,10 @@
 /* S'inscrire à une édition (maquette : `event-noel`). Jetons de la charte seulement (ADR 0041). */
 
+/* Partagée : un lien posé à côté du panneau s'aligne sur ses boutons, sous cette ligne. */
+:root {
+  --reg-state-line: 22px;
+}
+
 /* Sa place est gardée pendant la lecture du compte : la page ne saute pas. */
 .reg-panel {
   display: flex;
@@ -11,7 +16,7 @@
 
 .reg-state {
   margin: 0;
-  font: 700 15px / 22px var(--font-sans);
+  font: 700 15px / var(--reg-state-line) var(--font-sans);
   color: var(--positive);
 }
 
