@@ -427,6 +427,128 @@
   border-top: 1px solid var(--line);
 }
 
+/* ── Les modules ── autant par ligne que la place en permet, de la même hauteur. */
+.home-modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-5);
+}
+
+.home-module {
+  display: grid;
+  min-width: 0;
+}
+
+.home-module-list,
+.home-community,
+.home-tiers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-module-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-module-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 700 15px / 20px var(--font-sans);
+  color: var(--ink);
+}
+
+.home-module-name a,
+a.home-module-name {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.home-module-name a:hover,
+a.home-module-name:hover,
+.home-module-more:hover {
+  text-decoration: underline;
+}
+
+.home-module-note,
+.home-module-empty {
+  margin: 0;
+  font: 500 13px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.home-module-name .home-module-note {
+  display: block;
+}
+
+.home-module-figure {
+  font: 400 26px / 1 var(--font-display);
+  color: var(--ink);
+}
+
+.home-module-rank {
+  min-width: 1ch;
+  font: 400 18px / 1 var(--font-display);
+  color: var(--ink-3);
+}
+
+.home-module-score {
+  font: 700 14px / 20px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.home-module-more {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.home-community {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.home-community .home-module-note {
+  display: block;
+}
+
+/* Une part par palier, de sa couleur ; un joueur seul reste visible. */
+.home-tier-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.home-tier-bar span {
+  flex: 1 1 0;
+  min-width: 4px;
+  background: currentColor;
+}
+
+.home-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-2);
+}
+
 /* Les trois cartes ne tiennent plus à côté du texte : elles passent dessous. */
 @media (max-width: 1239px) {
   .home-hero {

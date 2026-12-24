@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   announcedEditions,
+  communityFigures,
   daysToSeasonEnd,
+  followedLeague,
+  seasonRecords,
   topThree,
   type HomeEdition,
 } from '#src/features/home/home.ts';
@@ -158,5 +161,118 @@ describe('la fin prévue de la saison', () => {
     ['inconnue : rien à annoncer', null, null],
   ] as const)('%s', (_case, plannedEndDate, days) => {
     expect(daysToSeasonEnd(plannedEndDate, TODAY)).toBe(days);
+  });
+});
+
+describe('les records de la saison', () => {
+  const LANTERNE = anEntry({
+    playerId: 'p-1',
+    nickname: 'Lanterne',
+    rating: 80,
+    previousRating: 82,
+    kda: 5,
+    winrate: 60,
+    games: 5,
+  });
+  const HAUBAN = anEntry({
+    playerId: 'p-2',
+    nickname: 'Hauban',
+    rating: 75,
+    previousRating: 61,
+    kda: 3,
+    winrate: 60,
+    games: 12,
+  });
+  const recordsOf = (...args: Parameters<typeof seasonRecords>) =>
+    seasonRecords(...args).map(({ kind, nickname, value }) => [kind, nickname, value]);
+
+  it('donne le meilleur de chaque mesure ; à égalité, le mieux classé', () => {
+    const editions = [
+      { matchCount: 7, eventMvpPlayerId: 'p-2' },
+      { matchCount: 7, eventMvpPlayerId: 'p-2' },
+      { matchCount: 7, eventMvpPlayerId: 'p-1' },
+    ];
+
+    expect(recordsOf([HAUBAN, LANTERNE], editions)).toEqual([
+      ['kda', 'Lanterne', 5],
+      ['eventMvps', 'Hauban', 2],
+      ['winrate', 'Lanterne', 60],
+      ['rise', 'Hauban', 14],
+    ]);
+  });
+
+  it('écarte un joueur sous cinq parties, et un joueur archivé', () => {
+    const players = [
+      LANTERNE,
+      anEntry({ ...HAUBAN, nickname: 'Quatre parties', kda: 20, games: 4 }),
+      anEntry({ ...HAUBAN, playerId: 'p-3', nickname: 'Archivé', kda: 20, archived: true }),
+    ];
+
+    expect(recordsOf(players, [])[0]).toEqual(['kda', 'Lanterne', 5]);
+  });
+
+  it('compte les titres de MVP par joueur, même entre homonymes, et oublie un archivé', () => {
+    const players = [
+      LANTERNE,
+      anEntry({ ...HAUBAN, nickname: 'Lanterne', games: 2 }),
+      anEntry({ ...HAUBAN, playerId: 'p-3', archived: true }),
+    ];
+    const editions = ['p-1', 'p-2', 'p-2', 'p-3', 'p-3', 'p-3'].map((eventMvpPlayerId) => ({
+      matchCount: 7,
+      eventMvpPlayerId,
+    }));
+
+    expect(seasonRecords(players, editions).find(({ kind }) => kind === 'eventMvps')).toEqual({
+      kind: 'eventMvps',
+      playerId: 'p-2',
+      nickname: 'Lanterne',
+      value: 2,
+    });
+  });
+
+  it('tait un record que personne ne tient', () => {
+    expect(recordsOf([LANTERNE], []).map(([kind]) => kind)).toEqual(['kda', 'winrate']);
+    expect(recordsOf([], [])).toEqual([]);
+  });
+});
+
+describe('la communauté en chiffres', () => {
+  it('compte joueurs, éditions, matchs et paliers, du plus haut au plus bas', () => {
+    const players = [
+      anEntry({ playerId: 'p-1', tier: 'silver' }),
+      anEntry({ playerId: 'p-2', tier: 'elite', games: 1 }),
+      anEntry({ playerId: 'p-3', tier: 'silver' }),
+      anEntry({ playerId: 'p-4', tier: 'gold', archived: true }),
+    ];
+
+    expect(
+      communityFigures(players, [
+        { matchCount: 7, eventMvpPlayerId: null },
+        { matchCount: 5, eventMvpPlayerId: null },
+      ]),
+    ).toEqual({
+      players: 3,
+      editions: 2,
+      matches: 12,
+      tiers: [
+        { tier: 'elite', count: 1 },
+        { tier: 'silver', count: 2 },
+      ],
+    });
+  });
+});
+
+describe('la ligue que suit l’accueil', () => {
+  it('est la plus récente des ligues en cours', () => {
+    const editions = [
+      aHeader({ name: 'D1', type: 'league_div1', date: '2026-10-01', hasPublishedResults: true }),
+      aHeader({ name: 'D2', type: 'league_div2', date: '2026-11-01', hasPublishedResults: true }),
+      aHeader({ name: 'Close', type: 'league_div2', date: '2026-12-01', closedAt: '2026-12-02' }),
+      aHeader({ name: 'À venir', type: 'league_div1', date: '2027-01-10' }),
+      aHeader({ name: 'Soirée', date: TODAY, hasPublishedResults: true }),
+    ];
+
+    expect(followedLeague(editions, TODAY)?.name).toBe('D2');
+    expect(followedLeague(editions.slice(2), TODAY)).toBeNull();
   });
 });

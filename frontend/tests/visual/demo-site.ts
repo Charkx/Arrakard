@@ -774,16 +774,17 @@ export const DEMO_SITE: SiteData = {
   },
 };
 
+const HOME_LEAGUE = aHeader({
+  editionId: 'e-2',
+  name: 'Ligue des Marées',
+  type: 'league_div2',
+  date: '2026-12-04',
+  streamed: true,
+  hasPublishedResults: true,
+});
 /** Les éditions de l'accueil, autour de la prochaine. */
 const HOME_AGENDA = [
-  aHeader({
-    editionId: 'e-2',
-    name: 'Ligue des Marées',
-    type: 'league_div2',
-    date: '2026-12-04',
-    streamed: true,
-    hasPublishedResults: true,
-  }),
+  HOME_LEAGUE,
   aHeader({ editionId: 'e-lan-2', name: 'LAN d’hiver', type: 'lan', date: '2027-02-13' }),
   aHeader({
     editionId: 'e-port',
@@ -828,6 +829,14 @@ const HOME: HomeData = {
   players: entries,
   plannedEndDate: '2026-12-31',
   lastRecap: HOME_RECAP,
+  playedEditions: [
+    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
+    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
+    { matchCount: 12, eventMvpPlayerId: null },
+  ],
+  league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
+  seasonUnread: false,
+  leagueUnread: false,
 };
 
 /** Les états de l'accueil, choisis par `/?home=`. */
@@ -848,8 +857,14 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
     ],
   },
   'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
-  'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null },
-  'saison-sans-match': { ...HOME, players: [] },
+  'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null, league: null },
+  'saison-sans-match': {
+    ...HOME,
+    editions: HOME.editions.filter((edition) => edition !== HOME_LEAGUE),
+    players: [],
+    playedEditions: [],
+    league: null,
+  },
   'sans-recap': { ...HOME, lastRecap: null },
   // Une journée de ligue : ni vainqueur, ni MVP ; et un nom d'édition très long.
   'recap-journee': {

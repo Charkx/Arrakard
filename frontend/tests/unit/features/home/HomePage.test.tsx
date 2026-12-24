@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { returnPath } from '#src/data/discord-return.ts';
 import type { HomeEdition } from '#src/features/home/home.ts';
 import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
+import { aPermanentTeam } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T21:40:00Z') });
@@ -435,5 +436,106 @@ describe('partager le dernier récap', () => {
       expect(document.activeElement).toBe(field);
     });
     expect(field.selectionEnd).toBe(LINK.length);
+  });
+});
+
+describe('les modules de l’accueil', () => {
+  const moduleOf = async (name: string) => within(await screen.findByRole('region', { name }));
+
+  it('donne les records, chacun avec un lien vers son joueur', async () => {
+    openHome({
+      players: [
+        anEntry({
+          playerId: 'p-1',
+          nickname: 'Lanterne',
+          rating: 80,
+          previousRating: 66,
+          kda: 5.03,
+          winrate: 71,
+          games: 9,
+        }),
+      ],
+      playedEditions: [{ matchCount: 7, eventMvpPlayerId: 'p-1' }],
+    });
+    const records = await moduleOf('Records de la saison');
+
+    expect(records.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Meilleur KDALanterne5,03',
+      'Plus de MVP de soiréeLanterne1',
+      'Meilleur winrateLanterne71\u00a0%',
+      'Plus grosse hausse à la dernière éditionLanterne+14',
+    ]);
+    expect(records.getAllByRole('link')[0]?.getAttribute('href')).toBe('/player/p-1');
+  });
+
+  it('montre les quatre premières équipes de la ligue en cours, et y mène', async () => {
+    const teams = ['AAA', 'BBB', 'CCC', 'DDD', 'EEE'].map((tag) =>
+      aPermanentTeam({ id: `t-${tag}`, tag, name: `Équipe ${tag}`, divisions: ['div2'] }),
+    );
+    openHome({
+      league: {
+        edition: aHeader({
+          editionId: 'e-ligue',
+          type: 'league_div2',
+          date: '2026-12-01',
+          hasPublishedResults: true,
+        }),
+        matches: [
+          { matchNumber: 1, winnerTeam: 'EEE', isFinal: false, teamA: 'AAA', teamB: 'EEE' },
+        ],
+        teamColors: teams,
+      },
+    });
+    const league = await moduleOf('Ligue · Division 2');
+
+    expect(league.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual(
+      [
+        ['Équipe EEE', '/team/t-EEE'],
+        ['Équipe BBB', '/team/t-BBB'],
+        ['Équipe CCC', '/team/t-CCC'],
+        ['Équipe DDD', '/team/t-DDD'],
+        ['Toute la ligue →', '/event/e-ligue'],
+      ],
+    );
+    expect(league.getByText('1 V, 0 D')).toBeDefined();
+  });
+
+  it('compte la communauté, au singulier comme au pluriel', async () => {
+    openHome({
+      players: [anEntry({ playerId: 'p-1', tier: 'gold' })],
+      playedEditions: [
+        { matchCount: 7, eventMvpPlayerId: null },
+        { matchCount: 5, eventMvpPlayerId: null },
+      ],
+    });
+    const community = await moduleOf('La communauté');
+
+    expect(community.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '1 joueur',
+      '2 éditions',
+      '12 matchs',
+      'Or 1',
+    ]);
+  });
+
+  it('au début d’une saison, dit dans chaque module ce qui manque', async () => {
+    openHome({});
+
+    expect((await moduleOf('Records de la saison')).getByText(/Il faut 5 parties/)).toBeDefined();
+    expect((await moduleOf('Ligue')).getByText('Aucune ligue en cours.')).toBeDefined();
+    expect((await moduleOf('La communauté')).getByText(/Les chiffres arrivent/)).toBeDefined();
+  });
+
+  it('masque un module dont la lecture a échoué, sans dire que la saison est vide', async () => {
+    openHome({ seasonUnread: true });
+
+    await moduleOf('Ligue');
+    expect(screen.queryByRole('region', { name: 'Records de la saison' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'La communauté' })).toBeNull();
+    cleanup();
+
+    openHome({ leagueUnread: true });
+    await moduleOf('La communauté');
+    expect(screen.queryByRole('region', { name: 'Ligue' })).toBeNull();
   });
 });
