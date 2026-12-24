@@ -27,6 +27,15 @@ export type SeasonReward = { readonly seasonId: string } & (
     }
 );
 
+/** Les récompenses, dans l'ordre où elles sont calculées et relues. */
+export const SEASON_REWARD_KINDS: readonly SeasonReward['kind'][] = [
+  'seasonChampion',
+  'mostImproved',
+  'breakthrough',
+  'mostEventMvps',
+  'bestDuo',
+];
+
 /** Combien de matchs un duo doit avoir joués ensemble. */
 const DUO_MIN_GAMES = LEADERBOARD_MIN_GAMES;
 

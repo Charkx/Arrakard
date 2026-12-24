@@ -8,7 +8,7 @@ import {
   type PublicationRow,
   type SeasonRow,
 } from '../application/index.ts';
-import type { Drafts, Facts } from '../domain/index.ts';
+import { SEASON_REWARD_KINDS, type Drafts, type Facts } from '../domain/index.ts';
 import type { ProjectionRows } from './projections.ts';
 import type { Db } from './tables.ts';
 
@@ -108,6 +108,11 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from player_timeline t join publications p on p.id = t.publication_id
     where t.organization_id = ${organizationId}
     order by p.published_at, p.id, t.player_id`;
+  const rewards = await db<ProjectionRows['season_rewards'][number][]>`
+    select season_id, kind, player_id, partner_id, games, wins, rating_before, rating_after, titles
+    from season_rewards
+    where organization_id = ${organizationId}
+    order by season_id, array_position(${[...SEASON_REWARD_KINDS]}::text[], kind)`;
 
   return {
     player_season_ratings: [...ratings],
@@ -116,5 +121,6 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     publication_recaps: [...recaps],
     recap_risers: [...risers],
     player_timeline: [...timeline],
+    season_rewards: [...rewards],
   };
 }

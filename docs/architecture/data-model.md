@@ -279,6 +279,8 @@ erDiagram
   players ||--o{ recap_risers : ""
   publications ||--o{ player_timeline : "frise"
   players ||--o{ player_timeline : ""
+  seasons ||--o{ season_rewards : "récompenses"
+  players ||--o{ season_rewards : ""
 
   player_season_ratings {
     uuid season_id PK,FK
@@ -328,7 +330,23 @@ erDiagram
     int rating
     text tier
   }
+  season_rewards {
+    uuid season_id PK,FK
+    text kind PK
+    uuid player_id FK
+    uuid partner_id FK
+    int games
+    int wins
+    int rating_before
+    int rating_after
+    int titles
+  }
 ```
+
+La table `season_rewards` (ADR 0058) a une ligne par récompense gagnée, saison en cours
+comprise. Comme `player_timeline`, sa migration part **avant** les fonctions, sinon tout
+recalcul échouerait. Elle reste vide jusqu'à la première commande qui recalcule : une saison
+jouée sans ligne n'est donc pas forcément une saison sans récompense.
 
 ### Vues de lecture
 
