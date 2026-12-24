@@ -1,12 +1,12 @@
 import type { MatchupScore } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
-import { championIconUrl } from '../../shared/champions.ts';
 import { formatDuration } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { ChampionIcon } from './ChampionIcon.tsx';
 import {
   byMatchday,
   toRows,
@@ -143,15 +143,7 @@ function Performance({
   if (!player) return <div className={`ev-perf ev-perf-${side}`}>—</div>;
   return (
     <div className={`ev-perf ev-perf-${side}${player.result === 'win' ? ' win' : ''}`}>
-      <img
-        src={championIconUrl(player.champion)}
-        alt={player.champion}
-        className="ev-perf-champ"
-        loading="lazy"
-        onError={(event) => {
-          event.currentTarget.style.visibility = 'hidden';
-        }}
-      />
+      <ChampionIcon champion={player.champion} />
       <Link className="ev-perf-name" to={`/player/${player.playerId}`}>
         {player.nickname}
       </Link>

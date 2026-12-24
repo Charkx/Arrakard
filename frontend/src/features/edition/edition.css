@@ -194,6 +194,15 @@
   transform: rotate(225deg);
 }
 
+.ev-champion {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 0.5px solid var(--line);
+}
+
 /* ── Une manche dépliée ── */
 .ev-game {
   max-width: 720px;
@@ -241,15 +250,6 @@
 
 .ev-perf.win {
   background: color-mix(in srgb, var(--brand-teal) 6%, transparent);
-}
-
-.ev-perf-champ {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  border-radius: 6px;
-  object-fit: cover;
-  border: 0.5px solid var(--line);
 }
 
 .ev-perf-name {
@@ -370,6 +370,14 @@
   gap: 8px;
 }
 
+.ev-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
 .ev-team-link {
   font-weight: 600;
   color: var(--ink);
@@ -487,15 +495,6 @@
   }
 }
 
-.ev-soiree-champ {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 7px;
-  object-fit: cover;
-  border: 0.5px solid var(--line);
-}
-
 .ev-soiree-table tbody tr:nth-child(even) td {
   background: color-mix(in srgb, var(--ink) 1.2%, transparent);
 }
@@ -536,17 +535,72 @@
     gap: var(--space-2);
   }
 
-  .ev-ranking-table th,
-  .ev-ranking-table td {
-    padding-inline: 6px;
+  .ev-side {
+    font-size: 14px;
   }
 
+  .ev-side .ak-crest {
+    --crest-size: 30px;
+  }
+
+  .ev-score {
+    min-width: 56px;
+  }
+
+  /* L'équipe et le MVP passent sous le pseudo : le total reste à l'écran. */
+  .ev-ranking-table th,
+  .ev-ranking-table td {
+    padding-inline: 5px;
+  }
+
+  .ev-team-link {
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  /* Le K/D/A passe sous le pseudo, qui se lit en entier. */
   .ev-perf {
+    display: grid;
+    grid-template: 'champion name' auto 'champion kda' auto / 26px minmax(0, 1fr);
+    gap: 0 var(--space-2);
     padding: 4px 0;
   }
 
+  .ev-perf-b {
+    grid-template: 'name champion' auto 'kda champion' auto / minmax(0, 1fr) 26px;
+  }
+
+  .ev-perf .ev-champion {
+    grid-area: champion;
+  }
+
   .ev-perf-name {
-    font-size: 11px;
+    grid-area: name;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .ev-perf-kda {
+    grid-area: kda;
+  }
+}
+
+/* Les plus petits téléphones : l'écu passe au-dessus du nom, et le classement
+   laisse l'image du champion. */
+@media (max-width: 374px) {
+  .ev-side {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: var(--space-1);
+  }
+
+  .ev-score ~ .ev-side {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .ev-team-cell .ev-champion {
+    display: none;
   }
 }
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { championIconUrl } from '../../shared/champions.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { ChampionIcon } from './ChampionIcon.tsx';
 import type { StandingRow } from './edition.ts';
 
 /** Le classement de soirée (glossaire), tel que la base l'a calculé. */
@@ -45,22 +45,16 @@ export function Standings({ rows }: { readonly rows: readonly StandingRow[] }) {
               </td>
               <td>
                 <div className="ev-team-cell">
-                  <img
-                    src={championIconUrl(row.champion)}
-                    alt=""
-                    className="ev-soiree-champ"
-                    loading="lazy"
-                    onError={(event) => {
-                      event.currentTarget.style.visibility = 'hidden';
-                    }}
-                  />
-                  <Link className="ev-team-link" to={`/player/${row.playerId}`}>
-                    {row.nickname}
-                  </Link>
-                  <span className="ev-soiree-team">{row.team}</span>
-                  {row.isEventMvp && (
-                    <span className="ev-row-badge ev-badge-champion">🏆 {t('edition.mvp')}</span>
-                  )}
+                  <ChampionIcon champion={row.champion} decorative />
+                  <div className="ev-player">
+                    <Link className="ev-team-link" to={`/player/${row.playerId}`}>
+                      {row.nickname}
+                    </Link>
+                    <span className="ev-soiree-team">{row.team}</span>
+                    {row.isEventMvp && (
+                      <span className="ev-row-badge ev-badge-champion">🏆 {t('edition.mvp')}</span>
+                    )}
+                  </div>
                 </div>
               </td>
               <td className="ev-soiree-hide-sm">

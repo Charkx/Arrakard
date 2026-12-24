@@ -1,5 +1,6 @@
 import {
   compareRisers,
+  topRiser,
   type BannerPattern,
   type Division,
   type RatingBreakdown,
@@ -417,8 +418,8 @@ async function loadTopRiser(
     .overrideTypes<RecapRiserViewRow[], { merge: false }>();
   if (risers.error) throw risers.error;
 
-  const [top] = risers.data.map(toRiser).sort(compareRisers);
-  return top ? { nickname: top.nickname, gain: top.ratingAfter - top.ratingBefore } : null;
+  const top = topRiser(risers.data.map(toRiser));
+  return top && { nickname: top.riser.nickname, gain: top.gain };
 }
 
 interface EditionPageRow {

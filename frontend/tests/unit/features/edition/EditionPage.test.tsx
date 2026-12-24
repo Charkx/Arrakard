@@ -391,6 +391,37 @@ describe('le statut d’une édition (ADR 0013)', () => {
     expect(figures()).toEqual([]);
   });
 
+  it('ne montre que l’en-tête d’un événement externe à venir sans participant', async () => {
+    openEdition({ type: 'external_lan', date: '2026-03-01' });
+
+    await screen.findByText('Dans 14 jours');
+    expect(screen.queryByRole('heading', { name: 'Participants' })).toBeNull();
+    expect(screen.queryByText(/Aucun participant/)).toBeNull();
+  });
+
+  it.each([
+    [
+      'à venir, avec ses participants',
+      '2026-03-01',
+      [{ playerId: 'a', nickname: 'Amarre' }],
+      'Amarre',
+    ],
+    [
+      'passé, sans participant',
+      '2026-02-09',
+      [],
+      'Aucun participant enregistré pour cet événement.',
+    ],
+  ])(
+    'garde le bloc Participants d’un événement externe %s',
+    async (_case, date, participants, shown) => {
+      openEdition({ type: 'external_lan', date }, { participants });
+
+      expect(await screen.findByRole('heading', { name: 'Participants' })).toBeDefined();
+      expect(screen.getByText(shown)).toBeDefined();
+    },
+  );
+
   it('dit qu’aucun match n’est publié quand elle est en cours, sans compte à rebours', async () => {
     openEdition({});
 

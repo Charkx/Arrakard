@@ -85,7 +85,10 @@ function Edition({ data }: { readonly data: EditionPageData }) {
       </header>
 
       {isExternal(edition.type) ? (
-        <Participants participants={participants} />
+        // À venir et sans participant, il n'y a rien à montrer, comme sans match.
+        (participants.length > 0 || status !== 'upcoming') && (
+          <Participants participants={participants} />
+        )
       ) : hasResults ? (
         <Results data={data} />
       ) : (
