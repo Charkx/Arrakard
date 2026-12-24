@@ -33,7 +33,7 @@ export function particleCount(area: Area, intensity: FluxIntensity, isSlow: bool
   return Math.round(full / (intensity === 'dimmed' ? 2 : 1) / (isSlow ? 2 : 1));
 }
 
-/** Le filet se décide une fois, sur les premières images. */
+/** Le filet se décide sur les premières images de chaque intensité. */
 export const FRAMES_MEASURED = 60;
 const MAX_AVERAGE_MS = 8;
 
@@ -42,6 +42,19 @@ export function isTooSlow(drawTimes: readonly number[]): boolean {
   if (drawTimes.length < FRAMES_MEASURED) return false;
   const total = drawTimes.reduce((sum, time) => sum + time, 0);
   return total / drawTimes.length > MAX_AVERAGE_MS;
+}
+
+const LATE_STEPS = 1.5;
+const MAX_LATE_SHARE = 0.1;
+
+/**
+ * Le second signal du filet : plus d'une image sur dix arrive-t-elle en retard ?
+ * Le tracé peut être court et l'affichage saccadé : le navigateur peint après nous.
+ * `steps` : le temps entre deux images (`elapsedSteps`).
+ */
+export function isChoppy(steps: readonly number[]): boolean {
+  if (steps.length < FRAMES_MEASURED) return false;
+  return steps.filter((step) => step > LATE_STEPS).length / steps.length > MAX_LATE_SHARE;
 }
 
 const STEP_MS = 1000 / 60;

@@ -4,6 +4,7 @@ import {
   elapsedSteps,
   forEachLink,
   FRAMES_MEASURED,
+  isChoppy,
   isTooSlow,
   particleCount,
   placeDots,
@@ -33,7 +34,8 @@ export function runFlux(canvas: HTMLCanvasElement): FluxControls {
   const dotColor = style.color;
   const linkColor = style.getPropertyValue('--flux-link');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const drawTimes: number[] = [];
+  let drawTimes: number[] = [];
+  let frameSteps: number[] = [];
   let intensity: FluxIntensity = 'dimmed';
   let isSlow = false;
   let area: Area = { width: 0, height: 0 };
@@ -71,15 +73,18 @@ export function runFlux(canvas: HTMLCanvasElement): FluxControls {
   const animate = (now: number) => {
     frame = requestAnimationFrame(animate);
     const startedAt = performance.now();
+    const steps = elapsedSteps(previous, now);
     if (area.width > 0 && area.height > 0) {
-      particles = advance(particles, elapsedSteps(previous, now), area);
+      particles = advance(particles, steps, area);
     }
     previous = now;
     draw();
 
-    if (drawTimes.length < FRAMES_MEASURED) {
+    // Une fois trop lent, on le reste : seul un appareil assez rapide se remesure.
+    if (!isSlow && drawTimes.length < FRAMES_MEASURED) {
       drawTimes.push(performance.now() - startedAt);
-      isSlow = isTooSlow(drawTimes);
+      frameSteps.push(steps);
+      isSlow = isTooSlow(drawTimes) || isChoppy(frameSteps);
     }
   };
 
@@ -114,6 +119,9 @@ export function runFlux(canvas: HTMLCanvasElement): FluxControls {
   return {
     setIntensity: (next) => {
       intensity = next;
+      // Le nombre de particules change : le filet se décide à nouveau.
+      drawTimes = [];
+      frameSteps = [];
       draw();
     },
     stop: () => {
