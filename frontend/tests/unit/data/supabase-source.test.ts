@@ -148,6 +148,10 @@ describe('lire le barème d’une édition', () => {
     expect(await scoringOf({ scoring: null })).toEqual(OFFICIAL_SCORING);
   });
 
+  it('donne l’officiel pour un barème mal formé, comme le calcul des points', async () => {
+    expect(await scoringOf({ scoring: { win: 1 } })).toEqual(OFFICIAL_SCORING);
+  });
+
   it('n’en donne aucun tant que la base en ligne n’a pas la colonne', async () => {
     expect(await scoringOf({})).toBeNull();
   });
@@ -189,7 +193,7 @@ describe('lire les cartes des joueurs d’une édition', () => {
     expect(asked.has('leaderboard_view')).toBe(false);
   });
 
-  it('s’en passe, sans bloquer la page, si elles ne se lisent pas', async () => {
+  it('dit qu’elles manquent, sans bloquer la page, si elles ne se lisent pas', async () => {
     serveEdition(
       { edition_id: EDITION_ID, season_id: 's-2', match_count: 1 },
       { leaderboard_view: 'fails' },
@@ -197,7 +201,7 @@ describe('lire les cartes des joueurs d’une édition', () => {
 
     const page = await supabaseSource().loadEdition(EDITION_ID);
 
-    expect(page?.cards).toEqual([]);
+    expect(page?.cards).toBeNull();
   });
 });
 

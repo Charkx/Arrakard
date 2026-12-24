@@ -46,6 +46,16 @@ const PAGES: readonly {
     address: '/event/e-hors-saison',
     shows: 'L’équipe championne · Demacia',
   },
+  {
+    name: 'edition-champion-archive',
+    address: '/event/e-champion-archive',
+    shows: 'L’équipe championne · PHA',
+  },
+  {
+    name: 'edition-cartes-illisibles',
+    address: '/event/e-cartes-illisibles',
+    shows: 'Les notes n’ont pas pu être chargées.',
+  },
   { name: 'edition-a-venir', address: '/event/e-noel', shows: 'Dans 5 jours' },
   { name: 'inscription-visiteur', address: '/event/e-ih', shows: 'S’inscrire avec Discord' },
   {
@@ -340,7 +350,7 @@ for (const [name, address, texts] of [
   [
     'hors-saison',
     '/event/e-hors-saison',
-    '.ev-champions .ak-player-name, .ev-champions .ak-player-name a',
+    '.ev-champion-lineup .ak-player-name, .ev-champion-lineup .ak-player-name a',
   ],
 ] as const) {
   test(`en 320 px, une édition se lit en entier (${name})`, async ({ page, baseURL }) => {

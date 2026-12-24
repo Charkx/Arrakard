@@ -4,20 +4,24 @@ import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
-import type { Team } from './edition.ts';
+import type { RatedEditionTeam } from './edition.ts';
 
 /** L'onglet Équipes : un bloc par équipe, avec les joueurs qui y ont joué. */
 export function Teams({
   teams,
   isInhouse,
+  cardsUnread,
 }: {
-  readonly teams: readonly Team[];
+  readonly teams: readonly RatedEditionTeam[];
   readonly isInhouse: boolean;
+  /** La lecture des cartes a échoué : on ne sait pas qui a une note. */
+  readonly cardsUnread: boolean;
 }) {
   const { t } = useI18n();
   return (
     <>
       {isInhouse && <p className="ev-note">{t('edition.teams.night')}</p>}
+      {cardsUnread && <p className="ev-note">{t('edition.cards.error')}</p>}
       <div className="ev-teams">
         {teams.map((team) => (
           <TeamBlock key={team.team} team={team} />
@@ -27,7 +31,7 @@ export function Teams({
   );
 }
 
-function TeamBlock({ team: { team, players } }: { readonly team: Team }) {
+function TeamBlock({ team: { team, players } }: { readonly team: RatedEditionTeam }) {
   const { t } = useI18n();
   return (
     <section aria-label={team}>

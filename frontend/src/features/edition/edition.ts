@@ -114,8 +114,8 @@ export interface EditionPageData {
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
   /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
   readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
-  /** Les cartes de la saison de l'édition ; vide si elle est hors saison. */
-  readonly cards: readonly SeasonCard[];
+  /** Les cartes de la saison de l'édition ; vide si elle est hors saison, null si leur lecture échoue. */
+  readonly cards: readonly SeasonCard[] | null;
 }
 
 /** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */
@@ -227,7 +227,8 @@ export interface TeamPlayer {
   readonly card: SeasonCard | null;
 }
 
-export interface Team {
+/** Une équipe de l'édition (`EditionTeam` du domaine), avec les notes de ses joueurs. */
+export interface RatedEditionTeam {
   readonly team: string;
   readonly players: readonly TeamPlayer[];
 }
@@ -241,43 +242,35 @@ const performancesOf = ({ lines, teamA, teamB }: EditionMatch) =>
     ...(b === null ? [] : [{ ...b, role, team: teamB }]),
   ]);
 
-const cardIn =
-  (cards: readonly SeasonCard[]) =>
-  (playerId: string): SeasonCard | null =>
-    cards.find((card) => card.playerId === playerId) ?? null;
+/** Donne sa carte à un joueur qui a joué l'édition. */
+const withCard =
+  (cards: EditionPageData['cards']) =>
+  ({ playerId, nickname, role }: Omit<TeamPlayer, 'card'>): TeamPlayer => ({
+    playerId,
+    nickname,
+    role,
+    card: cards?.find((card) => card.playerId === playerId) ?? null,
+  });
 
 /** L'équipe championne (glossaire) ; null si l'édition n'a pas de vainqueur. */
-export function championsOf({ matches, cards }: TeamFacts): Team | null {
+export function ratedChampionLineup({ matches, cards }: TeamFacts): RatedEditionTeam | null {
   const lineup = championLineup(
     matches.map((match) => ({ ...match, performances: performancesOf(match) })),
   );
   const [first] = lineup;
   if (first === undefined) return null;
-  const cardOf = cardIn(cards);
-  return {
-    team: first.team,
-    players: lineup.map(({ playerId, nickname, role }) => ({
-      playerId,
-      nickname,
-      role,
-      card: cardOf(playerId),
-    })),
-  };
+  return { team: first.team, players: lineup.map(withCard(cards)) };
 }
 
 /** Les équipes de l'édition (glossaire), vues dans ses matchs. */
-export function teamsOf({ matches, cards }: TeamFacts): readonly Team[] {
+export function ratedEditionTeams({ matches, cards }: TeamFacts): readonly RatedEditionTeam[] {
   const performances = matches.flatMap(performancesOf);
   const nicknames = new Map(performances.map((p) => [p.playerId, p.nickname]));
-  const cardOf = cardIn(cards);
   return editionTeams(performances).map(({ team, players }) => ({
     team,
-    players: players.map(({ playerId, role }) => ({
-      playerId,
-      nickname: nicknames.get(playerId) ?? '',
-      role,
-      card: cardOf(playerId),
-    })),
+    players: players
+      .map((player) => ({ ...player, nickname: nicknames.get(player.playerId) ?? '' }))
+      .map(withCard(cards)),
   }));
 }
 

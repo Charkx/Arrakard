@@ -1,6 +1,8 @@
 import {
+  compareNames,
   compareRisers,
   OFFICIAL_SCORING,
+  parseScoring,
   seasonScope,
   topRiser,
   type BannerPattern,
@@ -8,7 +10,6 @@ import {
   type RatingBreakdown,
   type RecentForm,
   type Role,
-  type ScoringRules,
   type Tier,
 } from '@arrakis/backend/domain';
 import { PostgrestClient } from '@supabase/postgrest-js';
@@ -399,15 +400,13 @@ async function loadEdition(
     })),
     // Un chiffre clé de plus : sans lui, la page s'affiche quand même.
     loadTopRiser(client, organization, editionId).catch(() => null),
-    // Sans les cartes non plus : ses joueurs s'affichent sans note.
-    loadSeasonCards(client, header).catch(() => []),
+    // Sans les cartes non plus : null, et la page dit qu'elles manquent.
+    loadSeasonCards(client, header).catch(() => null),
   ]);
   return {
     edition: toHeader(header),
     // À rang égal, l'ordre du domaine : par pseudo.
-    standings: standings.sort(
-      (a, b) => a.rank - b.rank || a.nickname.localeCompare(b.nickname, 'fr'),
-    ),
+    standings: standings.sort((a, b) => a.rank - b.rank || compareNames(a.nickname, b.nickname)),
     matches: toMatches(matchRows),
     participants: participants.sort((a, b) => a.nickname.localeCompare(b.nickname)),
     topRiser,
@@ -521,7 +520,7 @@ interface EditionPageRow {
   // Absente tant que la base n'a pas la migration des inscriptions (ticket #53).
   readonly season_status?: 'open' | 'closed' | null;
   // Absente tant que la base n'a pas la migration du barème (ticket #109).
-  readonly scoring?: ScoringRules | null;
+  readonly scoring?: unknown;
 }
 
 const toHeader = (r: EditionPageRow): EditionHeader => ({
@@ -543,7 +542,8 @@ const toHeader = (r: EditionPageRow): EditionHeader => ({
   hasPublishedResults: r.match_count > 0,
   hasPublishedFinal: r.has_final ?? false,
   // Sans la colonne, on ignore si l'édition a son propre barème : on n'annonce pas l'officiel.
-  scoring: r.scoring === undefined ? null : (r.scoring ?? OFFICIAL_SCORING),
+  // Mal formé, il vaut l'officiel, comme dans le calcul des points.
+  scoring: r.scoring === undefined ? null : (parseScoring(r.scoring) ?? OFFICIAL_SCORING),
 });
 
 interface StandingViewRow {

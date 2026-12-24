@@ -481,6 +481,36 @@ export const DEMO_SITE: SiteData = {
       standings,
       matches: INHOUSE_MATCHES,
     },
+    // Un champion archivé n'a plus de carte : il garde sa place entre les autres.
+    'e-champion-archive': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-champion-archive',
+        name: 'Ligue des Récifs',
+        type: 'league_div1',
+        date: '2026-09-05',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      cards: CARDS.filter((card) => card.playerId !== 'p-lanterne'),
+    },
+    // Les cartes n'ont pas pu être lues : la page le dit.
+    'e-cartes-illisibles': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-cartes-illisibles',
+        name: 'Ligue des Brumes',
+        type: 'league_div1',
+        date: '2026-09-12',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      cards: null,
+    },
     'e-2': {
       ...NO_RESULT,
       edition: aHeader({

@@ -164,7 +164,8 @@ const fr = {
   'edition.tab.teams': 'Équipes',
   'edition.tab.teams.night': 'Équipes du soir',
   'edition.tab.format': 'Format',
-  'edition.champions': 'L’équipe championne · {team}',
+  'edition.championLineup': 'L’équipe championne · {team}',
+  'edition.cards.error': 'Les notes n’ont pas pu être chargées. Recharge la page.',
   'edition.teams.night':
     'En In House, les équipes sont formées pour la soirée : elles n’existent que le temps de l’édition.',
   'edition.format.intro':
@@ -175,7 +176,7 @@ const fr = {
   'edition.format.assist': 'Assist',
   'edition.format.death': 'Mort',
   'edition.format.mvpEvent': 'MVP de soirée',
-  'edition.format.mvpMatch': 'MVP d’un match',
+  'edition.format.mvpMatch': 'MVP de match',
   'edition.format.points.one': '{n} point',
   'edition.format.points.other': '{n} points',
   'edition.countdown.one': 'Demain',
@@ -777,7 +778,8 @@ const en: Record<TextKey, string> = {
   'edition.tab.teams': 'Teams',
   'edition.tab.teams.night': 'Tonight’s teams',
   'edition.tab.format': 'Format',
-  'edition.champions': 'The winning team · {team}',
+  'edition.championLineup': 'The winning team · {team}',
+  'edition.cards.error': 'The ratings could not be loaded. Reload the page.',
   'edition.teams.night':
     'In an In House, teams are formed for the night: they only exist for the event.',
   'edition.format.intro': 'These points make the night standings. They do not change card ratings.',
@@ -787,7 +789,7 @@ const en: Record<TextKey, string> = {
   'edition.format.assist': 'Assist',
   'edition.format.death': 'Death',
   'edition.format.mvpEvent': 'MVP of the night',
-  'edition.format.mvpMatch': 'MVP of a match',
+  'edition.format.mvpMatch': 'Match MVP',
   'edition.format.points.one': '{n} point',
   'edition.format.points.other': '{n} points',
   'edition.countdown.one': 'Tomorrow',

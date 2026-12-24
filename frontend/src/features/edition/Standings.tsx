@@ -30,7 +30,7 @@ export function Standings({ rows }: { readonly rows: readonly StandingRow[] }) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.playerId}>
-              <td className="ev-soiree-rank">{row.rank}</td>
+              <td className="ev-standings-rank">{row.rank}</td>
               <td>
                 <div className="ev-team-cell">
                   <ChampionIcon champion={row.champion} decorative />
@@ -38,7 +38,7 @@ export function Standings({ rows }: { readonly rows: readonly StandingRow[] }) {
                     <Link className="ev-team-link" to={`/player/${row.playerId}`}>
                       {row.nickname}
                     </Link>
-                    <span className="ev-soiree-detail">
+                    <span className="ev-standings-detail">
                       {t(`lb.role.${row.role}`)} · {row.team}
                       {row.isEventMvp && (
                         <>

@@ -254,7 +254,7 @@ describe('lire une édition dans la base locale', () => {
 
     const edition = await supabaseSource().loadEdition(past.id);
 
-    expect(new Map(edition?.cards.map((c) => [c.playerId, c.rating]))).toEqual(
+    expect(new Map(edition?.cards?.map((c) => [c.playerId, c.rating]))).toEqual(
       new Map(
         projections.seasonRatings
           .filter((r) => r.seasonId === past.season_id && !archived.has(r.playerId))

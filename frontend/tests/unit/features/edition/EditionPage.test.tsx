@@ -350,7 +350,7 @@ describe('la page d’une édition', () => {
       ['Assist', '+2 points'],
       ['Mort', '-3 points'],
       ['MVP de soirée', '+1 000 points'],
-      ['MVP d’un match', '0 point'],
+      ['MVP de match', '0 point'],
     ]);
   });
 
@@ -572,6 +572,34 @@ describe('le statut d’une édition (ADR 0013)', () => {
       expect(region?.querySelectorAll('.pch-frame')).toHaveLength(0);
       expect(region?.querySelectorAll('.ak-avatar--unrated')).toHaveLength(5);
       expect(playersOf(region)).toHaveLength(5);
+    });
+
+    it('garde à sa place un joueur sans carte, entre celles des autres', async () => {
+      openEdition(final, {
+        matches: toMatches(aFullMatch(1, { isFinal: true, winnerTeam: 'MAR' })),
+        // Le jungler n'a pas de carte : archivé, par exemple.
+        cards: [0, 2, 3, 4].map((line) => aSeasonCard({ playerId: `p-B${String(line)}` })),
+      });
+
+      await screen.findByText('Terminée');
+      const region = champions();
+      expect(playersOf(region)).toEqual(ROLES.map((_, line) => `/player/p-B${String(line)}`));
+      expect(region?.querySelectorAll('ul')).toHaveLength(1);
+      expect(region?.querySelectorAll('.ev-tile')).toHaveLength(1);
+    });
+
+    it('dit que les notes n’ont pas pu être lues, et garde les noms et les rôles', async () => {
+      openEdition(final, { matches: toMatches(aFullMatch(1, { isFinal: true })), cards: null });
+
+      await screen.findByText('Terminée');
+      const region = champions();
+      expect(region?.textContent).toContain('Les notes n’ont pas pu être chargées.');
+      expect(playersOf(region)).toHaveLength(5);
+      expect(region?.textContent).toContain('Jungle');
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Équipes' }));
+      const panel = screen.getByRole('tabpanel');
+      expect(panel.textContent).toContain('Les notes n’ont pas pu être chargées.');
     });
 
     it.each([

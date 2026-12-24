@@ -23,8 +23,14 @@ import { Trail } from '../../shared/layout/Trail.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
-import { Champions } from './Champions.tsx';
-import { attendance, championsOf, finalOf, teamsOf, type EditionPageData } from './edition.ts';
+import { ChampionLineup } from './ChampionLineup.tsx';
+import {
+  attendance,
+  finalOf,
+  ratedChampionLineup,
+  ratedEditionTeams,
+  type EditionPageData,
+} from './edition.ts';
 import { Format } from './Format.tsx';
 import { Matches } from './Matches.tsx';
 import { Registered } from './Registered.tsx';
@@ -84,7 +90,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   const count = registered.status === 'ready' ? registered.data?.length : undefined;
   const full = count !== undefined && isEditionFull(count, edition.capacity);
   const hasResults = matches.length > 0 || standings.length > 0;
-  const champions = status === 'completed' ? championsOf(data) : null;
+  const lineup = status === 'completed' ? ratedChampionLineup(data) : null;
 
   return (
     <div className="lb-page">
@@ -117,7 +123,13 @@ function Edition({ data }: { readonly data: EditionPageData }) {
 
       {listed && <Registered registered={registered} capacity={edition.capacity} />}
 
-      {champions && <Champions champions={champions} isRoster={teamsAreRosters(edition.type)} />}
+      {lineup && (
+        <ChampionLineup
+          lineup={lineup}
+          isRoster={teamsAreRosters(edition.type)}
+          cardsUnread={data.cards === null}
+        />
+      )}
 
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.
@@ -278,7 +290,13 @@ function Results({ data }: { readonly data: EditionPageData }) {
           {
             id: 'teams',
             label: t(isInhouse ? 'edition.tab.teams.night' : 'edition.tab.teams'),
-            content: <Teams teams={teamsOf(data)} isInhouse={isInhouse} />,
+            content: (
+              <Teams
+                teams={ratedEditionTeams(data)}
+                isInhouse={isInhouse}
+                cardsUnread={data.cards === null}
+              />
+            ),
           },
         ]
       : []),
