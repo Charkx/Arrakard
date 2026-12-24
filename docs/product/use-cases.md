@@ -41,7 +41,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | ID  | Cas d'usage                                                                                            | Tranche         |
 | --- | ------------------------------------------------------------------------------------------------------ | --------------- |
 | J1  | Se connecter avec Discord                                                                              | T2              |
-| J2  | Personnaliser **sa** carte (titre, badges affichés, fond, comptes Riot) selon son palier               | T2              |
+| J2  | Personnaliser **sa** carte (titre, fond, comptes Riot ; badges au lot 2) selon son palier              | T2              |
 | J3  | S'**inscrire** à une édition à venir, modifier ou annuler son inscription                              | T2              |
 | J4  | Exporter sa carte en PNG et la partager sur Discord                                                    | T3              |
 | J5  | Voir où il en est : sa carte en un clic depuis la barre du haut, sa soirée en tête du récap. _Nouveau_ | T2, peut suivre |

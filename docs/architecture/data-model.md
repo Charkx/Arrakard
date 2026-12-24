@@ -249,6 +249,8 @@ erDiagram
     text title
     text[] selected_badges
     text background
+    jsonb riot_accounts
+    text main_riot_id
   }
   registrations {
     uuid id PK
@@ -336,6 +338,7 @@ elle ne montre rien de plus que les tables qu'elle rassemble, et ne s'écrit pas
 | `edition_matches_view`       | Édition, Accueil    | Une ligne par joueur et par match : l'équipe gagnante, la ligne de rôle, le côté, le champion, le K/D/A.                                                                                                                  |
 | `edition_participants_view`  | Édition             | Les participants d'un événement externe, qui n'a pas de match.                                                                                                                                                            |
 | `edition_registrations_view` | Édition             | Les inscrits : leur nom, leur rôle souhaité et, pour une carte, sa note et son équipe ; jamais leur compte Discord ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)).                                              |
+| `player_card_view`           | Joueur              | Ses choix affichables (titre, fond, compte Riot principal) et son parcours, qui débloque les titres (ADR 0055)                                                                                                            |
 | `recap_view`                 | Récap, Accueil      | Une ligne par publication : sa date, son édition, le vainqueur, le MVP, les comptes de paliers et de nouveaux, et si tous ses matchs ont été supprimés ([ADR 0044](../adr/0044-le-recap-est-une-projection-publique.md)). |
 | `recap_risers_view`          | Récap, Accueil      | Une ligne par joueur qui monte : son pseudo, sa note avant et après, son palier.                                                                                                                                          |
 
@@ -344,7 +347,9 @@ compte Discord et une carte est privé. Le joueur connecté lit la sienne par la
 fonction `my_card(org)`, qui ne répond que pour celui qui l'appelle
 ([ADR 0053](../adr/0053-un-joueur-lit-sa-carte-par-une-fonction.md)). De même, il
 lit sa propre inscription par `my_registration(edition)`
-([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Un admin lit les inscrits
+([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)), et ses choix de carte, tous
+comptes Riot compris, par `my_customization(org)`
+([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)). Un admin lit les inscrits
 d'une édition, avec de quoi les retirer, par `admin_registrations(org, edition)`.
 
 `player_season_ratings.breakdown` garde l'explication de note en JSON, telle

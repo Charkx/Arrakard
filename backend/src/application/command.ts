@@ -1,3 +1,4 @@
+import type { CardRepository } from './cards.ts';
 import type { EditionRepository } from './editions.ts';
 import type { IdentityRepository, MembershipRepository } from './memberships.ts';
 import type { SeasonRepository } from './seasons.ts';
@@ -42,6 +43,7 @@ export interface Repositories {
   readonly teams: TeamRepository;
   readonly players: PlayerRepository;
   readonly registrations: RegistrationRepository;
+  readonly cards: CardRepository;
   readonly identities: IdentityRepository;
 }
 
@@ -84,6 +86,8 @@ export interface Command<Input, Outcome> {
   readonly openToMembers?: true;
   /** Elle n'écrit aucun fait que lit le recalcul : les projections restent justes sans lui. */
   readonly leavesProjections?: true;
+  /** Ce que le journal garde de l'entrée, si elle porte des données privées. Sans lui, toute l'entrée. */
+  readonly loggedInput?: (input: Input) => unknown;
   run(repositories: Repositories, context: CommandContext, input: Input): Promise<Outcome>;
 }
 
@@ -94,7 +98,8 @@ export interface Command<Input, Outcome> {
  * métier refuse la commande ; `already_done` : ce que la commande demande est déjà fait ;
  * `nothing_to_publish` : l'édition n'a aucun brouillon ; `season_closed` : la
  * saison (celle de l'édition, ou la saison visée) est clôturée (ADR 0014) ;
- * `edition_full` : l'édition a atteint sa capacité (ADR 0054).
+ * `edition_full` : l'édition a atteint sa capacité (ADR 0054) ;
+ * `option_locked` : la carte du joueur n'ouvre pas cette option (ADR 0055).
  */
 export type RejectionReason =
   | 'forbidden'
@@ -104,7 +109,8 @@ export type RejectionReason =
   | 'already_done'
   | 'nothing_to_publish'
   | 'season_closed'
-  | 'edition_full';
+  | 'edition_full'
+  | 'option_locked';
 
 /** Une commande refusée pour une raison métier. Rien n'est écrit. */
 export class CommandRejected extends Error {
@@ -143,7 +149,7 @@ export function executeCommand<Input, Outcome>(
       organizationId,
       command: command.name,
       actorUserId: userId,
-      input,
+      input: command.loggedInput ? command.loggedInput(input) : input,
       outcome,
       createdAt: now,
     });

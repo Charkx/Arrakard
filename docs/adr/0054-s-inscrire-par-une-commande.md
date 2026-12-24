@@ -4,6 +4,7 @@
 - **Date** : 2026-12-24
 - **Amende** : [0005](0005-ecritures-par-commandes.md) (les inscriptions ne s'écrivent plus directement) et [0023](0023-ecritures-en-trois-couches.md) (`executeCommand` n'exige plus toujours un admin, ni ne recalcule toujours)
 - **Complète** : [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md) (les lectures privées d'un joueur) et [0034](0034-fusionner-deux-profils.md) (le lien Discord est privé)
+- **Complété par** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (une troisième commande ouverte aux membres)
 
 ## Contexte
 

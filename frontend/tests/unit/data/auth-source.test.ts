@@ -29,6 +29,8 @@ describe('lazyAuthSource', () => {
     await auth.myRegistration('e-1');
     await auth.register('e-1', 'TOP');
     await auth.unregister('e-1');
+    await auth.customizeCard({ title: null });
+    await expect(auth.myCustomization()).rejects.toThrow('Aucune carte.');
     await auth.signOut();
     expect(load).toHaveBeenCalledOnce();
   });

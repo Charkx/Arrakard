@@ -6,6 +6,7 @@ import type {
   SeasonScope,
   Tier,
 } from '@arrakis/backend/domain';
+import type { PlayerCustomization } from './customization.ts';
 
 /** Ce que le profil sait d'un joueur (vue `player_profile_view`). */
 export interface PlayerProfile {
@@ -66,6 +67,8 @@ export interface MergedPlayer {
 export interface PlayerPageData {
   readonly profile: PlayerProfile;
   readonly matches: readonly PlayedMatch[];
+  /** Absente tant que la base en ligne n'a pas la vue, ou si elle n'a pas pu être lue (ADR 0055). */
+  readonly customization?: PlayerCustomization | undefined;
 }
 
 /** Les matchs du plus récent au plus ancien : par date d'édition, puis par numéro de match. */

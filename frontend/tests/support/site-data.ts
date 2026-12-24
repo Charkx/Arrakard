@@ -233,6 +233,8 @@ export const NOBODY: AuthSource = {
   myRegistration: () => Promise.resolve(null),
   register: () => Promise.resolve(),
   unregister: () => Promise.resolve(),
+  myCustomization: () => Promise.reject(new Error('Aucune carte.')),
+  customizeCard: () => Promise.resolve(),
   signIn: () => Promise.resolve(),
   signOut: () => Promise.resolve(),
 };

@@ -33,12 +33,23 @@ const RECENT_FORM_WINDOW = 3;
 
 /** Les totaux de ces performances, dans n'importe quel ordre. */
 export function computeTotals(performances: readonly ResultLine[]): Totals {
-  const games = performances.length;
-  const wins = count(performances, (p) => p.result === 'win');
-  const kills = sum(performances, (p) => p.kills);
-  const deaths = sum(performances, (p) => p.deaths);
-  const assists = sum(performances, (p) => p.assists);
+  return totalsFrom({
+    games: performances.length,
+    wins: count(performances, (p) => p.result === 'win'),
+    kills: sum(performances, (p) => p.kills),
+    deaths: sum(performances, (p) => p.deaths),
+    assists: sum(performances, (p) => p.assists),
+  });
+}
 
+/** Ce qui se déduit de sommes déjà faites : défaites, winrate et KDA. */
+export function totalsFrom({
+  games,
+  wins,
+  kills,
+  deaths,
+  assists,
+}: Pick<Totals, 'games' | 'wins' | 'kills' | 'deaths' | 'assists'>): Totals {
   return {
     games,
     wins,

@@ -334,7 +334,9 @@ describe('s’inscrire à une édition', () => {
     fireEvent.click(again);
     expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué. Réessaie.');
     expect(auth.signIn).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(again);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(again);
+    });
   });
 
   it.each([

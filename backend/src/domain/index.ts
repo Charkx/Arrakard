@@ -133,3 +133,22 @@ export type { EditionTeam } from './edition/teams.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';
+export { CARD_TITLES, unlockedTitles } from './card/titles.ts';
+export type { CardTitle, Career, TitleRequirement, TitleStat } from './card/titles.ts';
+export {
+  availableBackgrounds,
+  availableTitles,
+  CARD_BACKGROUNDS,
+  careerTier,
+  CUSTOMIZATION_TIERS,
+  shownCustomization,
+  tierAllows,
+} from './card/customization.ts';
+export type { CardBackground, CardLook, StoredLook } from './card/customization.ts';
+export {
+  isRiotId,
+  MAX_RIOT_ACCOUNTS,
+  riotAccountsProblem,
+  sameRiotId,
+} from './card/riot-accounts.ts';
+export type { RiotAccount, RiotAccountsProblem } from './card/riot-accounts.ts';

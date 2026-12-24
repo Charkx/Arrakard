@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DICTIONARY } from '../../src/shared/i18n/dictionary.ts';
 
 /** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
 const PAGES: readonly {
@@ -495,6 +496,111 @@ for (const [name, address, account] of [
     await page.screenshot({ path: `screens/etroit/inscription-${name}.png`, fullPage: true });
   });
 }
+
+/** Personnaliser sa carte (#110) : la carte de tous, le panneau, puis chaque fond avec le plus long titre. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, la carte se personnalise sur la page du joueur et tout tient`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-fanal', 'fanal');
+    const fits = async () => {
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    };
+    const capture = async (name: string) => {
+      await fits();
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      await page.screenshot({
+        path: `screens/${folder}/${name}.png`,
+        fullPage: true,
+        animations: 'disabled',
+      });
+    };
+    const opener = page.getByRole('button', { name: 'Personnaliser' });
+    await expect(opener).toBeVisible();
+    await capture('profil-personnalise');
+
+    await opener.click();
+    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+    await expect(panel.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+    await capture('personnaliser');
+    for (const target of await panel
+      .locator('.reg-role, .reg-button, summary, input[type=text]')
+      .all()) {
+      expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await panel.getByText('Titres à débloquer').click();
+    await panel.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(panel.getByRole('alert')).toBeVisible();
+    await capture('personnaliser-deplie');
+
+    // La carte montre chaque fond avant tout enregistrement.
+    const card = page.locator('.pp-card .pch-host');
+    for (const [label, background] of [
+      ['Désert', 'desert'],
+      ['Tempête Épice', 'spice_storm'],
+      ['Vide', 'void'],
+      ['Champion', 'champion'],
+      ['Neon City', 'neon_city'],
+    ] as const) {
+      await panel.getByRole('radio', { name: label }).check();
+      await expect(card.locator('.pch-frame')).toHaveAttribute('data-background', background);
+      await card.screenshot({
+        path: `screens/${folder}/carte-${background}.png`,
+        animations: 'disabled',
+      });
+    }
+  });
+}
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, le panneau d’une carte Bronze nomme ses titres débloqués`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-mousse', 'mousse');
+    await page.getByRole('button', { name: 'Personnaliser' }).click();
+    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+    await expect(panel.getByText(/Titres déjà débloqués/)).toBeVisible();
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await panel.screenshot({
+      path: `screens/${folder}/personnaliser-bronze.png`,
+      animations: 'disabled',
+    });
+  });
+}
+
+/** Le plus long titre, dans les deux langues, sur la carte la plus étroite. */
+test('chaque titre tient sur une ligne de la carte', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 320, '/player/p-fanal', 'fanal');
+  const title = page.locator('.pch-title');
+  const oneLine = (await title.boundingBox())?.height ?? 0;
+
+  const titles = [DICTIONARY.fr, DICTIONARY.en].flatMap((texts) =>
+    Object.entries(texts).filter(([key]) => key.startsWith('card.title.')),
+  );
+  expect(titles).toHaveLength(60);
+  for (const [, text] of titles) {
+    await title.evaluate((element, name) => {
+      element.textContent = name;
+    }, text);
+    expect((await title.boundingBox())?.height, text).toBeCloseTo(oneLine, 0);
+  }
+});
 
 /** Choisir l'édition à publier (#150) : la liste, puis les deux onglets qui la suivent. */
 for (const { width, folder } of [

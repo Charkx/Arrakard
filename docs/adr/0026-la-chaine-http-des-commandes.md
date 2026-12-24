@@ -117,3 +117,7 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > **Précision (2026-12-24, #53).** `edition_full` répond aussi en `409` :
 > l'édition a atteint sa capacité
 > ([ADR 0054](0054-s-inscrire-par-une-commande.md)).
+
+> **Précision (2026-12-24, #110).** `option_locked` répond aussi en `409` :
+> le palier ou le parcours du joueur n'ouvre pas ce titre ou ce fond
+> ([ADR 0055](0055-personnaliser-sa-carte-par-une-commande.md)).
