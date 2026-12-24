@@ -11,8 +11,13 @@ import { usePageTitle } from '../../shared/page-title.ts';
 import { CardLink } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import { daysToSeasonEnd, todayInParis } from '../../shared/today.ts';
-import type { LeaderboardEntry } from '../leaderboard/leaderboard.ts';
-import { albumCards, type AlbumData, type AlbumReward, type AlbumSeason } from './album.ts';
+import {
+  albumCards,
+  type AlbumCard,
+  type AlbumData,
+  type AlbumReward,
+  type AlbumSeason,
+} from './album.ts';
 import './album.css';
 
 const loadAlbum = (source: DataSource, seasonId: string | null): Promise<AlbumData> =>
@@ -217,7 +222,7 @@ function Reward({
   readonly closed: boolean;
   readonly nickname: string;
   /** Sa carte de la saison ; absente pour un MVP sans match qui compte dans la note. */
-  readonly entry: LeaderboardEntry | undefined;
+  readonly entry: AlbumCard | undefined;
 }) {
   const { t } = useI18n();
   return (
@@ -246,7 +251,7 @@ function RewardDetail({
 }: {
   readonly reward: SoloReward;
   readonly closed: boolean;
-  readonly entry: LeaderboardEntry | undefined;
+  readonly entry: AlbumCard | undefined;
 }) {
   const { t } = useI18n();
   const form = usePluralForm();
@@ -279,7 +284,7 @@ function Duo({
   readonly partners: readonly {
     readonly playerId: string;
     readonly nickname: string;
-    readonly entry: LeaderboardEntry | undefined;
+    readonly entry: AlbumCard | undefined;
   }[];
 }) {
   const { t, language } = useI18n();
@@ -290,7 +295,7 @@ function Duo({
   return (
     <div className="album-duo">
       <h3 className="album-label">{t('album.reward.bestDuo')}</h3>
-      <ul className="ak-tiles">
+      <ul className="ak-tiles" aria-label={t('album.reward.bestDuo')}>
         {partners.map(({ playerId, nickname, entry }) => (
           <PlayerTile
             key={playerId}
@@ -310,7 +315,7 @@ function Duo({
 /** « Mid · PHA » : le rôle, et l'équipe d'aujourd'hui s'il en a une. */
 function useCardDetail() {
   const { t } = useI18n();
-  return ({ role, teamTag }: LeaderboardEntry) =>
+  return ({ role, teamTag }: AlbumCard) =>
     teamTag === null ? t(`lb.role.${role}`) : `${t(`lb.role.${role}`)} · ${teamTag}`;
 }
 

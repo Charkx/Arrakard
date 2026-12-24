@@ -325,7 +325,8 @@ interface SeasonRow {
   readonly name: string;
   readonly year: number;
   readonly status: 'open' | 'closed';
-  readonly planned_end_date: string | null;
+  /** Peut manquer à la base en ligne. */
+  readonly planned_end_date?: string | null;
 }
 
 /** Une ligne de la table `season_rewards` (migration 20261224190000_season_rewards.sql). */
@@ -384,8 +385,7 @@ const toAlbumSeason = (row: SeasonRow): AlbumSeason => ({
   seasonId: row.id,
   name: row.name,
   closed: row.status === 'closed',
-  // La colonne peut manquer à la base en ligne.
-  plannedEndDate: (row.planned_end_date as string | null | undefined) ?? null,
+  plannedEndDate: row.planned_end_date ?? null,
 });
 
 /** Les récompenses d'une saison, dans l'ordre de l'album, et le pseudo de leurs gagnants. */

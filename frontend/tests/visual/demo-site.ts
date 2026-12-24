@@ -494,11 +494,11 @@ export const DEMO_SITE: SiteData = {
     season: ALBUM_SEASON,
     players: entries,
     rewards: [
-      { kind: 'seasonChampion', playerId: 'p-lanterne' },
-      { kind: 'mostImproved', playerId: 'p-hauban', ratingBefore: 61, ratingAfter: 89 },
-      { kind: 'breakthrough', playerId: 'p-hauban' },
+      { kind: 'seasonChampion', playerId: 'p-PHA-0' },
+      { kind: 'mostImproved', playerId: 'p-lanterne', ratingBefore: 61, ratingAfter: 80 },
+      { kind: 'breakthrough', playerId: 'p-PHA-2' },
       { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
-      { kind: 'bestDuo', playerIds: ['p-lanterne', 'p-hauban'], games: 6, wins: 5 },
+      { kind: 'bestDuo', playerIds: ['p-PHA-0', 'p-lanterne'], games: 6, wins: 5 },
     ],
     winnerNames: new Map([
       ...entries.map((e) => [e.playerId, e.nickname] as const),

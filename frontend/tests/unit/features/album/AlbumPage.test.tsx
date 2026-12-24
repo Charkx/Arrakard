@@ -185,13 +185,13 @@ describe('les récompenses de l’album', () => {
   it('montre les deux joueurs du duo et leur bilan ensemble', async () => {
     openAlbum(rewarded({ kind: 'bestDuo', playerIds: ['p-1', 'p-2'], games: 6, wins: 5 }));
 
-    const heading = await screen.findByRole('heading', { level: 3, name: 'Meilleur duo' });
-    const duo = within(heading.parentElement as HTMLElement);
-    expect(duo.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Lanterne',
-      'Hauban',
-    ]);
-    expect(duo.getByText(/6 matchs ensemble, 83\s%\sde victoires/)).toBeDefined();
+    const duo = await screen.findByRole('list', { name: 'Meilleur duo' });
+    expect(
+      within(duo)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Lanterne', 'Hauban']);
+    expect(screen.getByText(/6 matchs ensemble, 83\s%\sde victoires/)).toBeDefined();
   });
 
   it('ne montre pas une récompense que personne n’a gagnée', async () => {
