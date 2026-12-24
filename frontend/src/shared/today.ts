@@ -12,3 +12,10 @@ const DAY = 24 * 60 * 60 * 1000;
 export function daysUntil(date: string, today: string): number {
   return (Date.parse(date) - Date.parse(today)) / DAY;
 }
+
+/** Les jours avant la fin prévue de la saison ; null si elle est inconnue ou passée. */
+export function daysToSeasonEnd(plannedEndDate: string | null, today: string): number | null {
+  if (plannedEndDate === null) return null;
+  const days = daysUntil(plannedEndDate, today);
+  return days < 0 ? null : days;
+}

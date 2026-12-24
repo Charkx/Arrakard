@@ -16,7 +16,6 @@ import type { FinalScore } from '../../shared/final-score.ts';
 import type { RecapData } from '../../shared/recap/recap.ts';
 import type { LeagueFacts } from '../../shared/league-table.ts';
 import { ratingDelta } from '../../shared/rating-delta.ts';
-import { daysUntil } from '../../shared/today.ts';
 
 /** Une édition de l'accueil : ce qu'il en affiche, et les faits de son statut et de ses inscriptions. */
 export interface HomeEdition extends RegistrationFacts {
@@ -122,13 +121,6 @@ export const tierOfMvp = (
   { eventMvp }: Pick<HomeRecap, 'eventMvp'>,
   players: readonly HomePlayer[],
 ): Tier | null => players.find((player) => player.playerId === eventMvp?.playerId)?.tier ?? null;
-
-/** Les jours avant la fin prévue de la saison ; null si elle est inconnue ou passée. */
-export function daysToSeasonEnd(plannedEndDate: string | null, today: string): number | null {
-  if (plannedEndDate === null) return null;
-  const days = daysUntil(plannedEndDate, today);
-  return days < 0 ? null : days;
-}
 
 /** La ligue en cours que suit l'accueil : la plus récente s'il y en a deux ; null s'il n'y en a pas. */
 export const followedLeague = (

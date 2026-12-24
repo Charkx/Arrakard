@@ -3,6 +3,7 @@ import {
   compareRisers,
   OFFICIAL_SCORING,
   parseScoring,
+  SEASON_REWARD_KINDS,
   seasonScope,
   topRiser,
   type BannerPattern,
@@ -13,6 +14,7 @@ import {
   type StoredLook,
   type Tier,
 } from '@arrakis/backend/domain';
+import type { AlbumData, AlbumReward, AlbumSeason } from '../features/album/album.ts';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import {
   toMatches,
@@ -74,6 +76,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     loadHome: () => loadHome(client, organizationSlug),
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
+    loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadEditions: () => loadEditions(client, organizationSlug),
     loadTeam: (teamId) => loadTeam(client, organizationSlug, teamId),
@@ -315,6 +318,148 @@ async function loadGallery(client: PostgrestClient, slug: string): Promise<Galle
     seasonName: season.name,
     players: rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases })),
   };
+}
+
+interface SeasonRow {
+  readonly id: string;
+  readonly name: string;
+  readonly year: number;
+  readonly status: 'open' | 'closed';
+  readonly start_date?: string | null;
+  /** Peut manquer à la base en ligne. */
+  readonly planned_end_date?: string | null;
+}
+
+/** Une ligne de la table `season_rewards` (migration 20261224190000_season_rewards.sql). */
+type SeasonRewardRow = { readonly player_id: string } & (
+  | { readonly kind: 'seasonChampion' | 'breakthrough' }
+  | {
+      readonly kind: 'mostImproved';
+      readonly rating_before: number;
+      readonly rating_after: number;
+    }
+  | { readonly kind: 'mostEventMvps'; readonly titles: number }
+  | {
+      readonly kind: 'bestDuo';
+      readonly partner_id: string;
+      readonly games: number;
+      readonly wins: number;
+    }
+);
+
+async function loadAlbum(
+  client: PostgrestClient,
+  slug: string,
+  seasonId: string | null,
+): Promise<AlbumData> {
+  const organization = await organizationId(client, slug);
+  const rows = await client
+    .from('seasons')
+    .select('*')
+    .eq('organization_id', organization)
+    .overrideTypes<SeasonRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+
+  const seasons = rows.data.toSorted(compareLatestSeasonFirst).map(toAlbumSeason);
+  const season = seasonId === null ? seasons[0] : seasons.find((s) => s.seasonId === seasonId);
+  if (!season) {
+    return { seasons, season: null, players: [], rewards: [], winnerNames: new Map() };
+  }
+
+  const [players, rewards] = await Promise.all([
+    loadEntries(client, season.seasonId),
+    // Sans elles, l'album garde ses cartes. C'est aussi ce qui arrive tant que la base en
+    // ligne n'a pas la table.
+    loadRewards(client, organization, season.seasonId).catch(() => null),
+  ]);
+  return {
+    seasons,
+    season,
+    players,
+    rewards: rewards?.rewards ?? null,
+    winnerNames: rewards?.winnerNames ?? new Map(),
+  };
+}
+
+/**
+ * La saison en cours d'abord, puis de la plus récente à la plus ancienne : par année, par
+ * date de début (facultative), et par nom (« Saison 10 » après « Saison 9 »).
+ */
+const compareLatestSeasonFirst = (a: SeasonRow, b: SeasonRow): number =>
+  Number(b.status === 'open') - Number(a.status === 'open') ||
+  b.year - a.year ||
+  (b.start_date ?? '').localeCompare(a.start_date ?? '') ||
+  b.name.localeCompare(a.name, 'fr', { numeric: true });
+
+const toAlbumSeason = (row: SeasonRow): AlbumSeason => ({
+  seasonId: row.id,
+  name: row.name,
+  closed: row.status === 'closed',
+  plannedEndDate: row.planned_end_date ?? null,
+});
+
+/** Les récompenses d'une saison, dans l'ordre de l'album, et le pseudo de leurs gagnants. */
+async function loadRewards(
+  client: PostgrestClient,
+  organization: string,
+  seasonId: string,
+): Promise<{
+  readonly rewards: readonly AlbumReward[];
+  readonly winnerNames: ReadonlyMap<string, string>;
+}> {
+  const rows = await client
+    .from('season_rewards')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('season_id', seasonId)
+    .overrideTypes<SeasonRewardRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  if (rows.data.length === 0) return { rewards: [], winnerNames: new Map() };
+
+  const names = await client
+    .from('players')
+    .select('id, nickname')
+    .in(
+      'id',
+      rows.data.flatMap((row) =>
+        row.kind === 'bestDuo' ? [row.player_id, row.partner_id] : [row.player_id],
+      ),
+    )
+    .overrideTypes<{ id: string; nickname: string }[], { merge: false }>();
+  if (names.error) throw names.error;
+
+  return {
+    rewards: SEASON_REWARD_KINDS.flatMap((kind) =>
+      rows.data.filter((row) => row.kind === kind).map(toReward),
+    ),
+    winnerNames: new Map(names.data.map((player) => [player.id, player.nickname])),
+  };
+}
+
+/** Les contraintes de la table garantissent les valeurs propres à chaque récompense. */
+function toReward(row: SeasonRewardRow): AlbumReward {
+  const playerId = row.player_id;
+  switch (row.kind) {
+    case 'seasonChampion':
+    case 'breakthrough':
+      return { kind: row.kind, playerId };
+    case 'mostImproved':
+      return {
+        kind: row.kind,
+        playerId,
+        ratingBefore: row.rating_before,
+        ratingAfter: row.rating_after,
+      };
+    case 'mostEventMvps':
+      return { kind: row.kind, playerId, titles: row.titles };
+    case 'bestDuo':
+      return {
+        kind: row.kind,
+        playerIds: [playerId, row.partner_id],
+        games: row.games,
+        wins: row.wins,
+      };
+  }
 }
 
 function toEntry(row: LeaderboardViewRow): LeaderboardEntry {

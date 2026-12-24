@@ -28,6 +28,7 @@ describe('le pied de page', () => {
       ['Événements', '/events'],
       ['Joueurs', '/players'],
       ['Classement', '/leaderboard'],
+      ['Album', '/album'],
       ['Comment ça marche', '/how-it-works'],
     ]);
   });
@@ -52,6 +53,7 @@ describe('le pied de page', () => {
       ['Events', '/events'],
       ['Players', '/players'],
       ['Leaderboard', '/leaderboard'],
+      ['Album', '/album'],
       ['How it works', '/how-it-works'],
     ]);
   });

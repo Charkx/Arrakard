@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntil, todayInParis } from '#src/shared/today.ts';
+import { daysToSeasonEnd, daysUntil, todayInParis } from '#src/shared/today.ts';
 
 describe('daysUntil', () => {
   it.each([
@@ -21,5 +21,16 @@ describe('daysUntil', () => {
 
   it('part du jour de Paris, déjà le lendemain à 22 h 30 UTC en été', () => {
     expect(daysUntil('2026-07-11', todayInParis(new Date('2026-07-09T22:30:00Z')))).toBe(1);
+  });
+});
+
+describe('daysToSeasonEnd', () => {
+  it.each([
+    ['dans seize jours', '2026-12-31', 16],
+    ['aujourd’hui', '2026-12-15', 0],
+    ['déjà passée : rien à annoncer', '2026-12-14', null],
+    ['inconnue : rien à annoncer', null, null],
+  ] as const)('%s', (_case, plannedEndDate, days) => {
+    expect(daysToSeasonEnd(plannedEndDate, '2026-12-15')).toBe(days);
   });
 });
