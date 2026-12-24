@@ -38,3 +38,5 @@ export type {
   RemoveRegistrationRequest,
   UnregisterRequest,
 } from './registration.ts';
+export { customizeCardRequest } from './customize-card.ts';
+export type { CustomizeCardRequest } from './customize-card.ts';

@@ -5,8 +5,8 @@ import type {
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
-import type { Division, Role } from '#domain/index.ts';
-import { V1_RATING_RULES } from '#domain/index.ts';
+import type { Division, RiotAccount, Role } from '#domain/index.ts';
+import { tierOf, V1_RATING_RULES } from '#domain/index.ts';
 import { postgresUnitOfWork } from '#infrastructure/commands.ts';
 import { readFacts, readProjectionRows } from '#infrastructure/read.ts';
 import type { Sql } from 'postgres';
@@ -315,6 +315,48 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
       await sql`
         update players set merged_into = ${keptId}
         where organization_id = ${organizationId} and id = ${absorbedId}`;
+    },
+    async setSeasonRating(organizationId, seasonId, playerId, rating) {
+      await sql`
+        delete from player_season_ratings
+        where organization_id = ${organizationId} and season_id = ${seasonId}
+          and player_id = ${playerId}`;
+      if (rating === null) return;
+      await sql`
+        insert into player_season_ratings (
+          organization_id, season_id, player_id, dominant_role, rating, impact, consistency, clutch,
+          tier, games, wins, losses, winrate, kda, kills, deaths, assists, avg_gold, avg_gpm,
+          recent_form, breakdown)
+        values (${organizationId}, ${seasonId}, ${playerId}, 'TOP', ${rating.rating},
+                ${rating.impact}, ${rating.consistency}, ${rating.clutch}, ${tierOf(rating.rating)},
+                1, 1, 0, 100, 10, 3, 1, 7, 12000, 400, 'stable', '{}')`;
+    },
+    async customization(organizationId, playerId) {
+      const [stored] = await sql<
+        {
+          title: string | null;
+          background: string | null;
+          selected_badges: string[];
+          riot_accounts: RiotAccount[];
+        }[]
+      >`
+        select title, background, selected_badges, riot_accounts from card_customizations
+        where organization_id = ${organizationId} and player_id = ${playerId}`;
+      return (
+        stored && {
+          title: stored.title,
+          background: stored.background,
+          selectedBadges: stored.selected_badges,
+          riotAccounts: stored.riot_accounts,
+        }
+      );
+    },
+    async setCustomization(organizationId, playerId, c) {
+      await sql`
+        insert into card_customizations
+          (organization_id, player_id, title, background, selected_badges, riot_accounts)
+        values (${organizationId}, ${playerId}, ${c.title}, ${c.background},
+                ${[...c.selectedBadges]}, ${sql.json(c.riotAccounts as never)})`;
     },
     async team(organizationId, teamId) {
       const [team] = await sql<

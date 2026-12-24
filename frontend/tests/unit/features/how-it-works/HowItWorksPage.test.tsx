@@ -56,14 +56,14 @@ describe('la page « Comment ça marche »', () => {
     expect(text).toContain('15 parties');
   });
 
-  it('donne les notes de chaque palier et ce qu’il débloquera, annoncé « bientôt »', () => {
+  it('donne les notes de chaque palier et ce qu’il débloque ; seuls les badges restent annoncés « bientôt »', () => {
     openSite('/how-it-works');
 
     expect(tiers('Ta carte change de palier')).toEqual([
       ['Bronze', '< 70', 'La carte de départ.'],
-      ['Argent', '70–79', 'Bientôt : un titre sous ton nom.'],
+      ['Argent', '70–79', 'Un titre sous ton nom.'],
       ['Or', '80–89', 'Bientôt : jusqu’à trois badges.'],
-      ['Élite', '90+', 'Bientôt : un fond au choix.'],
+      ['Élite', '90+', 'Un fond au choix.'],
     ]);
   });
 
@@ -119,9 +119,9 @@ describe('la page « Comment ça marche »', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('How it works');
     expect(tiers('Your card changes tier')).toEqual([
       ['Bronze', '< 70', 'The starting card.'],
-      ['Silver', '70–79', 'Coming soon: a title under your name.'],
+      ['Silver', '70–79', 'A title under your name.'],
       ['Gold', '80–89', 'Coming soon: up to three badges.'],
-      ['Elite', '90+', 'Coming soon: a background of your choice.'],
+      ['Elite', '90+', 'A background of your choice.'],
     ]);
   });
 });

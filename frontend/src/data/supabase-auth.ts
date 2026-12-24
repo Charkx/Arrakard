@@ -7,6 +7,7 @@ import type {
   EditionType,
   Prestige,
   PublicationPreview,
+  RiotAccount,
   Tier,
 } from '@arrakis/backend/domain';
 import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
@@ -25,7 +26,7 @@ import {
 import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
-import { organizationId, UUID } from './supabase-source.ts';
+import { organizationId, toLook, UUID, type LookRow } from './supabase-source.ts';
 
 /**
  * Ce que Discord permet au site de lire : le compte (`identify`), et ses rôles
@@ -175,6 +176,20 @@ export function supabaseSession(
     },
     unregister: async (editionId) => {
       await command('unregister', { editionId });
+    },
+    async myCustomization() {
+      // La fonction reconnaît l'appelant : personne ne lit les comptes d'un autre (ADR 0055).
+      const db = rest(await accessToken());
+      const rows = await db.rpc('my_customization', {
+        org: await organizationId(db, organizationSlug),
+      });
+      if (rows.error) throw rows.error;
+      const [row] = rows.data as readonly MyCustomizationRow[];
+      if (!row) throw new Error('Aucune carte n’est liée à ce compte.');
+      return { look: toLook(row), riotAccounts: row.riot_accounts };
+    },
+    customizeCard: async (change) => {
+      await command('customize-card', change);
     },
     async signIn() {
       const { error } = await client.signInWithOAuth({
@@ -629,6 +644,11 @@ export function supabaseSession(
   };
 
   return { auth, admin };
+}
+
+/** La ligne de `my_customization` (migration 20261224150000_card_customization.sql). */
+interface MyCustomizationRow extends LookRow {
+  readonly riot_accounts: readonly RiotAccount[];
 }
 
 /** Ce que rend la fonction `my_card` ; sans note, `rating` et `tier` sont nuls ensemble. */

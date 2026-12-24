@@ -1,12 +1,20 @@
-import { tierProgress, type NextTier } from '@arrakis/backend/domain';
+import {
+  isRiotId,
+  shownCustomization,
+  tierProgress,
+  type NextTier,
+  type StoredLook,
+} from '@arrakis/backend/domain';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, useLocation, useParams, useSearchParams, type Location } from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
+import { CardCustomizer } from './CardCustomizer.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
-import { useLoaded } from '../../data/DataContext.tsx';
+import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
@@ -19,6 +27,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
+import { NO_LOOK, opggUrl, type PlayerCustomization } from './customization.ts';
 import {
   type MergedPlayer,
   mostRecentFirst,
@@ -73,7 +82,8 @@ export function PlayerPage() {
           back={t('profile.back')}
         />
       ) : (
-        <Profile profile={player.profile} matches={mostRecentFirst(player.matches)} />
+        // Un autre joueur, une autre page : ni panneau ouvert, ni choix en cours ne la suivent.
+        <Profile key={player.profile.playerId} player={player} />
       )}
     </LoadArea>
   );
@@ -120,15 +130,51 @@ function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
   );
 }
 
-function Profile({
-  profile,
-  matches,
-}: {
-  readonly profile: PlayerProfile;
-  readonly matches: readonly PlayedMatch[];
-}) {
+function Profile({ player }: { readonly player: PlayerPageData }) {
   const { t } = useI18n();
+  const { profile } = player;
   const { nickname, season } = profile;
+  const isMine = useIsMine(profile.playerId);
+  /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
+  const [saved, setSaved] = useState(player.customization);
+  /** Les choix en cours, tant que le panneau est ouvert ; null : fermé. */
+  const [draft, setDraft] = useState<StoredLook | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  // Sans les données de la carte, la base en ligne n'est pas prête : rien à proposer (ADR 0055).
+  const customizable = isMine && saved !== undefined;
+  const isOpen = customizable && draft !== null;
+  const look = saved ? shownCustomization((isOpen && draft) || saved.look, saved.career) : NO_LOOK;
+
+  // Le panneau se ferme avec le bouton cliqué : le focus revient à celui qui l'a ouvert.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !isOpen) opener.current?.focus();
+    wasOpen.current = isOpen;
+  }, [isOpen]);
+
+  const customize = customizable && (
+    <div className="pp-customize">
+      <button
+        ref={opener}
+        type="button"
+        className="reg-button reg-button-quiet"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? panelId : undefined}
+        onClick={() => {
+          setJustSaved(false);
+          setDraft(isOpen ? null : saved.look);
+        }}
+      >
+        {t('customize.open')}
+      </button>
+      {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà lue. */}
+      <p className="reg-state" aria-live="polite">
+        {justSaved && t('customize.saved')}
+      </p>
+    </div>
+  );
 
   return (
     <>
@@ -139,7 +185,9 @@ function Profile({
           <div className="pp-info">
             <h1 className="pp-name">{nickname}</h1>
             <Identity profile={profile} />
+            {saved && <MainRiotAccount customization={saved} />}
             {season && <SeasonFigures season={season} />}
+            {!season && customize}
           </div>
           {season && (
             <div className="pp-card">
@@ -156,15 +204,64 @@ function Profile({
                 games={season.games}
                 editionsPlayed={season.editionsPlayed}
                 champions={season.topChampions}
+                title={look.title}
+                background={look.background}
                 scale={CARD_SCALE}
               />
+              {customize}
             </div>
           )}
         </div>
       </header>
 
-      <ProfileTabs profile={profile} matches={matches} />
+      {isOpen && (
+        <CardCustomizer
+          id={panelId}
+          career={saved.career}
+          onPreview={setDraft}
+          onSaved={({ look: newLook, riotAccounts }) => {
+            const mainRiotId = riotAccounts.find((account) => account.main)?.riotId ?? null;
+            setSaved({ ...saved, look: newLook, mainRiotId });
+            setDraft(null);
+            setJustSaved(true);
+          }}
+          onClose={() => {
+            setDraft(null);
+          }}
+        />
+      )}
+
+      <ProfileTabs profile={profile} matches={mostRecentFirst(player.matches)} />
     </>
+  );
+}
+
+/** Est-ce la carte de l'utilisateur connecté ? Le serveur le vérifie encore à chaque envoi. */
+function useIsMine(playerId: string): boolean {
+  const { account } = useAccount();
+  return (
+    account.status === 'signedIn' &&
+    account.user.role !== null &&
+    account.card.status === 'linked' &&
+    account.card.card.playerId === playerId
+  );
+}
+
+/** Son compte Riot principal, le seul public, et sa page OP.GG. */
+function MainRiotAccount({ customization }: { readonly customization: PlayerCustomization }) {
+  const { t } = useI18n();
+  const { mainRiotId } = customization;
+  // La v1 acceptait n'importe quel texte : sans la forme d'un compte, il ne mène nulle part.
+  if (mainRiotId === null || !isRiotId(mainRiotId)) return null;
+  return (
+    <a
+      className="pp-riot"
+      href={opggUrl(mainRiotId)}
+      rel="noreferrer"
+      aria-label={t('profile.riotAccount', { name: mainRiotId })}
+    >
+      {mainRiotId} <span aria-hidden="true">· OP.GG</span>
+    </a>
   );
 }
 

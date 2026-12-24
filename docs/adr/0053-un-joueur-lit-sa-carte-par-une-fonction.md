@@ -4,7 +4,7 @@
 - **Date** : 2026-12-23
 - **Amende** : [0030](0030-le-role-admin-vient-de-discord.md) (les pages publiques chargent la connexion si une session est enregistrée)
 - **Complète** : [0031](0031-lectures-admin-par-fonctions.md) (les lectures réservées) et [0034](0034-fusionner-deux-profils.md) (le lien Discord est privé)
-- **Complété par** : [0054](0054-s-inscrire-par-une-commande.md) (un joueur lit son inscription)
+- **Complété par** : [0054](0054-s-inscrire-par-une-commande.md) (un joueur lit son inscription) et [0055](0055-personnaliser-sa-carte-par-une-commande.md) (il lit ses propres choix)
 
 ## Contexte
 

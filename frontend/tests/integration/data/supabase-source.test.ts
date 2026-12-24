@@ -182,6 +182,21 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     expect(page.matches.filter((m) => m.seasonScope === 'active')).toHaveLength(season.games);
   });
 
+  it('donne son parcours, tous matchs publiés compris, et son seul compte principal', async () => {
+    const custom = rows.card_customizations.find((c) => c.riot_accounts.some((a) => a.main));
+    const played = rows.performances.filter((p) => p.player_id === custom?.player_id);
+
+    const page = asPage(await supabaseSource().loadPlayer(custom?.player_id ?? ''));
+
+    expect(page.customization?.mainRiotId).toBe(custom?.riot_accounts.find((a) => a.main)?.riotId);
+    expect(page.customization?.look.title).toBe(custom?.title);
+    expect(page.customization?.career).toMatchObject({
+      games: played.length,
+      kills: played.reduce((total, p) => total + p.kills, 0),
+    });
+    expect(page.customization?.career.seasonRating?.rating).toBe(page.profile.season?.rating);
+  });
+
   it('ne trouve aucun joueur derrière un identifiant inconnu', async () => {
     const source = supabaseSource();
 

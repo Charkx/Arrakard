@@ -10,6 +10,7 @@ import {
   type RatingBreakdown,
   type RecentForm,
   type Role,
+  type StoredLook,
   type Tier,
 } from '@arrakis/backend/domain';
 import { PostgrestClient } from '@supabase/postgrest-js';
@@ -30,6 +31,7 @@ import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
+import type { PlayerCustomization } from '../features/player/customization.ts';
 import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
 
 /** Une ligne de la vue `leaderboard_view` (migration 20261113000000_leaderboard.sql). */
@@ -321,6 +323,60 @@ interface PlayerMatchViewRow {
   readonly assists: number;
 }
 
+/** Le titre et le fond enregistrés, tels que la base les garde. */
+export interface LookRow {
+  readonly title: string | null;
+  readonly background: string | null;
+}
+
+/** La v1 écrivait « default » quand le joueur n'avait pas choisi de fond. */
+export const toLook = ({ title, background }: LookRow): StoredLook => ({
+  title,
+  background: background === 'default' ? null : background,
+});
+
+/** Une ligne de la vue `player_card_view` (migration 20261224150000_card_customization.sql). */
+interface PlayerCardViewRow extends LookRow {
+  readonly main_riot_id: string | null;
+  readonly games: number;
+  readonly wins: number;
+  readonly kills: number;
+  readonly deaths: number;
+  readonly assists: number;
+  readonly roles: readonly Role[];
+  readonly teams: readonly string[];
+  readonly event_mvps: number;
+  /** Sa note de la saison active ; null s'il n'y a pas joué. */
+  readonly rating: number | null;
+  readonly impact: number;
+  readonly consistency: number;
+  readonly clutch: number;
+}
+
+const toCustomization = (row: PlayerCardViewRow): PlayerCustomization => ({
+  look: toLook(row),
+  mainRiotId: row.main_riot_id,
+  career: {
+    games: row.games,
+    wins: row.wins,
+    kills: row.kills,
+    deaths: row.deaths,
+    assists: row.assists,
+    roles: row.roles,
+    teams: row.teams,
+    eventMvps: row.event_mvps,
+    seasonRating:
+      row.rating === null
+        ? null
+        : {
+            rating: row.rating,
+            impact: row.impact,
+            consistency: row.consistency,
+            clutch: row.clutch,
+          },
+  },
+});
+
 // Un identifiant (joueur, édition, publication) est un UUID : une adresse mal formée ne va pas jusqu'à la base.
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -333,7 +389,7 @@ async function loadPlayer(
   const organization = await organizationId(client, slug);
   // Profil et matchs en même temps : les matchs ne servent à rien sans profil,
   // mais les attendre l'un après l'autre coûte un aller-retour sur mobile.
-  const [profile, matches] = await Promise.all([
+  const [profile, matches, card] = await Promise.all([
     client
       .from('player_profile_view')
       .select('*')
@@ -350,6 +406,12 @@ async function loadPlayer(
       .eq('organization_id', organization)
       .eq('player_id', playerId)
       .overrideTypes<PlayerMatchViewRow[], { merge: false }>(),
+    client
+      .from('player_card_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .eq('player_id', playerId)
+      .maybeSingle<PlayerCardViewRow>(),
   ]);
   if (profile.error) throw profile.error;
   if (!profile.data) return mergedInto(client, organization, playerId);
@@ -357,6 +419,9 @@ async function loadPlayer(
 
   const row = profile.data;
   return {
+    // Sans elle, la page reste entière : la carte garde l'allure de son palier. C'est
+    // aussi ce qui arrive tant que la base en ligne n'a pas la vue (ticket #38).
+    ...(card.data && { customization: toCustomization(card.data) }),
     profile: {
       playerId: row.player_id,
       nickname: row.nickname,

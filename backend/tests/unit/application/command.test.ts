@@ -119,6 +119,19 @@ describe('executeCommand', () => {
     });
   });
 
+  it('journalise ce que la commande dit d’une entrée privée, jamais l’entrée elle-même', async () => {
+    const { services, store } = setup();
+
+    await executeCommand(
+      services,
+      { userId: ADMIN, organizationId: ORGANIZATION },
+      { ...doubling().command, loggedInput: () => 'un nombre' },
+      21,
+    );
+
+    expect(store.commandLogOf(ORGANIZATION)).toMatchObject([{ input: 'un nombre', outcome: 42 }]);
+  });
+
   it('ne recalcule rien après une commande sans effet sur les projections', async () => {
     const { services, store } = setup();
 
@@ -132,7 +145,7 @@ describe('executeCommand', () => {
     expect(store.projectionsOf(ORGANIZATION)).toBeUndefined();
   });
 
-  it('s’inscrire et se désinscrire sont les seules commandes ouvertes aux membres', () => {
+  it('s’inscrire, se désinscrire et personnaliser sa carte sont les seules commandes ouvertes aux membres', () => {
     const commands = Object.values<unknown>(application).filter(
       (exported): exported is Pick<Command<unknown, unknown>, 'name' | 'openToMembers'> =>
         typeof exported === 'object' && exported !== null && 'run' in exported,
@@ -143,6 +156,7 @@ describe('executeCommand', () => {
     expect(commands.filter((c) => c.openToMembers).map((c) => c.name)).toEqual([
       'register',
       'unregister',
+      'customizeCard',
     ]);
   });
 });

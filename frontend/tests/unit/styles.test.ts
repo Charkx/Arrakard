@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { CARD_BACKGROUNDS } from '@arrakis/backend/domain';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -115,6 +116,49 @@ const glowOf = (tier: string) =>
     numberIn(CARD, /drop-shadow\(0 0 26px color-mix\(in srgb, var\(--card-tier\) (\d+)%/) / 2,
     dimmedBlock,
   );
+
+/** Les fonds au choix (ADR 0055), et les couleurs opaques de chacun. */
+const BACKGROUNDS = [...CARD.matchAll(/data-background='(\w+)'\] \.pch-bg \{([^}]+)\}/g)].map(
+  ([, name = '', css = '']) => ({
+    name,
+    colors: [...css.matchAll(/#([0-9a-f]{6})/g)].map(([, hex = '']): Color =>
+      [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16)),
+    ),
+  }),
+);
+
+describe('le contraste du texte sur les fonds au choix', () => {
+  // Un fond se choisit au palier Élite : ses couleurs de texte et ses dunes.
+  const elite = rule(CARD, ".pch-frame[data-rank='elite']");
+  const dunes = numberIn(elite, /--dint: (\d+)%/) * numberIn(elite, /--dop: ([\d.]+)/);
+  const lightest = (colors: readonly Color[], text: Color, cover: (under: Color) => Color) =>
+    Math.min(
+      ...colors.map((color) => contrast(text, cover(over(token('tier-elite'), dunes, color)))),
+    );
+  const veil = (selector: string) => {
+    const percent = numberIn(
+      rule(CARD, `.pch-frame[data-background] ${selector}`),
+      /var\(--surface-inset\) (\d+)%/,
+    );
+    return (under: Color) => over(token('surface-inset'), percent, under);
+  };
+
+  it('tous les fonds du domaine ont leur style', () => {
+    expect(BACKGROUNDS.map(({ name }) => name).sort()).toEqual([...CARD_BACKGROUNDS].sort());
+  });
+
+  it.each(BACKGROUNDS)('reste d’au moins 4,5:1 sur le fond $name', ({ colors }) => {
+    expect(colors.length).toBeGreaterThan(1);
+    // Le palier, le titre et les chiffres ont chacun leur voile.
+    expect(lightest(colors, token('tier-elite-text'), veil('.pch-title'))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(lightest(colors, token('tier-elite-text'), veil('.pch-tier'))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(lightest(colors, token('ink-3'), veil('.pch-statpanel'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
 
 describe('le contraste du texte au-dessus d’une particule', () => {
   it('le calcul rend les valeurs connues des WCAG', () => {

@@ -1,6 +1,6 @@
 # 0005 — Écritures par commandes transactionnelles
 
-- **Statut** : Accepté (spike concluant, 2026-10-05), amendé par [0023](0023-ecritures-en-trois-couches.md) (trois couches) ; chemins amendés par [0025](0025-un-front-un-back.md) ; amendé par [0054](0054-s-inscrire-par-une-commande.md) (les inscriptions passent aussi par une commande)
+- **Statut** : Accepté (spike concluant, 2026-10-05), amendé par [0023](0023-ecritures-en-trois-couches.md) (trois couches) ; chemins amendés par [0025](0025-un-front-un-back.md) ; amendé par [0054](0054-s-inscrire-par-une-commande.md) (les inscriptions passent aussi par une commande) et [0055](0055-personnaliser-sa-carte-par-une-commande.md) (la personnalisation aussi)
 - **Date** : 2026-10-03
 - **Complété par** : [0009](0009-serialiser-et-journaliser-les-commandes.md) (verrou par organisation, journal)
 
@@ -48,6 +48,10 @@ sa carte** (RPC dédiée, comme en v1).
 > **Amendé par [0054](0054-s-inscrire-par-une-commande.md).** Les inscriptions
 > passent par les commandes `register` et `unregister`, ouvertes aux membres. Il ne
 > reste qu'une exception, la personnalisation de la carte.
+
+> **Amendé par [0055](0055-personnaliser-sa-carte-par-une-commande.md).** La
+> personnalisation passe par la commande `customizeCard`. Il ne reste aucune
+> exception : toute écriture passe par une commande.
 
 > **Amendé par [0026](0026-la-chaine-http-des-commandes.md).** L'Edge Function
 > identifie l'utilisateur auprès de Supabase Auth, valide l'entrée par un

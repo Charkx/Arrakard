@@ -7,7 +7,7 @@ import type {
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
-import type { Division, PerformanceFact } from '#domain/index.ts';
+import type { Career, Division, PerformanceFact, RiotAccount } from '#domain/index.ts';
 
 /** L'heure que donne l'horloge des tests. */
 export const NOW = new Date('2026-11-22T20:00:00.000Z');
@@ -121,6 +121,27 @@ export interface CommandHarness {
     organizationId: string,
     seasonId: string,
   ) => Promise<ReadonlyMap<string, number>>;
+  /**
+   * Remplace la note du joueur dans la saison, ou la retire (null) : pour
+   * tester un palier sans jouer les matchs qui y mènent.
+   */
+  readonly setSeasonRating: (
+    organizationId: string,
+    seasonId: string,
+    playerId: string,
+    rating: Career['seasonRating'],
+  ) => Promise<void>;
+  /** La personnalisation d'un joueur telle qu'écrite. */
+  readonly customization: (
+    organizationId: string,
+    playerId: string,
+  ) => Promise<StoredCustomization | undefined>;
+  /** Écrit une personnalisation, comme la reprise de la v1. */
+  readonly setCustomization: (
+    organizationId: string,
+    playerId: string,
+    customization: StoredCustomization,
+  ) => Promise<void>;
   /** Une équipe telle qu'écrite. */
   readonly team: (organizationId: string, teamId: string) => Promise<TeamRecord | undefined>;
   /** Les passages du joueur dans des équipes, du plus ancien au plus récent. */
@@ -154,6 +175,14 @@ export interface RecordedMatch {
   /** Le MVP du match, que seule la v1 désignait ; null sans MVP. */
   readonly mvpPlayerId: string | null;
   readonly performances: readonly Omit<PerformanceFact, 'matchId'>[];
+}
+
+/** Une personnalisation telle que la base la garde : la v1 y a laissé des valeurs libres. */
+export interface StoredCustomization {
+  readonly title: string | null;
+  readonly background: string | null;
+  readonly selectedBadges: readonly string[];
+  readonly riotAccounts: readonly RiotAccount[];
 }
 
 /** Un profil de joueur tel qu'une commande le laisse. */

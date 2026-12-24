@@ -26,6 +26,7 @@ const STATUS: Readonly<Record<RejectionReason, number>> = {
   nothing_to_publish: 409,
   season_closed: 409,
   edition_full: 409,
+  option_locked: 409,
 };
 
 /** Le site appelle les fonctions depuis un autre domaine : il faut l'y autoriser. */

@@ -149,6 +149,16 @@ export function inMemoryCommandHarness(): CommandHarness {
       store.markMerged(organizationId, absorbedId, keptId);
       return Promise.resolve();
     },
+    setSeasonRating(organizationId, _seasonId, playerId, rating) {
+      store.setSeasonRating(organizationId, playerId, rating);
+      return Promise.resolve();
+    },
+    customization: (organizationId, playerId) =>
+      Promise.resolve(store.customizationOf(organizationId, playerId)),
+    setCustomization(organizationId, playerId, customization) {
+      store.setCustomization(organizationId, playerId, customization);
+      return Promise.resolve();
+    },
     team: (organizationId, teamId) => Promise.resolve(store.teamOf(organizationId, teamId)),
     stints: (organizationId, playerId) => Promise.resolve(store.stintsOf(organizationId, playerId)),
     recaps: (organizationId) =>
