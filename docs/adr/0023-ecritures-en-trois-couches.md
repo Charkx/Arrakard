@@ -177,3 +177,7 @@ moment-là.
 > **Complété par [0042](0042-l-apercu-se-lit-par-une-edge-function.md).** Une
 > lecture qui a besoin d'un calcul du domaine, comme l'aperçu d'une
 > publication, passe par le chemin des écritures, sans rien écrire.
+
+> **Amendé par [0054](0054-s-inscrire-par-une-commande.md).** Une commande peut se
+> dire ouverte aux membres, et sans effet sur les projections : `executeCommand`
+> vérifie alors l'adhésion au lieu du rôle admin, et ne recalcule pas.

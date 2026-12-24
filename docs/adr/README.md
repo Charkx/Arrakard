@@ -72,3 +72,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0050](0050-changer-le-mvp-sans-publier.md)              | Changer ou retirer le MVP de soirée sans publier                  | Accepté                                      |
 | [0051](0051-autonomie-sur-les-lots-de-la-maquette.md)    | L'autonomie couvre les lots de la maquette, avec une pause        | Accepté                                      |
 | [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md)  | Un joueur connecté lit sa carte par une fonction                  | Accepté                                      |
+| [0054](0054-s-inscrire-par-une-commande.md)              | S'inscrire à une édition par une commande                         | Accepté                                      |
