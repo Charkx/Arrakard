@@ -15,8 +15,11 @@ import { useRegistrations } from '../../data/use-registration.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { KeyFigures, type KeyFigure } from '../../shared/layout/KeyFigures.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
@@ -46,32 +49,43 @@ export function EditionPage() {
   const { id = '' } = useParams();
   const loaded = useLoaded(loadEdition, id);
 
-  if (loaded.status === 'loading') {
-    return (
-      <p className="empty-state" role="status">
-        {t('common.loading')}
-      </p>
-    );
-  }
-  if (loaded.status === 'error') {
-    return (
-      <p className="empty-state" role="alert">
-        {t('edition.error')}
-      </p>
-    );
-  }
-  if (loaded.data === null) {
-    return (
-      <div className="empty-state">
-        <h1 className="page-title">{t('edition.notFound')}</h1>
-        <p>{t('edition.notFound.message')}</p>
-        <Link to="/leaderboard" className="back-link">
-          {t('edition.toLeaderboard')}
-        </Link>
-      </div>
-    );
-  }
-  return <Edition data={loaded.data} />;
+  return (
+    <LoadArea
+      className="lb-page"
+      status={loaded.status}
+      error={t('edition.error')}
+      onRetry={loaded.retry}
+      header={
+        loaded.status !== 'ready' && (
+          <header>
+            <Trail
+              parent={{ to: '/events', label: t('nav.editions') }}
+              current={t('edition.title')}
+            />
+            {loaded.status === 'loading' && (
+              <>
+                <EmptyBlock size="banner" />
+                <p className="ev-meta">{'\u00a0'}</p>
+              </>
+            )}
+            <h1 className="ev-title">{t('edition.title')}</h1>
+          </header>
+        )
+      }
+      loading={<EmptyBlock size="large" />}
+    >
+      {loaded.status === 'ready' &&
+        (loaded.data === null ? (
+          <NotFound
+            title={t('edition.notFound')}
+            message={t('edition.notFound.message')}
+            back={t('edition.toLeaderboard')}
+          />
+        ) : (
+          <Edition data={loaded.data} />
+        ))}
+    </LoadArea>
+  );
 }
 
 function Edition({ data }: { readonly data: EditionPageData }) {
@@ -88,7 +102,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   const lineup = status === 'completed' ? ratedChampionLineup(data) : null;
 
   return (
-    <div className="lb-page">
+    <>
       <header>
         <Trail parent={{ to: '/events', label: t('nav.editions') }} current={edition.name} />
         <EditionBanner pattern={bannerPatternOf(edition)} />
@@ -133,7 +147,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           </Block>
         )
       )}
-    </div>
+    </>
   );
 }
 

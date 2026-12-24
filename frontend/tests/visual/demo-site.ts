@@ -749,6 +749,9 @@ export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
   ),
   indisponible: signedInWith(() => Promise.reject(new Error('Fonction absente.'))),
   'en-attente': signedInWith(() => new Promise<never>(() => undefined)),
+  /** Le compte lui-même ne se lit pas : jamais de réponse, ou un refus. */
+  'compte-en-attente': { ...NOBODY, currentUser: () => new Promise<never>(() => undefined) },
+  'compte-en-panne': { ...NOBODY, currentUser: () => Promise.reject(new Error('Réseau coupé.')) },
   'deconnexion-refusee': {
     ...signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
     signOut: () => Promise.reject(new Error('Réseau coupé.')),
@@ -926,4 +929,8 @@ const SEVERAL_DRAFTS: AdminSource = {
 };
 
 /** Les états de l'espace admin, choisis par `/admin?drafts=…`. */
-export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = { plusieurs: SEVERAL_DRAFTS };
+export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = {
+  plusieurs: SEVERAL_DRAFTS,
+  attente: { ...DEMO_ADMIN, editions: () => new Promise<never>(() => undefined) },
+  panne: REFUSED,
+};

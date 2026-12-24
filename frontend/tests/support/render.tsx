@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { act, render } from '@testing-library/react';
+import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { App } from '#src/App.tsx';
 import { DataProvider } from '#src/data/DataContext.tsx';
 import type { LeaderboardData } from '#src/features/leaderboard/leaderboard.ts';
@@ -8,9 +9,20 @@ import { inMemorySource, NOBODY, REFUSED, type SiteData } from './site-data.ts';
 
 export * from './site-data.ts';
 
+let navigate: NavigateFunction | undefined;
+
+/** Le bouton Retour du navigateur. */
+export const goBack = () => {
+  act(() => void navigate?.(-1));
+};
+
 /** Affiche l'adresse courante, pour vérifier où le site mène. */
 function Address() {
   const { pathname, search } = useLocation();
+  const currentNavigate = useNavigate();
+  useEffect(() => {
+    navigate = currentNavigate;
+  });
   return <output data-testid="address">{pathname + search}</output>;
 }
 

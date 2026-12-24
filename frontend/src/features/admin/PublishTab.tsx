@@ -8,6 +8,7 @@ import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { recapPath, recapUrl } from '../../shared/recap/recap.ts';
 import { closedSeasonOf, type AdminEdition } from './admin.ts';
@@ -142,11 +143,14 @@ function EditionPreview({
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
   const [mvpId, setMvpId] = useState('');
+  const readAgain = () => {
+    setState({ status: 'loading' });
+    setReading((n) => n + 1);
+  };
   const { busy, failure, send } = useCommand(
     () => undefined,
     () => {
-      setState({ status: 'loading' });
-      setReading((n) => n + 1);
+      readAgain();
       onStale();
     },
   );
@@ -187,69 +191,73 @@ function EditionPreview({
     );
   };
 
-  if (state.status === 'loading') return <p role="status">{t('common.loading')}</p>;
-  if (state.status === 'error') return <p role="alert">{t('admin.publish.error')}</p>;
-  const { preview } = state;
-  if (preview.players.length === 0) {
-    return <p className="admin-empty">{t('admin.publish.nothingLeft')}</p>;
-  }
+  const preview = state.status === 'ready' ? state.preview : null;
   // Relue après la modification d'un autre admin, l'édition peut ne plus avoir le joueur choisi.
-  const mvp = preview.editionPlayers.find((p) => p.playerId === mvpId);
+  const mvp = preview?.editionPlayers.find((p) => p.playerId === mvpId);
 
   return (
-    <div className="admin-preview">
-      <Ratings preview={preview} mvpNickname={mvp?.nickname ?? null} />
-      <div className="admin-preview-side">
-        <TierChanges players={preview.players} />
-        <Block>
-          <SectionTitle>
-            {named ? t('admin.publish.titleOf', { edition: label }) : t('admin.publish.title')}
-          </SectionTitle>
-          {closedSeason !== null ? (
-            <p className="admin-lead">
-              {t('admin.publish.seasonClosed', { season: closedSeason.name })}
-            </p>
-          ) : (
-            <>
-              <p className="admin-lead">{t('admin.publish.help')}</p>
-              <div className="admin-form">
-                <label>
-                  {t('admin.publish.mvpChoice')}
-                  <select
-                    value={mvp?.playerId ?? ''}
-                    onChange={(e) => {
-                      setMvpId(e.target.value);
+    <LoadArea status={state.status} error={t('admin.publish.error')} onRetry={readAgain}>
+      {preview?.players.length === 0 && (
+        <p className="admin-empty">{t('admin.publish.nothingLeft')}</p>
+      )}
+      {preview !== null && preview.players.length > 0 && (
+        <div className="admin-preview">
+          <Ratings preview={preview} mvpNickname={mvp?.nickname ?? null} />
+          <div className="admin-preview-side">
+            <TierChanges players={preview.players} />
+            <Block>
+              <SectionTitle>
+                {named ? t('admin.publish.titleOf', { edition: label }) : t('admin.publish.title')}
+              </SectionTitle>
+              {closedSeason !== null ? (
+                <p className="admin-lead">
+                  {t('admin.publish.seasonClosed', { season: closedSeason.name })}
+                </p>
+              ) : (
+                <>
+                  <p className="admin-lead">{t('admin.publish.help')}</p>
+                  <div className="admin-form">
+                    <label>
+                      {t('admin.publish.mvpChoice')}
+                      <select
+                        value={mvp?.playerId ?? ''}
+                        onChange={(e) => {
+                          setMvpId(e.target.value);
+                        }}
+                      >
+                        <option value="">
+                          {preview.eventMvpNickname === null
+                            ? t('admin.publish.noMvp')
+                            : t('admin.publish.keepMvp', { name: preview.eventMvpNickname })}
+                        </option>
+                        {preview.editionPlayers.map(({ playerId, nickname }) => (
+                          <option key={playerId} value={playerId}>
+                            {nickname}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    className="auth-button"
+                    disabled={busy}
+                    onClick={() => {
+                      publish(preview.version, mvp);
                     }}
                   >
-                    <option value="">
-                      {preview.eventMvpNickname === null
-                        ? t('admin.publish.noMvp')
-                        : t('admin.publish.keepMvp', { name: preview.eventMvpNickname })}
-                    </option>
-                    {preview.editionPlayers.map(({ playerId, nickname }) => (
-                      <option key={playerId} value={playerId}>
-                        {nickname}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <button
-                type="button"
-                className="auth-button"
-                disabled={busy}
-                onClick={() => {
-                  publish(preview.version, mvp);
-                }}
-              >
-                {t('admin.publish.send')}
-              </button>
-              {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
-            </>
-          )}
-        </Block>
-      </div>
-    </div>
+                    {t('admin.publish.send')}
+                  </button>
+                  {failure !== null && (
+                    <p role="alert">{t('admin.failed', { message: failure })}</p>
+                  )}
+                </>
+              )}
+            </Block>
+          </div>
+        </div>
+      )}
+    </LoadArea>
   );
 }
 

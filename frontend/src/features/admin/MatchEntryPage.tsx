@@ -4,6 +4,7 @@ import { isExternal } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import type { StartingSheet } from './edition-matches.ts';
 import { blankMatch } from './match-entry.ts';
 import { MatchSheet } from './MatchSheet.tsx';
@@ -37,13 +38,24 @@ export function MatchEntryPage() {
   };
 
   return (
-    <section className="admin-page">
-      <Link className="admin-back" to={`/admin/editions/${editionId}`}>
-        {t('admin.match.back')}
-      </Link>
-      <h1 className="page-title">{t('admin.match.title', { edition: edition?.name ?? '' })}</h1>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.edition.error')}</p>}
+    <LoadArea
+      className="admin-page"
+      status={state.status}
+      error={t('admin.edition.error')}
+      onRetry={reload}
+      header={
+        <>
+          <Link className="admin-back" to={`/admin/editions/${editionId}`}>
+            {t('admin.match.back')}
+          </Link>
+          <h1 className="page-title">
+            {edition === null
+              ? t('admin.match.titleAlone')
+              : t('admin.match.title', { edition: edition.name })}
+          </h1>
+        </>
+      }
+    >
       {state.status === 'ready' &&
         (edition === null ? (
           <p role="alert">{t('admin.edition.notFound')}</p>
@@ -65,6 +77,6 @@ export function MatchEntryPage() {
             {recorded !== null && <p role="status">{t('admin.match.saved', { n: recorded })}</p>}
           </>
         ))}
-    </section>
+    </LoadArea>
   );
 }

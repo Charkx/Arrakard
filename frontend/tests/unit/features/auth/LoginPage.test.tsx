@@ -94,11 +94,11 @@ describe('la page de connexion', () => {
     expect(auth.signOut).toHaveBeenCalledOnce();
   });
 
-  it('dit que la connexion a échoué, et propose de réessayer ou de se déconnecter', async () => {
+  it('dit que le compte n’a pas pu être lu, et propose d’en changer ou de se déconnecter', async () => {
     const auth = fakeAuth('fails');
     openSite('/login', { auth });
 
-    expect(await screen.findByText('La connexion a échoué.')).toBeTruthy();
+    expect(await screen.findByText(/^Ton compte n’a pas pu être lu/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Se connecter avec Discord' }));
     expect(auth.signIn).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));

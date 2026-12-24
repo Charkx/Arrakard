@@ -77,6 +77,9 @@ export type Loaded<T> =
   | { readonly status: 'error' }
   | { readonly status: 'ready'; readonly data: T };
 
+/** Une lecture que la page peut relancer après un échec. */
+export type Reading<T> = Loaded<T> & { readonly retry: () => void };
+
 /**
  * Charge une donnée, et dit où en est le chargement. Elle se recharge quand
  * `key` change (l'identifiant d'un joueur, par exemple). `load` doit être
@@ -85,12 +88,13 @@ export type Loaded<T> =
 export function useLoaded<T, K>(
   load: (source: DataSource, key: K) => Promise<T>,
   key: K,
-): Loaded<T> {
+): Reading<T> {
   const source = useDataSource();
   // Le résultat garde la clé qu'il concerne : pour une autre clé, c'est « en cours ».
   const [result, setResult] = useState<{ readonly key: K; readonly loaded: Loaded<T> } | null>(
     null,
   );
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -105,7 +109,16 @@ export function useLoaded<T, K>(
     return () => {
       current = false;
     };
-  }, [source, load, key]);
+  }, [source, load, key, attempt]);
 
-  return result !== null && Object.is(result.key, key) ? result.loaded : { status: 'loading' };
+  const loaded: Loaded<T> =
+    result !== null && Object.is(result.key, key) ? result.loaded : { status: 'loading' };
+  return {
+    ...loaded,
+    retry: () => {
+      // De nouveau « en cours », et une seule relecture, même pour un double clic.
+      setResult(null);
+      setAttempt((n) => n + 1);
+    },
+  };
 }

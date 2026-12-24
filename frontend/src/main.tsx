@@ -7,6 +7,7 @@ import { lazyAuthSource } from './data/auth-source.ts';
 import { DataProvider } from './data/DataContext.tsx';
 import { loadOnce } from './data/load-once.ts';
 import { supabaseSource } from './data/supabase-source.ts';
+import { ErrorBoundary } from './shared/components/ErrorBoundary.tsx';
 import { I18nProvider } from './shared/i18n/i18n.tsx';
 import './styles.css';
 
@@ -26,7 +27,9 @@ createRoot(root).render(
     <BrowserRouter>
       <I18nProvider>
         <DataProvider source={supabaseSource()} auth={auth} admin={admin}>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
         </DataProvider>
       </I18nProvider>
     </BrowserRouter>

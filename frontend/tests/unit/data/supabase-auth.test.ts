@@ -47,6 +47,22 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe('une adresse d’édition mal formée, dans l’espace admin', () => {
+  it('est une édition introuvable, sans demander cet identifiant à la base', async () => {
+    givenOldSession();
+    const { admin } = supabaseSession(CONFIG);
+
+    const form = await admin.editionForm('pas-un-identifiant');
+
+    expect(form.edition).toBeNull();
+    expect(await admin.editionMatches('pas-un-identifiant')).toEqual([]);
+    const asked = vi
+      .mocked(fetch)
+      .mock.calls.map(([input]) => (input instanceof Request ? input.url : input.toString()));
+    expect(asked.filter((url) => url.includes('pas-un-identifiant'))).toEqual([]);
+  });
+});
+
 describe('le retour de Discord', () => {
   it.each(['?', '#'])(
     'est un échec quand l’adresse porte un refus après « %s »',

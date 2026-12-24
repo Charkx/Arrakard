@@ -150,7 +150,8 @@ describe('le profil d’un joueur', () => {
   it('mène à la galerie des joueurs par le fil d’Ariane', async () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
-    const trail = await screen.findByRole('navigation', { name: 'Fil d’Ariane' });
+    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
+    const trail = screen.getByRole('navigation', { name: 'Fil d’Ariane' });
     expect(within(trail).getByRole('link', { name: 'Joueurs' }).getAttribute('href')).toBe(
       '/players',
     );

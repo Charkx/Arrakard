@@ -8,7 +8,9 @@ import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import {
   GALLERY_SORTS,
@@ -57,24 +59,25 @@ export function GalleryPage() {
   const loaded = useLoaded(loadGallery, null);
 
   return (
-    <div className="gallery-page">
-      <header>
-        <h1 className="page-title">{t('gallery.title')}</h1>
-        <p className="gallery-intro">{t('gallery.intro')}</p>
-      </header>
-
-      {loaded.status === 'loading' && (
-        <p className="empty-state" role="status">
-          {t('common.loading')}
-        </p>
-      )}
-      {loaded.status === 'error' && (
-        <p className="empty-state" role="alert">
-          {t('gallery.error')}
-        </p>
-      )}
+    <LoadArea
+      status={loaded.status}
+      error={t('gallery.error')}
+      onRetry={loaded.retry}
+      header={
+        <header>
+          <h1 className="page-title">{t('gallery.title')}</h1>
+          <p className="gallery-intro">{t('gallery.intro')}</p>
+        </header>
+      }
+      loading={
+        <>
+          <EmptyBlock size="row" />
+          <EmptyBlock size="large" />
+        </>
+      }
+    >
       {loaded.status === 'ready' && <Season {...loaded.data} />}
-    </div>
+    </LoadArea>
   );
 }
 

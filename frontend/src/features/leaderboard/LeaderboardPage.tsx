@@ -13,6 +13,8 @@ import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { biggestGains, type LeaderboardData, type LeaderboardEntry } from './leaderboard.ts';
@@ -57,34 +59,37 @@ function useLeaderboardOptions() {
 export function LeaderboardPage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadLeaderboard, null);
+  const season = loaded.status === 'ready' ? loaded.data.seasonName : null;
+  const lede =
+    loaded.status !== 'ready'
+      ? '\u00a0' // La place de la ligne, le temps de la lire.
+      : season === null
+        ? t('lb.season.none')
+        : t('lb.season.active', { season });
 
   return (
-    <div className="lb-page">
-      <header>
-        <h1 className="page-title">{t('lb.title')}</h1>
-        {loaded.status === 'ready' && (
-          <p className="lb-lede">
-            {loaded.data.seasonName === null
-              ? t('lb.season.none')
-              : t('lb.season.active', { season: loaded.data.seasonName })}
-          </p>
-        )}
-      </header>
-
-      {loaded.status === 'loading' && (
-        <p className="empty-state" role="status">
-          {t('common.loading')}
-        </p>
-      )}
-      {loaded.status === 'error' && (
-        <p className="empty-state" role="alert">
-          {t('lb.error')}
-        </p>
-      )}
+    <LoadArea
+      className="lb-page"
+      status={loaded.status}
+      error={t('lb.error')}
+      onRetry={loaded.retry}
+      header={
+        <header>
+          <h1 className="page-title">{t('lb.title')}</h1>
+          {loaded.status !== 'error' && <p className="lb-lede">{lede}</p>}
+        </header>
+      }
+      loading={
+        <>
+          <EmptyBlock />
+          <EmptyBlock size="large" />
+        </>
+      }
+    >
       {loaded.status === 'ready' && loaded.data.seasonName !== null && (
         <Leaderboard entries={loaded.data.entries} />
       )}
-    </div>
+    </LoadArea>
   );
 }
 

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomBar } from './shared/components/BottomBar.tsx';
+import { ErrorBoundary } from './shared/components/ErrorBoundary.tsx';
 import { Footer } from './shared/components/Footer.tsx';
 import { Navbar } from './shared/components/Navbar.tsx';
 import { Flux } from './shared/flux/Flux.tsx';
@@ -36,28 +37,30 @@ export function App() {
         {t('banner.oldSite')}
       </p>
       <main className="main-content">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
-          <Route path="/players" element={<GalleryPage />} />
-          <Route path="/player/:id" element={<PlayerPage />} />
-          <Route path="/events" element={<EditionsPage />} />
-          <Route path="/event/:id" element={<EditionPage />} />
-          <Route path="/recap/:id" element={<RecapPage />} />
-          <Route path="/how-it-works" element={<HowItWorksPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/admin/teams" element={<TeamsPage />} />
-          <Route path="/admin/profiles" element={<ProfilesPage />} />
-          <Route path="/admin/editions/new" element={<EditionFormPage />} />
-          <Route path="/admin/editions/:editionId" element={<EditionFormPage />} />
-          <Route path="/admin/editions/:editionId/match" element={<MatchEntryPage />} />
-          <Route
-            path="/admin/editions/:editionId/match/:matchId"
-            element={<MatchCorrectionPage />}
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <ErrorBoundary resetKey={pathname}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/players" element={<GalleryPage />} />
+            <Route path="/player/:id" element={<PlayerPage />} />
+            <Route path="/events" element={<EditionsPage />} />
+            <Route path="/event/:id" element={<EditionPage />} />
+            <Route path="/recap/:id" element={<RecapPage />} />
+            <Route path="/how-it-works" element={<HowItWorksPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/teams" element={<TeamsPage />} />
+            <Route path="/admin/profiles" element={<ProfilesPage />} />
+            <Route path="/admin/editions/new" element={<EditionFormPage />} />
+            <Route path="/admin/editions/:editionId" element={<EditionFormPage />} />
+            <Route path="/admin/editions/:editionId/match" element={<MatchEntryPage />} />
+            <Route
+              path="/admin/editions/:editionId/match/:matchId"
+              element={<MatchCorrectionPage />}
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
       <Footer />
       <BottomBar />

@@ -240,3 +240,79 @@
     transition: none;
   }
 }
+
+/* ── Chargement et panne ── des blocs vides de la hauteur attendue, puis le contenu ;
+   ou un message et « Réessayer ». */
+.ak-load-area:focus {
+  outline: none;
+}
+
+.ak-loading,
+.ak-crashed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.ak-empty-block {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 340px;
+}
+
+.ak-empty-block--row {
+  min-height: 72px;
+}
+
+.ak-empty-block--small {
+  min-height: 180px;
+}
+
+.ak-empty-block--large {
+  min-height: 620px;
+}
+
+/* La carte d'un profil et la bannière d'une édition, à leur taille exacte. */
+.ak-empty-block--card {
+  width: 230px;
+  min-height: 386px;
+}
+
+.ak-empty-block--banner {
+  min-height: 150px;
+}
+
+@media (max-width: 599px) {
+  .ak-empty-block--banner {
+    min-height: 100px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ak-empty-block {
+    animation: ak-waiting 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ak-waiting {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.ak-retry {
+  min-height: var(--size-touch);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ak-retry:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}

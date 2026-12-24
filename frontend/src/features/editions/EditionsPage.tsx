@@ -6,7 +6,9 @@ import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
@@ -24,24 +26,25 @@ export function EditionsPage() {
   const loaded = useLoaded(loadEditions, null);
 
   return (
-    <div className="editions-page">
-      <header>
-        <h1 className="page-title">{t('editions.title')}</h1>
-        <p className="editions-intro">{t('editions.intro')}</p>
-      </header>
-
-      {loaded.status === 'loading' && (
-        <p className="empty-state" role="status">
-          {t('common.loading')}
-        </p>
-      )}
-      {loaded.status === 'error' && (
-        <p className="empty-state" role="alert">
-          {t('editions.error')}
-        </p>
-      )}
+    <LoadArea
+      status={loaded.status}
+      error={t('editions.error')}
+      onRetry={loaded.retry}
+      header={
+        <header>
+          <h1 className="page-title">{t('editions.title')}</h1>
+          <p className="editions-intro">{t('editions.intro')}</p>
+        </header>
+      }
+      loading={
+        <>
+          <EmptyBlock size="row" />
+          <EmptyBlock size="large" />
+        </>
+      }
+    >
       {loaded.status === 'ready' && <Editions editions={loaded.data} />}
-    </div>
+    </LoadArea>
   );
 }
 

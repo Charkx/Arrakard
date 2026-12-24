@@ -5,6 +5,8 @@ import type { SignedInUser } from '../../data/auth-source.ts';
 import { forgetReturnPath, returnPath, withoutDiscordReturn } from '../../data/discord-return.ts';
 import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 
 /** Ce que la page dit du rôle de l'utilisateur connecté. */
@@ -16,11 +18,11 @@ function roleText({ role, adminExpired }: SignedInUser): TextKey {
 /** Le dernier essai de connexion ou de déconnexion fait sur cette page. */
 type Attempt = 'none' | 'started' | 'signInFailed' | 'signOutFailed';
 
-/** L'échec à dire. Celui du chargement s'efface dès qu'on essaie autre chose. */
-function failureText(attempt: Attempt, loadFailed: boolean): TextKey | null {
+/** L'échec à dire. Celui du retour de Discord s'efface dès qu'on essaie autre chose. */
+function failureText(attempt: Attempt, returnFailed: boolean): TextKey | null {
   if (attempt === 'signInFailed') return 'auth.error';
   if (attempt === 'signOutFailed') return 'account.signOutError';
-  return attempt === 'none' && loadFailed ? 'auth.error' : null;
+  return attempt === 'none' && returnFailed ? 'auth.error' : null;
 }
 
 /** Se connecter avec Discord, voir son rôle, se déconnecter (ADR 0030). */
@@ -30,7 +32,7 @@ export function LoginPage() {
   const { account, returnFailed, refresh, signOut: closeSession } = useAccount();
   const back = useReturnPath();
   const [attempt, setAttempt] = useState<Attempt>('none');
-  const failure = failureText(attempt, returnFailed || account.status === 'error');
+  const failure = failureText(attempt, returnFailed);
   // La connexion a lu l'adresse : avant, la nettoyer perdrait le code de Discord.
   const addressRead =
     returnFailed || account.status === 'signedIn' || account.status === 'signedOut';
@@ -72,40 +74,51 @@ export function LoginPage() {
     <section className="auth-page">
       {addressRead && <CleanAddress />}
       <h1 className="page-title">{t('auth.title')}</h1>
-      {account.status === 'unknown' && <p role="status">{t('common.loading')}</p>}
       {failure && <p role="alert">{t(failure)}</p>}
+      <LoadArea
+        className="auth-page"
+        status={account.status === 'unknown' ? 'loading' : account.status}
+        error={t('auth.unread')}
+        onRetry={() => {
+          setAttempt('none');
+          refresh();
+        }}
+        loading={<EmptyBlock size="small" />}
+      >
+        {account.status === 'signedOut' && (
+          <>
+            <p>{t('auth.intro')}</p>
+            {signIn}
+          </>
+        )}
+        {account.status === 'signedIn' && (
+          <>
+            <p>{t('auth.signedInAs', { name: account.user.name })}</p>
+            <p>{t(roleText(account.user))}</p>
+            {account.user.adminExpired ? (
+              <div className="auth-actions">
+                {signIn}
+                {signOut}
+              </div>
+            ) : (
+              <div className="auth-actions">
+                {account.user.role === 'admin' && (
+                  <Link to="/admin" className="auth-button">
+                    {t('auth.openAdmin')}
+                  </Link>
+                )}
+                {signOut}
+              </div>
+            )}
+          </>
+        )}
+      </LoadArea>
+      {/* Sans compte lisible, on peut encore en changer. */}
       {account.status === 'error' && (
         <div className="auth-actions">
           {signIn}
           {signOut}
         </div>
-      )}
-      {account.status === 'signedOut' && (
-        <>
-          <p>{t('auth.intro')}</p>
-          {signIn}
-        </>
-      )}
-      {account.status === 'signedIn' && (
-        <>
-          <p>{t('auth.signedInAs', { name: account.user.name })}</p>
-          <p>{t(roleText(account.user))}</p>
-          {account.user.adminExpired ? (
-            <div className="auth-actions">
-              {signIn}
-              {signOut}
-            </div>
-          ) : (
-            <div className="auth-actions">
-              {account.user.role === 'admin' && (
-                <Link to="/admin" className="auth-button">
-                  {t('auth.openAdmin')}
-                </Link>
-              )}
-              {signOut}
-            </div>
-          )}
-        </>
       )}
     </section>
   );
