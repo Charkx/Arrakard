@@ -127,24 +127,55 @@ async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData
   const [editions, season, lastRecap] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
-    loadHomeSeason(client, slug).catch(() => ({ ...NO_SEASON, seasonUnread: true })),
+    loadHomeSeason(client, slug, organizationPromise).catch(() => ({
+      ...NO_SEASON,
+      seasonUnread: true,
+    })),
     loadLastRecap(client, organizationPromise).catch(() => null),
   ]);
   return { ...editions, ...season, lastRecap };
 }
 
-type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate' | 'seasonUnread'>;
+type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate' | 'mostEventMvps' | 'seasonUnread'>;
 
-const NO_SEASON: HomeSeason = { players: [], plannedEndDate: null, seasonUnread: false };
+const NO_SEASON: HomeSeason = {
+  players: [],
+  plannedEndDate: null,
+  mostEventMvps: null,
+  seasonUnread: false,
+};
 
-async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
+async function loadHomeSeason(
+  client: PostgrestClient,
+  slug: string,
+  organizationPromise: Promise<string>,
+): Promise<HomeSeason> {
   const season = await findActiveSeason(client, slug);
   if (!season) return NO_SEASON;
+  const [players, mostEventMvps] = await Promise.all([
+    loadEntries(client, season.id),
+    // Un record de moins : sans lui, la saison s'affiche quand même.
+    loadMostEventMvps(client, await organizationPromise, season.id).catch(() => null),
+  ]);
   return {
-    players: await loadEntries(client, season.id),
+    players,
     plannedEndDate: season.planned_end_date,
+    mostEventMvps,
     seasonUnread: false,
   };
+}
+
+/** Le roi des MVP, lu là où l'album le lit : les deux pages nomment le même joueur. */
+async function loadMostEventMvps(
+  client: PostgrestClient,
+  organization: string,
+  seasonId: string,
+): Promise<HomeData['mostEventMvps']> {
+  const { rewards, winnerNames } = await loadRewards(client, organization, seasonId);
+  const king = rewards.find((reward) => reward.kind === 'mostEventMvps');
+  if (!king) return null;
+  const { playerId, titles } = king;
+  return { playerId, nickname: winnerNames.get(playerId) ?? '', titles };
 }
 
 async function loadHomeEditions(
@@ -161,39 +192,17 @@ async function loadHomeEditions(
   if (rows.error) throw rows.error;
   // Une saison ouverte est la saison active (glossaire).
   const inSeason = rows.data.filter((row) => row.season_status === 'open');
-  const [eventMvps, league] = await Promise.all([
-    loadEventMvps(client, organization),
-    // Un module de plus : sans lui, l'accueil s'affiche quand même.
-    loadHomeLeague(client, organization, inSeason.map(toHeader))
-      .then((found) => ({ league: found, leagueUnread: false }))
-      .catch(() => ({ league: null, leagueUnread: true })),
-  ]);
+  // Un module de plus : sans lui, l'accueil s'affiche quand même.
+  const league = await loadHomeLeague(client, organization, inSeason.map(toHeader))
+    .then((found) => ({ league: found, leagueUnread: false }))
+    .catch(() => ({ league: null, leagueUnread: true }));
   return {
     editions: rows.data.map(toHeader),
     playedEditions: inSeason
       .filter((row) => row.match_count > 0)
-      .map((row) => ({
-        matchCount: row.match_count,
-        eventMvpPlayerId: eventMvps.get(row.edition_id) ?? null,
-      })),
+      .map((row) => ({ matchCount: row.match_count })),
     ...league,
   };
-}
-
-/** Le MVP de soirée de chaque édition, par identifiant : la vue ne donne que son pseudo. */
-async function loadEventMvps(
-  client: PostgrestClient,
-  organization: string,
-): Promise<ReadonlyMap<string, string>> {
-  const rows = await client
-    .from('editions')
-    .select('id, event_mvp_player_id')
-    .eq('organization_id', organization)
-    .not('event_mvp_player_id', 'is', null)
-    .overrideTypes<{ id: string; event_mvp_player_id: string }[], { merge: false }>();
-  // Un record de moins : sans eux, l'accueil s'affiche quand même.
-  if (rows.error) return new Map();
-  return new Map(rows.data.map((row) => [row.id, row.event_mvp_player_id]));
 }
 
 /** La ligue en cours, ses matchs publiés et les équipes ; null s'il n'y en a pas. */

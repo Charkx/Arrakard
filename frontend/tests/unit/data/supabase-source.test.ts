@@ -337,17 +337,53 @@ describe('lire les modules de l’accueil', () => {
   it('donne la ligue en cours avec ses matchs, et les éditions jouées de la saison', async () => {
     const asked = serveEdition(league, {
       edition_matches_view: rows,
-      editions: [{ id: EDITION_ID, event_mvp_player_id: 'p-1' }],
     });
 
     expect(await supabaseSource().loadHome()).toMatchObject({
-      playedEditions: [{ matchCount: 1, eventMvpPlayerId: 'p-1' }],
+      playedEditions: [{ matchCount: 1 }],
       league: {
         edition: { name: 'Ligue D2' },
         matches: [{ teamA: 'PHA', teamB: 'MAR', winnerTeam: 'PHA' }],
       },
     });
     expect(asked.get('edition_matches_view')?.get('edition_id')).toBe(`eq.${EDITION_ID}`);
+  });
+
+  const activeSeason = [{ id: 's-3', name: 'Saison 3', planned_end_date: null }];
+
+  it('lit le roi des MVP de la saison active là où l’album le lit', async () => {
+    const asked = serveEdition(league, {
+      seasons: activeSeason,
+      season_rewards: [
+        { kind: 'seasonChampion', player_id: 'p-1' },
+        { kind: 'mostEventMvps', player_id: 'p-9', titles: 3 },
+      ],
+      players: [
+        { id: 'p-1', nickname: 'Lanterne' },
+        { id: 'p-9', nickname: 'Vigie' },
+      ],
+    });
+
+    expect((await supabaseSource().loadHome()).mostEventMvps).toEqual({
+      playerId: 'p-9',
+      nickname: 'Vigie',
+      titles: 3,
+    });
+    expect(asked.get('season_rewards')?.get('season_id')).toBe('eq.s-3');
+  });
+
+  it('garde la saison tant que la base en ligne n’a pas la table des récompenses', async () => {
+    serveEdition(league, {
+      seasons: activeSeason,
+      leaderboard_view: [{ player_id: 'p-1', nickname: 'Lanterne' }],
+      season_rewards: 'fails',
+    });
+
+    expect(await supabaseSource().loadHome()).toMatchObject({
+      players: [{ nickname: 'Lanterne' }],
+      mostEventMvps: null,
+      seasonUnread: false,
+    });
   });
 
   it('ne compte pas une édition sans match, ni celle d’une autre saison', async () => {

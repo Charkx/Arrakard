@@ -14,7 +14,7 @@ const SHOWN_TEAMS = 4;
 
 /** La ligne de modules sous le récap : records, ligue et communauté. */
 export function HomeModules({
-  data: { players, playedEditions, league, seasonUnread, leagueUnread },
+  data: { players, playedEditions, mostEventMvps, league, seasonUnread, leagueUnread },
   today,
 }: {
   readonly data: HomeData;
@@ -23,7 +23,7 @@ export function HomeModules({
   if (seasonUnread && leagueUnread) return null;
   return (
     <div className="home-modules">
-      {!seasonUnread && <Records records={seasonRecords(players, playedEditions)} />}
+      {!seasonUnread && <Records records={seasonRecords(players, mostEventMvps)} />}
       {!leagueUnread && <League league={league} today={today} />}
       {!seasonUnread && <Community {...communityFigures(players, playedEditions)} />}
     </div>

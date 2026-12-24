@@ -4,7 +4,6 @@ import {
   editionStatus,
   leagueDivision,
   rankLeaderboard,
-  rankSeasonMvps,
   type EditionStatus,
   type LeaderboardPlayer,
   type RegistrationFacts,
@@ -47,8 +46,13 @@ export interface HomeRecap extends RecapData {
 /** Une édition de la saison active qui a des matchs publiés : de quoi la compter. */
 export interface PlayedEdition {
   readonly matchCount: number;
-  /** Son MVP de soirée ; null s'il n'y en a pas, ou s'il n'a pas pu être lu. */
-  readonly eventMvpPlayerId: string | null;
+}
+
+/** Le roi des MVP de la saison (glossaire), tel que l'album le nomme. */
+export interface MostEventMvps {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly titles: number;
 }
 
 /** La ligue que suit l'accueil, avec de quoi la classer. */
@@ -67,6 +71,8 @@ export interface HomeData {
   readonly lastRecap: HomeRecap | null;
   /** Les éditions jouées de la saison active ; aucune sans saison active. */
   readonly playedEditions: readonly PlayedEdition[];
+  /** Null si personne n'a de titre dans la saison active, ou s'il n'a pas pu être lu. */
+  readonly mostEventMvps: MostEventMvps | null;
   /** Null si aucune ligue de la saison active n'est en cours. */
   readonly league: HomeLeague | null;
   /** Une lecture a échoué : le module se masque, il ne dit pas que la saison est vide. */
@@ -142,12 +148,12 @@ export interface SeasonRecord {
 
 /**
  * Les records de la saison (glossaire). Le KDA, le winrate et la hausse demandent le minimum de
- * parties du classement ; à égalité, le mieux classé. Les titres de MVP suivent le classement
- * MVP du règlement (`rankSeasonMvps`), sans minimum. Un record que personne ne tient manque.
+ * parties du classement ; à égalité, le mieux classé. Le roi des MVP vient des
+ * récompenses de saison (ADR 0058), sans minimum. Un record que personne ne tient manque.
  */
 export function seasonRecords(
   players: readonly HomePlayer[],
-  playedEditions: readonly PlayedEdition[],
+  mostEventMvps: MostEventMvps | null,
 ): readonly SeasonRecord[] {
   const byId = new Map(players.map((player) => [player.playerId, player]));
   const ranked = rankLeaderboard(players).flatMap(({ playerId }) => byId.get(playerId) ?? []);
@@ -160,36 +166,23 @@ export function seasonRecords(
     if (holder === undefined || value <= 0) return [];
     return [{ kind, playerId: holder.playerId, nickname: holder.nickname, value }];
   };
+  const eventMvps: SeasonRecord[] =
+    mostEventMvps === null
+      ? []
+      : [
+          {
+            kind: 'eventMvps',
+            playerId: mostEventMvps.playerId,
+            nickname: mostEventMvps.nickname,
+            value: mostEventMvps.titles,
+          },
+        ];
   return [
     ...record('kda', ({ kda }) => kda),
-    ...mostEventMvps(players, playedEditions),
+    ...eventMvps,
     ...record('winrate', ({ winrate }) => winrate),
     ...record('rise', ratingDelta),
   ];
-}
-
-/** Le joueur non archivé qui a le plus de titres de MVP de soirée ; aucun sans titre. */
-function mostEventMvps(
-  players: readonly HomePlayer[],
-  playedEditions: readonly PlayedEdition[],
-): SeasonRecord[] {
-  const nicknames = new Map(
-    players.filter(({ archived }) => !archived).map((p) => [p.playerId, p.nickname]),
-  );
-  const events = playedEditions.flatMap(({ eventMvpPlayerId }) =>
-    eventMvpPlayerId !== null && nicknames.has(eventMvpPlayerId)
-      ? [{ eventMvpPlayerId, matchMvpPlayerIds: [] }]
-      : [],
-  );
-  const nicknameOf = (playerId: string) => nicknames.get(playerId) ?? '';
-  return rankSeasonMvps(events, nicknameOf)
-    .slice(0, 1)
-    .map(({ playerId, titles }) => ({
-      kind: 'eventMvps',
-      playerId,
-      nickname: nicknameOf(playerId),
-      value: titles,
-    }));
 }
 
 /** La communauté en chiffres (glossaire), dans la saison active. */

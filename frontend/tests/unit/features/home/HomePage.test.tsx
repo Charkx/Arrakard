@@ -462,7 +462,7 @@ describe('les modules de l’accueil', () => {
           games: 9,
         }),
       ],
-      playedEditions: [{ matchCount: 7, eventMvpPlayerId: 'p-1' }],
+      mostEventMvps: { playerId: 'p-1', nickname: 'Lanterne', titles: 1 },
     });
     const records = await moduleOf('Records de la saison');
 
@@ -510,10 +510,7 @@ describe('les modules de l’accueil', () => {
   it('compte la communauté, au singulier comme au pluriel', async () => {
     openHome({
       players: [anEntry({ playerId: 'p-1', tier: 'gold' })],
-      playedEditions: [
-        { matchCount: 7, eventMvpPlayerId: null },
-        { matchCount: 5, eventMvpPlayerId: null },
-      ],
+      playedEditions: [{ matchCount: 7 }, { matchCount: 5 }],
     });
     const community = await moduleOf('La communauté');
 
