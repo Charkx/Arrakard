@@ -19,19 +19,24 @@ insert into season_rewards (organization_id, season_id, kind, player_id, partner
 
 -- ── Contraintes ──────────────────────────────────────────────────────────────
 select throws_ok(
-  $$ insert into season_rewards select * from season_rewards $$, '23505', null,
+  $$ insert into season_rewards select * from season_rewards
+     where season_id = '10000000-0000-0000-0000-000000000001' $,
+  '23505', null,
   'une récompense n''a qu''un gagnant par saison');
 select throws_ok(
   $$ insert into season_rewards (organization_id, season_id, kind, player_id, partner_id)
-     select organization_id, season_id, 'seasonChampion', player_id, partner_id from season_rewards $$,
+     select organization_id, season_id, 'seasonChampion', player_id, partner_id from season_rewards
+     where season_id = '10000000-0000-0000-0000-000000000001' $$,
   '23514', null, 'seul le duo a un partenaire');
 select throws_ok(
   $$ insert into season_rewards (organization_id, season_id, kind, player_id)
-     select organization_id, season_id, 'mostImproved', player_id from season_rewards $$,
+     select organization_id, season_id, 'mostImproved', player_id from season_rewards
+     where season_id = '10000000-0000-0000-0000-000000000001' $$,
   '23514', null, 'la progression a ses deux notes');
 select throws_ok(
   $$ insert into season_rewards (organization_id, season_id, kind, player_id)
-     select organization_id, season_id, 'mostEventMvps', player_id from season_rewards $$,
+     select organization_id, season_id, 'mostEventMvps', player_id from season_rewards
+     where season_id = '10000000-0000-0000-0000-000000000001' $$,
   '23514', null, 'le roi des MVP a ses titres');
 
 -- ── Visiteur ─────────────────────────────────────────────────────────────────

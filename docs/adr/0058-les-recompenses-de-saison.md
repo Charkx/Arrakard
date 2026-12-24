@@ -39,8 +39,7 @@ ne départage deux joueurs à égalité. #90 a besoin de règles écrites.
    le classement affiché les cache : le champion peut différer du premier affiché.
 7. **Un dernier critère, l'identifiant du joueur**, départage deux joueurs au même pseudo :
    il y a toujours un seul gagnant.
-8. **C'est une projection** (table `season_rewards`), écrite par le seul recalcul : rien
-   n'est figé à la clôture. Une correction de match,
+8. **C'est une projection** : rien n'est enregistré à la clôture. Une correction de match,
    un MVP changé ([0050](0050-changer-le-mvp-sans-publier.md)), une fusion de profils ou une
    nouvelle règle de note peut donc changer le gagnant d'une saison close.
 9. **La saison en cours montre un aperçu**, avec les mêmes règles, marqué comme tel :
@@ -68,7 +67,5 @@ ne départage deux joueurs à égalité. #90 a besoin de règles écrites.
 - Un joueur qui n'a joué que des matchs hors saison n'a pas de saison passée.
 - L'accueil départage les titres de MVP par le pseudo seul et cache les archivés. À
   égalité, il peut nommer un autre joueur que l'aperçu de l'album : #107 devra les accorder.
-- La migration part **avant** les fonctions : sans la table, tout recalcul échouerait,
-  donc toute commande.
 - #90 n'a besoin d'aucune saisie nouvelle : tout se calcule avec les faits (matchs,
   performances, publications, MVP) et les projections existantes.

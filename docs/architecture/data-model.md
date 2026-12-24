@@ -343,6 +343,11 @@ erDiagram
   }
 ```
 
+La table `season_rewards` (ADR 0058) a une ligne par récompense gagnée, saison en cours
+comprise. Comme `player_timeline`, sa migration part **avant** les fonctions, sinon tout
+recalcul échouerait. Elle reste vide jusqu'à la première commande qui recalcule : une saison
+jouée sans ligne n'est donc pas forcément une saison sans récompense.
+
 ### Vues de lecture
 
 Une vue par besoin de page ([vue d'architecture](overview.md#chemin-de-lecture)).

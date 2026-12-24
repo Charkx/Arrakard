@@ -111,19 +111,28 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
   };
 }
 
-/** Une ligne a toutes les colonnes : celles des autres récompenses sont nulles. */
+/** Une ligne a toutes les colonnes : celles des autres récompenses restent nulles. */
 function toRewardRow(reward: SeasonReward): ProjectionRows['season_rewards'][number] {
-  const [playerId, partnerId] =
-    reward.kind === 'bestDuo' ? reward.playerIds : [reward.playerId, null];
-  return {
+  const row = {
     season_id: reward.seasonId,
     kind: reward.kind,
-    player_id: playerId,
-    partner_id: partnerId,
-    games: reward.kind === 'bestDuo' ? reward.games : null,
-    wins: reward.kind === 'bestDuo' ? reward.wins : null,
-    rating_before: reward.kind === 'mostImproved' ? reward.ratingBefore : null,
-    rating_after: reward.kind === 'mostImproved' ? reward.ratingAfter : null,
-    titles: reward.kind === 'mostEventMvps' ? reward.titles : null,
+    player_id: reward.kind === 'bestDuo' ? reward.playerIds[0] : reward.playerId,
+    partner_id: null,
+    games: null,
+    wins: null,
+    rating_before: null,
+    rating_after: null,
+    titles: null,
   };
+  switch (reward.kind) {
+    case 'seasonChampion':
+    case 'breakthrough':
+      return row;
+    case 'mostImproved':
+      return { ...row, rating_before: reward.ratingBefore, rating_after: reward.ratingAfter };
+    case 'mostEventMvps':
+      return { ...row, titles: reward.titles };
+    case 'bestDuo':
+      return { ...row, partner_id: reward.playerIds[1], games: reward.games, wins: reward.wins };
+  }
 }
