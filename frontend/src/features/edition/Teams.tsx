@@ -4,16 +4,19 @@ import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { colorOf, type ColoredTeam } from '../../shared/identity/team-colors.ts';
 import type { RatedEditionTeam } from './edition.ts';
 
 /** L'onglet Équipes : un bloc par équipe, avec les joueurs qui y ont joué. */
 export function Teams({
   teams,
   isInhouse,
+  colors,
   cardsUnread,
 }: {
   readonly teams: readonly RatedEditionTeam[];
   readonly isInhouse: boolean;
+  readonly colors: readonly ColoredTeam[];
   /** La lecture des cartes a échoué : on ne sait pas qui a une note. */
   readonly cardsUnread: boolean;
 }) {
@@ -24,14 +27,20 @@ export function Teams({
       {cardsUnread && <p className="ev-note">{t('edition.cards.error')}</p>}
       <div className="ev-teams">
         {teams.map((team) => (
-          <TeamBlock key={team.team} team={team} />
+          <TeamBlock key={team.team} team={team} color={colorOf(colors, team.team)} />
         ))}
       </div>
     </>
   );
 }
 
-function TeamBlock({ team: { team, players } }: { readonly team: RatedEditionTeam }) {
+function TeamBlock({
+  team: { team, players },
+  color,
+}: {
+  readonly team: RatedEditionTeam;
+  readonly color: string | undefined;
+}) {
   const { t } = useI18n();
   return (
     <section aria-label={team}>
@@ -40,7 +49,7 @@ function TeamBlock({ team: { team, players } }: { readonly team: RatedEditionTea
           <h2>{team}</h2>
           {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
           <span aria-hidden="true">
-            <TeamCrest teamTag={crestTagOf(team)} />
+            <TeamCrest teamTag={crestTagOf(team)} color={color} />
           </span>
         </div>
         <ul className="ev-team-players">

@@ -144,6 +144,7 @@ const EDITION = {
   participants: [],
   topRiser: null,
   cards: [],
+  teamColors: [],
 };
 const SEASON = { seasonName: 'Saison 3', entries: [], players: [] };
 const HOME = { editions: [], players: [], plannedEndDate: null, lastRecap: null };

@@ -10,8 +10,18 @@ export { syncDiscordRoleRequest } from './sync-discord-role.ts';
 export type { SyncDiscordRoleRequest } from './sync-discord-role.ts';
 export { closeSeasonRequest, openSeasonRequest, planSeasonEndRequest } from './season.ts';
 export type { CloseSeasonRequest, OpenSeasonRequest, PlanSeasonEndRequest } from './season.ts';
-export { archiveTeamRequest, createTeamRequest, transferPlayerRequest } from './team.ts';
-export type { ArchiveTeamRequest, CreateTeamRequest, TransferPlayerRequest } from './team.ts';
+export {
+  archiveTeamRequest,
+  changeTeamColorRequest,
+  createTeamRequest,
+  transferPlayerRequest,
+} from './team.ts';
+export type {
+  ArchiveTeamRequest,
+  ChangeTeamColorRequest,
+  CreateTeamRequest,
+  TransferPlayerRequest,
+} from './team.ts';
 export { linkDiscordAccountRequest, mergePlayersRequest } from './player.ts';
 export type { LinkDiscordAccountRequest, MergePlayersRequest } from './player.ts';
 export {

@@ -107,6 +107,7 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   participants: [],
   topRiser: null,
   cards: [],
+  teamColors: [],
 });
 
 /** Un profil de joueur, avec une note de saison par défaut. */
@@ -116,6 +117,7 @@ export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile 
     nickname: 'Lanterne',
     teamTag: 'PHA',
     teamName: 'Les Phares',
+    teamColor: null,
     seasonName: 'Saison 3',
     // L'exemple A de la spécification de la note : 5 parties, 4 victoires, 19 / 8 / 44.
     season: {
@@ -257,6 +259,7 @@ export const REFUSED: AdminSource = {
   rosters: refused,
   createTeam: refused,
   transferPlayer: refused,
+  changeTeamColor: refused,
   archiveTeam: refused,
   profiles: refused,
   mergePlayers: refused,

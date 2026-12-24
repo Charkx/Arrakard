@@ -328,12 +328,12 @@ function NoteTab({ profile }: { readonly profile: PlayerProfile }) {
 /** Palier, équipe et rôle, sur une ligne ; ce qui manque ne laisse pas de trou. */
 function Identity({ profile }: { readonly profile: PlayerProfile }) {
   const { t } = useI18n();
-  const { season, teamTag, teamName } = profile;
+  const { season, teamTag, teamName, teamColor } = profile;
   if (season === null && teamTag === null) return null;
   return (
     <p className="pp-identity">
       {season && <TierLabel tier={season.tier} />}
-      {teamTag !== null && <TeamCrest teamTag={teamTag} />}
+      {teamTag !== null && <TeamCrest teamTag={teamTag} color={teamColor ?? undefined} />}
       {teamName !== null && <span className="pp-team">{teamName}</span>}
       {season && <span>· {t(`lb.role.${season.role}`)}</span>}
     </p>

@@ -132,6 +132,26 @@ describe('lire la plus grosse progression d’une édition', () => {
   });
 });
 
+describe('lire les couleurs des équipes', () => {
+  it('donne les équipes qui en ont une', async () => {
+    const teams = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9' }];
+    const asked = serveEdition({ edition_id: EDITION_ID }, { teams });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.teamColors).toEqual(teams);
+    expect(asked.get('teams')?.get('color')).toBe('not.is.null');
+  });
+
+  it('s’en passe tant que la base en ligne n’a pas la colonne', async () => {
+    serveEdition({ edition_id: EDITION_ID }, { teams: 'fails' });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.teamColors).toEqual([]);
+  });
+});
+
 describe('lire le barème d’une édition', () => {
   const scoringOf = async (row: Row) => {
     serveEdition({ edition_id: EDITION_ID, ...row });

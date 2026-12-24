@@ -85,6 +85,8 @@ export { createTeam } from './commands/create-team.ts';
 export type { CreateTeamInput, CreateTeamOutcome } from './commands/create-team.ts';
 export { transferPlayer } from './commands/transfer-player.ts';
 export type { TransferPlayerInput, TransferPlayerOutcome } from './commands/transfer-player.ts';
+export { changeTeamColor } from './commands/change-team-color.ts';
+export type { ChangeTeamColorInput, ChangeTeamColorOutcome } from './commands/change-team-color.ts';
 export { archiveTeam } from './commands/archive-team.ts';
 export type { ArchiveTeamInput, ArchiveTeamOutcome } from './commands/archive-team.ts';
 export type {

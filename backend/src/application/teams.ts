@@ -40,6 +40,8 @@ export interface TeamRepository {
   tagTaken(organizationId: string, tag: string): Promise<boolean>;
   /** Crée l'équipe et rend son identifiant. */
   create(organizationId: string, team: NewTeam): Promise<string>;
+  /** Donne sa couleur à l'équipe, ou la retire (null). */
+  changeColor(organizationId: string, teamId: string, color: string | null): Promise<void>;
   /**
    * L'archive à cet instant ISO, et termine ce jour-là (AAAA-MM-JJ) les
    * passages en cours de ses joueurs.

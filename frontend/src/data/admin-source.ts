@@ -70,6 +70,8 @@ export interface AdminSource {
   createTeam(tag: string, name: string, divisions: readonly Division[]): Promise<void>;
   /** Transfère un joueur à cette place, ou hors de toute équipe (null). */
   transferPlayer(playerId: string, to: RosterPlace | null): Promise<void>;
+  /** Donne sa couleur (#rrggbb) à l'écu d'une équipe, ou la retire (null). */
+  changeTeamColor(teamId: string, color: string | null): Promise<void>;
   /** Archive une équipe : ses joueurs la quittent. */
   archiveTeam(teamId: string): Promise<void>;
   /** Les profils non fusionnés, par pseudo, avec leur compte Discord. */
@@ -147,6 +149,7 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     rosters: async () => (await source()).rosters(),
     createTeam: async (tag, name, divisions) => (await source()).createTeam(tag, name, divisions),
     transferPlayer: async (playerId, to) => (await source()).transferPlayer(playerId, to),
+    changeTeamColor: async (teamId, color) => (await source()).changeTeamColor(teamId, color),
     archiveTeam: async (teamId) => (await source()).archiveTeam(teamId),
     profiles: async () => (await source()).profiles(),
     mergePlayers: async (absorbedId, keptId) => (await source()).mergePlayers(absorbedId, keptId),

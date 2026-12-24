@@ -27,8 +27,8 @@ function authAs(user: SignedInUser | null): AuthSource {
 
 const ROSTERS: Rosters = {
   teams: [
-    { id: 't-ark', tag: 'ARK', name: 'Arrakis', divisions: ['div1'] },
-    { id: 't-vnt', tag: 'VNT', name: 'Vent du Sud', divisions: [] },
+    { id: 't-ark', tag: 'ARK', name: 'Arrakis', divisions: ['div1'], color: '#3fb8c9' },
+    { id: 't-vnt', tag: 'VNT', name: 'Vent du Sud', divisions: [], color: null },
   ],
   players: [
     { id: 'p-sirocco', nickname: 'Sirocco', place: { teamId: 't-ark', status: 'sub' } },
@@ -57,6 +57,7 @@ function serving(rosters: Rosters = ROSTERS) {
     rosters: vi.fn(() => Promise.resolve(rosters)),
     createTeam: vi.fn(() => Promise.resolve()),
     transferPlayer: vi.fn(() => Promise.resolve()),
+    changeTeamColor: vi.fn(() => Promise.resolve()),
     archiveTeam: vi.fn(() => Promise.resolve()),
     profiles: refused,
     mergePlayers: refused,
@@ -142,6 +143,43 @@ describe('la page des équipes', () => {
     await vi.waitFor(() => {
       expect(admin.rosters).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('donne une couleur à l’écu d’une équipe, puis recharge', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const vnt = within(await screen.findByRole('region', { name: 'VNT · Vent du Sud' }));
+    expect(vnt.queryByRole('button', { name: 'Retirer la couleur' })).toBeNull();
+
+    fireEvent.change(vnt.getByLabelText('Couleur de l’écu'), { target: { value: '#e58fb0' } });
+    fireEvent.click(vnt.getByRole('button', { name: 'Enregistrer la couleur' }));
+
+    expect(admin.changeTeamColor).toHaveBeenCalledWith('t-vnt', '#e58fb0');
+    await vi.waitFor(() => {
+      expect(admin.rosters).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('n’envoie pas une couleur trop sombre, et le dit', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+
+    fireEvent.change(ark.getByLabelText('Couleur de l’écu'), { target: { value: '#000000' } });
+    fireEvent.click(ark.getByRole('button', { name: 'Enregistrer la couleur' }));
+
+    expect(ark.getByRole('alert').textContent).toContain('Trop sombre');
+    expect(admin.changeTeamColor).not.toHaveBeenCalled();
+  });
+
+  it('retire la couleur d’une équipe', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+
+    fireEvent.click(ark.getByRole('button', { name: 'Retirer la couleur' }));
+
+    expect(admin.changeTeamColor).toHaveBeenCalledWith('t-ark', null);
   });
 
   it('transfère un joueur vers une équipe, avec son statut', async () => {

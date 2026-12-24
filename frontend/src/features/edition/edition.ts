@@ -10,6 +10,7 @@ import {
   type ScoringRules,
   type Tier,
 } from '@arrakis/backend/domain';
+import type { ColoredTeam } from '../../shared/identity/team-colors.ts';
 import { finalScore, scoreOf, type ScoredMatch } from '../../shared/final-score.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
@@ -116,6 +117,8 @@ export interface EditionPageData {
   readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
   /** Les cartes de la saison de l'édition ; vide si elle est hors saison, null si leur lecture échoue. */
   readonly cards: readonly SeasonCard[] | null;
+  /** Les équipes de l'organisation qui ont une couleur. */
+  readonly teamColors: readonly ColoredTeam[];
 }
 
 /** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */

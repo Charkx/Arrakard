@@ -33,6 +33,7 @@ import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { PlayerCustomization } from '../features/player/customization.ts';
 import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
+import { colorOf, type ColoredTeam } from '../shared/identity/team-colors.ts';
 
 /** Une ligne de la vue `leaderboard_view` (migration 20261113000000_leaderboard.sql). */
 interface LeaderboardViewRow {
@@ -389,7 +390,7 @@ async function loadPlayer(
   const organization = await organizationId(client, slug);
   // Profil et matchs en même temps : les matchs ne servent à rien sans profil,
   // mais les attendre l'un après l'autre coûte un aller-retour sur mobile.
-  const [profile, matches, card] = await Promise.all([
+  const [profile, matches, card, teamColors] = await Promise.all([
     client
       .from('player_profile_view')
       .select('*')
@@ -412,6 +413,7 @@ async function loadPlayer(
       .eq('organization_id', organization)
       .eq('player_id', playerId)
       .maybeSingle<PlayerCardViewRow>(),
+    loadTeamColors(client, organization),
   ]);
   if (profile.error) throw profile.error;
   if (!profile.data) return mergedInto(client, organization, playerId);
@@ -427,6 +429,7 @@ async function loadPlayer(
       nickname: row.nickname,
       teamTag: row.team_tag,
       teamName: row.team_name,
+      teamColor: colorOf(teamColors, row.team_tag ?? '') ?? null,
       seasonName: row.season_name,
       season:
         row.rating === null || row.dominant_role === null || row.breakdown === null
@@ -576,7 +579,7 @@ async function loadEdition(
   );
   if (!header) return null;
 
-  const [standings, matchRows, participants, topRiser, cards] = await Promise.all([
+  const [standings, matchRows, participants, topRiser, cards, teamColors] = await Promise.all([
     rowsOf(client, 'edition_standings_view', organization, editionId, toStanding),
     rowsOf(client, 'edition_matches_view', organization, editionId, toMatchPlayer),
     rowsOf(client, 'edition_participants_view', organization, editionId, (r: ParticipantRow) => ({
@@ -587,6 +590,7 @@ async function loadEdition(
     loadTopRiser(client, organization, editionId).catch(() => null),
     // Sans les cartes non plus : null, et la page dit qu'elles manquent.
     loadSeasonCards(client, header).catch(() => null),
+    loadTeamColors(client, organization),
   ]);
   return {
     edition: toHeader(header),
@@ -596,7 +600,26 @@ async function loadEdition(
     participants: participants.sort((a, b) => a.nickname.localeCompare(b.nickname)),
     topRiser,
     cards,
+    teamColors,
   };
+}
+
+/**
+ * Les équipes qui ont une couleur. Aucune si la lecture échoue : les écus restent
+ * neutres. C'est aussi ce qui arrive tant que la base en ligne n'a pas la colonne
+ * (ticket #38).
+ */
+async function loadTeamColors(
+  client: PostgrestClient,
+  organization: string,
+): Promise<readonly ColoredTeam[]> {
+  const teams = await client
+    .from('teams')
+    .select('tag, name, color')
+    .eq('organization_id', organization)
+    .not('color', 'is', null)
+    .overrideTypes<ColoredTeam[], { merge: false }>();
+  return teams.error ? [] : teams.data;
 }
 
 /**

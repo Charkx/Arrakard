@@ -319,7 +319,17 @@ const CARDS = [
   aSeasonCard({ playerId: 'p-Balise', rating: 74, impact: 68, clutch: 81, teamTag: null }),
 ];
 
-const NO_RESULT = { standings: [], matches: [], participants: [], topRiser: null, cards: [] };
+/** Deux équipes en couleur ; les autres gardent un écu neutre. */
+const TEAM_COLORS = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9' }];
+
+const NO_RESULT = {
+  standings: [],
+  matches: [],
+  participants: [],
+  topRiser: null,
+  cards: [],
+  teamColors: [],
+};
 
 const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => {
   const resultPoints = team === 'PHA' ? 20 : 10;
@@ -489,6 +499,7 @@ export const DEMO_SITE: SiteData = {
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
+      teamColors: TEAM_COLORS,
     },
     'e-finie': {
       edition: aHeader({
@@ -507,6 +518,7 @@ export const DEMO_SITE: SiteData = {
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
+      teamColors: TEAM_COLORS,
     },
     // Clôturée par un admin, sans finale : ni vainqueur, ni équipe championne.
     'e-sans-vainqueur': {
@@ -960,6 +972,18 @@ export const DEMO_ADMIN: AdminSource = {
             registrationId: `r-${String(i)}`,
           })),
     ),
+  rosters: () =>
+    Promise.resolve({
+      teams: [
+        { id: 't-pha', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
+        { id: 't-mar', tag: 'MAR', name: 'Marées', divisions: ['div2'], color: null },
+      ],
+      players: PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({
+        id: playerId,
+        nickname,
+        place: { teamId: 't-pha', status: 'starter' as const },
+      })),
+    }),
   lastEditionChange: () =>
     Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
 };

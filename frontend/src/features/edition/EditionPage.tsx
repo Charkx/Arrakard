@@ -268,6 +268,8 @@ function Results({ data }: { readonly data: EditionPageData }) {
   const { edition, matches, standings } = data;
   const inMatchdays = isLeague(edition.type);
   const isInhouse = edition.type === 'inhouse';
+  // Une équipe d'un soir peut porter le nom d'une équipe permanente : sa couleur n'est pas la sienne.
+  const colors = teamsAreRosters(edition.type) ? data.teamColors : [];
   // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
   const [params, setParams] = useSearchParams();
   const tabs = [
@@ -276,7 +278,7 @@ function Results({ data }: { readonly data: EditionPageData }) {
           {
             id: 'matches',
             label: t(inMatchdays ? 'edition.tab.matchdays' : 'edition.matches'),
-            content: <Matches matches={matches} inMatchdays={inMatchdays} />,
+            content: <Matches matches={matches} inMatchdays={inMatchdays} colors={colors} />,
           },
         ]
       : []),
@@ -302,6 +304,7 @@ function Results({ data }: { readonly data: EditionPageData }) {
               <Teams
                 teams={ratedEditionTeams(data)}
                 isInhouse={isInhouse}
+                colors={colors}
                 cardsUnread={data.cards === null}
               />
             ),

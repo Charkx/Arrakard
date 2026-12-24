@@ -128,6 +128,7 @@ const PAGES: readonly {
     shows: 'Sa saison est clôturée',
     account: 'carte',
   },
+  { name: 'admin-equipes', address: '/admin/teams', shows: 'Couleur de l’écu', account: 'carte' },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
   { name: 'connexion-visiteur', address: '/login', shows: 'Se connecter avec Discord' },
 ];

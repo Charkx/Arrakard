@@ -500,8 +500,22 @@ export function inMemoryStore(): InMemoryStore {
       },
       create(organizationId, { tag, name, divisions }) {
         const teamId = crypto.randomUUID();
-        find(organizationId).teams.set(teamId, { tag, name, divisions, archivedAt: null });
+        find(organizationId).teams.set(teamId, {
+          tag,
+          name,
+          divisions,
+          color: null,
+          archivedAt: null,
+        });
         return Promise.resolve(teamId);
+      },
+      changeColor(organizationId, teamId, color) {
+        return Promise.resolve().then(() => {
+          const { teams } = find(organizationId);
+          const team = teams.get(teamId);
+          if (!team) throw new Error(`Équipe ${teamId} introuvable.`);
+          teams.set(teamId, { ...team, color });
+        });
       },
       archive(organizationId, teamId, archivedAt, on) {
         return Promise.resolve().then(() => {

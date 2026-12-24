@@ -201,7 +201,7 @@ n'a pas besoin d'être redéployé.
 
 **Attention** : depuis que les joueurs s'inscrivent et personnalisent leur carte
 sur le nouveau site, un rechargement efface leurs inscriptions et leurs choix (titre,
-fond, comptes Riot), et remet ceux de la v1.
+fond, comptes Riot), et remet ceux de la v1. Il efface aussi les couleurs des équipes.
 
 Si une migration a été fusionnée depuis le dernier rechargement, lance
 d'abord `supabase db push --remote`.
@@ -252,7 +252,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une

@@ -455,6 +455,9 @@ verify_jwt = false
 [functions.transfer-player]
 verify_jwt = false
 
+[functions.change-team-color]
+verify_jwt = false
+
 [functions.archive-team]
 verify_jwt = false
 

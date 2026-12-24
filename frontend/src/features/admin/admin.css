@@ -147,6 +147,12 @@
   min-width: 0;
 }
 
+.admin-form input.admin-color {
+  width: 64px;
+  padding: 4px;
+  cursor: pointer;
+}
+
 .admin-form select,
 .admin-card-choice {
   min-height: var(--size-touch);

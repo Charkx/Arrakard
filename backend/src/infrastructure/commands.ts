@@ -471,6 +471,11 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
       if (!team) throw new Error(`Équipe ${tag} : écriture impossible.`);
       return team.id;
     },
+    async changeColor(organizationId, teamId, color) {
+      await tx`
+        update teams set color = ${color}
+        where organization_id = ${organizationId} and id = ${teamId}`;
+    },
     async archive(organizationId, teamId, archivedAt, on) {
       await tx`
         update teams set archived_at = ${archivedAt}
