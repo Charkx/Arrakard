@@ -13,7 +13,7 @@ export interface Authenticator {
   userId(request: Request): Promise<string | undefined>;
 }
 
-/** Le contrat d'une commande : son entrée, plus l'organisation où l'admin agit. */
+/** Le contrat d'une commande : son entrée, plus l'organisation où l'utilisateur agit. */
 export type CommandContract<Input> = z.ZodType<Input & { readonly organizationId: string }>;
 
 /** Le code HTTP de chaque refus métier. */
@@ -25,6 +25,7 @@ const STATUS: Readonly<Record<RejectionReason, number>> = {
   already_done: 409,
   nothing_to_publish: 409,
   season_closed: 409,
+  edition_full: 409,
 };
 
 /** Le site appelle les fonctions depuis un autre domaine : il faut l'y autoriser. */
@@ -72,7 +73,7 @@ export function requestHandler<Body, Outcome>(
   };
 }
 
-/** Le point d'entrée HTTP d'une commande (ADR 0023), par `executeCommand`, qui exige un admin. */
+/** Le point d'entrée HTTP d'une commande (ADR 0023), par `executeCommand`, qui vérifie les droits. */
 export function commandHandler<Input, Outcome>(
   command: Command<Input, Outcome>,
   contract: CommandContract<Input>,

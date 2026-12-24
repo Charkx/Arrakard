@@ -4,7 +4,8 @@ import type { AuthSource } from '#src/data/auth-source.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
-import type { EditionPageData } from '#src/features/edition/edition.ts';
+import type { EditionHeader, EditionPageData } from '#src/features/edition/edition.ts';
+import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { RecapPageData } from '#src/features/recap/recap.ts';
 import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
@@ -60,6 +61,36 @@ export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEd
     ...overrides,
   };
 }
+
+/** L'en-tête d'une édition : une In House, sans rien de plus. */
+export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader => ({
+  editionId: 'e-1',
+  name: 'ArrakIn House #5',
+  type: 'inhouse',
+  date: '2026-11-21',
+  subtitle: null,
+  location: null,
+  description: null,
+  bannerPattern: null,
+  streamed: false,
+  capacity: null,
+  seasonClosed: false,
+  arrakisWon: null,
+  eventMvp: null,
+  closedAt: null,
+  hasPublishedResults: false,
+  hasPublishedFinal: false,
+  ...overrides,
+});
+
+/** Une In House à venir le 20 décembre 2026, dont les inscriptions sont ouvertes. */
+export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): EditionPageData => ({
+  edition: aHeader({ name: 'ArrakIn House #6', date: '2026-12-20', ...overrides }),
+  standings: [],
+  matches: [],
+  participants: [],
+  topRiser: null,
+});
 
 /** Un profil de joueur, avec une note de saison par défaut. */
 export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile {
@@ -133,6 +164,8 @@ export interface SiteData {
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
   readonly editions?: Readonly<Record<string, EditionPageData>> | 'fails';
+  /** Les inscrits à toute édition ; par défaut, personne. */
+  readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** Les récaps, par identifiant de publication. */
   readonly recaps?: Readonly<Record<string, RecapPageData>> | 'fails';
   /** La connexion ; par défaut, personne n'est connecté. */
@@ -145,6 +178,9 @@ export const NOBODY: AuthSource = {
   hasSavedSession: () => false,
   myCard: () => Promise.resolve(null),
   currentUser: () => Promise.resolve(null),
+  myRegistration: () => Promise.resolve(null),
+  register: () => Promise.resolve(),
+  unregister: () => Promise.resolve(),
   signIn: () => Promise.resolve(),
   signOut: () => Promise.resolve(),
 };
@@ -189,6 +225,7 @@ export function inMemorySource({
   players = {},
   merged = {},
   editions = {},
+  registrations = () => Promise.resolve([]),
   recaps = {},
 }: SiteData): DataSource {
   const fails = () => Promise.reject(new Error('Base injoignable'));
@@ -202,6 +239,7 @@ export function inMemorySource({
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
+    loadRegistrations: registrations,
     loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),
   };
 }

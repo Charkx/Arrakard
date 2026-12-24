@@ -18,3 +18,36 @@ export function withoutDiscordReturn(part: string): string {
 export function hasDiscordCode(search: string): boolean {
   return new URLSearchParams(search).has('code');
 }
+
+/** La page où revenir une fois connecté, le temps de l'aller-retour chez Discord. */
+const RETURN_KEY = 'arrakis_return';
+
+/** Une adresse du site : elle commence par un seul « / », et ne mène donc jamais ailleurs. */
+const INTERNAL_PATH = /^\/(?![/\\])/;
+
+/** Retient cette page du site avant de partir se connecter. */
+export function rememberReturnPath(path: string): void {
+  try {
+    sessionStorage.setItem(RETURN_KEY, path);
+  } catch {
+    // Stockage refusé : après la connexion, on restera sur la page de connexion.
+  }
+}
+
+/** La page retenue, ou null. */
+export function returnPath(): string | null {
+  try {
+    const path = sessionStorage.getItem(RETURN_KEY);
+    return path !== null && INTERNAL_PATH.test(path) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+export function forgetReturnPath(): void {
+  try {
+    sessionStorage.removeItem(RETURN_KEY);
+  } catch {
+    // Rien n'avait pu être retenu.
+  }
+}

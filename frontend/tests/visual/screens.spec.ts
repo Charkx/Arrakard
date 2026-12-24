@@ -35,6 +35,28 @@ const PAGES: readonly {
   { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
   { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
   { name: 'edition-a-venir', address: '/event/e-noel', shows: 'Dans 5 jours' },
+  { name: 'inscription-visiteur', address: '/event/e-ih', shows: 'S’inscrire avec Discord' },
+  {
+    name: 'inscription-inscrit',
+    address: '/event/e-ih',
+    shows: 'Tu es inscrit · Jungle',
+    account: 'inscrit',
+  },
+  {
+    name: 'inscription-sans-carte',
+    address: '/event/e-ih',
+    shows: 'Tu n’as pas encore de carte',
+    account: 'sans-carte',
+  },
+  {
+    name: 'inscription-hors-discord',
+    address: '/event/e-ih',
+    shows: 'Rejoindre le Discord',
+    account: 'hors-discord',
+  },
+  { name: 'inscription-pleine', address: '/event/e-pleine', shows: 'Complet', account: 'carte' },
+  { name: 'inscription-pleine-visiteur', address: '/event/e-pleine', shows: 'Déjà inscrit ?' },
+  { name: 'inscription-jour-j', address: '/event/e-soir', shows: 'Inscrits · 12 / 40' },
   { name: 'edition-externe', address: '/event/e-lan', shows: 'Misaine' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
@@ -227,6 +249,50 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
   await page.screenshot({ path: 'screens/etroit/edition-ligue.png', fullPage: true });
   expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
 });
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, le choix du rôle s’ouvre sous le bouton et tient`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/event/e-ih', 'carte');
+    await page.getByRole('button', { name: 'S’inscrire' }).click();
+    await page.getByRole('radio', { name: 'Jungle' }).check();
+
+    await expect(page.getByRole('button', { name: 'Confirmer' })).toBeEnabled();
+    for (const choice of await page.locator('.reg-role, .reg-button').all()) {
+      expect((await choice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `screens/${folder}/inscription-choix.png`, fullPage: true });
+  });
+}
+
+for (const [name, address, account] of [
+  ['visiteur', '/event/e-ih', undefined],
+  ['inscrit', '/event/e-ih', 'inscrit'],
+  ['hors-discord', '/event/e-ih', 'hors-discord'],
+  ['pleine', '/event/e-pleine', 'carte'],
+  ['pleine-visiteur', '/event/e-pleine', undefined],
+  ['jour-j', '/event/e-soir', undefined],
+] as const) {
+  test(`en 320 px, l’inscription tient (${name})`, async ({ page, baseURL }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 320, address, account);
+    await expect(page.locator('.ev-registered')).toBeVisible();
+    await expect(page.locator('.reg-panel[aria-busy]')).toHaveCount(0);
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(320);
+    await page.screenshot({ path: `screens/etroit/inscription-${name}.png`, fullPage: true });
+  });
+}
 
 for (const width of [320, 390]) {
   test(`en ${width} px, le classement de soirée montre le total sans défiler`, async ({

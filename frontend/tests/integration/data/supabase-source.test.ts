@@ -252,6 +252,18 @@ describe('lire une édition dans la base locale', () => {
         .sort(),
     );
   });
+
+  it('donne les inscrits d’une édition, sans leur compte Discord', async () => {
+    const [first] = rows.registrations;
+    const expected = rows.registrations.filter((r) => r.edition_id === first?.edition_id);
+
+    const registered = await supabaseSource().loadRegistrations(first?.edition_id ?? '');
+
+    expect(registered?.map((r) => [r.nickname, r.role]).sort()).toEqual(
+      expected.map((r) => [r.pseudo, r.role]).sort(),
+    );
+    expect(JSON.stringify(registered)).not.toContain(first?.discord_user_id);
+  });
 });
 
 describe('lire un récap dans la base locale', () => {

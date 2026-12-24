@@ -2,13 +2,10 @@ import { explainRating, tierOf } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
+import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
 import {
-  toMatches,
-  type EditionHeader,
-  type MatchPlayerRow,
-  type StandingRow,
-} from '#src/features/edition/edition.ts';
-import {
+  aHeader,
+  anUpcomingInhouse,
   aListedEdition,
   aMatch,
   anEntry,
@@ -17,6 +14,7 @@ import {
   REFUSED,
   type SiteData,
 } from '#support/site-data.ts';
+import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
 
@@ -266,25 +264,6 @@ const LEAGUE_MATCHES = toMatches([
   ...aDemoMatch(4, ['MAR', 'PHA'], 'MAR', { matchday: 2 }),
 ]);
 
-/** L'en-tête d'une édition : chaque exemple ne précise que ce qui compte pour lui. */
-const aHeader = (overrides: Partial<EditionHeader>): EditionHeader => ({
-  editionId: 'e-1',
-  name: 'ArrakIn House #5',
-  type: 'inhouse',
-  date: '2026-11-21',
-  subtitle: null,
-  location: null,
-  description: null,
-  bannerPattern: null,
-  streamed: false,
-  arrakisWon: null,
-  eventMvp: null,
-  closedAt: null,
-  hasPublishedResults: false,
-  hasPublishedFinal: false,
-  ...overrides,
-});
-
 const NO_RESULT = { standings: [], matches: [], participants: [], topRiser: null };
 
 const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => {
@@ -311,7 +290,32 @@ const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i):
   };
 });
 
+/** Des inscrits : les dix joueurs notés, un sans note, et un sans carte. */
+const REGISTERED: readonly RegisteredPlayer[] = [
+  ...PLAYERS.map(({ playerId, nickname, team, role }, i): RegisteredPlayer => {
+    const rating = RATINGS[i] ?? 60;
+    return { playerId, nickname, role, rating, tier: tierOf(rating), teamTag: team };
+  }),
+  {
+    playerId: 'p-embrun',
+    nickname: 'Embrun',
+    role: 'SUP',
+    rating: null,
+    tier: null,
+    teamTag: null,
+  },
+  {
+    playerId: null,
+    nickname: 'moussaillon.du.grand.large',
+    role: 'FILL',
+    rating: null,
+    tier: null,
+    teamTag: null,
+  },
+];
+
 export const DEMO_SITE: SiteData = {
+  registrations: () => Promise.resolve(REGISTERED),
   leaderboard: { seasonName: 'Saison 3', entries },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
   listedEditions: [
@@ -428,6 +432,16 @@ export const DEMO_SITE: SiteData = {
       standings,
       matches: LEAGUE_MATCHES,
     },
+    'e-ih': anUpcomingInhouse({
+      editionId: 'e-ih',
+      subtitle: 'Nuit des lanternes',
+      location: 'En ligne',
+      streamed: true,
+      capacity: 40,
+    }),
+    'e-pleine': anUpcomingInhouse({ editionId: 'e-pleine', capacity: 12 }),
+    // Le jour de la soirée : la liste sans le bouton (ADR 0054).
+    'e-soir': anUpcomingInhouse({ editionId: 'e-soir', date: '2026-12-15', capacity: 40 }),
     'e-noel': {
       ...NO_RESULT,
       edition: aHeader({
@@ -515,6 +529,15 @@ const myCard = (nickname: string, seasonRating: MyCard['seasonRating']) => () =>
 /** Les comptes des captures, choisis par `?account=` ; sans lui, un visiteur. */
 export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
   carte: signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
+  inscrit: {
+    ...signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
+    myRegistration: () => Promise.resolve('JGL'),
+  },
+  'hors-discord': {
+    ...signedInWith(() => Promise.resolve(null)),
+    currentUser: () =>
+      Promise.resolve({ accountId: 'u-3', name: 'Hublot', role: null, adminExpired: false }),
+  },
   'sans-carte': signedInWith(() => Promise.resolve(null)),
   'sans-note': signedInWith(myCard('Lanterne', null)),
   'pseudo-long': signedInWith(

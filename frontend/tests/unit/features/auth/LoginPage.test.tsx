@@ -22,6 +22,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 /** Une connexion simulée : cet utilisateur est connecté, ou personne. */
@@ -102,6 +103,49 @@ describe('la page de connexion', () => {
     expect(auth.signIn).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(auth.signOut).toHaveBeenCalledOnce();
+  });
+
+  describe('après une inscription commencée sur une édition', () => {
+    const MEMBER = {
+      accountId: 'u-1',
+      name: 'Lanterne',
+      role: 'member',
+      adminExpired: false,
+    } as const;
+    const address = () => screen.getByTestId('address').textContent;
+
+    beforeEach(() => {
+      sessionStorage.setItem('arrakis_return', '/event/e-1');
+    });
+
+    it('le retour de Discord ramène sur l’édition, une seule fois', async () => {
+      openSite('/login?code=abc', { auth: fakeAuth(MEMBER) });
+
+      await waitFor(() => {
+        expect(address()).toBe('/event/e-1');
+      });
+      expect(sessionStorage.getItem('arrakis_return')).toBeNull();
+    });
+
+    it('une connexion ratée reste ici, et le prochain essai ramènera sur l’édition', async () => {
+      const auth = fakeAuth(null);
+      auth.currentUser.mockRejectedValueOnce(new SignInFailed('refus'));
+      openSite('/login?error=access_denied', { auth });
+
+      expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué.');
+      await waitFor(() => {
+        expect(address()).toBe('/login');
+      });
+      expect(sessionStorage.getItem('arrakis_return')).toBe('/event/e-1');
+    });
+
+    it('ouvrir la page de connexion soi-même oublie l’édition', async () => {
+      openSite('/login', { auth: fakeAuth(MEMBER) });
+
+      expect(await screen.findByText('Connecté en tant que Lanterne.')).toBeTruthy();
+      expect(address()).toBe('/login');
+      expect(sessionStorage.getItem('arrakis_return')).toBeNull();
+    });
   });
 
   it('dit que Discord ne répond pas au clic', async () => {

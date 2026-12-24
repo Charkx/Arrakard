@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { DISCORD_INVITE } from '../discord-invite.ts';
 import { useI18n } from '../i18n/i18n.tsx';
 import { Brand } from './Brand.tsx';
 import { SiteLinks } from './SiteLinks.tsx';
@@ -6,7 +7,7 @@ import { SiteLinks } from './SiteLinks.tsx';
 /** Les sites d'Arrakis. Des noms propres : rien à traduire. */
 const ARRAKIS_SITES = [
   { name: 'Arrakis Esport', url: 'https://www.arrakis-esport.fr/' },
-  { name: 'Discord', url: 'https://discord.com/invite/arrakisesport' },
+  { name: 'Discord', url: DISCORD_INVITE },
   { name: 'Twitch', url: 'https://www.twitch.tv/arrakis_esport' },
 ];
 

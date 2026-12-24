@@ -2,6 +2,7 @@ import { AuthClient, type Session } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import type {
   BannerPattern,
+  DesiredRole,
   Division,
   EditionType,
   Prestige,
@@ -161,6 +162,19 @@ export function supabaseSession(
       const [row] = rows.data as readonly MyCardRow[];
       return row ? toMyCard(row) : null;
     },
+    async myRegistration(editionId) {
+      // La fonction reconnaît l'appelant : elle ne reçoit que l'édition (ADR 0054).
+      const rows = await rest(await accessToken()).rpc('my_registration', { edition: editionId });
+      if (rows.error) throw rows.error;
+      const [row] = rows.data as readonly { role: DesiredRole }[];
+      return row?.role ?? null;
+    },
+    register: async (editionId, role) => {
+      await command('register', { editionId, role });
+    },
+    unregister: async (editionId) => {
+      await command('unregister', { editionId });
+    },
     async signIn() {
       const { error } = await client.signInWithOAuth({
         provider: 'discord',
@@ -175,11 +189,12 @@ export function supabaseSession(
     },
   };
 
-  /** La session de l'admin connecté ; sans elle, rien ne se lit ni ne s'envoie. */
+  /** La session de l'utilisateur connecté ; sans elle, rien ne se lit ni ne s'envoie. */
   async function accessToken(): Promise<string> {
     const { data, error } = await client.getSession();
     if (error) throw error;
-    if (!data.session) throw new Error('Personne n’est connecté.');
+    // La même raison que le serveur : l'écran propose alors de se reconnecter.
+    if (!data.session) throw new CommandFailed('Personne n’est connecté.', 'unauthenticated');
     return data.session.access_token;
   }
 

@@ -165,3 +165,76 @@ describe('ma carte', () => {
     });
   });
 });
+
+describe('l’inscription du compte connecté', () => {
+  it('sans session enregistrée, se refuse comme une connexion expirée', async () => {
+    const { auth } = supabaseSession(CONFIG);
+
+    await expect(auth.myRegistration('e-1')).rejects.toMatchObject({ reason: 'unauthenticated' });
+    await expect(auth.register('e-1', 'TOP')).rejects.toMatchObject({ reason: 'unauthenticated' });
+  });
+
+  /** Ce que reçoivent la base et les fonctions : l'adresse, et le corps envoyé. */
+  function record(answers: Readonly<Record<string, () => Response>>) {
+    const sent: { path: string; body: unknown }[] = [];
+    givenOldSession();
+    const others = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL | Request, init?: RequestInit) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input);
+        const name = pathname.split('/').at(-1) ?? '';
+        const answer = answers[name];
+        if (answer === undefined) return others(input, init);
+        sent.push({ path: pathname, body: JSON.parse(init?.body as string) });
+        return Promise.resolve(answer());
+      }),
+    );
+    return sent;
+  }
+
+  it('se lit par sa fonction, qui ne reçoit que l’édition', async () => {
+    const sent = record({ my_registration: () => Response.json([{ role: 'JGL' }]) });
+
+    expect(await supabaseSession(CONFIG).auth.myRegistration('e-1')).toBe('JGL');
+    expect(sent).toEqual([{ path: '/rest/v1/rpc/my_registration', body: { edition: 'e-1' } }]);
+  });
+
+  it('n’existe pas si la fonction ne rend rien, et échoue si elle manque', async () => {
+    record({ my_registration: () => Response.json([]) });
+    expect(await supabaseSession(CONFIG).auth.myRegistration('e-1')).toBeNull();
+
+    record({
+      my_registration: () => Response.json({ code: 'PGRST202', message: 'x' }, { status: 404 }),
+    });
+    await expect(supabaseSession(CONFIG).auth.myRegistration('e-1')).rejects.toMatchObject({
+      code: 'PGRST202',
+    });
+  });
+
+  it('s’écrit et se retire par les commandes du serveur', async () => {
+    const sent = record({
+      register: () => Response.json({ editionId: 'e-1', role: 'TOP' }),
+      unregister: () => Response.json({ editionId: 'e-1' }),
+    });
+    const { auth } = supabaseSession(CONFIG);
+
+    await auth.register('e-1', 'TOP');
+    await auth.unregister('e-1');
+
+    expect(sent.map(({ path, body }) => [path, body])).toMatchObject([
+      ['/functions/v1/register', { editionId: 'e-1', role: 'TOP' }],
+      ['/functions/v1/unregister', { editionId: 'e-1' }],
+    ]);
+  });
+
+  it('un refus garde la raison du serveur', async () => {
+    record({
+      register: () => Response.json({ error: 'edition_full', message: 'Pleine' }, { status: 409 }),
+    });
+
+    await expect(supabaseSession(CONFIG).auth.register('e-1', 'TOP')).rejects.toMatchObject({
+      reason: 'edition_full',
+    });
+  });
+});

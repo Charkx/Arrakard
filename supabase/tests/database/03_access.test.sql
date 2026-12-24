@@ -1,7 +1,7 @@
 -- Droits d'accès : lecture publique, aucune écriture directe (ADR 0005),
--- adhésions par organisation (ADR 0008), inscriptions en libre-service.
+-- adhésions par organisation (ADR 0008), inscriptions comprises (ADR 0054).
 begin;
-select plan(35);
+select plan(36);
 
 -- ── Données ──────────────────────────────────────────────────────────────────
 -- La base peut déjà contenir une organisation chargée : les tests créent les
@@ -223,30 +223,30 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub": "50000000-0000-0000-0000-000000000002", "role": "authenticated"}';
 
 select is(auth_discord_user_id(), '222', 'identité Discord lue depuis auth.identities');
-select lives_ok(
+select throws_ok(
   $$ insert into registrations (organization_id, edition_id, discord_user_id, pseudo, role)
      values ('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001', '222', 'Zed', 'MID') $$,
-  'un joueur s''inscrit lui-même'
+  '42501', 'permission denied for table registrations', 'un joueur ne s''inscrit pas sans commande (ADR 0054)'
 );
 select throws_ok(
   $$ insert into registrations (organization_id, edition_id, discord_user_id, pseudo, role)
      values ('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001', '111', 'Usurpateur', 'TOP') $$,
-  '42501', null, 'impossible d''inscrire quelqu''un d''autre'
+  '42501', 'permission denied for table registrations', 'impossible d''inscrire quelqu''un d''autre'
 );
-select lives_ok(
-  $$ update registrations set rank = 'Diamant II' where pseudo = 'Zed' $$,
-  'un joueur modifie sa propre inscription'
+select throws_ok(
+  $$ update registrations set role = 'TOP' $$,
+  '42501', 'permission denied for table registrations', 'un joueur ne modifie pas une inscription sans commande'
+);
+select throws_ok(
+  $$ delete from registrations $$,
+  '42501', 'permission denied for table registrations', 'ni n''en supprime'
 );
 
--- Un autre utilisateur ne peut pas modifier cette inscription.
+-- Les politiques d'écriture ont disparu avec les droits : aucun droit rendu par erreur ne suffirait.
 reset role;
-set local role authenticated;
-set local request.jwt.claims = '{"sub": "50000000-0000-0000-0000-000000000001", "role": "authenticated"}';
-update registrations set rank = 'Fer IV' where pseudo = 'Zed';
-reset role;
-select is(
-  (select rank from registrations where pseudo = 'Zed'), 'Diamant II',
-  'personne d''autre ne modifie une inscription'
+select is_empty(
+  $$ select policyname from pg_policies where schemaname = 'public' and tablename = 'registrations' $$,
+  'aucune politique n''ouvre les inscriptions'
 );
 
 select * from finish();

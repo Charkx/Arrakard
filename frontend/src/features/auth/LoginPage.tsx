@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAccount, useAuthSource } from '../../data/DataContext.tsx';
 import type { SignedInUser } from '../../data/auth-source.ts';
-import { withoutDiscordReturn } from '../../data/discord-return.ts';
+import { forgetReturnPath, returnPath, withoutDiscordReturn } from '../../data/discord-return.ts';
 import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
@@ -28,6 +28,7 @@ export function LoginPage() {
   const { t } = useI18n();
   const auth = useAuthSource();
   const { account, returnFailed, refresh, signOut: closeSession } = useAccount();
+  const back = useReturnPath();
   const [attempt, setAttempt] = useState<Attempt>('none');
   const failure = failureText(attempt, returnFailed || account.status === 'error');
   // La connexion a lu l'adresse : avant, la nettoyer perdrait le code de Discord.
@@ -62,6 +63,10 @@ export function LoginPage() {
       {t('auth.signOut')}
     </button>
   );
+
+  if (back !== null && account.status === 'signedIn' && !returnFailed) {
+    return <GoBack to={back} />;
+  }
 
   return (
     <section className="auth-page">
@@ -104,6 +109,29 @@ export function LoginPage() {
       )}
     </section>
   );
+}
+
+/**
+ * La page d'où l'on est parti se connecter, au retour de Discord seulement. Qui
+ * ouvre la page de connexion lui-même veut y rester : on oublie l'autre.
+ */
+function useReturnPath(): string | null {
+  const { search, hash } = useLocation();
+  const [back] = useState(() =>
+    withoutDiscordReturn(search) !== search || withoutDiscordReturn(hash) !== hash
+      ? returnPath()
+      : null,
+  );
+  useEffect(() => {
+    if (back === null) forgetReturnPath();
+  }, [back]);
+  return back;
+}
+
+/** Revient à cette page, une seule fois. */
+function GoBack({ to }: { readonly to: string }) {
+  useEffect(forgetReturnPath, []);
+  return <Navigate to={to} replace />;
 }
 
 /**

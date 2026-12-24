@@ -83,6 +83,8 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
       date: '2026-02-09',
       subtitle: null,
       streamed: false,
+      capacity: null,
+      seasonClosed: false,
       arrakisWon: null,
       location: null,
       description: null,

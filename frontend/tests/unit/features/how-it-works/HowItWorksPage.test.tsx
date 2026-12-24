@@ -83,8 +83,15 @@ describe('la page « Comment ça marche »', () => {
     );
   });
 
+  it('dit où s’inscrire à une In House', () => {
+    openSite('/how-it-works');
+
+    expect(step('Joue un événement Arrakis').textContent).toContain(
+      'Tu t’inscris aux prochaines In House sur la page de la soirée, avec ton compte Discord.',
+    );
+  });
+
   it.each([
-    ['l’inscription avec Discord', 'Joue un événement Arrakis', 'bientôt'],
     ['l’album et le bilan de saison', 'La saison se termine', 'viendront plus tard'],
     ['les notes de patch', 'La formule est publique', 'viendront plus tard'],
   ])('ne présente pas %s comme déjà là', (_what, title, announced) => {

@@ -21,6 +21,7 @@ import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import type { RecapPageData } from '../features/recap/recap.ts';
+import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
@@ -59,6 +60,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadEditions: () => loadEditions(client, organizationSlug),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
+    loadRegistrations: (editionId) => loadRegistrations(client, organizationSlug, editionId),
     loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
   };
 }
@@ -398,6 +400,43 @@ async function loadEdition(
   };
 }
 
+/** Une ligne de la vue `edition_registrations_view` (migration 20261224100000_registration.sql). */
+interface RegistrationViewRow {
+  readonly role: RegisteredPlayer['role'];
+  readonly player_id: string | null;
+  readonly nickname: string;
+  readonly rating: number | null;
+  readonly tier: Tier | null;
+  readonly team_tag: string | null;
+}
+
+/** Le code de l'API pour une vue que la base n'a pas. */
+const UNKNOWN_VIEW = 'PGRST205';
+
+async function loadRegistrations(
+  client: PostgrestClient,
+  slug: string,
+  editionId: string,
+): Promise<readonly RegisteredPlayer[] | null> {
+  const rows = await client
+    .from('edition_registrations_view')
+    .select('*')
+    .eq('organization_id', await organizationId(client, slug))
+    .eq('edition_id', editionId)
+    .overrideTypes<RegistrationViewRow[], { merge: false }>();
+  // Le site déployé ne doit pas devancer la base (ticket #38).
+  if (rows.error?.code === UNKNOWN_VIEW) return null;
+  if (rows.error) throw rows.error;
+  return rows.data.map((row) => ({
+    playerId: row.player_id,
+    nickname: row.nickname,
+    role: row.role,
+    rating: row.rating,
+    tier: row.tier,
+    teamTag: row.team_tag,
+  }));
+}
+
 /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
 async function loadTopRiser(
   client: PostgrestClient,
@@ -444,6 +483,9 @@ interface EditionPageRow {
   readonly banner_pattern?: BannerPattern | null;
   readonly subtitle?: string | null;
   readonly streamed?: boolean;
+  readonly capacity?: number | null;
+  // Absente tant que la base n'a pas la migration des inscriptions (ticket #53).
+  readonly season_status?: 'open' | 'closed' | null;
 }
 
 const toHeader = (r: EditionPageRow): EditionHeader => ({
@@ -456,6 +498,8 @@ const toHeader = (r: EditionPageRow): EditionHeader => ({
   description: r.description,
   bannerPattern: r.banner_pattern ?? null,
   streamed: r.streamed ?? false,
+  capacity: r.capacity ?? null,
+  seasonClosed: r.season_status === 'closed',
   arrakisWon: r.arrakis_won,
   eventMvp: r.event_mvp_nickname,
   closedAt: r.closed_at ?? null,
