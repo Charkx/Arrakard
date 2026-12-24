@@ -62,7 +62,13 @@ export function AccountPill({
 
   return (
     <div className="account" ref={area} onBlur={closeOnLeave}>
-      <Pill user={user} card={card} />
+      <Pill
+        user={user}
+        card={card}
+        onChoose={() => {
+          setPanel(null);
+        }}
+      />
       <button
         type="button"
         ref={toggle}
@@ -85,11 +91,11 @@ export function AccountPill({
       )}
       {open && (
         <div id={menuId} className="account-panel">
-          {card === null && <p className="account-note">{t('account.noCard.help')}</p>}
+          {card.status === 'none' && <p className="account-note">{t('account.noCard.help')}</p>}
           <ul aria-label={t('account.menu')}>
-            {card !== null && typeof card === 'object' && (
+            {card.status === 'linked' && (
               <li>
-                <Link to={`/player/${card.playerId}`} onClick={choose}>
+                <Link to={`/player/${card.card.playerId}`} onClick={choose}>
                   {t('account.myCard')}
                 </Link>
               </li>
@@ -120,38 +126,44 @@ export function AccountPill({
 }
 
 /** La pastille elle-même : elle mène à la carte, ou à la page du compte sans carte connue. */
-function Pill({ user, card }: Pick<SignedIn, 'user' | 'card'>) {
+function Pill({
+  user,
+  card,
+  onChoose,
+}: Pick<SignedIn, 'user' | 'card'> & { readonly onChoose: () => void }) {
   const { t } = useI18n();
-  if (card === 'loading') return <span className="account-loading" aria-hidden="true" />;
+  if (card.status === 'loading') return <span className="account-loading" aria-hidden="true" />;
 
-  if (card === null || card === 'unavailable') {
+  if (card.status !== 'linked') {
     const name = user.name === '' ? t('account.mine') : user.name;
     return (
       <Link
         to="/login"
         className="account-pill"
-        aria-label={card === null ? t('account.noCard.label', { name }) : name}
+        onClick={onChoose}
+        aria-label={card.status === 'none' ? t('account.noCard.label', { name }) : name}
       >
         <PlayerAvatar nickname={name} tier={null} />
-        <PlayerName nickname={card === null ? t('account.noCard') : name} />
+        <PlayerName nickname={card.status === 'none' ? t('account.noCard') : name} />
       </Link>
     );
   }
 
-  const { playerId, nickname, season } = card;
+  const { playerId, nickname, seasonRating } = card.card;
   return (
     <Link
       to={`/player/${playerId}`}
-      className={`account-pill${season ? ` account-pill--${season.tier}` : ''}`}
+      className={`account-pill${seasonRating ? ` account-pill--${seasonRating.tier}` : ''}`}
+      onClick={onChoose}
       aria-label={
-        season
-          ? t('account.pill.rated', { name: nickname, rating: season.rating })
+        seasonRating
+          ? t('account.pill.rated', { name: nickname, rating: seasonRating.rating })
           : t('account.pill', { name: nickname })
       }
     >
-      <PlayerAvatar nickname={nickname} tier={season?.tier ?? null} />
+      <PlayerAvatar nickname={nickname} tier={seasonRating?.tier ?? null} />
       <PlayerName nickname={nickname} />
-      {season && <span className="account-rating">{season.rating}</span>}
+      {seasonRating && <span className="account-rating">{seasonRating.rating}</span>}
     </Link>
   );
 }

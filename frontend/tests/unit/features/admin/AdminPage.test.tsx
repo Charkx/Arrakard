@@ -104,7 +104,7 @@ function serving(
   } satisfies AdminSource;
 }
 
-const ADMIN: SignedInUser = { name: 'Kinox', role: 'admin', adminExpired: false };
+const ADMIN: SignedInUser = { accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false };
 
 describe('l’espace admin', () => {
   it('montre à un admin les éditions de la saison, avec leurs brouillons', async () => {
@@ -137,7 +137,7 @@ describe('l’espace admin', () => {
   it('dit à un simple membre que l’espace est réservé aux admins', async () => {
     const admin = serving();
     openSite('/admin', {
-      auth: authAs({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: authAs({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
       admin,
     });
 
@@ -148,7 +148,7 @@ describe('l’espace admin', () => {
 
   it('demande à un admin non revérifié depuis 7 jours de se reconnecter', async () => {
     openSite('/admin', {
-      auth: authAs({ name: 'Kinox', role: 'admin', adminExpired: true }),
+      auth: authAs({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: true }),
       admin: serving(),
     });
 

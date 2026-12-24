@@ -11,13 +11,19 @@ describe('lazyAuthSource', () => {
   it('ne charge la connexion qu’au premier usage, et une seule fois', async () => {
     const real: AuthSource = {
       ...NOBODY,
-      currentUser: () => Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false }),
+      currentUser: () =>
+        Promise.resolve({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false }),
     };
     const load = vi.fn(() => Promise.resolve(real));
     const auth = lazyAuthSource(load);
 
     expect(load).not.toHaveBeenCalled();
-    expect(await auth.currentUser()).toEqual({ name: 'Kinox', role: 'admin', adminExpired: false });
+    expect(await auth.currentUser()).toEqual({
+      accountId: 'u-1',
+      name: 'Kinox',
+      role: 'admin',
+      adminExpired: false,
+    });
     await auth.signIn();
     await auth.myCard();
     await auth.signOut();

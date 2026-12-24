@@ -37,7 +37,8 @@ export function anEditionMatch(overrides: Partial<EditionMatch> = {}): EditionMa
 /** Un admin connecté. */
 export const adminAuth: AuthSource = {
   ...NOBODY,
-  currentUser: () => Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false }),
+  currentUser: () =>
+    Promise.resolve({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false }),
 };
 
 const BLANK: EditionForm = {

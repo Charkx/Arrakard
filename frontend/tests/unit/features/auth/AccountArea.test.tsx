@@ -12,9 +12,14 @@ import { NOBODY, openSite } from '#support/render.tsx';
 const ZEPHYR: MyCard = {
   playerId: 'p-zephyr',
   nickname: 'Zéphyr',
-  season: { rating: 83, tier: 'gold' },
+  seasonRating: { rating: 83, tier: 'gold' },
 };
-const MEMBER: SignedInUser = { name: 'Kinox', role: 'member', adminExpired: false };
+const MEMBER: SignedInUser = {
+  accountId: 'u-1',
+  name: 'Kinox',
+  role: 'member',
+  adminExpired: false,
+};
 const ADMIN: SignedInUser = { ...MEMBER, role: 'admin' };
 
 /** Une connexion simulée dont la session est déjà enregistrée dans le navigateur. */
@@ -37,6 +42,13 @@ function pending<T>() {
   });
   return { promise, resolve };
 }
+
+/** Discord renvoie un refus, annoncé une seule fois ; ensuite, voici l'état réel. */
+const refusedReturnThen = (user: SignedInUser | null) =>
+  vi
+    .fn<() => Promise<SignedInUser | null>>()
+    .mockRejectedValueOnce(new SignInFailed('access_denied'))
+    .mockResolvedValue(user);
 
 /** La barre du haut : le premier en-tête de la page. */
 const barElement = () => screen.getAllByRole('banner')[0] ?? document.body;
@@ -106,7 +118,7 @@ describe('la pastille « ma carte »', () => {
   });
 
   it('montre le pseudo sans note quand le joueur n’a pas joué cette saison', async () => {
-    const auth = savedAuth({ myCard: () => Promise.resolve({ ...ZEPHYR, season: null }) });
+    const auth = savedAuth({ myCard: () => Promise.resolve({ ...ZEPHYR, seasonRating: null }) });
     openSite('/leaderboard', { auth });
 
     const pill = await bar().findByRole('link', { name: 'Ma carte : Zéphyr' });
@@ -276,6 +288,15 @@ describe('le menu du compte', () => {
     expect(document.activeElement).toBe(outside);
   });
 
+  it('se ferme quand on choisit la pastille, qui reste affichée avec la barre', async () => {
+    await openMenu(savedAuth());
+
+    fireEvent.click(await bar().findByRole('link', { name: 'Ma carte : Zéphyr 83' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-zephyr');
+    expect(isMenuOpen()).toBe(false);
+  });
+
   it('se ferme quand le focus le quitte au clavier', async () => {
     await openMenu(savedAuth());
 
@@ -334,6 +355,17 @@ describe('la déconnexion depuis le menu', () => {
     expect(await bar().findByRole('link', { name: 'Se connecter' })).toBeTruthy();
   });
 
+  it('retire le message d’échec quand on choisit la pastille', async () => {
+    await openMenu(savedAuth({ signOut: () => Promise.reject(new Error('réseau coupé')) }));
+    const pill = await bar().findByRole('link', { name: 'Ma carte : Zéphyr 83' });
+    fireEvent.click(bar().getByRole('button', { name: 'Se déconnecter' }));
+    await screen.findByRole('alert');
+
+    fireEvent.click(pill);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('quitte l’espace admin, dont la page ne doit pas rester affichée', async () => {
     await openMenu(savedAuth({ currentUser: () => Promise.resolve(ADMIN) }), '/admin');
 
@@ -386,19 +418,46 @@ describe('la barre et la page de connexion', () => {
 
   // `currentUser()` n'annonce l'échec qu'une fois : la barre, qui lit aussi la
   // session, ne doit pas le garder pour elle.
-  it('laisse la page dire l’échec du retour de Discord, même avec une ancienne session', async () => {
-    const currentUser = vi
-      .fn<() => Promise<SignedInUser | null>>()
-      .mockRejectedValueOnce(new SignInFailed('access_denied'))
-      .mockResolvedValue(MEMBER);
+  it('disent chacune sa part d’un retour de Discord refusé : l’échec, et la session qui vaut encore', async () => {
+    const currentUser = refusedReturnThen({ ...ADMIN, adminExpired: true });
 
     openSite('/login?error=access_denied', { auth: savedAuth({ currentUser }) });
 
     expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué.');
-    expect(currentUser).toHaveBeenCalledOnce();
+    expect(await bar().findByRole('link', { name: 'Ma carte : Zéphyr 83' })).toBeTruthy();
+    expect(await menuButton()).toBeTruthy();
+    expect(screen.getByText(/pas été revérifiés depuis 7 jours/)).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByTestId('address').textContent).toBe('/login');
     });
+  });
+
+  it('ne redisent pas l’échec du retour à la visite suivante', async () => {
+    const auth = savedAuth({
+      currentUser: refusedReturnThen(MEMBER),
+      myCard: () => Promise.resolve(null),
+    });
+    openSite('/login?error=access_denied', { auth });
+    await screen.findByRole('alert');
+    // Sans carte, la pastille mène à la page de connexion.
+    const pill = await bar().findByRole('link', { name: 'Kinox : pas de carte liée' });
+
+    fireEvent.click(bar().getByRole('link', { name: 'Arrakard, accueil' }));
+    fireEvent.click(pill);
+
+    expect(await screen.findByText('Connecté en tant que Kinox.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('proposent de se connecter après un retour refusé sans session', async () => {
+    const auth = savedAuth({ hasSavedSession: () => false, currentUser: refusedReturnThen(null) });
+
+    openSite('/login?error=access_denied', { auth });
+
+    expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué.');
+    expect(await screen.findByRole('button', { name: 'Se connecter avec Discord' })).toBeTruthy();
+    expect(bar().getByRole('link', { name: 'Se connecter' })).toBeTruthy();
   });
 
   it('dit sur la page que la déconnexion a échoué', async () => {
@@ -411,6 +470,43 @@ describe('la barre et la page de connexion', () => {
       'La déconnexion a échoué. Réessaie.',
     );
     expect(screen.getByText('Connecté en tant que Kinox.')).toBeTruthy();
+  });
+
+  it('ne gardent pas la carte d’un autre compte, connecté depuis dans un autre onglet', async () => {
+    const other = { ...MEMBER, accountId: 'u-2', name: 'Brise' };
+    const currentUser = vi
+      .fn<() => Promise<SignedInUser | null>>()
+      .mockResolvedValueOnce({ ...ADMIN, adminExpired: true })
+      .mockResolvedValue(other);
+    const myCard = vi
+      .fn<() => Promise<MyCard | null>>()
+      .mockResolvedValueOnce(ZEPHYR)
+      .mockReturnValue(pending<MyCard | null>().promise);
+    await openMenu(savedAuth({ currentUser, myCard }));
+    await bar().findByRole('link', { name: 'Ma carte : Zéphyr 83' });
+    // La page de connexion relit le compte.
+    fireEvent.click(bar().getByRole('link', { name: 'Revérifier mes droits d’admin' }));
+
+    expect(await screen.findByText('Connecté en tant que Brise.')).toBeTruthy();
+    expect(bar().queryByRole('link', { name: 'Ma carte : Zéphyr 83' })).toBeNull();
+  });
+
+  it('gardent la carte affichée pendant que le même compte est relu', async () => {
+    const myCard = vi
+      .fn<() => Promise<MyCard | null>>()
+      .mockResolvedValueOnce(ZEPHYR)
+      .mockReturnValue(pending<MyCard | null>().promise);
+    const expired = { ...ADMIN, adminExpired: true };
+    await openMenu(savedAuth({ currentUser: () => Promise.resolve(expired), myCard }));
+    await bar().findByRole('link', { name: 'Ma carte : Zéphyr 83' });
+
+    fireEvent.click(bar().getByRole('link', { name: 'Revérifier mes droits d’admin' }));
+
+    await screen.findByText('Connecté en tant que Kinox.');
+    await waitFor(() => {
+      expect(myCard).toHaveBeenCalledTimes(2);
+    });
+    expect(bar().getByRole('link', { name: 'Ma carte : Zéphyr 83' })).toBeTruthy();
   });
 
   it('oublie une lecture du compte encore en route quand on s’est déconnecté', async () => {

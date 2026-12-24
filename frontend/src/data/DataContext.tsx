@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { accountStore, type Account, type AccountStore } from './account.ts';
+import { accountStore, type AccountState, type AccountStore } from './account.ts';
 import type { AdminSource } from './admin-source.ts';
 import type { AuthSource } from './auth-source.ts';
 import type { DataSource } from './data-source.ts';
@@ -59,13 +59,11 @@ export function useAuthSource(): AuthSource {
 }
 
 /** Le compte connecté, que partagent la barre et la page de connexion, et ce qui le change. */
-export function useAccount(): Pick<AccountStore, 'refresh' | 'signOut'> & {
-  readonly account: Account;
-} {
+export function useAccount(): AccountState & Pick<AccountStore, 'refresh' | 'signOut'> {
   const store = use(AccountContext);
   if (!store) throw new Error('useAccount s’utilise sous <DataProvider>.');
-  const account = useSyncExternalStore(store.subscribe, store.current);
-  return { account, refresh: store.refresh, signOut: store.signOut };
+  const state = useSyncExternalStore(store.subscribe, store.current);
+  return { ...state, refresh: store.refresh, signOut: store.signOut };
 }
 
 export function useDataSource(): DataSource {

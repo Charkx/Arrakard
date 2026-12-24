@@ -85,8 +85,7 @@
   margin-left: auto;
 }
 
-.lang-toggle,
-.navbar-sign-in {
+.lang-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -108,32 +107,6 @@
 .lang-toggle:hover {
   color: var(--ink);
   border-color: var(--line);
-}
-
-.navbar-sign-in {
-  padding: 0 var(--space-5);
-  background: var(--brand-violet);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.navbar-sign-in:hover {
-  background: var(--brand-violet-text);
-}
-
-/* Sans la place de son texte, « Se connecter » ne garde que le logo ; le texte est
-   encore lu aux lecteurs d'écran. Même largeur que la pastille (`account.css`). */
-@media (max-width: 819px) {
-  .navbar-sign-in {
-    padding: 0;
-  }
-  .navbar-sign-in-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }
 
 /* ── Barre du bas ── sur téléphone seulement. */

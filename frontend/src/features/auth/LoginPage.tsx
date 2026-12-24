@@ -13,32 +13,41 @@ function roleText({ role, adminExpired }: SignedInUser): TextKey {
   return role === 'member' ? 'auth.role.member' : 'auth.role.none';
 }
 
+/** Le dernier essai de connexion ou de déconnexion fait sur cette page. */
+type Attempt = 'none' | 'started' | 'signInFailed' | 'signOutFailed';
+
+/** L'échec à dire. Celui du chargement s'efface dès qu'on essaie autre chose. */
+function failureText(attempt: Attempt, loadFailed: boolean): TextKey | null {
+  if (attempt === 'signInFailed') return 'auth.error';
+  if (attempt === 'signOutFailed') return 'account.signOutError';
+  return attempt === 'none' && loadFailed ? 'auth.error' : null;
+}
+
 /** Se connecter avec Discord, voir son rôle, se déconnecter (ADR 0030). */
 export function LoginPage() {
   const { t } = useI18n();
   const auth = useAuthSource();
-  const { account, refresh, signOut: closeSession } = useAccount();
-  // L'échec du dernier essai fait ici ; `undefined` tant que rien n'a été essayé.
-  const [attempt, setAttempt] = useState<TextKey | null>();
-  const failure = attempt === undefined && account.status === 'error' ? 'auth.error' : attempt;
+  const { account, returnFailed, refresh, signOut: closeSession } = useAccount();
+  const [attempt, setAttempt] = useState<Attempt>('none');
+  const failure = failureText(attempt, returnFailed || account.status === 'error');
   // La connexion a lu l'adresse : avant, la nettoyer perdrait le code de Discord.
   const addressRead =
-    account.status === 'error' ? account.returnFailed : account.status !== 'unknown';
+    returnFailed || account.status === 'signedIn' || account.status === 'signedOut';
 
   // Relit le compte à chaque visite, session enregistrée ou non : on revient peut-être de Discord.
   useEffect(refresh, [refresh]);
 
   // Le message s'efface à chaque essai : s'il revient, un lecteur d'écran le relit.
   const startSignIn = () => {
-    setAttempt(null);
+    setAttempt('started');
     auth.signIn().catch(() => {
-      setAttempt('auth.error');
+      setAttempt('signInFailed');
     });
   };
   const startSignOut = () => {
-    setAttempt(null);
+    setAttempt('started');
     closeSession().catch(() => {
-      setAttempt('account.signOutError');
+      setAttempt('signOutFailed');
     });
   };
 

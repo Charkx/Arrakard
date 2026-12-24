@@ -48,7 +48,9 @@ describe('la page de connexion', () => {
   });
 
   it('dit à un admin qu’il est admin de l’organisation', async () => {
-    openSite('/login', { auth: fakeAuth({ name: 'Kinox', role: 'admin', adminExpired: false }) });
+    openSite('/login', {
+      auth: fakeAuth({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false }),
+    });
 
     expect(await screen.findByText('Connecté en tant que Kinox.')).toBeTruthy();
     expect(screen.getByText('Tu es admin d’Arrakis.')).toBeTruthy();
@@ -58,20 +60,22 @@ describe('la page de connexion', () => {
 
   it('dit à un joueur du serveur qu’il est membre, sans droits d’admin', async () => {
     openSite('/login', {
-      auth: fakeAuth({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: fakeAuth({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
     });
 
     expect(await screen.findByText('Tu es membre d’Arrakis, sans droits d’admin.')).toBeTruthy();
   });
 
   it('dit à un compte hors du serveur Discord qu’il n’est pas membre', async () => {
-    openSite('/login', { auth: fakeAuth({ name: 'Visiteur', role: null, adminExpired: false }) });
+    openSite('/login', {
+      auth: fakeAuth({ accountId: 'u-1', name: 'Visiteur', role: null, adminExpired: false }),
+    });
 
     expect(await screen.findByText(/pas sur le serveur Discord d’Arrakis/)).toBeTruthy();
   });
 
   it('demande à un admin non revérifié depuis 7 jours de se reconnecter', async () => {
-    const auth = fakeAuth({ name: 'Kinox', role: 'admin', adminExpired: true });
+    const auth = fakeAuth({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: true });
     openSite('/login', { auth });
 
     expect(await screen.findByText(/pas été revérifiés depuis 7 jours/)).toBeTruthy();
@@ -80,7 +84,7 @@ describe('la page de connexion', () => {
   });
 
   it('déconnecte, puis propose de se reconnecter', async () => {
-    const auth = fakeAuth({ name: 'Kinox', role: 'admin', adminExpired: false });
+    const auth = fakeAuth({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false });
     openSite('/login', { auth });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }));
@@ -150,7 +154,7 @@ describe('l’adresse au retour de Discord', () => {
 
   it('perd le code une fois la connexion terminée', async () => {
     openSite('/login?code=abc', {
-      auth: fakeAuth({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: fakeAuth({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
     });
 
     await screen.findByText('Connecté en tant que Lanterne.');

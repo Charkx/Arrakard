@@ -20,6 +20,7 @@ import {
   type MyCard,
   type SignedInUser,
 } from './auth-source.ts';
+import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { organizationId } from './supabase-source.ts';
@@ -52,7 +53,7 @@ export function supabaseSession(
     params.get('error') ??
     hash.get('error_description') ??
     hash.get('error');
-  let returningFromDiscord = refusal !== null || params.has('code');
+  let returningFromDiscord = refusal !== null || hasDiscordCode(window.location.search);
   /** La fin de la connexion, partagée par les appels qui l'attendent. */
   let finishing: Promise<SignedInUser | null> | undefined;
 
@@ -92,7 +93,7 @@ export function supabaseSession(
    * Le rôle enregistré, lu avec les droits de l'utilisateur. Pour un admin,
    * la base dit aussi si son rôle compte encore (`is_org_admin`, ADR 0030).
    */
-  async function savedRole(session: Session): Promise<Omit<SignedInUser, 'name'>> {
+  async function savedRole(session: Session): Promise<Pick<SignedInUser, 'role' | 'adminExpired'>> {
     const db = rest(session.access_token);
     const organization = await organizationId(db, organizationSlug);
     const { data, error } = await db
@@ -123,7 +124,7 @@ export function supabaseSession(
       sync && typeof providerToken === 'string'
         ? { role: await syncRole(session, providerToken), adminExpired: false }
         : await savedRole(session);
-    return { name: displayName(session), ...role };
+    return { accountId: session.user.id, name: displayName(session), ...role };
   }
 
   /** Termine la connexion au retour de Discord. Le retour ne sert qu'une fois, réussi ou non. */
@@ -597,7 +598,7 @@ function toMyCard({ player_id: playerId, nickname, rating, tier }: MyCardRow): M
   return {
     playerId,
     nickname,
-    season: rating === null || tier === null ? null : { rating, tier },
+    seasonRating: rating === null || tier === null ? null : { rating, tier },
   };
 }
 

@@ -318,11 +318,12 @@ const LEAGUE: AdminEdition = {
 const signedInWith = (card: () => Promise<MyCard | null>): AuthSource => ({
   ...NOBODY,
   hasSavedSession: () => true,
-  currentUser: () => Promise.resolve({ name: 'Gardien', role: 'admin', adminExpired: false }),
+  currentUser: () =>
+    Promise.resolve({ accountId: 'u-1', name: 'Gardien', role: 'admin', adminExpired: false }),
   myCard: card,
 });
-const myCard = (nickname: string, season: MyCard['season']) => () =>
-  Promise.resolve({ playerId: 'p-lanterne', nickname, season });
+const myCard = (nickname: string, seasonRating: MyCard['seasonRating']) => () =>
+  Promise.resolve({ playerId: 'p-lanterne', nickname, seasonRating });
 
 /** Les comptes des captures, choisis par `?account=` ; sans lui, un visiteur. */
 export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {

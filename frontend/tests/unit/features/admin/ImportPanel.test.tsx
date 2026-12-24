@@ -19,7 +19,12 @@ afterEach(() => {
 const ADMIN = {
   ...NOBODY,
   currentUser: () =>
-    Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false } as const),
+    Promise.resolve({
+      accountId: 'u-1',
+      name: 'Kinox',
+      role: 'admin',
+      adminExpired: false,
+    } as const),
 };
 
 /** Une journée de ligue sans match, à la version 3. */

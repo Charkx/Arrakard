@@ -18,7 +18,12 @@ afterEach(() => {
 const ADMIN = {
   ...NOBODY,
   currentUser: () =>
-    Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false } as const),
+    Promise.resolve({
+      accountId: 'u-1',
+      name: 'Kinox',
+      role: 'admin',
+      adminExpired: false,
+    } as const),
 };
 
 const IH: AdminEdition = {

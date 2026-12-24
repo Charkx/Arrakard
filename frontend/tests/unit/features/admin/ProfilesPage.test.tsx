@@ -15,7 +15,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const ADMIN: SignedInUser = { name: 'Kinox', role: 'admin', adminExpired: false };
+const ADMIN: SignedInUser = { accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false };
 
 function authAs(user: SignedInUser | null): AuthSource {
   return {
@@ -75,7 +75,7 @@ describe('la page des profils', () => {
 
   it('renvoie un simple membre vers la connexion', async () => {
     openSite('/admin/profiles', {
-      auth: authAs({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: authAs({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
       admin: serving(),
     });
 

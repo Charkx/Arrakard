@@ -15,7 +15,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const ADMIN: SignedInUser = { name: 'Kinox', role: 'admin', adminExpired: false };
+const ADMIN: SignedInUser = { accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false };
 const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'] as const;
 
 function authAs(user: SignedInUser | null): AuthSource {
@@ -242,7 +242,7 @@ describe('la saisie d’un match', () => {
 
   it('renvoie un simple membre vers la connexion', async () => {
     openSite('/admin/editions/e-ih/match', {
-      auth: authAs({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: authAs({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
       admin: serving(),
     });
 

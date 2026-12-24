@@ -95,6 +95,7 @@ describe('le retour de Discord', () => {
     await expect(auth.currentUser()).rejects.toThrow('code refusé');
 
     expect(await auth.currentUser()).toEqual({
+      accountId: 'u-1',
       name: 'Lanterne',
       role: 'member',
       adminExpired: false,
@@ -134,7 +135,7 @@ describe('ma carte', () => {
     expect(card).toEqual({
       playerId: 'p-1',
       nickname: 'Lanterne',
-      season: { rating: 83, tier: 'gold' },
+      seasonRating: { rating: 83, tier: 'gold' },
     });
   });
 
@@ -145,7 +146,7 @@ describe('ma carte', () => {
 
     const card = await supabaseSession(CONFIG).auth.myCard();
 
-    expect(card).toEqual({ playerId: 'p-1', nickname: 'Lanterne', season: null });
+    expect(card).toEqual({ playerId: 'p-1', nickname: 'Lanterne', seasonRating: null });
   });
 
   it('n’existe pas pour un compte qu’aucun admin n’a lié', async () => {

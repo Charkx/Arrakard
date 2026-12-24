@@ -1,5 +1,25 @@
-/* La pastille « ma carte » et le menu du compte, dans la barre du haut
+/* « Se connecter », la pastille « ma carte » et le menu du compte, dans la barre du haut
    (maquettes `hub-connecte` et `menu-compte`). Jetons de la charte (ADR 0041). */
+
+.navbar-sign-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--brand-violet);
+  font: 700 14px / 1 var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navbar-sign-in:hover {
+  background: var(--brand-violet-text);
+}
 
 .account {
   position: relative;
@@ -160,6 +180,19 @@
 /* Sur téléphone, et tant que les liens de la barre ne laissent pas la place d'un
    pseudo : l'avatar et la flèche. Le nom accessible du lien dit le reste. */
 @media (max-width: 819px) {
+  /* « Se connecter » ne garde que le logo ; son texte est encore lu aux lecteurs d'écran. */
+  .navbar-sign-in {
+    padding: 0;
+  }
+
+  .navbar-sign-in-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .account-pill {
     width: var(--size-touch);
     justify-content: center;

@@ -7,6 +7,8 @@ export type MemberRole = 'admin' | 'member';
 
 /** L'utilisateur connecté, et son rôle ; `null` s'il n'est pas sur le serveur Discord. */
 export interface SignedInUser {
+  /** L'identifiant du compte sur le site, pour distinguer deux comptes. Ce n'est pas celui de Discord. */
+  readonly accountId: string;
   readonly name: string;
   readonly role: MemberRole | null;
   /** Son rôle admin n'a pas été revérifié depuis 7 jours : il doit se reconnecter (ADR 0030). */
@@ -18,7 +20,7 @@ export interface MyCard {
   readonly playerId: string;
   readonly nickname: string;
   /** Sa note de la saison active ; null s'il n'y a pas joué, ou entre deux saisons. */
-  readonly season: { readonly rating: number; readonly tier: Tier } | null;
+  readonly seasonRating: { readonly rating: number; readonly tier: Tier } | null;
 }
 
 /** Discord a renvoyé le site ici, et la connexion n'a pas abouti. */
