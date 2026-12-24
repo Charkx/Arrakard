@@ -46,3 +46,7 @@ export function editionStatus(edition: EditionStatusFacts, today: string): Editi
   if (edition.date > today && !edition.hasPublishedResults) return 'upcoming';
   return 'ongoing';
 }
+
+/** L'édition attend-elle encore ses premiers résultats, au jour `today` (AAAA-MM-JJ) ? */
+export const awaitsResults = (edition: EditionStatusFacts, today: string): boolean =>
+  !edition.hasPublishedResults && editionStatus(edition, today) !== 'completed';

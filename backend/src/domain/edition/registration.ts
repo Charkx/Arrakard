@@ -1,6 +1,6 @@
 import type { EditionType } from '../facts.ts';
 import { ROLES } from '../performance.ts';
-import { editionStatus, type EditionStatusFacts } from './status.ts';
+import { awaitsResults, editionStatus, type EditionStatusFacts } from './status.ts';
 
 /** Ce qu'un joueur veut jouer en s'inscrivant : un rôle, ou `FILL`, « peu importe ». */
 export const DESIRED_ROLES = [...ROLES, 'FILL'] as const;
@@ -21,10 +21,7 @@ const OPEN_TYPES: readonly EditionType[] = ['inhouse'];
  */
 export function registrationsListed(edition: RegistrationFacts, today: string): boolean {
   return (
-    OPEN_TYPES.includes(edition.type) &&
-    !edition.seasonClosed &&
-    !edition.hasPublishedResults &&
-    editionStatus(edition, today) !== 'completed'
+    OPEN_TYPES.includes(edition.type) && !edition.seasonClosed && awaitsResults(edition, today)
   );
 }
 
