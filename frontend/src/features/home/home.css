@@ -147,6 +147,11 @@
   transform: rotate(6deg);
 }
 
+/* La carte qui a le focus passe devant : ses voisines cachaient une partie du contour. */
+.home-card:focus-within {
+  z-index: 2;
+}
+
 .home-top3 h2 {
   margin: 0;
   background: var(--flux-veil, transparent);

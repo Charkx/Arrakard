@@ -176,3 +176,13 @@ describe('le contraste du texte au-dessus d’une particule', () => {
     expect(contrast(textOf(LEADERBOARD, '.lb-place-rank'), background)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('le texte blanc des boutons violets', () => {
+  it.each(['brand-violet-button', 'brand-violet-button-hover'])('se lit sur --%s', (name) => {
+    const percent = numberIn(
+      TOKENS,
+      new RegExp(`--${name}: color-mix\\(\\s*in srgb,\\s*var\\(--brand-violet\\) (\\d+)%`),
+    );
+    expect(contrast(token('ink'), over(violet, percent, page))).toBeGreaterThanOrEqual(4.5);
+  });
+});

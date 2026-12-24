@@ -46,6 +46,9 @@
   /* Marque et accent : la lavande remplace l'or comme accent */
   --brand-violet: #7f77dd;
   --brand-violet-text: #a09aea;
+  /* Le violet sous un texte blanc : assez sombre pour 4,5:1 (4,8), et au survol davantage. */
+  --brand-violet-button: color-mix(in srgb, var(--brand-violet) 87%, var(--surface-page));
+  --brand-violet-button-hover: color-mix(in srgb, var(--brand-violet) 76%, var(--surface-page));
   --accent: #b7b1f0;
   --accent-hover: #cecbf6;
   --on-accent: #16112e;
@@ -160,6 +163,28 @@ button {
   outline-offset: 2px;
 }
 
+/* Premier arrêt au clavier : il n'apparaît qu'à ce moment-là, par-dessus la barre. */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: calc(var(--z-nav) + 1);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-block);
+  background: var(--accent);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--on-accent);
+  text-decoration: none;
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
 /* ── Contenu entre la barre du haut et le pied de page ────────────────────── */
 
 .main-content {
@@ -168,6 +193,11 @@ button {
   max-width: var(--size-content);
   margin: 0 auto;
   padding: 32px 40px 80px;
+}
+
+/* Le focus n'y passe que pour repartir de là : entourer toute la page ne dirait rien. */
+.main-content:focus {
+  outline: none;
 }
 
 @media (max-width: 1023px) {
