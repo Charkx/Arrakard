@@ -13,6 +13,7 @@ import { MatchCorrectionPage } from './features/admin/MatchCorrectionPage.tsx';
 import { MatchEntryPage } from './features/admin/MatchEntryPage.tsx';
 import { ProfilesPage } from './features/admin/ProfilesPage.tsx';
 import { TeamsPage } from './features/admin/TeamsPage.tsx';
+import { AlbumPage } from './features/album/AlbumPage.tsx';
 import { AccountArea } from './features/auth/AccountArea.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
@@ -71,6 +72,8 @@ export function App() {
             <Route path="/events" element={<EditionsPage />} />
             <Route path="/event/:id" element={<EditionPage />} />
             <Route path="/recap/:id" element={<RecapPage />} />
+            <Route path="/album" element={<AlbumPage />} />
+            <Route path="/album/:seasonId" element={<AlbumPage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/admin" element={<AdminPage />} />

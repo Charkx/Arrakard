@@ -92,7 +92,7 @@ describe('la page « Comment ça marche »', () => {
   });
 
   it.each([
-    ['l’album et le bilan de saison', 'La saison se termine', 'viendront plus tard'],
+    ['le bilan de saison', 'La saison se termine', 'Le bilan de chacun viendra plus tard'],
     ['les notes de patch', 'La formule est publique', 'viendront plus tard'],
   ])('ne présente pas %s comme déjà là', (_what, title, announced) => {
     openSite('/how-it-works');
@@ -100,7 +100,7 @@ describe('la page « Comment ça marche »', () => {
     expect(step(title).textContent).toContain(announced);
   });
 
-  // L'album de saison et les notes de patch n'ont pas encore de page.
+  // Le bilan de saison et les notes de patch n'ont pas encore de page.
   it('ne propose aucun lien ni bouton vers une page qui n’existe pas', () => {
     openSite('/how-it-works');
 

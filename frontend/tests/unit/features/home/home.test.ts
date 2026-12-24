@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   announcedEditions,
   communityFigures,
-  daysToSeasonEnd,
   followedLeague,
   seasonRecords,
   topThree,
@@ -150,17 +149,6 @@ describe('le top 3 de la saison', () => {
   it('s’arrête aux joueurs classés, même s’ils sont moins de trois', () => {
     expect(topThree([])).toEqual([]);
     expect(topThree([anEntry()])).toHaveLength(1);
-  });
-});
-
-describe('la fin prévue de la saison', () => {
-  it.each([
-    ['dans seize jours', '2026-12-31', 16],
-    ['aujourd’hui', TODAY, 0],
-    ['déjà passée : rien à annoncer', '2026-12-14', null],
-    ['inconnue : rien à annoncer', null, null],
-  ] as const)('%s', (_case, plannedEndDate, days) => {
-    expect(daysToSeasonEnd(plannedEndDate, TODAY)).toBe(days);
   });
 });
 

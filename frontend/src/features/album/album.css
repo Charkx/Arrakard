@@ -1,0 +1,99 @@
+/* L'album d'une saison (maquette : `saison`). Jetons de la charte seulement (ADR 0041). */
+.album-intro,
+.album-note {
+  margin: var(--space-1) 0 var(--space-5);
+  max-width: 640px;
+  font: 400 15px / 22px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.album-note {
+  margin: 0 0 var(--space-4);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
+}
+
+.album-seasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.album-seasons .ak-tab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.album-section {
+  margin-top: var(--space-8);
+}
+
+.album-rewards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-5);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.album-rewards .ak-block {
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.album-reward {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.album-label {
+  justify-self: center;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--brand-violet);
+  font: 700 13px / 18px var(--font-sans);
+  color: var(--surface-page);
+}
+
+.album-winner {
+  max-width: 100%;
+  font: 700 17px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+a.album-winner {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.album-detail {
+  margin: 0;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.album-duo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+@media (max-width: 899px) {
+  .album-duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .album-duo .album-label {
+    justify-self: start;
+  }
+}

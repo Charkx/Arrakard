@@ -14,6 +14,7 @@ import { initialsOf } from '../../shared/identity/initials.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
@@ -104,7 +105,7 @@ function Leaderboard({ entries }: { readonly entries: readonly LeaderboardEntry[
   const { role, sort, set } = useLeaderboardOptions();
 
   if (entries.length === 0) {
-    return <Empty title={t('lb.empty.start')}>{t('lb.empty.start.message')}</Empty>;
+    return <EmptyState title={t('lb.empty.start')}>{t('lb.empty.start.message')}</EmptyState>;
   }
 
   // L'ordre, le départage et les rangs viennent du domaine ; la page les affiche.
@@ -119,7 +120,7 @@ function Leaderboard({ entries }: { readonly entries: readonly LeaderboardEntry[
   const rows = rank({ ...inRole, sort });
   const minGames = t('lb.empty.minGames', { n: LEADERBOARD_MIN_GAMES });
 
-  if (season.length === 0) return <Empty title={t('lb.empty.nobody')}>{minGames}</Empty>;
+  if (season.length === 0) return <EmptyState title={t('lb.empty.nobody')}>{minGames}</EmptyState>;
 
   return (
     <>
@@ -140,7 +141,7 @@ function Leaderboard({ entries }: { readonly entries: readonly LeaderboardEntry[
             }}
           />
           {rows.length === 0 ? (
-            <Empty title={t('lb.empty.role')}>{minGames}</Empty>
+            <EmptyState title={t('lb.empty.role')}>{minGames}</EmptyState>
           ) : (
             <Table
               rows={rows}
@@ -154,23 +155,6 @@ function Leaderboard({ entries }: { readonly entries: readonly LeaderboardEntry[
         <Gains gainers={biggestGains(season.map((row) => row.entry))} />
       </div>
     </>
-  );
-}
-
-function Empty({
-  title,
-  children,
-}: {
-  readonly title: string;
-  readonly children: React.ReactNode;
-}) {
-  return (
-    <Block>
-      <div className="empty-state">
-        <strong>{title}</strong>
-        {children}
-      </div>
-    </Block>
   );
 }
 
