@@ -14,6 +14,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
+import { usePageTitle } from '../../shared/page-title.ts';
 import {
   announcedEditions,
   daysToSeasonEnd,
@@ -33,6 +34,7 @@ const loadHome = (source: DataSource): Promise<HomeData> => source.loadHome();
 export function HomePage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadHome, null);
+  usePageTitle(t('home.title'));
 
   return (
     <LoadArea

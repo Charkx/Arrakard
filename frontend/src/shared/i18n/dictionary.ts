@@ -5,6 +5,7 @@ export type Language = (typeof LANGUAGES)[number];
 const fr = {
   'site.name': 'Arrakis',
   'nav.home': 'Arrakard, accueil',
+  'nav.skip': 'Aller au contenu',
   'nav.main': 'Navigation principale',
   'nav.mobile': 'Navigation mobile',
   'nav.hub': 'Hub',
@@ -687,6 +688,7 @@ export type TextKey = keyof typeof fr;
 const en: Record<TextKey, string> = {
   'site.name': 'Arrakis',
   'nav.home': 'Arrakard, home',
+  'nav.skip': 'Skip to content',
   'nav.main': 'Main navigation',
   'nav.mobile': 'Mobile navigation',
   'nav.hub': 'Hub',

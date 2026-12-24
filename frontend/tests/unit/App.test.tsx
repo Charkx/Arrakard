@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '#src/data/data-source.ts';
 import { adminAuth } from '#support/edition-matches.ts';
@@ -159,6 +159,65 @@ const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown
   ['une édition', '/event/e-1', 'loadEdition', 'Événement', /ArrakIn House #5/, EDITION],
   ['un récap', '/recap/r-1', 'loadRecap', 'Récap', /ArrakIn House #5/, aRecap()],
 ];
+
+describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () => {
+  beforeEach(() => {
+    givenBrowserLanguage('fr-FR');
+  });
+
+  it.each([
+    ['/leaderboard', 'Classement · Arrakis'],
+    ['/players', 'Joueurs · Arrakis'],
+    ['/events', 'Événements · Arrakis'],
+    ['/login', 'Connexion · Arrakis'],
+  ])('nomme l’onglet : %s', (address, title) => {
+    openSite(address);
+
+    expect(document.title).toBe(title);
+  });
+
+  it('nomme l’onglet du joueur, une fois sa page lue', async () => {
+    openSite('/player/p-1', { source: { loadPlayer: () => Promise.resolve(PLAYER) } });
+
+    await waitFor(() => {
+      expect(document.title).toBe(`${PLAYER.profile.nickname} · Arrakis`);
+    });
+  });
+
+  it('« Aller au contenu » saute les menus, sans changer l’adresse', () => {
+    openSite('/leaderboard');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Aller au contenu' }));
+
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+    expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
+  });
+
+  it('repart du contenu quand le lien suivi a disparu avec sa page', async () => {
+    openSite('/player/p-1', { source: { loadPlayer: () => Promise.resolve(PLAYER) } });
+    // Le fil d'Ariane de l'attente est remplacé une fois le profil lu.
+    await screen.findByRole('heading', { level: 1, name: PLAYER.profile.nickname });
+    const link = within(screen.getByRole('main')).getByRole('link', { name: 'Joueurs' });
+    link.focus();
+
+    fireEvent.click(link);
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('main'));
+    });
+  });
+
+  it('laisse le focus au lien de la barre qu’on vient de suivre', () => {
+    openSite('/');
+    const bar = screen.getByRole('navigation', { name: 'Navigation principale' });
+    const link = within(bar).getByRole('link', { name: 'Classement' });
+    link.focus();
+
+    fireEvent.click(link);
+
+    expect(document.activeElement).toBe(link);
+  });
+});
 
 describe.each(PAGES)(
   '%s, quand la base tarde ou ne répond pas',

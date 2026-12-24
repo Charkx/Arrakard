@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomBar } from './shared/components/BottomBar.tsx';
 import { ErrorBoundary } from './shared/components/ErrorBoundary.tsx';
@@ -26,17 +27,38 @@ import { RecapPage } from './features/recap/RecapPage.tsx';
 export function App() {
   const { t } = useI18n();
   const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+
+  // Le lien suivi a disparu avec sa page : le clavier repart du contenu de la nouvelle.
+  // Un lien des barres, lui, est toujours là : il garde le focus.
+  const shown = useRef(pathname);
+  useEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    if (document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+  }, [pathname]);
 
   return (
     <div className="site">
       {/* Avant le reste : flux.css couvre davantage ce qui le suit quand il est plein. */}
       <Flux intensity={pathname === '/' ? 'full' : 'dimmed'} />
+      <a
+        className="skip-link"
+        href="#content"
+        onClick={(event) => {
+          // Sans changer l'adresse : elle sert au routeur, et se partage.
+          event.preventDefault();
+          main.current?.focus();
+        }}
+      >
+        {t('nav.skip')}
+      </a>
       <Navbar account={<AccountArea />} />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
       <p role="note" className="old-site-banner">
         {t('banner.oldSite')}
       </p>
-      <main className="main-content">
+      <main ref={main} id="content" className="main-content" tabIndex={-1}>
         <ErrorBoundary resetKey={pathname}>
           <Routes>
             <Route path="/" element={<HomePage />} />

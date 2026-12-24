@@ -57,8 +57,21 @@ export function RegistrationPanel({
 
   const role = mine.status === 'ready' ? mine.role : null;
 
+  const closeChoice = () => {
+    setFailure(null);
+    setChoosing(false);
+    main.current?.focus();
+  };
+
   return (
-    <div ref={panel} className="reg-panel" tabIndex={-1}>
+    <div
+      ref={panel}
+      className="reg-panel"
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && choosing && !pending) closeChoice();
+      }}
+    >
       {/* Annoncé à chaque changement, sans que le lecteur d'écran perde sa place. */}
       <p className="reg-state" aria-live="polite">
         {role !== null && t('registration.registered', { role: t(desiredRoleKey(role)) })}
@@ -154,11 +167,7 @@ export function RegistrationPanel({
               current={role}
               pending={pending}
               onConfirm={(wanted) => void send(() => actions.register(wanted))}
-              onCancel={() => {
-                setFailure(null);
-                setChoosing(false);
-                main.current?.focus();
-              }}
+              onCancel={closeChoice}
             />
           )}
           {mine.withoutCard && <p className="reg-note">{t('registration.withoutCard')}</p>}
