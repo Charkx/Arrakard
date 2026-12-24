@@ -23,6 +23,8 @@ const fr = {
   'common.all': 'Tous',
   'common.loading': 'Chargement…',
   'common.retry': 'Réessayer',
+  'common.rereadFailed':
+    'La page n’a pas pu être relue : elle montre encore l’ancienne version. Réessaie avant d’enregistrer.',
   'common.trail': 'Fil d’Ariane',
 
   'crash.title': 'Page indisponible',
@@ -703,6 +705,8 @@ const en: Record<TextKey, string> = {
   'common.all': 'All',
   'common.loading': 'Loading…',
   'common.retry': 'Try again',
+  'common.rereadFailed':
+    'The page could not be read again: it still shows the old version. Try again before saving.',
   'common.trail': 'Breadcrumb',
 
   'crash.title': 'Page unavailable',

@@ -23,7 +23,7 @@ const readRosters = (admin: AdminSource) => admin.rosters();
 /** Les équipes et leurs rosters : créer, transférer, archiver (cas d'usage A4, ADR 0033). */
 export function TeamsPage() {
   const { t } = useI18n();
-  const { state, reload } = useAdminData(readRosters);
+  const { state, reload, reread } = useAdminData(readRosters);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
 
@@ -33,6 +33,7 @@ export function TeamsPage() {
       status={state.status}
       error={t('admin.teams.error')}
       onRetry={reload}
+      rereadFailed={reread === 'failed'}
       header={
         <>
           <Link className="admin-back" to="/admin">

@@ -22,7 +22,7 @@ export function MatchEntryPage() {
   const admin = useAdminSource();
   const { editionId = '' } = useParams();
   const load = useCallback((admin: AdminSource) => admin.editionForm(editionId), [editionId]);
-  const { state, reload } = useAdminData(load);
+  const { state, reload, reread } = useAdminData(load);
   // Une feuille neuve après chaque match enregistré ; une version périmée
   // relit l'édition sans effacer la feuille, que l'admin renvoie ensuite.
   const [sheet, setSheet] = useState(0);
@@ -43,6 +43,7 @@ export function MatchEntryPage() {
       status={state.status}
       error={t('admin.edition.error')}
       onRetry={reload}
+      rereadFailed={reread === 'failed'}
       header={
         <>
           <Link className="admin-back" to={`/admin/editions/${editionId}`}>
@@ -63,7 +64,7 @@ export function MatchEntryPage() {
           <p role="alert">{t('admin.match.external')}</p>
         ) : (
           <>
-            {stale && <p role="status">{t('admin.staleVersion')}</p>}
+            {stale && reread === 'none' && <p role="status">{t('admin.staleVersion')}</p>}
             <MatchSheet
               key={sheet}
               players={state.data.players}

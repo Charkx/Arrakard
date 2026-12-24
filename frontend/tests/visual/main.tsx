@@ -10,7 +10,8 @@ import { DEMO_ACCOUNTS, DEMO_ADMIN, DEMO_ADMINS, DEMO_HOMES, DEMO_SITE } from '.
 
 // Le vrai site, sur des données inventées. L'adresse à ouvrir est dans `?page=`,
 // le compte connecté dans `?account=`. L'accueil et l'admin ont plusieurs états :
-// `/?home=…`, `/admin?drafts=…`. `?data=attente` : la base ne répond jamais ; `panne` : elle refuse.
+// `/?home=…`, `/admin?drafts=…`. `?data=attente` : la base ne répond jamais ; `panne` : elle refuse ;
+// `inscrits-attente` et `inscrits-panne` : seuls les inscrits ne se lisent pas.
 const params = new URLSearchParams(location.search);
 const page = params.get('page') ?? '/';
 const auth = DEMO_ACCOUNTS[params.get('account') ?? ''] ?? NOBODY;
@@ -25,6 +26,11 @@ const everyRead = (read: () => Promise<never>) =>
 const SOURCES: Readonly<Record<string, DataSource>> = {
   attente: everyRead(() => new Promise(() => undefined)),
   panne: everyRead(() => Promise.reject(new Error('Base injoignable'))),
+  'inscrits-attente': { ...site, loadRegistrations: () => new Promise(() => undefined) },
+  'inscrits-panne': {
+    ...site,
+    loadRegistrations: () => Promise.reject(new Error('Base injoignable')),
+  },
 };
 const source = SOURCES[params.get('data') ?? ''] ?? site;
 

@@ -10,13 +10,19 @@ import type {
 import type { Account } from './account.ts';
 import { CommandFailed } from './admin-source.ts';
 import type { AuthSource } from './auth-source.ts';
-import { useAccount, useAuthSource, useDataSource, type Loaded } from './DataContext.tsx';
+import {
+  useAccount,
+  useAuthSource,
+  useDataSource,
+  type Loaded,
+  type Reading,
+} from './DataContext.tsx';
 import { rememberReturnPath } from './discord-return.ts';
 
 /** Les inscrits d'une édition, l'inscription de l'utilisateur, et ce qu'il peut en faire. */
 export interface Registrations {
   /** Les inscrits ; la donnée est null tant que la base en ligne n'a pas la vue (ADR 0054). */
-  readonly registered: Loaded<readonly RegisteredPlayer[] | null>;
+  readonly registered: Reading<readonly RegisteredPlayer[] | null>;
   /** On peut s'y inscrire, et la base en ligne le sait déjà (ADR 0054). */
   readonly offered: boolean;
   /** Elle attend aussi les inscrits : avant, on ne sait pas si l'édition est pleine. */
@@ -74,6 +80,9 @@ export function useRegistrations(
   const { pathname, search } = useLocation();
   const [list, setList] = useState<Read<Loaded<readonly RegisteredPlayer[] | null>> | null>(null);
   const [role, setRole] = useState<Read<MyRole> | null>(null);
+  /** « Réessayer » : les inscrits se relisent, sans remettre en attente le bouton d'inscription. */
+  const [attempt, setAttempt] = useState(0);
+  const [rereading, setRereading] = useState(false);
 
   const accountId =
     account.status === 'signedIn' && account.user.role !== null ? account.user.accountId : null;
@@ -83,12 +92,14 @@ export function useRegistrations(
     if (!listed) return;
     let current = true;
     void settled(source.loadRegistrations(editionId)).then((loaded) => {
-      if (current) setList({ of: editionId, loaded });
+      if (!current) return;
+      setList({ of: editionId, loaded });
+      setRereading(false);
     });
     return () => {
       current = false;
     };
-  }, [source, editionId, listed]);
+  }, [source, editionId, listed, attempt]);
 
   useEffect(() => {
     if (!open || accountId === null) return;
@@ -127,15 +138,21 @@ export function useRegistrations(
     return refusal.failure;
   };
 
-  const registered: Registrations['registered'] =
+  const read: Loaded<readonly RegisteredPlayer[] | null> =
     list?.of === editionId ? list.loaded : { status: 'loading' };
-  const players = registered.status === 'ready' ? registered.data : undefined;
+  const players = read.status === 'ready' ? read.data : undefined;
 
   return {
-    registered,
+    registered: {
+      ...(rereading ? { status: 'loading' } : read),
+      retry: () => {
+        setRereading(true);
+        setAttempt((n) => n + 1);
+      },
+    },
     offered: open && players !== null,
     mine:
-      registered.status === 'loading'
+      read.status === 'loading'
         ? { status: 'loading' }
         : myRegistration(account, role?.of === roleOf ? role.loaded : { status: 'loading' }),
     full: players != null && isEditionFull(players.length, capacity),

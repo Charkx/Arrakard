@@ -78,8 +78,9 @@ export function PlayerPage() {
 
 /**
  * Le renvoi d'un joueur fusionné vers le joueur conservé (ADR 0034), à la place de
- * l'ancien lien dans l'historique ; null sans renvoi. Chaque renvoi retient d'où il
- * vient : s'il y ramène, on ne le suit pas.
+ * l'ancien lien dans l'historique ; null sans renvoi. `mergePlayers` ne laisse qu'un pas,
+ * mais la base ne l'impose pas : un `merged_into` repris de la v1 ou corrigé à la main
+ * peut tourner en rond. Chaque renvoi retient donc d'où il vient, et on n'y retourne pas.
  */
 function useRedirection(id: string, player: PlayerPageData | MergedPlayer | null) {
   const { search, state } = useLocation() as Location<{ mergedFrom?: readonly string[] } | null>;

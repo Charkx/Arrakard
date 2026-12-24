@@ -14,7 +14,7 @@ const readProfiles = (admin: AdminSource) => admin.profiles();
 /** Les profils : fusionner un double, lier une carte à Discord (cas d'usage A5 et A6, ADR 0034). */
 export function ProfilesPage() {
   const { t } = useI18n();
-  const { state, reload } = useAdminData(readProfiles);
+  const { state, reload, reread } = useAdminData(readProfiles);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
 
@@ -24,6 +24,7 @@ export function ProfilesPage() {
       status={state.status}
       error={t('admin.profiles.error')}
       onRetry={reload}
+      rereadFailed={reread === 'failed'}
       header={
         <>
           <Link className="admin-back" to="/admin">

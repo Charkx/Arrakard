@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { useI18n } from '../i18n/i18n.tsx';
-import { Block } from './Block.tsx';
 import { EmptyBlock } from './EmptyBlock.tsx';
+import { Failure } from './Failure.tsx';
 import './layout.css';
 
 /**
@@ -17,6 +17,7 @@ export function LoadArea({
   loading = <EmptyBlock />,
   part = false,
   quiet = false,
+  rereadFailed = false,
   children,
 }: {
   /** Tout autre état que l'attente et la panne montre `children`. */
@@ -32,6 +33,8 @@ export function LoadArea({
   readonly part?: boolean;
   /** La page vient de dire « Chargement… » : cette partie ne le répète pas. */
   readonly quiet?: boolean;
+  /** Le contenu a été lu, mais pas relu : il reste, et l'échec se dit au-dessus. */
+  readonly rereadFailed?: boolean;
   readonly children?: ReactNode;
 }) {
   const { t } = useI18n();
@@ -47,15 +50,6 @@ export function LoadArea({
     onRetry();
   };
 
-  const failure = (
-    <div className="empty-state">
-      <p role="alert">{error}</p>
-      <button type="button" className="ak-retry" onClick={retry}>
-        {t('common.retry')}
-      </button>
-    </div>
-  );
-
   return (
     <div ref={area} className={['ak-load-area', className].filter(Boolean).join(' ')}>
       {header}
@@ -69,7 +63,14 @@ export function LoadArea({
           {loading}
         </div>
       )}
-      {status === 'error' && (part ? failure : <Block>{failure}</Block>)}
+      {(status === 'error' || rereadFailed) && (
+        <Failure
+          message={status === 'error' ? error : t('common.rereadFailed')}
+          action={t('common.retry')}
+          onAction={retry}
+          inBlock={!part}
+        />
+      )}
       {status !== 'loading' && status !== 'error' && children}
     </div>
   );

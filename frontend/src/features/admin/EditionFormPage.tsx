@@ -45,7 +45,7 @@ export function EditionFormPage() {
     },
     [editionId],
   );
-  const { state, reload } = useAdminData(load);
+  const { state, reload, reread } = useAdminData(load);
   const { stale, saved, changedElsewhere } = useStaleEdition(reload);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
@@ -65,6 +65,7 @@ export function EditionFormPage() {
       status={state.status}
       error={t('admin.edition.error')}
       onRetry={reload}
+      rereadFailed={reread === 'failed'}
       header={
         <>
           <Link className="admin-back" to={creating ? '/admin' : `/admin?edition=${editionId}`}>
@@ -81,7 +82,7 @@ export function EditionFormPage() {
         ) : (
           // Une nouvelle version recharge le formulaire avec ce que le serveur a gardé.
           <>
-            {stale && <p role="status">{t('admin.staleVersion')}</p>}
+            {stale && reread === 'none' && <p role="status">{t('admin.staleVersion')}</p>}
             <EditionFields
               key={state.data.form.edition?.version ?? 0}
               editionId={editionId}

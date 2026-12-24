@@ -1,5 +1,7 @@
-import type { Loaded } from '../../data/DataContext.tsx';
+import type { Reading } from '../../data/DataContext.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import {
   desiredRoleKey,
@@ -13,39 +15,51 @@ export function Registered({
   registered,
   capacity,
 }: {
-  readonly registered: Loaded<readonly RegisteredPlayer[] | null>;
+  readonly registered: Reading<readonly RegisteredPlayer[] | null>;
   readonly capacity: number | null;
 }) {
   const { t } = useI18n();
-  if (registered.status === 'loading') return null;
-  if (registered.status === 'error') {
-    return <p className="ev-note">{t('registration.list.error')}</p>;
-  }
-  if (registered.data === null) return null;
-  const players = sortRegistered(registered.data);
-  const n = players.length;
+  if (registered.status === 'ready' && registered.data === null) return null;
+  const players =
+    registered.status === 'ready' && registered.data !== null
+      ? sortRegistered(registered.data)
+      : null;
+
+  const title = () => {
+    if (players === null) return t('registration.list.label');
+    const n = players.length;
+    return capacity === null
+      ? t('registration.list.title', { n })
+      : t('registration.list.titleOf', { n, capacity });
+  };
 
   return (
     <section>
-      <SectionTitle>
-        {capacity === null
-          ? t('registration.list.title', { n })
-          : t('registration.list.titleOf', { n, capacity })}
-      </SectionTitle>
-      {n === 0 ? (
-        <p className="ev-note">{t('registration.list.empty')}</p>
-      ) : (
-        <ul className="ev-tiles ev-registered" aria-label={t('registration.list.label')}>
-          {players.map((player, i) => (
-            // Sans carte, rien n'est unique : deux comptes Discord peuvent porter le même nom.
-            <PlayerTile
-              key={player.playerId ?? `sans carte ${String(i)}`}
-              {...player}
-              detail={[t(desiredRoleKey(player.role)), player.teamTag].filter(Boolean).join(' · ')}
-            />
-          ))}
-        </ul>
-      )}
+      <SectionTitle>{title()}</SectionTitle>
+      <LoadArea
+        part
+        quiet
+        status={registered.status}
+        error={t('registration.list.error')}
+        onRetry={registered.retry}
+        loading={<EmptyBlock size="small" />}
+      >
+        {players?.length === 0 && <p className="ev-note">{t('registration.list.empty')}</p>}
+        {players !== null && players.length > 0 && (
+          <ul className="ev-tiles ev-registered" aria-label={t('registration.list.label')}>
+            {players.map((player, i) => (
+              // Sans carte, rien n'est unique : deux comptes Discord peuvent porter le même nom.
+              <PlayerTile
+                key={player.playerId ?? `sans carte ${String(i)}`}
+                {...player}
+                detail={[t(desiredRoleKey(player.role)), player.teamTag]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            ))}
+          </ul>
+        )}
+      </LoadArea>
     </section>
   );
 }

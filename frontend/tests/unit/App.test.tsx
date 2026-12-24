@@ -1,6 +1,9 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openSite } from '#support/render.tsx';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DataSource } from '#src/data/data-source.ts';
+import { adminAuth } from '#support/edition-matches.ts';
+import { announced, down, forever, pageTitle, retryButton } from '#support/page-states.ts';
+import { aHeader, aProfile, aRecap, openSite, REFUSED } from '#support/render.tsx';
 
 function givenBrowserLanguage(language: string) {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
@@ -17,10 +20,6 @@ function givenStorageIsBlocked() {
 
 function switchLanguage() {
   fireEvent.click(screen.getByRole('button', { name: /Switch to English|Passer en français/ }));
-}
-
-function pageTitle() {
-  return screen.getByRole('heading', { level: 1 }).textContent;
 }
 
 afterEach(() => {
@@ -135,5 +134,128 @@ describe('le bouton de langue', () => {
     switchLanguage();
 
     expect(pageTitle()).toBe('Leaderboard');
+  });
+});
+
+const EDITION = {
+  edition: aHeader(),
+  standings: [],
+  matches: [],
+  participants: [],
+  topRiser: null,
+  cards: [],
+};
+const SEASON = { seasonName: 'Saison 3', entries: [], players: [] };
+const HOME = { editions: [], players: [], plannedEndDate: null, lastRecap: null };
+const PLAYER = { profile: aProfile(), matches: [] };
+
+/** Chaque page publique qui lit la base : son titre en attendant, un texte une fois lue, la réponse. */
+const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown][] = [
+  ['l’accueil', '/', 'loadHome', 'Accueil', /Aucun événement à venir/, HOME],
+  ['le classement', '/leaderboard', 'loadLeaderboard', 'Classement', /La saison commence/, SEASON],
+  ['les joueurs', '/players', 'loadGallery', 'Joueurs', /La saison commence/, SEASON],
+  ['un profil', '/player/p-1', 'loadPlayer', 'Profil', /Les Phares/, PLAYER],
+  ['les événements', '/events', 'loadEditions', 'Événements', /Aucun événement/, []],
+  ['une édition', '/event/e-1', 'loadEdition', 'Événement', /ArrakIn House #5/, EDITION],
+  ['un récap', '/recap/r-1', 'loadRecap', 'Récap', /ArrakIn House #5/, aRecap()],
+];
+
+describe.each(PAGES)(
+  '%s, quand la base tarde ou ne répond pas',
+  (_name, address, read, title, content, answer) => {
+    beforeEach(() => {
+      givenBrowserLanguage('fr-FR');
+    });
+
+    it('garde son titre pendant l’attente, et la dit une seule fois', () => {
+      openSite(address, { source: { [read]: forever } });
+
+      expect(pageTitle()).toBe(title);
+      expect(announced()).toEqual(['Chargement…']);
+    });
+
+    it('garde son titre en panne', async () => {
+      openSite(address, { source: { [read]: down } });
+
+      expect(await screen.findByRole('alert')).toBeDefined();
+      expect(pageTitle()).toBe(title);
+    });
+
+    it('un double clic sur « Réessayer » ne relit qu’une fois, et on revoit le chargement', async () => {
+      const reading = vi.fn(down);
+      openSite(address, { source: { [read]: reading } });
+      const retry = await retryButton();
+      reading.mockClear().mockImplementation(forever);
+
+      fireEvent.click(retry);
+      fireEvent.click(retry);
+
+      expect(reading).toHaveBeenCalledOnce();
+      expect(announced()).toEqual(['Chargement…']);
+    });
+
+    it('s’affiche quand la base répond de nouveau', async () => {
+      const reading = vi
+        .fn<() => Promise<never>>(() => Promise.resolve(answer as never))
+        .mockRejectedValueOnce(new Error('Base injoignable'));
+      openSite(address, { source: { [read]: reading } });
+
+      fireEvent.click(await retryButton());
+
+      expect((await screen.findAllByText(content)).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  },
+);
+
+describe.each([
+  ['l’accueil admin', '/admin', 'editions', 'Espace admin'],
+  ['une édition', '/admin/editions/e-1', 'editionForm', 'Modifier l’édition'],
+  ['la saisie', '/admin/editions/e-1/match', 'editionForm', 'Saisir un match'],
+  ['la correction', '/admin/editions/e-1/match/m-1', 'editionForm', 'Corriger un match'],
+  ['les équipes', '/admin/teams', 'rosters', 'Équipes et rosters'],
+  ['les profils', '/admin/profiles', 'profiles', 'Profils et Discord'],
+] as const)('%s, quand la base tarde ou ne répond pas', (_name, address, read, title) => {
+  const open = (reading: () => Promise<never>) =>
+    openSite(address, {
+      auth: adminAuth,
+      admin: {
+        ...REFUSED,
+        activeSeason: () => Promise.resolve(null),
+        ratingRules: () => Promise.resolve('v1'),
+        [read]: reading,
+      },
+    });
+  beforeEach(() => {
+    givenBrowserLanguage('fr-FR');
+  });
+
+  it('garde son titre pendant l’attente', () => {
+    open(forever);
+
+    expect(pageTitle()).toBe(title);
+    expect(announced()).toEqual(['Chargement…']);
+  });
+
+  it('garde son titre en panne', async () => {
+    open(down);
+
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(pageTitle()).toBe(title);
+  });
+
+  it('un double clic sur « Réessayer » ne relit qu’une fois, et on revoit le chargement', async () => {
+    const reading = vi.fn(down);
+    open(reading);
+    const retry = await retryButton();
+    reading.mockClear().mockImplementation(forever);
+
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+
+    expect(announced()).toEqual(['Chargement…']);
+    await waitFor(() => {
+      expect(reading).toHaveBeenCalledOnce();
+    });
   });
 });

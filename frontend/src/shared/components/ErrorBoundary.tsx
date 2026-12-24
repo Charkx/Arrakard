@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { useI18n } from '../i18n/i18n.tsx';
-import { Block } from '../layout/Block.tsx';
+import { Failure } from '../layout/Failure.tsx';
 
 /**
  * Une page qui plante à l'affichage laisse un message, pas un écran blanc. React
@@ -33,20 +33,13 @@ function Crashed() {
   return (
     <div className="ak-crashed">
       <h1 className="page-title">{t('crash.title')}</h1>
-      <Block>
-        <div className="empty-state">
-          <p role="alert">{t('crash.message')}</p>
-          <button
-            type="button"
-            className="ak-retry"
-            onClick={() => {
-              window.location.reload();
-            }}
-          >
-            {t('crash.reload')}
-          </button>
-        </div>
-      </Block>
+      <Failure
+        message={t('crash.message')}
+        action={t('crash.reload')}
+        onAction={() => {
+          window.location.reload();
+        }}
+      />
     </div>
   );
 }

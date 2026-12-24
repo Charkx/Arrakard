@@ -212,6 +212,8 @@ const STATES: readonly {
   /** `attente` : la page charge ; `panne` : elle dit l'échec ; sinon, un texte attendu. */
   readonly state: 'attente' | 'panne' | { readonly shows: string };
   readonly account?: string;
+  /** Ce que la base répond, si ce n'est pas `state` qui le dit. */
+  readonly data?: string;
 }[] = [
   ...(['attente', 'panne'] as const).flatMap((state) => [
     { name: `accueil-${state}`, address: '/', state },
@@ -229,6 +231,13 @@ const STATES: readonly {
     address: '/player/inconnu',
     state: { shows: 'Joueur introuvable' },
   },
+  {
+    name: 'inscrits-attente',
+    address: '/event/e-ih',
+    state: { shows: 'Inscrits' },
+    data: 'inscrits-attente',
+  },
+  { name: 'inscrits-panne', address: '/event/e-ih', state: 'panne', data: 'inscrits-panne' },
 ];
 
 for (const { width, folder } of [
@@ -236,7 +245,7 @@ for (const { width, folder } of [
   { width: 390, folder: 'mobile' },
   { width: 320, folder: 'etroit' },
 ]) {
-  for (const { name, address, state, account } of STATES) {
+  for (const { name, address, state, account, data } of STATES) {
     test(`en ${width} px, la page « ${name} » garde son titre et tient`, async ({
       page,
       baseURL,
@@ -245,8 +254,9 @@ for (const { width, folder } of [
       const problems = await isolate(page, baseURL);
       await page.setViewportSize({ width, height: 844 });
       await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
-      const data = typeof state === 'string' ? state : '';
-      await page.goto(`${demoUrl(address, account)}&data=${data}`);
+      await page.goto(
+        `${demoUrl(address, account)}&data=${data ?? (typeof state === 'string' ? state : '')}`,
+      );
 
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.getByRole('status')).toHaveCount(state === 'attente' ? 1 : 0);

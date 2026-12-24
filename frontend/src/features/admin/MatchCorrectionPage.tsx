@@ -27,7 +27,7 @@ export function MatchCorrectionPage() {
     },
     [editionId],
   );
-  const { state, reload } = useAdminData(load);
+  const { state, reload, reread } = useAdminData(load);
   const { stale, saved, changedElsewhere } = useStaleEdition(reload);
   const [corrected, setCorrected] = useState<MatchChange | null>(null);
 
@@ -42,6 +42,7 @@ export function MatchCorrectionPage() {
       status={state.status}
       error={t('admin.matches.error')}
       onRetry={reload}
+      rereadFailed={reread === 'failed'}
       header={
         <>
           <Link className="admin-back" to={`/admin/editions/${editionId}`}>
@@ -64,7 +65,7 @@ export function MatchCorrectionPage() {
           {!match.draft && inClosedSeason(data.form) && (
             <p role="status">{t('admin.matches.closedSeason')}</p>
           )}
-          {stale && <p role="status">{t('admin.staleVersion')}</p>}
+          {stale && reread === 'none' && <p role="status">{t('admin.staleVersion')}</p>}
           {/* Une nouvelle version recharge la feuille : on n'écrase pas celle d'un autre admin. */}
           <MatchSheet
             key={edition.version}

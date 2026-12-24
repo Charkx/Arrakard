@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-/** Un lien qui ne mène à rien : supprimé, archivé ou mal formé. Elle ramène au classement. */
+/** La page d'un lien qui ne mène à rien (supprimé, archivé, mal formé), avec un retour au classement. */
 export function NotFound({
   title,
   message,

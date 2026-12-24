@@ -2,7 +2,15 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { explainRating } from '@arrakis/backend/domain';
 import type { PlayerPageData, SeasonRatingView } from '#src/features/player/player.ts';
-import { aMatch, aProfile, anEntry, openSite } from '#support/render.tsx';
+import { announced, forever, retryButton } from '#support/page-states.ts';
+import {
+  aMatch,
+  anEntry,
+  anUpcomingInhouse,
+  aProfile,
+  goBack,
+  openSite,
+} from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -215,6 +223,40 @@ describe('le profil d’un joueur', () => {
     expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=matches');
   });
 
+  it('le bouton Retour revient à la page d’avant, pas sur l’ancien lien', async () => {
+    openSite('/event/e-1', {
+      players: { 'p-lanterne': lanterne },
+      merged: { 'p-ancien': 'p-lanterne' },
+      editions: {
+        'e-1': {
+          ...anUpcomingInhouse({ type: 'external_lan', date: '2026-01-10' }),
+          participants: [{ playerId: 'p-ancien', nickname: 'Vieux pseudo' }],
+        },
+      },
+    });
+    fireEvent.click(await screen.findByRole('link', { name: 'Vieux pseudo' }));
+    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
+
+    goBack();
+
+    expect(screen.getByTestId('address').textContent).toBe('/event/e-1');
+  });
+
+  it.each([
+    ['vers lui-même', { 'p-a': 'p-a' }],
+    ['en rond', { 'p-a': 'p-b', 'p-b': 'p-a' }],
+  ])('un renvoi %s donne « introuvable », sans boucle', async (_case, merged) => {
+    openSite('/player/p-a', { merged });
+
+    expect(await screen.findByRole('heading', { name: 'Joueur introuvable' })).toBeDefined();
+  });
+
+  it('un renvoi vers un joueur archivé donne « introuvable »', async () => {
+    openSite('/player/p-ancien', { merged: { 'p-ancien': 'p-archive' } });
+
+    expect(await screen.findByRole('heading', { name: 'Joueur introuvable' })).toBeDefined();
+  });
+
   it('dit qu’un lien ne mène à aucun joueur', async () => {
     openSite('/player/inconnu', { players: {} });
 
@@ -387,6 +429,30 @@ describe('où se situe le joueur', () => {
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Lanterne' })).toBeDefined();
     expect(screen.getByRole('region', { name: 'D’où vient la note' })).toBeDefined();
+  });
+
+  it('« Réessayer » ne relit que le classement', async () => {
+    const loadPlayer = vi.fn(() => Promise.resolve(lanterne));
+    const loadLeaderboard = vi
+      .fn(() => Promise.resolve({ seasonName: 'Saison 3', entries: [] }))
+      .mockRejectedValueOnce(new Error('Base injoignable'));
+    openSite('/player/p-lanterne', { source: { loadPlayer, loadLeaderboard } });
+
+    fireEvent.click(await retryButton());
+
+    expect(await screen.findByText(/Pas encore classé/)).toBeDefined();
+    expect(loadPlayer).toHaveBeenCalledOnce();
+  });
+
+  it('le profil lu, le classement qui charge ne se redit pas', async () => {
+    openSite('/player/p-lanterne', {
+      players: { 'p-lanterne': lanterne },
+      source: { loadLeaderboard: forever },
+    });
+
+    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
+
+    expect(announced()).toEqual([]);
   });
 
   it('existe aussi en anglais', async () => {
