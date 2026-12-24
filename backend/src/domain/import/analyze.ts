@@ -27,6 +27,8 @@ export interface ImportName {
   readonly nickname: string;
   /** Équipe la plus fréquente du joueur dans la feuille ; null en In House. */
   readonly teamTag: string | null;
+  /** Ses matchs pour chaque équipe, par tag ; vide en In House. */
+  readonly gamesByTeam: ReadonlyMap<string, number>;
   readonly appearances: number;
   readonly resolution: Resolution;
 }
@@ -60,14 +62,10 @@ export function analyzeImport(sheet: StatsSheet, context: ImportContext): Import
   const teamTags = context.teamsAreRosters
     ? collectTeamTags(sheet, context.knownTeamTags)
     : new Map<string, string>();
-  const names = collectNames(sheet, teamTags, context).map(
-    ({ nickname, teamTag, appearances }) => ({
-      nickname,
-      teamTag,
-      appearances,
-      resolution: resolvePlayer(nickname, { teamTag }, context.players),
-    }),
-  );
+  const names = collectNames(sheet, teamTags, context).map((name): ImportName => ({
+    ...name,
+    resolution: resolvePlayer(name.nickname, { teamTag: name.teamTag }, context.players),
+  }));
 
   if (!context.teamsAreRosters) {
     return { names, teamTags, unknownTeams: [], transfers: [], affectedRosters: [] };
@@ -85,13 +83,20 @@ export function analyzeImport(sheet: StatsSheet, context: ImportContext): Import
 
 /**
  * Pseudo d'une performance de la feuille, et sa clé (graphie normalisée) qui
- * identifie un nom dans l'analyse et dans les décisions de l'admin.
+ * identifie un nom dans l'analyse et dans les décisions de l'admin. Le préfixe retiré est une
+ * équipe connue ou écrite dans la feuille, ou celle de la ligne quelle que soit sa casse.
  */
 export function nameOf(
   side: { readonly rawName: string; readonly team: string },
+  teamTags: ImportAnalysis['teamTags'],
   knownTeamTags: readonly string[],
 ): { nickname: string; key: string } {
-  const { nickname } = splitTeamTag(side.rawName, new Set([...knownTeamTags, side.team]));
+  const [prefix = ''] = side.rawName.trim().split(/\s/);
+  const isTeam =
+    knownTeamTags.includes(prefix) ||
+    teamTags.has(prefix) ||
+    teamKey(prefix) === teamKey(side.team);
+  const { nickname } = splitTeamTag(side.rawName, new Set(isTeam ? [prefix] : []));
   return { nickname, key: normalizeAlias(nickname) };
 }
 
@@ -105,13 +110,13 @@ function collectNames(
   sheet: StatsSheet,
   teamTags: ReadonlyMap<string, string>,
   context: ImportContext,
-): { nickname: string; teamTag: string | null; appearances: number }[] {
+): Omit<ImportName, 'resolution'>[] {
   const byAlias = new Map<string, NameAccumulator>();
 
   for (const match of sheet.matches) {
     for (const line of match.lines) {
       for (const side of line.sides) {
-        const { nickname, key: alias } = nameOf(side, context.knownTeamTags);
+        const { nickname, key: alias } = nameOf(side, teamTags, context.knownTeamTags);
         const acc = byAlias.get(alias) ?? {
           nickname,
           appearances: 0,
@@ -128,6 +133,7 @@ function collectNames(
   return [...byAlias.values()].map((acc) => ({
     nickname: acc.nickname,
     teamTag: context.teamsAreRosters ? mostFrequent(acc.teams) : null,
+    gamesByTeam: context.teamsAreRosters ? acc.teams : new Map<string, number>(),
     appearances: acc.appearances,
   }));
 }
@@ -172,7 +178,7 @@ function detectUnknownTeams(
     const tag = teamTagOf(teamTags, side.team);
     // Sans nom d'équipe, il n'y a rien à créer ni à relier : l'enregistrement refusera le match.
     if (teamKey(tag) === '' || knownTeamTags.includes(tag)) continue;
-    const { nickname, key } = nameOf(side, knownTeamTags);
+    const { nickname, key } = nameOf(side, teamTags, knownTeamTags);
     const nicknames = nicknamesByTeam.get(tag) ?? new Set<string>();
     nicknamesByTeam.set(tag, nicknames.add(nicknameByKey.get(key) ?? nickname));
   }
@@ -182,7 +188,11 @@ function detectUnknownTeams(
   }));
 }
 
-function detectTransfers(names: readonly ImportName[], players: readonly ImportPlayer[]) {
+/** Les joueurs connus que ces équipes principales feraient changer d'équipe. */
+export function detectTransfers(
+  names: readonly Pick<ImportName, 'resolution' | 'teamTag'>[],
+  players: readonly ImportPlayer[],
+): ImportAnalysis['transfers'] {
   return names.flatMap(({ resolution, teamTag }) => {
     if (resolution.kind !== 'matched' || teamTag === null) return [];
     const current = players.find((p) => p.playerId === resolution.playerId)?.teamTag ?? null;

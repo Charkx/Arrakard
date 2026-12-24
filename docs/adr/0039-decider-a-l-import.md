@@ -74,3 +74,6 @@ enregistrer : c'est le serveur qui l'écrit.
 > que le même import crée, mais pas à une équipe ignorée ou elle-même reliée. La casse ne
 > distingue pas deux équipes : les graphies d'un même tag se décident ensemble, et les
 > matchs portent le tag connu, sinon la graphie la plus fréquente du fichier.
+
+> **Précision (2026-12-24, #195).** L'équipe où va un joueur se calcule après les liens : un
+> tag mal écrit puis relié compte avec les matchs de la bonne équipe.

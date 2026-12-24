@@ -1,6 +1,13 @@
+import { mostFrequent } from '../counting.ts';
 import { normalizeAlias } from '../identity/names.ts';
 import type { MatchResult, Role } from '../performance.ts';
-import { nameOf, teamTagOf, type ImportAnalysis, type ImportContext } from './analyze.ts';
+import {
+  detectTransfers,
+  nameOf,
+  teamTagOf,
+  type ImportAnalysis,
+  type ImportContext,
+} from './analyze.ts';
 import type { StatsSheet } from './stats-sheet.ts';
 
 export type NameDecision =
@@ -83,6 +90,27 @@ export function recordedTeams(
 }
 
 /**
+ * Donne l'équipe principale d'un joueur de la feuille, une fois les équipes reliées : celle de la
+ * plupart de ses matchs, ou aucune (null) si elle est ignorée ou pas encore décidée.
+ */
+function mainTeams(
+  analysis: ImportAnalysis,
+  decisions: ImportDecisions,
+  context: ImportContext,
+): (name: ImportAnalysis['names'][number]) => string | null {
+  const recordedTeam = recordedTeams(analysis, decisions, context);
+  return ({ gamesByTeam }) => {
+    if (gamesByTeam.size === 0) return null;
+    const games = new Map<string, number>();
+    for (const [team, count] of gamesByTeam) {
+      const recorded = recordedTeam(team);
+      games.set(recorded, (games.get(recorded) ?? 0) + count);
+    }
+    return destinationOf(mostFrequent(games), analysis, decisions, context);
+  };
+}
+
+/**
  * Les transferts que l'admin doit trancher, selon ce qu'il a décidé des
  * équipes inconnues : vers l'équipe créée ou reliée ; aucun vers une équipe
  * ignorée ou pas encore décidée, ni vers l'équipe où le joueur est déjà.
@@ -92,12 +120,11 @@ export function transfersToDecide(
   decisions: ImportDecisions,
   context: ImportContext,
 ): ImportAnalysis['transfers'] {
-  return analysis.transfers.flatMap((transfer) => {
-    const toTeamTag = destinationOf(transfer.toTeamTag, analysis, decisions, context);
-    return toTeamTag === null || toTeamTag === transfer.fromTeamTag
-      ? []
-      : [{ ...transfer, toTeamTag }];
-  });
+  const teamOf = mainTeams(analysis, decisions, context);
+  return detectTransfers(
+    analysis.names.map((name) => ({ resolution: name.resolution, teamTag: teamOf(name) })),
+    context.players,
+  );
 }
 
 export type PlayerRef =
@@ -204,8 +231,7 @@ export function planImport(
   if (errors.length > 0) return { ok: false, errors };
 
   const linkedTeam = recordedTeams(analysis, decisions, context);
-  const teamOfNewPlayer = (teamTag: string | null) =>
-    teamTag === null ? null : destinationOf(teamTag, analysis, decisions, context);
+  const teamOf = mainTeams(analysis, decisions, context);
 
   return {
     ok: true,
@@ -213,7 +239,7 @@ export function planImport(
       newPlayers: analysis.names.flatMap((name) => {
         const key = normalizeAlias(name.nickname);
         return refs.get(key)?.kind === 'new'
-          ? [{ key, nickname: name.nickname, teamTag: teamOfNewPlayer(name.teamTag) }]
+          ? [{ key, nickname: name.nickname, teamTag: teamOf(name) }]
           : [];
       }),
       newAliases: [...refs].flatMap(([alias, ref]) => {
@@ -232,7 +258,7 @@ export function planImport(
         isFinal: finalMatches.has(match.matchNumber),
         performances: match.lines.flatMap((line) =>
           line.sides.map((side) => {
-            const { key } = nameOf(side, context.knownTeamTags);
+            const { key } = nameOf(side, analysis.teamTags, context.knownTeamTags);
             const player = refs.get(key);
             // Impossible si l'analyse vient de cette feuille : chaque nom a une référence.
             if (player === undefined) throw new Error(`Nom absent de l'analyse : « ${key} ».`);

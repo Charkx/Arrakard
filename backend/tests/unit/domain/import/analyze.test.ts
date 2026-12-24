@@ -52,12 +52,14 @@ describe('analyzeImport', () => {
         nickname: 'Meta',
         teamTag: 'ARK',
         appearances: 1,
+        gamesByTeam: new Map([['ARK', 1]]),
         resolution: { kind: 'matched', playerId: 'meta' },
       },
       {
         nickname: 'Zed',
         teamTag: 'BLB',
         appearances: 1,
+        gamesByTeam: new Map([['BLB', 1]]),
         resolution: { kind: 'matched', playerId: 'zed' },
       },
     ]);
@@ -173,6 +175,31 @@ describe('analyzeImport', () => {
     );
 
     expect(analysis.unknownTeams).toEqual([{ teamTag: 'IONN', nicknames: ['Meta', 'Zed'] }]);
+  });
+
+  it('retire du pseudo une équipe du fichier, même écrite autrement que celle de la ligne', () => {
+    const analysis = analyzeImport(
+      sheet(
+        aMatch(1, [['ION', 'ION Nova', 'BLB', 'Zed']]),
+        aMatch(2, [['Ion', 'ION Nova', 'BLB', 'Zed']]),
+        aMatch(3, [['IONN', 'ION Nova', 'BLB', 'Zed']]),
+      ),
+      context,
+    );
+
+    expect(analysis.names.map((n) => [n.nickname, n.appearances])).toEqual([
+      ['Nova', 3],
+      ['Zed', 3],
+    ]);
+  });
+
+  it('garde un préfixe qui n’est pas une équipe, ou qui n’a pas la casse d’une autre équipe', () => {
+    const analysis = analyzeImport(
+      sheet(aMatch(1, [['ION', 'KGB Fan', 'BLB', 'Ark Angel']])),
+      context,
+    );
+
+    expect(analysis.names.map((n) => n.nickname)).toEqual(['KGB Fan', 'Ark Angel']);
   });
 
   it('ne propose pas de créer une équipe sans nom : l’enregistrement refusera le match', () => {
