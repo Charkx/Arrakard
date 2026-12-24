@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { editionWinner, finalConflict, matchupScore, type Matchup } from '#domain/edition/final.ts';
+import {
+  championLineup,
+  editionWinner,
+  finalConflict,
+  matchupScore,
+  type Matchup,
+} from '#domain/edition/final.ts';
+import type { Role } from '#domain/performance.ts';
 
 describe('finalConflict', () => {
   it('ne trouve rien à redire sans finale, ni à une finale en un match', () => {
@@ -43,6 +50,53 @@ describe('editionWinner', () => {
 
   it('ne rend personne sans finale', () => {
     expect(editionWinner([{ matchNumber: 1, winnerTeam: 'Noxus' }])).toBeNull();
+  });
+});
+
+describe('championLineup', () => {
+  /** Une manche entre Noxus et Ionia, où chaque joueur est nommé par son équipe et son rôle. */
+  const aGame = (matchNumber: number, winnerTeam: string, isFinal = true, top = 'Noxus TOP') => ({
+    matchNumber,
+    winnerTeam,
+    isFinal,
+    performances: (['SUP', 'TOP', 'ADC', 'JGL', 'MID'] as const).flatMap((role: Role) =>
+      ['Noxus', 'Ionia'].map((team) => ({
+        team,
+        role,
+        playerId: team === 'Noxus' && role === 'TOP' ? top : `${team} ${role}`,
+      })),
+    ),
+  });
+  const playerIds = (matches: Parameters<typeof aGame>[]) =>
+    championLineup(matches.map((match) => aGame(...match))).map((p) => p.playerId);
+
+  it('rend les cinq joueurs de l’équipe gagnante, de TOP à SUP', () => {
+    expect(playerIds([[1, 'Ionia']])).toEqual([
+      'Ionia TOP',
+      'Ionia JGL',
+      'Ionia MID',
+      'Ionia ADC',
+      'Ionia SUP',
+    ]);
+  });
+
+  it('prend ceux de la dernière manche, remplaçant compris, quel que soit l’ordre', () => {
+    const lineup = playerIds([
+      [3, 'Noxus', true, 'Remplaçant'],
+      [2, 'Ionia'],
+      [1, 'Noxus'],
+      [4, 'Ionia', false],
+    ]);
+
+    expect(lineup).toEqual(['Remplaçant', 'Noxus JGL', 'Noxus MID', 'Noxus ADC', 'Noxus SUP']);
+  });
+
+  it('reconnaît l’équipe sans tenir compte de la casse', () => {
+    expect(playerIds([[1, ' noxus']])).toHaveLength(5);
+  });
+
+  it('ne rend personne sans finale', () => {
+    expect(playerIds([[1, 'Noxus', false]])).toEqual([]);
   });
 });
 

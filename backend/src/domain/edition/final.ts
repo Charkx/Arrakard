@@ -1,5 +1,6 @@
-import type { MatchFact } from '../facts.ts';
+import type { MatchFact, PerformanceFact } from '../facts.ts';
 import { teamKey, type MatchEntry } from '../match/entry.ts';
+import { ROLES } from '../performance.ts';
 
 /** L'affiche d'un match : le nom de ses deux équipes. */
 export type Matchup = MatchEntry['teams'];
@@ -21,18 +22,35 @@ export function finalConflict(
 
 const keyOf = (matchup: Matchup): string => JSON.stringify(matchup.map(teamKey).sort());
 
+type FinalGame = Pick<MatchFact, 'matchNumber' | 'winnerTeam' | 'isFinal'>;
+
+/** La dernière manche de la finale : celle qui fait le vainqueur. */
+const lastFinalGame = <M extends FinalGame>(matches: readonly M[]): M | undefined =>
+  matches
+    .filter((m) => m.isFinal === true)
+    .toSorted((a, b) => a.matchNumber - b.matchNumber)
+    .at(-1);
+
 /**
  * Le vainqueur d'une édition (glossaire) : l'équipe qui gagne sa finale. Une
  * finale en plusieurs manches se gagne à la dernière.
  */
-export function editionWinner(
-  matches: readonly Pick<MatchFact, 'matchNumber' | 'winnerTeam' | 'isFinal'>[],
-): string | null {
-  const lastGame = matches
-    .filter((m) => m.isFinal === true)
-    .toSorted((a, b) => a.matchNumber - b.matchNumber)
-    .at(-1);
-  return lastGame?.winnerTeam ?? null;
+export function editionWinner(matches: readonly FinalGame[]): string | null {
+  return lastFinalGame(matches)?.winnerTeam ?? null;
+}
+
+/**
+ * L'équipe championne (glossaire) : les joueurs du vainqueur dans la dernière
+ * manche de la finale, de TOP à SUP. Vide si l'édition n'a pas de vainqueur.
+ */
+export function championLineup<P extends Pick<PerformanceFact, 'team' | 'role'>>(
+  matches: readonly (FinalGame & { readonly performances: readonly P[] })[],
+): P[] {
+  const game = lastFinalGame(matches);
+  if (game === undefined) return [];
+  return game.performances
+    .filter((p) => teamKey(p.team) === teamKey(game.winnerTeam))
+    .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 }
 
 /** Le score d'une affiche (glossaire) : les manches gagnées par chacune de ses deux équipes. */
