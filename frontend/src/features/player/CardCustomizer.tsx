@@ -77,7 +77,14 @@ export function CardCustomizer({
   const { mine, retry } = useMyCustomization(auth);
 
   return (
-    <section id={id} className="cc" aria-label={t('customize.title')}>
+    <section
+      id={id}
+      className="cc"
+      aria-label={t('customize.title')}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    >
       <Block>
         <SectionTitle>{t('customize.title')}</SectionTitle>
         <LoadArea status={mine.status} error={t('customize.error')} onRetry={retry} part>

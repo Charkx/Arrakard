@@ -166,6 +166,9 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           setJustSaved(false);
           setDraft(isOpen ? null : saved.look);
         }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setDraft(null);
+        }}
       >
         {t('customize.open')}
       </button>

@@ -19,6 +19,10 @@ export async function accessibilityProblems(page: Page): Promise<string[]> {
       for (const details of all) (details as HTMLDetailsElement).open = value;
     }, open);
   await setOpen(true);
+  // La barre du haut suit la fenêtre : en haut de page, elle ne couvre aucun texte.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
   const problems = [...(await structureProblems(page)), ...(await contrastProblems(page))];
   await setOpen(false);
   return problems;

@@ -206,6 +206,24 @@ describe('choisir son titre et son fond', () => {
     expect(document.activeElement).toBe(await opener());
   });
 
+  it('Échap ferme le panneau comme « Annuler », depuis un choix ou depuis le bouton', async () => {
+    openPlayer(owner(), aCustomization({ look: { title: 'rookie', background: null } }));
+    const form = await openPanel();
+    const title = form.getByRole('radio', { name: 'Habitué' });
+    fireEvent.click(title);
+
+    fireEvent.keyDown(title, { key: 'Escape' });
+
+    expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
+    expect(cardTitle()).toBe('Recrue');
+    expect(document.activeElement).toBe(await opener());
+
+    await openPanel();
+    fireEvent.keyDown(await opener(), { key: 'Escape' });
+
+    expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
+  });
+
   it('ne propose que les titres débloqués, et dit comment débloquer les autres', async () => {
     openPlayer(owner());
     const form = await openPanel();
