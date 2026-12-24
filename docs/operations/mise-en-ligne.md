@@ -133,7 +133,7 @@ Ensuite, chaque fusion dans `main` redéploie le site tout seul.
 ## 6. Vérifier
 
 - Ouvre le classement, un profil (avec « D'où vient la note »), une édition.
-  Le bandeau « lecture seule » est en haut.
+  Le bandeau « Les résultats se saisissent encore sur l'ancien site. » est en haut.
 - Ouvre directement une adresse `https://arrakard.vercel.app/player/…` copiée
   depuis un profil, dans un nouvel onglet : la page doit s'afficher, pas une
   erreur 404.
@@ -249,6 +249,22 @@ dépôt, ni dans une conversation.
    ```sh
    supabase db push --remote
    supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister
+   ```
+
+   La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
+   table ou d'une colonne que la migration ajoute.
+
+   **Exception : l'inscription**
+   ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Pour la migration
+   `20261224100000_registration.sql`, c'est l'inverse : `register` et `unregister`
+   d'abord, la migration ensuite. Ces fonctions n'ont besoin de rien de nouveau
+   dans la base, et c'est la migration qui fait apparaître le bouton : dans l'ordre
+   habituel, il échouerait jusqu'au déploiement des fonctions.
+
+   ```sh
+   supabase functions deploy register unregister
+   supabase db push --remote --dry-run
+   supabase db push --remote
    ```
 
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des

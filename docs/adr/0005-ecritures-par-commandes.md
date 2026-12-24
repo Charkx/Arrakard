@@ -1,6 +1,6 @@
 # 0005 — Écritures par commandes transactionnelles
 
-- **Statut** : Accepté (spike concluant, 2026-10-05), amendé par [0023](0023-ecritures-en-trois-couches.md) (trois couches) ; chemins amendés par [0025](0025-un-front-un-back.md)
+- **Statut** : Accepté (spike concluant, 2026-10-05), amendé par [0023](0023-ecritures-en-trois-couches.md) (trois couches) ; chemins amendés par [0025](0025-un-front-un-back.md) ; amendé par [0054](0054-s-inscrire-par-une-commande.md) (les inscriptions passent aussi par une commande)
 - **Date** : 2026-10-03
 - **Complété par** : [0009](0009-serialiser-et-journaliser-les-commandes.md) (verrou par organisation, journal)
 
