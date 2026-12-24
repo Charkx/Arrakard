@@ -8,6 +8,17 @@ const PAGES: readonly {
   /** Le compte connecté (`DEMO_ACCOUNTS`) ; sans lui, un visiteur. */
   readonly account?: string;
 }[] = [
+  { name: 'accueil', address: '/', shows: 'S’inscrire avec Discord' },
+  { name: 'accueil-connecte', address: '/', shows: 'Annuler mon inscription', account: 'inscrit' },
+  { name: 'accueil-non-inscrit', address: '/', shows: 'S’inscrire', account: 'carte' },
+  {
+    name: 'accueil-sans-inscription',
+    address: '/?home=sans-inscription',
+    shows: 'Tournoi de Noël',
+  },
+  { name: 'accueil-aucun-evenement', address: '/?home=aucun-evenement', shows: 'Aucun événement' },
+  { name: 'accueil-saison-sans-match', address: '/?home=saison-sans-match', shows: 'Ensuite' },
+  { name: 'accueil-deux-classes', address: '/?home=deux-classes', shows: 'Ensuite' },
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
@@ -250,6 +261,25 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
   expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
 });
 
+for (const { name, address, account } of PAGES.filter((page) => page.name.startsWith('accueil'))) {
+  test(`en 320 px, la page « ${name} » et les quatre liens de la barre du bas tiennent`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 320, address, account);
+    await expect(page.locator('.reg-panel[aria-busy]')).toHaveCount(0);
+
+    await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+    const links = page.locator('.bottom-bar a');
+    expect(await links.count()).toBe(4);
+    expect(await links.evaluateAll(brokenTexts)).toEqual([]);
+    for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
+  });
+}
+
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
   { width: 390, folder: 'mobile' },
@@ -380,7 +410,7 @@ for (const { width, shown, hidden } of [
   });
 }
 
-for (const width of [320, 1320]) {
+for (const width of [320, 600, 1320]) {
   test(`en ${width} px, les barres tiennent en anglais`, async ({ page, baseURL }) => {
     await openAt(page, baseURL, width, '/how-it-works');
 
@@ -432,7 +462,7 @@ for (const width of [1320, 820, 600, 390, 320]) {
   }
 }
 
-for (const width of [320, 1320]) {
+for (const width of [320, 600, 1320]) {
   test(`en ${width} px, la barre du compte tient en anglais`, async ({ page, baseURL }) => {
     await openAt(page, baseURL, width, '/how-it-works', 'carte');
     await page.getByRole('button', { name: 'Switch to English' }).click();
