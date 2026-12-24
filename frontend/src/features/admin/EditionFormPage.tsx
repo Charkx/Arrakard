@@ -73,11 +73,16 @@ export function EditionFormPage() {
               <EditionRegistrations
                 editionId={editionId}
                 capacity={state.data.form.edition.capacity}
-                facts={registrationFacts(
-                  state.data.form.edition,
-                  inClosedSeason(state.data.form),
-                  state.data.matches ?? [],
-                )}
+                facts={
+                  // Sans les matchs, on ne sait pas si des résultats sont publiés.
+                  state.data.matches === null
+                    ? null
+                    : registrationFacts(
+                        state.data.form.edition,
+                        inClosedSeason(state.data.form),
+                        state.data.matches,
+                      )
+                }
               />
             )}
             {state.data.matches === null && <p role="alert">{t('admin.matches.error')}</p>}

@@ -110,7 +110,7 @@ const PAGES: readonly {
   {
     name: 'admin-inscrits-apres-resultats',
     address: '/admin/editions/e-jouee',
-    shows: 'cette liste ne se modifie plus',
+    shows: 'Cette liste ne se modifie plus',
     account: 'carte',
   },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },

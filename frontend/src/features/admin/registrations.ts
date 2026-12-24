@@ -1,25 +1,31 @@
-import {
-  DESIRED_ROLES,
-  type DesiredRole,
-  type RegistrationFacts,
-  type Tier,
-} from '@arrakis/backend/domain';
-import { sortRegistered } from '../../shared/registration/registration.ts';
+import { DESIRED_ROLES, type DesiredRole, type RegistrationFacts } from '@arrakis/backend/domain';
+import { sortRegistered, type RegisteredPlayer } from '../../shared/registration/registration.ts';
 import type { EditionForm } from './edition-form.ts';
 import type { EditionMatch } from './edition-matches.ts';
 
-/** Un inscrit tel que l'admin le lit (`admin_registrations`) : sa carte, ou son nom Discord sans carte. */
-export interface AdminRegistration {
+/** Un inscrit tel que l'admin le lit (`admin_registrations`) : celui de la liste publique, sans son équipe. */
+export interface AdminRegistration extends Omit<RegisteredPlayer, 'teamTag'> {
   /** Ce que la commande `removeRegistration` désigne ; jamais public (ADR 0054). */
   readonly registrationId: string;
-  /** Null sans carte liée. */
-  readonly playerId: string | null;
-  readonly nickname: string;
-  readonly role: DesiredRole;
-  /** Sa note et son palier de la saison active, ou null. */
-  readonly rating: number | null;
-  readonly tier: Tier | null;
 }
+
+/**
+ * Cet inscrit, dont l'inscription n'existe plus, est-il revenu dans la liste relue ?
+ * Se réinscrire donne un nouvel identifiant : seule une inscription absente de
+ * `before` peut être la sienne. Deux cartes se comparent entre elles ; sinon, le nom.
+ */
+export const isBack = (
+  gone: AdminRegistration,
+  before: readonly AdminRegistration[],
+  after: readonly AdminRegistration[],
+): boolean =>
+  after.some(
+    (r) =>
+      !before.some((b) => b.registrationId === r.registrationId) &&
+      (gone.playerId !== null && r.playerId !== null
+        ? r.playerId === gone.playerId
+        : r.nickname === gone.nickname),
+  );
 
 /** Les inscrits par rôle souhaité, dans l'ordre des rôles ; un rôle que personne ne veut est omis. */
 export function byDesiredRole(

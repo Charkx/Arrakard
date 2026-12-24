@@ -136,9 +136,16 @@ describe('les inscrits d’une édition, dans l’espace admin', () => {
     expect(document.activeElement).toBe(await removeButton('Zéphyr'));
   });
 
-  it('un inscrit déjà retiré par un autre n’est pas un échec', async () => {
-    const admin = serving([ZEPHYR]);
+  /** Le serveur répond « déjà fait », et la relecture rend cette liste. */
+  function alreadyDone(before: readonly AdminRegistration[], after: readonly AdminRegistration[]) {
+    const admin = serving(before);
+    admin.registrations.mockResolvedValueOnce(before).mockResolvedValue(after);
     admin.removeRegistration.mockRejectedValue(new CommandFailed('Déjà fait.', 'already_done'));
+    return admin;
+  }
+
+  it('un inscrit déjà retiré par un autre n’est pas un échec', async () => {
+    const admin = alreadyDone([ZEPHYR], []);
     open(admin);
 
     fireEvent.click(await removeButton('Zéphyr'));
@@ -149,6 +156,77 @@ describe('les inscrits d’une édition, dans l’espace admin', () => {
     await waitFor(() => {
       expect(admin.registrations).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it.each([
+    ['avec une carte', ZEPHYR, { ...ZEPHYR, registrationId: 'r-9', role: 'SUP' as const }],
+    ['sans carte', EMBRUN, { ...EMBRUN, registrationId: 'r-9' }],
+    [
+      'sans carte désormais, sous le même nom',
+      ZEPHYR,
+      { ...EMBRUN, registrationId: 'r-9', nickname: 'Zéphyr' },
+    ],
+  ])('un inscrit %s, revenu entre-temps, n’est pas dit absent', async (_case, before, after) => {
+    open(alreadyDone([before], [after]));
+
+    fireEvent.click(await removeButton(before.nickname));
+    confirm();
+
+    expect(await screen.findByText(/La liste a changé/)).toBeTruthy();
+    expect(screen.queryByText(/n’est plus inscrit/)).toBeNull();
+    expect(await removeButton(before.nickname)).toBeTruthy();
+  });
+
+  it.each([
+    ['une autre carte', { ...ZEPHYR, registrationId: 'r-9', playerId: 'p-9' }],
+    ['déjà là avant', { ...EMBRUN, registrationId: 'r-3', nickname: 'Zéphyr' }],
+  ])('un homonyme, %s, ne passe pas pour l’inscrit retiré', async (_case, homonym) => {
+    const before = homonym.registrationId === 'r-3' ? [ZEPHYR, homonym] : [ZEPHYR];
+    open(alreadyDone(before, [homonym]));
+
+    const [first] = await screen.findAllByRole('button', { name: 'Retirer Zéphyr' });
+    if (first === undefined) throw new Error('Aucun bouton « Retirer ».');
+    fireEvent.click(first);
+    confirm();
+
+    expect(await screen.findByText('Zéphyr n’est plus inscrit à cette édition.')).toBeTruthy();
+  });
+
+  it('un retrait réussi reste annoncé quand la liste ne peut pas se relire', async () => {
+    const admin = serving();
+    open(admin);
+    const button = await removeButton('Zéphyr');
+    admin.registrations.mockRejectedValue(new Error('Réseau coupé.'));
+
+    fireEvent.click(button);
+    confirm();
+
+    expect((await screen.findByRole('alert')).textContent).toContain('inscrits');
+    expect(screen.getByText('Zéphyr n’est plus inscrit à cette édition.')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Inscrits' }));
+  });
+
+  it('une In House devenue un tournoi garde ses inscrits, à retirer', async () => {
+    open(serving([ZEPHYR], inhouse({ type: 'tournament' })));
+
+    expect(await removeButton('Zéphyr')).toBeTruthy();
+    expect(screen.queryByText(/ne se modifie plus/)).toBeNull();
+  });
+
+  it('sans savoir si des résultats sont publiés, rien ne se retire', async () => {
+    open({ ...serving(), editionMatches: () => Promise.reject(new Error('absente')) });
+
+    expect(await heading('Inscrits · 2 / 20')).toBeTruthy();
+    expect(screen.getByText(/On ne sait pas si des résultats sont publiés/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retirer Zéphyr' })).toBeNull();
+    expect(screen.queryByText(/ne se modifie plus/)).toBeNull();
+  });
+
+  it('dans une saison clôturée, le texte dit pourquoi la liste est figée', async () => {
+    open(serving([ZEPHYR], inhouse({ seasonId: 's-2' })));
+
+    expect((await screen.findByText(/ne se modifie plus/)).textContent).toContain('saison');
+    expect(screen.queryByRole('button', { name: 'Retirer Zéphyr' })).toBeNull();
   });
 
   it('un refus du serveur s’affiche dans la confirmation, qui reste ouverte', async () => {

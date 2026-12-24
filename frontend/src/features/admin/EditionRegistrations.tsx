@@ -1,6 +1,7 @@
 import {
   registrationsListed,
   registrationsOpen,
+  registrationsRemovable,
   type RegistrationFacts,
 } from '@arrakis/backend/domain';
 import { useEffect, useRef, useState } from 'react';
@@ -11,14 +12,28 @@ import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { desiredRoleKey } from '../../shared/registration/registration.ts';
 import { todayInParis } from '../../shared/today.ts';
-import { byDesiredRole, type AdminRegistration } from './registrations.ts';
+import { byDesiredRole, isBack, type AdminRegistration } from './registrations.ts';
 import { useCommand } from './useCommand.ts';
 
+/** `reading` : la lecture dont vient cet état ; une nouvelle suit chaque retrait. */
 type State =
   | { readonly status: 'loading' }
-  | { readonly status: 'error' }
-  /** `null` : la base en ligne n'a pas encore la fonction. */
-  | { readonly status: 'ready'; readonly registrations: readonly AdminRegistration[] | null };
+  | { readonly status: 'error'; readonly reading: number }
+  | {
+      readonly status: 'ready';
+      readonly reading: number;
+      /** `null` : la base en ligne n'a pas encore la fonction. */
+      readonly registrations: readonly AdminRegistration[] | null;
+    };
+
+/** Le dernier retrait demandé, et ce que le serveur en a dit. */
+interface Removal {
+  readonly registration: AdminRegistration;
+  /** `already_done` : l'inscription n'existait plus. Le joueur a pu se réinscrire depuis. */
+  readonly alreadyDone: boolean;
+  /** La liste affichée à ce moment-là. */
+  readonly before: readonly AdminRegistration[];
+}
 
 /**
  * Les inscrits d'une édition, à retirer jusqu'aux premiers résultats publiés (cas
@@ -32,77 +47,102 @@ export function EditionRegistrations({
 }: {
   readonly editionId: string;
   readonly capacity: number | null;
-  readonly facts: RegistrationFacts;
+  /** Null si les matchs de l'édition n'ont pas pu être lus : on ne retire alors personne. */
+  readonly facts: RegistrationFacts | null;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [version, setVersion] = useState(0);
+  const [reading, setReading] = useState(0);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const [removed, setRemoved] = useState<string | null>(null);
-  const title = useRef<HTMLHeadingElement>(null);
+  const [removal, setRemoval] = useState<Removal | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let current = true;
     admin.registrations(editionId).then(
       (registrations) => {
-        if (current) setState({ status: 'ready', registrations });
+        if (current) setState({ status: 'ready', reading, registrations });
       },
       () => {
-        if (current) setState({ status: 'error' });
+        if (current) setState({ status: 'error', reading });
       },
     );
     return () => {
       current = false;
     };
-  }, [admin, editionId, version]);
+  }, [admin, editionId, reading]);
 
   if (state.status === 'loading') return null;
-  if (state.status === 'error') return <p role="alert">{t('registration.list.error')}</p>;
-  if (state.registrations === null) return null;
+  const registrations = state.status === 'ready' ? state.registrations : [];
+  if (registrations === null) return null;
+  const failed = state.status === 'error';
   const today = todayInParis();
-  const removable = registrationsListed(facts, today);
-  const n = state.registrations.length;
+  const listed = facts !== null && registrationsListed(facts, today);
+  const removable = facts !== null && registrationsRemovable(facts, today);
+  const n = registrations.length;
   // Une ligue ou un tournoi n'a pas d'inscriptions : rien à montrer.
-  if (!removable && n === 0) return null;
+  if (!failed && !listed && n === 0 && removal === null) return null;
+
+  const title = () => {
+    if (failed) return t('registration.list.label');
+    return capacity === null
+      ? t('registration.list.title', { n })
+      : t('registration.list.titleOf', { n, capacity });
+  };
+  /** Ce qu'il est advenu du dernier retrait ; s'il était déjà fait, seule la liste relue le dit. */
+  const news = () => {
+    if (removal === null) return null;
+    const { registration, alreadyDone, before } = removal;
+    if (alreadyDone) {
+      if (state.reading !== reading) return null;
+      if (failed || isBack(registration, before, registrations)) {
+        return t('admin.registrations.changed');
+      }
+    }
+    return t('admin.registrations.removed', { name: registration.nickname });
+  };
 
   return (
     <div className="admin-panel">
       <div className="admin-panel-body">
         {/* Le focus y revient quand la ligne d'un inscrit retiré disparaît. */}
-        <h2 ref={title} className="admin-import-title" tabIndex={-1}>
-          {capacity === null
-            ? t('registration.list.title', { n })
-            : t('registration.list.titleOf', { n, capacity })}
+        <h2 ref={heading} className="admin-import-title" tabIndex={-1}>
+          {title()}
         </h2>
         <p className="admin-registrations-news" aria-live="polite">
-          {removed !== null && t('admin.registrations.removed', { name: removed })}
+          {news()}
         </p>
-        {!removable && <p>{t('admin.registrations.readOnly')}</p>}
-        {n === 0 && <p>{t('registration.list.empty')}</p>}
-        {byDesiredRole(state.registrations).map(({ role, registrations }) => (
+        {failed && <p role="alert">{t('registration.list.error')}</p>}
+        {n > 0 && !removable && (
+          <p>
+            {t(facts === null ? 'admin.registrations.unknown' : 'admin.registrations.readOnly')}
+          </p>
+        )}
+        {!failed && n === 0 && <p>{t('registration.list.empty')}</p>}
+        {byDesiredRole(registrations).map(({ role, registrations: sameRole }) => (
           <section key={role}>
             <h3 className="admin-registrations-role" id={`admin-registrations-${role}`}>
-              {t(desiredRoleKey(role))} · {registrations.length}
+              {t(desiredRoleKey(role))} · {sameRole.length}
             </h3>
             <ul className="admin-registrations" aria-labelledby={`admin-registrations-${role}`}>
-              {registrations.map((registration) => (
+              {sameRole.map((registration) => (
                 <Registration
                   key={registration.registrationId}
                   editionId={editionId}
                   registration={registration}
                   removable={removable}
-                  canReturn={registrationsOpen(facts, today)}
+                  canReturn={facts !== null && registrationsOpen(facts, today)}
                   confirming={confirming === registration.registrationId}
                   onConfirming={(asked) => {
-                    setRemoved(null);
+                    setRemoval(null);
                     setConfirming(asked ? registration.registrationId : null);
                   }}
-                  onRemoved={() => {
+                  onRemoved={(alreadyDone) => {
                     setConfirming(null);
-                    setRemoved(registration.nickname);
-                    setVersion((v) => v + 1);
-                    title.current?.focus();
+                    setRemoval({ registration, alreadyDone, before: registrations });
+                    setReading((r) => r + 1);
+                    heading.current?.focus();
                   }}
                 />
               ))}
@@ -131,7 +171,7 @@ function Registration({
   readonly canReturn: boolean;
   readonly confirming: boolean;
   readonly onConfirming: (asked: boolean) => void;
-  readonly onRemoved: () => void;
+  readonly onRemoved: (alreadyDone: boolean) => void;
 }) {
   const { t } = useI18n();
   const button = useRef<HTMLButtonElement>(null);
@@ -190,11 +230,11 @@ function RemovalConfirmation({
   readonly registrationId: string;
   readonly question: string;
   readonly onCancel: () => void;
-  readonly onRemoved: () => void;
+  readonly onRemoved: (alreadyDone: boolean) => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
-  const { busy, failure, send } = useCommand(onRemoved);
+  const { busy, failure, send } = useCommand(() => undefined);
   const text = useRef<HTMLParagraphElement>(null);
 
   // À l'ouverture, puis après un refus : le bouton cliqué s'est désactivé entre-temps.
@@ -202,12 +242,14 @@ function RemovalConfirmation({
     text.current?.focus();
   }, [failure]);
 
+  /** Rend si c'était déjà fait : retiré par un autre admin, ou désinscrit. Ce n'est pas un échec. */
   const remove = async () => {
     try {
       await admin.removeRegistration(editionId, registrationId);
+      return false;
     } catch (error) {
-      // Déjà retiré par un autre admin, ou désinscrit : ce que l'admin voulait est fait.
-      if (!(error instanceof CommandFailed && error.reason === 'already_done')) throw error;
+      if (error instanceof CommandFailed && error.reason === 'already_done') return true;
+      throw error;
     }
   };
 
@@ -223,7 +265,7 @@ function RemovalConfirmation({
           className="auth-button"
           disabled={busy}
           onClick={() => {
-            send(remove);
+            send(remove, onRemoved);
           }}
         >
           {t('admin.registrations.confirmYes')}
