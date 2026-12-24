@@ -281,8 +281,19 @@ for (const { width, folder } of [
       page,
       baseURL,
     }) => {
-      const top = async () =>
-        (await page.getByRole('heading', { level: 1 }).boundingBox())?.y ?? null;
+      // Sa place dans la mise en page : l'animation d'entrée le décale encore à sa première image.
+      const top = () =>
+        page.getByRole('heading', { level: 1 }).evaluate((title: HTMLElement) => {
+          let y = 0;
+          for (
+            let box: Element | null = title;
+            box instanceof HTMLElement;
+            box = box.offsetParent
+          ) {
+            y += box.offsetTop;
+          }
+          return y;
+        });
       await openAt(page, baseURL, width, address);
       const ready = await top();
 
@@ -290,8 +301,8 @@ for (const { width, folder } of [
       await expect(page.locator('.ak-loading')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
-      expect(ready).not.toBeNull();
-      expect(Math.abs(((await top()) ?? 0) - (ready ?? 0))).toBeLessThanOrEqual(1);
+      expect(ready).toBeGreaterThan(0);
+      expect(Math.abs((await top()) - ready)).toBeLessThanOrEqual(1);
     });
   }
 }
