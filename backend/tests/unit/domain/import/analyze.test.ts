@@ -135,13 +135,31 @@ describe('analyzeImport', () => {
     expect(analysis.unknownTeams.map((t) => t.teamTag)).toEqual(['ION']);
   });
 
-  it('demande les deux graphies d’une équipe quand chacune est celle d’un joueur', () => {
+  it('ne demande qu’une fois une équipe écrite dans deux casses, même par des joueurs différents', () => {
     const analysis = analyzeImport(
-      sheet(aMatch(1, [['ION', 'Meta', 'BLB', 'Zed']]), aMatch(2, [['Ion', 'Sol', 'blb', 'Lys']])),
+      sheet(
+        aMatch(1, [['Ion', 'Sol', 'BLB', 'Zed']]),
+        aMatch(2, [['ION', 'Lys', 'BLB', 'Zed']]),
+        aMatch(3, [['ION', 'Lys', 'BLB', 'Zed']]),
+      ),
       context,
     );
 
-    expect(analysis.unknownTeams.map((t) => t.teamTag)).toEqual(['ION', 'Ion', 'blb']);
+    // La graphie la plus fréquente du fichier l'emporte, pour l'équipe comme pour ses joueurs.
+    expect(analysis.unknownTeams).toEqual([{ teamTag: 'ION', nicknames: ['Lys', 'Sol'] }]);
+    expect(analysis.names.map((n) => [n.nickname, n.teamTag])).toEqual([
+      ['Sol', 'ION'],
+      ['Zed', 'BLB'],
+      ['Lys', 'ION'],
+    ]);
+  });
+
+  it('reconnaît une équipe connue dans une autre casse : ni équipe inconnue, ni transfert', () => {
+    const analysis = analyzeImport(sheet(aMatch(1, [['ark', 'Meta', 'blb', 'Zed']])), context);
+
+    expect(analysis.unknownTeams).toEqual([]);
+    expect(analysis.names.map((n) => n.teamTag)).toEqual(['ARK', 'BLB']);
+    expect(analysis.transfers).toEqual([]);
   });
 
   it('cite tous les joueurs d’une équipe, quelle que soit la casse de leurs matchs', () => {

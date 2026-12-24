@@ -157,6 +157,44 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
       );
     });
 
+    it('une équipe créée par l’import reçoit aussi les joueurs et les matchs de ses tags mal écrits', async () => {
+      const { services, seed, addPlayers, recordedMatch, stints } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await addPlayers(organizationId, 9);
+      const editionId = await aLeagueDay(services, actor);
+
+      const outcome = await executeCommand(services, actor, importEdition, {
+        editionId,
+        version: 1,
+        rows: [
+          ...sheetMatch(1, { teams: ['NOX', 'IONN'] }),
+          ...sheetMatch(2, { teams: ['nox', 'ION'], names: renaming(10, 'Novice') }),
+        ],
+        decisions: {
+          names: { 'joueur 10': { kind: 'new' }, novice: { kind: 'new' } },
+          unknownTeams: { NOX: 'ignore', ION: 'create', IONN: { linkTo: 'ION' } },
+          transfers: {},
+        },
+      });
+
+      expect(outcome.createdTeamIds).toHaveLength(1);
+      expect(outcome.createdPlayerIds).toHaveLength(2);
+      const [ion = ''] = outcome.createdTeamIds;
+      for (const playerId of outcome.createdPlayerIds) {
+        expect((await stints(organizationId, playerId)).at(-1)?.teamId).toBe(ion);
+      }
+      const matches = await Promise.all(
+        outcome.matchIds.map((id) => recordedMatch(organizationId, id)),
+      );
+      expect(
+        matches.map((match) => [...new Set(match?.performances.map(({ team }) => team))]),
+      ).toEqual([
+        ['NOX', 'ION'],
+        ['NOX', 'ION'],
+      ]);
+    });
+
     it('un transfert appliqué change l’équipe du joueur, en gardant son statut ; ignoré, rien ne change', async () => {
       const { services, seed, addPlayers, stints } = harness();
       const { organizationId, adminId } = await seed();

@@ -14,7 +14,7 @@ const decisions = z.strictObject({
       z.strictObject({ kind: z.literal('new') }),
     ]),
   ),
-  /** Par tag : créer l'équipe, l'ignorer, ou la relier à une équipe connue. */
+  /** Par tag : créer l'équipe, l'ignorer, ou la relier à une équipe connue ou créée ici. */
   unknownTeams: z.record(
     z.string().max(16),
     z.union([z.enum(['create', 'ignore']), z.strictObject({ linkTo: z.string().min(2).max(16) })]),

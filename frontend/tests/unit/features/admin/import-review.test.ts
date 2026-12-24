@@ -118,4 +118,17 @@ describe('everythingDecided', () => {
       }),
     ).toBe(true);
   });
+
+  it('un lien vers une équipe qui n’est ni connue ni créée reste à décider', () => {
+    const review = reviewImport(aMatch(NAMES), DIRECTORY, 'league_div1');
+    if (review.kind !== 'ready') throw new Error('refusé');
+
+    expect(
+      everythingDecided(review, {
+        names: { zephir: { kind: 'existing', playerId: 'p-Zéphyr' } },
+        unknownTeams: { ION: { linkTo: 'XYZ' } },
+        transfers: { 'p-Sirocco': 'apply' },
+      }),
+    ).toBe(false);
+  });
 });
