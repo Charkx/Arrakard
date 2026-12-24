@@ -345,8 +345,8 @@ describe('l’espace admin', () => {
     ).toBe('true');
     const panel = screen.getByRole('tabpanel');
     expect(await within(panel).findByRole('heading', { name: 'Nouvelle édition' })).toBeTruthy();
-    expect(within(panel).getByRole('button', { name: 'Créer l’édition' })).toBeTruthy();
-    expect(within(panel).getByRole('region', { name: 'Saison 3 · en cours' })).toBeTruthy();
+    expect(await within(panel).findByRole('button', { name: 'Créer l’édition' })).toBeTruthy();
+    expect(await within(panel).findByRole('region', { name: 'Saison 3 · en cours' })).toBeTruthy();
   });
 
   it('liste les matchs en brouillon de l’édition à publier, et mène à la saisie et à l’import', async () => {
@@ -360,7 +360,7 @@ describe('l’espace admin', () => {
       await within(panel).findByRole('heading', { name: /Ligue D1 #4 · 9 novembre 2026/ }),
     ).toBeTruthy();
     expect(admin.draftMatches).toHaveBeenCalledWith('e-ligue');
-    const rows = within(panel).getAllByRole('listitem');
+    const rows = await within(panel).findAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       'J4ZAUvsNOXVainqueurNOX',
       'FinaleNOXvsFREVainqueurFRE',

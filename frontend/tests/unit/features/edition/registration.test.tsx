@@ -189,8 +189,8 @@ describe('les inscrits à une édition', () => {
     expect(await screen.findByText('À venir')).toBeDefined();
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /inscrire/ })).toBeNull();
+      expect(title()).toBeUndefined();
     });
-    expect(title()).toBeUndefined();
   });
 
   it.each<[string, Partial<EditionHeader>]>([
@@ -398,7 +398,9 @@ describe('s’inscrire à une édition', () => {
 
     const alert = await screen.findByRole('alert');
     expect((await button('Complet')).disabled).toBe(true);
-    expect(document.activeElement).not.toBe(document.body);
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(document.body);
+    });
     expect(document.activeElement?.contains(alert)).toBe(true);
   });
 
@@ -438,7 +440,9 @@ describe('s’inscrire à une édition', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/Ta connexion a expiré/);
     expect(screen.queryByText(/On n’a pas pu savoir/)).toBeNull();
     const again = await button('Se reconnecter');
-    expect(document.activeElement).toBe(again);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(again);
+    });
     fireEvent.click(again);
     expect(auth.signIn).toHaveBeenCalledOnce();
   });
