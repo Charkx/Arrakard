@@ -49,7 +49,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0027](0027-statut-calcule-a-l-affichage.md)             | Le statut d'une édition se calcule à l'affichage                  | Accepté                                      |
 | [0028](0028-brouillons-caches-par-les-droits.md)         | Les brouillons, cachés par les droits d'accès                     | Accepté, précisé par 0045, complété par 0048 |
 | [0029](0029-le-site-par-fonctionnalite.md)               | Le site rangé par fonctionnalité                                  | Accepté                                      |
-| [0030](0030-le-role-admin-vient-de-discord.md)           | Le rôle admin vient de Discord, à chaque connexion                | Accepté                                      |
+| [0030](0030-le-role-admin-vient-de-discord.md)           | Le rôle admin vient de Discord, à chaque connexion                | Accepté, amendé par 0053                     |
 | [0031](0031-lectures-admin-par-fonctions.md)             | L’espace admin lit par des fonctions réservées                    | Accepté, complété par 0042 et 0053           |
 | [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) | Une saison clôturée ne reçoit plus de match                       | Accepté, amendé par 0049                     |
 | [0033](0033-transferts-dates-du-jour.md)                 | Les transferts sont datés du jour, l'archivage libère les joueurs | Accepté                                      |

@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-12-23
+- **Amende** : [0030](0030-le-role-admin-vient-de-discord.md) (les pages publiques chargent la connexion si une session est enregistrée)
 - **Complète** : [0031](0031-lectures-admin-par-fonctions.md) (les lectures réservées) et [0034](0034-fusionner-deux-profils.md) (le lien Discord est privé)
 
 ## Contexte
@@ -33,9 +34,12 @@ Ce qui protège les autres joueurs :
 Ce filtre tient lieu de la vérification par laquelle l'ADR 0031 fait commencer
 une lecture d'admin : il n'y a pas de rôle à vérifier, chacun lit la sienne.
 
-Côté site, `myCard()` rejoint `AuthSource`, chargée à la demande. La barre ne
-charge la connexion que si une session est enregistrée dans le navigateur : un
-visiteur ne télécharge rien de plus (ADR 0024).
+Côté site, `myCard()` rejoint `AuthSource`. L'ADR 0030 ne chargeait la
+bibliothèque de connexion que sur les pages qui servent à se connecter ou à
+administrer. **La barre est sur toutes les pages : elles la chargent maintenant
+aussi, mais seulement si une session est enregistrée dans le navigateur.** Un
+visiteur ne télécharge rien de plus (ADR 0024), et la bibliothèque reste hors des
+fichiers que cite `index.html`.
 
 ## Options écartées
 
@@ -59,5 +63,7 @@ visiteur ne télécharge rien de plus (ADR 0024).
 - Le site se redéploie avant la base. Tant que la migration n'est pas en ligne, la
   lecture échoue : la barre garde le menu du compte et n'affirme pas qu'aucune
   carte n'est liée.
-- Un joueur dont le lien manque ou se trompe de carte passe par un admin
-  (`linkDiscordAccount`).
+- Si aucune carte n'est liée à un compte, ou si ce n'est pas la bonne, seul un
+  admin peut corriger le lien (`linkDiscordAccount`).
+- Un joueur connecté télécharge la bibliothèque de connexion (26 kB compressés) dès
+  sa première page, après l'affichage de celle-ci.
