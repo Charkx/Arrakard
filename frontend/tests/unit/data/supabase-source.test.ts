@@ -140,6 +140,38 @@ describe('lire la liste des événements', () => {
   });
 });
 
+describe('lire l’accueil', () => {
+  const edition = {
+    edition_id: EDITION_ID,
+    name: 'ArrakIn House #6',
+    capacity: 40,
+    match_count: 0,
+  };
+
+  it('donne les éditions, les joueurs de la saison active et sa fin prévue', async () => {
+    serveEdition(edition, {
+      seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: '2026-12-31' }],
+      leaderboard_view: [{ player_id: 'p-1', nickname: 'Hauban', kda: '3.5' }],
+    });
+
+    expect(await supabaseSource().loadHome()).toMatchObject({
+      editions: [{ name: 'ArrakIn House #6', capacity: 40, hasPublishedResults: false }],
+      players: [{ nickname: 'Hauban', kda: 3.5 }],
+      plannedEndDate: '2026-12-31',
+    });
+  });
+
+  it('sans saison active, donne les éditions seules', async () => {
+    serveEdition(edition, { leaderboard_view: 'fails' });
+
+    expect(await supabaseSource().loadHome()).toMatchObject({
+      editions: [{ name: 'ArrakIn House #6' }],
+      players: [],
+      plannedEndDate: null,
+    });
+  });
+});
+
 describe('lire les inscrits d’une édition', () => {
   it('donne leur nom, leur rôle, et la note et l’équipe de leur carte', async () => {
     serveEdition(

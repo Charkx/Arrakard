@@ -19,6 +19,7 @@ import {
 } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
+import type { HomeData } from '../features/home/home.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import type { RecapPageData } from '../features/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
@@ -55,6 +56,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   });
   return {
+    loadHome: () => loadHome(client, organizationSlug),
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
@@ -77,36 +79,61 @@ export async function organizationId(client: PostgrestClient, slug: string): Pro
   return organization.data.id;
 }
 
-/** La saison active de l'organisation du site ; null s'il n'y en a pas. */
+/** L'organisation du site et sa saison active ; null s'il n'y en a pas. */
 async function loadActiveSeason(client: PostgrestClient, slug: string) {
   // La saison est cherchée par le slug, en même temps que l'organisation :
   // un aller-retour de moins sur mobile. L'organisation reste vérifiée, pour
   // qu'un slug faux soit une erreur et non une page vide.
-  const [season] = await Promise.all([
+  const [season, organization] = await Promise.all([
     client
       .from('seasons')
-      .select('id, name, organizations!inner(slug)')
+      .select('id, name, planned_end_date, organizations!inner(slug)')
       .eq('organizations.slug', slug)
       .eq('status', 'open')
-      .maybeSingle<{ id: string; name: string }>(),
+      .maybeSingle<{ id: string; name: string; planned_end_date: string | null }>(),
     organizationId(client, slug),
   ]);
   if (season.error) throw season.error;
-  return season.data;
+  return { organization, season: season.data };
+}
+
+async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
+  const { organization, season } = await loadActiveSeason(client, slug);
+  const [editions, players] = await Promise.all([
+    client
+      .from('edition_page_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .overrideTypes<EditionPageRow[], { merge: false }>(),
+    season ? loadEntries(client, season.id) : [],
+  ]);
+  if (editions.error) throw editions.error;
+
+  return {
+    editions: editions.data.map(toHeader),
+    players,
+    plannedEndDate: season?.planned_end_date ?? null,
+  };
 }
 
 async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
-  const season = await loadActiveSeason(client, slug);
+  const { season } = await loadActiveSeason(client, slug);
   if (!season) return { seasonName: null, entries: [] };
+  return { seasonName: season.name, entries: await loadEntries(client, season.id) };
+}
 
+/** Les joueurs d'une saison, avec leur note. */
+async function loadEntries(
+  client: PostgrestClient,
+  seasonId: string,
+): Promise<readonly LeaderboardEntry[]> {
   const rows = await client
     .from('leaderboard_view')
     .select('*')
-    .eq('season_id', season.id)
+    .eq('season_id', seasonId)
     .overrideTypes<LeaderboardViewRow[], { merge: false }>();
   if (rows.error) throw rows.error;
-
-  return { seasonName: season.name, entries: rows.data.map(toEntry) };
+  return rows.data.map(toEntry);
 }
 
 /** Une ligne de la vue `gallery_view` (migration 20261223040000_gallery.sql). */
@@ -115,7 +142,7 @@ interface GalleryViewRow extends LeaderboardViewRow {
 }
 
 async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
-  const season = await loadActiveSeason(client, slug);
+  const { season } = await loadActiveSeason(client, slug);
   if (!season) return { seasonName: null, players: [] };
 
   const rows = await client

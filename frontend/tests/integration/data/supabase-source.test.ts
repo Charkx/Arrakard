@@ -73,6 +73,19 @@ describe('lire le classement dans la base locale', () => {
   });
 });
 
+describe('lire l’accueil dans la base locale', () => {
+  it('donne toutes les éditions, et les mêmes joueurs que le classement', async () => {
+    const source = supabaseSource();
+    const { entries } = await source.loadLeaderboard();
+
+    const { editions, players, plannedEndDate } = await source.loadHome();
+
+    expect(editions.map((e) => e.name).sort()).toEqual(rows.editions.map((e) => e.name).sort());
+    expect(new Set(players)).toEqual(new Set(entries));
+    expect(plannedEndDate).toBeNull();
+  });
+});
+
 describe('lire la galerie dans la base locale', () => {
   it('donne les mêmes joueurs que le classement, chacun avec ses alias', async () => {
     const source = supabaseSource();
