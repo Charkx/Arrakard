@@ -29,13 +29,20 @@ export function App() {
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
 
+  /** `tabindex` le temps du focus : sinon, chaque clic dans la page le prendrait. */
+  const focusContent = (options?: FocusOptions) => {
+    if (main.current === null) return;
+    main.current.tabIndex = -1;
+    main.current.focus(options);
+  };
+
   // Le lien suivi a disparu avec sa page : le clavier repart du contenu de la nouvelle.
   // Un lien des barres, lui, est toujours là : il garde le focus.
   const shown = useRef(pathname);
   useEffect(() => {
     if (shown.current === pathname) return;
     shown.current = pathname;
-    if (document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) focusContent({ preventScroll: true });
   }, [pathname]);
 
   return (
@@ -48,7 +55,7 @@ export function App() {
         onClick={(event) => {
           // Sans changer l'adresse : elle sert au routeur, et se partage.
           event.preventDefault();
-          main.current?.focus();
+          focusContent();
         }}
       >
         {t('nav.skip')}
@@ -58,7 +65,14 @@ export function App() {
       <p role="note" className="old-site-banner">
         {t('banner.oldSite')}
       </p>
-      <main ref={main} id="content" className="main-content" tabIndex={-1}>
+      <main
+        ref={main}
+        id="content"
+        className="main-content"
+        onBlur={(event) => {
+          event.currentTarget.removeAttribute('tabindex');
+        }}
+      >
         <ErrorBoundary resetKey={pathname}>
           <Routes>
             <Route path="/" element={<HomePage />} />
