@@ -1,5 +1,5 @@
 import { tierProgress, type NextTier } from '@arrakis/backend/domain';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
@@ -39,6 +39,7 @@ const loadPlayer = (
 export function PlayerPage() {
   const { t } = useI18n();
   const { id = '' } = useParams();
+  const { search } = useLocation();
   const loaded = useLoaded(loadPlayer, id);
 
   if (loaded.status === 'loading') {
@@ -67,7 +68,7 @@ export function PlayerPage() {
     );
   }
   if ('mergedInto' in loaded.data) {
-    return <Navigate to={`/player/${loaded.data.mergedInto}`} replace />;
+    return <Navigate to={{ pathname: `/player/${loaded.data.mergedInto}`, search }} replace />;
   }
   return <Profile profile={loaded.data.profile} matches={mostRecentFirst(loaded.data.matches)} />;
 }

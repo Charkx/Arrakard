@@ -204,6 +204,16 @@ describe('le profil d’un joueur', () => {
     expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne');
   });
 
+  it('garde l’onglet demandé en menant au joueur qui le remplace', async () => {
+    openSite('/player/p-ancien?tab=matches', {
+      players: { 'p-lanterne': lanterne },
+      merged: { 'p-ancien': 'p-lanterne' },
+    });
+
+    expect(await screen.findByRole('tab', { name: 'Matchs', selected: true })).toBeDefined();
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=matches');
+  });
+
   it('dit qu’un lien ne mène à aucun joueur', async () => {
     openSite('/player/inconnu', { players: {} });
 
@@ -520,14 +530,33 @@ describe('l’onglet Matchs', () => {
     expect(screen.getByRole('region', { name: 'Hors de la saison en cours' })).toBeDefined();
   });
 
-  it('entre deux saisons, ne montre pas de saison en cours', async () => {
-    open({
-      profile: aProfile({ seasonName: null, season: null }),
-      matches: [aMatch({ seasonScope: 'closed' })],
-    });
+  it.each([
+    ['fr-FR', 'Tous les matchs', 'Aucune saison n’est en cours pour l’instant.'],
+    ['en-GB', 'All matches', 'No season is in progress for now.'],
+  ])(
+    'entre deux saisons, ne parle ni de saison en cours ni de note actuelle (%s)',
+    async (language, title, note) => {
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
+      open({
+        profile: aProfile({ seasonName: null, season: null }),
+        matches: [aMatch({ seasonScope: 'closed' })],
+      });
 
-    await screen.findByRole('region', { name: 'Hors de la saison en cours' });
-    expect(screen.getAllByRole('region')).toHaveLength(1);
+      const all = await screen.findByRole('region', { name: title });
+      expect(within(all).getByText(note)).toBeDefined();
+      expect(screen.getAllByRole('region')).toHaveLength(1);
+    },
+  );
+
+  it('nomme ses colonnes pour un lecteur d’écran', async () => {
+    open(lanterne);
+
+    const table = await screen.findByRole('table', { name: 'Ligue D1 #2' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['Match', 'Champion', 'Rôle', 'K/D/A', 'Résultat']);
   });
 
   it('dit qu’un joueur n’a aucun match', async () => {
@@ -577,10 +606,10 @@ describe('l’onglet Statistiques', () => {
   });
 
   it.each([
-    ['n’a aucun match', 'Saison 3', []],
-    ['n’a joué que hors de la saison en cours', 'Saison 3', matches.slice(3)],
-  ])('reste vide pour un joueur qui %s', async (_case, seasonName, played) => {
-    open({ profile: aProfile({ seasonName, season: null }), matches: played });
+    ['n’a aucun match', []],
+    ['n’a joué que hors de la saison en cours', matches.slice(3)],
+  ])('reste vide pour un joueur qui %s', async (_case, played) => {
+    open({ profile: aProfile({ season: null }), matches: played });
 
     const panel = await screen.findByRole('tabpanel', { name: 'Statistiques' });
     expect(panel.textContent).toMatch(/^Pas encore de partie cette saison/);

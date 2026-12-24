@@ -80,7 +80,7 @@ function Champions({ matches }: { readonly matches: readonly PlayedMatch[] }) {
           <tr key={champion}>
             <td>
               <span className="pp-champion">
-                <ChampionIcon champion={champion} />
+                <ChampionIcon champion={champion} decorative />
                 <span className="pp-champion-name">{champion}</span>
               </span>
             </td>

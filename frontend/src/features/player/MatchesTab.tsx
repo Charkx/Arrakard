@@ -27,6 +27,8 @@ export function MatchesTab({
   }
   const inSeason = matches.filter((m) => m.seasonScope === 'active');
   const others = matches.filter((m) => m.seasonScope !== 'active');
+  // Entre deux saisons, il n'y a ni saison en cours ni note actuelle dont les distinguer.
+  const title = seasonName === null ? 'profile.matches.all' : 'profile.matches.others';
 
   return (
     <div className="pp-panel">
@@ -43,10 +45,10 @@ export function MatchesTab({
         </section>
       )}
       {others.length > 0 && (
-        <section aria-label={t('profile.matches.others')}>
-          <SectionTitle>{t('profile.matches.others')}</SectionTitle>
+        <section aria-label={t(title)}>
+          <SectionTitle>{t(title)}</SectionTitle>
           <Block>
-            <p className="pp-message">{t('profile.matches.others.note')}</p>
+            <p className="pp-message">{t(`${title}.note`)}</p>
             <Editions matches={others} />
           </Block>
         </section>
@@ -90,13 +92,23 @@ function Edition({ matches }: { readonly matches: readonly PlayedMatch[] }) {
         </span>
       </div>
       <table className="pp-table" aria-label={editionName}>
-        <thead className="sr-only">
+        <thead>
           <tr>
-            <th scope="col">{t('profile.col.match')}</th>
-            <th scope="col">{t('profile.col.champion')}</th>
-            <th scope="col">{t('lb.role')}</th>
-            <th scope="col">{t('edition.col.kda')}</th>
-            <th scope="col">{t('profile.col.result')}</th>
+            <th scope="col">
+              <span className="sr-only">{t('profile.col.match')}</span>
+            </th>
+            <th scope="col">
+              <span className="sr-only">{t('profile.col.champion')}</span>
+            </th>
+            <th scope="col" className="pp-match-role">
+              <span className="sr-only">{t('lb.role')}</span>
+            </th>
+            <th scope="col">
+              <span className="sr-only">{t('edition.col.kda')}</span>
+            </th>
+            <th scope="col">
+              <span className="sr-only">{t('profile.col.result')}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -121,11 +133,13 @@ function Row({ match }: { readonly match: PlayedMatch }) {
       </td>
       <td>
         <span className="pp-champion">
-          <ChampionIcon champion={match.champion} />
+          <ChampionIcon champion={match.champion} decorative />
           <span className="pp-champion-name">{match.champion}</span>
         </span>
       </td>
-      <td className="pp-match-role">{match.role}</td>
+      <td className="pp-match-role">
+        <span>{match.role}</span>
+      </td>
       <td>
         {match.kills}/{match.deaths}/{match.assists}
       </td>

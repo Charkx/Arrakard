@@ -20,6 +20,11 @@ const PAGES: readonly {
     shows: 'Aucun match enregistré',
   },
   {
+    name: 'profil-matchs-entre-saisons',
+    address: '/player/p-vigie?tab=matches',
+    shows: 'Tous les matchs',
+  },
+  {
     name: 'profil-statistiques-aucune',
     address: '/player/p-embrun?tab=statistics',
     shows: 'Pas encore de partie',

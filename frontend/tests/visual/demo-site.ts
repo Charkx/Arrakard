@@ -391,6 +391,11 @@ export const DEMO_SITE: SiteData = {
       matches: [],
     },
     'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
+    // Ce que montre un profil entre deux saisons.
+    'p-vigie': {
+      profile: aProfile({ playerId: 'p-vigie', nickname: 'Vigie', seasonName: null, season: null }),
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonScope !== 'active'),
+    },
   },
   editions: {
     'e-1': {

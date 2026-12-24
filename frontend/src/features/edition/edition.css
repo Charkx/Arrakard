@@ -201,15 +201,6 @@
   transform: rotate(225deg);
 }
 
-.ev-champion {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: 7px;
-  object-fit: cover;
-  border: 0.5px solid var(--line);
-}
-
 /* ── Une manche dépliée ── */
 .ev-game {
   max-width: 720px;
@@ -579,7 +570,7 @@
     grid-template: 'name champion' auto 'kda champion' auto / minmax(0, 1fr) 26px;
   }
 
-  .ev-perf .ev-champion {
+  .ev-perf .ak-champion {
     grid-area: champion;
   }
 
@@ -608,7 +599,7 @@
     align-items: flex-start;
   }
 
-  .ev-team-cell .ev-champion {
+  .ev-team-cell .ak-champion {
     display: none;
   }
 }
