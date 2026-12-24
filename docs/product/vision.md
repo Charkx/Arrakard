@@ -25,7 +25,8 @@ Les identifiants renvoient aux [cas d'usage](use-cases.md).
   carte après chaque édition, on lit pourquoi sa note a bougé, et ce qui
   manque pour le palier suivant (V3, V10).
 - **La saison comme un album** : à la clôture, les cartes sont figées et les
-  récompenses calculées (meilleure progression, révélation, meilleur duo).
+  récompenses calculées (champion, meilleure progression, révélation, roi des MVP,
+  meilleur duo).
   Chacun reçoit son bilan à partager (V8, V12).
 
 **Pour la note**
