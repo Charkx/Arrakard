@@ -91,7 +91,7 @@ function recap(
     eventMvpPlayerId: showsEventMvp ? eventMvpPlayerId : null,
     risers: changes
       .filter((c) => c.ratingAfter > c.ratingBefore)
-      .sort((a, b) => gain(b) - gain(a) || compareStrings(a.playerId, b.playerId))
+      .sort(compareRisers)
       .map(({ playerId, ratingBefore, ratingAfter, tierBefore, tierAfter }) => ({
         playerId,
         ratingBefore,
@@ -107,4 +107,22 @@ function recap(
 const isChange = (row: PreviewRow): row is Change =>
   row.ratingBefore !== null && row.ratingAfter !== null;
 
-const gain = (c: Change): number => c.ratingAfter - c.ratingBefore;
+/** L'ordre de « Qui monte » : la plus grosse hausse d'abord ; à égalité, par identifiant de joueur. */
+export function compareRisers(a: RiserGain, b: RiserGain): number {
+  return gain(b) - gain(a) || compareStrings(a.playerId, b.playerId);
+}
+
+/**
+ * La plus grosse progression (glossaire) : le premier de tous ces joueurs qui
+ * montent, d'un ou de plusieurs récaps, et son gain. Null si personne ne monte.
+ */
+export function topRiser<T extends RiserGain>(
+  risers: readonly T[],
+): { readonly riser: T; readonly gain: number } | null {
+  const [riser] = risers.toSorted(compareRisers);
+  return riser === undefined ? null : { riser, gain: gain(riser) };
+}
+
+type RiserGain = Pick<Riser, 'playerId' | 'ratingBefore' | 'ratingAfter'>;
+
+const gain = (riser: RiserGain): number => riser.ratingAfter - riser.ratingBefore;

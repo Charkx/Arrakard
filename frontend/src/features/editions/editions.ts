@@ -1,26 +1,20 @@
 import {
   editionStatus,
-  editionWinner,
-  isExternal,
   type BannerPattern,
   type EditionStatus,
   type EditionStatusFacts,
   type EditionType,
-  type MatchFact,
 } from '@arrakis/backend/domain';
+import type { WinnerFacts } from '../../shared/winner-label.ts';
 
 /** Une édition de la page Événements : ce que sa ligne affiche, et les faits de son statut. */
-export interface ListedEdition extends EditionStatusFacts {
+export interface ListedEdition extends EditionStatusFacts, WinnerFacts {
   readonly editionId: string;
   readonly name: string;
   readonly subtitle: string | null;
   readonly location: string | null;
   readonly bannerPattern: BannerPattern | null;
   readonly streamed: boolean;
-  /** Les manches publiées de la finale : le domaine en déduit le vainqueur. */
-  readonly finalGames: readonly Pick<MatchFact, 'matchNumber' | 'winnerTeam' | 'isFinal'>[];
-  /** Pour un événement externe : la victoire déclarée par l'admin. */
-  readonly arrakisWon: boolean | null;
   readonly eventMvp: string | null;
   /** La dernière journée publiée ; null s'il n'y en a pas. */
   readonly lastMatchday: number | null;
@@ -72,13 +66,3 @@ const matches = (type: EditionType, filter: EditionFilter): boolean =>
 /** Les dates AAAA-MM-JJ se rangent comme du texte. */
 const byDate = (a: ListedEdition, b: ListedEdition): number =>
   a.date === b.date ? 0 : a.date < b.date ? -1 : 1;
-
-/**
- * Le nom à afficher comme vainqueur, ou null. La règle est celle du domaine
- * (`editionWinner`) ; un événement externe, sans match, affiche le nom de la
- * communauté si l'admin l'a déclaré gagné.
- */
-export function winnerLabel(edition: ListedEdition, community: string): string | null {
-  if (isExternal(edition.type)) return edition.arrakisWon === true ? community : null;
-  return editionWinner(edition.finalGames);
-}

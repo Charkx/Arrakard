@@ -15,6 +15,10 @@ const PAGES: readonly {
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
+  { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
+  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
+  { name: 'edition-a-venir', address: '/event/e-noel', shows: 'Dans 5 jours' },
+  { name: 'edition-externe', address: '/event/e-lan', shows: 'Misaine' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps', account: 'carte' },
@@ -130,6 +134,97 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
     expect(box.x, `${name} est caché`).toBeGreaterThanOrEqual(fixed.x + fixed.width);
   }
 });
+
+for (const { name, width, height } of VIEWPORTS) {
+  test(`en ${width} px, une finale se déplie au clavier et montre ses manches`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/event/e-1');
+    const final = page.locator('.ev-match').last();
+    const summary = final.locator('summary');
+    // Depuis l'onglet : son contenu, puis la première ligne.
+    await page.getByRole('tab', { name: 'Matchs' }).focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.ev-match summary').first()).toBeFocused();
+    await summary.focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(final.locator('.ev-game')).toHaveCount(3);
+    await expect(final.getByRole('link', { name: 'Hauban' }).first()).toBeVisible();
+    await expect(summary).toBeFocused();
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas la finale.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.setViewportSize({ width, height });
+    await page.screenshot({
+      path: `screens/${name}/edition-deplie.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+  });
+}
+
+/** Les textes de ces éléments qui ne tiennent pas : coupés par une ellipse, ou en plein mot. */
+const brokenTexts = (elements: (HTMLElement | SVGElement)[]) =>
+  elements
+    .filter((element) => {
+      const text = element.firstChild;
+      if (!(text instanceof Text)) return false;
+      const isWordCut = [...text.data.matchAll(/[^\s-]+/g)].some((word) => {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1;
+      });
+      return isWordCut || element.scrollWidth > element.clientWidth + 1;
+    })
+    .map((element) => element.textContent);
+
+test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en entier', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 320, '/event/e-1');
+  await page.screenshot({ path: 'screens/etroit/edition.png', fullPage: true });
+  expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
+
+  await page.locator('.ev-match summary').last().click();
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+
+  await page.screenshot({ path: 'screens/etroit/edition-deplie.png', fullPage: true });
+  expect(await page.locator('[open] .ev-perf-name').evaluateAll(brokenTexts)).toEqual([]);
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth).toBeLessThanOrEqual(320);
+
+  // Une ligue, avec un nom d'équipe très long : il passe à la ligne entre deux mots.
+  await openAt(page, baseURL, 320, '/event/e-2');
+  await page.screenshot({ path: 'screens/etroit/edition-ligue.png', fullPage: true });
+  expect(await page.locator('.ev-side-name').evaluateAll(brokenTexts)).toEqual([]);
+});
+
+for (const width of [320, 390]) {
+  test(`en ${width} px, le classement de soirée montre le total sans défiler`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/event/e-1?tab=standings');
+
+    await page.screenshot({ path: `screens/etroit/classement-${width}.png`, fullPage: true });
+    const table = page.locator('.ev-soiree-scroll');
+    const hidden = await table.evaluate((box) => box.scrollWidth - box.clientWidth);
+    expect(hidden, 'Le tableau défile sur le côté').toBeLessThanOrEqual(0);
+    await expect(page.getByRole('columnheader', { name: 'Total' })).toBeInViewport({ ratio: 1 });
+    expect(await page.locator('.ev-team-link').evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
 
 /** Ouvre une page à cette largeur, une fois son contenu affiché. */
 async function openAt(

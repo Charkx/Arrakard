@@ -8,7 +8,8 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { todayInParis } from '../../shared/today.ts';
-import { EDITION_FILTERS, editionGroups, winnerLabel, type ListedEdition } from './editions.ts';
+import { winnerLabel } from '../../shared/winner-label.ts';
+import { EDITION_FILTERS, editionGroups, type ListedEdition } from './editions.ts';
 import './editions.css';
 
 const ALL = 'all';
