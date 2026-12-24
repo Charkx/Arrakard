@@ -20,7 +20,7 @@ insert into season_rewards (organization_id, season_id, kind, player_id, partner
 -- ── Contraintes ──────────────────────────────────────────────────────────────
 select throws_ok(
   $$ insert into season_rewards select * from season_rewards
-     where season_id = '10000000-0000-0000-0000-000000000001' $,
+     where season_id = '10000000-0000-0000-0000-000000000001' $$,
   '23505', null,
   'une récompense n''a qu''un gagnant par saison');
 select throws_ok(
