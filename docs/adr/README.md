@@ -76,4 +76,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0054](0054-s-inscrire-par-une-commande.md)                  | S'inscrire à une édition par une commande                            | Accepté, complété par 0055                          |
 | [0055](0055-personnaliser-sa-carte-par-une-commande.md)      | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté                                             |
 | [0056](0056-la-frise-est-une-projection-par-publication.md)  | La frise d'un joueur est une projection par publication              | Accepté                                             |
-| [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) | L'aperçu d'un récap sur Discord vient d'une fonction Vercel          | Proposé                                             |
+| [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) | L'aperçu de lien d'un récap vient d'une fonction Vercel              | Proposé                                             |
