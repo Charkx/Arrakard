@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
+import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
@@ -109,14 +110,14 @@ function EditionRow({
 }) {
   const { t } = useI18n();
   const { editionId, name, type, date, location, subtitle, streamed } = edition;
-  const { day, month } = useShortDate(date, today);
+  const writeDate = useDateText(today);
   const about = [location, subtitle].filter((text) => text !== null).join(' · ');
 
   return (
     <Link className="editions-row" to={`/event/${editionId}`}>
       <EditionBanner pattern={bannerPatternOf(edition)} size="thumbnail">
-        <b>{day}</b>
-        {month}
+        <b>{writeDate(date, { day: 'numeric' })}</b>
+        {writeDate(date, { month: 'short' })}
       </EditionBanner>
       <span className="editions-row-main">
         <span className="editions-row-name">{name}</span>
@@ -163,21 +164,4 @@ function Result({
       )}
     </span>
   );
-}
-
-/** Le jour et le mois d'une date, avec l'année quand ce n'est pas l'année en cours. */
-function useShortDate(date: string, today: string) {
-  const { language } = useI18n();
-  const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
-  const at = new Date(`${date}T00:00:00Z`);
-  const write = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(at);
-
-  return {
-    day: write({ day: 'numeric' }),
-    month: write({
-      month: 'short',
-      ...(date.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
-    }),
-  };
 }

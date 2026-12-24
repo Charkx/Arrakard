@@ -5,7 +5,7 @@ import {
   type EditionStatusFacts,
   type EditionType,
 } from '@arrakis/backend/domain';
-import { compareEditions } from '../../shared/edition-order.ts';
+import { compareEditions, compareLatestFirst } from '../../shared/edition-order.ts';
 import type { WinnerFacts } from '../../shared/winner-label.ts';
 
 /** Une édition de la page Événements : ce que sa ligne affiche, et les faits de son statut. */
@@ -54,14 +54,10 @@ export function editionGroups(
     return {
       status,
       // À venir : le plus proche d'abord. Le reste : le plus récent d'abord.
-      editions: status === 'upcoming' ? group : group.toSorted((a, b) => byDate(b, a)),
+      editions: status === 'upcoming' ? group : group.toSorted(compareLatestFirst),
     };
   }).filter((group) => group.editions.length > 0);
 }
 
 const matches = (type: EditionType, filter: EditionFilter): boolean =>
   type === filter || (filter === 'lan' && type === 'external_lan');
-
-/** Les dates AAAA-MM-JJ se rangent comme du texte. */
-const byDate = (a: ListedEdition, b: ListedEdition): number =>
-  a.date === b.date ? 0 : a.date < b.date ? -1 : 1;

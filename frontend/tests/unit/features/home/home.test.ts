@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  announcedEditions,
   daysToSeasonEnd,
-  homeAgenda,
   topThree,
   type HomeEdition,
 } from '#src/features/home/home.ts';
@@ -11,11 +11,11 @@ const TODAY = '2026-12-15';
 
 /** L'agenda de ces éditions, par leurs noms. */
 const agendaOf = (editions: readonly HomeEdition[]) => {
-  const { nextEdition, ongoing, following } = homeAgenda(editions, TODAY);
+  const { nextEdition, agenda } = announcedEditions(editions, TODAY);
   return {
     next: nextEdition?.name ?? null,
-    ongoing: ongoing.map((edition) => edition.name),
-    following: following.map((edition) => edition.name),
+    ongoing: agenda.ongoing.map((edition) => edition.name),
+    following: agenda.following.map((edition) => edition.name),
   };
 };
 
@@ -53,7 +53,13 @@ describe('l’agenda de l’accueil', () => {
     });
   });
 
-  it('départage deux éditions du même jour par leur nom, comme la page Événements', () => {
+  it('range deux éditions en cours du même jour par leur nom, comme la page Événements', () => {
+    const editions = ['Soirée #10', 'Soirée #9'].map((name) => aHeader({ name, date: TODAY }));
+
+    expect(agendaOf(editions).ongoing).toEqual(['Soirée #9', 'Soirée #10']);
+  });
+
+  it('départage deux éditions à venir le même jour par leur nom, comme la page Événements', () => {
     const editions = ['Soirée #10', 'Soirée #9'].map((name) =>
       aHeader({ name, date: '2026-12-20' }),
     );

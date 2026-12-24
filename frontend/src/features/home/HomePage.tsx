@@ -5,6 +5,7 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
+import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { Block } from '../../shared/layout/Block.tsx';
@@ -12,8 +13,8 @@ import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
 import {
+  announcedEditions,
   daysToSeasonEnd,
-  homeAgenda,
   topThree,
   type HomeAgenda,
   type HomeData,
@@ -51,16 +52,16 @@ export function HomePage() {
 function Home({ data: { editions, players, plannedEndDate } }: { readonly data: HomeData }) {
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
-  const agenda = homeAgenda(editions, today);
+  const { nextEdition, agenda } = announcedEditions(editions, today);
   const top3 = topThree(players);
 
   return (
     <>
       <div className="home-hero">
-        {agenda.nextEdition === null ? (
+        {nextEdition === null ? (
           <NoNextEdition />
         ) : (
-          <NextEdition edition={agenda.nextEdition} today={today} />
+          <NextEdition edition={nextEdition} today={today} />
         )}
         {top3.length > 0 && <TopThree players={top3} />}
       </div>
@@ -74,18 +75,6 @@ function Home({ data: { editions, players, plannedEndDate } }: { readonly data: 
       </div>
     </>
   );
-}
-
-/** Écrit une date (AAAA-MM-JJ), avec l'année quand ce n'est pas celle de `today`. */
-function useDateText(today: string) {
-  const { language } = useI18n();
-  const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
-  return (date: string, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, {
-      ...options,
-      ...(date.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
-      timeZone: 'UTC',
-    }).format(new Date(`${date}T00:00:00Z`));
 }
 
 /** La prochaine édition : ce qu'elle est, dans combien de jours, et de quoi s'y inscrire. */

@@ -5,7 +5,7 @@ import {
   type RegistrationFacts,
   type Tier,
 } from '@arrakis/backend/domain';
-import { compareEditions } from '../../shared/edition-order.ts';
+import { compareEditions, compareLatestFirst } from '../../shared/edition-order.ts';
 import { daysUntil } from '../../shared/today.ts';
 
 /** Une édition de l'accueil : ce qu'il en affiche, et les faits de son statut et de ses inscriptions. */
@@ -36,9 +36,8 @@ export interface HomeData {
   readonly plannedEndDate: string | null;
 }
 
+/** Les éditions en cours, puis celles qui suivent la prochaine (glossaire). */
 export interface HomeAgenda {
-  /** L'édition à venir la plus proche ; null s'il n'y en a pas. */
-  readonly nextEdition: HomeEdition | null;
   readonly ongoing: readonly HomeEdition[];
   /** Les éditions à venir après la prochaine. */
   readonly following: readonly HomeEdition[];
@@ -47,16 +46,22 @@ export interface HomeAgenda {
 /** Au-delà, l'agenda renvoie à la page Événements. */
 const MAX_FOLLOWING = 4;
 
-/** Ce que l'accueil annonce au jour `today` (AAAA-MM-JJ). */
-export function homeAgenda(editions: readonly HomeEdition[], today: string): HomeAgenda {
-  const sorted = editions.toSorted(compareEditions);
-  const [nextEdition = null, ...following] = sorted.filter(
-    (edition) => editionStatus(edition, today) === 'upcoming',
-  );
+/** Ce que l'accueil annonce au jour `today` (AAAA-MM-JJ) ; `nextEdition` est null sans édition à venir. */
+export function announcedEditions(
+  editions: readonly HomeEdition[],
+  today: string,
+): { readonly nextEdition: HomeEdition | null; readonly agenda: HomeAgenda } {
+  const [nextEdition = null, ...following] = editions
+    .filter((edition) => editionStatus(edition, today) === 'upcoming')
+    .toSorted(compareEditions);
   return {
     nextEdition,
-    ongoing: sorted.filter((edition) => editionStatus(edition, today) === 'ongoing').reverse(),
-    following: following.slice(0, MAX_FOLLOWING),
+    agenda: {
+      ongoing: editions
+        .filter((edition) => editionStatus(edition, today) === 'ongoing')
+        .toSorted(compareLatestFirst),
+      following: following.slice(0, MAX_FOLLOWING),
+    },
   };
 }
 
