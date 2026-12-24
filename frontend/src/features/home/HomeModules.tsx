@@ -2,8 +2,7 @@ import { LEADERBOARD_MIN_GAMES } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
-import { crestTagOf } from '../../shared/identity/crest-tag.ts';
-import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
+import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
@@ -15,17 +14,18 @@ const SHOWN_TEAMS = 4;
 
 /** La ligne de modules sous le récap : records, ligue et communauté. */
 export function HomeModules({
-  data: { players, playedEditions, league },
+  data: { players, playedEditions, league, seasonUnread, leagueUnread },
   today,
 }: {
-  readonly data: Pick<HomeData, 'players' | 'playedEditions' | 'league'>;
+  readonly data: HomeData;
   readonly today: string;
 }) {
+  if (seasonUnread && leagueUnread) return null;
   return (
     <div className="home-modules">
-      <Records records={seasonRecords(players, playedEditions)} />
-      <League league={league} today={today} />
-      <Community {...communityFigures(players, playedEditions)} />
+      {!seasonUnread && <Records records={seasonRecords(players, playedEditions)} />}
+      {!leagueUnread && <League league={league} today={today} />}
+      {!seasonUnread && <Community {...communityFigures(players, playedEditions)} />}
     </div>
   );
 }
@@ -103,23 +103,10 @@ function League({
           {rows.map(({ rank, team, wins, losses, permanent }) => (
             <li key={team}>
               <span className="home-module-rank">{rank}</span>
-              {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
-              <span aria-hidden="true">
-                <TeamCrest
-                  teamTag={permanent?.tag ?? crestTagOf(team)}
-                  color={permanent?.color ?? undefined}
-                />
-              </span>
-              <div className="home-module-name">
-                {permanent ? (
-                  <Link to={`/team/${permanent.id}`}>{permanent.name}</Link>
-                ) : (
-                  <span>{team}</span>
-                )}
-              </div>
+              <NamedTeam team={team} permanent={permanent} className="home-module-name" />
               <span className="home-module-score">
                 <span aria-hidden="true">{`${String(wins)}–${String(losses)}`}</span>
-                <span className="sr-only">{t('home.league.record', { wins, losses })}</span>
+                <span className="sr-only">{t('home.league.winsLosses', { wins, losses })}</span>
               </span>
             </li>
           ))}

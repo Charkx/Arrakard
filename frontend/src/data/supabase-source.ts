@@ -121,18 +121,18 @@ async function loadActiveSeason(client: PostgrestClient, slug: string) {
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
   const organizationPromise = organizationId(client, slug);
-  const [{ editions, playedEditions, league }, season, lastRecap] = await Promise.all([
+  const [editions, season, lastRecap] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
-    loadHomeSeason(client, slug).catch(() => NO_SEASON),
+    loadHomeSeason(client, slug).catch(() => ({ ...NO_SEASON, seasonUnread: true })),
     loadLastRecap(client, organizationPromise).catch(() => null),
   ]);
-  return { editions, playedEditions, league, ...season, lastRecap };
+  return { ...editions, ...season, lastRecap };
 }
 
-type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate'>;
+type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate' | 'seasonUnread'>;
 
-const NO_SEASON: HomeSeason = { players: [], plannedEndDate: null };
+const NO_SEASON: HomeSeason = { players: [], plannedEndDate: null, seasonUnread: false };
 
 async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
   const season = await findActiveSeason(client, slug);
@@ -140,13 +140,14 @@ async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<Ho
   return {
     players: await loadEntries(client, season.id),
     plannedEndDate: season.planned_end_date,
+    seasonUnread: false,
   };
 }
 
 async function loadHomeEditions(
   client: PostgrestClient,
   organizationPromise: Promise<string>,
-): Promise<Pick<HomeData, 'editions' | 'playedEditions' | 'league'>> {
+): Promise<Pick<HomeData, 'editions' | 'playedEditions' | 'league' | 'leagueUnread'>> {
   const organization = await organizationPromise;
   const rows = await client
     .from('edition_page_view')
@@ -155,16 +156,41 @@ async function loadHomeEditions(
     .eq('organization_id', organization)
     .overrideTypes<EditionPageRow[], { merge: false }>();
   if (rows.error) throw rows.error;
-  const editions = rows.data.map(toHeader);
-  return {
-    editions,
-    playedEditions: rows.data
-      // Une saison ouverte est la saison active (glossaire).
-      .filter((row) => row.season_status === 'open' && row.match_count > 0)
-      .map((row) => ({ matchCount: row.match_count, eventMvp: row.event_mvp_nickname })),
+  // Une saison ouverte est la saison active (glossaire).
+  const inSeason = rows.data.filter((row) => row.season_status === 'open');
+  const [eventMvps, league] = await Promise.all([
+    loadEventMvps(client, organization),
     // Un module de plus : sans lui, l'accueil s'affiche quand même.
-    league: await loadHomeLeague(client, organization, editions).catch(() => null),
+    loadHomeLeague(client, organization, inSeason.map(toHeader))
+      .then((found) => ({ league: found, leagueUnread: false }))
+      .catch(() => ({ league: null, leagueUnread: true })),
+  ]);
+  return {
+    editions: rows.data.map(toHeader),
+    playedEditions: inSeason
+      .filter((row) => row.match_count > 0)
+      .map((row) => ({
+        matchCount: row.match_count,
+        eventMvpPlayerId: eventMvps.get(row.edition_id) ?? null,
+      })),
+    ...league,
   };
+}
+
+/** Le MVP de soirée de chaque édition, par identifiant : la vue ne donne que son pseudo. */
+async function loadEventMvps(
+  client: PostgrestClient,
+  organization: string,
+): Promise<ReadonlyMap<string, string>> {
+  const rows = await client
+    .from('editions')
+    .select('id, event_mvp_player_id')
+    .eq('organization_id', organization)
+    .not('event_mvp_player_id', 'is', null)
+    .overrideTypes<{ id: string; event_mvp_player_id: string }[], { merge: false }>();
+  // Un record de moins : sans eux, l'accueil s'affiche quand même.
+  if (rows.error) return new Map();
+  return new Map(rows.data.map((row) => [row.id, row.event_mvp_player_id]));
 }
 
 /** La ligue en cours, ses matchs publiés et les équipes ; null s'il n'y en a pas. */

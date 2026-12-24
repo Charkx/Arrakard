@@ -464,12 +464,14 @@
   color: var(--ink);
 }
 
-.home-module-name a {
-  color: inherit;
+.home-module-name a,
+a.home-module-name {
+  color: var(--ink);
   text-decoration: none;
 }
 
 .home-module-name a:hover,
+a.home-module-name:hover,
 .home-module-more:hover {
   text-decoration: underline;
 }

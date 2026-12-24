@@ -830,11 +830,13 @@ const HOME: HomeData = {
   plannedEndDate: '2026-12-31',
   lastRecap: HOME_RECAP,
   playedEditions: [
-    { matchCount: 7, eventMvp: 'Lanterne' },
-    { matchCount: 7, eventMvp: 'Lanterne' },
-    { matchCount: 12, eventMvp: null },
+    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
+    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
+    { matchCount: 12, eventMvpPlayerId: null },
   ],
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
+  seasonUnread: false,
+  leagueUnread: false,
 };
 
 /** Les états de l'accueil, choisis par `/?home=`. */
@@ -856,7 +858,13 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
   },
   'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
   'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null, league: null },
-  'saison-sans-match': { ...HOME, players: [], playedEditions: [], league: null },
+  'saison-sans-match': {
+    ...HOME,
+    editions: HOME.editions.filter((edition) => edition !== HOME_LEAGUE),
+    players: [],
+    playedEditions: [],
+    league: null,
+  },
   'sans-recap': { ...HOME, lastRecap: null },
   // Une journée de ligue : ni vainqueur, ni MVP ; et un nom d'édition très long.
   'recap-journee': {

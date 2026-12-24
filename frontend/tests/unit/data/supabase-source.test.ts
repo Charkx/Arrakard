@@ -299,6 +299,7 @@ describe('lire l’accueil', () => {
         editions: [{ name: 'ArrakIn House #6' }],
         players: [],
         plannedEndDate: null,
+        seasonUnread: true,
       });
     },
   );
@@ -320,7 +321,6 @@ describe('lire les modules de l’accueil', () => {
     type: 'league_div2',
     date: '2026-01-05',
     match_count: 1,
-    event_mvp_nickname: 'Hauban',
     season_status: 'open',
   };
   const rows = (['A', 'B'] as const).map((side) => ({
@@ -335,10 +335,13 @@ describe('lire les modules de l’accueil', () => {
   }));
 
   it('donne la ligue en cours avec ses matchs, et les éditions jouées de la saison', async () => {
-    const asked = serveEdition(league, { edition_matches_view: rows });
+    const asked = serveEdition(league, {
+      edition_matches_view: rows,
+      editions: [{ id: EDITION_ID, event_mvp_player_id: 'p-1' }],
+    });
 
     expect(await supabaseSource().loadHome()).toMatchObject({
-      playedEditions: [{ matchCount: 1, eventMvp: 'Hauban' }],
+      playedEditions: [{ matchCount: 1, eventMvpPlayerId: 'p-1' }],
       league: {
         edition: { name: 'Ligue D2' },
         matches: [{ teamA: 'PHA', teamB: 'MAR', winnerTeam: 'PHA' }],
@@ -358,12 +361,25 @@ describe('lire les modules de l’accueil', () => {
     expect((await supabaseSource().loadHome()).playedEditions).toEqual([]);
   });
 
+  it.each(['closed', null])(
+    'ne suit pas une ligue hors de la saison active : %s',
+    async (status) => {
+      serveEdition({ ...league, season_status: status });
+
+      expect(await supabaseSource().loadHome()).toMatchObject({
+        league: null,
+        leagueUnread: false,
+      });
+    },
+  );
+
   it('garde l’accueil quand les matchs de la ligue ne se lisent pas', async () => {
     serveEdition(league, { edition_matches_view: 'fails' });
 
     expect(await supabaseSource().loadHome()).toMatchObject({
       editions: [{ name: 'Ligue D2' }],
       league: null,
+      leagueUnread: true,
     });
   });
 });

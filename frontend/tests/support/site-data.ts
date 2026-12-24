@@ -375,6 +375,8 @@ export function inMemorySource({
             lastRecap: null,
             playedEditions: [],
             league: null,
+            seasonUnread: false,
+            leagueUnread: false,
             ...home,
           }),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),

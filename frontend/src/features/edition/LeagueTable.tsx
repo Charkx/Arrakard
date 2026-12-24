@@ -1,7 +1,5 @@
-import { Link } from 'react-router-dom';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { crestTagOf } from '../../shared/identity/crest-tag.ts';
-import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
+import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import type { LeagueTableRow } from '../../shared/league-table.ts';
 
 /** Le classement de ligue (glossaire) : les équipes, leurs victoires et leurs défaites. */
@@ -30,20 +28,7 @@ export function LeagueTable({ rows }: { readonly rows: readonly LeagueTableRow[]
               <td className="ev-standings-rank">{rank}</td>
               <td>
                 <div className="ev-team-cell">
-                  {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
-                  <span aria-hidden="true">
-                    <TeamCrest
-                      teamTag={permanent?.tag ?? crestTagOf(team)}
-                      color={permanent?.color ?? undefined}
-                    />
-                  </span>
-                  {permanent ? (
-                    <Link className="ev-team-link" to={`/team/${permanent.id}`}>
-                      {permanent.name}
-                    </Link>
-                  ) : (
-                    <span className="ev-team-link">{team}</span>
-                  )}
+                  <NamedTeam team={team} permanent={permanent} className="ev-team-link" />
                 </div>
               </td>
               <td className="ev-league-wins">{wins}</td>

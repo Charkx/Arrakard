@@ -455,7 +455,7 @@ describe('les modules de l’accueil', () => {
           games: 9,
         }),
       ],
-      playedEditions: [{ matchCount: 7, eventMvp: 'Lanterne' }],
+      playedEditions: [{ matchCount: 7, eventMvpPlayerId: 'p-1' }],
     });
     const records = await moduleOf('Records de la saison');
 
@@ -504,8 +504,8 @@ describe('les modules de l’accueil', () => {
     openHome({
       players: [anEntry({ playerId: 'p-1', tier: 'gold' })],
       playedEditions: [
-        { matchCount: 7, eventMvp: null },
-        { matchCount: 5, eventMvp: null },
+        { matchCount: 7, eventMvpPlayerId: null },
+        { matchCount: 5, eventMvpPlayerId: null },
       ],
     });
     const community = await moduleOf('La communauté');
@@ -523,6 +523,19 @@ describe('les modules de l’accueil', () => {
 
     expect((await moduleOf('Records de la saison')).getByText(/Il faut 5 parties/)).toBeDefined();
     expect((await moduleOf('Ligue')).getByText('Aucune ligue en cours.')).toBeDefined();
-    expect((await moduleOf('La communauté')).getByText(/La saison démarre/)).toBeDefined();
+    expect((await moduleOf('La communauté')).getByText(/Les chiffres arrivent/)).toBeDefined();
+  });
+
+  it('masque un module dont la lecture a échoué, sans dire que la saison est vide', async () => {
+    openHome({ seasonUnread: true });
+
+    await moduleOf('Ligue');
+    expect(screen.queryByRole('region', { name: 'Records de la saison' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'La communauté' })).toBeNull();
+    cleanup();
+
+    openHome({ leagueUnread: true });
+    await moduleOf('La communauté');
+    expect(screen.queryByRole('region', { name: 'Ligue' })).toBeNull();
   });
 });

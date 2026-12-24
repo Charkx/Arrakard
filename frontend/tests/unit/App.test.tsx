@@ -154,6 +154,8 @@ const HOME = {
   lastRecap: null,
   playedEditions: [],
   league: null,
+  seasonUnread: false,
+  leagueUnread: false,
 };
 const PLAYER = { profile: aProfile(), matches: [] };
 

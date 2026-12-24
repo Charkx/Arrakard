@@ -4,6 +4,7 @@ import {
   editionStatus,
   leagueDivision,
   rankLeaderboard,
+  rankSeasonMvps,
   type EditionStatus,
   type LeaderboardPlayer,
   type RegistrationFacts,
@@ -47,8 +48,8 @@ export interface HomeRecap extends RecapData {
 /** Une édition de la saison active qui a des matchs publiés : de quoi la compter. */
 export interface PlayedEdition {
   readonly matchCount: number;
-  /** Le pseudo de son MVP de soirée, ou null. */
-  readonly eventMvp: string | null;
+  /** Son MVP de soirée ; null s'il n'y en a pas, ou s'il n'a pas pu être lu. */
+  readonly eventMvpPlayerId: string | null;
 }
 
 /** La ligue que suit l'accueil, avec de quoi la classer. */
@@ -67,8 +68,11 @@ export interface HomeData {
   readonly lastRecap: HomeRecap | null;
   /** Les éditions jouées de la saison active ; aucune sans saison active. */
   readonly playedEditions: readonly PlayedEdition[];
-  /** Null si aucune ligue n'est en cours, ou si ses matchs n'ont pas pu être lus. */
+  /** Null si aucune ligue de la saison active n'est en cours. */
   readonly league: HomeLeague | null;
+  /** Une lecture a échoué : le module se masque, il ne dit pas que la saison est vide. */
+  readonly seasonUnread: boolean;
+  readonly leagueUnread: boolean;
 }
 
 /** Les éditions en cours, puis celles à venir, sans la prochaine (glossaire). */
@@ -145,8 +149,9 @@ export interface SeasonRecord {
 }
 
 /**
- * Les records de la saison. Seuls les joueurs du classement y figurent : non archivés, avec son
- * minimum de parties. Un record que personne ne tient manque. À égalité, le mieux classé.
+ * Les records de la saison (glossaire). Le KDA, le winrate et la hausse demandent le minimum de
+ * parties du classement ; à égalité, le mieux classé. Les titres de MVP suivent le classement
+ * MVP du règlement (`rankSeasonMvps`), sans minimum. Un record que personne ne tient manque.
  */
 export function seasonRecords(
   players: readonly HomePlayer[],
@@ -165,16 +170,37 @@ export function seasonRecords(
   };
   return [
     ...record('kda', ({ kda }) => kda),
-    ...record(
-      'eventMvps',
-      ({ nickname }) => playedEditions.filter(({ eventMvp }) => eventMvp === nickname).length,
-    ),
+    ...mostEventMvps(players, playedEditions),
     ...record('winrate', ({ winrate }) => winrate),
     ...record('rise', ratingDelta),
   ];
 }
 
-/** La communauté en chiffres dans la saison active. */
+/** Le joueur non archivé qui a le plus de titres de MVP de soirée ; aucun sans titre. */
+function mostEventMvps(
+  players: readonly HomePlayer[],
+  playedEditions: readonly PlayedEdition[],
+): SeasonRecord[] {
+  const nicknames = new Map(
+    players.filter(({ archived }) => !archived).map((p) => [p.playerId, p.nickname]),
+  );
+  const events = playedEditions.flatMap(({ eventMvpPlayerId }) =>
+    eventMvpPlayerId !== null && nicknames.has(eventMvpPlayerId)
+      ? [{ eventMvpPlayerId, matchMvpPlayerIds: [] }]
+      : [],
+  );
+  const nicknameOf = (playerId: string) => nicknames.get(playerId) ?? '';
+  return rankSeasonMvps(events, nicknameOf)
+    .slice(0, 1)
+    .map(({ playerId, titles }) => ({
+      kind: 'eventMvps',
+      playerId,
+      nickname: nicknameOf(playerId),
+      value: titles,
+    }));
+}
+
+/** La communauté en chiffres (glossaire), dans la saison active. */
 export interface CommunityFigures {
   readonly players: number;
   readonly editions: number;
