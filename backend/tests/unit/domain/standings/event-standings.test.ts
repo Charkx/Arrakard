@@ -97,10 +97,46 @@ describe('computeEventStandings', () => {
     const rows = computeEventStandings(event, nicknameOf);
 
     // ahri et zed : 5 pts, 0 kill → pseudo ; bard : −3 + 9 = 6 pts.
+    expect(rows.map((r) => r.playerId)).toEqual(['bard', 'ahri', 'zed']);
+  });
+
+  it('donne le même rang aux joueurs que ni les points ni les kills ne départagent', () => {
+    const event = {
+      matches: [
+        anEventMatch([
+          aMatchPerformance({ playerId: 'bard', result: 'win', kills: 1 }),
+          aMatchPerformance({ playerId: 'zed', result: 'win' }),
+          aMatchPerformance({ playerId: 'ahri', result: 'win' }),
+          aMatchPerformance({ playerId: 'lux', result: 'loss' }),
+        ]),
+      ],
+    };
+
+    const rows = computeEventStandings(event, nicknameOf);
+
     expect(rows.map((r) => [r.playerId, r.rank])).toEqual([
       ['bard', 1],
       ['ahri', 2],
-      ['zed', 3],
+      ['zed', 2],
+      ['lux', 4],
+    ]);
+  });
+
+  it('à points égaux, plus de kills donne un meilleur rang', () => {
+    const event = {
+      matches: [
+        anEventMatch([
+          aMatchPerformance({ playerId: 'ahri', result: 'win', assists: 3 }),
+          aMatchPerformance({ playerId: 'zed', result: 'win', kills: 2 }),
+        ]),
+      ],
+    };
+
+    const rows = computeEventStandings(event, nicknameOf);
+
+    expect(rows.map((r) => [r.playerId, r.points, r.rank])).toEqual([
+      ['zed', 11, 1],
+      ['ahri', 11, 2],
     ]);
   });
 

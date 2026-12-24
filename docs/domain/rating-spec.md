@@ -216,7 +216,8 @@ points = victoires × win + défaites × loss
 Barème officiel par défaut : win **+5**, loss **−3**, kill **+3**, assist **+2**,
 death **−3**, mvpSoiree **+10**, mvpMatch **0**.
 
-Départage : points, puis kills (décroissants), puis pseudo (alphabétique).
+Départage : points, puis kills (décroissants). Les joueurs encore à égalité ont
+le même rang (1, 2, 2, 4) et se suivent par pseudo (alphabétique).
 
 ## Anomalies connues de la v1
 

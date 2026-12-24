@@ -85,9 +85,11 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     select s.edition_id, s.player_id, s.rank, s.team, s.role, s.champion, s.games, s.wins,
            s.losses, s.kills, s.deaths, s.assists, s.is_event_mvp, s.match_mvp_count,
            s.result_points, s.stat_points, s.mvp_points, s.points
-    from edition_standings s join editions e on e.id = s.edition_id
+    from edition_standings s
+    join editions e on e.id = s.edition_id
+    join players p on p.id = s.player_id
     where s.organization_id = ${organizationId}
-    order by e.date, e.id, s.rank, s.player_id`;
+    order by e.date, e.id, s.rank, p.nickname collate "fr-x-icu", s.player_id`;
   const recaps = await db<ProjectionRows['publication_recaps'][number][]>`
     select r.publication_id, r.edition_id, r.winner_team, r.event_mvp_player_id, r.tier_change_count,
            r.newcomer_count

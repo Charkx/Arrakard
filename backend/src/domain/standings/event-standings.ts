@@ -81,7 +81,7 @@ const collator = new Intl.Collator('fr', { sensitivity: 'base' });
 
 /**
  * Classement en points d'une édition selon son barème. Départage : points,
- * puis kills, puis pseudo.
+ * puis kills. Les joueurs encore à égalité ont le même rang, rangés par pseudo.
  */
 export function computeEventStandings(
   event: EventFacts,
@@ -124,15 +124,18 @@ export function computeEventStandings(
     };
   });
 
+  const byScore = (a: Score, b: Score) => b.points - a.points || b.kills - a.kills;
   return rows
     .sort(
-      (a, b) =>
-        b.points - a.points ||
-        b.kills - a.kills ||
-        collator.compare(nicknameOf(a.playerId), nicknameOf(b.playerId)),
+      (a, b) => byScore(a, b) || collator.compare(nicknameOf(a.playerId), nicknameOf(b.playerId)),
     )
-    .map((row, index) => ({ rank: index + 1, ...row }));
+    .map((row, _index, sorted) => ({
+      rank: sorted.findIndex((other) => byScore(other, row) === 0) + 1,
+      ...row,
+    }));
 }
+
+type Score = Pick<EventStandingRow, 'points' | 'kills'>;
 
 interface PlayerAccumulator {
   playerId: string;
