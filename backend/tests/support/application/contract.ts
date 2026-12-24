@@ -1,8 +1,14 @@
-import { E1_E2_RATING_RULES, project, type Facts, type RatingRules } from '#domain/index.ts';
+import {
+  E1_E2_RATING_RULES,
+  OFFICIAL_SCORING,
+  project,
+  type Facts,
+  type RatingRules,
+} from '#domain/index.ts';
 import { describe, expect, it } from 'vitest';
 import { toFacts, type FactRows } from '#application/facts.ts';
 import { recomputeProjections, type RecomputePorts } from '#application/recompute.ts';
-import { FIXTURE_ROWS } from './fixture.ts';
+import { FIXTURE_ROWS, ZEPHYR_ID } from './fixture.ts';
 
 /** Ce qu'une implémentation des ports fournit à la suite de contrat. */
 export interface ContractHarness {
@@ -35,6 +41,21 @@ export function describeRecomputePortsContract(name: string, harness: () => Cont
       const facts = await ports.facts.readFacts(organizationId);
 
       expect(sorted(facts)).toEqual(sorted(toFacts(FIXTURE_ROWS)));
+    });
+
+    it('rend le barème propre à une édition et le MVP d’un match', async () => {
+      const { ports, seed } = harness();
+      const scoring = { ...OFFICIAL_SCORING, win: 7 };
+      const organizationId = await seed(E1_E2_RATING_RULES, {
+        ...FIXTURE_ROWS,
+        editions: FIXTURE_ROWS.editions.map((e) => ({ ...e, scoring })),
+        matches: FIXTURE_ROWS.matches.map((m) => ({ ...m, mvp_player_id: ZEPHYR_ID })),
+      });
+
+      const { editions, matches } = await ports.facts.readFacts(organizationId);
+
+      expect(editions.map((e) => e.scoring)).toEqual(editions.map(() => scoring));
+      expect(matches.map((m) => m.mvpPlayerId)).toEqual([ZEPHYR_ID]);
     });
 
     it('ne rend aucun fait pour une organisation qui n’en a pas', async () => {

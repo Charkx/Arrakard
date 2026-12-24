@@ -35,20 +35,32 @@ describe('la connexion par Supabase Auth', () => {
       persistSession: true,
       autoRefreshToken: false,
     });
-    const { error } = await client.signUp({
+    const { data, error } = await client.signUp({
       email: `site-${crypto.randomUUID()}@connexion.essai.local`,
       password: 'mot-de-passe-d-essai',
     });
     expect(error).toBeNull();
 
     const { auth, admin } = supabaseSession();
-    expect(await auth.currentUser()).toEqual({ name: '', role: null, adminExpired: false });
+    expect(await auth.currentUser()).toEqual({
+      accountId: data.user?.id,
+      name: '',
+      role: null,
+      adminExpired: false,
+    });
+    // Aucun admin n'a lié de carte à ce compte (ADR 0053).
+    expect(await auth.myCard()).toBeNull();
+    // Il n'est inscrit nulle part, et ne lit que son inscription (ADR 0054).
+    expect(await auth.myRegistration(crypto.randomUUID())).toBeNull();
     // La base refuse la liste de l'espace admin à qui n'est pas admin (ADR 0031).
     await expect(admin.editions()).rejects.toMatchObject({ code: '42501' });
     await expect(admin.draftMatches(crypto.randomUUID())).rejects.toMatchObject({
       code: '42501',
     });
     await expect(admin.editionMatches(crypto.randomUUID())).rejects.toMatchObject({
+      code: '42501',
+    });
+    await expect(admin.registrations(crypto.randomUUID())).rejects.toMatchObject({
       code: '42501',
     });
     await expect(admin.lastEditionChange(crypto.randomUUID())).rejects.toMatchObject({

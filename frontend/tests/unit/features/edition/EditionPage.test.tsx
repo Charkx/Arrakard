@@ -1,12 +1,16 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { OFFICIAL_SCORING } from '@arrakis/backend/domain';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   toMatches,
+  type EditionHeader,
   type EditionPageData,
   type MatchPlayerRow,
   type StandingRow,
 } from '#src/features/edition/edition.ts';
+import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
 import { aMatch, aProfile, openSite } from '#support/render.tsx';
+import { aSeasonCard } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -79,24 +83,57 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
       name: 'Ligue D1 #2',
       type: 'league_div1',
       date: '2026-02-09',
-      seasonName: 'Saison 3',
+      subtitle: null,
+      streamed: false,
+      capacity: null,
+      seasonClosed: false,
+      arrakisWon: null,
       location: null,
       description: null,
+      bannerPattern: null,
       eventMvp: null,
       closedAt: null,
       hasPublishedResults: false,
       hasPublishedFinal: false,
+      scoring: OFFICIAL_SCORING,
     },
     standings: [],
     matches: [],
     participants: [],
+    topRiser: null,
+    cards: [],
     ...overrides,
   };
 }
 
+/** Ouvre la page d'une édition dont l'en-tête et les données sont précisés. */
+function openEdition(header: Partial<EditionHeader>, data: Partial<EditionPageData> = {}) {
+  const base = anEdition();
+  return openSite('/event/e-1', {
+    editions: { 'e-1': { ...base, ...data, edition: { ...base.edition, ...header } } },
+  });
+}
+
+/** Les chiffres clés affichés : leur libellé et leur valeur. */
+const figures = () =>
+  [...document.querySelectorAll('.ak-key-figure')].map((figure) => [
+    figure.querySelector('dt')?.textContent,
+    figure.querySelector('dd')?.textContent,
+  ]);
+
+/** La seule ligne de l'onglet Matchs. */
+async function theMatch() {
+  await screen.findByRole('tab', { name: /^(Matchs|Journées)$/ });
+  const [match, ...others] = document.querySelectorAll<HTMLDetailsElement>('.ev-match');
+  if (!match || others.length > 0) throw new Error('Une seule ligne est attendue.');
+  return match;
+}
+
+const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
+
 describe('la page d’une édition', () => {
   it('s’ouvre depuis l’historique d’un joueur', async () => {
-    openSite('/player/p-lanterne', {
+    openSite('/player/p-lanterne?tab=matches', {
       players: { 'p-lanterne': { profile: aProfile(), matches: [aMatch({ editionId: 'e-1' })] } },
       editions: { 'e-1': anEdition() },
     });
@@ -105,6 +142,20 @@ describe('la page d’une édition', () => {
 
     expect(screen.getByTestId('address').textContent).toBe('/event/e-1');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ligue D1 #2' })).toBeDefined();
+  });
+
+  it.each([
+    { bannerPattern: 'moon', shown: 'moon', why: 'choisi par l’admin' },
+    { bannerPattern: null, shown: 'hexagons', why: 'de son type, sans motif choisi' },
+  ] as const)('porte la bannière du motif $why', async ({ bannerPattern, shown }) => {
+    const { edition } = anEdition();
+    const { container } = openSite('/event/e-1', {
+      editions: { 'e-1': anEdition({ edition: { ...edition, bannerPattern } }) },
+    });
+    await screen.findByRole('heading', { level: 1 });
+
+    const expected = render(<EditionBanner pattern={shown} />).container.querySelector('svg');
+    expect(container.querySelector('.ak-banner svg')?.innerHTML).toBe(expected?.innerHTML);
   });
 
   it('montre le classement de soirée de la base, avec les points de chaque joueur', async () => {
@@ -125,7 +176,8 @@ describe('la page d’une édition', () => {
       },
     });
 
-    const table = await screen.findByRole('table');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
+    const table = screen.getByRole('table', { name: 'Classement de soirée' });
     const rows = within(table).getAllByRole('row').slice(1);
     expect(
       rows.map((r) => [
@@ -141,79 +193,190 @@ describe('la page d’une édition', () => {
     expect(within(first).getByText(/MVP/)).toBeDefined();
   });
 
-  it('montre, pour chaque match, ses cinq lignes de rôle, les champions, les K/D/A et l’équipe gagnante', async () => {
-    openSite('/event/e-1', {
-      editions: {
-        'e-1': anEdition({
-          edition: { ...anEdition().edition, type: 'inhouse' },
-          matches: toMatches(aFullMatch(1)),
-        }),
-      },
-    });
+  it('déplie, pour chaque match, ses cinq lignes de rôle, les champions, les K/D/A et la durée', async () => {
+    openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1, { mvp: 'Phare MID' })) });
 
-    expect(await screen.findByText('PHA gagne')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail du match 1' }));
-
-    const rows = document.querySelectorAll('.ev-match-row');
+    const details = await theMatch();
+    expect(details.open).toBe(false);
+    expect(details.querySelector('.ev-game-head')?.textContent).toBe(
+      'Match 1 · PHA contre MAR · PHA gagne · MVP Phare MID · 31:05',
+    );
+    const rows = document.querySelectorAll('.ev-game-line');
     expect([...rows].map((r) => r.querySelector('.ev-role-pill')?.textContent)).toEqual([...ROLES]);
     const [a, b] = [...(rows[0]?.querySelectorAll('.ev-perf') ?? [])];
-    expect([
-      a?.querySelector('.ev-perf-name')?.textContent,
-      a?.querySelector('.ev-perf-kda')?.textContent,
-    ]).toEqual(['Phare TOP', '3/1/7']);
-    expect([
-      b?.querySelector('.ev-perf-name')?.textContent,
-      b?.querySelector('.ev-perf-kda')?.textContent,
-    ]).toEqual(['Marée TOP', '3/1/7']);
+    expect(a?.textContent).toBe('Phare TOP3/1/7');
+    expect(b?.textContent).toBe('Marée TOP3/1/7');
     expect(a?.classList.contains('win')).toBe(true);
-    expect(screen.getAllByRole('img', { name: 'Ornn' })).toHaveLength(5);
+    expect(document.querySelectorAll('img[alt="Ornn"]')).toHaveLength(5);
+  });
+
+  it('montre d’un match ses écus, son score, son MVP, et nomme le vainqueur sans s’en remettre à la couleur', async () => {
+    openEdition(
+      { type: 'inhouse' },
+      { matches: toMatches(aFullMatch(1, { winnerTeam: 'MAR', mvp: 'Marée MID' })) },
+    );
+
+    const row = await theMatch();
+    const summary = row.querySelector('summary');
+    expect([...row.querySelectorAll('.ak-crest')].map((c) => c.textContent)).toEqual([
+      'PHA',
+      'MAR',
+    ]);
+    expect(summary?.querySelector('.ev-score')?.textContent).toBe('0–1');
+    expect(summary?.querySelector('.ev-side.win')?.textContent).toContain('MAR (vainqueur)');
+    expect(within(row).getAllByText('(vainqueur)')).toHaveLength(1);
+    expect(summary?.querySelector('.ev-match-note')?.textContent).toBe('MVP Marée MID');
+  });
+
+  it('regroupe les manches de la finale en une ligne, avec leur score et leurs MVP', async () => {
+    openEdition(
+      { type: 'inhouse' },
+      {
+        matches: toMatches([
+          ...aFullMatch(1, { isFinal: true, mvp: 'Phare TOP' }),
+          ...aFullMatch(2, { isFinal: true, mvp: 'Marée MID', winnerTeam: 'MAR' }),
+          ...aFullMatch(3, { isFinal: true, mvp: 'Phare TOP' }),
+        ]),
+      },
+    );
+
+    const row = await theMatch();
+    expect(row.querySelector('.ev-score')?.textContent).toBe('2–1');
+    expect(row.querySelector('.ev-match-note')?.textContent).toBe(
+      'Finale · MVP Phare TOP, Marée MID',
+    );
+    expect(row.querySelectorAll('.ev-game')).toHaveLength(3);
   });
 
   it('groupe les matchs d’une ligue par journée, dans l’ordre', async () => {
-    openSite('/event/e-1', {
-      editions: {
-        'e-1': anEdition({
-          matches: toMatches([
-            ...aFullMatch(1, { matchday: 2 }),
-            ...aFullMatch(2, { matchday: 1 }),
-            ...aFullMatch(3, { matchday: 2, isFinal: true }),
-          ]),
-        }),
+    openEdition(
+      { type: 'league_div1' },
+      {
+        matches: toMatches([
+          ...aFullMatch(1, { matchday: 2 }),
+          ...aFullMatch(2, { matchday: 1 }),
+          ...aFullMatch(3, { matchday: 2, isFinal: true }),
+        ]),
       },
-    });
+    );
 
-    const days = await screen.findAllByRole('heading', { level: 3 });
-    expect(days.map((d) => d.textContent)).toEqual(['Journée 1', 'Journée 2']);
-    expect([...document.querySelectorAll('.ev-match-no')].map((m) => m.textContent)).toEqual([
-      'Match 2',
-      'Match 1',
-      'Finale · Match 3',
+    const days = await screen.findAllByRole('region', { name: /Journée/ });
+    expect(
+      days.map((day) => [
+        within(day).getByRole('heading', { level: 2 }).textContent,
+        [...day.querySelectorAll('.ev-game-head')].map((g) => g.textContent.split(' · ')[0]),
+      ]),
+    ).toEqual([
+      ['Journée 1', ['Match 2']],
+      ['Journée 2', ['Match 1', 'Match 3']],
     ]);
   });
 
-  it('montre les participants d’un événement externe, qui n’a pas de match', async () => {
-    openSite('/event/e-lan', {
-      editions: {
-        'e-lan': anEdition({
-          edition: {
-            ...anEdition().edition,
-            editionId: 'e-lan',
-            name: 'LAN de printemps',
-            type: 'external_event',
-            location: 'Lyon',
-          },
-          participants: [
-            { playerId: 'a', nickname: 'Amarre' },
-            { playerId: 's', nickname: 'Sextant' },
-          ],
-        }),
-      },
-    });
+  it('garde l’onglet choisi dans l’adresse', async () => {
+    openEdition(
+      { type: 'inhouse' },
+      { matches: toMatches(aFullMatch(1)), standings: [aStanding()] },
+    );
 
-    expect(await screen.findByText('Participants')).toBeDefined();
+    await screen.findByRole('tab', { name: 'Matchs', selected: true });
+    for (const [name, id] of [
+      ['Classement', 'standings'],
+      ['Équipes du soir', 'teams'],
+      ['Format', 'format'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('tab', { name }));
+      expect(screen.getByTestId('address').textContent).toBe(`/event/e-1?tab=${id}`);
+    }
+    fireEvent.click(screen.getByRole('tab', { name: 'Matchs' }));
+    expect(screen.getByTestId('address').textContent).toBe('/event/e-1');
+  });
+
+  it.each([
+    ['inhouse', ['Matchs', 'Classement', 'Équipes du soir', 'Format']],
+    ['tournament', ['Matchs', 'Classement', 'Équipes', 'Format']],
+    ['league_div2', ['Journées', 'Classement', 'Équipes', 'Format']],
+  ] as const)('nomme ses onglets selon son type : %s', async (type, expected) => {
+    openEdition({ type }, { matches: toMatches(aFullMatch(1)), standings: [aStanding()] });
+
+    await screen.findAllByRole('tab');
+    expect(tabs()).toEqual(expected);
+  });
+
+  it('montre chaque équipe avec son écu, et ses joueurs : rôle, lien, note de la saison', async () => {
+    openEdition(
+      { type: 'inhouse' },
+      {
+        matches: toMatches(aFullMatch(1)),
+        cards: [aSeasonCard({ playerId: 'p-B0', rating: 91, tier: 'elite' })],
+      },
+    );
+    fireEvent.click(await screen.findByRole('tab', { name: 'Équipes du soir' }));
+
+    const teams = within(screen.getByRole('tabpanel')).getAllByRole('region');
+    expect(
+      teams.map((team) => [
+        within(team).getByRole('heading', { level: 2 }).textContent,
+        team.querySelector('.ak-crest')?.textContent,
+        within(team).getAllByRole('listitem').length,
+      ]),
+    ).toEqual([
+      ['MAR', 'MAR', 5],
+      ['PHA', 'PHA', 5],
+    ]);
+    const [top, jungle] = within(teams[0] ?? document.body).getAllByRole('listitem');
+    expect(top?.textContent).toBe('TopMarée TOPNote 91');
+    expect(top?.querySelector('a')?.getAttribute('href')).toBe('/player/p-B0');
+    expect(jungle?.textContent).toBe('JungleMarée JGL');
+  });
+
+  it('écrit le barème de l’édition, une ligne par règle', async () => {
+    openEdition(
+      {
+        scoring: { win: 7, loss: -1, kill: 3, assist: 2, death: -3, mvpEvent: 1000, mvpMatch: 0 },
+      },
+      { matches: toMatches(aFullMatch(1)) },
+    );
+    fireEvent.click(await screen.findByRole('tab', { name: 'Format' }));
+
+    const panel = screen.getByRole('tabpanel');
+    const rules = [...panel.querySelectorAll('dt')].map((rule) => [
+      rule.textContent,
+      rule.nextElementSibling?.textContent.replace(/\s/g, ' '),
+    ]);
+    expect(rules).toEqual([
+      ['Victoire', '+7 points'],
+      ['Défaite', '-1 point'],
+      ['Kill', '+3 points'],
+      ['Assist', '+2 points'],
+      ['Mort', '-3 points'],
+      ['MVP de soirée', '+1 000 points'],
+      ['MVP de match', '0 point'],
+    ]);
+  });
+
+  it('cache l’onglet Format tant que la base en ligne ne donne pas le barème', async () => {
+    openEdition({ scoring: null }, { matches: toMatches(aFullMatch(1)) });
+
+    await screen.findAllByRole('tab');
+    expect(tabs()).toEqual(['Journées', 'Équipes']);
+  });
+
+  it('montre les participants d’un événement externe, qui n’a ni match ni onglet', async () => {
+    openEdition(
+      { type: 'external_event', location: 'Lyon' },
+      {
+        participants: [
+          { playerId: 'a', nickname: 'Amarre' },
+          { playerId: 's', nickname: 'Sextant' },
+        ],
+      },
+    );
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Participants' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Amarre' })).toBeDefined();
-    expect(screen.getByText('Lyon')).toBeDefined();
-    expect(screen.queryByText('Matchs')).toBeNull();
+    expect(screen.getByText(/Lyon/)).toBeDefined();
+    expect(tabs()).toEqual([]);
+    expect(screen.queryByText(/Aucun match/)).toBeNull();
   });
 
   it('dit qu’un lien ne mène à aucune édition', async () => {
@@ -230,10 +393,16 @@ describe('la page d’une édition', () => {
 
   it('existe aussi en anglais', async () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
-    openSite('/event/e-1', { editions: { 'e-1': anEdition({ standings: [aStanding()] }) } });
+    openEdition(
+      { streamed: true },
+      { matches: toMatches(aFullMatch(1)), standings: [aStanding()] },
+    );
 
-    expect(await screen.findByText('Night standings')).toBeDefined();
-    expect(screen.getByText('League · Division 1')).toBeDefined();
+    expect(await screen.findByText('League · Division 1')).toBeDefined();
+    expect(screen.getByText('Streamed on Twitch')).toBeDefined();
+    expect(screen.getByText('(winner)')).toBeDefined();
+    fireEvent.click(screen.getByRole('tab', { name: 'Standings' }));
+    expect(screen.getByRole('table', { name: 'Night standings' })).toBeDefined();
   });
 });
 
@@ -276,5 +445,225 @@ describe('le statut d’une édition (ADR 0013)', () => {
     openSite('/event/e-1', { editions: { 'e-1': anEdition({ edition }) } });
 
     expect(await screen.findByText(label)).toBeDefined();
+  });
+
+  it.each([
+    ['2026-02-16', 'fr-FR', 'Demain'],
+    ['2026-02-20', 'fr-FR', 'Dans 5 jours'],
+    ['2026-02-16', 'en-GB', 'Tomorrow'],
+    ['2026-02-20', 'en-GB', 'In 5 days'],
+  ])('compte les jours avant une édition à venir : %s, %s', async (date, language, label) => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
+    openEdition({ date });
+
+    expect(await screen.findByText(label)).toBeDefined();
+  });
+
+  it('compte au jour de Paris, déjà le lendemain tard le soir', async () => {
+    vi.setSystemTime(new Date('2026-02-15T23:30:00Z'));
+    openEdition({ date: '2026-02-17' });
+
+    expect(await screen.findByText('Demain')).toBeDefined();
+  });
+
+  it('n’a ni onglet ni message avant ses matchs, quand elle est à venir', async () => {
+    openEdition({ date: '2026-03-01' });
+
+    await screen.findByText('À venir');
+    expect(tabs()).toEqual([]);
+    expect(screen.queryByText(/Aucun match/)).toBeNull();
+    expect(figures()).toEqual([]);
+  });
+
+  it('ne montre que l’en-tête d’un événement externe à venir sans participant', async () => {
+    openEdition({ type: 'external_lan', date: '2026-03-01' });
+
+    await screen.findByText('Dans 14 jours');
+    expect(screen.queryByRole('heading', { name: 'Participants' })).toBeNull();
+    expect(screen.queryByText(/Aucun participant/)).toBeNull();
+  });
+
+  it.each([
+    [
+      'à venir, avec ses participants',
+      '2026-03-01',
+      [{ playerId: 'a', nickname: 'Amarre' }],
+      'Amarre',
+    ],
+    [
+      'passé, sans participant',
+      '2026-02-09',
+      [],
+      'Aucun participant enregistré pour cet événement.',
+    ],
+  ])(
+    'garde le bloc Participants d’un événement externe %s',
+    async (_case, date, participants, shown) => {
+      openEdition({ type: 'external_lan', date }, { participants });
+
+      expect(await screen.findByRole('heading', { name: 'Participants' })).toBeDefined();
+      expect(screen.getByText(shown)).toBeDefined();
+    },
+  );
+
+  it('dit qu’aucun match n’est publié quand elle est en cours, sans compte à rebours', async () => {
+    openEdition({});
+
+    expect(await screen.findByText('Aucun match publié pour cette édition.')).toBeDefined();
+    expect(tabs()).toEqual([]);
+    expect(document.querySelector('.ev-countdown')).toBeNull();
+  });
+
+  it('résume une édition terminée : vainqueur, finale, MVP, plus grosse progression', async () => {
+    openEdition(
+      { hasPublishedResults: true, hasPublishedFinal: true, eventMvp: 'Phare MID' },
+      {
+        matches: toMatches([
+          ...aFullMatch(1, { isFinal: true, winnerTeam: 'MAR' }),
+          ...aFullMatch(2, { isFinal: true, winnerTeam: 'MAR' }),
+        ]),
+        topRiser: { nickname: 'Marée TOP', gain: 14 },
+      },
+    );
+
+    await screen.findByText('Terminée');
+    expect(figures()).toEqual([
+      ['Vainqueur', 'MAR'],
+      ['Finale', 'MAR 2–0 PHA'],
+      ['MVP', 'Phare MID'],
+      ['Plus grosse progression', 'Marée TOP +14'],
+    ]);
+    expect(screen.getByText('9 février 2026 · 2 équipes, 10 joueurs')).toBeDefined();
+  });
+
+  describe('l’équipe championne', () => {
+    const champions = () => screen.queryByRole('region', { name: /L’équipe championne/ });
+    const playersOf = (region: HTMLElement | null) =>
+      [...(region?.querySelectorAll('a') ?? [])].map((link) => link.getAttribute('href'));
+    const final = { hasPublishedResults: true, hasPublishedFinal: true };
+
+    it('se montre en cinq cartes de la saison de l’édition, de TOP à SUP', async () => {
+      openEdition(final, {
+        matches: toMatches([
+          ...aFullMatch(1, { isFinal: true }),
+          ...aFullMatch(2, { isFinal: true, winnerTeam: 'MAR' }),
+        ]),
+        cards: ROLES.map((_, line) =>
+          aSeasonCard({ playerId: `p-B${String(line)}`, rating: 80 + line, tier: 'gold' }),
+        ),
+      });
+
+      await screen.findByText('Terminée');
+      const region = champions();
+      expect(region?.querySelector('h2')?.textContent).toBe('L’équipe championne · MAR');
+      expect(playersOf(region)).toEqual(ROLES.map((_, line) => `/player/p-B${String(line)}`));
+      const cards = [...(region?.querySelectorAll('.pch-frame') ?? [])];
+      expect(cards).toHaveLength(5);
+      expect(cards.map((card) => card.textContent)).toEqual(
+        ROLES.map((_, line) => expect.stringContaining(String(80 + line)) as string),
+      );
+    });
+
+    it('nomme sans note les joueurs qui n’en ont pas dans cette saison', async () => {
+      openEdition(final, { matches: toMatches(aFullMatch(1, { isFinal: true })) });
+
+      await screen.findByText('Terminée');
+      const region = champions();
+      expect(region?.querySelectorAll('.pch-frame')).toHaveLength(0);
+      expect(region?.querySelectorAll('.ak-avatar--unrated')).toHaveLength(5);
+      expect(playersOf(region)).toHaveLength(5);
+    });
+
+    it('garde à sa place un joueur sans carte, entre celles des autres', async () => {
+      openEdition(final, {
+        matches: toMatches(aFullMatch(1, { isFinal: true, winnerTeam: 'MAR' })),
+        // Le jungler n'a pas de carte : archivé, par exemple.
+        cards: [0, 2, 3, 4].map((line) => aSeasonCard({ playerId: `p-B${String(line)}` })),
+      });
+
+      await screen.findByText('Terminée');
+      const region = champions();
+      expect(playersOf(region)).toEqual(ROLES.map((_, line) => `/player/p-B${String(line)}`));
+      expect(region?.querySelectorAll('ul')).toHaveLength(1);
+      expect(region?.querySelectorAll('.ev-tile')).toHaveLength(1);
+    });
+
+    it('dit que les notes n’ont pas pu être lues, et garde les noms et les rôles', async () => {
+      openEdition(final, { matches: toMatches(aFullMatch(1, { isFinal: true })), cards: null });
+
+      await screen.findByText('Terminée');
+      const region = champions();
+      expect(region?.textContent).toContain('Les notes n’ont pas pu être chargées.');
+      expect(playersOf(region)).toHaveLength(5);
+      expect(region?.textContent).toContain('Jungle');
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Équipes' }));
+      const panel = screen.getByRole('tabpanel');
+      expect(panel.textContent).toContain('Les notes n’ont pas pu être chargées.');
+    });
+
+    it.each([
+      ['terminée sans finale', { closedAt: '2026-02-10T20:00:00Z' }, 'Terminée'],
+      ['en cours', { hasPublishedResults: true }, 'En cours'],
+    ])('ne paraît pas pour une édition %s', async (_case, header, status) => {
+      openEdition(header, { matches: toMatches(aFullMatch(1)) });
+
+      await screen.findByText(status);
+      expect(champions()).toBeNull();
+    });
+
+    it('ne paraît pas pour un événement externe gagné', async () => {
+      openEdition({ type: 'external_lan', arrakisWon: true });
+
+      await screen.findByText('Terminée');
+      expect(champions()).toBeNull();
+    });
+  });
+
+  it('ne montre que les chiffres clés connus d’une édition terminée', async () => {
+    openEdition({ closedAt: '2026-02-10T20:00:00Z' }, { matches: toMatches(aFullMatch(1)) });
+
+    await screen.findByText('Terminée');
+    expect(figures()).toEqual([]);
+  });
+
+  it('garde les chiffres clés pour la fin : une édition en cours n’en a pas', async () => {
+    openEdition(
+      { hasPublishedResults: true },
+      { matches: toMatches(aFullMatch(1)), topRiser: { nickname: 'Vigie', gain: 3 } },
+    );
+
+    await screen.findByText('En cours');
+    expect(figures()).toEqual([]);
+  });
+
+  it('donne gagnant Arrakis quand l’admin a déclaré gagné un événement externe', async () => {
+    openEdition({ type: 'external_lan', arrakisWon: true });
+
+    await screen.findByText('Terminée');
+    expect(figures()).toEqual([['Vainqueur', 'Arrakis']]);
+  });
+
+  it('écrit la date, le lieu et le sous-titre, la diffusion et la description', async () => {
+    openEdition({
+      date: '2026-02-20',
+      location: 'Lyon',
+      subtitle: 'Nuit des lanternes',
+      streamed: true,
+      description: 'Une soirée inventée.',
+    });
+
+    expect(
+      await screen.findByText('vendredi 20 février 2026 · Lyon · Nuit des lanternes'),
+    ).toBeDefined();
+    expect(screen.getByText('Diffusé sur Twitch')).toBeDefined();
+    expect(screen.getByText('Une soirée inventée.')).toBeDefined();
+  });
+
+  it('mène à la page Événements par le fil d’Ariane', async () => {
+    openEdition({});
+
+    const trail = within(await screen.findByRole('navigation', { name: 'Fil d’Ariane' }));
+    expect(trail.getByRole('link', { name: 'Événements' }).getAttribute('href')).toBe('/events');
   });
 });

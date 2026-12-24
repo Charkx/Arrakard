@@ -1,0 +1,818 @@
+import { explainRating, tierOf } from '@arrakis/backend/domain';
+import type { AdminSource } from '#src/data/admin-source.ts';
+import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
+import type { AdminEdition } from '#src/features/admin/admin.ts';
+import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import type { EditionForm } from '#src/features/admin/edition-form.ts';
+import { anEditionMatch } from '#support/edition-matches.ts';
+import {
+  aHeader,
+  aHomeRecap,
+  anUpcomingInhouse,
+  aListedEdition,
+  aMatch,
+  anEntry,
+  aProfile,
+  aSeasonCard,
+  NOBODY,
+  REFUSED,
+  type SiteData,
+} from '#support/site-data.ts';
+import type { HomeData } from '#src/features/home/home.ts';
+import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
+
+// Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
+
+const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'] as const;
+const CHAMPIONS = ['Ornn', 'Gnar', 'Garen', 'Ashe', 'Thresh'] as const;
+const LIGHTHOUSES = ['Hauban', 'Lanterne', 'Misaine', 'Boussole', 'Vigie'] as const;
+const TIDES = ['Amarre', 'Cabestan', 'Écume', 'Capitaine-au-long-cours', 'Récif'] as const;
+
+/** Les dix joueurs, équipe par équipe, dans l'ordre des rôles. */
+const PLAYERS = ([['PHA', LIGHTHOUSES] as const, ['MAR', TIDES] as const] as const).flatMap(
+  ([team, names]) =>
+    names.map((nickname, line) => ({
+      playerId: nickname === 'Lanterne' ? 'p-lanterne' : `p-${team}-${String(line)}`,
+      nickname,
+      team,
+      line,
+      role: ROLES[line] ?? 'TOP',
+      champion: CHAMPIONS[line] ?? 'Ornn',
+    })),
+);
+
+const RATINGS = [91, 80, 86, 78, 75, 73, 69, 66, 62, 62] as const;
+/** Ce que la dernière édition a changé ; Misaine et Boussole comme dans le récap. */
+const DELTAS = [1, 3, 14, 2, 0, -2, 5, 0, -1, 1] as const;
+const FORMS = ['up', 'stable', 'up', 'down', 'stable'] as const;
+
+/** Le profil photographié ; le classement en reprend la note. */
+const LANTERNE = aProfile();
+
+/** Trois parties, deux victoires : une note, mais pas encore de place au classement. */
+const APPRENTI_BREAKDOWN = explainRating(
+  (['win', 'win', 'loss'] as const).map((result) => ({
+    role: 'SUP' as const,
+    result,
+    kills: 1,
+    deaths: 4,
+    assists: 9,
+    weight: 1,
+  })),
+);
+
+/** Le pire cas de mise en page : un pseudo très long, sans équipe. */
+const APPRENTI = aProfile({
+  playerId: 'p-apprenti',
+  nickname: 'Apprentitimonierdugrandlarge',
+  teamTag: null,
+  teamName: null,
+  season: LANTERNE.season && {
+    ...LANTERNE.season,
+    ...APPRENTI_BREAKDOWN.result,
+    role: 'SUP',
+    games: 3,
+    wins: 2,
+    losses: 1,
+    winrate: 67,
+    kda: 2.5,
+    previousRating: null,
+    editionsPlayed: 1,
+    topChampions: ['Thresh'],
+    breakdown: APPRENTI_BREAKDOWN,
+  },
+});
+
+/** Les parties de sa saison (4 victoires sur 5, 19 / 8 / 44), puis celles qui n'y comptent pas. */
+const LANTERNE_MATCHES = [
+  ...(
+    [
+      [1, 'Ornn', 'win', 6, 1, 11],
+      [2, 'Gnar', 'loss', 1, 4, 5],
+      [3, 'Ornn', 'win', 5, 1, 10],
+    ] as const
+  ).map(([matchNumber, champion, result, kills, deaths, assists]) =>
+    aMatch({
+      matchId: `ih-${String(matchNumber)}`,
+      matchNumber,
+      editionName: 'ArrakIn House #5',
+      editionDate: '2026-11-21',
+      role: 'JGL',
+      champion,
+      result,
+      kills,
+      deaths,
+      assists,
+    }),
+  ),
+  ...(
+    [
+      [1, 'Garen', 4, 1, 9],
+      [2, 'Gnar', 3, 1, 9],
+    ] as const
+  ).map(([matchNumber, champion, kills, deaths, assists]) =>
+    aMatch({
+      matchId: `ligue-${String(matchNumber)}`,
+      editionId: 'e-2',
+      matchNumber,
+      matchday: 1,
+      editionName: 'Ligue des Marées',
+      editionDate: '2026-12-04',
+      role: 'JGL',
+      champion,
+      kills,
+      deaths,
+      assists,
+    }),
+  ),
+  aMatch({
+    matchId: 'amical',
+    editionId: 'e-amical',
+    editionName: 'Soirée amicale du grand large',
+    editionDate: '2026-08-14',
+    seasonScope: 'offSeason',
+    role: 'JGL',
+    champion: 'Aurelion Sol',
+    kills: 12,
+    deaths: 10,
+    assists: 14,
+  }),
+  aMatch({
+    matchId: 'ancien',
+    editionId: 'e-ancien',
+    editionName: 'Ligue des Phares',
+    editionDate: '2025-10-03',
+    seasonScope: 'closed',
+    matchday: 2,
+    matchNumber: 11,
+    role: 'TOP',
+    champion: 'Garen',
+    result: 'loss',
+  }),
+];
+
+const APPRENTI_MATCHES = (['win', 'win', 'loss'] as const).map((result, i) =>
+  aMatch({
+    matchId: `apprenti-${String(i)}`,
+    matchNumber: i + 1,
+    editionName: 'ArrakIn House #5',
+    editionDate: '2026-11-21',
+    role: 'SUP',
+    champion: 'Thresh',
+    result,
+    kills: 1,
+    deaths: 4,
+    assists: 9,
+  }),
+);
+
+const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
+  const rating = RATINGS[i] ?? 60;
+  const { season } = LANTERNE;
+  return anEntry({
+    playerId,
+    nickname,
+    role,
+    teamTag: team,
+    rating,
+    tier: tierOf(rating),
+    previousRating: rating - (DELTAS[i] ?? 0),
+    winrate: 80 - i * 5,
+    kda: 5.03 - i * 0.31,
+    games: 26 - i,
+    recentForm: FORMS[i % FORMS.length] ?? 'stable',
+    ...(playerId === LANTERNE.playerId &&
+      season && {
+        rating: season.rating,
+        tier: season.tier,
+        impact: season.impact,
+        consistency: season.consistency,
+        clutch: season.clutch,
+        previousRating: season.previousRating ?? season.rating,
+        games: season.games,
+        winrate: season.winrate,
+        kda: season.kda,
+        recentForm: season.recentForm,
+      }),
+  });
+});
+
+/** Les équipes des matchs : celles d'une soirée In House, puis celles d'une ligue. */
+const ROSTERS: Readonly<Record<string, readonly string[]>> = {
+  Demacia: LIGHTHOUSES,
+  Targon: TIDES,
+  Zaun: ['Balise', 'Grappin', 'Embrun', 'Drisse', 'Noroît'],
+  Piltover: ['Étrave', 'Sextant', 'Goémon', 'Quille', 'Ressac'],
+  PHA: LIGHTHOUSES,
+  MAR: TIDES,
+  'Les Gardiens du Grand Large': ['Balise', 'Grappin', 'Embrun', 'Drisse', 'Noroît'],
+};
+
+const playerIdOf = (nickname: string) =>
+  PLAYERS.find((player) => player.nickname === nickname)?.playerId ?? `p-${nickname}`;
+
+/** Un match entre deux équipes ; le MVP est un joueur de l'équipe gagnante. */
+function aDemoMatch(
+  matchNumber: number,
+  [teamA, teamB]: readonly [string, string],
+  winnerTeam: string,
+  { matchday = null, isFinal = false }: Partial<Pick<MatchPlayerRow, 'matchday' | 'isFinal'>> = {},
+): MatchPlayerRow[] {
+  return (
+    [
+      ['A', teamA],
+      ['B', teamB],
+    ] as const
+  ).flatMap(([side, team]) =>
+    (ROSTERS[team] ?? []).map((nickname, line) => ({
+      matchId: `m-${String(matchNumber)}`,
+      matchNumber,
+      matchday,
+      isFinal,
+      durationSeconds: 1700 + matchNumber * 60,
+      winnerTeam,
+      mvp: ROSTERS[winnerTeam]?.[matchNumber % 3] ?? null,
+      line,
+      side,
+      playerId: playerIdOf(nickname),
+      nickname,
+      team,
+      role: ROLES[line] ?? 'TOP',
+      champion: CHAMPIONS[line] ?? 'Ornn',
+      result: team === winnerTeam ? ('win' as const) : ('loss' as const),
+      kills: 2 + line,
+      deaths: 3,
+      assists: 6 + line,
+    })),
+  );
+}
+
+/** Une soirée de poules, puis une finale en trois manches dont les côtés s'inversent. */
+const INHOUSE_MATCHES = toMatches([
+  ...aDemoMatch(1, ['Piltover', 'Demacia'], 'Demacia'),
+  ...aDemoMatch(2, ['Piltover', 'Zaun'], 'Zaun'),
+  ...aDemoMatch(3, ['Piltover', 'Targon'], 'Targon'),
+  ...aDemoMatch(4, ['Demacia', 'Zaun'], 'Demacia'),
+  ...aDemoMatch(5, ['Zaun', 'Targon'], 'Targon'),
+  ...aDemoMatch(6, ['Demacia', 'Targon'], 'Demacia', { isFinal: true }),
+  ...aDemoMatch(7, ['Targon', 'Demacia'], 'Targon', { isFinal: true }),
+  ...aDemoMatch(8, ['Demacia', 'Targon'], 'Demacia', { isFinal: true }),
+]);
+
+/** Deux journées d'une ligue, avec un nom d'équipe très long. */
+const LEAGUE_MATCHES = toMatches([
+  ...aDemoMatch(1, ['PHA', 'MAR'], 'PHA', { matchday: 1 }),
+  ...aDemoMatch(2, ['Les Gardiens du Grand Large', 'PHA'], 'PHA', { matchday: 1 }),
+  ...aDemoMatch(3, ['MAR', 'Les Gardiens du Grand Large'], 'Les Gardiens du Grand Large', {
+    matchday: 2,
+  }),
+  ...aDemoMatch(4, ['MAR', 'PHA'], 'MAR', { matchday: 2 }),
+]);
+
+/** Une ligue terminée : deux journées, puis une finale en un match, avec un remplaçant. */
+const FINISHED_LEAGUE_MATCHES = toMatches([
+  ...aDemoMatch(1, ['PHA', 'MAR'], 'MAR', { matchday: 1 }),
+  ...aDemoMatch(2, ['Les Gardiens du Grand Large', 'PHA'], 'PHA', { matchday: 2 }),
+  ...aDemoMatch(3, ['PHA', 'MAR'], 'PHA', { matchday: 3, isFinal: true }).map((row) =>
+    row.nickname === 'Vigie' ? { ...row, playerId: 'p-Balise', nickname: 'Balise' } : row,
+  ),
+]);
+
+/** Les cartes de la saison ; l'équipe de Zaun n'en a pas. */
+const CARDS = [
+  ...entries,
+  aSeasonCard({ playerId: 'p-Balise', rating: 74, impact: 68, clutch: 81, teamTag: null }),
+];
+
+const NO_RESULT = { standings: [], matches: [], participants: [], topRiser: null, cards: [] };
+
+const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => {
+  const resultPoints = team === 'PHA' ? 20 : 10;
+  const statPoints = 12 - (i === 2 ? 1 : i);
+  const mvpPoints = i === 0 ? 5 : 0;
+  return {
+    playerId,
+    nickname,
+    // Lanterne et Misaine à égalité, au même rang.
+    rank: i === 2 ? 2 : i + 1,
+    team: team === 'PHA' ? 'Demacia' : 'Targon',
+    role,
+    champion,
+    wins: team === 'PHA' ? 2 : 1,
+    losses: team === 'PHA' ? 1 : 2,
+    kills: 15 - (i === 2 ? 1 : i),
+    deaths: 9,
+    assists: 24 - i,
+    isEventMvp: i === 0,
+    resultPoints,
+    statPoints,
+    mvpPoints,
+    points: resultPoints + statPoints + mvpPoints,
+  };
+});
+
+/** Des inscrits : les dix joueurs notés, un sans note, et un sans carte. */
+const REGISTERED: readonly RegisteredPlayer[] = [
+  ...PLAYERS.map(({ playerId, nickname, team, role }, i): RegisteredPlayer => {
+    const rating = RATINGS[i] ?? 60;
+    return { playerId, nickname, role, rating, tier: tierOf(rating), teamTag: team };
+  }),
+  {
+    playerId: 'p-embrun',
+    nickname: 'Embrun',
+    role: 'SUP',
+    rating: null,
+    tier: null,
+    teamTag: null,
+  },
+  {
+    playerId: null,
+    nickname: 'moussaillon.du.grand.large',
+    role: 'FILL',
+    rating: null,
+    tier: null,
+    teamTag: null,
+  },
+];
+
+export const DEMO_SITE: SiteData = {
+  registrations: () => Promise.resolve(REGISTERED),
+  leaderboard: { seasonName: 'Saison 3', entries },
+  gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
+  listedEditions: [
+    aListedEdition({
+      editionId: 'e-2',
+      name: 'Ligue des Marées',
+      type: 'league_div2',
+      date: '2026-12-04',
+      subtitle: 'Phase régulière',
+      streamed: true,
+      hasPublishedResults: true,
+      lastMatchday: 2,
+    }),
+    aListedEdition({
+      editionId: 'e-noel',
+      name: 'Tournoi de Noël',
+      type: 'tournament',
+      date: '2026-12-20',
+      subtitle: 'Édition spéciale fêtes',
+      bannerPattern: 'snow',
+      streamed: true,
+    }),
+    aListedEdition({
+      name: 'LAN des gardiens de phare et de tous les équipages du grand large',
+      type: 'lan',
+      date: '2027-02-13',
+      location: 'Port-Louis',
+      subtitle: 'LAN communautaire, 40 places',
+    }),
+    aListedEdition({ name: 'Fête du port', type: 'external_event', date: '2027-09-18' }),
+    aListedEdition({
+      editionId: 'e-1',
+      name: 'ArrakIn House #5',
+      date: '2026-11-21',
+      subtitle: 'Nuit des lanternes',
+      streamed: true,
+      hasPublishedResults: true,
+      hasPublishedFinal: true,
+      finalGames: [{ matchNumber: 8, winnerTeam: 'Demacia', isFinal: true }],
+      eventMvp: 'Hauban',
+    }),
+    aListedEdition({
+      name: 'Ligue des Phares',
+      type: 'league_div1',
+      date: '2026-10-03',
+      streamed: true,
+      hasPublishedResults: true,
+      hasPublishedFinal: true,
+      finalGames: [{ matchNumber: 12, winnerTeam: 'Les Phares', isFinal: true }],
+      eventMvp: 'Capitaine-au-long-cours',
+    }),
+    aListedEdition({
+      editionId: 'e-lan',
+      name: 'LAN d’été',
+      type: 'external_lan',
+      date: '2026-07-11',
+      location: 'Port-Louis',
+      subtitle: 'Déplacement Arrakis',
+      arrakisWon: true,
+    }),
+    // Ni finale, ni MVP : la ligne ne montre pas de résultat.
+    aListedEdition({
+      name: 'ArrakIn House #1',
+      date: '2025-04-11',
+      subtitle: 'Ouverture de saison',
+      bannerPattern: 'ice',
+      hasPublishedResults: true,
+    }),
+  ],
+  players: {
+    'p-lanterne': {
+      profile: LANTERNE,
+      matches: LANTERNE_MATCHES,
+    },
+    'p-embrun': {
+      profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
+      matches: [],
+    },
+    'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
+    // Ce que montre un profil entre deux saisons.
+    'p-vigie': {
+      profile: aProfile({ playerId: 'p-vigie', nickname: 'Vigie', seasonName: null, season: null }),
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonScope !== 'active'),
+    },
+  },
+  editions: {
+    'e-1': {
+      edition: aHeader({
+        subtitle: 'Nuit des lanternes',
+        location: 'En ligne',
+        description: 'Une soirée inventée, pour les captures.',
+        streamed: true,
+        eventMvp: 'Hauban',
+        closedAt: '2026-11-21T22:30:00.000Z',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: INHOUSE_MATCHES,
+      participants: [],
+      topRiser: { nickname: 'Misaine', gain: 14 },
+      cards: CARDS,
+    },
+    'e-finie': {
+      edition: aHeader({
+        editionId: 'e-finie',
+        name: 'Ligue des Phares',
+        type: 'league_div1',
+        date: '2026-10-03',
+        subtitle: 'Phase régulière',
+        streamed: true,
+        eventMvp: 'Hauban',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      participants: [],
+      topRiser: { nickname: 'Misaine', gain: 14 },
+      cards: CARDS,
+    },
+    // Clôturée par un admin, sans finale : ni vainqueur, ni équipe championne.
+    'e-sans-vainqueur': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-sans-vainqueur',
+        name: 'Tournoi interrompu',
+        type: 'tournament',
+        closedAt: '2026-11-22T10:00:00.000Z',
+        hasPublishedResults: true,
+      }),
+      standings,
+      matches: INHOUSE_MATCHES.filter((match) => !match.isFinal),
+      cards: CARDS,
+    },
+    // Hors saison : une équipe championne, mais aucune note à montrer.
+    'e-hors-saison': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-hors-saison',
+        name: 'Soirée amicale du grand large',
+        date: '2026-08-14',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: INHOUSE_MATCHES,
+    },
+    // Un champion archivé n'a plus de carte : il garde sa place entre les autres.
+    'e-champion-archive': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-champion-archive',
+        name: 'Ligue des Récifs',
+        type: 'league_div1',
+        date: '2026-09-05',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      cards: CARDS.filter((card) => card.playerId !== 'p-lanterne'),
+    },
+    // Les cartes n'ont pas pu être lues : la page le dit.
+    'e-cartes-illisibles': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-cartes-illisibles',
+        name: 'Ligue des Brumes',
+        type: 'league_div1',
+        date: '2026-09-12',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: FINISHED_LEAGUE_MATCHES,
+      cards: null,
+    },
+    'e-2': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-2',
+        name: 'Ligue des Marées',
+        type: 'league_div2',
+        date: '2026-12-04',
+        subtitle: 'Phase régulière',
+        streamed: true,
+        hasPublishedResults: true,
+      }),
+      standings,
+      matches: LEAGUE_MATCHES,
+      cards: CARDS,
+    },
+    'e-ih': anUpcomingInhouse({
+      editionId: 'e-ih',
+      subtitle: 'Nuit des lanternes',
+      location: 'En ligne',
+      streamed: true,
+      capacity: 40,
+    }),
+    'e-pleine': anUpcomingInhouse({ editionId: 'e-pleine', capacity: 12 }),
+    // Le jour de la soirée : la liste sans le bouton (ADR 0054).
+    'e-soir': anUpcomingInhouse({ editionId: 'e-soir', date: '2026-12-15', capacity: 40 }),
+    'e-noel': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-noel',
+        name: 'Tournoi de Noël',
+        type: 'tournament',
+        date: '2026-12-20',
+        subtitle: 'Édition spéciale fêtes',
+        bannerPattern: 'snow',
+        streamed: true,
+      }),
+    },
+    'e-lan': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-lan',
+        name: 'LAN d’été',
+        type: 'external_lan',
+        date: '2026-07-11',
+        location: 'Port-Louis',
+        subtitle: 'Déplacement Arrakis',
+        arrakisWon: true,
+      }),
+      participants: LIGHTHOUSES.map((nickname) => ({ playerId: playerIdOf(nickname), nickname })),
+    },
+  },
+  recaps: {
+    'r-1': {
+      publicationId: 'r-1',
+      publishedAt: '2026-11-21T22:30:00.000Z',
+      editionId: 'e-1',
+      editionName: 'ArrakIn House #5',
+      winnerTeam: 'Demacia',
+      eventMvp: { playerId: 'p-PHA-0', nickname: 'Hauban' },
+      risers: [
+        {
+          playerId: 'p-PHA-2',
+          nickname: 'Misaine',
+          ratingBefore: 72,
+          ratingAfter: 86,
+          tier: 'gold',
+          tierUp: true,
+        },
+        {
+          playerId: 'p-PHA-3',
+          nickname: 'Boussole',
+          ratingBefore: 76,
+          ratingAfter: 78,
+          tier: 'silver',
+          tierUp: false,
+        },
+      ],
+      tierChangeCount: 3,
+      newcomerCount: 1,
+      emptied: false,
+    },
+  },
+};
+
+/** Les éditions de l'accueil, autour de la prochaine. */
+const HOME_AGENDA = [
+  aHeader({
+    editionId: 'e-2',
+    name: 'Ligue des Marées',
+    type: 'league_div2',
+    date: '2026-12-04',
+    streamed: true,
+    hasPublishedResults: true,
+  }),
+  aHeader({ editionId: 'e-lan-2', name: 'LAN d’hiver', type: 'lan', date: '2027-02-13' }),
+  aHeader({
+    editionId: 'e-port',
+    name: 'Fête du port',
+    type: 'external_event',
+    date: '2027-04-03',
+  }),
+];
+const HOME_INHOUSE = aHeader({
+  editionId: 'e-ih',
+  name: 'ArrakIn House #6',
+  date: '2026-12-20',
+  subtitle: 'Nuit des lanternes',
+  streamed: true,
+  capacity: 40,
+});
+/** Le dernier récap : six joueurs montent, l'accueil en montre cinq. */
+const HOME_RECAP = aHomeRecap({
+  eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
+  tierChangeCount: 9,
+  newcomerCount: 1,
+  risers: (
+    [
+      ['Misaine', 72, 86],
+      ['Capitaine-au-long-cours', 54, 66],
+      ['Boussole', 69, 78],
+      ['Cabestan', 60, 69],
+      ['Hauban', 84, 91],
+      ['Vigie', 73, 75],
+    ] as const
+  ).map(([nickname, ratingBefore, ratingAfter]) => ({
+    playerId: playerIdOf(nickname),
+    nickname,
+    ratingBefore,
+    ratingAfter,
+    tier: tierOf(ratingAfter),
+    tierUp: tierOf(ratingAfter) !== tierOf(ratingBefore),
+  })),
+});
+const HOME: HomeData = {
+  editions: [HOME_INHOUSE, ...HOME_AGENDA],
+  players: entries,
+  plannedEndDate: '2026-12-31',
+  lastRecap: HOME_RECAP,
+};
+
+/** Les états de l'accueil, choisis par `/?home=`. */
+export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
+  inhouse: HOME,
+  'sans-inscription': {
+    ...HOME,
+    editions: [
+      aHeader({
+        editionId: 'e-noel',
+        name: 'Tournoi de Noël de tous les équipages du grand large',
+        type: 'tournament',
+        date: '2026-12-20',
+        subtitle: 'Édition spéciale fêtes',
+        streamed: true,
+      }),
+      ...HOME_AGENDA,
+    ],
+  },
+  'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
+  'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null },
+  'saison-sans-match': { ...HOME, players: [] },
+  'sans-recap': { ...HOME, lastRecap: null },
+  // Une journée de ligue : ni vainqueur, ni MVP ; et un nom d'édition très long.
+  'recap-journee': {
+    ...HOME,
+    lastRecap: {
+      ...HOME_RECAP,
+      editionName: 'Ligue des Gardiens de phare du grand large',
+      winnerTeam: null,
+      final: null,
+      eventMvp: null,
+      eventMvpRole: null,
+      tierChangeCount: 1,
+      newcomerCount: 0,
+      risers: HOME_RECAP.risers.slice(0, 2),
+    },
+  },
+  // Un nom d'équipe et un pseudo très longs ; personne ne monte.
+  'recap-noms-longs': {
+    ...HOME,
+    lastRecap: {
+      ...HOME_RECAP,
+      winnerTeam: 'Les Gardiens du Grand Large',
+      final: { winner: 'Les Gardiens du Grand Large', loser: 'Targon', wins: 1, losses: 0 },
+      eventMvp: { playerId: 'p-apprenti', nickname: 'Apprentitimonierdugrandlarge' },
+      risers: [],
+    },
+  },
+  'deux-classes': { ...HOME, players: entries.slice(0, 2) },
+};
+
+const LEAGUE: AdminEdition = {
+  editionId: 'e-2',
+  name: 'Ligue D1 #4',
+  type: 'league_div1',
+  date: '2026-12-14',
+  season: { id: 's-3', name: 'Saison 3', status: 'open' },
+  closedAt: null,
+  hasPublishedResults: true,
+  hasPublishedFinal: false,
+  draftCount: 2,
+  capacity: null,
+  registrationCount: 0,
+};
+
+/** Un admin inventé dont la session est enregistrée, avec cette carte. */
+const signedInWith = (card: () => Promise<MyCard | null>): AuthSource => ({
+  ...NOBODY,
+  hasSavedSession: () => true,
+  currentUser: () =>
+    Promise.resolve({ accountId: 'u-1', name: 'Gardien', role: 'admin', adminExpired: false }),
+  myCard: card,
+});
+const myCard = (nickname: string, seasonRating: MyCard['seasonRating']) => () =>
+  Promise.resolve({ playerId: 'p-lanterne', nickname, seasonRating });
+
+/** Les comptes des captures, choisis par `?account=` ; sans lui, un visiteur. */
+export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
+  carte: signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
+  inscrit: {
+    ...signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
+    myRegistration: () => Promise.resolve('JGL'),
+  },
+  'hors-discord': {
+    ...signedInWith(() => Promise.resolve(null)),
+    currentUser: () =>
+      Promise.resolve({ accountId: 'u-3', name: 'Hublot', role: null, adminExpired: false }),
+  },
+  'sans-carte': signedInWith(() => Promise.resolve(null)),
+  'sans-note': signedInWith(myCard('Lanterne', null)),
+  'pseudo-long': signedInWith(
+    myCard('Apprentitimonierdugrandlarge', { rating: 91, tier: 'elite' }),
+  ),
+  indisponible: signedInWith(() => Promise.reject(new Error('Fonction absente.'))),
+  'en-attente': signedInWith(() => new Promise<never>(() => undefined)),
+  'deconnexion-refusee': {
+    ...signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
+    signOut: () => Promise.reject(new Error('Réseau coupé.')),
+  },
+};
+
+/** Une In House telle que le formulaire de l'admin la lit : ce soir pour `e-soir` et `e-jouee`, sinon à venir. */
+const anAdminInhouse = (editionId: string): NonNullable<EditionForm['edition']> => ({
+  name: 'Soirée des Brumes',
+  subtitle: 'Nuit sans lune',
+  type: 'inhouse',
+  date: ['e-soir', 'e-jouee'].includes(editionId) ? '2026-12-15' : '2026-12-22',
+  seasonId: 's-3',
+  prestige: 'normal',
+  location: null,
+  url: null,
+  description: null,
+  bannerPattern: null,
+  streamed: false,
+  capacity: 20,
+  arrakisWon: null,
+  participantIds: [],
+  version: 1,
+  closedAt: null,
+});
+
+/** Ce que l'espace admin lit ; toute commande reste refusée. */
+export const DEMO_ADMIN: AdminSource = {
+  ...REFUSED,
+  editions: () =>
+    Promise.resolve([
+      LEAGUE,
+      {
+        ...LEAGUE,
+        editionId: 'e-3',
+        name: 'Tournoi de printemps',
+        type: 'tournament',
+        date: '2027-03-20',
+        hasPublishedResults: false,
+        draftCount: 0,
+        capacity: 20,
+        registrationCount: 11,
+      },
+    ]),
+  activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
+  ratingRules: () => Promise.resolve('v1'),
+  editionForm: (editionId) =>
+    Promise.resolve({
+      edition: editionId === null ? null : anAdminInhouse(editionId),
+      seasons: [{ id: 's-3', name: 'Saison 3', status: 'open' }],
+      players: PLAYERS.map(({ playerId, nickname }) => ({ id: playerId, nickname })),
+    }),
+  editionMatches: (editionId) =>
+    Promise.resolve(editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : []),
+  // Ceux de la page publique, avec l'identifiant que l'admin reçoit en plus.
+  registrations: (editionId) =>
+    Promise.resolve(
+      editionId === 'e-vide'
+        ? []
+        : REGISTERED.map(({ teamTag: _team, ...player }, i) => ({
+            ...player,
+            registrationId: `r-${String(i)}`,
+          })),
+    ),
+  lastEditionChange: () =>
+    Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
+};

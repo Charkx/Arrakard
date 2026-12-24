@@ -4,7 +4,7 @@ import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import { blankEdition, type EditionForm } from '#src/features/admin/edition-form.ts';
 import type { EditionMatch } from '#src/features/admin/edition-matches.ts';
-import { REFUSED } from './render.tsx';
+import { NOBODY, REFUSED } from './render.tsx';
 
 /** Un match publié, Noxus contre Ionia, gagné par Ionia : Joueur 0…4 côté A, 5…9 côté B. */
 export function anEditionMatch(overrides: Partial<EditionMatch> = {}): EditionMatch {
@@ -36,9 +36,9 @@ export function anEditionMatch(overrides: Partial<EditionMatch> = {}): EditionMa
 
 /** Un admin connecté. */
 export const adminAuth: AuthSource = {
-  currentUser: () => Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false }),
-  signIn: () => Promise.resolve(),
-  signOut: () => Promise.resolve(),
+  ...NOBODY,
+  currentUser: () =>
+    Promise.resolve({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false }),
 };
 
 const BLANK: EditionForm = {
@@ -79,6 +79,7 @@ export function servingMatches(
     ...REFUSED,
     editionForm: vi.fn(() => Promise.resolve(form)),
     editionMatches: vi.fn(() => Promise.resolve([...matches])),
+    registrations: () => Promise.resolve([]),
     correctMatch: vi.fn<AdminSource['correctMatch']>(() =>
       Promise.resolve({ eventMvpRemoved: false }),
     ),

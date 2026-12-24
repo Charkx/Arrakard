@@ -14,7 +14,13 @@ import {
   type TransactionPorts,
   type UnitOfWork,
 } from '#application/index.ts';
-import type { DiscordConfig, MemberRole, SeasonStatus } from '#application/index.ts';
+import type {
+  DiscordAccount,
+  DiscordConfig,
+  MemberRole,
+  Registration,
+  SeasonStatus,
+} from '#application/index.ts';
 import type {
   EditionRecord,
   PublicationRecord,
@@ -31,6 +37,9 @@ interface DraftMatch {
   readonly match: MatchFact;
   readonly performances: readonly PerformanceFact[];
 }
+
+/** Une inscription telle que la mémoire la garde, avec l'identifiant que donne la base. */
+type StoredRegistration = Registration & { readonly id: string };
 
 /** Une saison telle que la mémoire la garde. */
 interface StoredSeason {
@@ -64,6 +73,8 @@ interface StoredOrganization {
   readonly aliases: Map<string, Set<string>>;
   /** Les fichiers importés : lignes lues → édition. */
   readonly imports: Map<string, string>;
+  /** Les inscriptions, par ordre d'arrivée. */
+  registrations: StoredRegistration[];
   readonly commandLog: CommandLogEntry[];
   /** Qui a publié : publication → admin. */
   readonly publishers: Map<string, string>;
@@ -87,7 +98,9 @@ export interface InMemoryStore extends RecomputePorts {
   /** Le rôle de l'utilisateur dans l'organisation, ou `undefined` s'il n'en est pas membre. */
   roleOf(organizationId: string, userId: string): MemberRole | undefined;
   /** L'utilisateur s'est connecté avec ce compte Discord. */
-  addDiscordIdentity(userId: string, discordUserId: string): void;
+  addDiscordIdentity(userId: string, discordUserId: string, name?: string): void;
+  /** Les inscriptions à une édition de l'organisation. */
+  registrationsOf(organizationId: string, editionId: string): readonly StoredRegistration[];
   /** L'utilisateur n'a plus de compte Discord lié. */
   removeDiscordIdentity(userId: string): void;
   /** Ajoute un match en brouillon, avec ses performances. */
@@ -140,7 +153,7 @@ export interface InMemoryStore extends RecomputePorts {
 
 export function inMemoryStore(): InMemoryStore {
   const organizations = new Map<string, StoredOrganization>();
-  const discordIdentities = new Map<string, string>();
+  const discordIdentities = new Map<string, DiscordAccount>();
   const find = (organizationId: string): StoredOrganization => {
     const found = organizations.get(organizationId);
     if (!found) throw new Error(`Organisation ${organizationId} introuvable.`);
@@ -201,6 +214,8 @@ export function inMemoryStore(): InMemoryStore {
     memberships: {
       isAdmin: (organizationId, userId) =>
         Promise.resolve(organizations.get(organizationId)?.members.get(userId) === 'admin'),
+      isMember: (organizationId, userId) =>
+        Promise.resolve(organizations.get(organizationId)?.members.has(userId) === true),
       setRole(organizationId, userId, role) {
         return Promise.resolve().then(() => {
           const { members } = find(organizationId);
@@ -236,6 +251,8 @@ export function inMemoryStore(): InMemoryStore {
           draftMatchIds,
           seasonClosed,
           type: record.type,
+          date: record.date,
+          capacity: record.capacity,
           archived: record.archived,
           matchIds: matches.map((m) => m.id),
           finals: matches
@@ -413,7 +430,8 @@ export function inMemoryStore(): InMemoryStore {
       },
     },
     identities: {
-      discordUserId: (userId) => Promise.resolve(discordIdentities.get(userId)),
+      discordUserId: (userId) => Promise.resolve(discordIdentities.get(userId)?.id),
+      discordAccount: (userId) => Promise.resolve(discordIdentities.get(userId)),
     },
     seasons: {
       find(organizationId, seasonId) {
@@ -658,6 +676,43 @@ export function inMemoryStore(): InMemoryStore {
         });
       },
     },
+    registrations: {
+      count: (organizationId, editionId) =>
+        Promise.resolve(
+          find(organizationId).registrations.filter((r) => r.editionId === editionId).length,
+        ),
+      isRegistered: (organizationId, editionId, discordUserId) =>
+        Promise.resolve(
+          find(organizationId).registrations.some(
+            (r) => r.editionId === editionId && r.discordUserId === discordUserId,
+          ),
+        ),
+      save(organizationId, registration) {
+        const organization = find(organizationId);
+        const existing = organization.registrations.find((r) => sameRegistration(r, registration));
+        organization.registrations = [
+          ...organization.registrations.filter((r) => r !== existing),
+          { ...registration, id: existing?.id ?? crypto.randomUUID() },
+        ];
+        return Promise.resolve();
+      },
+      remove(organizationId, editionId, discordUserId) {
+        const organization = find(organizationId);
+        organization.registrations = organization.registrations.filter(
+          (r) => !sameRegistration(r, { editionId, discordUserId }),
+        );
+        return Promise.resolve();
+      },
+      removeById(organizationId, editionId, registrationId) {
+        const organization = find(organizationId);
+        const kept = organization.registrations.filter(
+          (r) => r.id !== registrationId || r.editionId !== editionId,
+        );
+        const removed = kept.length < organization.registrations.length;
+        organization.registrations = kept;
+        return Promise.resolve(removed);
+      },
+    },
     commandLog: {
       append(entry) {
         return Promise.resolve().then(() => {
@@ -717,6 +772,7 @@ export function inMemoryStore(): InMemoryStore {
         mergedInto: new Map(),
         discordLinks: new Map(),
         aliases: new Map(),
+        registrations: [],
         commandLog: [],
         publishers: new Map(),
       });
@@ -725,8 +781,10 @@ export function inMemoryStore(): InMemoryStore {
       find(organizationId).members.set(userId, role);
     },
     roleOf: (organizationId, userId) => organizations.get(organizationId)?.members.get(userId),
-    addDiscordIdentity(userId, discordUserId) {
-      discordIdentities.set(userId, discordUserId);
+    registrationsOf: (organizationId, editionId) =>
+      find(organizationId).registrations.filter((r) => r.editionId === editionId),
+    addDiscordIdentity(userId, id, name = 'Compte d’essai') {
+      discordIdentities.set(userId, { id, name });
     },
     removeDiscordIdentity(userId) {
       discordIdentities.delete(userId);
@@ -832,6 +890,12 @@ export function inMemoryStore(): InMemoryStore {
     unitOfWork: { run: (_organizationId, work) => work(transactionPorts) },
   };
 }
+
+/** La même inscription : un compte n'en a qu'une par édition. */
+const sameRegistration = (
+  a: Pick<Registration, 'editionId' | 'discordUserId'>,
+  b: Pick<Registration, 'editionId' | 'discordUserId'>,
+): boolean => a.editionId === b.editionId && a.discordUserId === b.discordUserId;
 
 /** Les joueurs des matchs d'une édition, publiés ou en brouillon, triés par identifiant. */
 function playerIdsOf({ facts, drafts }: StoredOrganization, editionId: string): string[] {

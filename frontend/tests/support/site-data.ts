@@ -1,0 +1,309 @@
+import { explainRating, OFFICIAL_SCORING } from '@arrakis/backend/domain';
+import type { AdminSource } from '#src/data/admin-source.ts';
+import type { AuthSource } from '#src/data/auth-source.ts';
+import type { DataSource } from '#src/data/data-source.ts';
+import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
+import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
+import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
+import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
+import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
+import type { ListedEdition } from '#src/features/editions/editions.ts';
+import type { RecapData } from '#src/shared/recap/recap.ts';
+import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
+
+// Sans outil de test : ce fichier sert aussi dans un vrai navigateur (`tests/visual/`).
+
+/** Un joueur du classement : chaque test ne précise que ce qui compte pour lui. */
+export function anEntry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardEntry {
+  return {
+    playerId: 'p-lanterne',
+    nickname: 'Lanterne',
+    archived: false,
+    role: 'MID',
+    teamTag: 'PHA',
+    divisions: ['div1'],
+    rating: 75,
+    impact: 75,
+    consistency: 75,
+    clutch: 75,
+    tier: 'silver',
+    games: 10,
+    winrate: 50,
+    kda: 3,
+    recentForm: 'stable',
+    editionsPlayed: 2,
+    ...overrides,
+  };
+}
+
+/** Un joueur de la galerie. Sans identifiant précisé, son pseudo en tient lieu. */
+export function aGalleryPlayer(overrides: Partial<GalleryPlayer> = {}): GalleryPlayer {
+  return { ...anEntry(), playerId: overrides.nickname ?? 'p-lanterne', aliases: [], ...overrides };
+}
+
+/** Une édition de la liste. Sans identifiant précisé, son nom en tient lieu. */
+export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEdition {
+  return {
+    editionId: overrides.name ?? 'e-1',
+    name: 'ArrakIn House #5',
+    type: 'inhouse',
+    date: '2026-11-21',
+    subtitle: null,
+    location: null,
+    bannerPattern: null,
+    streamed: false,
+    closedAt: null,
+    hasPublishedResults: false,
+    hasPublishedFinal: false,
+    finalGames: [],
+    arrakisWon: null,
+    eventMvp: null,
+    lastMatchday: null,
+    ...overrides,
+  };
+}
+
+/** L'en-tête d'une édition : une In House, sans rien de plus. */
+export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader => ({
+  editionId: 'e-1',
+  name: 'ArrakIn House #5',
+  type: 'inhouse',
+  date: '2026-11-21',
+  subtitle: null,
+  location: null,
+  description: null,
+  bannerPattern: null,
+  streamed: false,
+  capacity: null,
+  seasonClosed: false,
+  arrakisWon: null,
+  eventMvp: null,
+  closedAt: null,
+  hasPublishedResults: false,
+  hasPublishedFinal: false,
+  scoring: OFFICIAL_SCORING,
+  ...overrides,
+});
+
+/** La carte d'un joueur dans la saison d'une édition. */
+export const aSeasonCard = (overrides: Partial<SeasonCard> = {}): SeasonCard => ({
+  playerId: 'p-lanterne',
+  rating: 75,
+  tier: 'silver',
+  teamTag: 'PHA',
+  impact: 75,
+  consistency: 75,
+  clutch: 75,
+  games: 10,
+  editionsPlayed: 2,
+  ...overrides,
+});
+
+/** Une In House à venir le 20 décembre 2026, dont les inscriptions sont ouvertes. */
+export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): EditionPageData => ({
+  edition: aHeader({ name: 'ArrakIn House #6', date: '2026-12-20', ...overrides }),
+  standings: [],
+  matches: [],
+  participants: [],
+  topRiser: null,
+  cards: [],
+});
+
+/** Un profil de joueur, avec une note de saison par défaut. */
+export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile {
+  return {
+    playerId: 'p-lanterne',
+    nickname: 'Lanterne',
+    teamTag: 'PHA',
+    teamName: 'Les Phares',
+    seasonName: 'Saison 3',
+    // L'exemple A de la spécification de la note : 5 parties, 4 victoires, 19 / 8 / 44.
+    season: {
+      role: 'JGL',
+      rating: 80,
+      impact: 93,
+      consistency: 68,
+      clutch: 80,
+      tier: 'gold',
+      games: 5,
+      wins: 4,
+      losses: 1,
+      winrate: 80,
+      kda: 7.88,
+      recentForm: 'up',
+      previousRating: 77,
+      editionsPlayed: 2,
+      topChampions: ['Ornn', 'Gnar', 'Garen'],
+      breakdown: explainRating([
+        ...Array.from({ length: 4 }, (_, i) => ({
+          role: 'JGL' as const,
+          result: 'win' as const,
+          kills: i === 0 ? 19 : 0,
+          deaths: i === 0 ? 8 : 0,
+          assists: i === 0 ? 44 : 0,
+          weight: 1,
+        })),
+        { role: 'JGL', result: 'loss', kills: 0, deaths: 0, assists: 0, weight: 1 },
+      ]),
+    },
+    ...overrides,
+  };
+}
+
+/** Un match d'un joueur. */
+export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
+  return {
+    matchId: 'm-1',
+    editionId: 'e-1',
+    editionName: 'Ligue D1 #2',
+    editionDate: '2026-02-09',
+    matchNumber: 1,
+    matchday: null,
+    seasonScope: 'active',
+    role: 'TOP',
+    champion: 'Ornn',
+    result: 'win',
+    kills: 3,
+    deaths: 1,
+    assists: 7,
+    ...overrides,
+  };
+}
+
+/** Un récap : une soirée gagnée par Demacia, avec un MVP et un joueur qui monte. */
+export const aRecap = (overrides: Partial<RecapData> = {}): RecapData => ({
+  publicationId: 'r-1',
+  publishedAt: '2026-11-21T22:30:00.000Z',
+  editionId: 'e-1',
+  editionName: 'ArrakIn House #5',
+  winnerTeam: 'Demacia',
+  eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
+  risers: [
+    {
+      playerId: 'p-hauban',
+      nickname: 'Hauban',
+      ratingBefore: 72,
+      ratingAfter: 86,
+      tier: 'gold',
+      tierUp: true,
+    },
+  ],
+  tierChangeCount: 3,
+  newcomerCount: 0,
+  emptied: false,
+  ...overrides,
+});
+
+/** Le même sur l'accueil, avec le score de la finale et le rôle du MVP. */
+export const aHomeRecap = (overrides: Partial<HomeRecap> = {}): HomeRecap => ({
+  ...aRecap(),
+  final: { winner: 'Demacia', loser: 'Targon', wins: 2, losses: 1 },
+  eventMvpRole: 'JGL',
+  ...overrides,
+});
+
+export interface SiteData {
+  readonly home?: Partial<HomeData> | 'fails';
+  readonly leaderboard?: LeaderboardData | 'fails';
+  readonly gallery?: GalleryData | 'fails';
+  /** La liste des événements. */
+  readonly listedEditions?: readonly ListedEdition[] | 'fails';
+  /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
+  readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
+  /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
+  readonly merged?: Readonly<Record<string, string>>;
+  /** Les éditions, par identifiant. */
+  readonly editions?: Readonly<Record<string, EditionPageData>> | 'fails';
+  /** Les inscrits à toute édition ; par défaut, personne. */
+  readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
+  /** Les récaps, par identifiant de publication. */
+  readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
+  /** La connexion ; par défaut, personne n'est connecté. */
+  readonly auth?: AuthSource;
+  /** Les lectures d'admin ; par défaut, refusées. */
+  readonly admin?: AdminSource;
+}
+
+export const NOBODY: AuthSource = {
+  hasSavedSession: () => false,
+  myCard: () => Promise.resolve(null),
+  currentUser: () => Promise.resolve(null),
+  myRegistration: () => Promise.resolve(null),
+  register: () => Promise.resolve(),
+  unregister: () => Promise.resolve(),
+  signIn: () => Promise.resolve(),
+  signOut: () => Promise.resolve(),
+};
+
+const refused = () => Promise.reject(new Error('Réservé aux admins.'));
+export const REFUSED: AdminSource = {
+  editions: refused,
+  draftMatches: refused,
+  editionMatches: refused,
+  registrations: refused,
+  removeRegistration: refused,
+  correctMatch: refused,
+  deleteMatch: refused,
+  changeEventMvp: refused,
+  lastEditionChange: refused,
+  ratingRules: refused,
+  activeSeason: refused,
+  openSeason: refused,
+  closeSeason: refused,
+  rosters: refused,
+  createTeam: refused,
+  transferPlayer: refused,
+  archiveTeam: refused,
+  profiles: refused,
+  mergePlayers: refused,
+  linkDiscordAccount: refused,
+  editionForm: refused,
+  createEdition: refused,
+  updateEdition: refused,
+  archiveEdition: refused,
+  closeEdition: refused,
+  recordMatch: refused,
+  importDirectory: refused,
+  importedIn: refused,
+  importEdition: refused,
+  publicationPreview: refused,
+  publishEdition: refused,
+};
+
+/** Une source qui sert des données en mémoire, ou qui échoue. */
+export function inMemorySource({
+  home = {},
+  leaderboard = { seasonName: 'Saison 3', entries: [] },
+  gallery = { seasonName: 'Saison 3', players: [] },
+  listedEditions = [],
+  players = {},
+  merged = {},
+  editions = {},
+  registrations = () => Promise.resolve([]),
+  recaps = {},
+}: SiteData): DataSource {
+  const fails = () => Promise.reject(new Error('Base injoignable'));
+  return {
+    loadHome: () =>
+      home === 'fails'
+        ? fails()
+        : Promise.resolve({
+            editions: [],
+            players: [],
+            plannedEndDate: null,
+            lastRecap: null,
+            ...home,
+          }),
+    loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
+    loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
+    loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
+    loadPlayer: (id) => {
+      if (players === 'fails') return fails();
+      const into = merged[id];
+      return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
+    },
+    loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
+    loadRegistrations: registrations,
+    loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),
+  };
+}

@@ -3,6 +3,7 @@ import {
   executeCommand,
   publishEdition,
   recomputeProjections,
+  register,
   type Command,
 } from '#application/index.ts';
 import { postgresRecomputePorts } from '#infrastructure/ports.ts';
@@ -15,6 +16,7 @@ import { describeSeasonContract } from '#support/application/season-contract.ts'
 import { describeTeamContract } from '#support/application/team-contract.ts';
 import { describePlayerContract } from '#support/application/player-contract.ts';
 import { describeEditionContract } from '#support/application/edition-contract.ts';
+import { describeRegistrationContract } from '#support/application/registration-contract.ts';
 import { describeRecordMatchContract } from '#support/application/record-match-contract.ts';
 import { describeCorrectMatchContract } from '#support/application/correct-match-contract.ts';
 import { describeDeleteMatchContract } from '#support/application/delete-match-contract.ts';
@@ -56,6 +58,7 @@ describeTeamContract('Postgres', () => harness);
 describePlayerContract('Postgres', () => harness);
 describeEditionContract('Postgres', () => harness);
 describeRecordMatchContract('Postgres', () => harness);
+describeRegistrationContract('Postgres', () => harness);
 describeCorrectMatchContract('Postgres', () => harness);
 describeDeleteMatchContract('Postgres', () => harness);
 describeChangeEventMvpContract('Postgres', () => harness);
@@ -63,6 +66,27 @@ describeImportEditionContract('Postgres', () => harness);
 describeImportDecisionsContract('Postgres', () => harness);
 
 describe('deux commandes en même temps (ADR 0009)', () => {
+  it('deux membres ne prennent pas tous les deux la dernière place', async () => {
+    const { organizationId, adminId, memberId } = await seed();
+    await harness.connectDiscord(adminId, { id: '900000000000000041', name: 'Un' });
+    await harness.connectDiscord(memberId, { id: '900000000000000042', name: 'Deux' });
+    const [edition] = await sql<{ id: string }[]>`
+      insert into editions (organization_id, name, type, date, capacity)
+      values (${organizationId}, 'IH pleine', 'inhouse', '2026-11-27', 1) returning id`;
+    const input = { editionId: edition?.id ?? '', role: 'TOP' } as const;
+
+    const results = await Promise.allSettled([
+      executeCommand(services, { userId: adminId, organizationId }, register, input),
+      executeCommand(services, { userId: memberId, organizationId }, register, input),
+    ]);
+
+    expect(results.map((r) => r.status).toSorted()).toEqual(['fulfilled', 'rejected']);
+    expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({
+      reason: 'edition_full',
+    });
+    expect(await harness.registrations(organizationId, input.editionId)).toHaveLength(1);
+  });
+
   it('la seconde attend la première, lit la nouvelle version, et répond par un conflit', async () => {
     const { organizationId, adminId } = await seed();
     const actor = { userId: adminId, organizationId };

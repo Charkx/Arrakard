@@ -1,3 +1,4 @@
+import { compareNames } from '../identity/names.ts';
 import type { Role } from '../performance.ts';
 
 export type Division = 'div1' | 'div2';
@@ -23,6 +24,8 @@ export interface LeaderboardOptions {
   readonly sort?: LeaderboardSort;
   readonly role?: Role;
   readonly division?: Division;
+  /** Le minimum de parties pour y figurer ; 0 pour garder tous les joueurs non archivés. */
+  readonly minGames?: number;
 }
 
 /** En dessous, la note n'est pas assez significative pour figurer au classement. */
@@ -47,8 +50,7 @@ const byWinrate = descending((p) => p.winrate);
 const byKda = descending((p) => p.kda);
 const byGames = descending((p) => p.games);
 
-const collator = new Intl.Collator('fr', { sensitivity: 'base' });
-const byNickname: Criterion = (a, b) => collator.compare(a.nickname, b.nickname);
+const byNickname: Criterion = (a, b) => compareNames(a.nickname, b.nickname);
 
 /** Critère principal, puis cascade de départage déterministe. */
 const CASCADES: Record<LeaderboardSort, readonly Criterion[]> = {
@@ -64,12 +66,12 @@ const CASCADES: Record<LeaderboardSort, readonly Criterion[]> = {
  */
 export function rankLeaderboard(
   players: readonly LeaderboardPlayer[],
-  { sort = 'rating', role, division }: LeaderboardOptions = {},
+  { sort = 'rating', role, division, minGames = LEADERBOARD_MIN_GAMES }: LeaderboardOptions = {},
 ): LeaderboardRow[] {
   const eligible = players.filter(
     (p) =>
       !p.archived &&
-      p.games >= LEADERBOARD_MIN_GAMES &&
+      p.games >= minGames &&
       (role === undefined || p.role === role) &&
       (division === undefined || p.divisions.includes(division)),
   );

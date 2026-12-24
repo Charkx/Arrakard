@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import type { DirectoryEntry } from '#src/features/admin/import-review.ts';
-import { openSite } from '#support/render.tsx';
+import { NOBODY, openSite } from '#support/render.tsx';
 import { aMatchWorkbook, aWorkbook } from '#support/workbook.ts';
 
 beforeEach(() => {
@@ -17,10 +17,14 @@ afterEach(() => {
 });
 
 const ADMIN = {
+  ...NOBODY,
   currentUser: () =>
-    Promise.resolve({ name: 'Kinox', role: 'admin', adminExpired: false } as const),
-  signIn: () => Promise.resolve(),
-  signOut: () => Promise.resolve(),
+    Promise.resolve({
+      accountId: 'u-1',
+      name: 'Kinox',
+      role: 'admin',
+      adminExpired: false,
+    } as const),
 };
 
 /** Une journée de ligue sans match, à la version 3. */
@@ -83,6 +87,8 @@ function serving(
     editions: refused,
     draftMatches: refused,
     editionMatches: () => Promise.resolve([]),
+    registrations: () => Promise.resolve([]),
+    removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.resolve(),
@@ -160,7 +166,10 @@ describe('l’import du fichier Excel d’une édition', () => {
       unknownTeams: { ION: 'create' },
       transfers: { 'p-Sirocco': 'apply' },
     });
-    expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    // La page relit l'édition juste après avoir affiché le résultat.
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('propose de désigner la finale parmi les matchs du fichier, rien de coché d’avance', async () => {

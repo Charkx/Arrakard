@@ -1,4 +1,11 @@
-import type { EditionType, Facts, Prestige, PublicationFact, Role } from '../domain/index.ts';
+import {
+  parseScoring,
+  type EditionType,
+  type Facts,
+  type Prestige,
+  type PublicationFact,
+  type Role,
+} from '../domain/index.ts';
 
 /**
  * Les faits tels qu'une base les range : une propriété par colonne SQL, et
@@ -25,6 +32,8 @@ export interface EditionRow {
   readonly season_id: string | null;
   readonly prestige: Prestige;
   readonly event_mvp_player_id: string | null;
+  /** Du JSON libre, contrôlé par `parseScoring` ; null : le barème officiel. */
+  readonly scoring: unknown;
 }
 
 export interface MatchRow {
@@ -34,6 +43,7 @@ export interface MatchRow {
   readonly winner_team: string;
   readonly duration_seconds: number;
   readonly is_final: boolean;
+  readonly mvp_player_id: string | null;
 }
 
 export interface PerformanceRow {
@@ -68,14 +78,18 @@ export interface PublicationRow {
 export function toFacts(rows: FactRows): Facts {
   return {
     seasons: rows.seasons.map((s) => ({ id: s.id })),
-    editions: rows.editions.map((e) => ({
-      id: e.id,
-      type: e.type,
-      date: e.date,
-      seasonId: e.season_id,
-      prestige: e.prestige,
-      ...(e.event_mvp_player_id === null ? {} : { eventMvpPlayerId: e.event_mvp_player_id }),
-    })),
+    editions: rows.editions.map((e) => {
+      const scoring = parseScoring(e.scoring);
+      return {
+        id: e.id,
+        type: e.type,
+        date: e.date,
+        seasonId: e.season_id,
+        prestige: e.prestige,
+        ...(e.event_mvp_player_id === null ? {} : { eventMvpPlayerId: e.event_mvp_player_id }),
+        ...(scoring && { scoring }),
+      };
+    }),
     matches: rows.matches.map((m) => ({
       id: m.id,
       editionId: m.edition_id,
@@ -83,6 +97,7 @@ export function toFacts(rows: FactRows): Facts {
       winnerTeam: m.winner_team,
       durationSeconds: m.duration_seconds,
       ...(m.is_final && { isFinal: true }),
+      ...(m.mvp_player_id !== null && { mvpPlayerId: m.mvp_player_id }),
     })),
     performances: rows.performances.map((p) => ({
       matchId: p.match_id,

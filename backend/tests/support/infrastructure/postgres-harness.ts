@@ -1,6 +1,7 @@
 import type {
   CommandLogEntry,
   EditionDetails,
+  Registration,
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
@@ -70,6 +71,38 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           (${organizationId}, ${memberId}, 'member'),
           (${otherOrganizationId}, ${otherAdminId}, 'admin')`;
       return { organizationId, adminId, memberId, otherOrganizationId, otherAdminId };
+    },
+    async connectDiscord(userId, { id, name }) {
+      // Comme Supabase Auth range un compte Discord.
+      const data = {
+        sub: id,
+        provider_id: id,
+        name: 'nom.d.utilisateur',
+        custom_claims: { global_name: name },
+      };
+      await sql`
+        insert into auth.identities (provider_id, user_id, identity_data, provider)
+        values (${id}, ${userId}, ${sql.json(data)}, 'discord')`;
+    },
+    async registrations(organizationId, editionId) {
+      const rows = await sql<
+        { discord_user_id: string; pseudo: string; role: Registration['role'] }[]
+      >`
+        select discord_user_id, pseudo, role from registrations
+        where organization_id = ${organizationId} and edition_id = ${editionId}
+        order by pseudo`;
+      return rows.map((r) => ({
+        discordUserId: r.discord_user_id,
+        pseudo: r.pseudo,
+        role: r.role,
+      }));
+    },
+    async registrationIds(organizationId, editionId) {
+      const rows = await sql<{ id: string }[]>`
+        select id from registrations
+        where organization_id = ${organizationId} and edition_id = ${editionId}
+        order by pseudo`;
+      return rows.map((r) => r.id);
     },
     async edition(organizationId, editionId) {
       const [edition] = await sql<{ version: number; closed_at: Date | null }[]>`

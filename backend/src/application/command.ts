@@ -2,6 +2,7 @@ import type { EditionRepository } from './editions.ts';
 import type { IdentityRepository, MembershipRepository } from './memberships.ts';
 import type { SeasonRepository } from './seasons.ts';
 import type { PlayerRepository } from './players.ts';
+import type { RegistrationRepository } from './registrations.ts';
 import type { TeamRepository } from './teams.ts';
 import { recomputeProjections, type RecomputePorts } from './recompute.ts';
 
@@ -31,18 +32,22 @@ export interface CommandLog {
   append(entry: CommandLogEntry): Promise<void>;
 }
 
-/** Les entrepôts des faits qu'une commande modifie. Pas les projections : seul le recalcul les écrit. */
+/**
+ * Les entrepôts des faits qu'une commande modifie, et les comptes des
+ * utilisateurs. Pas les projections : seul le recalcul les écrit.
+ */
 export interface Repositories {
   readonly editions: EditionRepository;
   readonly seasons: SeasonRepository;
   readonly teams: TeamRepository;
   readonly players: PlayerRepository;
+  readonly registrations: RegistrationRepository;
+  readonly identities: IdentityRepository;
 }
 
 /** Tout ce qu'une transaction donne : les entrepôts, les adhésions, le journal et le recalcul. */
 export interface TransactionPorts extends Repositories, RecomputePorts {
   readonly memberships: MembershipRepository;
-  readonly identities: IdentityRepository;
   readonly commandLog: CommandLog;
 }
 
@@ -75,6 +80,10 @@ export interface CommandContext {
  */
 export interface Command<Input, Outcome> {
   readonly name: string;
+  /** Un simple membre peut l'exécuter (ADR 0054). Sans cette mention, il faut être admin. */
+  readonly openToMembers?: true;
+  /** Elle n'écrit aucun fait que lit le recalcul : les projections restent justes sans lui. */
+  readonly leavesProjections?: true;
   run(repositories: Repositories, context: CommandContext, input: Input): Promise<Outcome>;
 }
 
@@ -84,7 +93,8 @@ export interface Command<Input, Outcome> {
  * l'admin (version périmée), qui doit la relire ; `conflict` : une règle
  * métier refuse la commande ; `already_done` : ce que la commande demande est déjà fait ;
  * `nothing_to_publish` : l'édition n'a aucun brouillon ; `season_closed` : la
- * saison (celle de l'édition, ou la saison visée) est clôturée (ADR 0014).
+ * saison (celle de l'édition, ou la saison visée) est clôturée (ADR 0014) ;
+ * `edition_full` : l'édition a atteint sa capacité (ADR 0054).
  */
 export type RejectionReason =
   | 'forbidden'
@@ -93,7 +103,8 @@ export type RejectionReason =
   | 'conflict'
   | 'already_done'
   | 'nothing_to_publish'
-  | 'season_closed';
+  | 'season_closed'
+  | 'edition_full';
 
 /** Une commande refusée pour une raison métier. Rien n'est écrit. */
 export class CommandRejected extends Error {
@@ -108,7 +119,8 @@ export class CommandRejected extends Error {
 
 /**
  * Le seul chemin d'une commande (ADR 0023), dans une seule transaction :
- * autorisation, commande, journal, recalcul. Une erreur annule tout.
+ * autorisation, commande, journal, recalcul. Une erreur annule tout. Il faut
+ * être admin, sauf pour une commande qui se dit ouverte aux membres (ADR 0054).
  */
 export function executeCommand<Input, Outcome>(
   { unitOfWork, clock }: CommandServices,
@@ -118,7 +130,11 @@ export function executeCommand<Input, Outcome>(
 ): Promise<Outcome> {
   const { organizationId, userId } = actor;
   return unitOfWork.run(organizationId, async (ports) => {
-    if (!(await ports.memberships.isAdmin(organizationId, userId))) {
+    if (command.openToMembers) {
+      if (!(await ports.memberships.isMember(organizationId, userId))) {
+        throw new CommandRejected('forbidden', 'Il faut être membre du Discord de l’organisation.');
+      }
+    } else if (!(await ports.memberships.isAdmin(organizationId, userId))) {
       throw new CommandRejected('forbidden', 'Seul un admin de l’organisation peut le faire.');
     }
     const now = clock.now().toISOString();
@@ -131,7 +147,7 @@ export function executeCommand<Input, Outcome>(
       outcome,
       createdAt: now,
     });
-    await recomputeProjections(ports, organizationId);
+    if (!command.leavesProjections) await recomputeProjections(ports, organizationId);
     return outcome;
   });
 }

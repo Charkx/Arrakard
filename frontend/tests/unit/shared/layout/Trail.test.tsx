@@ -1,0 +1,30 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
+import { Trail } from '#src/shared/layout/Trail.tsx';
+
+beforeEach(() => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('le fil d’Ariane', () => {
+  it('mène à la page au-dessus et nomme la page courante', () => {
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <Trail parent={{ to: '/events', label: 'Événements' }} current="Ligue D1 #2" />
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    const trail = within(screen.getByRole('navigation', { name: 'Fil d’Ariane' }));
+    expect(trail.getByRole('link', { name: 'Événements' }).getAttribute('href')).toBe('/events');
+    expect(trail.getByText('Ligue D1 #2').getAttribute('aria-current')).toBe('page');
+  });
+});

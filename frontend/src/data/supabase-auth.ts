@@ -2,17 +2,28 @@ import { AuthClient, type Session } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import type {
   BannerPattern,
+  DesiredRole,
   Division,
   EditionType,
   Prestige,
   PublicationPreview,
+  Tier,
 } from '@arrakis/backend/domain';
 import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
+import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { PublicationResult } from '../features/admin/preview.ts';
 import type { RosterStatus } from '../features/admin/teams.ts';
 import { CommandFailed, type AdminSource } from './admin-source.ts';
-import type { AuthSource, MemberRole, SignedInUser } from './auth-source.ts';
+import {
+  SignInFailed,
+  type AuthSource,
+  type MemberRole,
+  type MyCard,
+  type SignedInUser,
+} from './auth-source.ts';
+import { hasDiscordCode } from './discord-return.ts';
+import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { organizationId } from './supabase-source.ts';
 
@@ -37,15 +48,21 @@ export function supabaseSession(
 ): SupabaseSession {
   // À lire avant que la bibliothèque ne nettoie l'adresse : revient-on de Discord ?
   const params = new URLSearchParams(window.location.search);
-  const refusal = params.get('error_description') ?? params.get('error');
-  let returningFromDiscord = params.has('code');
-  /** La synchronisation du retour de Discord, partagée par les appels qui l'attendent. */
-  let synced: Promise<SignedInUser | null> | undefined;
+  // Un refus arrive après « ? », ou après « # » si Supabase n'a pas retrouvé la demande.
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  const refusal =
+    params.get('error_description') ??
+    params.get('error') ??
+    hash.get('error_description') ??
+    hash.get('error');
+  let returningFromDiscord = refusal !== null || hasDiscordCode(window.location.search);
+  /** La fin de la connexion, partagée par les appels qui l'attendent. */
+  let finishing: Promise<SignedInUser | null> | undefined;
 
   const client = new AuthClient({
     url: `${api}/auth/v1`,
     headers: { apikey: key },
-    storageKey: 'arrakis_auth',
+    storageKey: SESSION_KEY,
     flowType: 'pkce',
     detectSessionInUrl: true,
     persistSession: true,
@@ -78,7 +95,7 @@ export function supabaseSession(
    * Le rôle enregistré, lu avec les droits de l'utilisateur. Pour un admin,
    * la base dit aussi si son rôle compte encore (`is_org_admin`, ADR 0030).
    */
-  async function savedRole(session: Session): Promise<Omit<SignedInUser, 'name'>> {
+  async function savedRole(session: Session): Promise<Pick<SignedInUser, 'role' | 'adminExpired'>> {
     const db = rest(session.access_token);
     const organization = await organizationId(db, organizationSlug);
     const { data, error } = await db
@@ -99,22 +116,65 @@ export function supabaseSession(
     const { data, error } = await client.getSession();
     if (error) throw error;
     const { session } = data;
-    if (!session) return null;
+    if (!session) {
+      // La bibliothèque tait un code refusé ou périmé : sans session, c'est un échec.
+      if (sync) throw new Error('Retour de Discord : aucune session ouverte.');
+      return null;
+    }
     const providerToken = session.provider_token;
     const role =
       sync && typeof providerToken === 'string'
         ? { role: await syncRole(session, providerToken), adminExpired: false }
         : await savedRole(session);
-    return { name: displayName(session), ...role };
+    return { accountId: session.user.id, name: displayName(session), ...role };
+  }
+
+  /** Termine la connexion au retour de Discord. Le retour ne sert qu'une fois, réussi ou non. */
+  async function finishSignIn(): Promise<SignedInUser | null> {
+    try {
+      // La bibliothèque lit l'adresse et échange le code ; elle rend l'erreur sans la lever.
+      const { error } = await client.initialize();
+      if (refusal !== null) throw new Error(refusal);
+      if (error) throw error;
+      return await load(true);
+    } catch (error) {
+      throw new SignInFailed(error instanceof Error ? error.message : String(error), {
+        cause: error,
+      });
+    } finally {
+      returningFromDiscord = false;
+      finishing = undefined;
+    }
   }
 
   const auth: AuthSource = {
+    hasSavedSession,
     currentUser() {
-      if (refusal !== null) return Promise.reject(new Error(refusal));
       // En développement, React lance deux fois l'affichage : les deux attendent
-      // la même synchronisation.
-      if (returningFromDiscord) return (synced ??= load(true));
+      // la même fin de connexion, donc apprennent le même échec.
+      if (returningFromDiscord) return (finishing ??= finishSignIn());
       return load(false);
+    },
+    async myCard() {
+      // Le lien entre un compte et une carte est privé : une fonction le lit (ADR 0053).
+      const db = rest(await accessToken());
+      const rows = await db.rpc('my_card', { org: await organizationId(db, organizationSlug) });
+      if (rows.error) throw rows.error;
+      const [row] = rows.data as readonly MyCardRow[];
+      return row ? toMyCard(row) : null;
+    },
+    async myRegistration(editionId) {
+      // La fonction reconnaît l'appelant : elle ne reçoit que l'édition (ADR 0054).
+      const rows = await rest(await accessToken()).rpc('my_registration', { edition: editionId });
+      if (rows.error) throw rows.error;
+      const [row] = rows.data as readonly { role: DesiredRole }[];
+      return row?.role ?? null;
+    },
+    register: async (editionId, role) => {
+      await command('register', { editionId, role });
+    },
+    unregister: async (editionId) => {
+      await command('unregister', { editionId });
     },
     async signIn() {
       const { error } = await client.signInWithOAuth({
@@ -125,17 +185,17 @@ export function supabaseSession(
     },
     async signOut() {
       returningFromDiscord = false;
-      synced = undefined;
       const { error } = await client.signOut();
       if (error) throw error;
     },
   };
 
-  /** La session de l'admin connecté ; sans elle, rien ne se lit ni ne s'envoie. */
+  /** La session de l'utilisateur connecté ; sans elle, rien ne se lit ni ne s'envoie. */
   async function accessToken(): Promise<string> {
     const { data, error } = await client.getSession();
     if (error) throw error;
-    if (!data.session) throw new Error('Personne n’est connecté.');
+    // La même raison que le serveur : l'écran propose alors de se reconnecter.
+    if (!data.session) throw new CommandFailed('Personne n’est connecté.', 'unauthenticated');
     return data.session.access_token;
   }
 
@@ -206,6 +266,28 @@ export function supabaseSession(
         winnerTeam: r.winner_team,
         performances: r.performances.map(({ player_id: playerId, ...p }) => ({ ...p, playerId })),
       }));
+    },
+    async registrations(editionId) {
+      // L'identifiant d'une inscription n'est pas public (ADR 0054) : une fonction réservée.
+      const db = rest(await accessToken());
+      const rows = await db.rpc('admin_registrations', {
+        org: await organizationId(db, organizationSlug),
+        edition: editionId,
+      });
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (rows.error?.code === UNKNOWN_FUNCTION) return null;
+      if (rows.error) throw rows.error;
+      return (rows.data as readonly AdminRegistrationRow[]).map((r) => ({
+        registrationId: r.registration_id,
+        playerId: r.player_id,
+        nickname: r.nickname,
+        role: r.role,
+        rating: r.rating,
+        tier: r.tier,
+      }));
+    },
+    removeRegistration: async (editionId, registrationId) => {
+      await command('remove-registration', { editionId, registrationId });
     },
     async lastEditionChange(editionId) {
       // Le journal ne se lit que par les admins de l'organisation (ADR 0009).
@@ -546,6 +628,22 @@ export function supabaseSession(
   return { auth, admin };
 }
 
+/** Ce que rend la fonction `my_card` ; sans note, `rating` et `tier` sont nuls ensemble. */
+interface MyCardRow {
+  readonly player_id: string;
+  readonly nickname: string;
+  readonly rating: number | null;
+  readonly tier: Tier | null;
+}
+
+function toMyCard({ player_id: playerId, nickname, rating, tier }: MyCardRow): MyCard {
+  return {
+    playerId,
+    nickname,
+    seasonRating: rating === null || tier === null ? null : { rating, tier },
+  };
+}
+
 /** Le nom que Discord donne au compte : le nom affiché, sinon le pseudo. */
 function displayName({ user }: Session): string {
   const metadata = user.user_metadata as {
@@ -591,6 +689,19 @@ interface AdminEditionRow {
   readonly draft_count: number;
   readonly capacity: number | null;
   readonly registration_count: number;
+}
+
+/** Le code de l'API pour une fonction que la base n'a pas. */
+const UNKNOWN_FUNCTION = 'PGRST202';
+
+/** Une ligne de `admin_registrations` (migration 20261224140000_admin_registrations.sql). */
+interface AdminRegistrationRow {
+  readonly registration_id: string;
+  readonly role: AdminRegistration['role'];
+  readonly player_id: string | null;
+  readonly nickname: string;
+  readonly rating: number | null;
+  readonly tier: Tier | null;
 }
 
 /** Une ligne de `admin_last_edition_change` (migration 20261222030000_last_edition_change.sql). */

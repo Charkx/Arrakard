@@ -1,6 +1,6 @@
 import type { Role } from '../performance.ts';
 import type { RatedPerformance, RatingResult } from './rating.ts';
-import { nextTierOf, tierOf, type NextTier } from './tier.ts';
+import { nextTierOf, RATING_FLOOR, tierOf, type NextTier } from './tier.ts';
 
 /** Explication de note (glossaire) : la note, et le détail du calcul qui y mène. */
 export interface RatingBreakdown {
@@ -62,6 +62,17 @@ export interface RoleBaseline {
   readonly winrate: number;
 }
 
+/** Les nombres de la formule que la page « Comment ça marche » lit ici, sans les recopier. */
+export const RATING_FORMULA = {
+  /** Aucune note ne descend sous ce plancher ; c'est aussi la note d'un joueur sans partie. */
+  floor: RATING_FLOOR,
+  highest: 99,
+  /** La part de chaque sous-note dans la note. */
+  shares: { impact: 0.35, consistency: 0.35, clutch: 0.3 },
+  /** Nombre de parties à partir duquel la fiabilité vaut 1. */
+  fullReliabilityGames: 15,
+} as const;
+
 /**
  * Calcule la note d'un joueur et garde chaque étape du calcul.
  * Spécification : docs/domain/rating-spec.md
@@ -70,7 +81,7 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
   const games = performances.length;
   const role = dominantRole(performances);
   if (role === undefined) {
-    const rating = 60;
+    const rating = RATING_FORMULA.floor;
     return {
       result: { rating, impact: 60, consistency: 60, clutch: 60, tier: tierOf(rating) },
       games,
@@ -100,7 +111,7 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
   const winrate = weightedGames > 0 ? weightedWins / weightedGames : unweightedWinrate;
 
   // Fiabilité : en dessous de 15 parties, on tire vers la médiane du rôle.
-  const reliability = Math.min(games / FULL_RELIABILITY_GAMES, 1);
+  const reliability = Math.min(games / RATING_FORMULA.fullReliabilityGames, 1);
   const reliableKda = kda * reliability + baseline.kda * (1 - reliability);
   const reliableWinrate = winrate * reliability + baseline.winrate * (1 - reliability);
 
@@ -112,14 +123,14 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
   const clutchScore = kdaScore * 0.5 + winrateScore * 0.5;
   const clutch = clamp(Math.round(clutchScore), 0, 99);
   const contributions = {
-    impact: impact * 0.35,
-    consistency: consistency * 0.35,
-    clutch: clutch * 0.3,
+    impact: impact * RATING_FORMULA.shares.impact,
+    consistency: consistency * RATING_FORMULA.shares.consistency,
+    clutch: clutch * RATING_FORMULA.shares.clutch,
   };
   const ratingBeforeFloor = Math.round(
     contributions.impact + contributions.consistency + contributions.clutch,
   );
-  const rating = clamp(ratingBeforeFloor, 60, 99);
+  const rating = clamp(ratingBeforeFloor, RATING_FORMULA.floor, RATING_FORMULA.highest);
 
   return {
     result: { rating, impact, consistency, clutch, tier: tierOf(rating) },
@@ -144,7 +155,6 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
   };
 }
 
-const FULL_RELIABILITY_GAMES = 15;
 /** Au-delà, le KDA n'apporte plus rien aux sous-notes (2 parties à 31 ne font pas un Élite). */
 const KDA_CAP = 8;
 

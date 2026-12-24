@@ -30,3 +30,18 @@ export async function startWithPlayers({ seed, addPlayers }: CommandHarness) {
   const ids = await addPlayers(organizationId, 10);
   return { organizationId, actor: { userId: adminId, organizationId }, memberId, ids };
 }
+
+/**
+ * Donne le titre de MVP de soirée comme la v1 le faisait : sans vérifier que le
+ * joueur a joué l'édition. `publicationId` est la publication qui le désigne.
+ */
+export const giveV1EventMvp = (
+  { services }: CommandHarness,
+  organizationId: string,
+  editionId: string,
+  playerId: string,
+  publicationId: string | null = null,
+): Promise<void> =>
+  services.unitOfWork.run(organizationId, ({ editions }) =>
+    editions.setEventMvp(organizationId, editionId, { playerId, publicationId }),
+  );

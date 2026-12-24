@@ -11,6 +11,24 @@ async function namesInTable() {
     .map((row) => row.querySelector('.lb-name')?.textContent);
 }
 
+/** Le texte de chaque case de la ligne d'un joueur. */
+async function cellsOf(nickname: string) {
+  const table = await screen.findByRole('table');
+  const row = within(table).getByRole('link', { name: nickname }).closest('tr');
+  if (row === null) throw new Error(`${nickname} n’est pas dans le tableau.`);
+  return within(row)
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent.replace(/\s/g, ' '));
+}
+
+const podium = () => screen.getByRole('list', { name: 'Podium' });
+
+/** Les noms du podium, du premier au troisième. */
+const namesOnPodium = () =>
+  within(podium())
+    .getAllByRole('listitem')
+    .map((place) => place.querySelector('.pch-nm')?.textContent);
+
 const season = (entries: ReturnType<typeof anEntry>[]) => ({ seasonName: 'Saison 3', entries });
 
 beforeEach(() => {
@@ -53,93 +71,231 @@ describe('la page Classement', () => {
   it('dit le nom de la saison en cours', async () => {
     openSite('/leaderboard', season([anEntry()]));
 
-    expect(await screen.findByText('Saison 3 · en cours')).toBeDefined();
+    expect(
+      await screen.findByText('Saison 3, toutes compétitions. Mis à jour à chaque publication.'),
+    ).toBeDefined();
   });
 
-  it('montre la note, le palier, le rôle et l’équipe de chaque joueur', async () => {
-    openSite(
-      '/leaderboard',
-      season([anEntry({ rating: 84, tier: 'gold', role: 'ADC', teamTag: 'MAR' })]),
-    );
+  it('montre les colonnes de la maquette', async () => {
+    openSite('/leaderboard', season([anEntry()]));
 
-    const row = (await screen.findAllByRole('row'))[1];
-    expect(row?.textContent).toContain('84');
-    expect(row?.textContent).toContain('Or');
-    expect(row?.textContent).toContain('MAR · ADC');
+    const headers = (await screen.findAllByRole('columnheader')).map((h) => h.textContent);
+    expect(headers).toEqual(['#', 'Joueur', 'Note', 'WR', 'KDA', 'Parties', 'Forme', 'Évol.']);
   });
 
-  it('montre de combien de places un joueur a bougé depuis la dernière édition', async () => {
+  it('montre les valeurs de chaque joueur, écrites à la française', async () => {
     openSite(
       '/leaderboard',
       season([
-        anEntry({ playerId: 'a', nickname: 'Amarre', rating: 80, previousRating: 70 }),
-        anEntry({ playerId: 'b', nickname: 'Boussole', rating: 75, previousRating: 78 }),
+        anEntry({
+          nickname: 'Lanterne',
+          role: 'JGL',
+          teamTag: 'MAR',
+          rating: 84,
+          winrate: 71,
+          kda: 5.03,
+          games: 26,
+          recentForm: 'up',
+          previousRating: 82,
+        }),
       ]),
     );
 
-    expect(await screen.findByTitle('Gagne 1 place(s)')).toBeDefined();
-    expect(screen.getByTitle('Perd 1 place(s)')).toBeDefined();
-  });
-
-  it('met les trois premiers sur le podium, avec leur carte', async () => {
-    openSite(
-      '/leaderboard',
-      season([
-        anEntry({ playerId: 'a', nickname: 'Amarre', rating: 90, tier: 'elite' }),
-        anEntry({ playerId: 'b', nickname: 'Boussole', rating: 85 }),
-        anEntry({ playerId: 'c', nickname: 'Cabestan', rating: 80 }),
-        anEntry({ playerId: 'd', nickname: 'Drisse', rating: 70 }),
-      ]),
-    );
-
-    const podium = (await screen.findByRole('heading', { name: 'Podium' })).parentElement;
-    const cards = podium?.querySelectorAll('.pch-nm');
-    expect([...(cards ?? [])].map((c) => c.textContent).sort()).toEqual([
-      'Amarre',
-      'Boussole',
-      'Cabestan',
+    expect(await cellsOf('Lanterne')).toEqual([
+      '1',
+      'LanterneJungle · MAR',
+      '84',
+      '71 %',
+      '5,03',
+      '26',
+      '↑',
+      '+2',
     ]);
+    expect(screen.getByRole('img', { name: 'En forme' })).toBeDefined();
+  });
+
+  it('un joueur sans équipe n’affiche que son rôle', async () => {
+    openSite('/leaderboard', season([anEntry({ role: 'SUP', teamTag: null })]));
+
+    expect((await cellsOf('Lanterne'))[1]).toBe('LanterneSupport');
+  });
+
+  it.each([
+    ['a baissé', { previousRating: 78 }, '-3'],
+    ['n’a pas bougé', { previousRating: 75 }, '–'],
+    ['découvre la saison', {}, '–'],
+  ])('l’évolution d’un joueur dont la note %s', async (_case, previous, shown) => {
+    openSite('/leaderboard', season([anEntry({ rating: 75, ...previous })]));
+
+    expect((await cellsOf('Lanterne')).at(-1)).toBe(shown);
+  });
+
+  it('à note égale, garde l’ordre et les rangs que donne le domaine', async () => {
+    openSite(
+      '/leaderboard',
+      season([
+        anEntry({ playerId: 'z', nickname: 'Zéphyr', rating: 80, kda: 3 }),
+        anEntry({ playerId: 'a', nickname: 'Amarre', rating: 80, kda: 3 }),
+        anEntry({ playerId: 'k', nickname: 'Misaine', rating: 80, kda: 4 }),
+      ]),
+    );
+
+    expect(await namesInTable()).toEqual(['Misaine', 'Amarre', 'Zéphyr']);
+    expect((await cellsOf('Zéphyr'))[0]).toBe('3');
+    expect(namesOnPodium()).toEqual(['Misaine', 'Amarre', 'Zéphyr']);
   });
 });
 
-describe('les filtres du classement', () => {
+describe('le podium', () => {
+  it('montre les cartes des trois premiers, dans l’ordre', async () => {
+    openSite(
+      '/leaderboard',
+      season([
+        anEntry({ playerId: 'c', nickname: 'Cabestan', rating: 80 }),
+        anEntry({ playerId: 'a', nickname: 'Amarre', rating: 90 }),
+        anEntry({ playerId: 'd', nickname: 'Drisse', rating: 70 }),
+        anEntry({ playerId: 'b', nickname: 'Boussole', rating: 85 }),
+      ]),
+    );
+    await screen.findByRole('table');
+
+    expect(namesOnPodium()).toEqual(['Amarre', 'Boussole', 'Cabestan']);
+  });
+
+  it('avec deux joueurs classés, n’a que deux places', async () => {
+    openSite(
+      '/leaderboard',
+      season([
+        anEntry({ playerId: 'a', nickname: 'Amarre', rating: 90 }),
+        anEntry({ playerId: 'b', nickname: 'Boussole', rating: 85 }),
+      ]),
+    );
+    await screen.findByRole('table');
+
+    expect(within(podium()).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('suit le filtre de rôle', async () => {
+    openSite(
+      '/leaderboard',
+      season([
+        anEntry({ playerId: 'a', nickname: 'Amarre', role: 'TOP', rating: 90 }),
+        anEntry({ playerId: 'b', nickname: 'Boussole', role: 'MID', rating: 85 }),
+        anEntry({ playerId: 'c', nickname: 'Cabestan', role: 'MID', rating: 80 }),
+      ]),
+    );
+    await screen.findByRole('table');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mid' }));
+
+    expect(namesOnPodium()).toEqual(['Boussole', 'Cabestan']);
+  });
+
+  it('reste celui des meilleures notes quand le tableau est trié autrement', async () => {
+    openSite(
+      '/leaderboard?sort=kda',
+      season([
+        anEntry({ playerId: 'a', nickname: 'Amarre', rating: 90, kda: 1 }),
+        anEntry({ playerId: 'b', nickname: 'Boussole', rating: 85, kda: 6 }),
+      ]),
+    );
+
+    expect(await namesInTable()).toEqual(['Boussole', 'Amarre']);
+    expect(namesOnPodium()).toEqual(['Amarre', 'Boussole']);
+  });
+
+  it('chaque carte ouvre le profil du joueur', async () => {
+    openSite('/leaderboard', season([anEntry({ playerId: 'p-1', nickname: 'Amarre' })]));
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Voir le profil de Amarre' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-1');
+  });
+});
+
+describe('les plus fortes hausses', () => {
+  it('montre les trois joueurs qui ont le plus gagné à la dernière édition', async () => {
+    openSite(
+      '/leaderboard',
+      season([
+        anEntry({ playerId: 'a', nickname: 'Amarre', rating: 80, previousRating: 79 }),
+        anEntry({ playerId: 'b', nickname: 'Boussole', rating: 75, previousRating: 66 }),
+        anEntry({ playerId: 'c', nickname: 'Cabestan', rating: 74, previousRating: 70 }),
+        anEntry({ playerId: 'd', nickname: 'Drisse', rating: 70, previousRating: 68 }),
+      ]),
+    );
+
+    const list = await screen.findByRole('list', { name: 'Plus fortes hausses' });
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Boussole+9', 'Cabestan+4', 'Drisse+2']);
+  });
+
+  it('disparaissent quand aucune note n’a monté', async () => {
+    openSite('/leaderboard', season([anEntry({ rating: 70, previousRating: 74 })]));
+    await screen.findByRole('table');
+
+    expect(screen.queryByText('Plus fortes hausses')).toBeNull();
+  });
+});
+
+describe('les filtres et le tri du classement', () => {
   const players = season([
-    anEntry({ playerId: 'a', nickname: 'Amarre', role: 'SUP', divisions: ['div1'] }),
-    anEntry({ playerId: 'b', nickname: 'Boussole', role: 'MID', divisions: ['div2'] }),
-    anEntry({ playerId: 'c', nickname: 'Cabestan', role: 'SUP', divisions: ['div2'] }),
+    anEntry({ playerId: 'a', nickname: 'Amarre', role: 'SUP' }),
+    anEntry({ playerId: 'b', nickname: 'Boussole', role: 'MID' }),
+    anEntry({ playerId: 'c', nickname: 'Cabestan', role: 'SUP' }),
   ]);
+
+  it('propose Tous et un filtre par rôle, et rien par division', async () => {
+    openSite('/leaderboard', players);
+
+    const filters = await screen.findByRole('group', { name: 'Rôle' });
+    expect(
+      within(filters)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Tous', 'Top', 'Jungle', 'Mid', 'ADC', 'Support']);
+    expect(screen.queryByText(/Div/)).toBeNull();
+  });
 
   it('le filtre de rôle réduit la liste et s’inscrit dans l’adresse', async () => {
     openSite('/leaderboard', players);
     await screen.findByRole('table');
 
-    fireEvent.click(screen.getByRole('button', { name: 'SUP' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Support' }));
 
     expect(await namesInTable()).toEqual(['Amarre', 'Cabestan']);
     expect(screen.getByTestId('address').textContent).toBe('/leaderboard?role=SUP');
   });
 
-  it('le filtre de division réduit la liste et s’inscrit dans l’adresse', async () => {
-    openSite('/leaderboard', players);
+  it('« Tous » rend la liste entière et une adresse sans filtre', async () => {
+    openSite('/leaderboard?role=SUP', players);
     await screen.findByRole('table');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Div 2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tous' }));
 
-    expect(await namesInTable()).toEqual(['Boussole', 'Cabestan']);
-    expect(screen.getByTestId('address').textContent).toBe('/leaderboard?div=div2');
+    expect(await namesInTable()).toEqual(['Amarre', 'Boussole', 'Cabestan']);
+    expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
   });
 
-  it('une adresse partagée rouvre la page avec ses filtres', async () => {
-    openSite('/leaderboard?div=div2&role=SUP', players);
+  it('une adresse partagée rouvre la page avec son filtre', async () => {
+    openSite('/leaderboard?role=SUP', players);
 
-    expect(await namesInTable()).toEqual(['Cabestan']);
-    expect(screen.getByRole('button', { name: 'SUP' }).getAttribute('aria-pressed')).toBe('true');
+    expect(await namesInTable()).toEqual(['Amarre', 'Cabestan']);
+    expect(screen.getByRole('button', { name: 'Support' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
 
-  it('dit quand aucun joueur ne correspond aux filtres', async () => {
+  it('un rôle sans joueur le dit, sans tableau ni podium, et garde les filtres', async () => {
     openSite('/leaderboard?role=TOP', players);
 
-    expect(await screen.findByText(/Aucun joueur ne correspond aux filtres/)).toBeDefined();
+    expect(await screen.findByText('Aucun joueur classé à ce rôle')).toBeDefined();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Podium' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tous' })).toBeDefined();
   });
 
   it('trier par KDA s’inscrit dans l’adresse', async () => {
@@ -161,16 +317,27 @@ describe('les autres états de la page', () => {
     expect(screen.getByTestId('address').textContent).toBe('/player/p-1');
   });
 
-  it('dit quand la saison n’a encore aucun joueur classé', async () => {
+  it('au début d’une saison, un message remplace le tableau et le podium', async () => {
     openSite('/leaderboard', season([]));
 
+    expect(await screen.findByText('La saison commence')).toBeDefined();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Podium' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Rôle' })).toBeNull();
+  });
+
+  it('dit combien de parties il faut quand personne n’en a encore assez', async () => {
+    openSite('/leaderboard', season([anEntry({ games: 4 })]));
+
     expect(await screen.findByText(/Il faut 5 parties pour apparaître/)).toBeDefined();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('dit quand aucune saison n’est en cours', async () => {
     openSite('/leaderboard', { seasonName: null, entries: [] });
 
     expect(await screen.findByText('Aucune saison en cours')).toBeDefined();
+    expect(screen.queryByText('La saison commence')).toBeNull();
   });
 
   it('dit quand le classement n’a pas pu être chargé', async () => {

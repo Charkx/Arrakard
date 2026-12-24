@@ -52,6 +52,7 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
 
     expect(await screen.findByText('Match 1 supprimé.')).toBeTruthy();
     expect(admin.deleteMatch).toHaveBeenCalledWith('e-1', 3, 'm-1');
+    // La page relit l'édition juste après avoir affiché le résultat.
     await waitFor(() => {
       expect(admin.editionForm).toHaveBeenCalledTimes(2);
     });

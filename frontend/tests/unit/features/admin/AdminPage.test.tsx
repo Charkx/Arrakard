@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type ActiveSeason, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { AdminEdition, DraftMatch, EditionChange } from '#src/features/admin/admin.ts';
-import { openSite } from '#support/render.tsx';
+import { NOBODY, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -49,9 +49,8 @@ const DRAFTS: DraftMatch[] = [
 
 function authAs(user: SignedInUser | null): AuthSource {
   return {
+    ...NOBODY,
     currentUser: () => Promise.resolve(user),
-    signIn: () => Promise.resolve(),
-    signOut: () => Promise.resolve(),
   };
 }
 
@@ -66,6 +65,8 @@ function serving(
     editions: vi.fn(() => Promise.resolve(editions)),
     draftMatches: vi.fn((_editionId: string) => Promise.resolve(DRAFTS)),
     editionMatches: () => Promise.resolve([]),
+    registrations: () => Promise.resolve([]),
+    removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.resolve(),
@@ -106,7 +107,7 @@ function serving(
   } satisfies AdminSource;
 }
 
-const ADMIN: SignedInUser = { name: 'Kinox', role: 'admin', adminExpired: false };
+const ADMIN: SignedInUser = { accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: false };
 
 describe('l’espace admin', () => {
   it('montre à un admin les éditions de la saison, avec leurs brouillons', async () => {
@@ -139,7 +140,7 @@ describe('l’espace admin', () => {
   it('dit à un simple membre que l’espace est réservé aux admins', async () => {
     const admin = serving();
     openSite('/admin', {
-      auth: authAs({ name: 'Lanterne', role: 'member', adminExpired: false }),
+      auth: authAs({ accountId: 'u-1', name: 'Lanterne', role: 'member', adminExpired: false }),
       admin,
     });
 
@@ -150,7 +151,7 @@ describe('l’espace admin', () => {
 
   it('demande à un admin non revérifié depuis 7 jours de se reconnecter', async () => {
     openSite('/admin', {
-      auth: authAs({ name: 'Kinox', role: 'admin', adminExpired: true }),
+      auth: authAs({ accountId: 'u-1', name: 'Kinox', role: 'admin', adminExpired: true }),
       admin: serving(),
     });
 
@@ -239,6 +240,16 @@ describe('l’espace admin', () => {
     expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
     const rules = screen.getByRole('region', { name: 'Formule de note' });
     expect(within(rules).getByText('v1')).toBeTruthy();
+  });
+
+  it('sans capacité, la prochaine édition ne compte que ses inscrits', async () => {
+    openSite('/admin', {
+      auth: authAs(ADMIN),
+      admin: serving([{ ...NOEL, type: 'inhouse', capacity: null }]),
+    });
+
+    const next = await screen.findByRole('region', { name: 'Prochain événement' });
+    expect(within(next).getByText('11 inscrits')).toBeTruthy();
   });
 
   it('prévient quand un autre admin a modifié le brouillon à publier', async () => {

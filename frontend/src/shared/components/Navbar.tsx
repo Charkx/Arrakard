@@ -1,28 +1,23 @@
-import { NavLink } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { useI18n } from '../i18n/i18n.tsx';
+import { Brand } from './Brand.tsx';
+import { SiteLinks } from './SiteLinks.tsx';
 
-/** Barre de navigation, reprise de la v1 : la marque, les pages, la langue. */
-export function Navbar() {
+/**
+ * La barre du haut : la marque, les pages, la langue, et le compte, que l'appelant
+ * fournit : `shared/` ne connaît pas la connexion (ADR 0029).
+ */
+export function Navbar({ account }: { readonly account: ReactNode }) {
   const { t, otherLanguage, setLanguage } = useI18n();
 
   return (
-    <nav className="navbar">
-      <NavLink to="/" className="navbar-brand">
-        <span className="navbar-brand-a">A</span>RRAKIS
-      </NavLink>
-      <div className="navbar-links">
-        <NavLink
-          to="/leaderboard"
-          className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}
-        >
-          {t('nav.leaderboard')}
-        </NavLink>
-        <NavLink
-          to="/login"
-          className={({ isActive }) => `navbar-link${isActive ? ' active' : ''}`}
-        >
-          {t('nav.login')}
-        </NavLink>
+    <header className="navbar">
+      <Brand />
+      {/* Sur téléphone, la barre du bas remplace ces liens. */}
+      <nav className="navbar-links" aria-label={t('nav.main')}>
+        <SiteLinks />
+      </nav>
+      <div className="navbar-end">
         <button
           type="button"
           className="lang-toggle"
@@ -35,7 +30,8 @@ export function Navbar() {
         >
           {t('lang.switch')}
         </button>
+        {account}
       </div>
-    </nav>
+    </header>
   );
 }

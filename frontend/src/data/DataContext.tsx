@@ -1,10 +1,19 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import { accountStore, type AccountState, type AccountStore } from './account.ts';
 import type { AdminSource } from './admin-source.ts';
 import type { AuthSource } from './auth-source.ts';
 import type { DataSource } from './data-source.ts';
 
 const DataContext = createContext<DataSource | null>(null);
 const AuthContext = createContext<AuthSource | null>(null);
+const AccountContext = createContext<AccountStore | null>(null);
 const AdminContext = createContext<AdminSource | null>(null);
 
 /** Donne aux pages la source des données, la connexion et les lectures d'admin. */
@@ -19,10 +28,19 @@ export function DataProvider({
   readonly admin: AdminSource;
   readonly children: ReactNode;
 }) {
+  const [account] = useState(() => accountStore(auth));
+
+  // Un visiteur sans session ne charge pas la connexion (ADR 0024).
+  useEffect(() => {
+    if (auth.hasSavedSession()) account.refresh();
+  }, [auth, account]);
+
   return (
     <DataContext value={source}>
       <AuthContext value={auth}>
-        <AdminContext value={admin}>{children}</AdminContext>
+        <AccountContext value={account}>
+          <AdminContext value={admin}>{children}</AdminContext>
+        </AccountContext>
       </AuthContext>
     </DataContext>
   );
@@ -38,6 +56,14 @@ export function useAuthSource(): AuthSource {
   const auth = use(AuthContext);
   if (!auth) throw new Error('useAuthSource s’utilise sous <DataProvider>.');
   return auth;
+}
+
+/** Le compte connecté, que partagent la barre et la page de connexion, et ce qui le change. */
+export function useAccount(): AccountState & Pick<AccountStore, 'refresh' | 'signOut'> {
+  const store = use(AccountContext);
+  if (!store) throw new Error('useAccount s’utilise sous <DataProvider>.');
+  const state = useSyncExternalStore(store.subscribe, store.current);
+  return { ...state, refresh: store.refresh, signOut: store.signOut };
 }
 
 export function useDataSource(): DataSource {

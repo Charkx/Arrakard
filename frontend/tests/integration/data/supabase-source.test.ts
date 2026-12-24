@@ -1,4 +1,10 @@
-import { project, rankLeaderboard, V1_RATING_RULES } from '@arrakis/backend/domain';
+import {
+  OFFICIAL_SCORING,
+  project,
+  rankLeaderboard,
+  topRiser,
+  V1_RATING_RULES,
+} from '@arrakis/backend/domain';
 import { planFacts } from '@arrakis/migrate-v1/src/facts.ts';
 import { planMigration } from '@arrakis/migrate-v1/src/plan.ts';
 import { demoBackup } from '@arrakis/migrate-v1/tests/support/demo-backup.ts';
@@ -73,6 +79,43 @@ describe('lire le classement dans la base locale', () => {
   });
 });
 
+describe('lire l’accueil dans la base locale', () => {
+  it('donne toutes les éditions, et les mêmes joueurs que le classement', async () => {
+    const source = supabaseSource();
+    const { entries } = await source.loadLeaderboard();
+
+    const { editions, players, plannedEndDate } = await source.loadHome();
+
+    expect(editions.map((e) => e.name).sort()).toEqual(rows.editions.map((e) => e.name).sort());
+    expect(new Set(players)).toEqual(new Set(entries));
+    expect(plannedEndDate).toBeNull();
+  });
+});
+
+describe('lire la galerie dans la base locale', () => {
+  it('donne les mêmes joueurs que le classement, chacun avec ses alias', async () => {
+    const source = supabaseSource();
+    const { entries } = await source.loadLeaderboard();
+
+    const { seasonName, players } = await source.loadGallery();
+
+    expect(seasonName).toBe(activeSeason?.name);
+    expect(players.map((p) => p.playerId).sort()).toEqual(entries.map((e) => e.playerId).sort());
+    const lanterne = players.find((p) => p.nickname === 'Lanterne');
+    const expected = rows.player_aliases
+      .filter((a) => a.player_id === lanterne?.playerId)
+      .map((a) => a.alias);
+    expect(expected.length).toBeGreaterThan(0);
+    expect([...(lanterne?.aliases ?? [])].sort()).toEqual(expected.sort());
+  });
+
+  it('marque le joueur archivé, que la page écarte', async () => {
+    const { players } = await supabaseSource().loadGallery();
+
+    expect(players.find((p) => p.nickname === 'Épave')?.archived).toBe(true);
+  });
+});
+
 describe('lire le profil d’un joueur dans la base locale', () => {
   it('donne sa note de saison, la même que le classement, et ses trois champions', async () => {
     const source = supabaseSource();
@@ -133,6 +176,10 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     );
     expect(seasonsPlayed.size).toBeGreaterThan(1);
     expect(page.matches).toHaveLength(played.length);
+    // Ceux de la saison active sont ceux que compte sa note.
+    const { season } = page.profile;
+    if (!season) throw new Error('Lanterne a joué la saison active.');
+    expect(page.matches.filter((m) => m.seasonScope === 'active')).toHaveLength(season.games);
   });
 
   it('ne trouve aucun joueur derrière un identifiant inconnu', async () => {
@@ -143,6 +190,38 @@ describe('lire le profil d’un joueur dans la base locale', () => {
   });
 });
 
+describe('lire la liste des événements dans la base locale', () => {
+  it('donne toutes les éditions, avec leur finale, leur MVP et leur dernière journée', async () => {
+    const editions = await supabaseSource().loadEditions();
+
+    expect(editions.map((e) => e.name).sort()).toEqual(rows.editions.map((e) => e.name).sort());
+    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
+    const matches = rows.matches.filter((m) => m.edition_id === league?.id);
+    expect(editions.find((e) => e.editionId === league?.id)).toMatchObject({
+      type: 'league_div1',
+      date: '2026-02-09',
+      hasPublishedResults: true,
+      hasPublishedFinal: true,
+      finalGames: matches
+        .filter((m) => m.is_final)
+        .map((m) => ({ matchNumber: m.match_number, winnerTeam: m.winner_team, isFinal: true })),
+      eventMvp: 'Boussole',
+      lastMatchday: Math.max(...matches.map((m) => m.matchday ?? 0)),
+    });
+  });
+
+  it('donne la victoire déclarée d’un événement externe, qui n’a pas de match', async () => {
+    const editions = await supabaseSource().loadEditions();
+
+    expect(editions.find((e) => e.name === 'LAN de printemps')).toMatchObject({
+      location: 'Lyon',
+      arrakisWon: true,
+      hasPublishedResults: false,
+      finalGames: [],
+    });
+  });
+});
+
 describe('lire une édition dans la base locale', () => {
   it('donne ses matchs complets et le classement de soirée calculé par le domaine', async () => {
     const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
@@ -150,6 +229,8 @@ describe('lire une édition dans la base locale', () => {
 
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
+    // La v1 n'avait pas de motif : celui du type s'affichera.
+    expect(edition?.edition.bannerPattern).toBeNull();
     expect(edition?.matches).toHaveLength(
       rows.matches.filter((m) => m.edition_id === league?.id).length,
     );
@@ -159,17 +240,68 @@ describe('lire une édition dans la base locale', () => {
     );
   });
 
+  it('donne sa plus grosse progression, celle que calcule le domaine', async () => {
+    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
+    const top = topRiser(
+      projections.recaps
+        .filter((recap) => recap.editionId === league?.id)
+        .flatMap((recap) => recap.risers),
+    );
+    if (!top) throw new Error('Personne ne monte dans la démonstration.');
+
+    const edition = await supabaseSource().loadEdition(league?.id ?? '');
+
+    expect(edition?.topRiser).toEqual({
+      nickname: rows.players.find((p) => p.id === top.riser.playerId)?.nickname,
+      gain: top.gain,
+    });
+  });
+
+  it('donne les cartes de la saison de l’édition, même close, et son barème', async () => {
+    const closed = rows.seasons.find((s) => s.status === 'closed');
+    const past = rows.editions.find(
+      (e) => e.season_id === closed?.id && rows.matches.some((m) => m.edition_id === e.id),
+    );
+    if (!past) throw new Error('La démonstration n’a pas d’édition jouée dans une saison close.');
+    const archived = new Set(rows.players.filter((p) => p.archived).map((p) => p.id));
+
+    const edition = await supabaseSource().loadEdition(past.id);
+
+    expect(new Map(edition?.cards?.map((c) => [c.playerId, c.rating]))).toEqual(
+      new Map(
+        projections.seasonRatings
+          .filter((r) => r.seasonId === past.season_id && !archived.has(r.playerId))
+          .map((r) => [r.playerId, r.rating.rating]),
+      ),
+    );
+    expect(edition?.edition.scoring).toEqual(OFFICIAL_SCORING);
+  });
+
   it('donne les participants d’un événement externe', async () => {
     const lan = rows.editions.find((e) => e.type === 'external_event');
 
     const edition = await supabaseSource().loadEdition(lan?.id ?? '');
 
+    expect(edition?.edition.arrakisWon).toBe(lan?.arrakis_won);
+    expect(edition?.topRiser).toBeNull();
     expect(edition?.participants.map((p) => p.nickname).sort()).toEqual(
       rows.edition_participants
         .filter((p) => p.edition_id === lan?.id)
         .map((p) => rows.players.find((x) => x.id === p.player_id)?.nickname)
         .sort(),
     );
+  });
+
+  it('donne les inscrits d’une édition, sans leur compte Discord', async () => {
+    const [first] = rows.registrations;
+    const expected = rows.registrations.filter((r) => r.edition_id === first?.edition_id);
+
+    const registered = await supabaseSource().loadRegistrations(first?.edition_id ?? '');
+
+    expect(registered?.map((r) => [r.nickname, r.role]).sort()).toEqual(
+      expected.map((r) => [r.pseudo, r.role]).sort(),
+    );
+    expect(JSON.stringify(registered)).not.toContain(first?.discord_user_id);
   });
 });
 
@@ -195,6 +327,23 @@ describe('lire un récap dans la base locale', () => {
     expect(recap?.risers.map(({ nickname: _nickname, ...riser }) => riser)).toEqual(
       expected?.risers,
     );
+  });
+
+  it('donne à l’accueil le récap de la publication la plus récente', async () => {
+    const last = projections.recaps.at(-1);
+    const mvp = projections.editionStandings
+      .find((standings) => standings.editionId === last?.editionId)
+      ?.rows.find((row) => row.playerId === last?.eventMvpPlayerId);
+
+    const { lastRecap } = await supabaseSource().loadHome();
+
+    expect(lastRecap).toMatchObject({
+      publicationId: last?.publicationId,
+      editionId: last?.editionId,
+      winnerTeam: last?.winnerTeam,
+      eventMvpRole: mvp?.role ?? null,
+    });
+    expect(lastRecap?.risers.map((r) => r.playerId)).toEqual(last?.risers.map((r) => r.playerId));
   });
 
   it('rend null pour une publication inconnue ou une adresse mal formée', async () => {

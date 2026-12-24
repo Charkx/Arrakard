@@ -3,6 +3,9 @@ export type Role = 'TOP' | 'JGL' | 'MID' | 'ADC' | 'SUP';
 
 export const ROLES: readonly Role[] = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
 
+/** Range deux rôles, de TOP à SUP. */
+export const compareRoles = (a: Role, b: Role): number => ROLES.indexOf(a) - ROLES.indexOf(b);
+
 export type MatchResult = 'win' | 'loss';
 
 /**

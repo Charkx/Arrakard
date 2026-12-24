@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Facts, PublicationFact } from '#domain/facts.ts';
 import { previewPublication } from '#domain/projection/preview.ts';
-import { projectRecaps } from '#domain/projection/recap.ts';
+import { projectRecaps, topRiser } from '#domain/projection/recap.ts';
 import { V1_RATING_RULES } from '#domain/rating/rules.ts';
 import { anEdition, facts, matchesOf, type PerfSpec } from '#support/domain/facts.ts';
 
@@ -267,5 +267,39 @@ describe('projectRecaps', () => {
       'p2',
       'p3',
     ]);
+  });
+});
+
+describe('topRiser', () => {
+  const aRiser = (playerId: string, ratingBefore: number, ratingAfter: number) => ({
+    playerId,
+    ratingBefore,
+    ratingAfter,
+  });
+
+  it('ne rend personne quand personne ne monte', () => {
+    expect(topRiser([])).toBeNull();
+  });
+
+  it('rend le joueur au plus grand gain, avec ce gain', () => {
+    const zephyr = aRiser('zephyr', 72, 86);
+
+    expect(topRiser([aRiser('mistral', 88, 91), zephyr])).toEqual({ riser: zephyr, gain: 14 });
+  });
+
+  it('à égalité, départage par identifiant, comme « Qui monte »', () => {
+    const risers = [aRiser('zephyr', 60, 65), aRiser('mistral', 80, 85)];
+
+    expect(topRiser(risers)?.riser.playerId).toBe('mistral');
+  });
+
+  it('sur plusieurs récaps, garde le meilleur gain, sans additionner ceux d’un joueur', () => {
+    const firstRecap = [aRiser('zephyr', 60, 64), aRiser('mistral', 70, 76)];
+    const secondRecap = [aRiser('zephyr', 64, 69)];
+
+    expect(topRiser([...firstRecap, ...secondRecap])).toEqual({
+      riser: aRiser('mistral', 70, 76),
+      gain: 6,
+    });
   });
 });

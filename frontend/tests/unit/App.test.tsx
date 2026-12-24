@@ -30,10 +30,27 @@ afterEach(() => {
 });
 
 describe('le site', () => {
-  it('ouvre le classement à la racine, faute de page d’accueil', () => {
-    openSite('/');
+  it('ramène une adresse inconnue à l’accueil', () => {
+    openSite('/une-page-de-la-v1');
 
-    expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
+    expect(screen.getByTestId('address').textContent).toBe('/');
+  });
+
+  it.each([
+    ['plein sur l’accueil', '/', 'full'],
+    ['atténué sur une autre page', '/leaderboard', 'dimmed'],
+  ])('a un fond Flux %s, dès le premier rendu', (_case, address, intensity) => {
+    const seen: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      seen.push(this.className);
+      return null;
+    });
+
+    openSite(address);
+
+    expect(seen).toEqual([`flux flux--${intensity}`]);
   });
 
   it('s’affiche en français pour un navigateur en français', () => {
@@ -52,24 +69,22 @@ describe('le site', () => {
     expect(pageTitle()).toBe('Leaderboard');
   });
 
-  it('prévient que le site est en lecture seule, sur chaque page', () => {
+  it('prévient que les résultats se saisissent encore sur l’ancien site, sur chaque page', () => {
     givenBrowserLanguage('fr-FR');
 
     openSite('/player/inconnu');
 
     expect(screen.getByRole('note').textContent).toBe(
-      'Site en lecture seule : les résultats se saisissent encore sur l’ancien site.',
+      'Les résultats se saisissent encore sur l’ancien site.',
     );
   });
 
-  it('prévient de la lecture seule en anglais aussi', () => {
+  it('prévient en anglais aussi', () => {
     givenBrowserLanguage('de-DE');
 
     openSite('/leaderboard');
 
-    expect(screen.getByRole('note').textContent).toBe(
-      'Read-only site: results are still entered on the old site.',
-    );
+    expect(screen.getByRole('note').textContent).toBe('Results are still entered on the old site.');
   });
 
   it('déclare sa langue dès le premier affichage', () => {

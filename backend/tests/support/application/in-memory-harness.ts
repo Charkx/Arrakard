@@ -38,6 +38,24 @@ export function inMemoryCommandHarness(): CommandHarness {
       store.addMember(seeded.otherOrganizationId, seeded.otherAdminId, 'admin');
       return Promise.resolve(seeded);
     },
+    connectDiscord(userId, { id, name }) {
+      store.addDiscordIdentity(userId, id, name);
+      return Promise.resolve();
+    },
+    registrations: (organizationId, editionId) =>
+      Promise.resolve(
+        store
+          .registrationsOf(organizationId, editionId)
+          .map(({ id: _id, editionId: _edition, ...registration }) => registration)
+          .sort((a, b) => a.pseudo.localeCompare(b.pseudo)),
+      ),
+    registrationIds: (organizationId, editionId) =>
+      Promise.resolve(
+        store
+          .registrationsOf(organizationId, editionId)
+          .toSorted((a, b) => a.pseudo.localeCompare(b.pseudo))
+          .map((r) => r.id),
+      ),
     edition: (organizationId, editionId) =>
       Promise.resolve(store.editionOf(organizationId, editionId)),
     editionRecord: (organizationId, editionId) =>

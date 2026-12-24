@@ -1,6 +1,6 @@
 # 0043 — L'agent seul jusqu'à la bascule, et le modèle selon le mode
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0051](0051-autonomie-sur-les-lots-de-la-maquette.md) (les lots de la maquette, une pause toutes les cinq PR)
 - **Date** : 2026-12-22
 
 ## Contexte

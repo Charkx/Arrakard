@@ -1,0 +1,301 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lazyAuthSource } from '#src/data/auth-source.ts';
+import { supabaseSession } from '#src/data/supabase-auth.ts';
+
+// Ce que le site comprend de l'adresse de retour de Discord, sans joindre
+// l'API. Le reste de la connexion se vérifie sur la base locale (`pnpm test:db`).
+const CONFIG = { api: 'http://api.invalid', key: 'cle', organizationSlug: 'arrakis' };
+
+/** Une session ouverte plus tôt, que l'API reconnaît, alors qu'elle refuse le nouveau code. */
+function givenOldSession() {
+  localStorage.setItem(
+    'arrakis_auth',
+    JSON.stringify({
+      access_token: 'jeton',
+      refresh_token: 'renouvellement',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: 'u-1', user_metadata: { name: 'Lanterne' } },
+    }),
+  );
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string | URL | Request) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      if (pathname.endsWith('/token')) {
+        return Promise.resolve(Response.json({ msg: 'code refusé' }, { status: 400 }));
+      }
+      if (pathname.endsWith('/organization_members')) {
+        return Promise.resolve(Response.json([{ role: 'member' }]));
+      }
+      return Promise.resolve(Response.json({ id: 'o-1' }));
+    }),
+  );
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.reject(new Error('réseau coupé'))),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+  localStorage.clear();
+});
+
+describe('le retour de Discord', () => {
+  it.each(['?', '#'])(
+    'est un échec quand l’adresse porte un refus après « %s »',
+    async (separator) => {
+      window.history.replaceState(null, '', `/login${separator}error=access_denied`);
+
+      const { auth } = supabaseSession(CONFIG);
+
+      await expect(auth.currentUser()).rejects.toThrow('access_denied');
+    },
+  );
+
+  it('est un échec quand son code n’ouvre aucune session', async () => {
+    window.history.replaceState(null, '', '/login?code=perime');
+
+    const { auth } = supabaseSession(CONFIG);
+
+    await expect(auth.currentUser()).rejects.toThrow('aucune session');
+  });
+
+  it('dit l’échec une seule fois, puis l’état réel', async () => {
+    window.history.replaceState(null, '', '/login?error=access_denied');
+    const { auth } = supabaseSession(CONFIG);
+    await expect(auth.currentUser()).rejects.toThrow('access_denied');
+
+    const user = await auth.currentUser();
+
+    expect(user).toBeNull();
+  });
+
+  it('dit le même échec aux deux affichages que React lance en développement', async () => {
+    window.history.replaceState(null, '', '/login?error=access_denied');
+    const auth = lazyAuthSource(() => Promise.resolve(supabaseSession(CONFIG).auth));
+
+    const outcomes = await Promise.allSettled([auth.currentUser(), auth.currentUser()]);
+
+    expect(outcomes.map(({ status }) => status)).toEqual(['rejected', 'rejected']);
+  });
+
+  it('est un échec quand son code est refusé, même si une ancienne session reste ouverte', async () => {
+    givenOldSession();
+    localStorage.setItem('arrakis_auth-code-verifier', JSON.stringify('verificateur'));
+    window.history.replaceState(null, '', '/login?code=perime');
+    const { auth } = supabaseSession(CONFIG);
+
+    await expect(auth.currentUser()).rejects.toThrow('code refusé');
+
+    expect(await auth.currentUser()).toEqual({
+      accountId: 'u-1',
+      name: 'Lanterne',
+      role: 'member',
+      adminExpired: false,
+    });
+  });
+
+  it('ne trouve personne de connecté à une adresse ordinaire', async () => {
+    window.history.replaceState(null, '', '/login');
+
+    const { auth } = supabaseSession(CONFIG);
+
+    expect(await auth.currentUser()).toBeNull();
+  });
+});
+
+describe('ma carte', () => {
+  /** L'API reconnaît la session, et répond ceci à la lecture de la carte. */
+  function givenCardResponse(card: () => Response) {
+    givenOldSession();
+    const others = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL | Request, init?: RequestInit) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input);
+        return pathname.endsWith('/rpc/my_card') ? Promise.resolve(card()) : others(input, init);
+      }),
+    );
+  }
+
+  it('est lue avec sa note et son palier de la saison active', async () => {
+    givenCardResponse(() =>
+      Response.json([{ player_id: 'p-1', nickname: 'Lanterne', rating: 83, tier: 'gold' }]),
+    );
+
+    const card = await supabaseSession(CONFIG).auth.myCard();
+
+    expect(card).toEqual({
+      playerId: 'p-1',
+      nickname: 'Lanterne',
+      seasonRating: { rating: 83, tier: 'gold' },
+    });
+  });
+
+  it('n’a pas de note sans partie dans la saison active', async () => {
+    givenCardResponse(() =>
+      Response.json([{ player_id: 'p-1', nickname: 'Lanterne', rating: null, tier: null }]),
+    );
+
+    const card = await supabaseSession(CONFIG).auth.myCard();
+
+    expect(card).toEqual({ playerId: 'p-1', nickname: 'Lanterne', seasonRating: null });
+  });
+
+  it('n’existe pas pour un compte qu’aucun admin n’a lié', async () => {
+    givenCardResponse(() => Response.json([]));
+
+    expect(await supabaseSession(CONFIG).auth.myCard()).toBeNull();
+  });
+
+  it('est un échec, et non une absence de carte, quand la base n’a pas encore la fonction', async () => {
+    givenCardResponse(() =>
+      Response.json({ code: 'PGRST202', message: 'fonction absente' }, { status: 404 }),
+    );
+
+    await expect(supabaseSession(CONFIG).auth.myCard()).rejects.toMatchObject({
+      code: 'PGRST202',
+    });
+  });
+});
+
+/** Ce que reçoivent la base et les fonctions : l'adresse, et le corps envoyé. */
+function record(answers: Readonly<Record<string, () => Response>>) {
+  const sent: { path: string; body: unknown }[] = [];
+  givenOldSession();
+  const others = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      const name = pathname.split('/').at(-1) ?? '';
+      const answer = answers[name];
+      if (answer === undefined) return others(input, init);
+      sent.push({ path: pathname, body: JSON.parse(init?.body as string) });
+      return Promise.resolve(answer());
+    }),
+  );
+  return sent;
+}
+
+describe('l’inscription du compte connecté', () => {
+  it('sans session enregistrée, se refuse comme une connexion expirée', async () => {
+    const { auth } = supabaseSession(CONFIG);
+
+    await expect(auth.myRegistration('e-1')).rejects.toMatchObject({ reason: 'unauthenticated' });
+    await expect(auth.register('e-1', 'TOP')).rejects.toMatchObject({ reason: 'unauthenticated' });
+  });
+
+  it('se lit par sa fonction, qui ne reçoit que l’édition', async () => {
+    const sent = record({ my_registration: () => Response.json([{ role: 'JGL' }]) });
+
+    expect(await supabaseSession(CONFIG).auth.myRegistration('e-1')).toBe('JGL');
+    expect(sent).toEqual([{ path: '/rest/v1/rpc/my_registration', body: { edition: 'e-1' } }]);
+  });
+
+  it('n’existe pas si la fonction ne rend rien, et échoue si elle manque', async () => {
+    record({ my_registration: () => Response.json([]) });
+    expect(await supabaseSession(CONFIG).auth.myRegistration('e-1')).toBeNull();
+
+    record({
+      my_registration: () => Response.json({ code: 'PGRST202', message: 'x' }, { status: 404 }),
+    });
+    await expect(supabaseSession(CONFIG).auth.myRegistration('e-1')).rejects.toMatchObject({
+      code: 'PGRST202',
+    });
+  });
+
+  it('s’écrit et se retire par les commandes du serveur', async () => {
+    const sent = record({
+      register: () => Response.json({ editionId: 'e-1', role: 'TOP' }),
+      unregister: () => Response.json({ editionId: 'e-1' }),
+    });
+    const { auth } = supabaseSession(CONFIG);
+
+    await auth.register('e-1', 'TOP');
+    await auth.unregister('e-1');
+
+    expect(sent.map(({ path, body }) => [path, body])).toMatchObject([
+      ['/functions/v1/register', { editionId: 'e-1', role: 'TOP' }],
+      ['/functions/v1/unregister', { editionId: 'e-1' }],
+    ]);
+  });
+
+  it('un refus garde la raison du serveur', async () => {
+    record({
+      register: () => Response.json({ error: 'edition_full', message: 'Pleine' }, { status: 409 }),
+    });
+
+    await expect(supabaseSession(CONFIG).auth.register('e-1', 'TOP')).rejects.toMatchObject({
+      reason: 'edition_full',
+    });
+  });
+});
+
+describe('les inscrits lus par un admin', () => {
+  it('se lisent par leur fonction, avec l’identifiant qui sert à les retirer', async () => {
+    const sent = record({
+      admin_registrations: () =>
+        Response.json([
+          {
+            registration_id: 'r-1',
+            role: 'TOP',
+            player_id: 'p-1',
+            nickname: 'Zéphyr',
+            rating: 83,
+            tier: 'gold',
+          },
+        ]),
+    });
+
+    expect(await supabaseSession(CONFIG).admin.registrations('e-1')).toEqual([
+      {
+        registrationId: 'r-1',
+        role: 'TOP',
+        playerId: 'p-1',
+        nickname: 'Zéphyr',
+        rating: 83,
+        tier: 'gold',
+      },
+    ]);
+    expect(sent).toMatchObject([
+      { path: '/rest/v1/rpc/admin_registrations', body: { edition: 'e-1' } },
+    ]);
+  });
+
+  it('sont null quand la base en ligne n’a pas encore la fonction ; un autre échec reste un échec', async () => {
+    record({
+      admin_registrations: () =>
+        Response.json({ code: 'PGRST202', message: 'absente' }, { status: 404 }),
+    });
+    expect(await supabaseSession(CONFIG).admin.registrations('e-1')).toBeNull();
+
+    record({
+      admin_registrations: () =>
+        Response.json({ code: '42501', message: 'Réservé' }, { status: 403 }),
+    });
+    await expect(supabaseSession(CONFIG).admin.registrations('e-1')).rejects.toMatchObject({
+      code: '42501',
+    });
+  });
+
+  it('se retirent par la commande du serveur', async () => {
+    const sent = record({ 'remove-registration': () => Response.json({ editionId: 'e-1' }) });
+
+    await supabaseSession(CONFIG).admin.removeRegistration('e-1', 'r-1');
+
+    expect(sent).toMatchObject([
+      {
+        path: '/functions/v1/remove-registration',
+        body: { editionId: 'e-1', registrationId: 'r-1' },
+      },
+    ]);
+  });
+});

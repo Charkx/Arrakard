@@ -25,6 +25,13 @@
   animation: none !important;
 }
 
+/* Hors de l'écran : les animations attendent, et reprennent où elles en étaient. */
+.pch-paused *,
+.pch-paused *::before,
+.pch-paused *::after {
+  animation-play-state: paused !important;
+}
+
 .pch-frame {
   --rx: 0deg;
   --ry: 0deg;

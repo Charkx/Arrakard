@@ -10,7 +10,7 @@ const matchday = (day: number, designatesEventMvp = false): PublicationFact => (
   designatesEventMvp,
 });
 
-describe('la publication qui désigne un MVP choisi après coup (ADR 0050, ADR 0051)', () => {
+describe('la publication qui désigne un MVP choisi après coup (ADR 0050, ADR 0052)', () => {
   it('est la dernière de l’édition si aucune n’en a désigné', () => {
     const publications = [matchday(3), matchday(1), matchday(2)];
 

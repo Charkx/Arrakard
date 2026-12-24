@@ -1,7 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   Page Classement — reprise de la v1 (LeaderboardPage.css et le tableau de
-   index.css). Les animations d'entrée de la v1 sont refaites en CSS simple.
-   ═══════════════════════════════════════════════════════════════════════════ */
+/* Page Classement de la maquette V2 : podium, filtres par rôle, tableau, plus
+   fortes hausses. Jetons de la charte seulement (ADR 0041). */
 
 @keyframes lb-fade-up {
   from {
@@ -14,6 +12,7 @@
   }
 }
 
+/* Aussi le conteneur des pages Profil et Édition. */
 .lb-page {
   display: flex;
   flex-direction: column;
@@ -21,435 +20,283 @@
   animation: lb-fade-up 0.35s var(--ease-out) both;
 }
 
-/* ── En-tête ─────────────────────────────────────────────────────────────── */
-.lb-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
+.lb-lede {
+  margin: var(--space-2) 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
 }
 
-/* ── Indicateurs ─────────────────────────────────────────────────────────── */
-.lb-kpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.lb-kpi {
-  position: relative;
-  overflow: hidden;
-  background: var(--surface);
-  box-shadow: var(--shadow-raised);
-  border: 0.5px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 15px 16px 15px 18px;
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease;
-}
-.lb-kpi:hover {
-  transform: translateY(-3px);
-  box-shadow:
-    7px 10px 22px color-mix(in srgb, var(--surface-page) 65%, transparent),
-    -4px -4px 12px color-mix(in srgb, var(--brand-violet) 10%, transparent);
-}
-.lb-kpi::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--kpi-accent, var(--brand-violet));
-  opacity: 0.65;
-}
-.lb-kpi-label {
-  display: block;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 1.3px;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin-bottom: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lb-kpi-value {
-  font-family: var(--font-display);
-  font-size: 30px;
-  line-height: 1;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.lb-kpi-value.is-text {
-  font-size: 22px;
-}
-.lb-kpi--violet {
-  --kpi-accent: var(--brand-violet);
-}
-.lb-kpi--teal {
-  --kpi-accent: var(--brand-teal);
-}
-.lb-kpi--coral {
-  --kpi-accent: var(--brand-coral);
-}
-
-/* ── Titre de section interne ───────────────────────────────────────────── */
-.lb-kicker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-display);
-  font-size: 13px;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin: 0 0 18px;
-  font-weight: 400;
-}
-.lb-kicker::before {
-  content: '';
-  width: 14px;
-  height: 1px;
-  background: var(--brand-violet);
-  flex-shrink: 0;
-}
-
-/* ── Podium ─────────────────────────────────────────────────────────────── */
-.lb-podium-panel {
-  padding: 32px;
-}
-.lb-podium-scroll {
-  overflow-x: auto;
-}
+/* ── Podium ── le premier au centre, plus grand. La liste se lit dans l'ordre
+   1, 2, 3 ; seul l'affichage met le deuxième à gauche. */
 .lb-podium {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 28px;
-  min-width: min-content;
-  padding: 8px 4px 12px;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  list-style: none;
 }
-.lb-podium-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  background: none;
-  border: 0;
-  padding: 0;
+
+.lb-place {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.lb-place a {
+  display: block;
   color: inherit;
-  cursor: pointer;
-}
-.lb-podium-slot.r1 {
-  transform: translateY(-16px);
-}
-.lb-podium-rank {
-  font-family: var(--font-display);
-  font-size: 22px;
-  letter-spacing: 2px;
-}
-.lb-podium-slot.r1 .lb-podium-rank {
-  color: var(--brand-gold);
-  font-size: 26px;
-}
-.lb-podium-slot.r2 .lb-podium-rank {
-  color: var(--tier-silver);
-}
-.lb-podium-slot.r3 .lb-podium-rank {
-  color: var(--tier-bronze-text);
+  text-decoration: none;
 }
 
-/* ── Tableau ─────────────────────────────────────────────────────────────── */
-.lb-table-panel {
-  overflow: hidden;
-}
-
-.lb-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-bottom: 0.5px solid var(--line);
-}
-.lb-filter-seg {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.lb-filter-seg-label {
-  font-family: var(--font-display);
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  padding-left: 2px;
-}
-.lb-filter-divider {
-  width: 0.5px;
-  height: 24px;
-  background: var(--line);
-  flex-shrink: 0;
-  align-self: center;
-}
-.filter-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.filter-btn {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 100px;
-  border: 0.5px solid var(--line);
-  background: transparent;
+.lb-place-rank {
+  font: 400 28px / 1 var(--font-display);
+  /* La lueur des cartes éclaircit le bloc : `--ink-3` y passerait sous 4,5:1. */
   color: var(--ink-2);
-  cursor: pointer;
-  transition: all 0.12s;
-  white-space: nowrap;
 }
-.filter-btn:hover {
+
+.lb-place-1 {
+  order: 2;
+}
+.lb-place-2 {
+  order: 1;
+}
+.lb-place-3 {
+  order: 3;
+}
+
+.lb-place-1 .lb-place-rank {
+  font-size: 36px;
   color: var(--ink);
-  background: var(--surface-raised);
 }
-.filter-btn[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--brand-violet) 10%, transparent);
-  border-color: color-mix(in srgb, var(--brand-violet) 28%, transparent);
-  color: var(--brand-violet-text);
+
+/* ── Tableau et colonne de droite ── */
+.lb-columns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
 }
-.lb-table-scroll {
+
+.lb-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.lb-columns aside {
+  flex: 0 0 280px;
+}
+
+.lb-scroll {
   overflow-x: auto;
 }
+
 .lb-table {
   width: 100%;
-  min-width: 720px;
+  min-width: 660px;
   border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
 }
+
 .lb-table th {
-  padding: 10px 4px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: var(--ink-3);
-  text-transform: uppercase;
-  text-align: center;
-  white-space: nowrap;
+  width: 76px;
+  height: var(--size-touch);
+  padding: 0 var(--space-1);
   border-bottom: 1px solid var(--line);
-}
-.lb-table th:first-child {
-  padding-left: 20px;
-}
-.lb-table th.th-left {
   text-align: left;
+  font: 600 12px / 16px var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-3);
 }
+
+.lb-table th:nth-child(1) {
+  width: 56px;
+}
+.lb-table th:nth-child(2) {
+  width: auto;
+}
+
+.lb-table th:first-child,
+.lb-table td:first-child {
+  padding-left: var(--space-4);
+}
+
 .lb-table th button {
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
   color: inherit;
-  background: none;
-  border: 0;
-  padding: 0;
   cursor: pointer;
 }
+
+.lb-table th button:hover,
 .lb-table th[aria-sort='descending'] {
-  color: var(--brand-violet-text);
-}
-.lb-table th button:hover {
-  color: var(--ink-2);
-}
-
-.lb-row {
-  cursor: pointer;
-  border-bottom: 1px solid var(--line);
-  border-left: 2px solid transparent;
-  transition:
-    background 0.12s ease,
-    border-left-color 0.18s ease;
-}
-.lb-row:hover {
-  background: var(--surface-raised);
-  border-left-color: color-mix(in srgb, var(--brand-violet) 45%, transparent);
-}
-.lb-row.lb-row-1 {
-  background: color-mix(in srgb, var(--brand-gold) 2.5%, transparent);
-}
-.lb-row.lb-row-2 {
-  background: color-mix(in srgb, var(--tier-silver) 2%, transparent);
-}
-.lb-row.lb-row-3 {
-  background: color-mix(in srgb, var(--tier-bronze) 2%, transparent);
-}
-.lb-row td {
-  padding: 12px 4px;
-  text-align: center;
-  color: var(--ink-2);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.lb-row td:first-child {
-  padding-left: 20px;
-  width: 44px;
-}
-.lb-row td.td-left {
-  text-align: left;
-}
-
-.lb-rank {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: 22px;
-  color: var(--ink-3);
-}
-.lb-rank.medal {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  font-size: 16px;
-}
-.lb-rank.medal-1 {
-  background: color-mix(in srgb, var(--brand-gold) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brand-gold) 40%, transparent);
-  color: var(--tier-gold-text);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--brand-gold) 15%, transparent);
-}
-.lb-rank.medal-2 {
-  background: color-mix(in srgb, var(--tier-silver) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tier-silver) 35%, transparent);
-  color: var(--tier-silver-text);
-}
-.lb-rank.medal-3 {
-  background: color-mix(in srgb, var(--tier-bronze) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tier-bronze) 32%, transparent);
-  color: var(--tier-bronze-text);
-}
-
-.lb-player {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.lb-name {
-  font-size: 13px;
-}
-.lb-sub {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
-}
-
-.lb-rating {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.lb-rating-value {
-  font-family: var(--font-display);
-  font-size: 24px;
   color: var(--ink);
 }
-.lb-rating-value.elite {
-  color: var(--brand-violet-text);
-}
-.lb-rating-value.gold {
-  color: var(--tier-gold-text);
-}
-.lb-rating-value.bronze {
-  color: var(--tier-bronze-text);
+
+.lb-table th[aria-sort='descending'] button {
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
-.lb-wr {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+.lb-table th button:focus-visible {
+  outline-offset: -2px;
 }
-.lb-wr-value {
-  font-family: var(--font-display);
-  font-size: 16px;
+
+.lb-table tbody tr {
+  cursor: pointer;
 }
-.lb-wr-value.high {
-  color: var(--brand-teal);
+
+.lb-table tbody tr:hover td {
+  background: var(--surface-raised);
 }
-.lb-wr-value.low {
-  color: var(--negative);
+
+.lb-table td {
+  height: 52px;
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
 }
-.lb-wr-bar {
-  width: 48px;
-  height: 3px;
-  border-radius: 2px;
-  box-shadow: var(--shadow-inset);
-  background: var(--surface-inset);
+
+.lb-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.lb-table .lb-rank {
+  font: 400 18px / 1 var(--font-display);
+  color: var(--ink-3);
+}
+
+.lb-table .lb-rating {
+  font: 400 22px / 1 var(--font-display);
+}
+
+.lb-sub {
   overflow: hidden;
-}
-.lb-wr-fill {
-  height: 100%;
-  border-radius: 2px;
-  background: var(--brand-violet);
-}
-.lb-wr-fill.high {
-  background: var(--brand-teal);
-}
-.lb-wr-fill.low {
-  background: var(--brand-coral);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-3);
 }
 
 .lb-form {
+  font-size: 16px;
   font-weight: 700;
-  font-size: 14px;
 }
-.lb-form.up {
-  color: var(--brand-teal);
+
+.lb-delta {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.lb-form.down {
+
+.lb-form.up,
+.lb-delta.up {
+  color: var(--positive);
+}
+.lb-form.down,
+.lb-delta.down {
   color: var(--negative);
 }
-.lb-form.stable {
+.lb-form.stable,
+.lb-delta.flat {
   color: var(--ink-3);
 }
 
-.lb-evo {
-  font-size: 11px;
-  font-weight: 700;
-}
-.lb-evo.up {
-  color: var(--brand-teal);
-}
-.lb-evo.down {
-  color: var(--negative);
-}
-.lb-evo.none {
-  color: var(--ink-3);
+/* ── Plus fortes hausses ── */
+.lb-gains {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* ── Écrans étroits ─────────────────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .lb-kpis {
-    grid-template-columns: minmax(0, 1fr);
+.lb-gains li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  border-bottom: 1px solid var(--line);
+}
+
+.lb-gains li:last-child {
+  border-bottom: 0;
+}
+
+/* ── Écrans étroits ── */
+@media (max-width: 1023px) {
+  .lb-columns {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .lb-podium-panel {
-    padding: 20px 12px;
-  }
-  .lb-podium {
-    gap: 14px;
-  }
-  .lb-podium-slot.r1 {
-    transform: translateY(-10px);
+
+  .lb-columns aside {
+    flex: none;
   }
 }
-@media (max-width: 480px) {
-  .lb-filter-divider {
+
+/* Sur téléphone, le podium se réduit à la première carte, comme la maquette ;
+   rang, joueur et note restent en place, les autres colonnes défilent derrière. */
+@media (max-width: 599px) {
+  .lb-place-2,
+  .lb-place-3 {
     display: none;
+  }
+
+  /* Un en-tête atteint au clavier s'arrête à droite des colonnes fixes, pas dessous. */
+  .lb-scroll {
+    --rank-width: 32px;
+    --player-width: 148px;
+    --rating-width: 60px;
+    scroll-padding-left: calc(var(--rank-width) + var(--player-width) + var(--rating-width));
+  }
+
+  .lb-table {
+    min-width: 580px;
+  }
+
+  .lb-table th {
+    width: 68px;
+  }
+
+  .lb-table th:nth-child(1) {
+    width: var(--rank-width);
+  }
+  .lb-table th:nth-child(2) {
+    width: var(--player-width);
+  }
+  .lb-table th:nth-child(3) {
+    width: var(--rating-width);
+  }
+
+  .lb-table th:first-child,
+  .lb-table td:first-child {
+    padding-left: var(--space-1);
+  }
+
+  .lb-table :is(th, td):nth-child(-n + 3) {
+    position: sticky;
+    z-index: 1;
+    background: var(--surface);
+  }
+
+  .lb-table :is(th, td):nth-child(1) {
+    left: 0;
+  }
+  .lb-table :is(th, td):nth-child(2) {
+    left: var(--rank-width);
+  }
+  .lb-table :is(th, td):nth-child(3) {
+    left: calc(var(--rank-width) + var(--player-width));
   }
 }

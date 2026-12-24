@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeAlias, similarity, splitTeamTag } from '#domain/identity/names.ts';
+import { compareNames, normalizeAlias, similarity, splitTeamTag } from '#domain/identity/names.ts';
 
 describe('normalizeAlias', () => {
   it('ignore la casse, les accents et les espaces superflus', () => {
@@ -49,5 +49,17 @@ describe('similarity', () => {
 
   it('deux chaînes vides sont identiques', () => {
     expect(similarity('', '  ')).toBe(1);
+  });
+});
+
+describe('compareNames', () => {
+  it('range par ordre alphabétique, sans tenir compte de la casse ni des accents', () => {
+    expect(['Zéphyr', 'écume', 'Embrun', 'Drisse'].sort(compareNames)).toEqual([
+      'Drisse',
+      'écume',
+      'Embrun',
+      'Zéphyr',
+    ]);
+    expect(compareNames('Écume', 'ecume')).toBe(0);
   });
 });

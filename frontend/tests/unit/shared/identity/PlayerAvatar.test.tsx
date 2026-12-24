@@ -31,6 +31,12 @@ describe('l’avatar d’un joueur', () => {
     expect(screen.getByText('LA').className).toContain('ak-avatar--elite');
   });
 
+  it('reste neutre pour un joueur sans note', () => {
+    render(<PlayerAvatar nickname="Lanterne" tier={null} />);
+
+    expect(screen.getByText('LA').className).toContain('ak-avatar--unrated');
+  });
+
   it('est décoratif quand le nom du joueur est écrit à côté', () => {
     render(<PlayerAvatar nickname="Lanterne" tier="gold" />);
 

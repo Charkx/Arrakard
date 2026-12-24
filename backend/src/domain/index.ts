@@ -2,13 +2,17 @@
 export { ROLES } from './performance.ts';
 export type { MatchResult, Performance, Role } from './performance.ts';
 export { computeRating } from './rating/rating.ts';
-export { tierOf } from './rating/tier.ts';
-export { explainRating } from './rating/breakdown.ts';
+export { TIER_RANGES, tierOf, tierProgress } from './rating/tier.ts';
+export { explainRating, RATING_FORMULA } from './rating/breakdown.ts';
 export type { RatingBreakdown, RatingSteps, RoleBaseline, StatSteps } from './rating/breakdown.ts';
-export type { NextTier, Tier } from './rating/tier.ts';
+export type { NextTier, Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
-export { computePlayerStats } from './stats/stats.ts';
-export type { PlayerStats, RecentForm, StatPerformance } from './stats/stats.ts';
+export { computePlayerStats, computeTotals } from './stats/stats.ts';
+export type { PlayerStats, RecentForm, StatPerformance, Totals } from './stats/stats.ts';
+export { mostPlayedChampions } from './stats/champions.ts';
+export type { ChampionTotals } from './stats/champions.ts';
+export { seasonScope } from './season/scope.ts';
+export type { SeasonScope } from './season/scope.ts';
 export { LEADERBOARD_MIN_GAMES, rankLeaderboard } from './leaderboard/leaderboard.ts';
 export type {
   Division,
@@ -17,7 +21,13 @@ export type {
   LeaderboardRow,
   LeaderboardSort,
 } from './leaderboard/leaderboard.ts';
-export { computeEventStandings, OFFICIAL_SCORING } from './standings/event-standings.ts';
+export { leaderboardPosition } from './leaderboard/position.ts';
+export type { LeaderboardPosition } from './leaderboard/position.ts';
+export {
+  computeEventStandings,
+  OFFICIAL_SCORING,
+  parseScoring,
+} from './standings/event-standings.ts';
 export type {
   EventFacts,
   EventMatch,
@@ -27,7 +37,7 @@ export type {
 } from './standings/event-standings.ts';
 export { rankSeasonMvps } from './standings/season-mvp.ts';
 export type { SeasonMvpEvent, SeasonMvpRow } from './standings/season-mvp.ts';
-export { normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';
 export type { DirectoryPlayer, Resolution } from './identity/resolve.ts';
 export { parseDuration, parseNumberedStatsSheet, parseStatsSheet } from './import/stats-sheet.ts';
@@ -79,6 +89,7 @@ export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
+export { compareRisers, topRiser } from './projection/recap.ts';
 export type { Recap, Riser } from './projection/recap.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
 export {
@@ -97,12 +108,28 @@ export type {
   MergePlanResult,
   MergePlayer,
 } from './identity/merge.ts';
-export { editionStatus, isExternal, teamsAreRosters } from './edition/status.ts';
+export {
+  awaitsResults,
+  editionStatus,
+  isExternal,
+  isLeague,
+  teamsAreRosters,
+} from './edition/status.ts';
+export {
+  DESIRED_ROLES,
+  isEditionFull,
+  registrationsListed,
+  registrationsOpen,
+  registrationsRemovable,
+} from './edition/registration.ts';
+export type { DesiredRole, RegistrationFacts } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { lastDesignatingPublication, publicationToDesignate } from './edition/event-mvp.ts';
-export { finalConflict } from './edition/final.ts';
-export type { Matchup } from './edition/final.ts';
+export { championLineup, editionWinner, finalConflict, matchupScore } from './edition/final.ts';
+export type { Matchup, MatchupScore } from './edition/final.ts';
+export { editionTeams } from './edition/teams.ts';
+export type { EditionTeam } from './edition/teams.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
-export { matchEntryFacts, matchEntryProblems } from './match/entry.ts';
+export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { editionStatus, teamsAreRosters, type EditionStatusFacts } from '#domain/edition/status.ts';
+import {
+  awaitsResults,
+  editionStatus,
+  isLeague,
+  teamsAreRosters,
+  type EditionStatusFacts,
+} from '#domain/edition/status.ts';
 
 const TODAY = '2026-11-22';
 
@@ -84,6 +90,18 @@ describe('editionStatus (ADR 0013)', () => {
   });
 });
 
+describe('awaitsResults', () => {
+  it.each([
+    ['à venir', { date: '2026-12-01' }, true],
+    ['le jour même', { date: TODAY }, true],
+    ['commencée, sans résultat', { date: '2026-09-01' }, true],
+    ['dès les premiers résultats publiés', { date: TODAY, hasPublishedResults: true }, false],
+    ['clôturée sans résultat', { date: TODAY, closedAt: '2026-11-20T20:00:00.000Z' }, false],
+  ] as const)('une ligue %s : %s', (_when, facts, awaits) => {
+    expect(awaitsResults(league(facts), TODAY)).toBe(awaits);
+  });
+});
+
 describe('teamsAreRosters', () => {
   it.each([
     ['league_div1', true],
@@ -93,5 +111,16 @@ describe('teamsAreRosters', () => {
     ['lan', false],
   ] as const)('les équipes d’une édition %s sont des rosters : %s', (type, rosters) => {
     expect(teamsAreRosters(type)).toBe(rosters);
+  });
+});
+
+describe('isLeague', () => {
+  it.each([
+    ['league_div1', true],
+    ['league_div2', true],
+    ['tournament', false],
+    ['inhouse', false],
+  ] as const)('une édition %s est une ligue : %s', (type, league) => {
+    expect(isLeague(type)).toBe(league);
   });
 });

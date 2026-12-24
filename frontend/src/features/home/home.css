@@ -1,0 +1,448 @@
+/* L'accueil (maquette : `hub`, `hub-connecte`). Jetons de la charte seulement (ADR 0041). */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Un texte sans bloc : le voile atténue les particules du fond plein (flux.css). */
+.home-message {
+  color: var(--ink-3);
+  background: var(--flux-veil, transparent);
+}
+
+/* ── La prochaine édition, puis le top 3 à sa droite ── */
+.home-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.home-next {
+  /* Pas plus large que son texte : le voile non plus. */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 640px;
+  overflow-wrap: anywhere;
+  background: var(--flux-veil, transparent);
+  /* Le voile s'estompe autour du texte, sans bord visible. */
+  box-shadow: 0 0 var(--space-6) var(--space-3) var(--flux-veil, transparent);
+}
+
+.home-next p {
+  margin: 0;
+}
+
+.home-next .home-next-date {
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.home-next-name {
+  margin: var(--space-2) 0;
+  font: 400 clamp(32px, 5vw, 44px) / 1 var(--font-display);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.home-next-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-next-name a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.home-next-about {
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--ink-2);
+}
+
+.home-next .home-next-countdown {
+  margin-top: var(--space-3);
+  font: 400 30px / 1 var(--font-display);
+  letter-spacing: 0.5px;
+  color: var(--accent);
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.home-actions .reg-panel {
+  margin-top: 0;
+}
+
+.home-open,
+.home-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.home-open {
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-block);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.home-open:hover {
+  background: var(--accent-hover);
+}
+
+.home-all:hover {
+  text-decoration: underline;
+}
+
+/* Inscrit, le panneau commence par une ligne de texte : le lien descend au niveau des boutons. */
+@media (min-width: 640px) {
+  .reg-panel:has(.reg-state:not(:empty)) + .home-all {
+    margin-top: calc(var(--reg-state-line) + var(--space-3));
+  }
+}
+
+/* ── Le top 3 ── le premier au centre, devant. La liste se lit dans l'ordre 1, 2, 3 ;
+   seul l'affichage met le deuxième à gauche. */
+.home-top3 {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.home-cards {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-card a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-card-1 {
+  z-index: 1;
+  order: 2;
+}
+
+.home-card-2 {
+  order: 1;
+  transform: rotate(-6deg);
+}
+
+.home-card-3 {
+  order: 3;
+  transform: rotate(6deg);
+}
+
+.home-top3 h2 {
+  margin: 0;
+  background: var(--flux-veil, transparent);
+  box-shadow: 0 0 var(--space-4) var(--space-2) var(--flux-veil, transparent);
+}
+
+.home-top3 h2 a {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.home-top3 h2 a:hover {
+  text-decoration: underline;
+}
+
+/* ── Les blocs ── le récap à gauche de l'agenda, ou au-dessus quand la place manque.
+   Sans récap, l'agenda prend toute la ligne. */
+.home-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+/* Il prend toute la place que l'agenda (320 px) ne prend pas. */
+.home-recap {
+  flex: 999 1 560px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.home-recap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.home-recap-head > div:first-child {
+  min-width: 0;
+}
+
+.home-recap-head .recap-label {
+  margin-bottom: 0;
+}
+
+.home-recap-head h2 {
+  margin: 0;
+  font: 700 clamp(24px, 4vw, 32px) / 1.2 var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.home-recap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.home-recap-actions a,
+.home-share {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: none;
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.home-recap-actions a:hover {
+  text-decoration: underline;
+}
+
+.home-recap-actions .home-share {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-inset);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.home-share:hover {
+  background: var(--line);
+}
+
+.home-share-news {
+  margin: var(--space-2) 0 0;
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--positive);
+}
+
+.home-share-news:empty {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-share-news span {
+    animation: home-share-news 0.4s var(--ease-out);
+  }
+}
+
+@keyframes home-share-news {
+  from {
+    opacity: 0;
+  }
+}
+
+.home-share-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.home-share-link input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface-inset);
+  font: 500 16px / 24px var(--font-sans);
+  color: var(--ink);
+}
+
+.home-recap-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+/* Deux colonnes selon la place du bloc, et non de l'écran : l'agenda en prend une part. */
+@container (min-width: 720px) {
+  .home-recap-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+
+  /* Le filet entre les deux ; une colonne seule prend toute la largeur. */
+  .home-recap-columns > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  .home-recap-columns > * + * {
+    padding-left: var(--space-8);
+    border-left: 1px solid var(--line);
+  }
+
+  /* Deux textes ne tiennent pas sur la ligne : « Nouveau palier » passe sous le palier. */
+  .home-recap .recap-tier {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
+
+.home-agenda {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+/* Deux colonnes quand le bloc est large, une seule quand il est étroit. */
+.home-agenda-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-4) var(--space-12);
+}
+
+.home-agenda-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+}
+
+.home-agenda-head h3 {
+  margin: 0;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.home-agenda-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  text-decoration: none;
+}
+
+.home-agenda-head a:hover,
+.home-agenda-list a:hover {
+  text-decoration: underline;
+}
+
+.home-agenda-head .home-ongoing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.home-ongoing::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--positive);
+}
+
+.home-agenda-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-agenda-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.home-agenda-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.home-agenda-list li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-agenda-list a {
+  font: 500 16px / 24px var(--font-sans);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.home-agenda-detail,
+.home-agenda-empty,
+.home-season-end {
+  margin: 0;
+  font: 500 13px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.home-agenda-list div .home-agenda-detail {
+  display: block;
+}
+
+.home-agenda-list time {
+  flex: none;
+  line-height: 24px;
+}
+
+.home-season-end {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+/* Les trois cartes ne tiennent plus à côté du texte : elles passent dessous. */
+@media (max-width: 1239px) {
+  .home-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .home-top3 {
+    align-self: center;
+  }
+}
+
+/* Sur téléphone, la première carte seulement (maquette : mobile `hub`). */
+@media (max-width: 639px) {
+  .home-card:not(.home-card-1) {
+    display: none;
+  }
+}
