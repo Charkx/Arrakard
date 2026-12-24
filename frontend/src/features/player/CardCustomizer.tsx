@@ -338,9 +338,18 @@ function TitleChoice({
       onChoose={onChoose}
     >
       {!tierAllows(careerTier(career), 'title') ? (
-        <p className="reg-note">
-          {t('customize.titles.tier', { tier: t(`tier.${CUSTOMIZATION_TIERS.title}`) })}
-        </p>
+        <>
+          <p className="reg-note">
+            {t('customize.titles.tier', { tier: t(`tier.${CUSTOMIZATION_TIERS.title}`) })}
+          </p>
+          {unlocked.length > 0 && (
+            <p className="reg-note">
+              {t('customize.titles.unlocked', {
+                titles: unlocked.map((title) => t(titleKey(title))).join(', '),
+              })}
+            </p>
+          )}
+        </>
       ) : (
         unlocked.length === 0 && <p className="reg-note">{t('customize.titles.empty')}</p>
       )}

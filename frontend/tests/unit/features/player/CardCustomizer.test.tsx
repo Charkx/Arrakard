@@ -217,6 +217,25 @@ describe('choisir son titre et son fond', () => {
     expect(conditions).toContain('Le Mur2,5 morts par partie au plus · 5 parties');
   });
 
+  it.each([
+    ['sous Argent', 65],
+    ['sans note de saison', null],
+  ])('%s, nomme les titres déjà débloqués, sans pouvoir les choisir', async (_case, rating) => {
+    openPlayer(owner(), aCustomization({ career: aCareer(rating) }));
+    const form = await openPanel();
+
+    expect(form.getByText('Titres déjà débloqués : Recrue, Habitué.')).toBeDefined();
+    expect(form.queryByRole('radio', { name: 'Recrue' })).toBeNull();
+  });
+
+  it('sous Argent et sans titre débloqué, n’en annonce aucun', async () => {
+    openPlayer(owner(), aCustomization({ career: aCareer(65, { games: 0 }) }));
+    const form = await openPanel();
+
+    expect(form.getByText('Le titre s’affiche à partir du palier Argent.')).toBeDefined();
+    expect(form.queryByText(/Titres déjà débloqués/)).toBeNull();
+  });
+
   it('sous Élite, dit d’où vient le fond ; un choix gardé se retire mais ne s’impose pas', async () => {
     const customizeCard = vi.fn<(change: CustomizationChange) => Promise<void>>(() =>
       Promise.resolve(),
@@ -300,6 +319,15 @@ describe('ses comptes Riot', () => {
     expect(await sent()).toEqual([[{ riotAccounts: ACCOUNTS }]]);
     expect(screen.getByRole('link', { name: /Lanterne#EUW/ })).toBeDefined();
     expect(screen.queryByText(/Veilleuse/)).toBeNull();
+  });
+
+  it('prévient, avant tout ajout, que le premier compte sera public, et comment l’éviter', async () => {
+    const { form } = await openAccounts([]);
+
+    expect(
+      form.getByText(/Le premier compte que tu ajoutes devient le principal, donc public/),
+    ).toBeDefined();
+    expect(form.getByText(/choisis « Aucun compte public »/)).toBeDefined();
   });
 
   it('un compte écrit sans cliquer « Ajouter » est enregistré aussi', async () => {
@@ -482,6 +510,7 @@ it('existe aussi en anglais', async () => {
 
   expect(await form.findByRole('radio', { name: 'Regular' })).toBeDefined();
   expect(form.getByText(/Only you can see your other accounts/)).toBeDefined();
+  expect(form.getByText(/The first account you add becomes the main one, so public/)).toBeDefined();
   expect([...document.querySelectorAll('.cc-locked li')].map((li) => li.textContent)).toContain(
     'The Wall2.5 deaths per game at most · 5 games',
   );

@@ -561,6 +561,29 @@ for (const { width, folder } of [
   });
 }
 
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, le panneau d’une carte Bronze nomme ses titres débloqués`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-mousse', 'mousse');
+    await page.getByRole('button', { name: 'Personnaliser' }).click();
+    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+    await expect(panel.getByText(/Titres déjà débloqués/)).toBeVisible();
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await panel.screenshot({
+      path: `screens/${folder}/personnaliser-bronze.png`,
+      animations: 'disabled',
+    });
+  });
+}
+
 /** Le plus long titre, dans les deux langues, sur la carte la plus étroite. */
 test('chaque titre tient sur une ligne de la carte', async ({ page, baseURL }) => {
   await openAt(page, baseURL, 320, '/player/p-fanal', 'fanal');

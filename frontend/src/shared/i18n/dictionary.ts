@@ -159,6 +159,7 @@ const fr = {
   'customize.titles.none': 'Aucun titre',
   'customize.titles.empty': 'Tu n’as encore débloqué aucun titre.',
   'customize.titles.tier': 'Le titre s’affiche à partir du palier {tier}.',
+  'customize.titles.unlocked': 'Titres déjà débloqués\u00a0: {titles}.',
   'customize.titles.kept':
     'Ton titre «\u00a0{title}\u00a0» est gardé, mais ta carte ne le permet plus pour l’instant\u00a0: il reviendra tout seul.',
   'customize.titles.keptUnknown':
@@ -173,7 +174,7 @@ const fr = {
     'Ton fond «\u00a0{background}\u00a0» est gardé, mais ta carte ne le permet plus pour l’instant\u00a0: il reviendra tout seul.',
   'customize.accounts': 'Comptes Riot',
   'customize.accounts.privacy':
-    'Ton compte principal est public\u00a0: ton profil le montre à tout le monde, avec un lien vers OP.GG. Tes autres comptes ne sont visibles que de toi.',
+    'Ton compte principal est public\u00a0: ton profil le montre à tout le monde, avec un lien vers OP.GG. Tes autres comptes ne sont visibles que de toi. Le premier compte que tu ajoutes devient le principal, donc public. Pour qu’il reste privé, clique sur «\u00a0Ajouter\u00a0», puis choisis «\u00a0Aucun compte public\u00a0» avant d’enregistrer.',
   'customize.accounts.main': 'Principal, public',
   'customize.accounts.mainOf': '{name}\u00a0: compte principal, public',
   'customize.accounts.noMain': 'Aucun compte public',
@@ -934,6 +935,7 @@ const en: Record<TextKey, string> = {
   'customize.titles.none': 'No title',
   'customize.titles.empty': 'You have not unlocked any title yet.',
   'customize.titles.tier': 'A title shows from the {tier} tier.',
+  'customize.titles.unlocked': 'Titles already unlocked: {titles}.',
   'customize.titles.kept':
     'Your title “{title}” is kept, but your card does not allow it for now: it will come back on its own.',
   'customize.titles.keptUnknown':
@@ -948,7 +950,7 @@ const en: Record<TextKey, string> = {
     'Your background “{background}” is kept, but your card does not allow it for now: it will come back on its own.',
   'customize.accounts': 'Riot accounts',
   'customize.accounts.privacy':
-    'Your main account is public: your profile shows it to everyone, with a link to OP.GG. Only you can see your other accounts.',
+    'Your main account is public: your profile shows it to everyone, with a link to OP.GG. Only you can see your other accounts. The first account you add becomes the main one, so public. To keep it private, click “Add”, then choose “No public account” before saving.',
   'customize.accounts.main': 'Main, public',
   'customize.accounts.mainOf': '{name}: main account, public',
   'customize.accounts.noMain': 'No public account',

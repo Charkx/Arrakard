@@ -3,6 +3,7 @@ import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import { NO_LOOK } from '#src/features/player/customization.ts';
 import type { PlayerProfile } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
@@ -73,6 +74,13 @@ const FANAL = aProfile({
     previousRating: 91,
     breakdown: { ...LANTERNE.season.breakdown, nextTier: null },
   },
+});
+
+/** Une carte Bronze : ni titre, ni fond (ADR 0055). */
+const MOUSSE = aProfile({
+  playerId: 'p-mousse',
+  nickname: 'Mousse',
+  season: LANTERNE.season && { ...LANTERNE.season, rating: 66, tier: 'bronze', previousRating: 65 },
 });
 
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */
@@ -452,6 +460,12 @@ export const DEMO_SITE: SiteData = {
       matches: [],
     },
     'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
+    // Une carte Bronze dont le joueur a déjà débloqué des titres.
+    'p-mousse': {
+      profile: MOUSSE,
+      matches: LANTERNE_MATCHES,
+      customization: { look: NO_LOOK, mainRiotId: null, career: aDemoCareer(MOUSSE) },
+    },
     // Ce que montre un profil entre deux saisons.
     'p-vigie': {
       profile: aProfile({ playerId: 'p-vigie', nickname: 'Vigie', seasonName: null, season: null }),
@@ -790,6 +804,17 @@ export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
           { riotId: 'Seize caractères#12345', main: false },
         ],
       }),
+  },
+  /** Sa carte est Bronze, et il n'a encore rien choisi. */
+  mousse: {
+    ...signedInWith(() =>
+      Promise.resolve({
+        playerId: 'p-mousse',
+        nickname: 'Mousse',
+        seasonRating: { rating: 66, tier: 'bronze' },
+      }),
+    ),
+    myCustomization: () => Promise.resolve({ look: NO_LOOK, riotAccounts: [] }),
   },
   'hors-discord': {
     ...signedInWith(() => Promise.resolve(null)),
