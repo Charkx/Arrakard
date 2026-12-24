@@ -360,23 +360,27 @@ describe('lire les modules de l’accueil', () => {
       ],
       players: [
         { id: 'p-1', nickname: 'Lanterne' },
-        { id: 'p-9', nickname: 'Vigie' },
+        { id: 'p-9', nickname: 'Vigie', archived: false },
       ],
     });
 
     expect((await supabaseSource().loadHome()).mostEventMvps).toEqual({
       playerId: 'p-9',
       nickname: 'Vigie',
+      archived: false,
       titles: 3,
     });
     expect(asked.get('season_rewards')?.get('season_id')).toBe('eq.s-3');
   });
 
-  it('garde la saison tant que la base en ligne n’a pas la table des récompenses', async () => {
+  it.each([
+    ['la base en ligne n’a pas la table des récompenses', 'fails' as const],
+    ['aucun recalcul ne l’a remplie', []],
+  ])('garde la saison tant que %s', async (_case, rewards) => {
     serveEdition(league, {
       seasons: activeSeason,
       leaderboard_view: [{ player_id: 'p-1', nickname: 'Lanterne' }],
-      season_rewards: 'fails',
+      season_rewards: rewards,
     });
 
     expect(await supabaseSource().loadHome()).toMatchObject({
@@ -829,7 +833,7 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
       players: [
         { id: 'p-1', nickname: 'Lanterne' },
         { id: 'p-2', nickname: 'Hauban' },
-        { id: 'p-3', nickname: 'Vigie' },
+        { id: 'p-3', nickname: 'Vigie', archived: true },
       ],
     }).album;
 
@@ -840,7 +844,7 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
       { kind: 'mostEventMvps', playerId: 'p-3', titles: 2 },
       { kind: 'bestDuo', playerIds: ['p-1', 'p-2'], games: 6, wins: 5 },
     ]);
-    expect(album.winnerNames.get('p-3')).toBe('Vigie');
+    expect(album.winners.get('p-3')).toEqual({ nickname: 'Vigie', archived: true });
   });
 
   it('garde ses cartes tant que la base en ligne n’a pas la table des récompenses', async () => {

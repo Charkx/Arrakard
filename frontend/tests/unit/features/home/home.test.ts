@@ -175,7 +175,7 @@ describe('les records de la saison', () => {
     seasonRecords(...args).map(({ kind, nickname, value }) => [kind, nickname, value]);
 
   it('donne le meilleur de chaque mesure ; à égalité, le mieux classé', () => {
-    const king = { playerId: 'p-2', nickname: 'Hauban', titles: 2 };
+    const king = { playerId: 'p-2', nickname: 'Hauban', archived: false, titles: 2 };
 
     expect(recordsOf([HAUBAN, LANTERNE], king)).toEqual([
       ['kda', 'Lanterne', 5],
@@ -196,7 +196,7 @@ describe('les records de la saison', () => {
   });
 
   it('nomme le roi des MVP de l’album, même sans note de saison', () => {
-    const king = { playerId: 'p-9', nickname: 'Vigie', titles: 3 };
+    const king = { playerId: 'p-9', nickname: 'Vigie', archived: false, titles: 3 };
 
     expect(seasonRecords([], king)).toEqual([
       { kind: 'eventMvps', playerId: 'p-9', nickname: 'Vigie', value: 3 },

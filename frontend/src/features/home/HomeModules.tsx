@@ -67,7 +67,11 @@ function Records({ records }: { readonly records: readonly SeasonRecord[] }) {
             <li key={record.kind}>
               <div className="home-module-name">
                 <span className="home-module-note">{t(`home.records.${record.kind}`)}</span>
-                <Link to={`/player/${record.playerId}`}>{record.nickname}</Link>
+                {record.playerId === null ? (
+                  <strong>{record.nickname}</strong>
+                ) : (
+                  <Link to={`/player/${record.playerId}`}>{record.nickname}</Link>
+                )}
               </div>
               <span className="home-module-figure">{write(record)}</span>
             </li>

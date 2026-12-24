@@ -35,32 +35,39 @@ export function CardTile(props: LinkedCard) {
 }
 
 /** La carte d'un joueur en petit : elle mène à son profil. */
-export function CardLink({ player: { playerId, nickname, role }, card, teamTag }: LinkedCard) {
+export function CardLink({ player, card, teamTag }: LinkedCard) {
   const { t } = useI18n();
   return (
     <Link
       className="ak-card-link"
-      to={`/player/${playerId}`}
-      aria-label={t('lb.openProfile', { name: nickname })}
+      to={`/player/${player.playerId}`}
+      aria-label={t('lb.openProfile', { name: player.nickname })}
       // Au clavier, le navigateur laisse coupée une carte à demi visible.
       onFocus={({ currentTarget }) => {
         currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }}
     >
-      <PlayerCard
-        nickname={nickname}
-        initials={initialsOf(nickname)}
-        rating={card.rating}
-        tier={card.tier}
-        teamTag={teamTag}
-        role={role}
-        impact={card.impact}
-        consistency={card.consistency}
-        clutch={card.clutch}
-        games={card.games}
-        editionsPlayed={card.editionsPlayed}
-        scale={CARD_SCALE}
-      />
+      <SmallCard player={player} card={card} teamTag={teamTag} />
     </Link>
+  );
+}
+
+/** La même, sans lien : celle d'un joueur archivé, qui n'a plus de page. */
+export function SmallCard({ player: { nickname, role }, card, teamTag }: LinkedCard) {
+  return (
+    <PlayerCard
+      nickname={nickname}
+      initials={initialsOf(nickname)}
+      rating={card.rating}
+      tier={card.tier}
+      teamTag={teamTag}
+      role={role}
+      impact={card.impact}
+      consistency={card.consistency}
+      clutch={card.clutch}
+      games={card.games}
+      editionsPlayed={card.editionsPlayed}
+      scale={CARD_SCALE}
+    />
   );
 }

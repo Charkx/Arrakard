@@ -30,6 +30,12 @@ export type AlbumReward = SeasonReward extends infer Reward
     : never
   : never;
 
+/** Qui a gagné une récompense. Archivé, il garde son nom mais n'a plus de page. */
+export interface RewardWinner {
+  readonly nickname: string;
+  readonly archived: boolean;
+}
+
 /** L'album d'une saison (glossaire) : ses cartes et ses récompenses. */
 export interface AlbumData {
   /** Toutes les saisons, de la plus récente à la plus ancienne. */
@@ -39,8 +45,8 @@ export interface AlbumData {
   readonly players: readonly AlbumCard[];
   /** Null si elles n'ont pas pu être lues : la page le dit, et garde ses cartes. */
   readonly rewards: readonly AlbumReward[] | null;
-  /** Le pseudo des gagnants, par identifiant : l'un d'eux peut ne pas avoir de note de saison. */
-  readonly winnerNames: ReadonlyMap<string, string>;
+  /** Les gagnants, par identifiant : l'un d'eux peut ne pas avoir de note de saison. */
+  readonly winners: ReadonlyMap<string, RewardWinner>;
 }
 
 /**

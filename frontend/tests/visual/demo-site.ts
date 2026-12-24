@@ -500,9 +500,9 @@ export const DEMO_SITE: SiteData = {
       { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
       { kind: 'bestDuo', playerIds: ['p-PHA-0', 'p-lanterne'], games: 6, wins: 5 },
     ],
-    winnerNames: new Map([
-      ...entries.map((e) => [e.playerId, e.nickname] as const),
-      ['p-epave', 'Épave'],
+    winners: new Map([
+      ...entries.map((e) => [e.playerId, { nickname: e.nickname, archived: false }] as const),
+      ['p-epave', { nickname: 'Épave', archived: false }],
     ]),
   },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
@@ -853,7 +853,7 @@ const HOME: HomeData = {
   plannedEndDate: '2026-12-31',
   lastRecap: HOME_RECAP,
   playedEditions: [{ matchCount: 7 }, { matchCount: 7 }, { matchCount: 12 }],
-  mostEventMvps: { playerId: 'p-epave', nickname: 'Épave', titles: 2 },
+  mostEventMvps: { playerId: 'p-epave', nickname: 'Épave', archived: false, titles: 2 },
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
   seasonUnread: false,
   leagueUnread: false,

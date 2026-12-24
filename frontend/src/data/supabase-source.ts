@@ -14,7 +14,7 @@ import {
   type StoredLook,
   type Tier,
 } from '@arrakis/backend/domain';
-import type { AlbumData, AlbumReward, AlbumSeason } from '../features/album/album.ts';
+import type { AlbumData, AlbumReward, AlbumSeason, RewardWinner } from '../features/album/album.ts';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import {
   toMatches,
@@ -155,7 +155,7 @@ async function loadHomeSeason(
   const [players, mostEventMvps] = await Promise.all([
     loadEntries(client, season.id),
     // Un record de moins : sans lui, la saison s'affiche quand même.
-    loadMostEventMvps(client, await organizationPromise, season.id).catch(() => null),
+    loadMostEventMvps(client, organizationPromise, season.id).catch(() => null),
   ]);
   return {
     players,
@@ -168,14 +168,13 @@ async function loadHomeSeason(
 /** Le roi des MVP, lu là où l'album le lit : les deux pages nomment le même joueur. */
 async function loadMostEventMvps(
   client: PostgrestClient,
-  organization: string,
+  organizationPromise: Promise<string>,
   seasonId: string,
 ): Promise<HomeData['mostEventMvps']> {
-  const { rewards, winnerNames } = await loadRewards(client, organization, seasonId);
-  const king = rewards.find((reward) => reward.kind === 'mostEventMvps');
-  if (!king) return null;
-  const { playerId, titles } = king;
-  return { playerId, nickname: winnerNames.get(playerId) ?? '', titles };
+  const { rewards, winners } = await loadRewards(client, await organizationPromise, seasonId);
+  const reward = rewards.find((row) => row.kind === 'mostEventMvps');
+  const winner = reward && winners.get(reward.playerId);
+  return winner ? { playerId: reward.playerId, ...winner, titles: reward.titles } : null;
 }
 
 async function loadHomeEditions(
@@ -372,7 +371,7 @@ async function loadAlbum(
   const seasons = rows.data.toSorted(compareLatestSeasonFirst).map(toAlbumSeason);
   const season = seasonId === null ? seasons[0] : seasons.find((s) => s.seasonId === seasonId);
   if (!season) {
-    return { seasons, season: null, players: [], rewards: [], winnerNames: new Map() };
+    return { seasons, season: null, players: [], rewards: [], winners: new Map() };
   }
 
   const [players, rewards] = await Promise.all([
@@ -386,7 +385,7 @@ async function loadAlbum(
     season,
     players,
     rewards: rewards?.rewards ?? null,
-    winnerNames: rewards?.winnerNames ?? new Map(),
+    winners: rewards?.winners ?? new Map(),
   };
 }
 
@@ -407,14 +406,14 @@ const toAlbumSeason = (row: SeasonRow): AlbumSeason => ({
   plannedEndDate: row.planned_end_date ?? null,
 });
 
-/** Les récompenses d'une saison, dans l'ordre de l'album, et le pseudo de leurs gagnants. */
+/** Les récompenses d'une saison, dans l'ordre de l'album, et leurs gagnants. */
 async function loadRewards(
   client: PostgrestClient,
   organization: string,
   seasonId: string,
 ): Promise<{
   readonly rewards: readonly AlbumReward[];
-  readonly winnerNames: ReadonlyMap<string, string>;
+  readonly winners: ReadonlyMap<string, RewardWinner>;
 }> {
   const rows = await client
     .from('season_rewards')
@@ -423,25 +422,25 @@ async function loadRewards(
     .eq('season_id', seasonId)
     .overrideTypes<SeasonRewardRow[], { merge: false }>();
   if (rows.error) throw rows.error;
-  if (rows.data.length === 0) return { rewards: [], winnerNames: new Map() };
+  if (rows.data.length === 0) return { rewards: [], winners: new Map() };
 
   const names = await client
     .from('players')
-    .select('id, nickname')
+    .select('id, nickname, archived')
     .in(
       'id',
       rows.data.flatMap((row) =>
         row.kind === 'bestDuo' ? [row.player_id, row.partner_id] : [row.player_id],
       ),
     )
-    .overrideTypes<{ id: string; nickname: string }[], { merge: false }>();
+    .overrideTypes<(RewardWinner & { id: string })[], { merge: false }>();
   if (names.error) throw names.error;
 
   return {
     rewards: SEASON_REWARD_KINDS.flatMap((kind) =>
       rows.data.filter((row) => row.kind === kind).map(toReward),
     ),
-    winnerNames: new Map(names.data.map((player) => [player.id, player.nickname])),
+    winners: new Map(names.data.map(({ id, ...winner }) => [id, winner])),
   };
 }
 

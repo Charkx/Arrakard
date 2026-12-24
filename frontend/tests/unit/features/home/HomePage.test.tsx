@@ -462,7 +462,7 @@ describe('les modules de l’accueil', () => {
           games: 9,
         }),
       ],
-      mostEventMvps: { playerId: 'p-1', nickname: 'Lanterne', titles: 1 },
+      mostEventMvps: { playerId: 'p-1', nickname: 'Lanterne', archived: false, titles: 1 },
     });
     const records = await moduleOf('Records de la saison');
 
@@ -473,6 +473,16 @@ describe('les modules de l’accueil', () => {
       'Plus grosse hausse à la dernière éditionLanterne+14',
     ]);
     expect(records.getAllByRole('link')[0]?.getAttribute('href')).toBe('/player/p-1');
+  });
+
+  it('nomme un roi des MVP archivé, sans lien vers sa page retirée', async () => {
+    openHome({
+      mostEventMvps: { playerId: 'p-9', nickname: 'Vigie', archived: true, titles: 3 },
+    });
+    const records = await moduleOf('Records de la saison');
+
+    expect(records.getByText('Vigie')).toBeDefined();
+    expect(records.queryByRole('link')).toBeNull();
   });
 
   it('montre les quatre premières équipes de la ligue en cours, et y mène', async () => {

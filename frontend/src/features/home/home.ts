@@ -52,6 +52,8 @@ export interface PlayedEdition {
 export interface MostEventMvps {
   readonly playerId: string;
   readonly nickname: string;
+  /** Archivé, il garde son nom mais n'a plus de page. */
+  readonly archived: boolean;
   readonly titles: number;
 }
 
@@ -141,7 +143,8 @@ export const followedLeague = (
 /** Le meilleur joueur de la saison sur une mesure, et sa valeur. */
 export interface SeasonRecord {
   readonly kind: 'kda' | 'eventMvps' | 'winrate' | 'rise';
-  readonly playerId: string;
+  /** Null pour un joueur archivé : il n'a plus de page. */
+  readonly playerId: string | null;
   readonly nickname: string;
   readonly value: number;
 }
@@ -172,7 +175,7 @@ export function seasonRecords(
       : [
           {
             kind: 'eventMvps',
-            playerId: mostEventMvps.playerId,
+            playerId: mostEventMvps.archived ? null : mostEventMvps.playerId,
             nickname: mostEventMvps.nickname,
             value: mostEventMvps.titles,
           },
