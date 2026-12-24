@@ -9,6 +9,8 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 
 const loadLeaderboard = (source: DataSource) => source.loadLeaderboard();
 
@@ -20,23 +22,30 @@ export function PlayerPosition({ playerId }: { readonly playerId: string }) {
   const { t } = useI18n();
   const loaded = useLoaded(loadLeaderboard, null);
 
-  if (loaded.status === 'loading') {
-    return (
-      <p className="pp-message" role="status">
-        {t('common.loading')}
-      </p>
-    );
-  }
-  if (loaded.status === 'error') {
-    return (
-      <p className="pp-message" role="alert">
-        {t('lb.error')}
-      </p>
-    );
-  }
+  return (
+    <LoadArea
+      part
+      quiet
+      status={loaded.status}
+      error={t('lb.error')}
+      onRetry={loaded.retry}
+      loading={<EmptyBlock size="small" />}
+    >
+      {loaded.status === 'ready' && <Position entries={loaded.data.entries} playerId={playerId} />}
+    </LoadArea>
+  );
+}
+
+function Position({
+  entries,
+  playerId,
+}: {
+  readonly entries: readonly LeaderboardPlayer[];
+  readonly playerId: string;
+}) {
+  const { t } = useI18n();
 
   // Le rang, les voisins et la moyenne viennent du domaine ; la page les affiche.
-  const { entries } = loaded.data;
   const position = leaderboardPosition(entries, playerId);
   if (position === null) {
     return <p className="pp-message">{t('position.unranked', { n: LEADERBOARD_MIN_GAMES })}</p>;

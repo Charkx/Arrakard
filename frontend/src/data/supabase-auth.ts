@@ -25,7 +25,7 @@ import {
 import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
-import { organizationId } from './supabase-source.ts';
+import { organizationId, UUID } from './supabase-source.ts';
 
 /**
  * Ce que Discord permet au site de lire : le compte (`identify`), et ses rôles
@@ -251,6 +251,7 @@ export function supabaseSession(
       }));
     },
     async editionMatches(editionId) {
+      if (!UUID.test(editionId)) return [];
       const db = rest(await accessToken());
       const rows = await db.rpc('admin_edition_matches', {
         org: await organizationId(db, organizationSlug),
@@ -400,7 +401,9 @@ export function supabaseSession(
     linkDiscordAccount: async (playerId, discordUserId) => {
       await command('link-discord-account', { playerId, discordUserId });
     },
-    async editionForm(editionId) {
+    async editionForm(asked) {
+      // Une adresse mal formée est une édition introuvable, pas une panne.
+      const editionId = asked !== null && UUID.test(asked) ? asked : null;
       // Les éditions, les saisons et les joueurs sont publics (ADR 0031).
       const db = rest(await accessToken());
       const organization = await organizationId(db, organizationSlug);

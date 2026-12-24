@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { todayInParis } from '../../shared/today.ts';
 import {
   BANNER_PATTERNS,
@@ -43,7 +45,7 @@ export function EditionFormPage() {
     },
     [editionId],
   );
-  const { state, reload } = useAdminData(load);
+  const { state, reload, reread } = useAdminData(load);
   const { stale, saved, changedElsewhere } = useStaleEdition(reload);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
@@ -58,20 +60,29 @@ export function EditionFormPage() {
       : [];
 
   return (
-    <section className="admin-page">
-      <Link className="admin-back" to={creating ? '/admin' : `/admin?edition=${editionId}`}>
-        {t('admin.back')}
-      </Link>
-      <h1 className="page-title">{t(creating ? 'admin.edition.new' : 'admin.edition.edit')}</h1>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.edition.error')}</p>}
+    <LoadArea
+      className="admin-page"
+      status={state.status}
+      error={t('admin.edition.error')}
+      onRetry={reload}
+      rereadFailed={reread === 'failed'}
+      header={
+        <>
+          <Link className="admin-back" to={creating ? '/admin' : `/admin?edition=${editionId}`}>
+            {t('admin.back')}
+          </Link>
+          <h1 className="page-title">{t(creating ? 'admin.edition.new' : 'admin.edition.edit')}</h1>
+        </>
+      }
+      loading={<EmptyBlock size="large" />}
+    >
       {state.status === 'ready' &&
         (!creating && state.data.form.edition === null ? (
           <p role="alert">{t('admin.edition.notFound')}</p>
         ) : (
           // Une nouvelle version recharge le formulaire avec ce que le serveur a gardé.
           <>
-            {stale && <p role="status">{t('admin.staleVersion')}</p>}
+            {stale && reread === 'none' && <p role="status">{t('admin.staleVersion')}</p>}
             <EditionFields
               key={state.data.form.edition?.version ?? 0}
               editionId={editionId}
@@ -132,7 +143,7 @@ export function EditionFormPage() {
               )}
           </>
         ))}
-    </section>
+    </LoadArea>
   );
 }
 
@@ -141,17 +152,18 @@ const loadBlankForm = (admin: AdminSource) => admin.editionForm(null);
 /** Le formulaire de création seul, que l'onglet Événements de l'espace admin montre (#104). */
 export function NewEditionPanel() {
   const { t } = useI18n();
-  const { state } = useAdminData(loadBlankForm);
+  const { state, reload } = useAdminData(loadBlankForm);
   return (
-    <>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {(state.status === 'error' || state.status === 'refused') && (
-        <p role="alert">{t('admin.edition.error')}</p>
-      )}
+    <LoadArea
+      part
+      status={state.status === 'refused' ? 'error' : state.status}
+      error={t('admin.edition.error')}
+      onRetry={reload}
+    >
       {state.status === 'ready' && (
         <EditionFields editionId={null} form={state.data} onSaved={() => undefined} />
       )}
-    </>
+    </LoadArea>
   );
 }
 

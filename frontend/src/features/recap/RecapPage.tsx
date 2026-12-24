@@ -3,6 +3,8 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { NotFound } from '../../shared/layout/NotFound.tsx';
 import type { RecapData } from '../../shared/recap/recap.ts';
 import { RecapResults, RecapRisers } from '../../shared/recap/RecapParts.tsx';
 import './recap.css';
@@ -20,32 +22,33 @@ export function RecapPage() {
   const { id = '' } = useParams();
   const loaded = useLoaded(loadRecap, id);
 
-  if (loaded.status === 'loading') {
-    return (
-      <p className="empty-state" role="status">
-        {t('common.loading')}
-      </p>
-    );
-  }
-  if (loaded.status === 'error') {
-    return (
-      <p className="empty-state" role="alert">
-        {t('recap.error')}
-      </p>
-    );
-  }
-  if (loaded.data === null) {
-    return (
-      <div className="empty-state">
-        <h1 className="page-title">{t('recap.notFound')}</h1>
-        <p>{t('recap.notFound.message')}</p>
-        <Link to="/leaderboard" className="back-link">
-          {t('edition.toLeaderboard')}
-        </Link>
-      </div>
-    );
-  }
-  return <Recap recap={loaded.data} />;
+  return (
+    <LoadArea
+      className="recap-page"
+      status={loaded.status}
+      error={t('recap.error')}
+      onRetry={loaded.retry}
+      header={
+        loaded.status !== 'ready' && (
+          <header>
+            <p className="recap-label">{'\u00a0'}</p>
+            <h1 className="page-title">{t('recap.title')}</h1>
+          </header>
+        )
+      }
+    >
+      {loaded.status === 'ready' &&
+        (loaded.data === null ? (
+          <NotFound
+            title={t('recap.notFound')}
+            message={t('recap.notFound.message')}
+            back={t('edition.toLeaderboard')}
+          />
+        ) : (
+          <Recap recap={loaded.data} />
+        ))}
+    </LoadArea>
+  );
 }
 
 function Recap({ recap }: { readonly recap: RecapData }) {
@@ -58,7 +61,7 @@ function Recap({ recap }: { readonly recap: RecapData }) {
   }).format(new Date(recap.publishedAt));
 
   return (
-    <div className="recap-page">
+    <>
       <header className="recap-head">
         <div>
           <p className="recap-label">{t('recap.date', { date })}</p>
@@ -78,6 +81,6 @@ function Recap({ recap }: { readonly recap: RecapData }) {
           </div>
         )}
       </Block>
-    </div>
+    </>
   );
 }

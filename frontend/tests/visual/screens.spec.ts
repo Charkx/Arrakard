@@ -180,6 +180,9 @@ for (const viewport of VIEWPORTS) {
       // `soft` : après un échec, le test continue jusqu'à l'image et la liste des problèmes.
       await expect.soft(page.getByText(shows).first()).toBeVisible();
       await expect.soft(page.getByRole('status'), 'La page charge encore').toHaveCount(0);
+      await expect
+        .soft(page.locator('.ak-loading'), 'Une partie de la page charge encore')
+        .toHaveCount(0);
       await page.waitForLoadState('networkidle');
       await page.evaluate(() => document.fonts.ready);
       await waitForFlux(page);
@@ -195,6 +198,121 @@ for (const viewport of VIEWPORTS) {
         .soft(contentWidth, 'La page défile horizontalement')
         .toBeLessThanOrEqual(viewport.width);
       expect(problems).toEqual([]);
+    });
+  }
+}
+
+/**
+ * Les pages en attente ou en panne (#122), voulues ici et nulle part ailleurs : les
+ * contrôles des autres pages refusent toujours un « Chargement… » ou une erreur.
+ */
+const STATES: readonly {
+  readonly name: string;
+  readonly address: string;
+  /** `attente` : la page charge ; `panne` : elle dit l'échec ; sinon, un texte attendu. */
+  readonly state: 'attente' | 'panne' | { readonly shows: string };
+  readonly account?: string;
+  /** Ce que la base répond, si ce n'est pas `state` qui le dit. */
+  readonly data?: string;
+}[] = [
+  ...(['attente', 'panne'] as const).flatMap((state) => [
+    { name: `accueil-${state}`, address: '/', state },
+    { name: `classement-${state}`, address: '/leaderboard', state },
+    { name: `joueurs-${state}`, address: '/players', state },
+    { name: `profil-${state}`, address: '/player/p-lanterne', state },
+    { name: `evenements-${state}`, address: '/events', state },
+    { name: `edition-${state}`, address: '/event/e-1', state },
+    { name: `recap-${state}`, address: '/recap/r-1', state },
+    { name: `connexion-${state}`, address: '/login', state, account: `compte-en-${state}` },
+    { name: `admin-${state}`, address: `/admin?drafts=${state}`, state, account: 'carte' },
+  ]),
+  {
+    name: 'joueur-introuvable',
+    address: '/player/inconnu',
+    state: { shows: 'Joueur introuvable' },
+  },
+  {
+    name: 'inscrits-attente',
+    address: '/event/e-ih',
+    state: { shows: 'Inscrits' },
+    data: 'inscrits-attente',
+  },
+  { name: 'inscrits-panne', address: '/event/e-ih', state: 'panne', data: 'inscrits-panne' },
+];
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  for (const { name, address, state, account, data } of STATES) {
+    test(`en ${width} px, la page « ${name} » garde son titre et tient`, async ({
+      page,
+      baseURL,
+    }) => {
+      if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+      const problems = await isolate(page, baseURL);
+      await page.setViewportSize({ width, height: 844 });
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await page.goto(
+        `${demoUrl(address, account)}&data=${data ?? (typeof state === 'string' ? state : '')}`,
+      );
+
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByRole('status')).toHaveCount(state === 'attente' ? 1 : 0);
+      await expect(page.getByRole('alert')).toHaveCount(state === 'panne' ? 1 : 0);
+      if (state === 'panne') {
+        const retry = page.getByRole('button', { name: 'Réessayer' });
+        expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      if (typeof state !== 'string') await expect(page.getByText(state.shows)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await waitForFlux(page);
+      await page.screenshot({
+        path: `screens/${folder}/${name}.png`,
+        fullPage: true,
+        animations: 'disabled',
+      });
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+      expect(problems).toEqual([]);
+    });
+  }
+
+  for (const [name, address] of [
+    ['classement', '/leaderboard'],
+    ['joueurs', '/players'],
+    ['profil', '/player/p-lanterne'],
+    ['evenements', '/events'],
+    ['edition', '/event/e-1'],
+    ['recap', '/recap/r-1'],
+  ] as const) {
+    test(`en ${width} px, le titre de « ${name} » ne bouge pas quand le contenu arrive`, async ({
+      page,
+      baseURL,
+    }) => {
+      // Sa place dans la mise en page : l'animation d'entrée le décale encore à sa première image.
+      const top = () =>
+        page.getByRole('heading', { level: 1 }).evaluate((title: HTMLElement) => {
+          let y = 0;
+          for (
+            let box: Element | null = title;
+            box instanceof HTMLElement;
+            box = box.offsetParent
+          ) {
+            y += box.offsetTop;
+          }
+          return y;
+        });
+      await openAt(page, baseURL, width, address);
+      const ready = await top();
+
+      await page.goto(`${demoUrl(address)}&data=attente`);
+      await expect(page.locator('.ak-loading')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      expect(ready).toBeGreaterThan(0);
+      expect(Math.abs((await top()) - ready)).toBeLessThanOrEqual(1);
     });
   }
 }
@@ -630,6 +748,8 @@ async function openAt(
   await page.goto(demoUrl(address, account));
   await expect(page.getByRole('contentinfo')).toBeVisible();
   await expect(page.getByRole('status')).toHaveCount(0);
+  // Une partie de page qui charge sans le redire : elle doit finir aussi.
+  await expect(page.locator('.ak-loading')).toHaveCount(0);
   // Les mesures dépendent des polices : la police de secours est plus large.
   await page.evaluate(() => document.fonts.ready);
   await waitForFlux(page);

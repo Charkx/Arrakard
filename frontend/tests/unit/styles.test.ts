@@ -135,7 +135,6 @@ describe('le contraste du texte au-dessus d’une particule', () => {
     ['le pied de page', BARS, '.site-footer', '.site-footer p'],
     ['le prochain événement', HOME, '.home-next', '.home-next .home-next-date'],
     ['le lien du top 3', HOME, '.home-top3 h2', '.home-top3 h2 a'],
-    ['un message de l’accueil', HOME, '.home-message', '.home-message'],
   ])('reste d’au moins 4,5:1 sur %s, sans bloc, fond plein', (_, css, zone, text) => {
     expect(rule(css, zone)).toContain('var(--flux-veil, transparent)');
     expect(contrast(textOf(css, text), veiled)).toBeGreaterThanOrEqual(4.5);

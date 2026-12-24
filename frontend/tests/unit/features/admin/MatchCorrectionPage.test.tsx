@@ -155,6 +155,10 @@ describe('la correction d’un match', () => {
     expect(await screen.findByText('Match 1 corrigé.')).toBeTruthy();
     expect(button().disabled).toBe(true);
 
+    // La page relit l'édition juste après avoir affiché le résultat.
+    await waitFor(() => {
+      expect(admin.editionForm).toHaveBeenCalledTimes(2);
+    });
     giveForm();
     await waitFor(() => {
       expect(button().disabled).toBe(false);

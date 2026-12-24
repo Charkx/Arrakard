@@ -13,6 +13,7 @@ import { DataProvider } from '#src/data/DataContext.tsx';
 import { supabaseSession } from '#src/data/supabase-auth.ts';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 import { inMemorySource, NOBODY, openSite, REFUSED } from '#support/render.tsx';
+import { announced, forever, pageTitle, retryButton } from '#support/page-states.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -94,15 +95,34 @@ describe('la page de connexion', () => {
     expect(auth.signOut).toHaveBeenCalledOnce();
   });
 
-  it('dit que la connexion a échoué, et propose de réessayer ou de se déconnecter', async () => {
+  it('dit que le compte n’a pas pu être lu, et propose d’en changer ou de se déconnecter', async () => {
     const auth = fakeAuth('fails');
     openSite('/login', { auth });
 
-    expect(await screen.findByText('La connexion a échoué.')).toBeTruthy();
+    expect(await screen.findByText(/^Ton compte n’a pas pu être lu/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Se connecter avec Discord' }));
     expect(auth.signIn).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(auth.signOut).toHaveBeenCalledOnce();
+  });
+
+  it('garde son titre pendant l’attente', () => {
+    openSite('/login', { auth: { ...NOBODY, currentUser: forever } });
+
+    expect(pageTitle()).toBe('Connexion');
+    expect(announced()).toEqual(['Chargement…']);
+  });
+
+  it('« Réessayer » relit le compte', async () => {
+    const auth = fakeAuth(null);
+    auth.currentUser.mockRejectedValueOnce(new Error('réseau coupé'));
+    openSite('/login', { auth });
+
+    fireEvent.click(await retryButton());
+
+    expect(await screen.findByRole('button', { name: 'Se connecter avec Discord' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(auth.currentUser).toHaveBeenCalledTimes(2);
   });
 
   describe('après une inscription commencée sur une édition', () => {

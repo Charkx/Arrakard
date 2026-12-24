@@ -9,6 +9,8 @@ import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
@@ -33,21 +35,22 @@ export function HomePage() {
   const loaded = useLoaded(loadHome, null);
 
   return (
-    <div className="home">
-      {/* La maquette n'a pas de titre de page : il existe pour les lecteurs d'écran. */}
-      <h1 className="sr-only">{t('home.title')}</h1>
-      {loaded.status === 'loading' && (
-        <p className="empty-state home-message" role="status">
-          {t('common.loading')}
-        </p>
-      )}
-      {loaded.status === 'error' && (
-        <p className="empty-state home-message" role="alert">
-          {t('home.error')}
-        </p>
-      )}
+    <LoadArea
+      className="home"
+      status={loaded.status}
+      error={t('home.error')}
+      onRetry={loaded.retry}
+      // La maquette n'a pas de titre de page : il existe pour les lecteurs d'écran.
+      header={<h1 className="sr-only">{t('home.title')}</h1>}
+      loading={
+        <>
+          <EmptyBlock />
+          <EmptyBlock />
+        </>
+      }
+    >
       {loaded.status === 'ready' && <Home data={loaded.data} />}
-    </div>
+    </LoadArea>
   );
 }
 

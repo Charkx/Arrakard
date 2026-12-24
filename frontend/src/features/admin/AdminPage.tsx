@@ -6,6 +6,8 @@ import type { AuthSource } from '../../data/auth-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { todayInParis } from '../../shared/today.ts';
@@ -137,6 +139,8 @@ export function AdminPage() {
   }, [auth, admin, version]);
 
   const reload = () => {
+    // Après un échec, on revoit le chargement ; sinon, la page reste affichée pendant la relecture.
+    setState((before) => (before.status === 'error' ? { status: 'loading' } : before));
     setVersion((v) => v + 1);
   };
 
@@ -150,15 +154,30 @@ export function AdminPage() {
   if (state.status === 'signedOut') return <Navigate to="/login" replace />;
 
   return (
-    <section className="admin-page">
-      <header>
-        <h1 className="page-title">{t('admin.title')}</h1>
-        <p className="admin-lead">{t('admin.lead')}</p>
-      </header>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.error')}</p>}
-      {/* La publication est faite, même si la page n'a pas pu se relire ensuite. */}
-      {state.status === 'error' && published !== null && <Published published={published} />}
+    <LoadArea
+      className="admin-page"
+      status={state.status}
+      error={t('admin.error')}
+      onRetry={reload}
+      header={
+        <>
+          <header>
+            <h1 className="page-title">{t('admin.title')}</h1>
+            <p className="admin-lead">{t('admin.lead')}</p>
+          </header>
+          {/* La publication est faite, même si la page n'a pas pu se relire ensuite. */}
+          {(state.status === 'error' || state.status === 'loading') && published !== null && (
+            <Published published={published} />
+          )}
+        </>
+      }
+      loading={
+        <>
+          <EmptyBlock size="small" />
+          <EmptyBlock size="large" />
+        </>
+      }
+    >
       {state.status === 'refused' && <Refused expired={state.expired} />}
       {state.status === 'ready' && (
         <>
@@ -222,7 +241,7 @@ export function AdminPage() {
           </Tabs>
         </>
       )}
-    </section>
+    </LoadArea>
   );
 }
 
@@ -286,6 +305,7 @@ function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
   const { t, language } = useI18n();
   const admin = useAdminSource();
   const [state, setState] = useState<DraftsState>({ status: 'loading' });
+  const [reading, setReading] = useState(0);
   const { editionId } = edition;
 
   useEffect(() => {
@@ -301,7 +321,7 @@ function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
     return () => {
       current = false;
     };
-  }, [admin, editionId]);
+  }, [admin, editionId, reading]);
 
   const date = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
     day: 'numeric',
@@ -319,28 +339,37 @@ function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
     <Block>
       <SectionTitle>{t('admin.entry.title', { name: edition.name, date })}</SectionTitle>
       <p className="admin-lead">{t('admin.entry.lead')}</p>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.entry.error')}</p>}
-      {state.status === 'ready' && (
-        <ul className="admin-drafts-list">
-          {state.matches.map((match) => (
-            <li key={match.matchNumber} className="admin-draft">
-              <span className="admin-draft-phase">{phase(match)}</span>
-              <span className="admin-draft-team">
-                <TeamCrest teamTag={match.teamA} />
-              </span>
-              <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
-              <span className="admin-draft-team">
-                <TeamCrest teamTag={match.teamB} />
-              </span>
-              <span className="admin-draft-winner">
-                <span className="admin-card-label">{t('admin.entry.winner')}</span>
-                <strong>{match.winnerTeam}</strong>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <LoadArea
+        part
+        status={state.status}
+        error={t('admin.entry.error')}
+        onRetry={() => {
+          setState({ status: 'loading' });
+          setReading((n) => n + 1);
+        }}
+        loading={<EmptyBlock size="small" />}
+      >
+        {state.status === 'ready' && (
+          <ul className="admin-drafts-list">
+            {state.matches.map((match) => (
+              <li key={match.matchNumber} className="admin-draft">
+                <span className="admin-draft-phase">{phase(match)}</span>
+                <span className="admin-draft-team">
+                  <TeamCrest teamTag={match.teamA} />
+                </span>
+                <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
+                <span className="admin-draft-team">
+                  <TeamCrest teamTag={match.teamB} />
+                </span>
+                <span className="admin-draft-winner">
+                  <span className="admin-card-label">{t('admin.entry.winner')}</span>
+                  <strong>{match.winnerTeam}</strong>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </LoadArea>
       <div className="admin-entry-actions">
         <Link className="auth-button" to={`/admin/editions/${editionId}/match`}>
           {t('admin.entry.record')}

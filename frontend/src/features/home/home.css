@@ -5,12 +5,6 @@
   gap: var(--space-8);
 }
 
-/* Un texte sans bloc : le voile atténue les particules du fond plein (flux.css). */
-.home-message {
-  color: var(--ink-3);
-  background: var(--flux-veil, transparent);
-}
-
 /* ── La prochaine édition, puis le top 3 à sa droite ── */
 .home-hero {
   display: flex;

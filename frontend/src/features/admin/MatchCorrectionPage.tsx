@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { inClosedSeason } from './edition-form.ts';
 import { losesWinner, sheetOf, type MatchChange } from './edition-matches.ts';
 import { MatchSheet } from './MatchSheet.tsx';
@@ -26,7 +27,7 @@ export function MatchCorrectionPage() {
     },
     [editionId],
   );
-  const { state, reload } = useAdminData(load);
+  const { state, reload, reread } = useAdminData(load);
   const { stale, saved, changedElsewhere } = useStaleEdition(reload);
   const [corrected, setCorrected] = useState<MatchChange | null>(null);
 
@@ -36,25 +37,35 @@ export function MatchCorrectionPage() {
   const match = data?.matches.find((m) => m.matchId === matchId);
 
   return (
-    <section className="admin-page">
-      <Link className="admin-back" to={`/admin/editions/${editionId}`}>
-        {t('admin.match.back')}
-      </Link>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.matches.error')}</p>}
+    <LoadArea
+      className="admin-page"
+      status={state.status}
+      error={t('admin.matches.error')}
+      onRetry={reload}
+      rereadFailed={reread === 'failed'}
+      header={
+        <>
+          <Link className="admin-back" to={`/admin/editions/${editionId}`}>
+            {t('admin.match.back')}
+          </Link>
+          <h1 className="page-title">
+            {edition === null || match === undefined
+              ? t('admin.matches.correctTitleAlone')
+              : t('admin.matches.correctTitle', { n: match.matchNumber, edition: edition.name })}
+          </h1>
+        </>
+      }
+    >
       {data !== null && (edition === null || match === undefined) && (
         <p role="alert">{t('admin.matches.notFound')}</p>
       )}
       {data !== null && edition !== null && match !== undefined && (
         <>
-          <h1 className="page-title">
-            {t('admin.matches.correctTitle', { n: match.matchNumber, edition: edition.name })}
-          </h1>
           {!match.draft && <p>{t('admin.matches.published')}</p>}
           {!match.draft && inClosedSeason(data.form) && (
             <p role="status">{t('admin.matches.closedSeason')}</p>
           )}
-          {stale && <p role="status">{t('admin.staleVersion')}</p>}
+          {stale && reread === 'none' && <p role="status">{t('admin.staleVersion')}</p>}
           {/* Une nouvelle version recharge la feuille : on n'écrase pas celle d'un autre admin. */}
           <MatchSheet
             key={edition.version}
@@ -82,6 +93,6 @@ export function MatchCorrectionPage() {
           )}
         </>
       )}
-    </section>
+    </LoadArea>
   );
 }

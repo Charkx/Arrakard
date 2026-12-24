@@ -218,6 +218,8 @@ export interface SiteData {
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** Les récaps, par identifiant de publication. */
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
+  /** Des lectures à remplacer une par une : une attente, une panne qui passe. */
+  readonly source?: Partial<DataSource>;
   /** La connexion ; par défaut, personne n'est connecté. */
   readonly auth?: AuthSource;
   /** Les lectures d'admin ; par défaut, refusées. */
@@ -281,6 +283,7 @@ export function inMemorySource({
   editions = {},
   registrations = () => Promise.resolve([]),
   recaps = {},
+  source = {},
 }: SiteData): DataSource {
   const fails = () => Promise.reject(new Error('Base injoignable'));
   return {
@@ -305,5 +308,6 @@ export function inMemorySource({
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
     loadRegistrations: registrations,
     loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),
+    ...source,
   };
 }

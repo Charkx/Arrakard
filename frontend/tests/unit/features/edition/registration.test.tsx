@@ -5,6 +5,7 @@ import { CommandFailed } from '#src/data/admin-source.ts';
 import type { MyCard, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionHeader } from '#src/features/edition/edition.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
+import { announced, forever } from '#support/page-states.ts';
 import { anUpcomingInhouse, NOBODY, openSite, type SiteData } from '#support/render.tsx';
 
 beforeEach(() => {
@@ -159,6 +160,29 @@ describe('les inscrits à une édition', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBeDefined();
   });
 
+  it('gardent leur place pendant la lecture, sans la redire', async () => {
+    openInhouse({ registrations: forever });
+
+    await screen.findByRole('heading', { level: 1, name: 'ArrakIn House #6' });
+    expect(title()).toBe('Inscrits');
+    expect(document.querySelector('.ak-empty-block')).not.toBeNull();
+    expect(announced()).toEqual([]);
+  });
+
+  it('« Réessayer » ne relit qu’eux, et garde le bouton d’inscription', async () => {
+    const { auth, registrations } = aServer({ others: [aRegistered()] });
+    registrations.mockRejectedValueOnce(new Error('Base injoignable'));
+    openInhouse({ auth, registrations });
+    const retry = await button('Réessayer');
+    await button('S’inscrire');
+
+    fireEvent.click(retry);
+
+    expect(screen.getByRole('button', { name: 'S’inscrire' })).toBeDefined();
+    expect(await screen.findByRole('list', { name: 'Inscrits' })).toBeDefined();
+    expect(registrations).toHaveBeenCalledTimes(2);
+  });
+
   it('tant que la base en ligne n’a pas la vue, ni bouton ni section', async () => {
     openInhouse({ registrations: () => Promise.resolve(null) });
 
@@ -283,7 +307,10 @@ describe('s’inscrire à une édition', () => {
     fireEvent.click(await button('Annuler mon inscription'));
 
     const register = await button('S’inscrire');
-    expect(document.activeElement).toBe(register);
+    // Le bouton paraît juste avant de recevoir le focus.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(register);
+    });
     expect(auth.unregister).toHaveBeenCalledExactlyOnceWith('e-1');
     expect(title()).toBe('Inscrits · 0 / 1');
   });

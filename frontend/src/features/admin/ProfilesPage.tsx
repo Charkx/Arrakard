@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { listedOr } from './listed.ts';
 import type { AdminProfile } from './profiles.ts';
 import { useAdminData } from './useAdminData.ts';
@@ -13,25 +14,33 @@ const readProfiles = (admin: AdminSource) => admin.profiles();
 /** Les profils : fusionner un double, lier une carte à Discord (cas d'usage A5 et A6, ADR 0034). */
 export function ProfilesPage() {
   const { t } = useI18n();
-  const { state, reload } = useAdminData(readProfiles);
+  const { state, reload, reread } = useAdminData(readProfiles);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
 
   return (
-    <section className="admin-page">
-      <Link className="admin-back" to="/admin">
-        {t('admin.back')}
-      </Link>
-      <h1 className="page-title">{t('admin.profiles.title')}</h1>
-      {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
-      {state.status === 'error' && <p role="alert">{t('admin.profiles.error')}</p>}
+    <LoadArea
+      className="admin-page"
+      status={state.status}
+      error={t('admin.profiles.error')}
+      onRetry={reload}
+      rereadFailed={reread === 'failed'}
+      header={
+        <>
+          <Link className="admin-back" to="/admin">
+            {t('admin.back')}
+          </Link>
+          <h1 className="page-title">{t('admin.profiles.title')}</h1>
+        </>
+      }
+    >
       {state.status === 'ready' && (
         <>
           <MergePanel profiles={state.data} onChanged={reload} />
           <DiscordPanel profiles={state.data} onChanged={reload} />
         </>
       )}
-    </section>
+    </LoadArea>
   );
 }
 

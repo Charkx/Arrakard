@@ -321,8 +321,8 @@ interface PlayerMatchViewRow {
   readonly assists: number;
 }
 
-// Un identifiant de joueur est un UUID : une adresse mal formée ne va pas jusqu'à la base.
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Un identifiant (joueur, édition, publication) est un UUID : une adresse mal formée ne va pas jusqu'à la base.
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function loadPlayer(
   client: PostgrestClient,

@@ -22,7 +22,15 @@ const fr = {
 
   'common.all': 'Tous',
   'common.loading': 'Chargement…',
+  'common.retry': 'Réessayer',
+  'common.rereadFailed':
+    'La page n’a pas pu être relue : elle montre encore l’ancienne version. Réessaie avant d’enregistrer.',
   'common.trail': 'Fil d’Ariane',
+
+  'crash.title': 'Page indisponible',
+  'crash.message':
+    'Cette page n’a pas pu s’afficher. Recharge-la : le site vient peut-être de changer.',
+  'crash.reload': 'Recharger la page',
 
   'home.title': 'Accueil',
   'home.next': 'Prochain événement · {date}',
@@ -43,7 +51,7 @@ const fr = {
   'home.recap.share': 'Partager',
   'home.recap.copied': 'Lien copié.',
   'home.recap.copyFailed': 'La copie n’a pas marché. Copie ce lien\u00a0:',
-  'home.error': 'L’accueil n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
+  'home.error': 'L’accueil n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
 
   'tier.elite': 'Élite',
   'tier.gold': 'Or',
@@ -82,7 +90,7 @@ const fr = {
   'lb.empty.nobody': 'Aucun joueur classé pour l’instant',
   'lb.empty.role': 'Aucun joueur classé à ce rôle',
   'lb.empty.minGames': 'Il faut {n} parties pour apparaître au classement.',
-  'lb.error': 'Le classement n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
+  'lb.error': 'Le classement n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
   'lb.openProfile': 'Voir le profil de {name}',
 
   'card.game': '{n} partie',
@@ -94,10 +102,11 @@ const fr = {
   'card.clutch': 'Clutch',
 
   'profile.back': '← Retour au classement',
+  'profile.title': 'Profil',
   'profile.notFound': 'Joueur introuvable',
   'profile.notFound.message':
     'Ce lien ne mène à aucun joueur. Il a peut-être été fusionné avec un autre profil.',
-  'profile.error': 'Le profil n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
+  'profile.error': 'Le profil n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
   'profile.tabs': 'Profil de {name}',
   'profile.tab.note': 'Note',
   'profile.tab.matches': 'Matchs',
@@ -145,13 +154,14 @@ const fr = {
   'recap.tierUp': 'Nouveau palier',
   'recap.noRiser': 'Aucune note ne monte avec ces résultats.',
   'recap.emptied': 'Les matchs de cette publication ont été retirés.',
+  'recap.title': 'Récap',
   'recap.tierChanges.one': '{n} joueur change de palier.',
   'recap.tierChanges.other': '{n} joueurs changent de palier.',
   'recap.newcomers.one': '{n} joueur reçoit sa première note de la saison.',
   'recap.newcomers.other': '{n} joueurs reçoivent leur première note de la saison.',
   'recap.notFound': 'Récap introuvable',
   'recap.notFound.message': 'Ce lien ne mène à aucun récap.',
-  'recap.error': 'Le récap n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.',
+  'recap.error': 'Le récap n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
   'edition.type.league_div1': 'Ligue · Division 1',
   'edition.type.league_div2': 'Ligue · Division 2',
   'edition.type.inhouse': 'In House',
@@ -159,10 +169,10 @@ const fr = {
   'edition.type.lan': 'LAN',
   'edition.type.external_lan': 'LAN externe',
   'edition.type.external_event': 'Événement externe',
+  'edition.title': 'Événement',
   'edition.notFound': 'Édition introuvable',
   'edition.notFound.message': 'Ce lien ne mène à aucune édition.',
-  'edition.error':
-    'L’édition n’a pas pu être chargée. Vérifie ta connexion, puis recharge la page.',
+  'edition.error': 'L’édition n’a pas pu être chargée. Vérifie ta connexion, puis réessaie.',
   'edition.standings': 'Classement de soirée',
   'edition.matches': 'Matchs',
   'edition.participants': 'Participants',
@@ -306,6 +316,7 @@ const fr = {
   'auth.role.expired':
     'Tes droits d’admin n’ont pas été revérifiés depuis 7 jours : reconnecte-toi avec Discord.',
   'auth.error': 'La connexion a échoué.',
+  'auth.unread': 'Ton compte n’a pas pu être lu. Vérifie ta connexion, puis réessaie.',
   'auth.openAdmin': 'Ouvrir l’espace admin',
 
   'account.menu': 'Menu du compte',
@@ -529,6 +540,7 @@ const fr = {
   'admin.import.unreadable': 'Ce fichier ne se lit pas comme un fichier Excel.',
   'admin.match.back': '← L’édition',
   'admin.match.title': 'Saisir un match · {edition}',
+  'admin.match.titleAlone': 'Saisir un match',
   'admin.match.external': 'Un événement externe n’a pas de match.',
   'admin.match.duration': 'Durée (min:s)',
   'admin.match.winner': 'Vainqueur',
@@ -562,6 +574,7 @@ const fr = {
   'admin.matches.correct': 'Corriger',
   'admin.matches.correctLabel': 'Corriger le match {n}',
   'admin.matches.correctTitle': 'Corriger le match {n} · {edition}',
+  'admin.matches.correctTitleAlone': 'Corriger un match',
   'admin.matches.saveCorrection': 'Enregistrer la correction',
   'admin.matches.corrected': 'Match {n} corrigé.',
   'admin.matches.delete': 'Supprimer',
@@ -647,7 +660,7 @@ const fr = {
   'editions.none': 'Aucun événement pour l’instant',
   'editions.none.filter': 'Aucun événement de ce type',
   'editions.error':
-    'Les événements n’ont pas pu être chargés. Vérifie ta connexion, puis recharge la page.',
+    'Les événements n’ont pas pu être chargés. Vérifie ta connexion, puis réessaie.',
 
   'gallery.title': 'Joueurs',
   'gallery.intro': 'Chaque carte évolue après chaque édition publiée.',
@@ -664,8 +677,7 @@ const fr = {
   'gallery.clear': 'Effacer la recherche et les filtres',
   'gallery.start.message':
     'Aucun match n’est encore publié. Les cartes apparaîtront avec les premiers résultats.',
-  'gallery.error':
-    'Les joueurs n’ont pas pu être chargés. Vérifie ta connexion, puis recharge la page.',
+  'gallery.error': 'Les joueurs n’ont pas pu être chargés. Vérifie ta connexion, puis réessaie.',
 } as const;
 
 /** Une clé de texte. Une clé inconnue ne compile pas. */
@@ -692,7 +704,14 @@ const en: Record<TextKey, string> = {
 
   'common.all': 'All',
   'common.loading': 'Loading…',
+  'common.retry': 'Try again',
+  'common.rereadFailed':
+    'The page could not be read again: it still shows the old version. Try again before saving.',
   'common.trail': 'Breadcrumb',
+
+  'crash.title': 'Page unavailable',
+  'crash.message': 'This page could not be displayed. Reload it: the site may just have changed.',
+  'crash.reload': 'Reload the page',
 
   'home.title': 'Home',
   'home.next': 'Next event · {date}',
@@ -713,7 +732,7 @@ const en: Record<TextKey, string> = {
   'home.recap.share': 'Share',
   'home.recap.copied': 'Link copied.',
   'home.recap.copyFailed': 'Copying did not work. Copy this link:',
-  'home.error': 'The home page could not be loaded. Check your connection, then reload the page.',
+  'home.error': 'The home page could not be loaded. Check your connection, then try again.',
 
   'tier.elite': 'Elite',
   'tier.gold': 'Gold',
@@ -752,7 +771,7 @@ const en: Record<TextKey, string> = {
   'lb.empty.nobody': 'No ranked player yet',
   'lb.empty.role': 'No ranked player in this role',
   'lb.empty.minGames': 'It takes {n} games to appear on the leaderboard.',
-  'lb.error': 'The leaderboard could not be loaded. Check your connection, then reload the page.',
+  'lb.error': 'The leaderboard could not be loaded. Check your connection, then try again.',
   'lb.openProfile': 'Open {name}’s profile',
 
   'card.game': '{n} game',
@@ -764,10 +783,11 @@ const en: Record<TextKey, string> = {
   'card.clutch': 'Clutch',
 
   'profile.back': '← Back to the leaderboard',
+  'profile.title': 'Profile',
   'profile.notFound': 'Player not found',
   'profile.notFound.message':
     'This link leads to no player. It may have been merged into another profile.',
-  'profile.error': 'The profile could not be loaded. Check your connection, then reload the page.',
+  'profile.error': 'The profile could not be loaded. Check your connection, then try again.',
   'profile.tabs': '{name}’s profile',
   'profile.tab.note': 'Rating',
   'profile.tab.matches': 'Matches',
@@ -814,13 +834,14 @@ const en: Record<TextKey, string> = {
   'recap.tierUp': 'New tier',
   'recap.noRiser': 'No rating goes up with these results.',
   'recap.emptied': 'The matches of this publication were removed.',
+  'recap.title': 'Recap',
   'recap.tierChanges.one': '{n} player changes tier.',
   'recap.tierChanges.other': '{n} players change tier.',
   'recap.newcomers.one': '{n} player gets their first rating of the season.',
   'recap.newcomers.other': '{n} players get their first rating of the season.',
   'recap.notFound': 'Recap not found',
   'recap.notFound.message': 'This link leads to no recap.',
-  'recap.error': 'The recap could not be loaded. Check your connection, then reload the page.',
+  'recap.error': 'The recap could not be loaded. Check your connection, then try again.',
   'edition.type.league_div1': 'League · Division 1',
   'edition.type.league_div2': 'League · Division 2',
   'edition.type.inhouse': 'In House',
@@ -828,9 +849,10 @@ const en: Record<TextKey, string> = {
   'edition.type.lan': 'LAN',
   'edition.type.external_lan': 'External LAN',
   'edition.type.external_event': 'External event',
+  'edition.title': 'Event',
   'edition.notFound': 'Edition not found',
   'edition.notFound.message': 'This link leads to no edition.',
-  'edition.error': 'The edition could not be loaded. Check your connection, then reload the page.',
+  'edition.error': 'The edition could not be loaded. Check your connection, then try again.',
   'edition.standings': 'Night standings',
   'edition.matches': 'Matches',
   'edition.participants': 'Participants',
@@ -970,6 +992,7 @@ const en: Record<TextKey, string> = {
   'auth.role.expired':
     'Your admin rights have not been checked for 7 days: sign in with Discord again.',
   'auth.error': 'Sign-in failed.',
+  'auth.unread': 'Your account could not be read. Check your connection, then try again.',
   'auth.openAdmin': 'Open the admin area',
 
   'account.menu': 'Account menu',
@@ -1190,6 +1213,7 @@ const en: Record<TextKey, string> = {
   'admin.import.unreadable': 'This file cannot be read as an Excel file.',
   'admin.match.back': '← The edition',
   'admin.match.title': 'Enter a match · {edition}',
+  'admin.match.titleAlone': 'Enter a match',
   'admin.match.external': 'An external event has no match.',
   'admin.match.duration': 'Duration (min:s)',
   'admin.match.winner': 'Winner',
@@ -1223,6 +1247,7 @@ const en: Record<TextKey, string> = {
   'admin.matches.correct': 'Correct',
   'admin.matches.correctLabel': 'Correct match {n}',
   'admin.matches.correctTitle': 'Correct match {n} · {edition}',
+  'admin.matches.correctTitleAlone': 'Correct a match',
   'admin.matches.saveCorrection': 'Save the correction',
   'admin.matches.corrected': 'Match {n} corrected.',
   'admin.matches.delete': 'Delete',
@@ -1305,7 +1330,7 @@ const en: Record<TextKey, string> = {
   'editions.mvp': 'MVP {name}',
   'editions.none': 'No event yet',
   'editions.none.filter': 'No event of this type',
-  'editions.error': 'The events could not be loaded. Check your connection, then reload the page.',
+  'editions.error': 'The events could not be loaded. Check your connection, then try again.',
 
   'gallery.title': 'Players',
   'gallery.intro': 'Every card evolves after each published edition.',
@@ -1322,7 +1347,7 @@ const en: Record<TextKey, string> = {
   'gallery.clear': 'Clear the search and filters',
   'gallery.start.message':
     'No match has been published yet. The cards will appear with the first results.',
-  'gallery.error': 'The players could not be loaded. Check your connection, then reload the page.',
+  'gallery.error': 'The players could not be loaded. Check your connection, then try again.',
 };
 
 export const DICTIONARY: Record<Language, Record<TextKey, string>> = { fr, en };

@@ -1,5 +1,5 @@
 import { tierProgress, type NextTier } from '@arrakis/backend/domain';
-import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams, useSearchParams, type Location } from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
@@ -12,8 +12,11 @@ import { initialsOf } from '../../shared/identity/initials.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
+import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import {
@@ -39,38 +42,79 @@ const loadPlayer = (
 export function PlayerPage() {
   const { t } = useI18n();
   const { id = '' } = useParams();
-  const { search } = useLocation();
   const loaded = useLoaded(loadPlayer, id);
 
-  if (loaded.status === 'loading') {
-    return (
-      <p className="empty-state" role="status">
-        {t('common.loading')}
-      </p>
-    );
-  }
-  if (loaded.status === 'error') {
-    return (
-      <p className="empty-state" role="alert">
-        {t('profile.error')}
-      </p>
-    );
-  }
-  if (loaded.data === null) {
-    return (
-      <div className="empty-state">
-        <h1 className="page-title">{t('profile.notFound')}</h1>
-        <p>{t('profile.notFound.message')}</p>
-        <Link to="/leaderboard" className="back-link">
-          {t('profile.back')}
-        </Link>
+  const player = loaded.status === 'ready' ? loaded.data : null;
+  const redirection = useRedirection(id, player);
+  // Mener au joueur conservé, c'est encore attendre.
+  const status = redirection === null ? loaded.status : 'loading';
+
+  return (
+    <LoadArea
+      className="lb-page"
+      status={status}
+      error={t('profile.error')}
+      onRetry={loaded.retry}
+      header={
+        <>
+          {redirection}
+          {status !== 'ready' && <WaitingHeader isLoading={status === 'loading'} />}
+        </>
+      }
+      loading={<EmptyBlock size="large" />}
+    >
+      {player === null || 'mergedInto' in player ? (
+        <NotFound
+          title={t('profile.notFound')}
+          message={t('profile.notFound.message')}
+          back={t('profile.back')}
+        />
+      ) : (
+        <Profile profile={player.profile} matches={mostRecentFirst(player.matches)} />
+      )}
+    </LoadArea>
+  );
+}
+
+/**
+ * Le renvoi d'un joueur fusionné vers le joueur conservé (ADR 0034), à la place de
+ * l'ancien lien dans l'historique ; null sans renvoi. `mergePlayers` ne laisse qu'un pas,
+ * mais la base ne l'impose pas : un `merged_into` repris de la v1 ou corrigé à la main
+ * peut tourner en rond. Chaque renvoi retient donc d'où il vient, et on n'y retourne pas.
+ */
+function useRedirection(id: string, player: PlayerPageData | MergedPlayer | null) {
+  const { search, state } = useLocation() as Location<{ mergedFrom?: readonly string[] } | null>;
+  if (player === null || !('mergedInto' in player)) return null;
+  const mergedFrom = [...(state?.mergedFrom ?? []), id];
+  if (mergedFrom.includes(player.mergedInto)) return null;
+  return (
+    <Navigate
+      to={{ pathname: `/player/${player.mergedInto}`, search }}
+      state={{ mergedFrom }}
+      replace
+    />
+  );
+}
+
+/** L'en-tête tant qu'on ne sait pas de qui est le profil ; en chargement, la place de sa carte. */
+function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
+  const { t } = useI18n();
+  return (
+    <header>
+      <Trail parent={{ to: '/players', label: t('nav.players') }} current={t('profile.title')} />
+      <div className={isLoading ? 'pp-header pp-header--card' : 'pp-header'}>
+        <div className="pp-info">
+          <h1 className="pp-name">{t('profile.title')}</h1>
+          {isLoading && <EmptyBlock />}
+        </div>
+        {isLoading && (
+          <div className="pp-card">
+            <EmptyBlock size="card" />
+          </div>
+        )}
       </div>
-    );
-  }
-  if ('mergedInto' in loaded.data) {
-    return <Navigate to={{ pathname: `/player/${loaded.data.mergedInto}`, search }} replace />;
-  }
-  return <Profile profile={loaded.data.profile} matches={mostRecentFirst(loaded.data.matches)} />;
+    </header>
+  );
 }
 
 function Profile({
@@ -84,7 +128,7 @@ function Profile({
   const { nickname, season } = profile;
 
   return (
-    <div className="lb-page">
+    <>
       <header>
         <Trail parent={{ to: '/players', label: t('nav.players') }} current={nickname} />
 
@@ -117,7 +161,7 @@ function Profile({
       </header>
 
       <ProfileTabs profile={profile} matches={matches} />
-    </div>
+    </>
   );
 }
 

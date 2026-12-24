@@ -208,6 +208,72 @@ describe('la saisie d’un match', () => {
     });
   });
 
+  describe('quand un autre admin a modifié l’édition et que la relecture échoue', () => {
+    const NEXT: EditionForm = { ...IH, edition: { ...EDITION, version: 4 } };
+    const down = () => Promise.reject(new Error('Base injoignable'));
+    const kills = () => screen.getByLabelText<HTMLInputElement>('Kills TOP A').value;
+    const save = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer en brouillon' }));
+    };
+
+    /** Une feuille remplie, envoyée à la version 3 que le serveur refuse. */
+    async function sendStaleSheet() {
+      const admin = {
+        ...serving(),
+        editionForm: vi.fn(() => Promise.resolve(IH)),
+        recordMatch: vi.fn((_edition: string, version: number) =>
+          version === 4
+            ? Promise.resolve(3)
+            : Promise.reject(new CommandFailed('L’édition a changé.', 'stale_version')),
+        ),
+      };
+      openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin });
+      await screen.findByLabelText('Kills TOP A');
+      fillSheet();
+      fireEvent.change(screen.getByLabelText('Kills TOP A'), { target: { value: '4' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+      admin.editionForm.mockImplementation(down);
+      save();
+      return admin;
+    }
+
+    it('garde la feuille et le dit, sans prétendre montrer la nouvelle version', async () => {
+      await sendStaleSheet();
+
+      expect((await screen.findByRole('alert')).textContent).toContain('n’a pas pu être relue');
+      expect(kills()).toBe('4');
+      expect(screen.queryByText(/la page montre maintenant sa version/)).toBeNull();
+    });
+
+    it('« Réessayer » garde la feuille, qui part ensuite à la nouvelle version', async () => {
+      const admin = await sendStaleSheet();
+      const retry = await screen.findByRole('button', { name: 'Réessayer' });
+      admin.editionForm.mockResolvedValue(NEXT);
+
+      fireEvent.click(retry);
+
+      expect(await screen.findByText(/la page montre maintenant sa version/)).toBeTruthy();
+      expect(kills()).toBe('4');
+      save();
+      await waitFor(() => {
+        expect(admin.recordMatch).toHaveBeenLastCalledWith('e-ih', 4, expect.anything());
+      });
+    });
+
+    it('renvoyée sans relire, la feuille est encore refusée, et la page le redit', async () => {
+      const admin = await sendStaleSheet();
+      const first = await screen.findByRole('alert');
+
+      save();
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).not.toBe(first);
+      });
+      expect(admin.recordMatch).toHaveBeenCalledTimes(2);
+      expect(kills()).toBe('4');
+    });
+  });
+
   it('n’affiche aucune erreur sur une feuille vierge, avant le premier essai', async () => {
     openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin: serving() });
 
