@@ -265,6 +265,13 @@ describe('l’agenda', () => {
     expect((await agenda()).textContent).toContain(text);
   });
 
+  it('mène à l’album à côté de la fin de la saison', async () => {
+    openHome({ plannedEndDate: '2026-12-31' });
+
+    const link = within(await agenda()).getByRole('link', { name: 'Voir l’album' });
+    expect(link.getAttribute('href')).toBe('/album');
+  });
+
   it.each([null, '2026-12-14'])('n’annonce rien quand la fin prévue est %s', async (date) => {
     openHome({ plannedEndDate: date });
 

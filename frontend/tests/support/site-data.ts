@@ -2,6 +2,7 @@ import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import { explainRating, OFFICIAL_SCORING } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
+import type { AlbumData } from '#src/features/album/album.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
@@ -292,6 +293,8 @@ export interface SiteData {
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** Les récaps, par identifiant de publication. */
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
+  /** L'album rendu pour toute saison ; par défaut, aucune saison. */
+  readonly album?: AlbumData | 'fails';
   /** Des lectures à remplacer une par une : une attente, une panne qui passe. */
   readonly source?: Partial<DataSource>;
   /** La connexion ; par défaut, personne n'est connecté. */
@@ -299,6 +302,20 @@ export interface SiteData {
   /** Les lectures d'admin ; par défaut, refusées. */
   readonly admin?: AdminSource;
 }
+
+const NO_ALBUM: AlbumData = {
+  seasons: [],
+  season: null,
+  players: [],
+  rewards: [],
+  winnerNames: new Map(),
+};
+
+/** L'album de la saison 2, close, sans carte ni récompense. */
+export const anAlbum = (overrides: Partial<AlbumData> = {}): AlbumData => {
+  const season = { seasonId: 's-2', name: 'Saison 2', closed: true, plannedEndDate: null };
+  return { ...NO_ALBUM, seasons: [season], season, ...overrides };
+};
 
 export const NOBODY: AuthSource = {
   hasSavedSession: () => false,
@@ -361,6 +378,7 @@ export function inMemorySource({
   teams = {},
   registrations = () => Promise.resolve([]),
   recaps = {},
+  album = NO_ALBUM,
   source = {},
 }: SiteData): DataSource {
   const fails = () => Promise.reject(new Error('Base injoignable'));
@@ -381,6 +399,7 @@ export function inMemorySource({
           }),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
+    loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
     loadPlayer: (id) => {
       if (players === 'fails') return fails();

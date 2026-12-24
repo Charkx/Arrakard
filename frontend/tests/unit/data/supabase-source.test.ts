@@ -704,3 +704,116 @@ describe('lire la frise d’un joueur (ADR 0056)', () => {
     expect(page).not.toHaveProperty('timeline');
   });
 });
+
+describe('lire l’album d’une saison (ADR 0058)', () => {
+  const seasons = [
+    { id: 's-9', name: 'Saison 9', year: 2025, status: 'closed' },
+    { id: 's-10', name: 'Saison 10', year: 2025, status: 'closed' },
+    { id: 's-11', name: 'Saison 11', year: 2026, status: 'open', planned_end_date: '2027-01-04' },
+  ];
+  const read = (views: Parameters<typeof serveEdition>[1] = {}, seasonId: string | null = null) => {
+    const asked = serveEdition({}, { seasons, ...views });
+    return { asked, album: supabaseSource().loadAlbum(seasonId) };
+  };
+
+  it('ouvre la saison en cours, puis range les autres de la plus récente à la plus ancienne', async () => {
+    const album = await read().album;
+
+    expect(album.season).toEqual({
+      seasonId: 's-11',
+      name: 'Saison 11',
+      closed: false,
+      plannedEndDate: '2027-01-04',
+    });
+    expect(album.seasons.map(({ name }) => name)).toEqual(['Saison 11', 'Saison 10', 'Saison 9']);
+  });
+
+  it('ouvre la saison en cours même si une saison close paraît plus récente', async () => {
+    const closed = { id: 's-12', name: 'Saison 12', year: 2027, status: 'closed' };
+    const album = await read({ seasons: [closed, ...seasons] }).album;
+
+    expect(album.season?.name).toBe('Saison 11');
+  });
+
+  it('range deux saisons de la même année par leur date de début, pas par leur nom', async () => {
+    const album = await read({
+      seasons: [
+        { id: 's-p', name: 'Printemps', year: 2026, status: 'closed', start_date: '2026-03-01' },
+        { id: 's-a', name: 'Automne', year: 2026, status: 'closed', start_date: '2026-09-01' },
+      ],
+    }).album;
+
+    expect(album.seasons.map(({ name }) => name)).toEqual(['Automne', 'Printemps']);
+  });
+
+  it('ne lit que les saisons et les récompenses de la communauté', async () => {
+    const { asked, album } = read();
+    await album;
+
+    expect(asked.get('seasons')?.get('organization_id')).toBe('eq.org-1');
+    expect(asked.get('season_rewards')?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it('ouvre la dernière saison close quand aucune n’est en cours', async () => {
+    const album = await read({ seasons: seasons.slice(0, 2) }).album;
+
+    expect(album.season).toMatchObject({ seasonId: 's-10', closed: true, plannedEndDate: null });
+  });
+
+  it('ne lit que les cartes et les récompenses de la saison demandée', async () => {
+    const { asked, album } = read({}, 's-9');
+
+    expect((await album).season?.name).toBe('Saison 9');
+    expect(asked.get('leaderboard_view')?.get('season_id')).toBe('eq.s-9');
+    expect(asked.get('season_rewards')?.get('season_id')).toBe('eq.s-9');
+  });
+
+  it('ne trouve pas une saison inconnue, mais donne la liste', async () => {
+    const album = await read({}, 'inconnue').album;
+
+    expect(album.season).toBeNull();
+    expect(album.seasons).toHaveLength(3);
+  });
+
+  it('range les récompenses dans l’ordre de l’album, avec le pseudo de chaque gagnant', async () => {
+    const album = await read({
+      season_rewards: [
+        { kind: 'bestDuo', player_id: 'p-1', partner_id: 'p-2', games: 6, wins: 5 },
+        { kind: 'mostEventMvps', player_id: 'p-3', partner_id: null, titles: 2 },
+        { kind: 'breakthrough', player_id: 'p-2', partner_id: null },
+        {
+          kind: 'mostImproved',
+          player_id: 'p-2',
+          partner_id: null,
+          rating_before: 59,
+          rating_after: 73,
+        },
+        { kind: 'seasonChampion', player_id: 'p-1', partner_id: null },
+      ],
+      players: [
+        { id: 'p-1', nickname: 'Lanterne' },
+        { id: 'p-2', nickname: 'Hauban' },
+        { id: 'p-3', nickname: 'Vigie' },
+      ],
+    }).album;
+
+    expect(album.rewards).toEqual([
+      { kind: 'seasonChampion', playerId: 'p-1' },
+      { kind: 'mostImproved', playerId: 'p-2', ratingBefore: 59, ratingAfter: 73 },
+      { kind: 'breakthrough', playerId: 'p-2' },
+      { kind: 'mostEventMvps', playerId: 'p-3', titles: 2 },
+      { kind: 'bestDuo', playerIds: ['p-1', 'p-2'], games: 6, wins: 5 },
+    ]);
+    expect(album.winnerNames.get('p-3')).toBe('Vigie');
+  });
+
+  it('garde ses cartes tant que la base en ligne n’a pas la table des récompenses', async () => {
+    const album = await read({
+      season_rewards: 'fails',
+      leaderboard_view: [{ player_id: 'p-1', nickname: 'Lanterne', kda: '3.5' }],
+    }).album;
+
+    expect(album.rewards).toBeNull();
+    expect(album.players).toMatchObject([{ nickname: 'Lanterne', kda: 3.5 }]);
+  });
+});

@@ -7,8 +7,8 @@ import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
-import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
@@ -88,14 +88,7 @@ function Season({ seasonName, players }: GalleryData) {
   if (seasonName === null) return <p className="empty-state">{t('lb.season.none')}</p>;
   // Une saison dont tous les joueurs sont archivés n'a pas de carte non plus.
   if (galleryGroups(players).length === 0) {
-    return (
-      <Block>
-        <div className="empty-state">
-          <strong>{t('lb.empty.start')}</strong>
-          {t('gallery.start.message')}
-        </div>
-      </Block>
-    );
+    return <EmptyState title={t('lb.empty.start')}>{t('gallery.start.message')}</EmptyState>;
   }
   return <Gallery players={players} />;
 }
@@ -177,23 +170,20 @@ function Gallery({ players }: { readonly players: readonly GalleryPlayer[] }) {
       </p>
 
       {total === 0 && (
-        <Block>
-          <div className="empty-state">
-            <strong>{t('gallery.nobody')}</strong>
-            {t('gallery.nobody.message')}
-            <button
-              type="button"
-              className="gallery-clear"
-              onClick={() => {
-                set({ q: '', role: '', tier: '' });
-                // Le bouton va disparaître : le clavier repart du champ de recherche.
-                searchBox.current?.focus();
-              }}
-            >
-              {t('gallery.clear')}
-            </button>
-          </div>
-        </Block>
+        <EmptyState title={t('gallery.nobody')}>
+          {t('gallery.nobody.message')}
+          <button
+            type="button"
+            className="gallery-clear"
+            onClick={() => {
+              set({ q: '', role: '', tier: '' });
+              // Le bouton va disparaître : le clavier repart du champ de recherche.
+              searchBox.current?.focus();
+            }}
+          >
+            {t('gallery.clear')}
+          </button>
+        </EmptyState>
       )}
 
       {groups.map((group) => (

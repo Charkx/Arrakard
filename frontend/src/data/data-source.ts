@@ -1,3 +1,4 @@
+import type { AlbumData } from '../features/album/album.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
@@ -15,6 +16,8 @@ export interface DataSource {
   loadLeaderboard(): Promise<LeaderboardData>;
   /** Les joueurs de la saison en cours avec leurs alias, sans les profils fusionnés. */
   loadGallery(): Promise<GalleryData>;
+  /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
+  loadAlbum(seasonId: string | null): Promise<AlbumData>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
