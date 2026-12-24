@@ -283,7 +283,10 @@ describe('s’inscrire à une édition', () => {
     fireEvent.click(await button('Annuler mon inscription'));
 
     const register = await button('S’inscrire');
-    expect(document.activeElement).toBe(register);
+    // Le bouton paraît juste avant de recevoir le focus.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(register);
+    });
     expect(auth.unregister).toHaveBeenCalledExactlyOnceWith('e-1');
     expect(title()).toBe('Inscrits · 0 / 1');
   });
