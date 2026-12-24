@@ -1,7 +1,7 @@
 -- Les inscriptions (ticket #53, ADR 0054) : la liste publique ne rapproche jamais
 -- un compte Discord d'une carte, et chacun ne lit que sa propre inscription.
 begin;
-select plan(20);
+select plan(21);
 
 insert into organizations (id, slug, name) values
   ('00000000-0000-0000-0000-00000000000a', 'essai-arrakis', 'Arrakis'),
@@ -115,6 +115,16 @@ select results_eq(
   $$ select nickname from edition_registrations_view
      where edition_id = '20000000-0000-0000-0000-000000000001' and role = 'FILL' $$,
   $$ values ('Brise'::text) $$, 'une carte liée ensuite remplace le nom Discord');
+
+-- ── Une carte déliée ─────────────────────────────────────────────────────────
+reset role;
+update players set discord_user_id = null where id = '30000000-0000-0000-0000-000000000001';
+set local role anon;
+select results_eq(
+  $$ select nickname, r.player_id, rating, team_tag from edition_registrations_view r
+     where edition_id = '20000000-0000-0000-0000-000000000001' and role = 'TOP' $$,
+  $$ values ('nom.discord.un'::text, null::uuid, null::int, null::text) $$,
+  'une carte déliée ne laisse que le nom Discord, sans pseudo, note ni équipe');
 select throws_ok($$ update edition_registrations_view set nickname = 'Pirate' $$,
   '55000', null, 'la vue ne s''écrit pas');
 

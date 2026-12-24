@@ -4,7 +4,7 @@ import type { DesiredRole } from '../domain/index.ts';
 export interface Registration {
   readonly editionId: string;
   readonly discordUserId: string;
-  /** Le pseudo de sa carte, ou son nom Discord s'il n'en a pas. */
+  /** Son nom Discord, même avec une carte liée : la liste publique montre alors la carte. */
   readonly pseudo: string;
   readonly role: DesiredRole;
 }

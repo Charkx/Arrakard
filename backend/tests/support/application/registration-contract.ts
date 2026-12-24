@@ -76,7 +76,7 @@ export function describeRegistrationContract(name: string, harness: () => Comman
       ]);
     });
 
-    it('avec une carte liée, son nom Discord n’est pas enregistré : c’est le pseudo de sa carte', async () => {
+    it('avec une carte liée, c’est encore son nom Discord qui est enregistré, jamais son pseudo', async () => {
       const { h, admin, member, editionId, registered } = await start();
       await executeCommand(h.services, admin, linkDiscordAccount, {
         playerId: BRISE_ID,
@@ -86,7 +86,7 @@ export function describeRegistrationContract(name: string, harness: () => Comman
       await executeCommand(h.services, member, register, { editionId, role: 'MID' });
 
       expect(await registered()).toEqual([
-        { discordUserId: MEMBER_DISCORD.id, pseudo: 'Brise', role: 'MID' },
+        { discordUserId: MEMBER_DISCORD.id, pseudo: 'membre.essai', role: 'MID' },
       ]);
     });
 

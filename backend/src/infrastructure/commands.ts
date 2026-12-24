@@ -668,13 +668,6 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
         where organization_id = ${organizationId} and discord_user_id = ${discordUserId}`;
       return player?.id;
     },
-    async linkedCard(organizationId, discordUserId) {
-      const [card] = await tx<{ id: string; nickname: string }[]>`
-        select id, nickname from players
-        where organization_id = ${organizationId} and discord_user_id = ${discordUserId}
-          and merged_into is null and not archived`;
-      return card && { playerId: card.id, nickname: card.nickname };
-    },
     async linkDiscord(organizationId, playerId, discordUserId) {
       await tx`
         update players set discord_user_id = ${discordUserId}

@@ -72,7 +72,7 @@ export type { RegisterInput, RegisterOutcome } from './commands/register.ts';
 export { unregister } from './commands/unregister.ts';
 export type { UnregisterInput, UnregisterOutcome } from './commands/unregister.ts';
 export type { Registration, RegistrationRepository } from './registrations.ts';
-export type { ImportDirectory, LinkedCard, PlayerRepository, PlayerState } from './players.ts';
+export type { ImportDirectory, PlayerRepository, PlayerState } from './players.ts';
 export { createTeam } from './commands/create-team.ts';
 export type { CreateTeamInput, CreateTeamOutcome } from './commands/create-team.ts';
 export { transferPlayer } from './commands/transfer-player.ts';

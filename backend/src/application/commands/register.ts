@@ -23,7 +23,7 @@ export const register: Command<RegisterInput, RegisterOutcome> = {
   leavesProjections: true,
   async run(repositories, context, { editionId, role }) {
     const { organizationId } = context;
-    const { players, registrations } = repositories;
+    const { registrations } = repositories;
     const { capacity } = await openEdition(repositories, context, editionId);
     const account = await ownDiscordAccount(repositories, context);
 
@@ -35,11 +35,10 @@ export const register: Command<RegisterInput, RegisterOutcome> = {
       }
     }
 
-    const card = await players.linkedCard(organizationId, account.id);
     await registrations.save(organizationId, {
       editionId,
       discordUserId: account.id,
-      pseudo: card?.nickname ?? account.name,
+      pseudo: account.name,
       role,
     });
     return { editionId, role };

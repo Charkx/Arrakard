@@ -665,14 +665,6 @@ export function inMemoryStore(): InMemoryStore {
         const owner = [...find(organizationId).discordLinks].find(([, d]) => d === discordUserId);
         return Promise.resolve(owner?.[0]);
       },
-      linkedCard(organizationId, discordUserId) {
-        const { discordLinks, facts, mergedInto } = find(organizationId);
-        // La mémoire n'archive pas les joueurs.
-        const card = facts.players.find(
-          (p) => discordLinks.get(p.id) === discordUserId && !mergedInto.has(p.id),
-        );
-        return Promise.resolve(card && { playerId: card.id, nickname: card.nickname });
-      },
       linkDiscord(organizationId, playerId, discordUserId) {
         return Promise.resolve().then(() => {
           const { discordLinks } = find(organizationId);
