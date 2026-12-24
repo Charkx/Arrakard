@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   announcedEditions,
   communityFigures,
-  daysToSeasonEnd,
   followedLeague,
   seasonRecords,
   topThree,
   type HomeEdition,
 } from '#src/features/home/home.ts';
+import { daysToSeasonEnd } from '#src/shared/today.ts';
 import { aHeader, anEntry } from '#support/site-data.ts';
 
 const TODAY = '2026-12-15';

@@ -222,7 +222,8 @@
 }
 
 .ak-tab[aria-selected='true'],
-.ak-tab[aria-pressed='true'] {
+.ak-tab[aria-pressed='true'],
+.ak-tab[aria-current='page'] {
   color: var(--ink);
   box-shadow: inset 0 -2px 0 var(--accent);
 }

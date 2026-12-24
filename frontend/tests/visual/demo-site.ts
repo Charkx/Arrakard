@@ -204,6 +204,13 @@ const APPRENTI_MATCHES = (['win', 'win', 'loss'] as const).map((result, i) =>
   }),
 );
 
+const ALBUM_SEASON = {
+  seasonId: 's-3',
+  name: 'Saison 3',
+  closed: false,
+  plannedEndDate: '2027-01-04',
+};
+
 const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
   const rating = RATINGS[i] ?? 60;
   const { season } = LANTERNE;
@@ -482,6 +489,22 @@ export const DEMO_SITE: SiteData = {
   },
   registrations: () => Promise.resolve(REGISTERED),
   leaderboard: { seasonName: 'Saison 3', entries },
+  album: {
+    seasons: [ALBUM_SEASON, { ...ALBUM_SEASON, seasonId: 's-2', name: 'Saison 2', closed: true }],
+    season: ALBUM_SEASON,
+    players: entries,
+    rewards: [
+      { kind: 'seasonChampion', playerId: 'p-lanterne' },
+      { kind: 'mostImproved', playerId: 'p-hauban', ratingBefore: 61, ratingAfter: 89 },
+      { kind: 'breakthrough', playerId: 'p-hauban' },
+      { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
+      { kind: 'bestDuo', playerIds: ['p-lanterne', 'p-hauban'], games: 6, wins: 5 },
+    ],
+    winnerNames: new Map([
+      ...entries.map((e) => [e.playerId, e.nickname] as const),
+      ['p-epave', 'Épave'],
+    ]),
+  },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
   listedEditions: [
     aListedEdition({
