@@ -26,6 +26,12 @@ export const publicationsInOrder = (publications: readonly PublicationFact[]): P
     (a, b) => compareStrings(a.publishedAt, b.publishedAt) || compareStrings(a.id, b.id),
   );
 
+/** Le rang de la publication d'un match, dans cet ordre ; -1 s'il n'en a pas : il précède toutes les autres. */
+export function publicationRank(inOrder: readonly PublicationFact[]): (matchId: string) => number {
+  const rankOf = new Map(inOrder.flatMap((p, rank) => p.matchIds.map((id) => [id, rank])));
+  return (matchId) => rankOf.get(matchId) ?? -1;
+}
+
 /** Les performances dans l'ordre où elles ont été jouées. */
 export function chronological(
   facts: Facts,

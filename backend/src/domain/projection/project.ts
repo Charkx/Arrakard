@@ -10,6 +10,7 @@ import { computePlayerStats, type PlayerStats } from '../stats/stats.ts';
 import type { EditionFact, Facts } from '../facts.ts';
 import { chronological, compareStrings, editionsInOrder, type Played } from './played.ts';
 import { projectRecaps, type Recap } from './recap.ts';
+import { projectTimeline, type TimelineStep } from './timeline.ts';
 import { projectSeasonRatings, type SeasonRating } from './season-ratings.ts';
 
 /** Ce qu'un joueur a fait lors d'une édition, et sa note de carrière à l'issue. */
@@ -34,6 +35,8 @@ export interface Projections {
   readonly editionHistory: readonly EditionHistoryEntry[];
   readonly editionStandings: readonly EditionStandings[];
   readonly recaps: readonly Recap[];
+  /** La frise de tous les joueurs (glossaire). */
+  readonly timeline: readonly TimelineStep[];
 }
 
 /**
@@ -49,6 +52,7 @@ export function project(facts: Facts, rules: RatingRules): Projections {
     editionHistory: projectEditionHistory(played, editions),
     editionStandings: projectEditionStandings(played, editions, facts),
     recaps: projectRecaps(facts, rules),
+    timeline: projectTimeline(played, facts.publications),
   };
 }
 

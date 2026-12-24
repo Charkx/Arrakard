@@ -33,7 +33,12 @@ import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { PlayerCustomization } from '../features/player/customization.ts';
-import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
+import type {
+  MergedPlayer,
+  PlayedMatch,
+  PlayerPageData,
+  TimelineStepView,
+} from '../features/player/player.ts';
 import { permanentTeam, type TeamWithColor } from '../shared/identity/team-colors.ts';
 
 /** Une ligne de la vue `leaderboard_view` (migration 20261113000000_leaderboard.sql). */
@@ -356,6 +361,40 @@ interface PlayerCardViewRow extends LookRow {
   readonly clutch: number;
 }
 
+/** Une ligne de la vue `player_timeline_view` (migration 20261224180000_player_timeline.sql). */
+interface PlayerTimelineViewRow {
+  readonly season_id: string;
+  readonly publication_id: string;
+  readonly published_at: string;
+  readonly edition_name: string;
+  readonly rating_before: number | null;
+  readonly rating: number;
+  readonly impact: number;
+  readonly consistency: number;
+  readonly clutch: number;
+  readonly tier: Tier;
+  readonly dominant_role: Role;
+  readonly games: number;
+  readonly editions_played: number;
+  readonly top_champions: readonly string[];
+}
+
+const toStep = (row: PlayerTimelineViewRow): TimelineStepView => ({
+  publicationId: row.publication_id,
+  publishedAt: row.published_at,
+  editionName: row.edition_name,
+  ratingBefore: row.rating_before,
+  rating: row.rating,
+  impact: row.impact,
+  consistency: row.consistency,
+  clutch: row.clutch,
+  tier: row.tier,
+  role: row.dominant_role,
+  games: row.games,
+  editionsPlayed: row.editions_played,
+  topChampions: row.top_champions,
+});
+
 const toCustomization = (row: PlayerCardViewRow): PlayerCustomization => ({
   look: toLook(row),
   mainRiotId: row.main_riot_id,
@@ -392,7 +431,7 @@ async function loadPlayer(
   const organization = await organizationId(client, slug);
   // Profil et matchs en même temps : les matchs ne servent à rien sans profil,
   // mais les attendre l'un après l'autre coûte un aller-retour sur mobile.
-  const [profile, matches, card, teamColors] = await Promise.all([
+  const [profile, matches, card, timeline, teamColors] = await Promise.all([
     client
       .from('player_profile_view')
       .select('*')
@@ -415,6 +454,14 @@ async function loadPlayer(
       .eq('organization_id', organization)
       .eq('player_id', playerId)
       .maybeSingle<PlayerCardViewRow>(),
+    client
+      .from('player_timeline_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .eq('player_id', playerId)
+      .order('published_at')
+      .order('publication_id')
+      .overrideTypes<PlayerTimelineViewRow[], { merge: false }>(),
     loadTeamColors(client, organization),
   ]);
   if (profile.error) throw profile.error;
@@ -427,6 +474,10 @@ async function loadPlayer(
     // Sans elle, la page reste entière : la carte garde l'allure de son palier. C'est
     // aussi ce qui arrive tant que la base en ligne n'a pas la vue (ticket #38).
     ...(card.data && { customization: toCustomization(card.data) }),
+    // De même pour la frise : sans elle, son onglet ne paraît pas (ADR 0056).
+    ...(timeline.data && {
+      timeline: timeline.data.filter((step) => step.season_id === row.season_id).map(toStep),
+    }),
     profile: {
       playerId: row.player_id,
       nickname: row.nickname,

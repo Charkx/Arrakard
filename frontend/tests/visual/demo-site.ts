@@ -16,6 +16,7 @@ import {
   anEntry,
   aProfile,
   aSeasonCard,
+  aStep,
   aTeam,
   aTeamMatch,
   NOBODY,
@@ -330,6 +331,44 @@ const LEAGUE_TEAMS = [
   archived: false,
 }));
 
+/** La frise de Lanterne : une hausse, une baisse, puis sa carte d'aujourd'hui. */
+const TIMELINE = [
+  aStep({ editionName: 'IH des Phares', games: 1 }),
+  aStep({
+    publicationId: 'pub-2',
+    publishedAt: '2026-11-27T21:00:00.000Z',
+    editionName: 'Ligue des Gardiens du Grand Large',
+    ratingBefore: 72,
+    rating: 84,
+    tier: 'gold',
+    games: 2,
+    editionsPlayed: 2,
+  }),
+  aStep({
+    publicationId: 'pub-3',
+    publishedAt: '2026-12-04T21:00:00.000Z',
+    editionName: 'Ligue des Gardiens du Grand Large',
+    ratingBefore: 84,
+    rating: 77,
+    games: 4,
+    editionsPlayed: 2,
+  }),
+  aStep({
+    publicationId: 'pub-4',
+    publishedAt: '2026-12-11T21:00:00.000Z',
+    editionName: 'Ligue des Gardiens du Grand Large',
+    ratingBefore: 77,
+    rating: 80,
+    impact: 93,
+    consistency: 68,
+    clutch: 80,
+    tier: 'gold',
+    games: 5,
+    editionsPlayed: 2,
+    topChampions: ['Ornn', 'Gnar', 'Garen'],
+  }),
+];
+
 /** Les cartes de la saison ; l'équipe de Zaun n'en a pas. */
 const CARDS = [
   ...entries,
@@ -515,6 +554,7 @@ export const DEMO_SITE: SiteData = {
     'p-lanterne': {
       profile: LANTERNE,
       matches: LANTERNE_MATCHES,
+      timeline: TIMELINE,
     },
     'p-fanal': {
       profile: FANAL,

@@ -607,3 +607,29 @@ describe('lire la page d’une équipe', () => {
     await expect(supabaseSource().loadTeam(EDITION_ID)).rejects.toMatchObject({ code: 'PGRST205' });
   });
 });
+
+describe('lire la frise d’un joueur (ADR 0056)', () => {
+  const read = async (steps: readonly Row[] | 'fails') => {
+    const profile = { player_id: EDITION_ID, nickname: 'Zéphyr', season_id: 's-3', rating: null };
+    serveEdition({}, { player_profile_view: [profile], player_timeline_view: steps });
+    return supabaseSource().loadPlayer(EDITION_ID);
+  };
+
+  it('garde les étapes de la saison active', async () => {
+    const page = await read([
+      { season_id: 's-2', publication_id: 'pub-1', edition_name: 'IH #1', rating: 70 },
+      { season_id: 's-3', publication_id: 'pub-2', edition_name: 'IH #2', rating: 81 },
+    ]);
+
+    expect(page).toMatchObject({
+      timeline: [{ publicationId: 'pub-2', editionName: 'IH #2', rating: 81 }],
+    });
+  });
+
+  it('manque sans bloquer la page tant que la base en ligne n’a pas la vue', async () => {
+    const page = await read('fails');
+
+    expect(page).toMatchObject({ profile: { nickname: 'Zéphyr' } });
+    expect(page).not.toHaveProperty('timeline');
+  });
+});

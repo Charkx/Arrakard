@@ -2,6 +2,7 @@ import {
   isRiotId,
   shownCustomization,
   tierProgress,
+  type CardLook,
   type NextTier,
   type StoredLook,
 } from '@arrakis/backend/domain';
@@ -17,9 +18,11 @@ import {
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer } from './CardCustomizer.tsx';
+import { Delta } from './Delta.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
+import { TimelineTab } from './TimelineTab.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
@@ -238,7 +241,12 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         />
       )}
 
-      <ProfileTabs profile={profile} matches={mostRecentFirst(player.matches)} />
+      <ProfileTabs
+        profile={profile}
+        matches={mostRecentFirst(player.matches)}
+        timeline={player.timeline}
+        look={look}
+      />
     </>
   );
 }
@@ -272,30 +280,40 @@ function MainRiotAccount({ customization }: { readonly customization: PlayerCust
   );
 }
 
-const TABS = ['note', 'matches', 'statistics'] as const;
+const TABS = ['note', 'timeline', 'matches', 'statistics'] as const;
 
 /** Les onglets du profil. Celui qui est ouvert vit dans l'adresse, comme sur une édition. */
 function ProfileTabs({
   profile,
   matches,
+  timeline,
+  look,
 }: {
   readonly profile: PlayerProfile;
   readonly matches: readonly PlayedMatch[];
+  readonly timeline: PlayerPageData['timeline'];
+  readonly look: CardLook;
 }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
-  const selected = TABS.find((id) => id === params.get('tab')) ?? 'note';
+  // Frise absente, ou vide pour un joueur noté : la base en ligne n'est pas prête (ADR 0056).
+  const hasTimeline = timeline !== undefined && (timeline.length > 0 || profile.season === null);
+  const shown = TABS.filter((id) => id !== 'timeline' || hasTimeline);
+  const selected = shown.find((id) => id === params.get('tab')) ?? 'note';
 
   return (
     <Tabs
       label={t('profile.tabs', { name: profile.nickname })}
-      tabs={TABS.map((id) => ({ id, label: t(`profile.tab.${id}`) }))}
+      tabs={shown.map((id) => ({ id, label: t(`profile.tab.${id}`) }))}
       selected={selected}
       onSelect={(id) => {
         setParams(id === 'note' ? {} : { tab: id }, { replace: true });
       }}
     >
       {selected === 'note' && <NoteTab profile={profile} />}
+      {selected === 'timeline' && timeline !== undefined && (
+        <TimelineTab profile={profile} steps={timeline} look={look} />
+      )}
       {selected === 'matches' && <MatchesTab seasonName={profile.seasonName} matches={matches} />}
       {selected === 'statistics' && (
         <StatisticsTab seasonName={profile.seasonName} matches={matches} />
@@ -369,11 +387,7 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
             ...(delta !== 0 && {
               detail: (
                 <>
-                  <strong className={delta > 0 ? 'pp-up' : 'pp-down'}>
-                    {delta > 0 ? '+' : ''}
-                    {delta}
-                  </strong>{' '}
-                  {t('profile.sinceLastEdition')}
+                  <Delta value={delta} /> {t('profile.sinceLastEdition')}
                 </>
               ),
             }),

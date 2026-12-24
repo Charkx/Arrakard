@@ -91,4 +91,39 @@ describe('toProjectionRows', () => {
       },
     ]);
   });
+
+  it('écrit une étape de frise par joueur et par publication', () => {
+    const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
+    const [season] = base.seasonRatings;
+    if (season === undefined) throw new Error('Une note de saison est attendue.');
+    const step = {
+      playerId: ZEPHYR_ID,
+      publicationId: 'p1',
+      seasonId: SEASON_ID,
+      ratingBefore: null,
+      rating: { ...season.rating, rating: 82, tier: 'gold' as const },
+      dominantRole: 'TOP' as const,
+      games: 4,
+      editionsPlayed: 2,
+      topChampions: ['Ornn'],
+    };
+
+    expect(toProjectionRows({ ...base, timeline: [step] }).player_timeline).toEqual([
+      {
+        publication_id: 'p1',
+        player_id: ZEPHYR_ID,
+        season_id: SEASON_ID,
+        rating_before: null,
+        rating: 82,
+        impact: season.rating.impact,
+        consistency: season.rating.consistency,
+        clutch: season.rating.clutch,
+        tier: 'gold',
+        dominant_role: 'TOP',
+        games: 4,
+        editions_played: 2,
+        top_champions: ['Ornn'],
+      },
+    ]);
+  });
 });

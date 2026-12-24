@@ -33,6 +33,7 @@ const PAGES: readonly {
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
+  { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },
   { name: 'profil-matchs', address: '/player/p-lanterne?tab=matches', shows: 'Hors saison' },
   { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
   {
@@ -917,8 +918,12 @@ test('en 390 px, la carte d’un champion atteinte au clavier entre dans l’éc
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
-for (const tab of ['matches', 'statistics']) {
-  test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un champion`, async ({
+for (const [tab, texts] of [
+  ['timeline', '.pp-step'],
+  ['matches', '.pp-champion-name'],
+  ['statistics', '.pp-champion-name'],
+] as const) {
+  test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un nom`, async ({
     page,
     baseURL,
   }) => {
@@ -927,9 +932,8 @@ for (const tab of ['matches', 'statistics']) {
     await page.screenshot({ path: `screens/etroit/profil-${tab}.png`, fullPage: true });
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
-    const champions = page.locator('.pp-champion-name');
-    expect(await champions.count()).toBeGreaterThan(0);
-    expect(await champions.evaluateAll(brokenTexts)).toEqual([]);
+    expect(await page.locator(texts).count()).toBeGreaterThan(0);
+    expect(await page.locator(texts).evaluateAll(brokenTexts)).toEqual([]);
   });
 }
 

@@ -277,6 +277,8 @@ erDiagram
   publications ||--o| publication_recaps : "récap"
   publication_recaps ||--o{ recap_risers : "qui monte"
   players ||--o{ recap_risers : ""
+  publications ||--o{ player_timeline : "frise"
+  players ||--o{ player_timeline : ""
 
   player_season_ratings {
     uuid season_id PK,FK
@@ -318,6 +320,14 @@ erDiagram
     text tier
     bool tier_up
   }
+  player_timeline {
+    uuid publication_id PK,FK
+    uuid player_id PK,FK
+    uuid season_id FK
+    int rating_before
+    int rating
+    text tier
+  }
 ```
 
 ### Vues de lecture
@@ -341,6 +351,7 @@ elle ne montre rien de plus que les tables qu'elle rassemble, et ne s'écrit pas
 | `player_card_view`           | Joueur              | Ses choix affichables (titre, fond, compte Riot principal) et son parcours, qui débloque les titres (ADR 0055)                                                                                                            |
 | `recap_view`                 | Récap, Accueil      | Une ligne par publication : sa date, son édition, le vainqueur, le MVP, les comptes de paliers et de nouveaux, et si tous ses matchs ont été supprimés ([ADR 0044](../adr/0044-le-recap-est-une-projection-publique.md)). |
 | `recap_risers_view`          | Récap, Accueil      | Une ligne par joueur qui monte : son pseudo, sa note avant et après, son palier.                                                                                                                                          |
+| `player_timeline_view`       | Profil              | Une ligne par joueur et par publication où il a joué : l'édition, sa note avant et après, ce que sa carte montrait ([ADR 0056](../adr/0056-la-frise-est-une-projection-par-publication.md)).                              |
 
 La pastille « ma carte » de la barre ne passe pas par une vue : le lien entre un
 compte Discord et une carte est privé. Le joueur connecté lit la sienne par la

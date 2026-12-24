@@ -11,7 +11,12 @@ import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
-import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
+import type {
+  TimelineStepView,
+  PlayedMatch,
+  PlayerPageData,
+  PlayerProfile,
+} from '#src/features/player/player.ts';
 
 // Sans outil de test : ce fichier sert aussi dans un vrai navigateur (`tests/visual/`).
 
@@ -153,6 +158,24 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   cardsUnread: false,
   matches: [],
   teamColors: [],
+  ...overrides,
+});
+
+/** Une étape de la frise d'un joueur : sa première note de la saison, par défaut. */
+export const aStep = (overrides: Partial<TimelineStepView> = {}): TimelineStepView => ({
+  publicationId: 'pub-1',
+  publishedAt: '2026-11-20T21:00:00.000Z',
+  editionName: 'IH #1',
+  ratingBefore: null,
+  rating: 72,
+  impact: 70,
+  consistency: 75,
+  clutch: 71,
+  tier: 'silver',
+  role: 'JGL',
+  games: 3,
+  editionsPlayed: 1,
+  topChampions: ['Vi'],
   ...overrides,
 });
 

@@ -11,6 +11,7 @@ export interface ProjectionRows {
   readonly edition_standings: readonly Record<string, string | number | boolean | null>[];
   readonly publication_recaps: readonly Record<string, string | number | null>[];
   readonly recap_risers: readonly Record<string, string | number | boolean>[];
+  readonly player_timeline: readonly Record<string, string | number | null | readonly string[]>[];
 }
 
 export function toProjectionRows(projections: Projections): ProjectionRows {
@@ -90,5 +91,20 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
         tier_up: riser.tierUp,
       })),
     ),
+    player_timeline: projections.timeline.map((step) => ({
+      publication_id: step.publicationId,
+      player_id: step.playerId,
+      season_id: step.seasonId,
+      rating_before: step.ratingBefore,
+      rating: step.rating.rating,
+      impact: step.rating.impact,
+      consistency: step.rating.consistency,
+      clutch: step.rating.clutch,
+      tier: step.rating.tier,
+      dominant_role: step.dominantRole,
+      games: step.games,
+      editions_played: step.editionsPlayed,
+      top_champions: step.topChampions,
+    })),
   };
 }
