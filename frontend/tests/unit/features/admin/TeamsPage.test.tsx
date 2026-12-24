@@ -172,14 +172,26 @@ describe('la page des équipes', () => {
     expect(admin.changeTeamColor).not.toHaveBeenCalled();
   });
 
-  it('retire la couleur d’une équipe', async () => {
+  it('retire la couleur d’une équipe, et le clavier ne se perd pas', async () => {
     const admin = serving();
+    admin.changeTeamColor.mockImplementation(() => {
+      const teams = ROSTERS.teams.map((team) => ({ ...team, color: null }));
+      admin.rosters.mockResolvedValue({ ...ROSTERS, teams });
+      return Promise.resolve();
+    });
     openSite('/admin/teams', { auth: authAs(ADMIN), admin });
     const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
 
-    fireEvent.click(ark.getByRole('button', { name: 'Retirer la couleur' }));
+    const remove = ark.getByRole('button', { name: 'Retirer la couleur' });
+    remove.focus();
+
+    fireEvent.click(remove);
 
     expect(admin.changeTeamColor).toHaveBeenCalledWith('t-ark', null);
+    await vi.waitFor(() => {
+      expect(ark.queryByRole('button', { name: 'Retirer la couleur' })).toBeNull();
+    });
+    expect(document.activeElement?.textContent).toBe('Couleur de l’écu');
   });
 
   it('transfère un joueur vers une équipe, avec son statut', async () => {

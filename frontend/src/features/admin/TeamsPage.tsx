@@ -1,10 +1,11 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { teamColorProblem, type Division } from '@arrakis/backend/domain';
+import { isTeamColor, type Division } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { SUGGESTED_TEAM_COLOR } from '../../shared/identity/team-colors.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
@@ -332,9 +333,6 @@ function TeamCard({
   );
 }
 
-/** Ce que montre le sélecteur d'une équipe sans couleur : le violet de la marque, lisible. */
-const FIRST_COLOR = '#a09aea';
-
 /** La couleur de l'écu : un aperçu, un choix, et de quoi revenir à l'écu neutre. */
 function TeamColorForm({
   team,
@@ -345,20 +343,18 @@ function TeamColorForm({
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
-  /** Le choix en cours, ou null tant que l'admin n'a touché à rien. */
-  const [chosen, setChosen] = useState<string | null>(null);
+  /** Ce que l'admin a choisi (null : aucune couleur), ou undefined tant qu'il n'a touché à rien. */
+  const [chosen, setChosen] = useState<string | null>();
   const { busy, failure, send, clearFailure } = useCommand(onChanged);
-  const color = chosen ?? team.color;
+  const color = chosen === undefined ? team.color : chosen;
+  const changed = color !== null && color !== team.color;
+  // « Retirer » disparaît une fois la couleur retirée : le clavier reprend au sélecteur.
+  const picker = useLostFocus<HTMLLabelElement>(team.color === null);
   // La même règle que le serveur, pour le dire avant l'envoi : c'est lui qui décide.
-  const unreadable = chosen !== null && teamColorProblem(chosen) !== null;
+  const unreadable = changed && !isTeamColor(color);
 
   const change = (next: string | null) => {
-    send(
-      () => admin.changeTeamColor(team.id, next),
-      () => {
-        setChosen(null);
-      },
-    );
+    send(() => admin.changeTeamColor(team.id, next));
   };
 
   return (
@@ -367,18 +363,18 @@ function TeamColorForm({
         className="admin-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (chosen !== null && !unreadable) change(chosen);
+          if (changed && !unreadable) change(color);
         }}
       >
         <span aria-hidden="true">
           <TeamCrest teamTag={team.tag} color={color ?? undefined} />
         </span>
-        <label>
+        <label ref={picker}>
           {t('admin.teams.color')}
           <input
             type="color"
             className="admin-color"
-            value={color ?? FIRST_COLOR}
+            value={color ?? SUGGESTED_TEAM_COLOR}
             onChange={(e) => {
               clearFailure();
               setChosen(e.target.value);
@@ -388,7 +384,7 @@ function TeamColorForm({
         <button
           type="submit"
           className="auth-button"
-          aria-disabled={busy || chosen === null || unreadable}
+          aria-disabled={busy || !changed || unreadable}
         >
           {t('admin.teams.colorSave')}
         </button>
@@ -398,6 +394,7 @@ function TeamColorForm({
             className="auth-button auth-button-secondary"
             aria-disabled={busy}
             onClick={() => {
+              setChosen(null);
               change(null);
             }}
           >

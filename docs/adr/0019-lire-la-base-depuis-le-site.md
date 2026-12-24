@@ -55,3 +55,8 @@ soit le même partout.
 - Le rang d'avant la dernière édition se calcule encore dans le navigateur, à
   partir des notes de la base. Il pourrait passer dans la vue si une autre page
   en a besoin.
+
+> **Précision (2026-12-24, #83).** La page d'une édition et le profil lisent la
+> couleur des équipes dans la table `teams`, à côté de leurs vues : c'est une
+> question simple, et le site garde des écus neutres si la lecture échoue ou si
+> la base en ligne n'a pas encore la colonne.

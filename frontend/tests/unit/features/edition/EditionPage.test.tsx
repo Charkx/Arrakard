@@ -675,7 +675,9 @@ describe('les couleurs des équipes', () => {
       crest.style.getPropertyValue('--crest-team'),
     );
   const matches = toMatches(aFullMatch(1));
-  const teamColors = [{ tag: matches[0]?.teamA ?? '', name: 'Une équipe', color: '#3fb8c9' }];
+  const teamColors = [
+    { tag: matches[0]?.teamA ?? '', name: 'Une équipe', color: '#3fb8c9', archived: false },
+  ];
 
   it('teintent l’écu dans une ligue ; une équipe sans couleur reste neutre', async () => {
     openEdition({ type: 'league_div1' }, { matches, teamColors });

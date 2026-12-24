@@ -4,7 +4,7 @@ import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { formatDuration } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
-import { colorOf, type ColoredTeam } from '../../shared/identity/team-colors.ts';
+import { teamColorOf, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
@@ -24,7 +24,7 @@ export function Matches({
 }: {
   readonly matches: readonly EditionMatch[];
   readonly inMatchdays: boolean;
-  readonly colors: readonly ColoredTeam[];
+  readonly colors: readonly TeamWithColor[];
 }) {
   const { t } = useI18n();
   const rows = toRows(matches);
@@ -51,7 +51,7 @@ function Rows({
   colors,
 }: {
   readonly rows: readonly MatchRow[];
-  readonly colors: readonly ColoredTeam[];
+  readonly colors: readonly TeamWithColor[];
 }) {
   return (
     <Block>
@@ -72,7 +72,7 @@ function Match({
   colors,
 }: {
   readonly row: MatchRow;
-  readonly colors: readonly ColoredTeam[];
+  readonly colors: readonly TeamWithColor[];
 }) {
   const { t } = useI18n();
   const { score, isFinal, games } = row;
@@ -115,7 +115,7 @@ function Team({
 }: {
   readonly score: MatchupScore;
   readonly side: 0 | 1;
-  readonly colors: readonly ColoredTeam[];
+  readonly colors: readonly TeamWithColor[];
 }) {
   const { t } = useI18n();
   const team = score.teams[side];
@@ -127,7 +127,7 @@ function Team({
         {won && <span className="sr-only"> {t('edition.isWinner')}</span>}
       </span>
       <span aria-hidden="true">
-        <TeamCrest teamTag={crestTagOf(team)} color={colorOf(colors, team)} />
+        <TeamCrest teamTag={crestTagOf(team)} color={teamColorOf(colors, team)} />
       </span>
     </span>
   );

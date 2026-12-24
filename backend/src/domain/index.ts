@@ -130,8 +130,7 @@ export { championLineup, editionWinner, finalConflict, matchupScore } from './ed
 export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
-export { CREST_TINT, PAGE_BACKGROUND, teamColorContrast, teamColorProblem } from './team/color.ts';
-export type { TeamColorProblem } from './team/color.ts';
+export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export type { EditionStatus, EditionStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';

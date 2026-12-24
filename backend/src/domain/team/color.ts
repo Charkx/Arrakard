@@ -11,14 +11,9 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 type Rgb = readonly [red: number, green: number, blue: number];
 
-/** Pourquoi une couleur d'équipe est refusée : mal écrite, ou illisible sur son écu. */
-export type TeamColorProblem = 'format' | 'contrast';
-
-/** Ce qui empêche cette couleur d'être celle d'une équipe, ou null si elle convient. */
-export function teamColorProblem(color: string): TeamColorProblem | null {
-  if (!HEX_COLOR.test(color)) return 'format';
-  return teamColorContrast(color) < MIN_CONTRAST ? 'contrast' : null;
-}
+/** Cette couleur peut-elle être celle d'une équipe : bien écrite, et lisible sur son écu ? */
+export const isTeamColor = (color: string): boolean =>
+  HEX_COLOR.test(color) && teamColorContrast(color) >= MIN_CONTRAST;
 
 /**
  * Le contraste du tag avec le fond de son écu, de 1 à 21. Le tag est écrit dans

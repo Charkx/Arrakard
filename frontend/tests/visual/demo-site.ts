@@ -319,8 +319,8 @@ const CARDS = [
   aSeasonCard({ playerId: 'p-Balise', rating: 74, impact: 68, clutch: 81, teamTag: null }),
 ];
 
-/** Deux équipes en couleur ; les autres gardent un écu neutre. */
-const TEAM_COLORS = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9' }];
+/** Une équipe en couleur ; les autres gardent un écu neutre. */
+const TEAM_COLORS = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: false }];
 
 const NO_RESULT = {
   standings: [],

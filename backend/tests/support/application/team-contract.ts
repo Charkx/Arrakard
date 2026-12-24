@@ -266,7 +266,7 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
       ]);
     });
 
-    it('un admin donne une couleur à une équipe, puis la retire', async () => {
+    it('un admin donne une couleur à une équipe, et à elle seule', async () => {
       const { services, seed, team } = harness();
       const { organizationId, adminId } = await seed();
       const actor = { userId: adminId, organizationId };
@@ -277,6 +277,14 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
 
       expect((await team(organizationId, ark))?.color).toBe('#3fb8c9');
       expect((await team(organizationId, vnt))?.color).toBeNull();
+    });
+
+    it('un admin retire la couleur d’une équipe', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      await executeCommand(services, actor, changeTeamColor, { teamId: ark, color: '#3fb8c9' });
 
       await executeCommand(services, actor, changeTeamColor, { teamId: ark, color: null });
 

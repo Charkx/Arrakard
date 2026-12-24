@@ -33,7 +33,7 @@ import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { PlayerCustomization } from '../features/player/customization.ts';
 import type { MergedPlayer, PlayedMatch, PlayerPageData } from '../features/player/player.ts';
-import { colorOf, type ColoredTeam } from '../shared/identity/team-colors.ts';
+import { teamColorOf, type TeamWithColor } from '../shared/identity/team-colors.ts';
 
 /** Une ligne de la vue `leaderboard_view` (migration 20261113000000_leaderboard.sql). */
 interface LeaderboardViewRow {
@@ -429,7 +429,7 @@ async function loadPlayer(
       nickname: row.nickname,
       teamTag: row.team_tag,
       teamName: row.team_name,
-      teamColor: colorOf(teamColors, row.team_tag ?? '') ?? null,
+      teamColor: teamColorOf(teamColors, row.team_tag ?? '') ?? null,
       seasonName: row.season_name,
       season:
         row.rating === null || row.dominant_role === null || row.breakdown === null
@@ -605,21 +605,27 @@ async function loadEdition(
 }
 
 /**
- * Les équipes qui ont une couleur. Aucune si la lecture échoue : les écus restent
- * neutres. C'est aussi ce qui arrive tant que la base en ligne n'a pas la colonne
- * (ticket #38).
+ * Les équipes et leur couleur, archivées comprises : leurs anciens matchs restent.
+ * Aucune si la lecture échoue : les écus restent neutres. C'est aussi ce qui arrive
+ * tant que la base en ligne n'a pas la colonne (ticket #38).
  */
 async function loadTeamColors(
   client: PostgrestClient,
   organization: string,
-): Promise<readonly ColoredTeam[]> {
+): Promise<readonly TeamWithColor[]> {
   const teams = await client
     .from('teams')
-    .select('tag, name, color')
+    .select('tag, name, color, archived_at')
     .eq('organization_id', organization)
-    .not('color', 'is', null)
-    .overrideTypes<ColoredTeam[], { merge: false }>();
-  return teams.error ? [] : teams.data;
+    .overrideTypes<
+      { tag: string; name: string; color: string | null; archived_at: string | null }[],
+      { merge: false }
+    >();
+  if (teams.error) return [];
+  return teams.data.map(({ archived_at: archivedAt, ...team }) => ({
+    ...team,
+    archived: archivedAt !== null,
+  }));
 }
 
 /**

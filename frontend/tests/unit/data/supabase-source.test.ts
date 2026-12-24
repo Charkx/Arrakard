@@ -133,14 +133,15 @@ describe('lire la plus grosse progression d’une édition', () => {
 });
 
 describe('lire les couleurs des équipes', () => {
-  it('donne les équipes qui en ont une', async () => {
-    const teams = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9' }];
-    const asked = serveEdition({ edition_id: EDITION_ID }, { teams });
+  it('donne chaque équipe, sa couleur, et si elle est archivée', async () => {
+    const teams = [{ tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived_at: '2026-12-01' }];
+    serveEdition({ edition_id: EDITION_ID }, { teams });
 
     const page = await supabaseSource().loadEdition(EDITION_ID);
 
-    expect(page?.teamColors).toEqual(teams);
-    expect(asked.get('teams')?.get('color')).toBe('not.is.null');
+    expect(page?.teamColors).toEqual([
+      { tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: true },
+    ]);
   });
 
   it('s’en passe tant que la base en ligne n’a pas la colonne', async () => {

@@ -28,6 +28,9 @@ import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { organizationId, toLook, UUID, type LookRow } from './supabase-source.ts';
 
+/** Le code de Postgres pour une colonne que la base n'a pas. */
+const UNKNOWN_COLUMN = '42703';
+
 /**
  * Ce que Discord permet au site de lire : le compte (`identify`), et ses rôles
  * sur le serveur, sans bot (`guilds.members.read`, ADR 0030).
@@ -388,6 +391,7 @@ export function supabaseSession(
       const places = new Map(
         stints.data.map((s) => [s.player_id, { teamId: s.team_id, status: s.status }]),
       );
+      if (colors.error && colors.error.code !== UNKNOWN_COLUMN) throw colors.error;
       const colorOfTeam = new Map(colors.data?.map((team) => [team.id, team.color]));
       return {
         teams: teams.data.map((team) => ({ ...team, color: colorOfTeam.get(team.id) ?? null })),
