@@ -347,7 +347,8 @@
   color: var(--ink-3);
 }
 
-.home-agenda-head a {
+.home-agenda-head a,
+.home-season-end a {
   display: inline-flex;
   align-items: center;
   min-height: var(--size-touch);
@@ -357,6 +358,7 @@
 }
 
 .home-agenda-head a:hover,
+.home-season-end a:hover,
 .home-agenda-list a:hover {
   text-decoration: underline;
 }
@@ -422,6 +424,11 @@
 }
 
 .home-season-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
   margin-top: var(--space-4);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);

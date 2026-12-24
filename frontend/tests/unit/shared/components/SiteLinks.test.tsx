@@ -32,7 +32,6 @@ const PAGES = [
   ['Événements', '/events'],
   ['Joueurs', '/players'],
   ['Classement', '/leaderboard'],
-  ['Album', '/album'],
 ];
 
 describe.each(['Navigation principale', 'Navigation mobile'])('la barre « %s »', (bar) => {

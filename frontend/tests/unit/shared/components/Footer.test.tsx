@@ -20,7 +20,7 @@ function linksOf(navigation: string) {
 }
 
 describe('le pied de page', () => {
-  it('reprend les liens des barres et « Comment ça marche »', () => {
+  it('reprend les liens des barres, puis « Comment ça marche » et l’album', () => {
     openSite('/leaderboard');
 
     expect(linksOf('Pied de page')).toEqual([
@@ -28,8 +28,8 @@ describe('le pied de page', () => {
       ['Événements', '/events'],
       ['Joueurs', '/players'],
       ['Classement', '/leaderboard'],
-      ['Album', '/album'],
       ['Comment ça marche', '/how-it-works'],
+      ['Album de la saison', '/album'],
     ]);
   });
 
@@ -53,8 +53,8 @@ describe('le pied de page', () => {
       ['Events', '/events'],
       ['Players', '/players'],
       ['Leaderboard', '/leaderboard'],
-      ['Album', '/album'],
       ['How it works', '/how-it-works'],
+      ['Season album', '/album'],
     ]);
   });
 });

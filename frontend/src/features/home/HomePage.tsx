@@ -250,6 +250,7 @@ function Agenda({
               : t(seasonEndsIn === 1 ? 'home.seasonEnd.one' : 'home.seasonEnd.other', {
                   n: seasonEndsIn,
                 })}
+            <Link to="/album">{t('home.seasonEnd.album')}</Link>
           </p>
         )}
       </Block>
