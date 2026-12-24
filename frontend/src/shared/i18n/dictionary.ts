@@ -1222,7 +1222,7 @@ const en: Record<TextKey, string> = {
   'admin.matches.losesWinner':
     'Without this final, the edition will have no winner, and it may go back to “ongoing”.',
   'admin.matches.mvpRemoved':
-    'The event MVP has no published match left in this edition: they lose their title.',
+    'The night MVP has no published match left in this edition: they lose their title.',
   'admin.mvp.help':
     'A player from a published match. The edition page and the recap change right away.',
   'admin.mvp.closedSeason': 'Its season is closed: its night standings will move, not the ratings.',
