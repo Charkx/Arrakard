@@ -1,5 +1,4 @@
 import { normalizeAlias } from '../identity/names.ts';
-import { teamKey } from '../match/entry.ts';
 import type { MatchResult, Role } from '../performance.ts';
 import { nameOf, type ImportAnalysis, type ImportContext } from './analyze.ts';
 import type { StatsSheet } from './stats-sheet.ts';
@@ -7,7 +6,7 @@ import type { StatsSheet } from './stats-sheet.ts';
 export type NameDecision =
   { readonly kind: 'existing'; readonly playerId: string } | { readonly kind: 'new' };
 
-/** Une équipe inconnue : la créer, l'ignorer, ou la relier à une équipe connue (un tag mal écrit). */
+/** Une équipe inconnue : la créer, l'ignorer, ou la relier à une équipe connue ou créée par cet import (un tag mal écrit). */
 export type TeamDecision = 'create' | 'ignore' | { readonly linkTo: string };
 
 /**
@@ -25,6 +24,30 @@ export interface ImportDecisions {
 /** Les décisions d'un import qui n'a encore rien décidé. */
 export const NO_DECISION: ImportDecisions = { names: {}, unknownTeams: {}, transfers: {} };
 
+/** Les équipes inconnues que cet import crée. */
+export const createdTeams = (
+  { unknownTeams }: ImportAnalysis,
+  decisions: ImportDecisions,
+): readonly string[] =>
+  unknownTeams.map((t) => t.teamTag).filter((tag) => decisions.unknownTeams[tag] === 'create');
+
+/**
+ * Ce que l'admin a décidé d'une équipe inconnue, ou undefined s'il lui reste à décider : un lien
+ * vers une équipe qui n'est ni connue ni créée par cet import ne compte pas.
+ */
+export function teamDecisionOf(
+  teamTag: string,
+  analysis: ImportAnalysis,
+  decisions: ImportDecisions,
+  context: ImportContext,
+): TeamDecision | undefined {
+  if (!analysis.unknownTeams.some((t) => t.teamTag === teamTag)) return undefined;
+  const decision = decisions.unknownTeams[teamTag];
+  if (typeof decision !== 'object') return decision;
+  const linkable = [...context.knownTeamTags, ...createdTeams(analysis, decisions)];
+  return linkable.includes(decision.linkTo) ? decision : undefined;
+}
+
 /**
  * L'équipe où vont les joueurs d'une équipe de la feuille : elle-même si elle
  * est connue ou créée, celle à laquelle l'admin l'a reliée, ou aucune (null)
@@ -32,32 +55,31 @@ export const NO_DECISION: ImportDecisions = { names: {}, unknownTeams: {}, trans
  */
 function destinationOf(
   teamTag: string,
-  unknownTeams: ImportDecisions['unknownTeams'],
-  knownTeamTags: readonly string[],
+  analysis: ImportAnalysis,
+  decisions: ImportDecisions,
+  context: ImportContext,
 ): string | null {
-  if (knownTeamTags.includes(teamTag)) return teamTag;
-  const decision = unknownTeams[teamTag];
+  if (context.knownTeamTags.includes(teamTag)) return teamTag;
+  const decision = teamDecisionOf(teamTag, analysis, decisions, context);
   if (decision === 'create') return teamTag;
   if (decision === undefined || decision === 'ignore') return null;
   return decision.linkTo;
 }
 
 /**
- * Donne l'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon
- * lui-même. Seule une équipe inconnue se relie, quelle que soit sa casse d'une ligne à l'autre.
+ * Donne l'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon celle
+ * de son tag, quelle que soit sa casse d'une ligne à l'autre. Seule une équipe inconnue se relie.
  */
 export function teamLinks(
-  { unknownTeams }: ImportAnalysis,
+  analysis: ImportAnalysis,
   decisions: ImportDecisions,
-  { knownTeamTags }: ImportContext,
+  context: ImportContext,
 ): (team: string) => string {
-  const links = new Map(
-    unknownTeams.flatMap(({ teamTag }) => {
-      const decision = decisions.unknownTeams[teamTag];
-      return typeof decision === 'object' ? [[teamKey(teamTag), decision.linkTo] as const] : [];
-    }),
-  );
-  return (team) => (knownTeamTags.includes(team) ? team : (links.get(teamKey(team)) ?? team));
+  return (team) => {
+    const tag = analysis.teamTags.get(team) ?? team;
+    const decision = teamDecisionOf(tag, analysis, decisions, context);
+    return typeof decision === 'object' ? decision.linkTo : tag;
+  };
 }
 
 /**
@@ -71,11 +93,7 @@ export function transfersToDecide(
   context: ImportContext,
 ): ImportAnalysis['transfers'] {
   return analysis.transfers.flatMap((transfer) => {
-    const toTeamTag = destinationOf(
-      transfer.toTeamTag,
-      decisions.unknownTeams,
-      context.knownTeamTags,
-    );
+    const toTeamTag = destinationOf(transfer.toTeamTag, analysis, decisions, context);
     return toTeamTag === null || toTeamTag === transfer.fromTeamTag
       ? []
       : [{ ...transfer, toTeamTag }];
@@ -146,13 +164,14 @@ export function planImport(
       errors.push(
         `Décision manquante pour l’équipe « ${teamTag} » : aucune équipe connue ne porte ce tag.`,
       );
-    } else if (typeof decision === 'object' && !context.knownTeamTags.includes(decision.linkTo)) {
+    } else if (
+      typeof decision === 'object' &&
+      teamDecisionOf(teamTag, analysis, decisions, context) === undefined
+    ) {
       errors.push(`L’équipe « ${decision.linkTo} » n’existe pas (pour « ${teamTag} »).`);
     }
   }
-  const newTeams = analysis.unknownTeams
-    .map((t) => t.teamTag)
-    .filter((tag) => decisions.unknownTeams[tag] === 'create');
+  const newTeams = createdTeams(analysis, decisions);
 
   // 3. Transferts, pour les joueurs toujours rattachés après décisions.
   const stillMatched = new Set(
@@ -186,7 +205,7 @@ export function planImport(
 
   const linkedTeam = teamLinks(analysis, decisions, context);
   const teamOfNewPlayer = (teamTag: string | null) =>
-    teamTag === null ? null : destinationOf(teamTag, decisions.unknownTeams, context.knownTeamTags);
+    teamTag === null ? null : destinationOf(teamTag, analysis, decisions, context);
 
   return {
     ok: true,

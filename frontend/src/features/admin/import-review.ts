@@ -2,6 +2,7 @@ import {
   analyzeImport,
   normalizeAlias,
   parseNumberedStatsSheet,
+  teamDecisionOf,
   teamLinks,
   teamsAreRosters,
   transfersToDecide,
@@ -111,7 +112,10 @@ export function linkedMatches(
 export function everythingDecided(review: ReadyReview, decisions: ImportDecisions): boolean {
   return (
     review.names.every((n) => decisions.names[n.key] !== undefined) &&
-    review.unknownTeams.every((t) => decisions.unknownTeams[t.teamTag] !== undefined) &&
+    review.unknownTeams.every(
+      ({ teamTag }) =>
+        teamDecisionOf(teamTag, review.analysis, decisions, review.context) !== undefined,
+    ) &&
     transfersOf(review, decisions).every((t) => decisions.transfers[t.playerId] !== undefined)
   );
 }

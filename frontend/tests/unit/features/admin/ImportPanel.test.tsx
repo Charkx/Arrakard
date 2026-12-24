@@ -225,6 +225,28 @@ describe('l’import du fichier Excel d’une édition', () => {
     expect(screen.getByRole('radiogroup', { name: 'Sirocco : VNT → NOX' })).toBeTruthy();
   });
 
+  it('propose de relier une équipe à une autre créée par le même import, tant qu’elle est créée', async () => {
+    const directory = { players: DIRECTORY.players, teamTags: ['VNT'] };
+    const admin = { ...serving(), importDirectory: () => Promise.resolve(directory) };
+    openSite('/admin/editions/e-j3', { auth: ADMIN, admin });
+    await choose(aMatchWorkbook(NAMES));
+    const ion = await screen.findByLabelText<HTMLSelectElement>(/^ION ·/);
+    const nox = screen.getByLabelText<HTMLSelectElement>(/^NOX ·/);
+    const linkToIon = () =>
+      within(nox).queryByRole('option', { name: 'Relier à ION (créée par cet import)' });
+    expect(linkToIon()).toBeNull();
+
+    fireEvent.change(ion, { target: { value: 'create' } });
+    expect(linkToIon()).toBeTruthy();
+    expect(within(ion).queryByRole('option', { name: /^Relier à ION/ })).toBeNull();
+    fireEvent.change(nox, { target: { value: 'team:ION' } });
+    expect(nox.value).toBe('team:ION');
+
+    // ION n'est plus créée : NOX est de nouveau à décider.
+    fireEvent.change(ion, { target: { value: 'ignore' } });
+    expect(nox.value).toBe('');
+  });
+
   it('nomme les matchs de la finale avec l’équipe reliée, qui sera enregistrée', async () => {
     openSite('/admin/editions/e-j3', { auth: ADMIN, admin: serving() });
     await choose(aMatchWorkbook(NAMES));

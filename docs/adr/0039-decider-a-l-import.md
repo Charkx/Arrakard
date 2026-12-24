@@ -69,3 +69,8 @@ enregistrer : c'est le serveur qui l'écrit.
 > l'admin a relié le nom du fichier, pas ce nom : sinon il ne serait rattaché à aucune
 > équipe. Les matchs importés avant gardent le nom du fichier ; un admin peut les corriger
 > un par un. Pour une finale en plusieurs manches, il décoche d'abord « Finale » (ADR 0049).
+
+> **Précision (2026-12-24, #192).** Une équipe inconnue peut aussi être reliée à une équipe
+> que le même import crée, mais pas à une équipe ignorée ou elle-même reliée. La casse ne
+> distingue pas deux équipes : les graphies d'un même tag se décident ensemble, et les
+> matchs portent le tag connu, sinon la graphie la plus fréquente du fichier.

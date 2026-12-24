@@ -1,6 +1,8 @@
 import { useState, type SyntheticEvent } from 'react';
 import {
+  createdTeams,
   NO_DECISION,
+  teamDecisionOf,
   type EditionType,
   type ImportDecisions,
   type NameDecision,
@@ -207,7 +209,8 @@ function Decisions({
               key={teamTag}
               label={`${teamTag} · ${names.join(', ')}`}
               knownTags={directory.teamTags}
-              chosen={decisions.unknownTeams[teamTag]}
+              createdTags={createdTeams(review.analysis, decisions).filter((t) => t !== teamTag)}
+              chosen={teamDecisionOf(teamTag, review.analysis, decisions, review.context)}
               onChoose={(decision) => {
                 onChange({
                   ...decisions,
@@ -346,15 +349,17 @@ function NameChoice({
   );
 }
 
-/** Une équipe inconnue : la créer, l'ignorer, ou la relier à une équipe connue. */
+/** Une équipe inconnue : la créer, l'ignorer, ou la relier à une équipe connue ou créée par cet import. */
 function TeamChoice({
   label,
   knownTags,
+  createdTags,
   chosen,
   onChoose,
 }: {
   readonly label: string;
   readonly knownTags: readonly string[];
+  readonly createdTags: readonly string[];
   readonly chosen: TeamDecision | undefined;
   readonly onChoose: (decision: TeamDecision) => void;
 }) {
@@ -375,6 +380,11 @@ function TeamChoice({
         <option value="">{t('admin.import.choose')}</option>
         <option value="create">{t('admin.import.create')}</option>
         <option value="ignore">{t('admin.import.ignore')}</option>
+        {createdTags.map((tag) => (
+          <option key={tag} value={`team:${tag}`}>
+            {t('admin.import.linkCreated', { name: tag })}
+          </option>
+        ))}
         {knownTags.map((tag) => (
           <option key={tag} value={`team:${tag}`}>
             {t('admin.import.link', { name: tag })}
