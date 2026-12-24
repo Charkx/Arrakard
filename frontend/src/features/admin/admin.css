@@ -662,6 +662,17 @@
   }
 }
 
+.admin-mvp select,
+.admin-mvp .auth-button {
+  min-height: var(--size-touch);
+}
+
+/* Le MVP n'a pas changé : rien à enregistrer. */
+.admin-mvp .auth-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054). */
 .admin-registrations-news {
   color: var(--positive);

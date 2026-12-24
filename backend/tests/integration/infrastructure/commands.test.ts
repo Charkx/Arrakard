@@ -1,4 +1,5 @@
 import {
+  changeEventMvp,
   closeEdition,
   executeCommand,
   publishEdition,
@@ -8,7 +9,7 @@ import {
 } from '#application/index.ts';
 import { postgresRecomputePorts } from '#infrastructure/ports.ts';
 import { describeCloseEditionContract } from '#support/application/close-edition-contract.ts';
-import { LEAGUE_ID, ZEPHYR_ID } from '#support/application/fixture.ts';
+import { LEAGUE_ID, MATCH_ID, SIROCCO_ID, ZEPHYR_ID } from '#support/application/fixture.ts';
 import { describePublishEditionContract } from '#support/application/publish-edition-contract.ts';
 import { describePublishAndAnnounceContract } from '#support/application/publish-and-announce-contract.ts';
 import { describePreviewPublicationContract } from '#support/application/preview-publication-contract.ts';
@@ -155,5 +156,32 @@ describe('les notes et les brouillons (ADR 0012)', () => {
       version: 1,
     });
     expect(await zephyrGames(organizationId)).toBe(2);
+  });
+});
+
+describe('le récap que lit le site (ADR 0050)', () => {
+  it('suit le MVP de soirée changé, puis retiré, sans publier', async () => {
+    const { organizationId, adminId } = await seed();
+    await sql`
+      insert into publications (organization_id, edition_id, published_by, match_ids)
+      values (${organizationId}, ${LEAGUE_ID}, ${adminId}, ${[MATCH_ID]}::uuid[])`;
+    /** La vue que lisent la page du récap et le dernier récap de l'accueil. */
+    const recapMvp = async () => {
+      const [recap] = await sql<{ event_mvp_player_id: string | null }[]>`
+        select event_mvp_player_id from recap_view where organization_id = ${organizationId}`;
+      return recap?.event_mvp_player_id;
+    };
+    const change = (version: number, eventMvpPlayerId: string | null) =>
+      executeCommand(services, { userId: adminId, organizationId }, changeEventMvp, {
+        editionId: LEAGUE_ID,
+        version,
+        eventMvpPlayerId,
+      });
+
+    await change(1, SIROCCO_ID);
+    expect(await recapMvp()).toBe(SIROCCO_ID);
+
+    await change(2, null);
+    expect(await recapMvp()).toBeNull();
   });
 });

@@ -56,6 +56,7 @@ const LAN: NonNullable<EditionForm['edition']> = {
   participantIds: ['p-zephyr'],
   version: 4,
   closedAt: null,
+  eventMvpPlayerId: null,
 };
 
 /** Une source admin en mémoire : ce formulaire, et les commandes reçues. */
@@ -69,6 +70,7 @@ function serving(form: EditionForm = FORM) {
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
+    changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: () => Promise.resolve(null),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),
@@ -207,7 +209,7 @@ describe('le formulaire d’édition', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(admin.editionForm).toHaveBeenCalledWith('e-lan');
-    const { version: _version, closedAt: _closedAt, ...details } = LAN;
+    const { version: _version, closedAt: _closedAt, eventMvpPlayerId: _mvp, ...details } = LAN;
     expect(admin.updateEdition).toHaveBeenCalledWith('e-lan', 4, {
       ...details,
       location: 'Futuroscope',

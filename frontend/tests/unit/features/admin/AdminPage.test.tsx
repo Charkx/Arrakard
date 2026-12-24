@@ -81,6 +81,7 @@ function serving(
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
+    changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: vi.fn(() => Promise.resolve(season)),

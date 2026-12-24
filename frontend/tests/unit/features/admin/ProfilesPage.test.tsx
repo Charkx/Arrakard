@@ -40,6 +40,7 @@ function serving(profiles: AdminProfile[] = PROFILES) {
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
+    changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: () => Promise.resolve(null),
     ratingRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),

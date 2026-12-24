@@ -45,6 +45,7 @@ const DAY: NonNullable<EditionForm['edition']> = {
   participantIds: [],
   version: 3,
   closedAt: null,
+  eventMvpPlayerId: null,
 };
 const FORM: EditionForm = { edition: DAY, seasons: [], players: [] };
 
@@ -90,6 +91,7 @@ function serving(
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
+    changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: refused,
     ratingRules: refused,
     activeSeason: refused,

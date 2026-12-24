@@ -76,6 +76,11 @@ describe('la connexion par Supabase Auth', () => {
     await expect(
       admin.deleteMatch(crypto.randomUUID(), 1, crypto.randomUUID()),
     ).rejects.toMatchObject({ reason: 'forbidden' });
+    await expect(admin.changeEventMvp(crypto.randomUUID(), 1, null)).rejects.toMatchObject({
+      reason: 'forbidden',
+    });
+    // Un joueur archivé reste dans la liste : il peut être le MVP d'une édition qu'il a jouée.
+    expect((await admin.editionForm(null)).players.map((p) => p.nickname)).toContain('Épave');
     // La formule en vigueur est publique : la démo garde celle de la v1.
     expect(await admin.ratingRules()).toBe('v1');
   });

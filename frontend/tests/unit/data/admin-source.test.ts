@@ -13,6 +13,7 @@ describe('lazyAdminSource', () => {
         removeRegistration: () => Promise.resolve(),
         correctMatch: () => Promise.resolve({ eventMvpRemoved: false }),
         deleteMatch: () => Promise.resolve({ eventMvpRemoved: true }),
+        changeEventMvp: () => Promise.resolve(),
         lastEditionChange: () => Promise.resolve(null),
         ratingRules: () => Promise.resolve('e1_e2' as const),
         activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
@@ -59,6 +60,7 @@ describe('lazyAdminSource', () => {
       eventMvpRemoved: false,
     });
     expect(await admin.deleteMatch('e-1', 2, 'm-1')).toEqual({ eventMvpRemoved: true });
+    await admin.changeEventMvp('e-1', 2, null);
     expect(await admin.ratingRules()).toBe('e1_e2');
     expect(await admin.activeSeason()).toEqual({ id: 's-3', name: 'Saison 3' });
     await admin.openSeason('Saison 4', 2027);

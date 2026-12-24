@@ -773,6 +773,34 @@ const anAdminInhouse = (editionId: string): NonNullable<EditionForm['edition']> 
   participantIds: [],
   version: 1,
   closedAt: null,
+  eventMvpPlayerId: null,
+});
+
+/** Une ligue déjà jouée, dans une saison clôturée : son MVP de soirée se change encore (#152). */
+const ADMIN_LEAGUE: NonNullable<EditionForm['edition']> = {
+  ...anAdminInhouse('e-ligue'),
+  name: 'Ligue des Marées',
+  subtitle: null,
+  type: 'league_div1',
+  date: '2026-06-12',
+  seasonId: 's-2',
+  capacity: null,
+  eventMvpPlayerId: playerIdOf('Capitaine-au-long-cours'),
+};
+
+/** Son match publié, joué par les dix joueurs inventés. */
+const ADMIN_LEAGUE_MATCH = anEditionMatch({
+  winnerTeam: 'PHA',
+  performances: anEditionMatch().performances.map((performance) => {
+    const team = performance.side === 'A' ? 'PHA' : 'MAR';
+    const player = PLAYERS.find((p) => p.team === team && p.line === performance.line);
+    return {
+      ...performance,
+      team,
+      playerId: player?.playerId ?? performance.playerId,
+      result: team === 'PHA' ? 'win' : 'loss',
+    };
+  }),
 });
 
 /** Ce que l'espace admin lit ; toute commande reste refusée. */
@@ -797,16 +825,28 @@ export const DEMO_ADMIN: AdminSource = {
   ratingRules: () => Promise.resolve('v1'),
   editionForm: (editionId) =>
     Promise.resolve({
-      edition: editionId === null ? null : anAdminInhouse(editionId),
-      seasons: [{ id: 's-3', name: 'Saison 3', status: 'open' }],
+      edition:
+        editionId === null
+          ? null
+          : editionId === 'e-ligue'
+            ? ADMIN_LEAGUE
+            : anAdminInhouse(editionId),
+      seasons: [
+        { id: 's-3', name: 'Saison 3', status: 'open' },
+        { id: 's-2', name: 'Saison 2', status: 'closed' },
+      ],
       players: PLAYERS.map(({ playerId, nickname }) => ({ id: playerId, nickname })),
     }),
-  editionMatches: (editionId) =>
-    Promise.resolve(editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : []),
+  editionMatches: (editionId) => {
+    if (editionId === 'e-ligue') return Promise.resolve([ADMIN_LEAGUE_MATCH]);
+    return Promise.resolve(
+      editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : [],
+    );
+  },
   // Ceux de la page publique, avec l'identifiant que l'admin reçoit en plus.
   registrations: (editionId) =>
     Promise.resolve(
-      editionId === 'e-vide'
+      editionId === 'e-vide' || editionId === 'e-ligue'
         ? []
         : REGISTERED.map(({ teamTag: _team, ...player }, i) => ({
             ...player,

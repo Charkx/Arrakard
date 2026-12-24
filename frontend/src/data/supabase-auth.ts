@@ -423,7 +423,7 @@ export function supabaseSession(
           : db
               .from('editions')
               .select(
-                'name, subtitle, type, date, season_id, prestige, location, url, description, banner_pattern, streamed, capacity, arrakis_won, version, closed_at',
+                'name, subtitle, type, date, season_id, prestige, location, url, description, banner_pattern, streamed, capacity, arrakis_won, version, closed_at, event_mvp_player_id',
               )
               .eq('organization_id', organization)
               .eq('id', editionId)
@@ -463,6 +463,7 @@ export function supabaseSession(
                 participantIds: (participants.data ?? []).map((p) => p.player_id),
                 version: e.version,
                 closedAt: e.closed_at,
+                eventMvpPlayerId: e.event_mvp_player_id,
               },
       };
     },
@@ -499,6 +500,9 @@ export function supabaseSession(
         matchId,
       })) as MatchChange;
       return { eventMvpRemoved };
+    },
+    async changeEventMvp(editionId, version, eventMvpPlayerId) {
+      await command('change-event-mvp', { editionId, version, eventMvpPlayerId });
     },
     async importDirectory() {
       // Les joueurs, leurs alias et leurs équipes sont publics (ADR 0039).
@@ -667,6 +671,7 @@ interface EditionRow {
   readonly arrakis_won: boolean | null;
   readonly version: number;
   readonly closed_at: string | null;
+  readonly event_mvp_player_id: string | null;
 }
 
 /** Une ligne de `admin_editions` (migrations 20261122050000_admin_editions.sql, 20261122070000_archived_editions.sql et 20261222020000_admin_space.sql). */

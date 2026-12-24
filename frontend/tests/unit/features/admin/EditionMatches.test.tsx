@@ -83,10 +83,10 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
     openEdition(servingMatches(undefined, league('s-2')));
 
     fireEvent.click(await deleteButton(1));
-    expect(screen.getByText(/saison est clôturée/)).toBeTruthy();
+    expect(screen.getByText(/notes finales vont bouger/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer le match 3' }));
 
-    expect(screen.queryByText(/saison est clôturée/)).toBeNull();
+    expect(screen.queryByText(/notes finales vont bouger/)).toBeNull();
   });
 
   it('dit que le MVP de soirée a perdu son titre', async () => {

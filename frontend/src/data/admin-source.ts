@@ -97,6 +97,12 @@ export interface AdminSource {
   ): Promise<MatchChange>;
   /** Supprime un match, publié ou en brouillon (ADR 0049). */
   deleteMatch(editionId: string, version: number, matchId: string): Promise<MatchChange>;
+  /** Change le MVP de soirée sans rien publier, ou le retire (null) (ADR 0050). */
+  changeEventMvp(
+    editionId: string,
+    version: number,
+    eventMvpPlayerId: string | null,
+  ): Promise<void>;
   /** Les joueurs et les équipes connus, pour montrer ce qu'un import devra décider. */
   importDirectory(): Promise<ImportDirectoryView>;
   /** Le nom de l'édition où ces lignes ont déjà été importées, ou null (ADR 0039). */
@@ -157,6 +163,8 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
       (await source()).correctMatch(editionId, version, matchId, match),
     deleteMatch: async (editionId, version, matchId) =>
       (await source()).deleteMatch(editionId, version, matchId),
+    changeEventMvp: async (editionId, version, eventMvpPlayerId) =>
+      (await source()).changeEventMvp(editionId, version, eventMvpPlayerId),
     importDirectory: async () => (await source()).importDirectory(),
     importedIn: async (rows) => (await source()).importedIn(rows),
     importEdition: async (editionId, version, rows, decisions) =>

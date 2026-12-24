@@ -120,6 +120,12 @@ const PAGES: readonly {
     shows: 'Cette liste ne se modifie plus',
     account: 'carte',
   },
+  {
+    name: 'admin-mvp',
+    address: '/admin/editions/e-ligue',
+    shows: 'Sa saison est clôturée',
+    account: 'carte',
+  },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
 ];
 
@@ -509,6 +515,27 @@ for (const { name, address } of [
     expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
   });
 }
+
+test('en 320 px, le choix du MVP de soirée tient et se touche au doigt', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await openAt(page, baseURL, 320, '/admin/editions/e-ligue', 'carte');
+  const select = page.getByRole('combobox', { name: 'MVP de soirée' });
+  const save = page.getByRole('button', { name: 'Enregistrer le MVP' });
+  await expect(save).toBeDisabled();
+
+  await select.selectOption('Hauban');
+
+  await expect(save).toBeEnabled();
+  for (const control of [select, save]) {
+    expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.screenshot({ path: 'screens/etroit/admin-mvp.png', fullPage: true });
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+});
 
 for (const width of [320, 390]) {
   test(`en ${width} px, le classement de soirée montre le total sans défiler`, async ({

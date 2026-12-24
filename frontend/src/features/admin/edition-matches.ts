@@ -1,5 +1,6 @@
 import { ROLES, type MatchEntry, type PerformanceFact, type Side } from '@arrakis/backend/domain';
 import { formatDuration } from '../../shared/duration.ts';
+import type { ListedPlayer } from './edition-form.ts';
 import { emptySide } from './match-entry.ts';
 
 /** Un match d'une édition, publié ou en brouillon, avec sa feuille (ADR 0049). */
@@ -65,6 +66,23 @@ export function sheetOf(match: EditionMatch): StartingSheet {
     clock: match.durationSeconds > 0 ? formatDuration(match.durationSeconds) : '',
     winner,
   };
+}
+
+/**
+ * Les joueurs, parmi `players`, à proposer comme MVP de soirée : ceux d'un match
+ * publié (ADR 0050), et le MVP actuel, qu'un admin doit pouvoir voir et retirer
+ * même sans match publié (ADR 0052). Aucun tant que rien n'est publié.
+ */
+export function eventMvpCandidates(
+  matches: readonly EditionMatch[],
+  players: readonly ListedPlayer[],
+  eventMvpPlayerId: string | null,
+): ListedPlayer[] {
+  const played = new Set(
+    matches.filter((m) => !m.draft).flatMap((m) => m.performances.map((p) => p.playerId)),
+  );
+  if (played.size === 0) return [];
+  return players.filter((p) => played.has(p.id) || p.id === eventMvpPlayerId);
 }
 
 /** Sans ce match, ou sans sa marque de finale, l'édition n'a plus de vainqueur (ADR 0013). */
