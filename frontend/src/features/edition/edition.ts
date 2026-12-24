@@ -1,8 +1,9 @@
 import {
   championLineup,
+  compareNames,
   editionStatus,
   editionTeams,
-  isLeague,
+  leagueDivision,
   leagueStandings,
   teamKey,
   type BannerPattern,
@@ -239,21 +240,25 @@ export interface LeagueTableRow extends LeagueStandingRow {
   readonly permanent: TeamWithColor | undefined;
 }
 
+/** Le nom affiché : à égalité, les équipes se suivent par lui. */
+const nameOf = ({ permanent, team }: LeagueTableRow): string => permanent?.name ?? team;
+
 /**
  * Le classement de ligue d'une édition, au jour `today` ; vide si ce n'est pas une ligue.
  * Tant qu'elle n'est pas terminée, les équipes actuelles de sa division y sont toutes, à zéro
- * sans match. Terminée, elle ne montre que celles qui ont joué : la division a pu changer.
+ * sans match. Terminée, elle ne montre que celles qui ont joué, s'il y en a : la division a pu
+ * changer.
  */
 export function leagueTable(
   { edition, matches, teamColors }: Pick<EditionPageData, 'edition' | 'matches' | 'teamColors'>,
   today: string,
 ): readonly LeagueTableRow[] {
-  if (!isLeague(edition.type)) return [];
-  const division = edition.type === 'league_div1' ? 'div1' : 'div2';
-  const engaged =
-    editionStatus(edition, today) === 'completed'
-      ? []
-      : teamColors.filter((team) => !team.archived && team.divisions.includes(division));
+  const division = leagueDivision(edition.type);
+  if (division === null) return [];
+  const isOver = editionStatus(edition, today) === 'completed' && matches.length > 0;
+  const engaged = isOver
+    ? []
+    : teamColors.filter((team) => !team.archived && team.divisions.includes(division));
   // Le tag est unique : une équipe écrite par son nom et par son tag n'a qu'une ligne.
   const tagOf = (team: string) => permanentTeam(teamColors, team)?.tag ?? team;
   return leagueStandings(
@@ -263,7 +268,9 @@ export function leagueTable(
       winnerTeam: tagOf(winnerTeam),
       isFinal,
     })),
-  ).map((row) => ({ ...row, permanent: permanentTeam(teamColors, row.team) }));
+  )
+    .map((row) => ({ ...row, permanent: permanentTeam(teamColors, row.team) }))
+    .sort((a, b) => a.rank - b.rank || compareNames(nameOf(a), nameOf(b)));
 }
 
 /** Combien d'équipes et de joueurs différents ont joué ces matchs. */

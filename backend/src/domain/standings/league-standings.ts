@@ -52,23 +52,30 @@ export function leagueStandings(
     losses: results.filter((result) => result.loser === key).length,
   }));
 
-  // Les victoires contre les équipes au même bilan : elles ne départagent qu'entre elles.
-  const winsAmongTied = (line: TeamLine): number => {
-    const tied = lines.filter((other) => compareRecords(line, other) === 0).map(({ key }) => key);
-    return line.beaten.filter((key) => tied.includes(key)).length;
-  };
-  const compare = (a: TeamLine, b: TeamLine): number =>
-    compareRecords(a, b) || winsAmongTied(b) - winsAmongTied(a);
-
-  return lines
-    .toSorted((a, b) => compare(a, b) || compareNames(a.team, b.team))
-    .map((line) => ({
-      rank: 1 + lines.filter((other) => compare(other, line) < 0).length,
-      team: line.team,
-      wins: line.beaten.length,
-      losses: line.losses,
-    }));
+  const groups = groupBy(lines, (line) => line.beaten.length)
+    .flatMap((group) => groupBy(group, (line) => -line.losses))
+    .flatMap(breakTie);
+  return groups.flatMap((group, index) => {
+    const rank = 1 + groups.slice(0, index).flat().length;
+    return group
+      .toSorted((a, b) => compareNames(a.team, b.team))
+      .map(({ team, beaten, losses }) => ({ rank, team, wins: beaten.length, losses }));
+  });
 }
 
-const compareRecords = (a: TeamLine, b: TeamLine): number =>
-  b.beaten.length - a.beaten.length || a.losses - b.losses;
+/**
+ * Sépare des équipes à égalité par leurs victoires entre elles, et recommence tant qu'un
+ * groupe plus petit reste à égalité : seuls les matchs de ce groupe comptent alors.
+ */
+function breakTie(tied: readonly TeamLine[]): readonly (readonly TeamLine[])[] {
+  const keys = new Set(tied.map(({ key }) => key));
+  const groups = groupBy(tied, (line) => line.beaten.filter((key) => keys.has(key)).length);
+  return groups.length === 1 ? groups : groups.flatMap(breakTie);
+}
+
+/** Les groupes d'équipes de même score, le plus haut d'abord. */
+const groupBy = (
+  lines: readonly TeamLine[],
+  scoreOf: (line: TeamLine) => number,
+): readonly (readonly TeamLine[])[] =>
+  [...Map.groupBy(lines, scoreOf)].sort(([a], [b]) => b - a).map(([, group]) => group);

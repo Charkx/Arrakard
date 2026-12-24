@@ -11,7 +11,7 @@ import {
 import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import { aMatch, aProfile, openSite } from '#support/render.tsx';
-import { aSeasonCard } from '#support/site-data.ts';
+import { aPermanentTeam, aSeasonCard } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -677,14 +677,12 @@ describe('les couleurs des équipes', () => {
     );
   const matches = toMatches(aFullMatch(1));
   const teamColors = [
-    {
+    aPermanentTeam({
       id: 't-1',
       tag: matches[0]?.teamA ?? '',
       name: 'Une équipe',
       color: '#3fb8c9',
-      divisions: [],
-      archived: false,
-    },
+    }),
   ];
 
   it('teintent l’écu dans une ligue ; une équipe sans couleur reste neutre', async () => {
@@ -714,15 +712,14 @@ describe('le classement de ligue', () => {
   const [match] = toMatches(aFullMatch(1));
   if (match === undefined) throw new Error('Un match est attendu.');
   const loser = match.winnerTeam === match.teamA ? match.teamB : match.teamA;
-  const aTeamOf = (tag: string, overrides: Partial<TeamWithColor> = {}): TeamWithColor => ({
-    id: `t-${tag}`,
-    tag,
-    name: `Équipe ${tag}`,
-    color: null,
-    divisions: ['div2'],
-    archived: false,
-    ...overrides,
-  });
+  const aTeamOf = (tag: string, overrides: Partial<TeamWithColor> = {}) =>
+    aPermanentTeam({
+      id: `t-${tag}`,
+      tag,
+      name: `Équipe ${tag}`,
+      divisions: ['div2'],
+      ...overrides,
+    });
   const teamColors = [
     aTeamOf(match.winnerTeam),
     aTeamOf(loser),
@@ -764,6 +761,24 @@ describe('le classement de ligue', () => {
     expect(await table()).toEqual([
       ['1', 'Équipe AUT', '0', '0'],
       ['1', 'Équipe NEW', '0', '0'],
+    ]);
+  });
+
+  it('montre la division à zéro si la ligue est clôturée sans match', async () => {
+    openEdition(
+      { type: 'league_div2', closedAt: '2026-02-14T10:00:00.000Z' },
+      { teamColors: [aTeamOf('NEW')] },
+    );
+
+    expect(await table()).toEqual([['1', 'Équipe NEW', '0', '0']]);
+  });
+
+  it('sans la liste des équipes, montre celles qui ont joué', async () => {
+    openEdition({ type: 'league_div2', hasPublishedResults: true }, { matches: [match] });
+
+    expect(await table()).toEqual([
+      ['1', match.winnerTeam, '1', '0'],
+      ['2', loser, '0', '1'],
     ]);
   });
 

@@ -61,5 +61,8 @@ soit le même partout.
 > question simple, et le site garde des écus neutres si la lecture échoue ou si
 > la base en ligne n'a pas encore la colonne.
 >
+> La même lecture donne leurs divisions (#115) : le classement de ligue y trouve les
+> équipes sans match. Si elle échoue, il ne montre que celles qui ont joué.
+>
 > La page d'une équipe lit de même son roster dans `team_memberships` et `players`
 > (ADR 0033) ; ses matchs, eux, ont leur vue (`team_matches_view`).

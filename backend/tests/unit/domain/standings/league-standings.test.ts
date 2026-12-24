@@ -23,12 +23,15 @@ describe('leagueStandings', () => {
     ]);
   });
 
-  it('met à zéro une équipe engagée qui n’a pas joué, et toutes sans aucun match', () => {
+  it('met à zéro une équipe engagée qui n’a pas joué', () => {
     expect(lines(['ARK', 'SAL', 'GIE'], [won('GIE', 'SAL')])).toEqual([
       '1 GIE 1-0',
       '2 ARK 0-0',
       '3 SAL 0-1',
     ]);
+  });
+
+  it('met toutes les équipes à zéro sans aucun match', () => {
     expect(lines(['SAL', 'ARK'], [])).toEqual(['1 ARK 0-0', '1 SAL 0-0']);
   });
 
@@ -45,6 +48,43 @@ describe('leagueStandings', () => {
     const matches = [won('SAL', 'ARK'), won('ARK', 'CAL'), won('GIE', 'SAL'), won('GIE', 'CAL')];
 
     expect(lines([], matches)).toEqual(['1 GIE 2-0', '2 SAL 1-1', '3 ARK 1-1', '4 CAL 0-2']);
+  });
+
+  it('compte toutes les rencontres entre deux équipes à égalité', () => {
+    const matches = [
+      won('SAL', 'ARK'),
+      won('SAL', 'ARK'),
+      won('ARK', 'SAL'),
+      won('ARK', 'CAL'),
+      won('CAL', 'SAL'),
+    ];
+
+    expect(lines([], matches)).toEqual(['1 SAL 2-2', '2 ARK 2-2', '3 CAL 1-1']);
+  });
+
+  it('reprend le départage dans un groupe plus petit encore à égalité', () => {
+    // A, B, C et D sont à 2-2 : A et B ont deux victoires entre elles quatre, C et D une seule.
+    const matches = [
+      won('A', 'B'),
+      won('A', 'C'),
+      won('D', 'A'),
+      won('B', 'C'),
+      won('B', 'D'),
+      won('C', 'D'),
+      won('E', 'A'),
+      won('E', 'B'),
+      won('C', 'F'),
+      won('D', 'F'),
+    ];
+
+    expect(lines([], matches)).toEqual([
+      '1 E 2-0',
+      '2 A 2-2',
+      '3 B 2-2',
+      '4 C 2-2',
+      '5 D 2-2',
+      '6 F 0-2',
+    ]);
   });
 
   it('donne le même rang à trois équipes qui se sont battues en rond', () => {

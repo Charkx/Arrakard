@@ -115,6 +115,7 @@ export {
   editionStatus,
   isExternal,
   isLeague,
+  leagueDivision,
   teamsAreRosters,
 } from './edition/status.ts';
 export {

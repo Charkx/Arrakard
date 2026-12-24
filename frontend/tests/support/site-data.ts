@@ -1,3 +1,4 @@
+import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import { explainRating, OFFICIAL_SCORING } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
@@ -112,6 +113,17 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
 });
 
 /** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
+/** Une équipe permanente, telle qu'un match la reconnaît. */
+export const aPermanentTeam = (overrides: Partial<TeamWithColor> = {}): TeamWithColor => ({
+  id: 't-1',
+  tag: 'PHA',
+  name: 'Les Phares',
+  color: null,
+  divisions: [],
+  archived: false,
+  ...overrides,
+});
+
 export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
   matchId: 'm-1',
   matchNumber: 1,
