@@ -16,27 +16,33 @@ ne départage deux joueurs à égalité. #90 a besoin de règles écrites.
 1. **Cinq récompenses**, calculées sur les matchs publiés de la saison qui comptent
    dans la note :
 
-   | Récompense                | Qui la gagne                                                                                                                                            | À égalité                                                                                                                               |
-   | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-   | **Champion de la saison** | Le premier du classement de la saison.                                                                                                                  | Le départage du classement.                                                                                                             |
-   | **Meilleure progression** | Le joueur classé dont la note a le plus monté entre la première étape de sa frise dans la saison et sa note finale. Il faut un gain d'au moins 1 point. | Le mieux classé.                                                                                                                        |
-   | **Révélation**            | Le mieux classé des nouveaux : ceux qui n'ont aucun match dans une saison plus ancienne.                                                                | Impossible : deux joueurs n'ont jamais le même rang.                                                                                    |
-   | **Roi des MVP**           | Le premier du classement MVP du règlement (`rankSeasonMvps`), avec un titre de MVP de soirée au moins.                                                  | MVP de match, puis pseudo : le départage qui existe déjà.                                                                               |
-   | **Meilleur duo**          | Les deux joueurs classés au meilleur winrate **ensemble**, dans la même équipe, sur 5 matchs communs au moins.                                          | Le plus de matchs ensemble, puis la plus grande somme des deux notes, puis le duo qui a le joueur le mieux classé, puis son partenaire. |
+   | Récompense                | Qui la gagne                                                                                                                                                                                                                        | À égalité                                                                                                                               |
+   | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+   | **Champion de la saison** | Le premier du classement de la saison.                                                                                                                                                                                              | Le départage du classement.                                                                                                             |
+   | **Meilleure progression** | Le joueur classé dont la note a le plus monté entre la première étape de sa frise dans la saison (sa note **après** cette étape) et sa note finale. Il faut un gain d'au moins 1 point. Sans étape de frise, on n'est pas candidat. | Le mieux classé.                                                                                                                        |
+   | **Révélation**            | Le mieux classé des joueurs sans saison passée (point 3).                                                                                                                                                                           | Impossible : deux joueurs n'ont jamais le même rang.                                                                                    |
+   | **Roi des MVP**           | Le premier du classement MVP du règlement (`rankSeasonMvps`), avec un titre de MVP de soirée au moins.                                                                                                                              | MVP de match, puis pseudo : le départage qui existe déjà.                                                                               |
+   | **Meilleur duo**          | Les deux joueurs classés au meilleur winrate **ensemble** (victoires sur matchs, sans arrondi), sur 5 matchs au moins joués du même côté. Les matchs s'additionnent même s'ils ont changé d'équipe ensemble.                        | Le plus de matchs ensemble, puis la plus grande somme des deux notes, puis le duo qui a le joueur le mieux classé, puis son partenaire. |
 
 2. **« Classé » veut dire 5 parties au moins** (`LEADERBOARD_MIN_GAMES`), comme au
-   classement. Seul le roi des MVP n'a pas ce minimum, comme sur l'accueil. Ses titres
-   comptent toutes les éditions de la saison, même celles qui sortiraient de la note.
-3. **Une récompense sans candidat n'existe pas** : elle manque, on n'affiche pas de
-   case vide. Dans la toute première saison, tout le monde est nouveau : il n'y a pas
-   de révélation.
-4. **Un joueur peut en gagner plusieurs.**
-5. **Un joueur archivé depuis garde sa récompense** : l'archivage dit qu'il ne joue
-   plus, pas qu'il n'a pas gagné.
-6. **C'est une projection** : rien n'est enregistré à la clôture. Une correction de match, un
-   MVP changé ([0050](0050-changer-le-mvp-sans-publier.md)), une fusion de profils ou une
+   classement. Seul le roi des MVP n'a pas ce minimum. Ses titres comptent toutes les
+   éditions de la saison, même celles qui sortiraient de la note.
+3. **« Sans saison passée »** : aucun match, qu'il compte ou non dans la note, dans une
+   édition d'une autre saison datée d'avant la première édition jouée de celle-ci. L'ordre
+   des saisons vient donc des éditions, car une saison peut ne pas avoir de date. Dans la
+   toute première saison, personne n'a de saison passée : il n'y a pas de révélation.
+4. **Une récompense sans candidat n'existe pas** : elle manque, on n'affiche pas de
+   case vide.
+5. **Un joueur peut en gagner plusieurs.**
+6. **Un joueur archivé reste candidat** : l'archivage dit qu'il ne joue plus, pas qu'il
+   n'a pas gagné. Les rangs des récompenses se calculent donc avec les archivés, alors que
+   le classement affiché les cache : le champion peut différer du premier affiché.
+7. **Un dernier critère, l'identifiant du joueur**, départage deux joueurs au même pseudo :
+   il y a toujours un seul gagnant.
+8. **C'est une projection** : rien n'est enregistré à la clôture. Une correction de match,
+   un MVP changé ([0050](0050-changer-le-mvp-sans-publier.md)), une fusion de profils ou une
    nouvelle règle de note peut donc changer le gagnant d'une saison close.
-7. **La saison en cours montre un aperçu**, avec les mêmes règles, marqué comme tel :
+9. **La saison en cours montre un aperçu**, avec les mêmes règles, marqué comme tel :
    c'est l'écran de la maquette.
 
 ## Options écartées
@@ -58,6 +64,8 @@ ne départage deux joueurs à égalité. #90 a besoin de règles écrites.
   arrive et choque, on relève le minimum.
 - Un joueur dont la note démarre au plancher de 60 a pu progresser plus que ce que
   l'album montre (anomalie A2, question Q5).
-- Un joueur de la v1 qui n'a joué que des matchs hors saison compte comme nouveau.
-- #90 a besoin des titres de MVP et des étapes de la frise en plus des notes de
-  saison : tout est déjà dans les faits, aucune saisie nouvelle.
+- Un joueur qui n'a joué que des matchs hors saison n'a pas de saison passée.
+- L'accueil départage les titres de MVP par le pseudo seul et cache les archivés. À
+  égalité, il peut nommer un autre joueur que l'aperçu de l'album : #90 devra les accorder.
+- #90 n'a besoin d'aucune saisie nouvelle : tout se calcule avec les faits (matchs,
+  performances, publications, MVP) et les projections existantes.
