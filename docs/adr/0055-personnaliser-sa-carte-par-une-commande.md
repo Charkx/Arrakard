@@ -46,7 +46,7 @@ qu'elle permet aujourd'hui (`shownCustomization`) :
 - `selected_badges` : aucune commande n'y touche avant le lot 2.
 
 **Seul le compte Riot principal est public** (décision de Charly, 2026-12-24), avec
-un lien OP.GG sur le profil. L'écran le dit avant l'enregistrement.
+un lien OP.GG sur le profil.
 
 - La base calcule la colonne `main_riot_id`. Le public ne lit que cette colonne, le
   titre et le fond ; plus la liste, ni les badges. Rien d'un joueur archivé.
@@ -54,6 +54,10 @@ un lien OP.GG sur le profil. L'écran le dit avant l'enregistrement.
   compris. Elle reconnaît l'appelant elle-même, comme `my_card`.
 - **Le journal ne retient que le nombre de comptes** (`loggedInput`) : les admins le
   lisent.
+- **Le premier compte ajouté devient le principal, donc public**, même si le joueur
+  l'écrit et enregistre sans cliquer « Ajouter ». Il ne voit alors pas « Principal,
+  public » à côté du compte : c'est la phrase au-dessus de la liste qui le prévient,
+  et dit comment le garder privé (« Aucun compte public »).
 - Retirer le compte principal n'en désigne pas un autre : ce serait publier un compte
   privé sans le demander.
 
