@@ -21,6 +21,7 @@ import { biggestGains, type LeaderboardData, type LeaderboardEntry } from './lea
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { ratingDelta } from '../../shared/rating-delta.ts';
+import { usePageTitle } from '../../shared/page-title.ts';
 
 const ALL_ROLES = 'all';
 const SORTABLE: readonly { readonly sort: LeaderboardSort; readonly label: TextKey }[] = [
@@ -59,6 +60,7 @@ function useLeaderboardOptions() {
 export function LeaderboardPage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadLeaderboard, null);
+  usePageTitle(t('lb.title'));
   const season = loaded.status === 'ready' ? loaded.data.seasonName : null;
   const lede =
     loaded.status !== 'ready'
@@ -219,7 +221,7 @@ function Table({
   return (
     <Block>
       <div className="lb-scroll">
-        <table className="lb-table">
+        <table className="lb-table" aria-label={t('lb.title')}>
           <thead>
             <tr>
               <th scope="col">{t('lb.col.rank')}</th>
@@ -316,9 +318,9 @@ function Gains({ gainers }: { readonly gainers: readonly LeaderboardEntry[] }) {
   const { t } = useI18n();
   if (gainers.length === 0) return null;
   return (
-    <aside>
+    <aside aria-label={t('lb.gains')}>
       <Block>
-        <ModuleTitle>{t('lb.gains')}</ModuleTitle>
+        <ModuleTitle level={2}>{t('lb.gains')}</ModuleTitle>
         <ul className="lb-gains" aria-label={t('lb.gains')}>
           {gainers.map((entry) => (
             <li key={entry.playerId}>

@@ -12,6 +12,7 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
 import {
   GALLERY_SORTS,
   GALLERY_TIERS,
@@ -57,6 +58,7 @@ function useGalleryOptions() {
 export function GalleryPage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadGallery, null);
+  usePageTitle(t('gallery.title'));
 
   return (
     <LoadArea

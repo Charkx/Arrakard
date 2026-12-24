@@ -12,6 +12,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
+import { usePageTitle } from '../../shared/page-title.ts';
 import { EDITION_FILTERS, editionGroups, type ListedEdition } from './editions.ts';
 import './editions.css';
 
@@ -24,6 +25,7 @@ const loadEditions = (source: DataSource): Promise<readonly ListedEdition[]> =>
 export function EditionsPage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadEditions, null);
+  usePageTitle(t('editions.title'));
 
   return (
     <LoadArea

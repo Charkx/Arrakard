@@ -9,11 +9,15 @@
 }
 
 .auth-button {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
-  padding: 10px 18px;
+  gap: var(--space-2);
+  min-height: var(--size-touch);
+  padding: 0 18px;
   border: 0.5px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--brand-violet);
+  background: var(--brand-violet-button);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
@@ -22,15 +26,7 @@
 }
 
 .auth-button:hover {
-  background: var(--brand-violet-text);
-}
-
-/* Le bouton de connexion, avec le logo Discord. */
-.auth-button-discord {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--size-touch);
+  background: var(--brand-violet-button-hover);
 }
 
 .auth-button-secondary {
@@ -39,6 +35,14 @@
 
 .auth-button-secondary:hover {
   background: var(--surface-raised);
+}
+
+/* Inactif, un bouton reste lisible. */
+.auth-button:disabled,
+.auth-button[aria-disabled='true'] {
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  cursor: not-allowed;
 }
 
 .auth-actions {

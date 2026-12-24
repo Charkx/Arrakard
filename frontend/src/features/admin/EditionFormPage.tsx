@@ -2,9 +2,11 @@ import { useCallback, useState, type SyntheticEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
 import { todayInParis } from '../../shared/today.ts';
 import {
   BANNER_PATTERNS,
@@ -12,6 +14,7 @@ import {
   isExternal,
   type BannerPattern,
 } from '@arrakis/backend/domain';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import {
   blankEdition,
   EDITION_TYPES,
@@ -48,8 +51,15 @@ export function EditionFormPage() {
   const { state, reload, reread } = useAdminData(load);
   const { stale, saved, changedElsewhere } = useStaleEdition(reload);
 
-  if (state.status === 'refused') return <Navigate to="/login" replace />;
   const creating = editionId === null;
+  const title = t(creating ? 'admin.edition.new' : 'admin.edition.edit');
+  usePageTitle(title);
+  // Le formulaire relu en remplace un autre, avec le bouton cliqué.
+  const heading = useLostFocus<HTMLHeadingElement>(
+    state.status === 'ready' ? state.data.form.edition?.version : undefined,
+  );
+
+  if (state.status === 'refused') return <Navigate to="/login" replace />;
   const candidates =
     state.status === 'ready'
       ? eventMvpCandidates(
@@ -71,7 +81,9 @@ export function EditionFormPage() {
           <Link className="admin-back" to={creating ? '/admin' : `/admin?edition=${editionId}`}>
             {t('admin.back')}
           </Link>
-          <h1 className="page-title">{t(creating ? 'admin.edition.new' : 'admin.edition.edit')}</h1>
+          <h1 ref={heading} className="page-title">
+            {title}
+          </h1>
         </>
       }
       loading={<EmptyBlock size="large" />}
@@ -188,6 +200,8 @@ function EditionFields({
   });
   const [search, setSearch] = useState('');
   const [confirming, setConfirming] = useState<'close' | 'archive' | null>(null);
+  const { ref: closeButton, giveBack: backToClose } = useFocusReturn();
+  const { ref: archiveButton, giveBack: backToArchive } = useFocusReturn();
   const { busy, failure, send } = useCommand(onSaved, onStale);
   const set = (change: Partial<EditionDetails>) => {
     setDetails((current) => ({ ...current, ...change }));
@@ -416,7 +430,7 @@ function EditionFields({
               ))}
             </fieldset>
           )}
-          <button type="submit" className="auth-button" disabled={busy}>
+          <button type="submit" className="auth-button" aria-disabled={busy}>
             {t(editionId === null ? 'admin.edition.create' : 'admin.edition.save')}
           </button>
         </form>
@@ -434,6 +448,7 @@ function EditionFields({
               <div className="auth-actions">
                 {closedAt === null && (
                   <button
+                    ref={closeButton}
                     type="button"
                     className="auth-button auth-button-secondary"
                     onClick={() => {
@@ -444,6 +459,7 @@ function EditionFields({
                   </button>
                 )}
                 <button
+                  ref={archiveButton}
                   type="button"
                   className="auth-button auth-button-secondary"
                   onClick={() => {
@@ -454,7 +470,32 @@ function EditionFields({
                 </button>
               </div>
             ) : (
-              <>
+              <Confirmation
+                confirmLabel={t(
+                  confirming === 'close' ? 'admin.edition.closeYes' : 'admin.edition.archiveYes',
+                )}
+                busy={busy}
+                onConfirm={() => {
+                  if (confirming === 'close') {
+                    send(
+                      () => admin.closeEdition(editionId, version),
+                      () => {
+                        setConfirming(null);
+                      },
+                    );
+                    return;
+                  }
+                  send(async () => {
+                    await admin.archiveEdition(editionId, version);
+                    void navigate('/admin', { replace: true });
+                  });
+                }}
+                onCancel={() => {
+                  if (confirming === 'close') backToClose();
+                  else backToArchive();
+                  setConfirming(null);
+                }}
+              >
                 <p>
                   {t(
                     confirming === 'close'
@@ -463,44 +504,7 @@ function EditionFields({
                     { edition: details.name },
                   )}
                 </p>
-                <div className="auth-actions">
-                  <button
-                    type="button"
-                    className="auth-button"
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirming === 'close') {
-                        send(
-                          () => admin.closeEdition(editionId, version),
-                          () => {
-                            setConfirming(null);
-                          },
-                        );
-                        return;
-                      }
-                      send(async () => {
-                        await admin.archiveEdition(editionId, version);
-                        void navigate('/admin', { replace: true });
-                      });
-                    }}
-                  >
-                    {t(
-                      confirming === 'close'
-                        ? 'admin.edition.closeYes'
-                        : 'admin.edition.archiveYes',
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    className="auth-button auth-button-secondary"
-                    onClick={() => {
-                      setConfirming(null);
-                    }}
-                  >
-                    {t('admin.cancel')}
-                  </button>
-                </div>
-              </>
+              </Confirmation>
             )}
           </div>
         )}

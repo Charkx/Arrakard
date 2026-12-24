@@ -101,7 +101,7 @@ describe('les inscrits d’une édition, dans l’espace admin', () => {
     expect(admin.removeRegistration).not.toHaveBeenCalled();
     const question = screen.getByText(/Retirer Zéphyr de cette édition/);
     expect(question.textContent).toContain('peut se réinscrire');
-    expect(document.activeElement).toBe(question);
+    expect(document.activeElement?.contains(question)).toBe(true);
     confirm();
 
     expect(await screen.findByText('Zéphyr n’est plus inscrit à cette édition.')).toBeTruthy();

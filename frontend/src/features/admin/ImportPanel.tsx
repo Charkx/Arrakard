@@ -130,7 +130,8 @@ export function ImportPanel({
           <button
             type="submit"
             className="auth-button"
-            disabled={busy || !everythingDecided(review, decisions)}
+            disabled={!everythingDecided(review, decisions)}
+            aria-disabled={busy}
           >
             {t('admin.import.send')}
           </button>

@@ -1,5 +1,5 @@
 import { explainRating, tierOf, type Career } from '@arrakis/backend/domain';
-import type { AdminSource } from '#src/data/admin-source.ts';
+import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
@@ -780,6 +780,25 @@ const signedInWith = (card: () => Promise<MyCard | null>): AuthSource => ({
 const myCard = (nickname: string, seasonRating: MyCard['seasonRating']) => () =>
   Promise.resolve({ playerId: 'p-lanterne', nickname, seasonRating });
 
+const FANAL_CARD = signedInWith(() =>
+  Promise.resolve({
+    playerId: 'p-fanal',
+    nickname: 'Fanal',
+    seasonRating: { rating: 93, tier: 'elite' },
+  }),
+);
+const FANAL_CHOICES: AuthSource = {
+  ...FANAL_CARD,
+  myCustomization: () =>
+    Promise.resolve({
+      look: { title: 'shadowblade', background: 'void' },
+      riotAccounts: [
+        { riotId: 'Fanal du Ponant#EUW', main: true },
+        { riotId: 'Seize caractères#12345', main: false },
+      ],
+    }),
+};
+
 /** Les comptes des captures, choisis par `?account=` ; sans lui, un visiteur. */
 export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
   carte: signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
@@ -788,22 +807,16 @@ export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
     myRegistration: () => Promise.resolve('JGL'),
   },
   /** Sa carte est Élite : il la personnalise (ADR 0055). */
-  fanal: {
-    ...signedInWith(() =>
-      Promise.resolve({
-        playerId: 'p-fanal',
-        nickname: 'Fanal',
-        seasonRating: { rating: 93, tier: 'elite' },
-      }),
-    ),
-    myCustomization: () =>
-      Promise.resolve({
-        look: { title: 'shadowblade', background: 'void' },
-        riotAccounts: [
-          { riotId: 'Fanal du Ponant#EUW', main: true },
-          { riotId: 'Seize caractères#12345', main: false },
-        ],
-      }),
+  fanal: FANAL_CHOICES,
+  /** Ce qui peut mal se passer dans son panneau. */
+  'fanal-panne': { ...FANAL_CARD, myCustomization: () => Promise.reject(new Error('Panne.')) },
+  'fanal-expire': {
+    ...FANAL_CARD,
+    myCustomization: () => Promise.reject(new CommandFailed('Expirée.', 'unauthenticated')),
+  },
+  'fanal-refus': {
+    ...FANAL_CHOICES,
+    customizeCard: () => Promise.reject(new CommandFailed('Refus.', 'option_locked')),
   },
   /** Sa carte est Bronze, et il n'a encore rien choisi. */
   mousse: {
@@ -884,6 +897,18 @@ const ADMIN_LEAGUE_MATCH = anEditionMatch({
     };
   }),
 });
+/** Deux noms longs qui commencent par les mêmes trois lettres : l'écu ne les distingue pas. */
+const LONG_NAMES_MATCH = {
+  ...ADMIN_LEAGUE_MATCH,
+  matchId: 'm-2',
+  matchNumber: 2,
+  draft: true,
+  winnerTeam: 'Gardiens du Phare',
+  performances: ADMIN_LEAGUE_MATCH.performances.map((performance) => ({
+    ...performance,
+    team: performance.side === 'A' ? 'Gardiens du Phare' : 'Gardiens des Hautes-Marées',
+  })),
+};
 
 /** Ce que l'espace admin lit ; toute commande reste refusée. */
 export const DEMO_ADMIN: AdminSource = {
@@ -920,7 +945,7 @@ export const DEMO_ADMIN: AdminSource = {
       players: PLAYERS.map(({ playerId, nickname }) => ({ id: playerId, nickname })),
     }),
   editionMatches: (editionId) => {
-    if (editionId === 'e-ligue') return Promise.resolve([ADMIN_LEAGUE_MATCH]);
+    if (editionId === 'e-ligue') return Promise.resolve([ADMIN_LEAGUE_MATCH, LONG_NAMES_MATCH]);
     return Promise.resolve(
       editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : [],
     );

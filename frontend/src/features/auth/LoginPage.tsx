@@ -8,6 +8,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
+import { usePageTitle } from '../../shared/page-title.ts';
 
 /** Ce que la page dit du rôle de l'utilisateur connecté. */
 function roleText({ role, adminExpired }: SignedInUser): TextKey {
@@ -29,6 +30,7 @@ function failureText(attempt: Attempt, returnFailed: boolean): TextKey | null {
 export function LoginPage() {
   const { t } = useI18n();
   const auth = useAuthSource();
+  usePageTitle(t('auth.title'));
   const { account, returnFailed, refresh, signOut: closeSession } = useAccount();
   const back = useReturnPath();
   const [attempt, setAttempt] = useState<Attempt>('none');
@@ -55,7 +57,7 @@ export function LoginPage() {
   };
 
   const signIn = (
-    <button type="button" className="auth-button auth-button-discord" onClick={startSignIn}>
+    <button type="button" className="auth-button" onClick={startSignIn}>
       <DiscordLogo />
       {t('auth.signIn')}
     </button>

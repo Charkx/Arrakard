@@ -206,6 +206,24 @@ describe('choisir son titre et son fond', () => {
     expect(document.activeElement).toBe(await opener());
   });
 
+  it('Échap ferme le panneau comme « Annuler », depuis un choix ou depuis le bouton', async () => {
+    openPlayer(owner(), aCustomization({ look: { title: 'rookie', background: null } }));
+    const form = await openPanel();
+    const title = form.getByRole('radio', { name: 'Habitué' });
+    fireEvent.click(title);
+
+    fireEvent.keyDown(title, { key: 'Escape' });
+
+    expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
+    expect(cardTitle()).toBe('Recrue');
+    expect(document.activeElement).toBe(await opener());
+
+    await openPanel();
+    fireEvent.keyDown(await opener(), { key: 'Escape' });
+
+    expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
+  });
+
   it('ne propose que les titres débloqués, et dit comment débloquer les autres', async () => {
     openPlayer(owner());
     const form = await openPanel();
@@ -471,6 +489,17 @@ describe('ce qui peut mal se passer', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(message);
     expect(form.getByRole<HTMLInputElement>('radio', { name: 'Habitué' }).checked).toBe(true);
     expect(cardTitle()).toBe('Habitué');
+  });
+
+  it('Échap n’interrompt pas un envoi', async () => {
+    openPlayer(owner({}, { customizeCard: () => new Promise(() => undefined) }));
+    const form = await openPanel();
+    fireEvent.click(form.getByRole('radio', { name: 'Habitué' }));
+    save();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(form.getByRole('button', { name: 'Enregistrement…' })).toBeDefined();
   });
 
   it('pendant l’envoi, rien ne change et rien ne part deux fois', async () => {

@@ -21,6 +21,7 @@ import {
   servingDrafts,
 } from '#support/draft-editions.tsx';
 import { NOBODY, openSite, REFUSED } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -560,5 +561,51 @@ describe('publier quand plusieurs éditions attendent', () => {
     const panel = screen.getByRole('tabpanel');
     expect(await within(panel).findByText(/^Saison 2 est clôturée/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
+  });
+});
+
+describe('le focus, à la publication', () => {
+  const pressPublish = async () => {
+    press(await screen.findByRole('button', { name: 'Publier les résultats' }));
+  };
+
+  it('va à l’annonce du résultat, qui remplace l’aperçu', async () => {
+    await openPreview(serving());
+
+    await pressPublish();
+
+    const link = await screen.findByRole('link', { name: 'Voir le récap →' });
+    await vi.waitFor(() => {
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement?.contains(link)).toBe(true);
+    });
+  });
+
+  it('reste sur le bouton après un refus', async () => {
+    await openPreview(
+      serving({ publishEdition: () => Promise.reject(new CommandFailed('Refusé.')) }),
+    );
+
+    await pressPublish();
+
+    await screen.findByText(/Le serveur a refusé : Refusé/);
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Publier les résultats' }),
+    );
+  });
+
+  it('va au message quand un autre admin a modifié l’édition', async () => {
+    await openPreview(
+      serving({
+        publishEdition: () => Promise.reject(new CommandFailed('Périmée.', 'stale_version')),
+      }),
+    );
+
+    await pressPublish();
+
+    const message = await screen.findByText(/Un autre admin a modifié/);
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(message);
+    });
   });
 });

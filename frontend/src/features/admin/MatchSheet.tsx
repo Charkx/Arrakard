@@ -70,6 +70,7 @@ export function MatchSheet<T>({
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
+    if (sent) return;
     // Les erreurs ne s'affichent qu'au premier essai : une feuille vierge n'en est pas une.
     setTried(true);
     if (durationSeconds === null || winner === null || problems.length > 0) return;
@@ -222,7 +223,7 @@ export function MatchSheet<T>({
             ))}
           </ul>
         )}
-        <button type="submit" className="auth-button" disabled={busy || sent}>
+        <button type="submit" className="auth-button" aria-disabled={busy || sent}>
           {submitLabel}
         </button>
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}

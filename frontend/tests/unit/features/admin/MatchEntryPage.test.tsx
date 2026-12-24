@@ -4,6 +4,7 @@ import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { NOBODY, openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -317,5 +318,40 @@ describe('la saisie d’un match', () => {
     });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeTruthy();
+  });
+});
+
+describe('le focus, à la saisie d’un match', () => {
+  const pressSave = async () => {
+    await screen.findByRole('heading', { level: 1, name: 'Saisir un match · IH #10' });
+    fillSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+    press(screen.getByRole('button', { name: 'Enregistrer en brouillon' }));
+  };
+
+  it('va au titre quand une feuille neuve remplace l’ancienne', async () => {
+    openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin: serving() });
+
+    await pressSave();
+
+    await screen.findByText(/Match 2 enregistré en brouillon/);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+  });
+
+  it('reste sur le bouton après un refus', async () => {
+    const admin = {
+      ...serving(),
+      recordMatch: () => Promise.reject(new CommandFailed('Joueur inconnu.')),
+    };
+    openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin });
+
+    await pressSave();
+
+    await screen.findByText(/Joueur inconnu/);
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Enregistrer en brouillon' }),
+    );
   });
 });

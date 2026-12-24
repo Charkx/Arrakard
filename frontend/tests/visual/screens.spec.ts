@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DICTIONARY } from '../../src/shared/i18n/dictionary.ts';
+import { accessibilityProblems } from './accessibility.ts';
 
 /** Les pages photographiées, et un texte qui n'apparaît qu'une fois leurs données affichées. */
 const PAGES: readonly {
@@ -128,6 +129,7 @@ const PAGES: readonly {
     account: 'carte',
   },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
+  { name: 'connexion-visiteur', address: '/login', shows: 'Se connecter avec Discord' },
 ];
 
 /** L'adresse d'une page du site de démonstration. */
@@ -198,6 +200,7 @@ for (const viewport of VIEWPORTS) {
       expect
         .soft(contentWidth, 'La page défile horizontalement')
         .toBeLessThanOrEqual(viewport.width);
+      expect.soft(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
       expect(problems).toEqual([]);
     });
   }
@@ -276,6 +279,7 @@ for (const { width, folder } of [
       });
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+      expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
       expect(problems).toEqual([]);
     });
   }
@@ -507,6 +511,8 @@ for (const { width, folder } of [
     page,
     baseURL,
   }) => {
+    // Dix mesures d'accessibilité : une par fond et par palier.
+    test.slow();
     await openAt(page, baseURL, width, '/player/p-fanal', 'fanal');
     const fits = async () => {
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -526,6 +532,7 @@ for (const { width, folder } of [
     const opener = page.getByRole('button', { name: 'Personnaliser' });
     await expect(opener).toBeVisible();
     await capture('profil-personnalise');
+    expect.soft(await accessibilityProblems(page), 'La carte de tous').toEqual([]);
 
     await opener.click();
     const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
@@ -541,6 +548,8 @@ for (const { width, folder } of [
     await panel.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(panel.getByRole('alert')).toBeVisible();
     await capture('personnaliser-deplie');
+    // Les titres à débloquer sont dépliés pendant la mesure.
+    expect.soft(await accessibilityProblems(page), 'Le panneau et son erreur').toEqual([]);
 
     // La carte montre chaque fond avant tout enregistrement.
     const card = page.locator('.pp-card .pch-host');
@@ -557,6 +566,16 @@ for (const { width, folder } of [
         path: `screens/${folder}/carte-${background}.png`,
         animations: 'disabled',
       });
+      expect.soft(await accessibilityProblems(page), `Le fond ${label}`).toEqual([]);
+    }
+
+    // Un titre s'affiche dès Argent, sur le fond du palier.
+    for (const tier of ['argent', 'or', 'elite']) {
+      await card.locator('.pch-frame').evaluate((frame, rank) => {
+        frame.removeAttribute('data-background');
+        frame.setAttribute('data-rank', rank);
+      }, tier);
+      expect.soft(await accessibilityProblems(page), `Le palier ${tier}`).toEqual([]);
     }
   });
 }
@@ -581,6 +600,67 @@ for (const { width, folder } of [
       path: `screens/${folder}/personnaliser-bronze.png`,
       animations: 'disabled',
     });
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+
+  for (const [account, message] of [
+    ['fanal-panne', /n’ont pas pu être chargés/],
+    ['fanal-expire', /Ta connexion a expiré/],
+    ['fanal-refus', /ne permet plus ce titre ou ce fond/],
+  ] as const) {
+    test(`en ${width} px, le panneau « ${account} » dit ce qui ne va pas et tient`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, '/player/p-fanal', account);
+      await page.getByRole('button', { name: 'Personnaliser' }).click();
+      const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+      if (account === 'fanal-refus') {
+        await panel.getByRole('radio', { name: 'Désert' }).check();
+        await panel.getByRole('button', { name: 'Enregistrer' }).click();
+      }
+      await expect(panel.getByRole('alert')).toHaveText(message);
+
+      expect(await accessibilityProblems(page)).toEqual([]);
+      for (const button of await panel.getByRole('button').all()) {
+        expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth).toBeLessThanOrEqual(width);
+      await panel.screenshot({
+        path: `screens/${folder}/personnaliser-${account.replace('fanal-', '')}.png`,
+        animations: 'disabled',
+      });
+    });
+  }
+
+  test(`en ${width} px, le panneau s’ouvre, se parcourt et se ferme au clavier`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-fanal', 'fanal');
+    const opener = page.getByRole('button', { name: 'Personnaliser' });
+    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(panel.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+
+    const stops: (string | null)[] = [];
+    for (let i = 0; i < 30; i += 1) {
+      await page.keyboard.press('Tab');
+      const inPanel = await panel.evaluate((element) => element.contains(document.activeElement));
+      if (!inPanel) break;
+      stops.push(await page.evaluate(focusedStop));
+    }
+
+    // L'arrêt après le bouton est déjà dans le panneau, et chacun se voit.
+    expect(stops.length).toBeGreaterThan(6);
+    expect(stops.filter((stop) => stop !== null)).toEqual([]);
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(opener).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -711,7 +791,9 @@ for (const { width, folder } of [
     await remove.focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByText(/Retirer Capitaine-au-long-cours de cette édition/)).toBeFocused();
+    await expect(page.locator('.admin-confirm:focus')).toContainText(
+      /Retirer Capitaine-au-long-cours de cette édition/,
+    );
     await page.screenshot({
       path: `screens/${folder}/admin-inscrits-confirmation.png`,
       fullPage: true,
@@ -1050,4 +1132,144 @@ async function waitForFlux(page: Page) {
       return pen?.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0);
     });
   await expect.poll(isDrawn, 'Le fond Flux est vide').toBe(true);
+}
+
+/** Tout se parcourt au clavier (#126) : chaque arrêt se voit, en entier et sous aucune barre. */
+for (const { width, height } of VIEWPORTS) {
+  for (const [name, address, account] of [
+    ['accueil', '/', undefined],
+    ['classement', '/leaderboard', undefined],
+    ['joueurs', '/players', undefined],
+    ['profil', '/player/p-lanterne', undefined],
+    ['édition', '/event/e-1', undefined],
+    ['inscription', '/event/e-ih', 'inscrit'],
+    ['admin', '/admin', 'carte'],
+    ['admin d’une édition', '/admin/editions/e-ih', 'carte'],
+  ] as const) {
+    test(`en ${width} px, « ${name} » se parcourt au clavier sans perdre le focus de vue`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await openAt(page, baseURL, width, address, account);
+      await page.setViewportSize({ width, height });
+      const hidden: string[] = [];
+      let stops = 0;
+      let wasLast = false;
+
+      for (; stops < 200; stops += 1) {
+        await page.keyboard.press('Tab');
+        const stop = await page.evaluate(focusedStop);
+        if (stop === 'fin') break;
+        if (stop !== null) hidden.push(stop);
+        wasLast = await page.evaluate(isLastStop);
+      }
+
+      expect(stops).toBeGreaterThan(8);
+      expect(stops, 'Le clavier reste coincé').toBeLessThan(200);
+      expect(wasLast, 'Le focus s’est perdu avant la fin de la page').toBe(true);
+      expect(hidden).toEqual([]);
+    });
+  }
+}
+
+/** Dans la page : est-ce le dernier lien, celui du pied de page ou de la barre du bas ? */
+function isLastStop(): boolean {
+  const links = [...document.querySelectorAll('.site-footer a, .bottom-bar a')];
+  return document.activeElement === links.filter((link) => link.checkVisibility()).at(-1);
+}
+
+/** Dans la page : ce qui cache l'élément au focus ; null s'il se voit, « fin » après le dernier. */
+function focusedStop(): string | null {
+  const element = document.activeElement;
+  if (element === null || element === document.body) return 'fin';
+  const name = element.getAttribute('aria-label') ?? element.textContent;
+  if (getComputedStyle(element).outlineStyle === 'none') return `${name} : sans contour`;
+  const box = element.getBoundingClientRect();
+  const x = Math.max(0, box.left) + Math.min(box.width, innerWidth) / 2;
+  // Un contenu d'onglet dépasse l'écran : son début suffit. D'un grand champ de texte, Chrome
+  // ne montre que la ligne où l'on écrit.
+  const end = element.matches('textarea') ? box.top + 24 : Math.min(box.bottom, box.top + 300);
+  for (const y of [box.top + 2, end - 2]) {
+    const top = document.elementFromPoint(x, y);
+    if (top === null || !(element.contains(top) || top.contains(element))) {
+      return `${name} : caché`;
+    }
+  }
+  return null;
+}
+
+test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/leaderboard');
+
+  await page.keyboard.press('Tab');
+  const skip = page.getByRole('link', { name: 'Aller au contenu' });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'screens/barres/aller-au-contenu-390.png' });
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+
+  // Le premier lien du contenu : la carte du premier du classement.
+  await expect(page.locator('main :focus')).toHaveAttribute('href', /^\/player\//);
+});
+
+for (const [name, address, account] of [
+  ['accueil', '/', undefined],
+  ['classement', '/leaderboard', undefined],
+  ['profil', '/player/p-lanterne', undefined],
+  ['edition', '/event/e-1', undefined],
+  ['admin', '/admin', 'carte'],
+  ['admin-edition', '/admin/editions/e-ih', 'carte'],
+] as const) {
+  test(`agrandie à 200 % sur un écran de 1320 px, « ${name} » tient en largeur`, async ({
+    page,
+    baseURL,
+  }) => {
+    // Un zoom de 200 % divise par deux la largeur que la page voit.
+    await openAt(page, baseURL, 660, address, account);
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(660);
+  });
+}
+
+/** Ce qui ne s'affiche qu'après un geste se lit et se nomme aussi bien que le reste (#126). */
+for (const { width } of VIEWPORTS) {
+  for (const [name, address, account, open] of [
+    ['menu du compte', '/how-it-works', 'carte', (page: Page) => clickOn(page, 'Menu du compte')],
+    ['choix du rôle', '/event/e-ih', 'carte', (page: Page) => clickOn(page, 'S’inscrire')],
+    [
+      'confirmation',
+      '/admin/editions/e-ih',
+      'carte',
+      (page: Page) => clickOn(page, 'Retirer Capitaine-au-long-cours'),
+    ],
+    [
+      'bouton survolé',
+      '/admin',
+      'carte',
+      (page: Page) => page.locator('.auth-button:not(.auth-button-secondary)').first().hover(),
+    ],
+    ['accueil en anglais', '/', undefined, inEnglish],
+    ['classement en anglais', '/leaderboard', undefined, inEnglish],
+    ['profil en anglais', '/player/p-lanterne', undefined, inEnglish],
+  ] as const) {
+    test(`en ${width} px, « ${name} » se lit et se nomme`, async ({ page, baseURL }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await openAt(page, baseURL, width, address, account);
+
+      await open(page);
+
+      expect(await accessibilityProblems(page)).toEqual([]);
+    });
+  }
+}
+
+function clickOn(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true }).click();
+}
+
+function inEnglish(page: Page) {
+  return clickOn(page, 'Switch to English');
 }

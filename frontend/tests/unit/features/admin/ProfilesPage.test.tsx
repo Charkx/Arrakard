@@ -4,6 +4,7 @@ import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { AdminProfile } from '#src/features/admin/profiles.ts';
 import { NOBODY, openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -117,10 +118,11 @@ describe('la page des profils', () => {
     openSite('/admin/profiles', { auth: authAs(ADMIN), admin: serving() });
 
     const merge = await screen.findByRole('region', { name: 'Fusionner deux profils' });
+    const button = within(merge).getByRole('button', { name: 'Fusionner' });
+    fireEvent.click(button);
 
-    expect(
-      within(merge).getByRole<HTMLButtonElement>('button', { name: 'Fusionner' }).disabled,
-    ).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(within(merge).queryByText(/Fusionner Brise dans/)).toBeNull();
   });
 
   it('annule la fusion sans rien envoyer', async () => {
@@ -187,5 +189,53 @@ describe('la page des profils', () => {
         'Le serveur a refusé : Ce compte Discord est déjà lié à une autre carte.',
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('le focus, sur la page des profils', () => {
+  /** Ouvre la question « Fusionner Brise dans Zéphyr ? ». */
+  const askToMerge = async () => {
+    const merge = within(await screen.findByRole('region', { name: 'Fusionner deux profils' }));
+    fireEvent.change(merge.getByLabelText('Profil en double'), { target: { value: 'p-brise' } });
+    fireEvent.change(merge.getByLabelText('Profil conservé'), { target: { value: 'p-zephyr' } });
+    press(merge.getByRole('button', { name: 'Fusionner' }));
+    return merge;
+  };
+
+  it('revient à « Fusionner » quand on annule', async () => {
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin: serving() });
+    const merge = await askToMerge();
+
+    press(merge.getByRole('button', { name: 'Annuler' }));
+
+    expect(document.activeElement).toBe(merge.getByRole('button', { name: 'Fusionner' }));
+  });
+
+  it('revient à « Fusionner » après une fusion, même s’il ne reste rien à fusionner', async () => {
+    const admin = serving();
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+    const merge = await askToMerge();
+    admin.profiles.mockResolvedValue(PROFILES.slice(1));
+
+    press(merge.getByRole('button', { name: 'Oui, fusionner' }));
+
+    await vi.waitFor(() => {
+      expect(merge.queryByRole('option', { name: 'Brise' })).toBeNull();
+      expect(document.activeElement).toBe(merge.getByRole('button', { name: 'Fusionner' }));
+    });
+  });
+
+  it('va au champ du compte une fois le compte délié, « Délier » ayant disparu', async () => {
+    const admin = serving();
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+    fireEvent.change(await screen.findByLabelText('Joueur'), { target: { value: 'p-zephyr' } });
+    const unlink = screen.getByRole('button', { name: 'Délier' });
+    admin.profiles.mockResolvedValue(PROFILES.map((p) => ({ ...p, discordUserId: null })));
+
+    press(unlink);
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('textbox'));
+    });
   });
 });

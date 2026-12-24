@@ -7,6 +7,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import type { RecapData } from '../../shared/recap/recap.ts';
 import { RecapResults, RecapRisers } from '../../shared/recap/RecapParts.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
 import './recap.css';
 
 const loadRecap = (source: DataSource, publicationId: string): Promise<RecapData | null> =>
@@ -21,6 +22,11 @@ export function RecapPage() {
   const { t } = useI18n();
   const { id = '' } = useParams();
   const loaded = useLoaded(loadRecap, id);
+  usePageTitle(
+    loaded.status !== 'ready'
+      ? t('recap.title')
+      : (loaded.data?.editionName ?? t('recap.notFound')),
+  );
 
   return (
     <LoadArea

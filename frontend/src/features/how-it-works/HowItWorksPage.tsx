@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
 import './how-it-works.css';
 
 /**
@@ -12,6 +13,7 @@ import './how-it-works.css';
  */
 export function HowItWorksPage() {
   const { t } = useI18n();
+  usePageTitle(t('how.title'));
   const { floor, highest, shares, fullReliabilityGames } = RATING_FORMULA;
 
   return (

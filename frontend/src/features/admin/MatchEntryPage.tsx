@@ -3,8 +3,10 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { isExternal } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
 import type { StartingSheet } from './edition-matches.ts';
 import { blankMatch } from './match-entry.ts';
 import { MatchSheet } from './MatchSheet.tsx';
@@ -28,9 +30,16 @@ export function MatchEntryPage() {
   const [sheet, setSheet] = useState(0);
   const { stale, saved: editionSaved, changedElsewhere } = useStaleEdition(reload);
   const [recorded, setRecorded] = useState<number | null>(null);
+  // La feuille neuve remplace l'ancienne, avec le bouton cliqué.
+  const heading = useLostFocus<HTMLHeadingElement>(sheet);
+  const edition = state.status === 'ready' ? state.data.edition : null;
+  const title =
+    edition === null
+      ? t('admin.match.titleAlone')
+      : t('admin.match.title', { edition: edition.name });
+  usePageTitle(title);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
-  const edition = state.status === 'ready' ? state.data.edition : null;
   const saved = (matchNumber: number) => {
     setRecorded(matchNumber);
     setSheet((n) => n + 1);
@@ -49,10 +58,8 @@ export function MatchEntryPage() {
           <Link className="admin-back" to={`/admin/editions/${editionId}`}>
             {t('admin.match.back')}
           </Link>
-          <h1 className="page-title">
-            {edition === null
-              ? t('admin.match.titleAlone')
-              : t('admin.match.title', { edition: edition.name })}
+          <h1 ref={heading} className="page-title">
+            {title}
           </h1>
         </>
       }

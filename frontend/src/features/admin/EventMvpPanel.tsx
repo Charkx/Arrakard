@@ -47,7 +47,11 @@ export function EventMvpPanel({
 
   const selected = choice?.version === version ? choice.playerId : eventMvpPlayerId;
 
+  // Déjà enregistré à cette version : on attend la relecture.
+  const upToDate = saved?.version === version || selected === eventMvpPlayerId;
+
   const save = () => {
+    if (upToDate) return;
     setSaved(null);
     send(
       () => admin.changeEventMvp(editionId, version, selected),
@@ -65,7 +69,7 @@ export function EventMvpPanel({
         </h2>
         <p>{t('admin.mvp.help')}</p>
         {closedSeason && <p>{t('admin.mvp.closedSeason')}</p>}
-        <div className="admin-form admin-mvp">
+        <div className="admin-form">
           <select
             aria-labelledby="admin-event-mvp"
             value={selected ?? ''}
@@ -84,8 +88,7 @@ export function EventMvpPanel({
           <button
             type="button"
             className="auth-button"
-            // Déjà enregistré à cette version : on attend la relecture.
-            disabled={busy || saved?.version === version || selected === eventMvpPlayerId}
+            aria-disabled={busy || upToDate}
             onClick={save}
           >
             {t('admin.mvp.save')}

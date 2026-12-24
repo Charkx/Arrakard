@@ -25,6 +25,7 @@ import { Trail } from '../../shared/layout/Trail.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
+import { usePageTitle } from '../../shared/page-title.ts';
 import { ChampionLineup } from './ChampionLineup.tsx';
 import {
   attendance,
@@ -48,6 +49,11 @@ export function EditionPage() {
   const { t } = useI18n();
   const { id = '' } = useParams();
   const loaded = useLoaded(loadEdition, id);
+  usePageTitle(
+    loaded.status !== 'ready'
+      ? t('edition.title')
+      : (loaded.data?.edition.name ?? t('edition.notFound')),
+  );
 
   return (
     <LoadArea

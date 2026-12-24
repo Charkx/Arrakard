@@ -386,6 +386,12 @@
   overflow-wrap: anywhere;
 }
 
+/* La carte qui a le focus passe devant : la lueur de sa voisine couvrait le contour. */
+.ev-champion-cards > li:focus-within {
+  position: relative;
+  z-index: 1;
+}
+
 .ev-champion-cards > li > a {
   display: grid;
   color: inherit;

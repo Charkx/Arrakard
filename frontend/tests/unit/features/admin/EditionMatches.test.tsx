@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import { adminAuth, league, servingMatches } from '#support/edition-matches.ts';
 import { openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -28,6 +29,7 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
     );
 
     expect(rows).toHaveLength(3);
+    // Le nom entier se lit : l'écu ne montre que trois lettres.
     expect(rows[0]?.textContent).toContain('Noxus');
     expect(rows[1]?.textContent).toContain('Finale');
     expect(rows[1]?.textContent).not.toContain('Brouillon');
@@ -56,6 +58,20 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
     await waitFor(() => {
       expect(admin.editionForm).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('se confirme au clavier : la question prend le focus, Échap le rend au bouton', async () => {
+    const admin = servingMatches();
+    openEdition(admin);
+
+    fireEvent.click(await deleteButton(1));
+    const question = screen.getByText(/^Supprimer le match 1/);
+    expect(document.activeElement?.contains(question)).toBe(true);
+    fireEvent.keyDown(question, { key: 'Escape' });
+
+    expect(screen.queryByRole('button', { name: 'Oui, supprimer' })).toBeNull();
+    expect(document.activeElement).toBe(await deleteButton(1));
+    expect(admin.deleteMatch).not.toHaveBeenCalled();
   });
 
   it('« Annuler » ne supprime rien', async () => {
@@ -126,5 +142,34 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
 
     await screen.findByLabelText('Nom');
     expect(screen.queryByRole('heading', { name: 'Matchs' })).toBeNull();
+  });
+});
+
+describe('le focus, une fois un match supprimé', () => {
+  const pressDelete = async () => {
+    press(await deleteButton(1));
+    press(screen.getByRole('button', { name: 'Oui, supprimer' }));
+  };
+
+  it('va au message qui le dit', async () => {
+    openEdition(servingMatches());
+
+    await pressDelete();
+
+    const done = await screen.findByText('Match 1 supprimé.');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(done);
+    });
+  });
+
+  it('reste dans le champ où l’admin écrit déjà autre chose', async () => {
+    openEdition(servingMatches());
+    await pressDelete();
+    const field = screen.getByLabelText('Lieu');
+    field.focus();
+
+    await screen.findByText('Match 1 supprimé.');
+
+    expect(document.activeElement).toBe(field);
   });
 });

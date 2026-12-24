@@ -16,6 +16,7 @@ import {
   servingDrafts,
 } from '#support/draft-editions.tsx';
 import { NOBODY, openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -477,4 +478,51 @@ describe('l’espace admin quand plusieurs éditions attendent', () => {
       expect(editionList().value).toBe('e-ih');
     },
   );
+});
+
+describe('le focus, dans le panneau de la saison', () => {
+  const closeButton = () => screen.findByRole('button', { name: 'Clôturer la saison' });
+
+  it('revient à « Clôturer la saison » quand on annule', async () => {
+    openSite('/admin', { auth: authAs(ADMIN), admin: serving() });
+
+    press(await closeButton());
+    press(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(document.activeElement).toBe(await closeButton());
+  });
+
+  it('Échap annule aussi après un clic ailleurs dans la page', async () => {
+    const admin = serving();
+    openSite('/admin', { auth: authAs(ADMIN), admin });
+
+    press(await closeButton());
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(document.activeElement).toBe(await closeButton());
+    expect(admin.closeSeason).not.toHaveBeenCalled();
+  });
+
+  it('va au titre du panneau une fois la saison clôturée', async () => {
+    openSite('/admin', { auth: authAs(ADMIN), admin: serving() });
+
+    press(await closeButton());
+    press(screen.getByRole('button', { name: 'Oui, clôturer' }));
+
+    await screen.findByText(/Aucune saison n’est ouverte/);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+  });
+
+  it('va au titre du panneau une fois la saison ouverte', async () => {
+    openSite('/admin', { auth: authAs(ADMIN), admin: serving([LIGUE], null) });
+    fireEvent.change(await screen.findByLabelText('Nom de la saison'), {
+      target: { value: 'Saison 4' },
+    });
+
+    press(screen.getByRole('button', { name: 'Ouvrir la saison' }));
+
+    await screen.findByText('Saison 4 est la saison active.');
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+  });
 });

@@ -3,8 +3,11 @@ import { Link, Navigate } from 'react-router-dom';
 import type { Division } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { listedOr } from './listed.ts';
 import {
   ROSTER_STATUSES,
@@ -24,6 +27,11 @@ const readRosters = (admin: AdminSource) => admin.rosters();
 export function TeamsPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readRosters);
+  usePageTitle(t('admin.teams.title'));
+  // Une équipe archivée emporte sa fiche et son bouton : le clavier repart de la liste.
+  const list = useLostFocus<HTMLDivElement>(
+    state.status === 'ready' ? state.data.teams.length : undefined,
+  );
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
 
@@ -47,20 +55,20 @@ export function TeamsPage() {
         <>
           <CreateTeamPanel onChanged={reload} />
           <TransferPanel rosters={state.data} onChanged={reload} />
-          {state.data.teams.length === 0 ? (
-            <p>{t('admin.teams.empty')}</p>
-          ) : (
-            <div className="admin-teams">
-              {state.data.teams.map((team) => (
+          <div ref={list} className="admin-teams">
+            {state.data.teams.length === 0 ? (
+              <p>{t('admin.teams.empty')}</p>
+            ) : (
+              state.data.teams.map((team) => (
                 <TeamCard
                   key={team.id}
                   team={team}
                   players={rosterOf(team.id, state.data.players)}
-                  onChanged={reload}
+                  onArchived={reload}
                 />
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </>
       )}
     </LoadArea>
@@ -134,7 +142,7 @@ function CreateTeamPanel({ onChanged }: { readonly onChanged: () => void }) {
               </label>
             ))}
           </fieldset>
-          <button type="submit" className="auth-button" disabled={busy}>
+          <button type="submit" className="auth-button" aria-disabled={busy}>
             {t('admin.teams.createButton')}
           </button>
         </form>
@@ -234,7 +242,12 @@ function TransferPanel({
               ))}
             </select>
           </label>
-          <button type="submit" className="auth-button" disabled={busy || playerId === ''}>
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={playerId === ''}
+            aria-disabled={busy}
+          >
             {t('admin.teams.transferButton')}
           </button>
         </form>
@@ -247,17 +260,23 @@ function TransferPanel({
 function TeamCard({
   team,
   players,
-  onChanged,
+  onArchived,
 }: {
   readonly team: AdminTeam;
   readonly players: readonly RosterMember[];
-  readonly onChanged: () => void;
+  readonly onArchived: () => void;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
   const [confirming, setConfirming] = useState(false);
-  const { busy, failure, send } = useCommand(onChanged);
+  const { ref: archiveButton, giveBack } = useFocusReturn();
+  const { busy, failure, send } = useCommand(onArchived);
   const title = `${team.tag} · ${team.name}`;
+  /** Le bouton revient, et le focus avec lui. */
+  const close = () => {
+    giveBack();
+    setConfirming(false);
+  };
 
   return (
     <section className="admin-panel" aria-label={title}>
@@ -283,38 +302,19 @@ function TeamCard({
           </ul>
         )}
         {confirming ? (
-          <>
+          <Confirmation
+            confirmLabel={t('admin.teams.confirmYes')}
+            busy={busy}
+            onConfirm={() => {
+              send(() => admin.archiveTeam(team.id), close);
+            }}
+            onCancel={close}
+          >
             <p>{t('admin.teams.confirm', { team: team.tag })}</p>
-            <div className="auth-actions">
-              <button
-                type="button"
-                className="auth-button"
-                disabled={busy}
-                onClick={() => {
-                  send(
-                    () => admin.archiveTeam(team.id),
-                    () => {
-                      setConfirming(false);
-                    },
-                  );
-                }}
-              >
-                {t('admin.teams.confirmYes')}
-              </button>
-              <button
-                type="button"
-                className="auth-button auth-button-secondary"
-                disabled={busy}
-                onClick={() => {
-                  setConfirming(false);
-                }}
-              >
-                {t('admin.cancel')}
-              </button>
-            </div>
-          </>
+          </Confirmation>
         ) : (
           <button
+            ref={archiveButton}
             type="button"
             className="auth-button auth-button-secondary admin-archive"
             onClick={() => {

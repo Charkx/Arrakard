@@ -3,6 +3,7 @@ import { isNewcomer, ratingChange } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { CommandFailed } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
@@ -57,11 +58,18 @@ export function PublishTab({
   // Ici et non dans l'aperçu, qui disparaît si l'autre admin a tout publié.
   // L'édition et pas un oui ou non (`useStaleEdition`) : la page peut passer à une autre.
   const [stale, setStale] = useState<AdminEdition | null>(null);
+  // L'aperçu disparaît avec le bouton cliqué : le focus va à ce qui dit pourquoi.
+  const news = useLostFocus<HTMLDivElement>(published);
+  const staleText = useLostFocus<HTMLParagraphElement>(stale);
   return (
     <>
-      {published !== null && <Published published={published} />}
+      {published !== null && (
+        <div ref={news}>
+          <Published published={published} />
+        </div>
+      )}
       {stale !== null && (
-        <p role="status">
+        <p ref={staleText} role="status">
           {edition === null || edition.editionId === stale.editionId
             ? t('admin.staleVersion')
             : t('admin.publish.staleGone', { edition: labelOf(stale) })}
@@ -140,6 +148,7 @@ function EditionPreview({
   /** Le nom seul suffit quand une seule édition attend ; sinon, la date les distingue. */
   const label = named ? labelOf(edition) : edition.name;
   const closedSeason = closedSeasonOf(edition);
+  const closedText = useLostFocus<HTMLParagraphElement>(closedSeason === null);
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
   const [mvpId, setMvpId] = useState('');
@@ -210,7 +219,7 @@ function EditionPreview({
                 {named ? t('admin.publish.titleOf', { edition: label }) : t('admin.publish.title')}
               </SectionTitle>
               {closedSeason !== null ? (
-                <p className="admin-lead">
+                <p ref={closedText} className="admin-lead">
                   {t('admin.publish.seasonClosed', { season: closedSeason.name })}
                 </p>
               ) : (
@@ -241,7 +250,7 @@ function EditionPreview({
                   <button
                     type="button"
                     className="auth-button"
-                    disabled={busy}
+                    aria-disabled={busy}
                     onClick={() => {
                       publish(preview.version, mvp);
                     }}

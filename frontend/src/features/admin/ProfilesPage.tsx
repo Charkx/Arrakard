@@ -2,8 +2,11 @@ import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { usePageTitle } from '../../shared/page-title.ts';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { listedOr } from './listed.ts';
 import type { AdminProfile } from './profiles.ts';
 import { useAdminData } from './useAdminData.ts';
@@ -15,6 +18,7 @@ const readProfiles = (admin: AdminSource) => admin.profiles();
 export function ProfilesPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readProfiles);
+  usePageTitle(t('admin.profiles.title'));
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
 
@@ -87,6 +91,7 @@ function MergePanel({
   const [chosenAbsorbed, setAbsorbed] = useState('');
   const [chosenKept, setKept] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const { ref: mergeButton, giveBack } = useFocusReturn();
   const { busy, failure, send } = useCommand(onChanged);
   const ids = profiles.map((p) => p.id);
   const absorbedId = listedOr(chosenAbsorbed, ids);
@@ -95,7 +100,13 @@ function MergePanel({
 
   const ask = (event: SyntheticEvent) => {
     event.preventDefault();
-    setConfirming(true);
+    // Le bouton le dit par `aria-disabled` : il garde le focus après une fusion.
+    if (absorbedId !== keptId) setConfirming(true);
+  };
+  /** Le formulaire revient, et le focus à son bouton. */
+  const close = () => {
+    giveBack();
+    setConfirming(false);
   };
 
   return (
@@ -103,41 +114,21 @@ function MergePanel({
       <h2 className="admin-season-title">{t('admin.profiles.merge')}</h2>
       <div className="admin-panel-body">
         {confirming ? (
-          <>
+          <Confirmation
+            confirmLabel={t('admin.profiles.confirmYes')}
+            busy={busy}
+            onConfirm={() => {
+              send(() => admin.mergePlayers(absorbedId, keptId), close);
+            }}
+            onCancel={close}
+          >
             <p>
               {t('admin.profiles.confirm', {
                 absorbed: nickname(absorbedId),
                 kept: nickname(keptId),
               })}
             </p>
-            <div className="auth-actions">
-              <button
-                type="button"
-                className="auth-button"
-                disabled={busy}
-                onClick={() => {
-                  send(
-                    () => admin.mergePlayers(absorbedId, keptId),
-                    () => {
-                      setConfirming(false);
-                    },
-                  );
-                }}
-              >
-                {t('admin.profiles.confirmYes')}
-              </button>
-              <button
-                type="button"
-                className="auth-button auth-button-secondary"
-                disabled={busy}
-                onClick={() => {
-                  setConfirming(false);
-                }}
-              >
-                {t('admin.cancel')}
-              </button>
-            </div>
-          </>
+          </Confirmation>
         ) : (
           <form className="admin-form" onSubmit={ask}>
             <ProfileSelect
@@ -152,7 +143,12 @@ function MergePanel({
               value={keptId}
               onChange={setKept}
             />
-            <button type="submit" className="auth-button" disabled={absorbedId === keptId}>
+            <button
+              ref={mergeButton}
+              type="submit"
+              className="auth-button"
+              aria-disabled={absorbedId === keptId}
+            >
               {t('admin.profiles.mergeButton')}
             </button>
           </form>
@@ -180,6 +176,8 @@ function DiscordPanel({
     profiles.map((p) => p.id),
   );
   const linked = profiles.find((p) => p.id === playerId)?.discordUserId ?? null;
+  // « Délier » disparaît une fois le compte délié.
+  const idField = useLostFocus<HTMLInputElement>(linked);
 
   const link = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -205,6 +203,7 @@ function DiscordPanel({
           <label>
             {t('admin.profiles.discordId')}
             <input
+              ref={idField}
               value={discordUserId}
               required
               inputMode="numeric"
@@ -214,7 +213,7 @@ function DiscordPanel({
               }}
             />
           </label>
-          <button type="submit" className="auth-button" disabled={busy}>
+          <button type="submit" className="auth-button" aria-disabled={busy}>
             {t('admin.profiles.link')}
           </button>
         </form>
@@ -227,7 +226,7 @@ function DiscordPanel({
           <button
             type="button"
             className="auth-button auth-button-secondary admin-archive"
-            disabled={busy}
+            aria-disabled={busy}
             onClick={() => {
               send(() => admin.linkDiscordAccount(playerId, null));
             }}

@@ -38,6 +38,7 @@ import {
 } from './player.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { ratingDelta } from '../../shared/rating-delta.ts';
+import { usePageTitle } from '../../shared/page-title.ts';
 
 /** La taille de la carte sur la maquette : 230 px de large. */
 const CARD_SCALE = 0.72;
@@ -57,6 +58,8 @@ export function PlayerPage() {
   const redirection = useRedirection(id, player);
   // Mener au joueur conservé, c'est encore attendre.
   const status = redirection === null ? loaded.status : 'loading';
+  const nameless = status === 'ready' ? t('profile.notFound') : t('profile.title');
+  usePageTitle(player !== null && 'profile' in player ? player.profile.nickname : nameless);
 
   return (
     <LoadArea

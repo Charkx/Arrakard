@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomBar } from './shared/components/BottomBar.tsx';
 import { ErrorBoundary } from './shared/components/ErrorBoundary.tsx';
 import { Footer } from './shared/components/Footer.tsx';
 import { Navbar } from './shared/components/Navbar.tsx';
 import { Flux } from './shared/flux/Flux.tsx';
+import { focusArea, useLostFocus } from './shared/focus.ts';
 import { useI18n } from './shared/i18n/i18n.tsx';
 import { AdminPage } from './features/admin/AdminPage.tsx';
 import { EditionFormPage } from './features/admin/EditionFormPage.tsx';
@@ -26,17 +28,38 @@ import { RecapPage } from './features/recap/RecapPage.tsx';
 export function App() {
   const { t } = useI18n();
   const { pathname } = useLocation();
+  // Le lien suivi a disparu avec sa page : le clavier repart du contenu de la nouvelle.
+  // Un lien des barres, lui, est toujours là : il garde le focus. Tant que rien n'a eu le
+  // focus (une première visite redirigée), Tab doit commencer en haut de la page.
+  const [hasBeenFocused, setHasBeenFocused] = useState(false);
+  const main = useLostFocus<HTMLElement>(hasBeenFocused ? pathname : undefined);
 
   return (
-    <div className="site">
+    <div
+      className="site"
+      onFocus={() => {
+        setHasBeenFocused(true);
+      }}
+    >
       {/* Avant le reste : flux.css couvre davantage ce qui le suit quand il est plein. */}
       <Flux intensity={pathname === '/' ? 'full' : 'dimmed'} />
+      <a
+        className="skip-link"
+        href="#content"
+        onClick={(event) => {
+          // Sans changer l'adresse : elle sert au routeur, et se partage.
+          event.preventDefault();
+          focusArea(main.current);
+        }}
+      >
+        {t('nav.skip')}
+      </a>
       <Navbar account={<AccountArea />} />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
       <p role="note" className="old-site-banner">
         {t('banner.oldSite')}
       </p>
-      <main className="main-content">
+      <main ref={main} id="content" className="main-content">
         <ErrorBoundary resetKey={pathname}>
           <Routes>
             <Route path="/" element={<HomePage />} />

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import { anEditionMatch, adminAuth, league, servingMatches } from '#support/edition-matches.ts';
 import { openSite } from '#support/render.tsx';
+import { press } from '#support/press.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -153,7 +154,9 @@ describe('la correction d’un match', () => {
 
     fireEvent.click(button());
     expect(await screen.findByText('Match 1 corrigé.')).toBeTruthy();
-    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button());
+    expect(admin.correctMatch).toHaveBeenCalledOnce();
 
     // La page relit l'édition juste après avoir affiché le résultat.
     await waitFor(() => {
@@ -161,7 +164,7 @@ describe('la correction d’un match', () => {
     });
     giveForm();
     await waitFor(() => {
-      expect(button().disabled).toBe(false);
+      expect(button().getAttribute('aria-disabled')).toBe('false');
     });
     admin.correctMatch.mockRejectedValue(new CommandFailed('Finale refusée.', 'conflict'));
     fireEvent.click(button());
@@ -174,5 +177,37 @@ describe('la correction d’un match', () => {
     openMatch(servingMatches(), 'm-9');
 
     expect((await screen.findByRole('alert')).textContent).toContain('Ce match n’existe pas');
+  });
+});
+
+describe('le focus, à la correction d’un match', () => {
+  const saveButton = () => screen.findByRole('button', { name: 'Enregistrer la correction' });
+
+  it('va au titre quand la feuille relue remplace l’ancienne', async () => {
+    const admin = servingMatches();
+    openMatch(admin);
+    const button = await saveButton();
+    const form = league();
+    admin.editionForm.mockResolvedValue({
+      ...form,
+      edition: form.edition && { ...form.edition, version: 4 },
+    });
+
+    press(button);
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+  });
+
+  it('reste sur le bouton après un refus', async () => {
+    const admin = servingMatches();
+    admin.correctMatch.mockRejectedValue(new CommandFailed('Joueur inconnu.'));
+    openMatch(admin);
+
+    press(await saveButton());
+
+    await screen.findByText(/Joueur inconnu/);
+    expect(document.activeElement).toBe(await saveButton());
   });
 });
