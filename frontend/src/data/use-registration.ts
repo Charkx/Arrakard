@@ -9,6 +9,7 @@ import type {
 } from '../shared/registration/registration.ts';
 import type { Account } from './account.ts';
 import { CommandFailed } from './admin-source.ts';
+import type { AuthSource } from './auth-source.ts';
 import { useAccount, useAuthSource, useDataSource, type Loaded } from './DataContext.tsx';
 import { rememberReturnPath } from './discord-return.ts';
 
@@ -23,8 +24,11 @@ export interface Registrations {
 /** Ce qu'on a lu, et de quoi : l'édition, et le compte pour sa propre inscription. */
 interface Read<T> {
   readonly of: string;
-  readonly loaded: Loaded<T>;
+  readonly loaded: T;
 }
+
+/** Son rôle souhaité ; `expired` quand la connexion n'est plus valable. */
+type MyRole = Loaded<DesiredRole | null> | { readonly status: 'expired' };
 
 /** Ce que l'écran dit de chaque raison du serveur (ADR 0026). */
 const FAILURES: Readonly<Record<string, RegistrationFailure>> = {
@@ -33,13 +37,16 @@ const FAILURES: Readonly<Record<string, RegistrationFailure>> = {
   conflict: 'closed',
   season_closed: 'closed',
   not_found: 'closed',
-  unauthenticated: 'sessionExpired',
 };
 
 const failureOf = (error: unknown): RegistrationFailure =>
   (error instanceof CommandFailed && error.reason !== undefined
     ? FAILURES[error.reason]
     : undefined) ?? 'other';
+
+/** Le serveur, ou la connexion elle-même, ne reconnaît plus personne. */
+const isExpired = (error: unknown): boolean =>
+  error instanceof CommandFailed && error.reason === 'unauthenticated';
 
 const settled = <T>(reading: Promise<T>): Promise<Loaded<T>> =>
   reading.then(
@@ -48,23 +55,27 @@ const settled = <T>(reading: Promise<T>): Promise<Loaded<T>> =>
   );
 
 /**
- * Les inscriptions d'une édition, pour toute page qui les propose. Rien n'est
- * lu si elles ne sont pas ouvertes (`open`).
+ * Les inscriptions d'une édition, pour toute page qui les propose. Les inscrits
+ * ne sont lus que si on les montre (`listed`), et la sienne que si l'on peut
+ * encore y toucher (`open`) : deux règles du domaine.
  */
-export function useRegistrations(editionId: string, open: boolean): Registrations {
+export function useRegistrations(
+  editionId: string,
+  { listed, open }: { readonly listed: boolean; readonly open: boolean },
+): Registrations {
   const source = useDataSource();
   const auth = useAuthSource();
   const { account } = useAccount();
   const { pathname, search } = useLocation();
-  const [list, setList] = useState<Read<readonly RegisteredPlayer[] | null> | null>(null);
-  const [role, setRole] = useState<Read<DesiredRole | null> | null>(null);
+  const [list, setList] = useState<Read<Loaded<readonly RegisteredPlayer[] | null>> | null>(null);
+  const [role, setRole] = useState<Read<MyRole> | null>(null);
 
   const accountId =
     account.status === 'signedIn' && account.user.role !== null ? account.user.accountId : null;
   const roleOf = `${accountId ?? ''} ${editionId}`;
 
   useEffect(() => {
-    if (!open) return;
+    if (!listed) return;
     let current = true;
     void settled(source.loadRegistrations(editionId)).then((loaded) => {
       if (current) setList({ of: editionId, loaded });
@@ -72,12 +83,12 @@ export function useRegistrations(editionId: string, open: boolean): Registration
     return () => {
       current = false;
     };
-  }, [source, editionId, open]);
+  }, [source, editionId, listed]);
 
   useEffect(() => {
     if (!open || accountId === null) return;
     let current = true;
-    void settled(auth.myRegistration(editionId)).then((loaded) => {
+    void readRole(auth, editionId).then((loaded) => {
       if (current) setRole({ of: `${accountId} ${editionId}`, loaded });
     });
     return () => {
@@ -85,16 +96,30 @@ export function useRegistrations(editionId: string, open: boolean): Registration
     };
   }, [auth, accountId, editionId, open]);
 
-  /** Envoie une commande, puis relit : le serveur décide, l'écran montre ce qu'il a gardé. */
-  const send = async (command: () => Promise<void>): Promise<RegistrationFailure | null> => {
-    const failure = await command().then(() => null, failureOf);
+  /**
+   * Envoie une commande, puis relit : le serveur décide, l'écran montre ce qu'il a
+   * gardé. Si c'est le rôle voulu (`wanted`), ce n'est pas un échec : la réponse
+   * s'est perdue, ou c'était déjà fait depuis un autre onglet.
+   */
+  const send = async (
+    command: () => Promise<void>,
+    wanted: DesiredRole | null,
+  ): Promise<RegistrationFailure | null> => {
+    const refusal = await command().then(
+      () => null,
+      (error: unknown) => ({ expired: isExpired(error), failure: failureOf(error) }),
+    );
     const [newList, newRole] = await Promise.all([
       settled(source.loadRegistrations(editionId)),
-      settled(auth.myRegistration(editionId)),
+      refusal?.expired ? ({ status: 'expired' } as const) : readRole(auth, editionId),
     ]);
     setList({ of: editionId, loaded: newList });
     setRole({ of: roleOf, loaded: newRole });
-    return failure;
+    if (refusal === null || newRole.status === 'expired') return null;
+    if (newRole.status === 'ready' && newRole.data === wanted) return null;
+    // Ni réponse ni relecture : on ne sait pas, et l'écran le dit déjà.
+    if (newRole.status === 'error' && refusal.failure === 'other') return null;
+    return refusal.failure;
   };
 
   return {
@@ -108,13 +133,19 @@ export function useRegistrations(editionId: string, open: boolean): Registration
           () => 'signIn' as const,
         );
       },
-      register: (wanted) => send(() => auth.register(editionId, wanted)),
-      unregister: () => send(() => auth.unregister(editionId)),
+      register: (wanted) => send(() => auth.register(editionId, wanted), wanted),
+      unregister: () => send(() => auth.unregister(editionId), null),
     },
   };
 }
 
-function myRegistration(account: Account, role: Loaded<DesiredRole | null>): MyRegistration {
+const readRole = (auth: AuthSource, editionId: string): Promise<MyRole> =>
+  auth.myRegistration(editionId).then(
+    (data) => ({ status: 'ready', data }),
+    (error: unknown) => ({ status: isExpired(error) ? 'expired' : 'error' }),
+  );
+
+function myRegistration(account: Account, role: MyRole): MyRegistration {
   if (account.status === 'signedOut') return { status: 'signedOut' };
   if (account.status === 'unknown') {
     return { status: account.savedSession ? 'loading' : 'signedOut' };
@@ -122,6 +153,7 @@ function myRegistration(account: Account, role: Loaded<DesiredRole | null>): MyR
   if (account.status === 'error') return { status: 'unavailable' };
   if (account.user.role === null) return { status: 'notMember' };
   if (role.status === 'loading') return { status: 'loading' };
+  if (role.status === 'expired') return { status: 'expired' };
   if (role.status === 'error') return { status: 'unavailable' };
   return { status: 'ready', role: role.data, withoutCard: account.card.status === 'none' };
 }

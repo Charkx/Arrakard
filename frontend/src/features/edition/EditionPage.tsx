@@ -4,6 +4,7 @@ import {
   isEditionFull,
   isExternal,
   isLeague,
+  registrationsListed,
   registrationsOpen,
   type EditionStatus,
 } from '@arrakis/backend/domain';
@@ -71,7 +72,9 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   const today = todayInParis();
   const status = editionStatus(edition, today);
   const open = registrationsOpen(edition, today);
-  const { registered, mine, actions } = useRegistrations(edition.editionId, open);
+  // Le jour de la soirée, la liste reste sans le bouton (ADR 0054).
+  const listed = registrationsListed(edition, today);
+  const { registered, mine, actions } = useRegistrations(edition.editionId, { listed, open });
   // Sans la vue des inscrits, la base en ligne ne sait pas encore inscrire (ADR 0054).
   const offered = open && !(registered.status === 'ready' && registered.data === null);
   const count = registered.status === 'ready' ? registered.data?.length : undefined;
@@ -86,7 +89,9 @@ function Edition({ data }: { readonly data: EditionPageData }) {
         <p className="ev-meta">
           <span>{t(`edition.type.${edition.type}`)}</span>
           <span className={`ev-status-${status}`}>
-            {count !== undefined && !full ? t('registration.open') : t(`edition.status.${status}`)}
+            {open && count !== undefined && !full
+              ? t('registration.open')
+              : t(`edition.status.${status}`)}
           </span>
           {edition.streamed && <span className="ev-streamed">{t('edition.streamed')}</span>}
         </p>
@@ -105,7 +110,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
         {status === 'completed' && <Summary data={data} />}
       </header>
 
-      {open && <Registered registered={registered} capacity={edition.capacity} />}
+      {listed && <Registered registered={registered} capacity={edition.capacity} />}
 
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.

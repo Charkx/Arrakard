@@ -18,6 +18,8 @@ export type MyRegistration =
   | { readonly status: 'signedOut' }
   /** Connecté, mais pas membre du Discord : le serveur refuserait (ADR 0030). */
   | { readonly status: 'notMember' }
+  /** La connexion n'est plus valable, alors que la page le croit connecté. */
+  | { readonly status: 'expired' }
   /** On n'a pas pu savoir s'il est inscrit : ce n'est pas « pas inscrit ». */
   | { readonly status: 'unavailable' }
   | {
@@ -29,8 +31,11 @@ export type MyRegistration =
     };
 
 /** Pourquoi une action n'a pas abouti. */
-export type RegistrationFailure =
-  'full' | 'notMember' | 'closed' | 'sessionExpired' | 'signIn' | 'other';
+export type RegistrationFailure = 'full' | 'notMember' | 'closed' | 'signIn' | 'other';
+
+/** Le texte d'un rôle souhaité : ceux du classement, plus « Peu importe ». */
+export const desiredRoleKey = (role: DesiredRole) =>
+  role === 'FILL' ? 'registration.anyRole' : (`lb.role.${role}` as const);
 
 /** Ce que les pages montrent et proposent d'une inscription ; une action rend son échec, ou null. */
 export interface RegistrationActions {

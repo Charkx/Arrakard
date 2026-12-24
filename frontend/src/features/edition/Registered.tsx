@@ -4,9 +4,13 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import { sortRegistered, type RegisteredPlayer } from '../../shared/registration/registration.ts';
+import {
+  desiredRoleKey,
+  sortRegistered,
+  type RegisteredPlayer,
+} from '../../shared/registration/registration.ts';
 
-/** Les inscrits d'une édition à venir, comptés sur sa capacité si elle en a une. Rien tant que la base en ligne n'a pas la vue. */
+/** Les inscrits d'une édition, comptés sur sa capacité si elle en a une. Rien tant que la base en ligne n'a pas la vue. */
 export function Registered({
   registered,
   capacity,
@@ -34,8 +38,9 @@ export function Registered({
         <p className="ev-registered-note">{t('registration.list.empty')}</p>
       ) : (
         <ul className="ev-registered" aria-label={t('registration.list.label')}>
-          {players.map((player) => (
-            <RegisteredRow key={`${player.playerId ?? ''} ${player.nickname}`} player={player} />
+          {players.map((player, i) => (
+            // Sans carte, rien n'est unique : deux comptes Discord peuvent porter le même nom.
+            <RegisteredRow key={player.playerId ?? `sans carte ${String(i)}`} player={player} />
           ))}
         </ul>
       )}
@@ -59,7 +64,7 @@ function RegisteredRow({
           </PlayerName>
         </span>
         <span data-part="role" className="ev-registrant-role">
-          {[t(`registration.role.${role}`), teamTag].filter(Boolean).join(' · ')}
+          {[t(desiredRoleKey(role)), teamTag].filter(Boolean).join(' · ')}
         </span>
       </div>
       {rating !== null && (

@@ -1,8 +1,13 @@
 import { DESIRED_ROLES, type DesiredRole } from '@arrakis/backend/domain';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { DISCORD_INVITE } from '../discord-invite.ts';
 import { useI18n } from '../i18n/i18n.tsx';
-import type { MyRegistration, RegistrationActions, RegistrationFailure } from './registration.ts';
+import {
+  desiredRoleKey,
+  type MyRegistration,
+  type RegistrationActions,
+  type RegistrationFailure,
+} from './registration.ts';
 import './registration.css';
 
 /**
@@ -24,18 +29,28 @@ export function RegistrationPanel({
   const [choosing, setChoosing] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<RegistrationFailure | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  /** Le bouton principal de l'état affiché. */
   const main = useRef<HTMLButtonElement>(null);
+  const sent = useRef(false);
   const choicesId = useId();
 
-  /** Envoie une action. Le bouton cliqué peut disparaître : le focus revient au bouton principal. */
+  // Le bouton cliqué a pu disparaître ou se désactiver : une fois la réponse
+  // affichée, le focus va au bouton principal, ou au panneau s'il est désactivé.
+  useEffect(() => {
+    if (pending || !sent.current) return;
+    sent.current = false;
+    (main.current?.disabled === false ? main.current : panel.current)?.focus();
+  }, [pending]);
+
   const send = async (action: () => Promise<RegistrationFailure | null>) => {
+    sent.current = true;
     setPending(true);
     setFailure(null);
     const failed = await action();
     setPending(false);
     setFailure(failed);
     if (failed === null) setChoosing(false);
-    main.current?.focus();
   };
 
   if (mine.status === 'loading') return <div className="reg-panel" aria-busy="true" />;
@@ -43,10 +58,10 @@ export function RegistrationPanel({
   const role = mine.status === 'ready' ? mine.role : null;
 
   return (
-    <div className="reg-panel">
+    <div ref={panel} className="reg-panel" tabIndex={-1}>
       {/* Annoncé à chaque changement, sans que le lecteur d'écran perde sa place. */}
       <p className="reg-state" aria-live="polite">
-        {role !== null && t('registration.registered', { role: t(`registration.role.${role}`) })}
+        {role !== null && t('registration.registered', { role: t(desiredRoleKey(role)) })}
       </p>
       {mine.status === 'unavailable' && <p className="reg-note">{t('registration.unavailable')}</p>}
       {mine.status === 'notMember' && (
@@ -57,6 +72,7 @@ export function RegistrationPanel({
               {t('registration.joinDiscord')}
             </a>
             <button
+              ref={main}
               type="button"
               className="reg-button reg-button-quiet"
               disabled={pending}
@@ -67,15 +83,40 @@ export function RegistrationPanel({
           </div>
         </>
       )}
+      {mine.status === 'expired' && (
+        <>
+          <p className="reg-note reg-failure" role="alert">
+            {t('registration.expired')}
+          </p>
+          <button
+            ref={main}
+            type="button"
+            className="reg-button"
+            disabled={pending}
+            onClick={() => void send(actions.signIn)}
+          >
+            {t('registration.signInAgain')}
+          </button>
+        </>
+      )}
       {mine.status === 'signedOut' && (
-        <button
-          type="button"
-          className="reg-button"
-          disabled={full || pending}
-          onClick={() => void send(actions.signIn)}
-        >
-          {t(full ? 'registration.full' : 'registration.withDiscord')}
-        </button>
+        <div className="reg-actions">
+          {full && (
+            <button type="button" className="reg-button" disabled>
+              {t('registration.full')}
+            </button>
+          )}
+          {/* Pleine, l'édition laisse encore un inscrit changer de rôle ou se désinscrire. */}
+          <button
+            ref={main}
+            type="button"
+            className={full ? 'reg-button reg-button-quiet' : 'reg-button'}
+            disabled={pending}
+            onClick={() => void send(actions.signIn)}
+          >
+            {t(full ? 'registration.alreadyRegistered' : 'registration.withDiscord')}
+          </button>
+        </div>
       )}
       {mine.status === 'ready' && (
         <>
@@ -125,7 +166,9 @@ export function RegistrationPanel({
       )}
       {failure !== null && (
         <p className="reg-note reg-failure" role="alert">
-          {t(`registration.failure.${failure}`)}
+          {t(
+            failure === 'notMember' ? 'registration.notMember' : `registration.failure.${failure}`,
+          )}
         </p>
       )}
     </div>
@@ -168,7 +211,7 @@ function RoleChoice({
                 setChosen(role);
               }}
             />
-            {t(`registration.role.${role}`)}
+            {t(desiredRoleKey(role))}
           </label>
         ))}
       </fieldset>

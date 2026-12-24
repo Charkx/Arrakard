@@ -135,6 +135,15 @@ describe('les inscrits à une édition', () => {
     expect(within(list).queryByRole('link', { name: 'Hublot' })).toBeNull();
   });
 
+  it('deux inscrits sans carte peuvent porter le même nom', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    openInhouse(aServer({ user: null, others: [aRegistered(), aRegistered({ role: 'MID' })] }));
+
+    const list = await screen.findByRole('list', { name: 'Inscrits' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('sans capacité, se comptent seuls ; sans inscrit, la page le dit', async () => {
     openInhouse(aServer({ user: null }));
 
@@ -163,7 +172,7 @@ describe('les inscrits à une édition', () => {
   it.each<[string, Partial<EditionHeader>]>([
     ['un tournoi', { type: 'tournament' }],
     ['une saison close', { seasonClosed: true }],
-    ['le jour même', { date: '2026-12-15' }],
+    ['des résultats publiés', { date: '2026-12-15', hasPublishedResults: true }],
   ])('%s : ni bouton, ni section, ni lecture', async (_case, header) => {
     const server = aServer();
     openInhouse(server, header);
@@ -172,6 +181,19 @@ describe('les inscrits à une édition', () => {
     expect(screen.queryByRole('button', { name: /inscrire/ })).toBeNull();
     expect(title()).toBeUndefined();
     expect(server.registrations).not.toHaveBeenCalled();
+  });
+});
+
+describe('le jour de la soirée', () => {
+  it('la liste reste, sans bouton, et sans dire les inscriptions ouvertes', async () => {
+    const { auth, registrations } = aServer({ mine: 'MID', others: [aRegistered()] });
+    openInhouse({ auth, registrations }, { date: '2026-12-15' });
+
+    expect(await screen.findByRole('list', { name: 'Inscrits' })).toBeDefined();
+    expect(title()).toBe('Inscrits · 2');
+    expect(screen.queryByRole('button', { name: /inscri|Modifier/ })).toBeNull();
+    expect(screen.queryByText('Inscriptions ouvertes')).toBeNull();
+    expect(auth.myRegistration).not.toHaveBeenCalled();
   });
 });
 
@@ -190,10 +212,15 @@ describe('s’inscrire à une édition', () => {
     const { auth, registrations } = aServer({ user: null });
     auth.signIn.mockRejectedValueOnce(new Error('Discord injoignable'));
     openInhouse({ auth, registrations });
+    const signIn = await button('S’inscrire avec Discord');
+    signIn.focus();
 
-    fireEvent.click(await button('S’inscrire avec Discord'));
+    fireEvent.click(signIn);
 
     expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué. Réessaie.');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(signIn);
+    });
   });
 
   it('un membre choisit un rôle, confirme, et paraît dans la liste', async () => {
@@ -275,8 +302,12 @@ describe('s’inscrire à une édition', () => {
     const join = await screen.findByRole('link', { name: 'Rejoindre le Discord' });
     expect(join.getAttribute('href')).toBe('https://discord.com/invite/arrakisesport');
     expect(screen.queryByRole('button', { name: 'S’inscrire' })).toBeNull();
-    fireEvent.click(await button('Se reconnecter'));
+    auth.signIn.mockRejectedValueOnce(new Error('Discord injoignable'));
+    const again = await button('Se reconnecter');
+    fireEvent.click(again);
+    expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué. Réessaie.');
     expect(auth.signIn).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(again);
   });
 
   it.each([
@@ -290,6 +321,31 @@ describe('s’inscrire à une édition', () => {
     expect(title()).toBe('Inscrits · 1 / 1');
   });
 
+  it('une édition pleine laisse un visiteur se connecter, pour gérer son inscription', async () => {
+    const { auth, registrations } = aServer({ user: null, others: [aRegistered()] });
+    openInhouse({ auth, registrations }, { capacity: 1 });
+
+    fireEvent.click(await button('Déjà inscrit ? Connecte-toi'));
+
+    expect(auth.signIn).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem('arrakis_return')).toBe('/event/e-1');
+  });
+
+  it('la dernière place prise entre-temps : le focus reste sur le panneau, qui le dit', async () => {
+    const { auth, registrations } = aServer();
+    openInhouse({ auth, registrations }, { capacity: 1 });
+    fireEvent.click(await button('S’inscrire'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Top' }));
+    auth.register.mockRejectedValueOnce(new CommandFailed('Pleine', 'edition_full'));
+    registrations.mockResolvedValue([aRegistered()]);
+    fireEvent.click(await button('Confirmer'));
+
+    const alert = await screen.findByRole('alert');
+    expect((await button('Complet')).disabled).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.contains(alert)).toBe(true);
+  });
+
   it('une édition pleine laisse un inscrit changer de rôle', async () => {
     openInhouse(aServer({ mine: 'TOP' }), { capacity: 1 });
 
@@ -301,8 +357,7 @@ describe('s’inscrire à une édition', () => {
     ['forbidden', /réservée aux membres du Discord/],
     ['conflict', /Les inscriptions sont fermées/],
     ['season_closed', /Les inscriptions sont fermées/],
-    ['unauthenticated', /Ta connexion a expiré/],
-    [undefined, /L’inscription n’a pas pu être enregistrée/],
+    [undefined, /Ta demande n’a pas abouti/],
   ])('explique un refus du serveur (%s), et relit les inscrits', async (reason, message) => {
     const { auth, registrations } = aServer();
     auth.register.mockRejectedValueOnce(new CommandFailed('refus', reason));
@@ -313,6 +368,77 @@ describe('s’inscrire à une édition', () => {
 
     expect((await screen.findByRole('alert')).textContent).toMatch(message);
     expect(registrations).toHaveBeenCalledTimes(2);
+  });
+
+  it('sa connexion disparue pendant qu’il choisit, un membre peut se reconnecter', async () => {
+    const { auth, registrations } = aServer();
+    openInhouse({ auth, registrations });
+    fireEvent.click(await button('S’inscrire'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Top' }));
+    auth.register.mockRejectedValueOnce(new CommandFailed('refus', 'unauthenticated'));
+    auth.myRegistration.mockRejectedValueOnce(new CommandFailed('refus', 'unauthenticated'));
+    fireEvent.click(await button('Confirmer'));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Ta connexion a expiré/);
+    expect(screen.queryByText(/On n’a pas pu savoir/)).toBeNull();
+    const again = await button('Se reconnecter');
+    expect(document.activeElement).toBe(again);
+    fireEvent.click(again);
+    expect(auth.signIn).toHaveBeenCalledOnce();
+  });
+
+  it('sa connexion disparue avant la lecture de son inscription, un membre le sait aussi', async () => {
+    const { auth, registrations } = aServer();
+    auth.myRegistration.mockRejectedValue(new CommandFailed('refus', 'unauthenticated'));
+    openInhouse({ auth, registrations });
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Ta connexion a expiré/);
+    expect(await button('Se reconnecter')).toBeDefined();
+  });
+
+  it('une réponse perdue après coup : l’inscription est faite, sans parler d’échec', async () => {
+    const { auth, registrations } = aServer();
+    openInhouse({ auth, registrations });
+    fireEvent.click(await button('S’inscrire'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Top' }));
+    const answer = auth.register.getMockImplementation();
+    auth.register.mockImplementationOnce(async (editionId, role) => {
+      await answer?.(editionId, role);
+      throw new TypeError('Failed to fetch');
+    });
+    fireEvent.click(await button('Confirmer'));
+
+    expect(await screen.findByText('Tu es inscrit · Top')).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('déjà désinscrit depuis un autre onglet : l’écran montre l’état réel, pas un échec', async () => {
+    const { auth, registrations } = aServer({ mine: 'MID' });
+    openInhouse({ auth, registrations });
+    await screen.findByText('Tu es inscrit · Mid');
+    const answer = auth.unregister.getMockImplementation();
+    auth.unregister.mockImplementationOnce(async () => {
+      await answer?.();
+      throw new CommandFailed('Tu n’es pas inscrit.', 'already_done');
+    });
+    fireEvent.click(await button('Annuler mon inscription'));
+
+    expect(await button('S’inscrire')).toBeDefined();
+    expect(screen.queryByText(/Tu es inscrit/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('ni réponse ni relecture : dit seulement qu’on ne sait pas', async () => {
+    const { auth, registrations } = aServer({ mine: 'MID' });
+    openInhouse({ auth, registrations });
+    await screen.findByText('Tu es inscrit · Mid');
+    auth.unregister.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    auth.myRegistration.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fireEvent.click(await button('Annuler mon inscription'));
+
+    expect(await screen.findByText(/On n’a pas pu savoir si tu es inscrit/)).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('une inscription illisible ne se présente pas comme une absence d’inscription', async () => {

@@ -55,6 +55,8 @@ const PAGES: readonly {
     account: 'hors-discord',
   },
   { name: 'inscription-pleine', address: '/event/e-pleine', shows: 'Complet', account: 'carte' },
+  { name: 'inscription-pleine-visiteur', address: '/event/e-pleine', shows: 'Déjà inscrit ?' },
+  { name: 'inscription-jour-j', address: '/event/e-soir', shows: 'Inscrits · 12 / 40' },
   { name: 'edition-externe', address: '/event/e-lan', shows: 'Misaine' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
@@ -277,11 +279,14 @@ for (const [name, address, account] of [
   ['inscrit', '/event/e-ih', 'inscrit'],
   ['hors-discord', '/event/e-ih', 'hors-discord'],
   ['pleine', '/event/e-pleine', 'carte'],
+  ['pleine-visiteur', '/event/e-pleine', undefined],
+  ['jour-j', '/event/e-soir', undefined],
 ] as const) {
   test(`en 320 px, l’inscription tient (${name})`, async ({ page, baseURL }) => {
     await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
     await openAt(page, baseURL, 320, address, account);
-    await expect(page.locator('.reg-button').first()).toBeVisible();
+    await expect(page.locator('.ev-registered')).toBeVisible();
+    await expect(page.locator('.reg-panel[aria-busy]')).toHaveCount(0);
 
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth).toBeLessThanOrEqual(320);

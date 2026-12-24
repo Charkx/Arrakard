@@ -167,6 +167,13 @@ describe('ma carte', () => {
 });
 
 describe('l’inscription du compte connecté', () => {
+  it('sans session enregistrée, se refuse comme une connexion expirée', async () => {
+    const { auth } = supabaseSession(CONFIG);
+
+    await expect(auth.myRegistration('e-1')).rejects.toMatchObject({ reason: 'unauthenticated' });
+    await expect(auth.register('e-1', 'TOP')).rejects.toMatchObject({ reason: 'unauthenticated' });
+  });
+
   /** Ce que reçoivent la base et les fonctions : l'adresse, et le corps envoyé. */
   function record(answers: Readonly<Record<string, () => Response>>) {
     const sent: { path: string; body: unknown }[] = [];

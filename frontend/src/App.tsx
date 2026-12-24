@@ -30,8 +30,8 @@ export function App() {
       <Flux intensity="dimmed" />
       <Navbar account={<AccountArea />} />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
-      <p role="note" className="read-only-banner">
-        {t('banner.readOnly')}
+      <p role="note" className="old-site-banner">
+        {t('banner.oldSite')}
       </p>
       <main className="main-content">
         <Routes>

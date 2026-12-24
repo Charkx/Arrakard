@@ -246,7 +246,7 @@ button {
 }
 
 /* Bandeau de la tranche 1 : le site se lit, les résultats se saisissent sur la v1 */
-.read-only-banner {
+.old-site-banner {
   margin: 0;
   padding: 6px 16px;
   text-align: center;

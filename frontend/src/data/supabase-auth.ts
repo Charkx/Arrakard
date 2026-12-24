@@ -193,7 +193,8 @@ export function supabaseSession(
   async function accessToken(): Promise<string> {
     const { data, error } = await client.getSession();
     if (error) throw error;
-    if (!data.session) throw new Error('Personne n’est connecté.');
+    // La même raison que le serveur : l'écran propose alors de se reconnecter.
+    if (!data.session) throw new CommandFailed('Personne n’est connecté.', 'unauthenticated');
     return data.session.access_token;
   }
 

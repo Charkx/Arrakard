@@ -440,6 +440,8 @@ export const DEMO_SITE: SiteData = {
       capacity: 40,
     }),
     'e-pleine': anUpcomingInhouse({ editionId: 'e-pleine', capacity: 12 }),
+    // Le jour de la soirée : la liste sans le bouton (ADR 0054).
+    'e-soir': anUpcomingInhouse({ editionId: 'e-soir', date: '2026-12-15', capacity: 40 }),
     'e-noel': {
       ...NO_RESULT,
       edition: aHeader({
