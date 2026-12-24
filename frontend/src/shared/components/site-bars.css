@@ -109,6 +109,21 @@
   border-color: var(--line);
 }
 
+/* Sur tablette, les quatre liens et le compte se serrent. */
+@media (max-width: 1023px) {
+  .navbar {
+    gap: var(--space-3);
+  }
+
+  .navbar-links {
+    gap: 0;
+  }
+
+  .navbar-links a {
+    padding: 0 var(--space-2);
+  }
+}
+
 /* ── Barre du bas ── sur téléphone seulement. */
 .bottom-bar {
   display: none;
@@ -151,6 +166,7 @@
   gap: var(--space-6) var(--space-12);
   padding: var(--space-8) var(--site-gutter-right) var(--space-8) var(--site-gutter-left);
   border-top: 1px solid var(--line);
+  background: var(--flux-veil, transparent);
   color: var(--ink-2);
 }
 

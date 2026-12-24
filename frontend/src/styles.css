@@ -252,6 +252,7 @@ button {
   text-align: center;
   font-size: 12px;
   color: var(--tier-gold-text);
-  background: color-mix(in srgb, var(--brand-gold) 8%, transparent);
+  --tint: color-mix(in srgb, var(--brand-gold) 8%, transparent);
+  background: linear-gradient(var(--tint), var(--tint)), var(--flux-veil, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--brand-gold) 20%, transparent);
 }

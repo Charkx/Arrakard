@@ -27,7 +27,13 @@
   opacity: 0.36;
 }
 
-/* Sur l'accueil, les particules sont plus claires : les blocs les couvrent davantage. */
+/* Sur l'accueil, les particules sont plus claires : un texte sans bloc pose ce voile,
+   qui les ramène à la clarté du fond atténué. */
+.flux--full ~ * {
+  --flux-veil: color-mix(in srgb, var(--surface-page) 70%, transparent);
+}
+
+/* Pour la même raison, les blocs les couvrent davantage. */
 .flux--full ~ .main-content {
   --block-fill: 82%;
 }

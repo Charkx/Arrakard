@@ -28,6 +28,7 @@ function activeLinkOf(navigation: string) {
 }
 
 const PAGES = [
+  ['Hub', '/'],
   ['Événements', '/events'],
   ['Joueurs', '/players'],
   ['Classement', '/leaderboard'],
@@ -38,6 +39,12 @@ describe.each(['Navigation principale', 'Navigation mobile'])('la barre « %s »
     openSite('/leaderboard');
 
     expect(linksOf(bar)).toEqual(PAGES);
+  });
+
+  it('signale l’accueil, et lui seul', () => {
+    openSite('/');
+
+    expect(activeLinkOf(bar)).toEqual([['Hub', 'page']]);
   });
 
   it('signale la page ouverte', () => {

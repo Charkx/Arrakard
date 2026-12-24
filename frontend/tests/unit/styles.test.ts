@@ -13,6 +13,8 @@ const BLOCK = read('shared/layout/layout.css');
 const GALLERY = read('features/gallery/gallery.css');
 const EDITION = read('features/edition/edition.css');
 const EDITIONS = read('features/editions/editions.css');
+const BARS = read('shared/components/site-bars.css');
+const HOME = read('features/home/home.css');
 const LEADERBOARD = read('features/leaderboard/leaderboard.css');
 const CARD = read('shared/components/player-card.css');
 
@@ -97,6 +99,13 @@ const galleryCard = (under: Color) =>
     ),
   );
 
+/** Le voile que le fond plein pose sous un texte sans bloc. */
+const veiled = over(
+  page,
+  numberIn(FLUX, /--flux-veil: color-mix\(in srgb, var\(--surface-page\) (\d+)%/),
+  dot,
+);
+
 const dimmedBlock = block(numberIn(BLOCK, /--block-fill, (\d+)%/), dimmed);
 
 /** Une ombre floue ne garde, au-delà du bord de sa forme, que la moitié de son opacité au plus. */
@@ -120,6 +129,26 @@ describe('le contraste du texte au-dessus d’une particule', () => {
     ['aucun bloc, fond atténué', dimmed],
   ])('reste d’au moins 4,5:1 sur %s', (_, background) => {
     expect(contrast(token('ink-3'), background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ['le pied de page', BARS, '.site-footer', '.site-footer p'],
+    ['le prochain événement', HOME, '.home-next', '.home-next .home-next-date'],
+    ['le lien du top 3', HOME, '.home-top3 h2', '.home-top3 h2 a'],
+    ['un message de l’accueil', HOME, '.home-message', '.home-message'],
+  ])('reste d’au moins 4,5:1 sur %s, sans bloc, fond plein', (_, css, zone, text) => {
+    expect(rule(css, zone)).toContain('var(--flux-veil, transparent)');
+    expect(contrast(textOf(css, text), veiled)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('reste d’au moins 4,5:1 sur le bandeau de l’ancien site, fond plein', () => {
+    const banner = rule(TOKENS, '.old-site-banner');
+    const tint = numberIn(banner, /--tint: color-mix\(in srgb, var\(--brand-gold\) (\d+)%/);
+
+    expect(banner).toContain('var(--flux-veil, transparent)');
+    expect(
+      contrast(textOf(TOKENS, '.old-site-banner'), over(token('brand-gold'), tint, veiled)),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   const STANDINGS_ROWS = [

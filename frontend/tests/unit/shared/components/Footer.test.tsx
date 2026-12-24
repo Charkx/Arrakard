@@ -24,6 +24,7 @@ describe('le pied de page', () => {
     openSite('/leaderboard');
 
     expect(linksOf('Pied de page')).toEqual([
+      ['Hub', '/'],
       ['Événements', '/events'],
       ['Joueurs', '/players'],
       ['Classement', '/leaderboard'],
@@ -47,6 +48,7 @@ describe('le pied de page', () => {
     openSite('/leaderboard');
 
     expect(linksOf('Footer')).toEqual([
+      ['Hub', '/'],
       ['Events', '/events'],
       ['Players', '/players'],
       ['Leaderboard', '/leaderboard'],
