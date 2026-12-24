@@ -71,7 +71,7 @@ export function sheetOf(match: EditionMatch): StartingSheet {
 /**
  * Les joueurs, parmi `players`, à proposer comme MVP de soirée : ceux d'un match
  * publié (ADR 0050), et le MVP actuel, qu'un admin doit pouvoir voir et retirer
- * même sans match publié (ADR 0051). Aucun tant que rien n'est publié.
+ * même sans match publié (ADR 0052). Aucun tant que rien n'est publié.
  */
 export function eventMvpCandidates(
   matches: readonly EditionMatch[],
