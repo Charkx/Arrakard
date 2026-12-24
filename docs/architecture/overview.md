@@ -34,16 +34,16 @@ flowchart LR
 
 Schéma indicatif, à figer en tranche 1 :
 
-| Faits                                               | Projections                                               |
-| --------------------------------------------------- | --------------------------------------------------------- |
-| `seasons` (dates, état)                             | `player_season_ratings` (note, sous-notes, palier, forme) |
-| `editions` (avec `scoring`, `version`)              | `player_edition_history`                                  |
-| `matches`, `performances` (`player_id` obligatoire) | `edition_standings`                                       |
-| `players`, `player_aliases`                         | `player_badges`                                           |
-| `teams`, `team_memberships` (datées)                | `publication_recaps`, `recap_risers`, `player_timeline`   |
-| `card_customizations`, `registrations`              |                                                           |
-| `edition_participants` (événements externes)        |                                                           |
-| `publications`                                      |                                                           |
+| Faits                                               | Projections                                                               |
+| --------------------------------------------------- | ------------------------------------------------------------------------- |
+| `seasons` (dates, état)                             | `player_season_ratings` (note, sous-notes, palier, forme)                 |
+| `editions` (avec `scoring`, `version`)              | `player_edition_history`                                                  |
+| `matches`, `performances` (`player_id` obligatoire) | `edition_standings`                                                       |
+| `players`, `player_aliases`                         | `player_badges`                                                           |
+| `teams`, `team_memberships` (datées)                | `publication_recaps`, `recap_risers`, `player_timeline`, `season_rewards` |
+| `card_customizations`, `registrations`              |                                                                           |
+| `edition_participants` (événements externes)        |                                                                           |
+| `publications`                                      |                                                                           |
 
 Règles :
 

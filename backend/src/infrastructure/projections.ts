@@ -1,4 +1,4 @@
-import type { Projections } from '../domain/index.ts';
+import type { Projections, SeasonReward } from '../domain/index.ts';
 
 /**
  * Les projections du domaine, mises à plat : une propriété par colonne SQL
@@ -12,6 +12,7 @@ export interface ProjectionRows {
   readonly publication_recaps: readonly Record<string, string | number | null>[];
   readonly recap_risers: readonly Record<string, string | number | boolean>[];
   readonly player_timeline: readonly Record<string, string | number | null | readonly string[]>[];
+  readonly season_rewards: readonly Record<string, string | number | null>[];
 }
 
 export function toProjectionRows(projections: Projections): ProjectionRows {
@@ -106,5 +107,23 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       editions_played: step.editionsPlayed,
       top_champions: step.topChampions,
     })),
+    season_rewards: projections.seasonRewards.map(toRewardRow),
+  };
+}
+
+/** Une ligne a toutes les colonnes : celles des autres récompenses sont nulles. */
+function toRewardRow(reward: SeasonReward): ProjectionRows['season_rewards'][number] {
+  const [playerId, partnerId] =
+    reward.kind === 'bestDuo' ? reward.playerIds : [reward.playerId, null];
+  return {
+    season_id: reward.seasonId,
+    kind: reward.kind,
+    player_id: playerId,
+    partner_id: partnerId,
+    games: reward.kind === 'bestDuo' ? reward.games : null,
+    wins: reward.kind === 'bestDuo' ? reward.wins : null,
+    rating_before: reward.kind === 'mostImproved' ? reward.ratingBefore : null,
+    rating_after: reward.kind === 'mostImproved' ? reward.ratingAfter : null,
+    titles: reward.kind === 'mostEventMvps' ? reward.titles : null,
   };
 }
