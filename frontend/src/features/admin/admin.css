@@ -146,7 +146,8 @@
   min-width: 0;
 }
 
-.admin-form select {
+.admin-form select,
+.admin-card-choice {
   padding: 8px 10px;
   border: 0.5px solid var(--line);
   border-radius: var(--radius-sm);
@@ -154,6 +155,15 @@
   color: var(--ink);
   font: inherit;
   max-width: 100%;
+}
+
+/* Choisir l'édition à publier, à la place de son nom (#150). */
+.admin-card-choice {
+  width: 100%;
+  min-height: var(--size-touch);
+  margin-top: var(--space-2);
+  font-weight: 700;
+  text-overflow: ellipsis;
 }
 
 .admin-checks {

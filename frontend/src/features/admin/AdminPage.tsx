@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAdminSource, useAuthSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason, AdminSource } from '../../data/admin-source.ts';
 import type { AuthSource } from '../../data/auth-source.ts';
@@ -12,11 +12,11 @@ import { todayInParis } from '../../shared/today.ts';
 import {
   adminSummary,
   bySeason,
+  editionToPublish,
   isFreshAdmin,
   timeSince,
   type AdminEdition,
   type AdminSeasonSection,
-  type AdminSummary,
   type DraftMatch,
   type EditionChange,
   type RatingRulesName,
@@ -24,6 +24,7 @@ import {
 import { NewEditionPanel } from './EditionFormPage.tsx';
 import { Published, PublishTab, type JustPublished } from './PublishTab.tsx';
 import { SeasonPanel } from './SeasonPanel.tsx';
+import { Summary } from './Summary.tsx';
 
 type State =
   | { readonly status: 'loading' }
@@ -37,9 +38,8 @@ type State =
       readonly editions: AdminEdition[];
       readonly activeSeason: ActiveSeason | null;
       readonly rules: RatingRulesName;
-      readonly summary: AdminSummary;
-      /** La dernière modification de l'édition à publier, si elle en a une. */
-      readonly lastChange: EditionChange | null;
+      /** La dernière modification de chaque édition qui a des brouillons, si elle en a une. */
+      readonly lastChanges: ReadonlyMap<string, EditionChange | null>;
     };
 
 /** Un admin à jour, puis ses éditions ; sinon, un refus (ADR 0030). */
@@ -54,14 +54,31 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
     admin.activeSeason(),
     admin.ratingRules(),
   ]);
-  const summary = adminSummary(editions, todayInParis());
   // Le bandeau n'est qu'un avertissement : sans journal lisible, la page s'affiche quand même.
-  const lastChange =
-    summary.toPublish === null
-      ? null
-      : await admin.lastEditionChange(summary.toPublish.editionId).catch(() => null);
-  return { status: 'ready', name: user.name, editions, activeSeason, rules, summary, lastChange };
+  // Lu d'avance pour chaque édition : changer d'édition n'attend rien.
+  const lastChanges = new Map(
+    await Promise.all(
+      editionsWithDraftsOf(editions).map(
+        async ({ editionId }) =>
+          [editionId, await admin.lastEditionChange(editionId).catch(() => null)] as const,
+      ),
+    ),
+  );
+  return { status: 'ready', name: user.name, editions, activeSeason, rules, lastChanges };
 }
+
+const editionsWithDraftsOf = (editions: readonly AdminEdition[]) =>
+  adminSummary(editions, todayInParis()).editionsWithDrafts;
+
+const withoutDrafts = (state: State, publishedId: string): State =>
+  state.status === 'ready'
+    ? {
+        ...state,
+        editions: state.editions.map((e) =>
+          e.editionId === publishedId ? { ...e, draftCount: 0 } : e,
+        ),
+      }
+    : state;
 
 type TabId = 'editions' | 'entry' | 'publish';
 
@@ -90,12 +107,25 @@ export function AdminPage() {
   // Une commande réussie recharge la page : le serveur dit ce qui a changé.
   const [version, setVersion] = useState(0);
   const [published, setPublished] = useState<JustPublished | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [params, setParams] = useSearchParams();
+  // L'édition affichée, que l'adresse retient pour le retour d'une autre page (#150).
+  const [shownId, setShownId] = useState(params.get('edition'));
+  // Chaque choix de l'admin repart d'un onglet neuf. Pas `shownId` : quand la page change
+  // d'édition d'elle-même, l'onglet doit garder le message qui dit pourquoi.
+  const [choices, setChoices] = useState(0);
 
   useEffect(() => {
     let current = true;
     loadAdmin(auth, admin).then(
       (loaded) => {
-        if (current) setState(loaded);
+        if (!current) return;
+        setState(loaded);
+        if (loaded.status !== 'ready') return;
+        // Retenue même sans choix : une relecture ne saute pas vers une édition plus récente.
+        setShownId(
+          (id) => editionToPublish(editionsWithDraftsOf(loaded.editions), id)?.editionId ?? null,
+        );
       },
       () => {
         if (current) setState({ status: 'error' });
@@ -105,6 +135,17 @@ export function AdminPage() {
       current = false;
     };
   }, [auth, admin, version]);
+
+  const reload = () => {
+    setVersion((v) => v + 1);
+  };
+
+  const summary = adminSummary(state.status === 'ready' ? state.editions : [], todayInParis());
+  const toPublish = editionToPublish(summary.editionsWithDrafts, shownId);
+  const lastChange =
+    state.status === 'ready' && toPublish !== null
+      ? (state.lastChanges.get(toPublish.editionId) ?? null)
+      : null;
 
   if (state.status === 'signedOut') return <Navigate to="/login" replace />;
 
@@ -121,10 +162,18 @@ export function AdminPage() {
       {state.status === 'refused' && <Refused expired={state.expired} />}
       {state.status === 'ready' && (
         <>
-          <Summary summary={state.summary} rules={state.rules} />
-          {state.lastChange !== null && !state.lastChange.byMe && (
-            <ChangeNotice change={state.lastChange} />
-          )}
+          <Summary
+            summary={summary}
+            rules={state.rules}
+            toPublish={toPublish}
+            locked={publishing}
+            onChoose={(editionId) => {
+              setShownId(editionId);
+              setParams({ edition: editionId }, { replace: true });
+              setChoices((n) => n + 1);
+            }}
+          />
+          {lastChange !== null && !lastChange.byMe && <ChangeNotice change={lastChange} />}
           <nav className="admin-links">
             <span className="admin-who">{t('admin.signedInAs', { name: state.name })}</span>
             <Link className="admin-back" to="/admin/teams">
@@ -150,20 +199,24 @@ export function AdminPage() {
               <EditionsTab
                 editions={state.editions}
                 activeSeason={state.activeSeason}
-                onChanged={() => {
-                  setVersion((v) => v + 1);
-                }}
+                onChanged={reload}
               />
             )}
-            {tab === 'entry' && <EntryTab edition={state.summary.toPublish} />}
+            {tab === 'entry' && <EntryTab edition={toPublish} />}
             {tab === 'publish' && (
               <PublishTab
-                edition={state.summary.toPublish}
+                key={choices}
+                edition={toPublish}
+                several={summary.editionsWithDrafts.length > 1}
                 published={published}
-                onPublished={setPublished}
-                onStale={() => {
-                  setVersion((v) => v + 1);
+                onSending={setPublishing}
+                onPublished={(done) => {
+                  setPublished(done);
+                  // Sans attendre la relecture : l'édition publiée n'a plus de brouillon.
+                  setState((before) => withoutDrafts(before, done.editionId));
+                  setShownId(null);
                 }}
+                onReload={reload}
               />
             )}
           </Tabs>
@@ -183,74 +236,6 @@ function Refused({ expired }: { readonly expired: boolean }) {
           {t('admin.refused.login')}
         </Link>
       )}
-    </div>
-  );
-}
-
-/** Une carte de résumé : un libellé, une valeur, une précision. */
-function SummaryCard({
-  label,
-  value,
-  detail,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly detail?: ReactNode;
-}) {
-  return (
-    <section aria-label={label}>
-      <Block>
-        <p className="admin-card-label">{label}</p>
-        <p className="admin-card-value">{value}</p>
-        {detail}
-      </Block>
-    </section>
-  );
-}
-
-function Summary({
-  summary: { toPublish, next },
-  rules,
-}: {
-  readonly summary: AdminSummary;
-  readonly rules: RatingRulesName;
-}) {
-  const { t } = useI18n();
-  const registrations = (edition: AdminEdition) => {
-    if (edition.capacity !== null) {
-      return t('admin.summary.registrations.capacity', {
-        n: edition.registrationCount,
-        capacity: edition.capacity,
-      });
-    }
-    return edition.registrationCount === 1
-      ? t('admin.summary.registrations.one')
-      : t('admin.summary.registrations', { n: edition.registrationCount });
-  };
-
-  return (
-    <div className="admin-summary">
-      <SummaryCard
-        label={t('admin.summary.toPublish')}
-        value={toPublish?.name ?? t('admin.summary.nothing')}
-        detail={
-          toPublish === null ? undefined : (
-            <span className="admin-badge-draft">{t('admin.summary.draft')}</span>
-          )
-        }
-      />
-      <SummaryCard
-        label={t('admin.summary.next')}
-        value={next?.name ?? t('admin.summary.noNext')}
-        detail={
-          next === null ? undefined : <p className="admin-card-detail">{registrations(next)}</p>
-        }
-      />
-      <SummaryCard
-        label={t('admin.summary.rules')}
-        value={t(`admin.rules.${rules}`)}
-        detail={<p className="admin-card-detail">{t(`admin.rules.${rules}.detail`)}</p>}
-      />
     </div>
   );
 }
@@ -294,7 +279,7 @@ type DraftsState =
 function EntryTab({ edition }: { readonly edition: AdminEdition | null }) {
   const { t } = useI18n();
   if (edition === null) return <p className="admin-empty">{t('admin.entry.empty')}</p>;
-  return <EditionDrafts edition={edition} />;
+  return <EditionDrafts key={edition.editionId} edition={edition} />;
 }
 
 function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
