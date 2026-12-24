@@ -897,6 +897,18 @@ const ADMIN_LEAGUE_MATCH = anEditionMatch({
     };
   }),
 });
+/** Deux noms longs qui commencent par les mêmes trois lettres : l'écu ne les distingue pas. */
+const LONG_NAMES_MATCH = {
+  ...ADMIN_LEAGUE_MATCH,
+  matchId: 'm-2',
+  matchNumber: 2,
+  draft: true,
+  winnerTeam: 'Gardiens du Phare',
+  performances: ADMIN_LEAGUE_MATCH.performances.map((performance) => ({
+    ...performance,
+    team: performance.side === 'A' ? 'Gardiens du Phare' : 'Gardiens des Hautes-Marées',
+  })),
+};
 
 /** Ce que l'espace admin lit ; toute commande reste refusée. */
 export const DEMO_ADMIN: AdminSource = {
@@ -933,7 +945,7 @@ export const DEMO_ADMIN: AdminSource = {
       players: PLAYERS.map(({ playerId, nickname }) => ({ id: playerId, nickname })),
     }),
   editionMatches: (editionId) => {
-    if (editionId === 'e-ligue') return Promise.resolve([ADMIN_LEAGUE_MATCH]);
+    if (editionId === 'e-ligue') return Promise.resolve([ADMIN_LEAGUE_MATCH, LONG_NAMES_MATCH]);
     return Promise.resolve(
       editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : [],
     );

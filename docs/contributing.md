@@ -308,8 +308,8 @@ horizontalement ou appelle une adresse non prévue. Elle ne juge pas la ressembl
 
 Elle vérifie aussi, sur chaque page, ce qui permet de lire et d'utiliser le site
 (`accessibility.ts`) : contraste du texte tel qu'il s'affiche (4,5:1), ordre des titres,
-nom de chaque bouton et de chaque champ, taille des zones à toucher, contour visible au
-clavier. Ce contrôle ne remplace ni un essai au lecteur d'écran, ni un vrai téléphone.
+nom de chaque bouton et de chaque champ, taille des zones à toucher. Huit pages sont aussi
+parcourues à la touche Tab : le contour du focus doit toujours se voir. Ce contrôle ne remplace ni un essai au lecteur d'écran, ni un vrai téléphone.
 
 Les données viennent de `frontend/tests/visual/demo-site.ts`. Elles sont inventées et le
 restent : le dépôt est public, ses captures aussi. Une nouvelle page s'ajoute à la liste

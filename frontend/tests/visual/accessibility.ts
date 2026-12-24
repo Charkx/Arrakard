@@ -43,8 +43,8 @@ async function structureProblems(page: Page): Promise<string[]> {
       }
       level = next;
     }
-    const mains = document.querySelectorAll('h1').length;
-    if (mains !== 1) found.push(`${String(mains)} titres h1`);
+    const mainTitles = document.querySelectorAll('h1').length;
+    if (mainTitles !== 1) found.push(`${String(mainTitles)} titres h1`);
 
     for (const landmark of document.querySelectorAll('nav, aside, table')) {
       if (shown(landmark) && !landmark.matches('[aria-label], [aria-labelledby]')) {
@@ -151,15 +151,17 @@ function readTexts({ zone, hidden }: { zone: string; hidden: string }): ShownTex
     if (!element || text === '' || !isMeasured(element)) continue;
     const range = document.createRange();
     range.selectNodeContents(walker.currentNode);
-    const boxes = [...range.getClientRects()].filter((box) => {
-      if (box.width < 2 || box.height < 2) return false;
-      // Coupé par un tableau qui défile, le texte n'est pas là où ses mesures le disent.
+    const boxes = [...range.getClientRects()].flatMap((box) => {
+      // Coupé par « … » ou par un tableau qui défile, seule sa partie visible compte.
+      let { left, right } = box;
       for (let e: Element | null = element; e; e = e.parentElement) {
         if (getComputedStyle(e).overflowX === 'visible') continue;
         const frame = e.getBoundingClientRect();
-        if (box.left < frame.left - 1 || box.right > frame.right + 1) return false;
+        left = Math.max(left, frame.left);
+        right = Math.min(right, frame.right);
       }
-      return true;
+      if (right - left < 2 || box.height < 2) return [];
+      return [new DOMRect(left, box.y, right - left, box.height)];
     });
     if (boxes.length > 0) {
       texts.push({ text, color: colorOf(element), boxes: boxes.map((box) => boxOf(box)) });

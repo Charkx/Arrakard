@@ -511,6 +511,8 @@ for (const { width, folder } of [
     page,
     baseURL,
   }) => {
+    // Dix mesures d'accessibilité : une par fond et par palier.
+    test.slow();
     await openAt(page, baseURL, width, '/player/p-fanal', 'fanal');
     const fits = async () => {
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -1153,19 +1155,28 @@ for (const { width, height } of VIEWPORTS) {
       await page.setViewportSize({ width, height });
       const hidden: string[] = [];
       let stops = 0;
+      let wasLast = false;
 
       for (; stops < 200; stops += 1) {
         await page.keyboard.press('Tab');
         const stop = await page.evaluate(focusedStop);
         if (stop === 'fin') break;
         if (stop !== null) hidden.push(stop);
+        wasLast = await page.evaluate(isLastStop);
       }
 
       expect(stops).toBeGreaterThan(8);
       expect(stops, 'Le clavier reste coincé').toBeLessThan(200);
+      expect(wasLast, 'Le focus s’est perdu avant la fin de la page').toBe(true);
       expect(hidden).toEqual([]);
     });
   }
+}
+
+/** Dans la page : est-ce le dernier lien, celui du pied de page ou de la barre du bas ? */
+function isLastStop(): boolean {
+  const links = [...document.querySelectorAll('.site-footer a, .bottom-bar a')];
+  return document.activeElement === links.filter((link) => link.checkVisibility()).at(-1);
 }
 
 /** Dans la page : ce qui cache l'élément au focus ; null s'il se voit, « fin » après le dernier. */
