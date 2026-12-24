@@ -63,6 +63,25 @@ export interface PlayedMatch {
   readonly assists: number;
 }
 
+/** Une étape de la frise du joueur (vue `player_timeline_view`) : sa carte après une publication. */
+export interface PlayerStep {
+  readonly publicationId: string;
+  /** Date et heure ISO. */
+  readonly publishedAt: string;
+  readonly editionName: string;
+  /** Null si cette publication lui a donné sa première note de la saison. */
+  readonly ratingBefore: number | null;
+  readonly rating: number;
+  readonly impact: number;
+  readonly consistency: number;
+  readonly clutch: number;
+  readonly tier: Tier;
+  readonly role: Role;
+  readonly games: number;
+  readonly editionsPlayed: number;
+  readonly topChampions: readonly string[];
+}
+
 /** Un joueur fusionné dans un autre : son ancien lien mène au joueur conservé. */
 export interface MergedPlayer {
   readonly mergedInto: string;
@@ -73,6 +92,11 @@ export interface PlayerPageData {
   readonly matches: readonly PlayedMatch[];
   /** Absente tant que la base en ligne n'a pas la vue, ou si elle n'a pas pu être lue (ADR 0055). */
   readonly customization?: PlayerCustomization | undefined;
+  /**
+   * Sa frise de la saison active, de la plus ancienne étape à la plus récente. Absente tant
+   * que la base en ligne n'a pas la vue, ou si elle n'a pas pu être lue (ADR 0056).
+   */
+  readonly timeline?: readonly PlayerStep[] | undefined;
 }
 
 /** Les matchs du plus récent au plus ancien : par date d'édition, puis par numéro de match. */

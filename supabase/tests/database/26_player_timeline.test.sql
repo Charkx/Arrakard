@@ -9,8 +9,8 @@ select has_view('public', 'player_timeline_view', 'vue de l''onglet Frise');
 -- ── Données ──────────────────────────────────────────────────────────────────
 insert into organizations (id, slug, name) values
   ('00000000-0000-0000-0000-00000000000a', 'essai-frise', 'Arrakis');
-insert into seasons (id, organization_id, name, status) values
-  ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'Saison 3', 'open');
+insert into seasons (id, organization_id, name, year, status) values
+  ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'Saison 3', 2026, 'open');
 insert into players (id, organization_id, nickname) values
   ('30000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'Zéphyr');
 insert into editions (id, organization_id, season_id, name, type, date, prestige) values

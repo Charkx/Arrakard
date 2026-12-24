@@ -168,8 +168,8 @@ function readTexts({ zone, hidden }: { zone: string; hidden: string }): ShownTex
     }
   }
   for (const field of document.querySelectorAll<HTMLInputElement>(
-    // Un sélecteur de couleur montre une pastille, sans texte.
-    'input:not([type=checkbox], [type=radio], [type=file], [type=color]), select, textarea',
+    // Un sélecteur de couleur montre une pastille, un curseur sa position : sans texte.
+    'input:not([type=checkbox], [type=radio], [type=file], [type=color], [type=range]), select, textarea',
   )) {
     if (!isMeasured(field)) continue;
     const empty = field.value === '' && field.placeholder;
