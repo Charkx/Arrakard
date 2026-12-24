@@ -9,8 +9,9 @@ import {
   type StandingRow,
 } from '#src/features/edition/edition.ts';
 import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
+import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import { aMatch, aProfile, openSite } from '#support/render.tsx';
-import { aSeasonCard } from '#support/site-data.ts';
+import { aPermanentTeam, aSeasonCard } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -359,7 +360,7 @@ describe('la page d’une édition', () => {
     openEdition({ scoring: null }, { matches: toMatches(aFullMatch(1)) });
 
     await screen.findAllByRole('tab');
-    expect(tabs()).toEqual(['Journées', 'Équipes']);
+    expect(tabs()).toEqual(['Journées', 'Classement', 'Équipes']);
   });
 
   it('montre les participants d’un événement externe, qui n’a ni match ni onglet', async () => {
@@ -676,13 +677,12 @@ describe('les couleurs des équipes', () => {
     );
   const matches = toMatches(aFullMatch(1));
   const teamColors = [
-    {
+    aPermanentTeam({
       id: 't-1',
       tag: matches[0]?.teamA ?? '',
       name: 'Une équipe',
       color: '#3fb8c9',
-      archived: false,
-    },
+    }),
   ];
 
   it('teintent l’écu dans une ligue ; une équipe sans couleur reste neutre', async () => {
@@ -697,5 +697,127 @@ describe('les couleurs des équipes', () => {
     await theMatch();
 
     expect(crestColors()).toEqual(['', '']);
+  });
+});
+
+describe('le classement de ligue', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-02-15T12:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const [match] = toMatches(aFullMatch(1));
+  if (match === undefined) throw new Error('Un match est attendu.');
+  const loser = match.winnerTeam === match.teamA ? match.teamB : match.teamA;
+  const aTeamOf = (tag: string, overrides: Partial<TeamWithColor> = {}) =>
+    aPermanentTeam({
+      id: `t-${tag}`,
+      tag,
+      name: `Équipe ${tag}`,
+      divisions: ['div2'],
+      ...overrides,
+    });
+  const teamColors = [
+    aTeamOf(match.winnerTeam),
+    aTeamOf(loser),
+    aTeamOf('NEW'),
+    aTeamOf('OLD', { archived: true }),
+    aTeamOf('TOP', { divisions: ['div1'] }),
+  ];
+  const table = async () => {
+    fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
+    const [, ...rows] = within(
+      screen.getByRole('table', { name: 'Classement de ligue' }),
+    ).getAllByRole('row');
+    return rows.map((row) =>
+      [...row.querySelectorAll('td')].map(
+        (cell) => cell.querySelector('.ev-team-link')?.textContent ?? cell.textContent,
+      ),
+    );
+  };
+
+  it('montre les équipes de la division, même celle qui n’a pas joué', async () => {
+    openEdition(
+      { type: 'league_div2', hasPublishedResults: true },
+      { matches: [match], teamColors },
+    );
+
+    expect(await table()).toEqual([
+      ['1', `Équipe ${match.winnerTeam}`, '1', '0'],
+      ['2', 'Équipe NEW', '0', '0'],
+      ['3', `Équipe ${loser}`, '0', '1'],
+    ]);
+    expect(screen.getByRole('link', { name: 'Équipe NEW' }).getAttribute('href')).toBe(
+      '/team/t-NEW',
+    );
+  });
+
+  it('met tout le monde à zéro sans match publié', async () => {
+    openEdition({ type: 'league_div2' }, { teamColors: [aTeamOf('NEW'), aTeamOf('AUT')] });
+
+    expect(await table()).toEqual([
+      ['1', 'Équipe AUT', '0', '0'],
+      ['1', 'Équipe NEW', '0', '0'],
+    ]);
+  });
+
+  it('montre la division à zéro si la ligue est clôturée sans match', async () => {
+    openEdition(
+      { type: 'league_div2', closedAt: '2026-02-14T10:00:00.000Z' },
+      { teamColors: [aTeamOf('NEW')] },
+    );
+
+    expect(await table()).toEqual([['1', 'Équipe NEW', '0', '0']]);
+  });
+
+  it('sans la liste des équipes, montre celles qui ont joué', async () => {
+    openEdition({ type: 'league_div2', hasPublishedResults: true }, { matches: [match] });
+
+    expect(await table()).toEqual([
+      ['1', match.winnerTeam, '1', '0'],
+      ['2', loser, '0', '1'],
+    ]);
+  });
+
+  it('ne garde que les équipes qui ont joué une fois la ligue terminée', async () => {
+    openEdition(
+      { type: 'league_div2', hasPublishedResults: true, closedAt: '2026-02-14T10:00:00.000Z' },
+      { matches: [match], teamColors },
+    );
+
+    expect((await table()).map(([, team]) => team)).toEqual([
+      `Équipe ${match.winnerTeam}`,
+      `Équipe ${loser}`,
+    ]);
+  });
+
+  it('réunit une équipe écrite par son tag puis par son nom', async () => {
+    const again = {
+      ...match,
+      matchId: 'm-2',
+      matchNumber: 2,
+      teamA: `Équipe ${match.winnerTeam}`,
+      teamB: loser,
+      winnerTeam: `Équipe ${match.winnerTeam}`,
+    };
+    openEdition(
+      { type: 'league_div2', hasPublishedResults: true, closedAt: '2026-02-14T10:00:00.000Z' },
+      { matches: [match, again], teamColors },
+    );
+
+    expect(await table()).toEqual([
+      ['1', `Équipe ${match.winnerTeam}`, '2', '0'],
+      ['2', `Équipe ${loser}`, '0', '2'],
+    ]);
+  });
+
+  it('n’existe pas hors d’une ligue', async () => {
+    openEdition({ type: 'tournament' }, { matches: [match], standings: [aStanding()], teamColors });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
+
+    expect(screen.queryByRole('table', { name: 'Classement de ligue' })).toBeNull();
   });
 });

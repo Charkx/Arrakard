@@ -30,11 +30,14 @@ import { ChampionLineup } from './ChampionLineup.tsx';
 import {
   attendance,
   finalOf,
+  leagueTable,
   ratedChampionLineup,
   ratedEditionTeams,
   type EditionPageData,
+  type LeagueTableRow,
 } from './edition.ts';
 import { Format } from './Format.tsx';
+import { LeagueTable } from './LeagueTable.tsx';
 import { Matches } from './Matches.tsx';
 import { Registered } from './Registered.tsx';
 import { Standings } from './Standings.tsx';
@@ -104,7 +107,8 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   // Le jour de la soirée, la liste reste sans le bouton (ADR 0054).
   const listed = registrationsListed(edition, today);
   const { registered, offered, mine, full, actions } = useRegistrations(edition, { listed, open });
-  const hasResults = matches.length > 0 || standings.length > 0;
+  const league = leagueTable(data, today);
+  const hasResults = matches.length > 0 || standings.length > 0 || league.length > 0;
   const lineup = status === 'completed' ? ratedChampionLineup(data) : null;
 
   return (
@@ -145,7 +149,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           <Participants participants={participants} />
         )
       ) : hasResults ? (
-        <Results data={data} />
+        <Results data={data} league={league} />
       ) : (
         status !== 'upcoming' && (
           <Block>
@@ -263,7 +267,13 @@ function Participants({ participants }: Pick<EditionPageData, 'participants'>) {
 }
 
 /** Les onglets d'une édition : un onglet sans contenu ne paraît pas. */
-function Results({ data }: { readonly data: EditionPageData }) {
+function Results({
+  data,
+  league,
+}: {
+  readonly data: EditionPageData;
+  readonly league: readonly LeagueTableRow[];
+}) {
   const { t } = useI18n();
   const { edition, matches, standings } = data;
   const inMatchdays = isLeague(edition.type);
@@ -282,15 +292,27 @@ function Results({ data }: { readonly data: EditionPageData }) {
           },
         ]
       : []),
-    ...(standings.length > 0
+    ...(standings.length > 0 || league.length > 0
       ? [
           {
             id: 'standings',
             label: t('edition.tab.standings'),
             content: (
-              <Block>
-                <Standings rows={standings} />
-              </Block>
+              <div className="ev-matchdays">
+                {league.length > 0 && (
+                  <Block>
+                    <LeagueTable rows={league} />
+                  </Block>
+                )}
+                {standings.length > 0 && (
+                  <section aria-label={t('edition.standings')}>
+                    {league.length > 0 && <SectionTitle>{t('edition.standings')}</SectionTitle>}
+                    <Block>
+                      <Standings rows={standings} />
+                    </Block>
+                  </section>
+                )}
+              </div>
             ),
           },
         ]

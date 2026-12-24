@@ -1,4 +1,5 @@
 import type { EditionType } from '../facts.ts';
+import type { Division } from '../leaderboard/leaderboard.ts';
 
 /** À venir, en cours ou terminée : jamais saisi, toujours déduit des faits (ADR 0013). */
 export type EditionStatus = 'upcoming' | 'ongoing' | 'completed';
@@ -20,9 +21,14 @@ export interface EditionStatusFacts {
 export const isExternal = (type: EditionType): boolean =>
   type === 'external_event' || type === 'external_lan';
 
+/** La division que joue une ligue ; null pour une autre édition. */
+export function leagueDivision(type: EditionType): Division | null {
+  if (type === 'league_div1') return 'div1';
+  return type === 'league_div2' ? 'div2' : null;
+}
+
 /** Une ligue (glossaire) : la seule compétition jouée en journées, en deux divisions. */
-export const isLeague = (type: EditionType): boolean =>
-  type === 'league_div1' || type === 'league_div2';
+export const isLeague = (type: EditionType): boolean => leagueDivision(type) !== null;
 
 /**
  * Les équipes d'une édition sont-elles des rosters (glossaire) ? Oui pour une

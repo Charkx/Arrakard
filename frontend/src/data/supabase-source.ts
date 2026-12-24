@@ -716,7 +716,8 @@ async function loadTeam(
 
 /**
  * Les équipes et leur couleur, archivées comprises : leurs anciens matchs restent.
- * Aucune si la lecture échoue : les écus restent neutres. C'est aussi ce qui arrive
+ * Aucune si la lecture échoue : les écus restent neutres, et le classement de ligue ne
+ * montre que les équipes qui ont joué. C'est aussi ce qui arrive
  * tant que la base en ligne n'a pas la colonne (ticket #38).
  */
 async function loadTeamColors(
@@ -725,10 +726,10 @@ async function loadTeamColors(
 ): Promise<readonly TeamWithColor[]> {
   const teams = await client
     .from('teams')
-    .select('id, tag, name, color, archived_at')
+    .select('id, tag, name, color, divisions, archived_at')
     .eq('organization_id', organization)
     .overrideTypes<
-      { id: string; tag: string; name: string; color: string | null; archived_at: string | null }[],
+      (Omit<TeamWithColor, 'archived'> & { archived_at: string | null })[],
       { merge: false }
     >();
   if (teams.error) return [];

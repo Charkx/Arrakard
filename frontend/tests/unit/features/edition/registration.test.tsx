@@ -269,7 +269,10 @@ describe('s’inscrire à une édition', () => {
     expect(auth.register).toHaveBeenCalledExactlyOnceWith('e-1', 'JGL');
     expect(title()).toBe('Inscrits · 1');
     expect(screen.queryByRole('radio')).toBeNull();
-    expect(document.activeElement).toBe(await button('Modifier'));
+    const change = await button('Modifier');
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(change);
+    });
   });
 
   it('« Annuler » referme le choix sans rien envoyer', async () => {

@@ -135,14 +135,28 @@ describe('lire la plus grosse progression d’une édition', () => {
 describe('lire les couleurs des équipes', () => {
   it('donne chaque équipe, sa couleur, et si elle est archivée', async () => {
     const teams = [
-      { id: 't-1', tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived_at: '2026-12-01' },
+      {
+        id: 't-1',
+        tag: 'PHA',
+        name: 'Phares',
+        color: '#3fb8c9',
+        divisions: ['div1'],
+        archived_at: '2026-12-01',
+      },
     ];
     serveEdition({ edition_id: EDITION_ID }, { teams });
 
     const page = await supabaseSource().loadEdition(EDITION_ID);
 
     expect(page?.teamColors).toEqual([
-      { id: 't-1', tag: 'PHA', name: 'Phares', color: '#3fb8c9', archived: true },
+      {
+        id: 't-1',
+        tag: 'PHA',
+        name: 'Phares',
+        color: '#3fb8c9',
+        divisions: ['div1'],
+        archived: true,
+      },
     ]);
   });
 

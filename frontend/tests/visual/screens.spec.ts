@@ -62,6 +62,12 @@ const PAGES: readonly {
   { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
   { name: 'edition-ligue-finie', address: '/event/e-finie', shows: 'L’équipe championne · PHA' },
   { name: 'edition-ligue-classement', address: '/event/e-finie?tab=standings', shows: 'Total' },
+  {
+    name: 'edition-ligue-en-cours-classement',
+    address: '/event/e-2?tab=standings',
+    shows: 'Vent du Sud',
+  },
+  { name: 'edition-ligue-neuve', address: '/event/e-ligue-neuve', shows: 'Vent du Sud' },
   { name: 'edition-ligue-equipes', address: '/event/e-finie?tab=teams', shows: 'Balise' },
   { name: 'edition-ligue-format', address: '/event/e-finie?tab=format', shows: 'MVP de soirée' },
   { name: 'edition-sans-vainqueur', address: '/event/e-sans-vainqueur', shows: 'Terminée' },
@@ -877,6 +883,7 @@ for (const [name, address, texts] of [
     '/event/e-finie?tab=teams',
     '.ev-team-head h2, .ev-team-players .ak-player-name, .ev-team-players a',
   ],
+  ['ligue-classement', '/event/e-2?tab=standings', '.ev-soiree-table .ev-team-link'],
   ['format', '/event/e-1?tab=format', '.ev-scoring dt'],
   [
     'hors-saison',
