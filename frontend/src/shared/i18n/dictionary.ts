@@ -563,6 +563,18 @@ const fr = {
     'Sans cette finale, l’édition n’aura plus de vainqueur, et elle peut repasser « en cours ».',
   'admin.matches.mvpRemoved':
     'Le MVP de soirée n’a plus aucun match dans cette édition : il perd son titre.',
+  'admin.registrations.remove': 'Retirer',
+  'admin.registrations.removeLabel': 'Retirer {name}',
+  'admin.registrations.confirm':
+    'Retirer {name} de cette édition ? Sa place se libère, et {name} peut se réinscrire.',
+  'admin.registrations.confirmFinal':
+    'Retirer {name} de cette édition ? Sa place se libère, mais les inscriptions sont fermées : ce sera sans retour.',
+  'admin.registrations.confirmYes': 'Oui, retirer',
+  'admin.registrations.removed': '{name} n’est plus inscrit à cette édition.',
+  'admin.registrations.readOnly':
+    'Les premiers résultats sont publiés, ou l’édition est terminée : cette liste ne se modifie plus.',
+  'admin.registrations.noCard': 'Sans carte',
+  'admin.registrations.noRating': 'Sans note',
   'roster.starter': 'Titulaire',
   'roster.sub': 'Remplaçant',
   'roster.coach': 'Coach',
@@ -1188,6 +1200,18 @@ const en: Record<TextKey, string> = {
     'Without this final, the edition will have no winner, and it may go back to “ongoing”.',
   'admin.matches.mvpRemoved':
     'The event MVP has no match left in this edition: they lose their title.',
+  'admin.registrations.remove': 'Remove',
+  'admin.registrations.removeLabel': 'Remove {name}',
+  'admin.registrations.confirm':
+    'Remove {name} from this edition? Their spot opens up, and {name} can register again.',
+  'admin.registrations.confirmFinal':
+    'Remove {name} from this edition? Their spot opens up, but registration is closed: this cannot be undone.',
+  'admin.registrations.confirmYes': 'Yes, remove',
+  'admin.registrations.removed': '{name} is no longer registered for this edition.',
+  'admin.registrations.readOnly':
+    'The first results are published, or the edition is over: this list can no longer change.',
+  'admin.registrations.noCard': 'No card',
+  'admin.registrations.noRating': 'No rating',
   'roster.starter': 'Starter',
   'roster.sub': 'Substitute',
   'roster.coach': 'Coach',

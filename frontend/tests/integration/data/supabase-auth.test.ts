@@ -60,6 +60,9 @@ describe('la connexion par Supabase Auth', () => {
     await expect(admin.editionMatches(crypto.randomUUID())).rejects.toMatchObject({
       code: '42501',
     });
+    await expect(admin.registrations(crypto.randomUUID())).rejects.toMatchObject({
+      code: '42501',
+    });
     await expect(admin.lastEditionChange(crypto.randomUUID())).rejects.toMatchObject({
       code: '42501',
     });

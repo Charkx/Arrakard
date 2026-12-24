@@ -7,6 +7,7 @@ import type {
   RatingRulesName,
 } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
+import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { NamedPreview, PublicationResult } from '../features/admin/preview.ts';
@@ -49,6 +50,10 @@ export interface AdminSource {
   draftMatches(editionId: string): Promise<DraftMatch[]>;
   /** Tous les matchs d'une édition, publiés ou en brouillon, par numéro, avec leur feuille. */
   editionMatches(editionId: string): Promise<EditionMatch[]>;
+  /** Ses inscrits, avec de quoi les retirer ; null si la base n'a pas encore la fonction. */
+  registrations(editionId: string): Promise<readonly AdminRegistration[] | null>;
+  /** Retire un inscrit, jusqu'aux premiers résultats publiés (ADR 0054). */
+  removeRegistration(editionId: string, registrationId: string): Promise<void>;
   /** La dernière commande sur l'édition, d'après le journal ; null s'il n'en a aucune. */
   lastEditionChange(editionId: string): Promise<EditionChange | null>;
   /** Le jeu de règles de note en vigueur dans l'organisation. */
@@ -125,6 +130,9 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     editions: async () => (await source()).editions(),
     draftMatches: async (editionId) => (await source()).draftMatches(editionId),
     editionMatches: async (editionId) => (await source()).editionMatches(editionId),
+    registrations: async (editionId) => (await source()).registrations(editionId),
+    removeRegistration: async (editionId, registrationId) =>
+      (await source()).removeRegistration(editionId, registrationId),
     lastEditionChange: async (editionId) => (await source()).lastEditionChange(editionId),
     ratingRules: async () => (await source()).ratingRules(),
     activeSeason: async () => (await source()).activeSeason(),

@@ -11,6 +11,7 @@ import type {
 } from '@arrakis/backend/domain';
 import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
+import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { PublicationResult } from '../features/admin/preview.ts';
 import type { RosterStatus } from '../features/admin/teams.ts';
 import { CommandFailed, type AdminSource } from './admin-source.ts';
@@ -265,6 +266,28 @@ export function supabaseSession(
         winnerTeam: r.winner_team,
         performances: r.performances.map(({ player_id: playerId, ...p }) => ({ ...p, playerId })),
       }));
+    },
+    async registrations(editionId) {
+      // L'identifiant d'une inscription n'est pas public (ADR 0054) : une fonction réservée.
+      const db = rest(await accessToken());
+      const rows = await db.rpc('admin_registrations', {
+        org: await organizationId(db, organizationSlug),
+        edition: editionId,
+      });
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (rows.error?.code === UNKNOWN_FUNCTION) return null;
+      if (rows.error) throw rows.error;
+      return (rows.data as readonly AdminRegistrationRow[]).map((r) => ({
+        registrationId: r.registration_id,
+        playerId: r.player_id,
+        nickname: r.nickname,
+        role: r.role,
+        rating: r.rating,
+        tier: r.tier,
+      }));
+    },
+    removeRegistration: async (editionId, registrationId) => {
+      await command('remove-registration', { editionId, registrationId });
     },
     async lastEditionChange(editionId) {
       // Le journal ne se lit que par les admins de l'organisation (ADR 0009).
@@ -661,6 +684,19 @@ interface AdminEditionRow {
   readonly draft_count: number;
   readonly capacity: number | null;
   readonly registration_count: number;
+}
+
+/** Le code de l'API pour une fonction que la base n'a pas. */
+const UNKNOWN_FUNCTION = 'PGRST202';
+
+/** Une ligne de `admin_registrations` (migration 20261224140000_admin_registrations.sql). */
+interface AdminRegistrationRow {
+  readonly registration_id: string;
+  readonly role: AdminRegistration['role'];
+  readonly player_id: string | null;
+  readonly nickname: string;
+  readonly rating: number | null;
+  readonly tier: Tier | null;
 }
 
 /** Une ligne de `admin_last_edition_change` (migration 20261222030000_last_edition_change.sql). */

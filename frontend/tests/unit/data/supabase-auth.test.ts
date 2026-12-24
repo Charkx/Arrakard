@@ -166,6 +166,25 @@ describe('ma carte', () => {
   });
 });
 
+/** Ce que reçoivent la base et les fonctions : l'adresse, et le corps envoyé. */
+function record(answers: Readonly<Record<string, () => Response>>) {
+  const sent: { path: string; body: unknown }[] = [];
+  givenOldSession();
+  const others = globalThis.fetch;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      const name = pathname.split('/').at(-1) ?? '';
+      const answer = answers[name];
+      if (answer === undefined) return others(input, init);
+      sent.push({ path: pathname, body: JSON.parse(init?.body as string) });
+      return Promise.resolve(answer());
+    }),
+  );
+  return sent;
+}
+
 describe('l’inscription du compte connecté', () => {
   it('sans session enregistrée, se refuse comme une connexion expirée', async () => {
     const { auth } = supabaseSession(CONFIG);
@@ -173,25 +192,6 @@ describe('l’inscription du compte connecté', () => {
     await expect(auth.myRegistration('e-1')).rejects.toMatchObject({ reason: 'unauthenticated' });
     await expect(auth.register('e-1', 'TOP')).rejects.toMatchObject({ reason: 'unauthenticated' });
   });
-
-  /** Ce que reçoivent la base et les fonctions : l'adresse, et le corps envoyé. */
-  function record(answers: Readonly<Record<string, () => Response>>) {
-    const sent: { path: string; body: unknown }[] = [];
-    givenOldSession();
-    const others = globalThis.fetch;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((input: string | URL | Request, init?: RequestInit) => {
-        const { pathname } = new URL(input instanceof Request ? input.url : input);
-        const name = pathname.split('/').at(-1) ?? '';
-        const answer = answers[name];
-        if (answer === undefined) return others(input, init);
-        sent.push({ path: pathname, body: JSON.parse(init?.body as string) });
-        return Promise.resolve(answer());
-      }),
-    );
-    return sent;
-  }
 
   it('se lit par sa fonction, qui ne reçoit que l’édition', async () => {
     const sent = record({ my_registration: () => Response.json([{ role: 'JGL' }]) });
@@ -236,5 +236,66 @@ describe('l’inscription du compte connecté', () => {
     await expect(supabaseSession(CONFIG).auth.register('e-1', 'TOP')).rejects.toMatchObject({
       reason: 'edition_full',
     });
+  });
+});
+
+describe('les inscrits lus par un admin', () => {
+  it('se lisent par leur fonction, avec l’identifiant qui sert à les retirer', async () => {
+    const sent = record({
+      admin_registrations: () =>
+        Response.json([
+          {
+            registration_id: 'r-1',
+            role: 'TOP',
+            player_id: 'p-1',
+            nickname: 'Zéphyr',
+            rating: 83,
+            tier: 'gold',
+          },
+        ]),
+    });
+
+    expect(await supabaseSession(CONFIG).admin.registrations('e-1')).toEqual([
+      {
+        registrationId: 'r-1',
+        role: 'TOP',
+        playerId: 'p-1',
+        nickname: 'Zéphyr',
+        rating: 83,
+        tier: 'gold',
+      },
+    ]);
+    expect(sent).toMatchObject([
+      { path: '/rest/v1/rpc/admin_registrations', body: { edition: 'e-1' } },
+    ]);
+  });
+
+  it('sont null quand la base en ligne n’a pas encore la fonction ; un autre échec reste un échec', async () => {
+    record({
+      admin_registrations: () =>
+        Response.json({ code: 'PGRST202', message: 'absente' }, { status: 404 }),
+    });
+    expect(await supabaseSession(CONFIG).admin.registrations('e-1')).toBeNull();
+
+    record({
+      admin_registrations: () =>
+        Response.json({ code: '42501', message: 'Réservé' }, { status: 403 }),
+    });
+    await expect(supabaseSession(CONFIG).admin.registrations('e-1')).rejects.toMatchObject({
+      code: '42501',
+    });
+  });
+
+  it('se retirent par la commande du serveur', async () => {
+    const sent = record({ 'remove-registration': () => Response.json({ editionId: 'e-1' }) });
+
+    await supabaseSession(CONFIG).admin.removeRegistration('e-1', 'r-1');
+
+    expect(sent).toMatchObject([
+      {
+        path: '/functions/v1/remove-registration',
+        body: { editionId: 'e-1', registrationId: 'r-1' },
+      },
+    ]);
   });
 });

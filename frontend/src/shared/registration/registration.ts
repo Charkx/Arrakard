@@ -45,7 +45,9 @@ export interface RegistrationActions {
 }
 
 /** De la plus haute note à la plus basse, puis ceux qui n'en ont pas : cartes d'abord, par nom. */
-export function sortRegistered(players: readonly RegisteredPlayer[]): RegisteredPlayer[] {
+export function sortRegistered<
+  T extends Pick<RegisteredPlayer, 'playerId' | 'nickname' | 'rating'>,
+>(players: readonly T[]): T[] {
   return players.toSorted(
     (a, b) =>
       (b.rating ?? -1) - (a.rating ?? -1) ||
