@@ -54,8 +54,6 @@
 }
 
 .editions-row:hover {
-  /* Le survol éclaircit la ligne : le texte discret s'éclaircit avec elle (contraste). */
-  --ink-3: var(--ink-2);
   background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
 }
 
@@ -89,6 +87,12 @@
 /* Contient son texte masqué, posé en absolu. */
 .editions-row-winner {
   position: relative;
+}
+
+/* Le survol éclaircit la ligne : `--ink-3` y passerait sous 4,5:1. */
+.editions-row:hover .editions-row-detail,
+.editions-row:hover .editions-row-type {
+  color: var(--ink-2);
 }
 
 .editions-row-live {

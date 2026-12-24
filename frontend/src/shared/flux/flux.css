@@ -1,6 +1,6 @@
 /* Le fond Flux (maquette : « Particules »). Jetons de la charte seulement (ADR 0041).
    Les opacités sont calculées pour qu'un texte `--ink-3` posé sur un bloc garde un
-   contraste de 4,5:1 au-dessus d'une particule (contrast.test.ts). */
+   contraste de 4,5:1 au-dessus d'une particule (styles.test.ts). */
 .flux {
   position: fixed;
   /* La plus grande hauteur d'écran : quand la barre d'adresse d'un téléphone se
@@ -11,9 +11,10 @@
   /* Sous le contenu, au-dessus de la couleur de page. */
   z-index: -1;
   pointer-events: none;
-  /* Lues par run-flux.ts : la couleur des points, puis celle des liens. */
+  /* Les couleurs que lit run-flux.ts. Celle des points passe par `color`, qui rend le
+     mélange déjà calculé ; une variable le rendrait tel qu'écrit. */
+  --flux-link: var(--brand-violet);
   color: color-mix(in srgb, var(--brand-violet-text) 60%, var(--surface-page));
-  border: 0 solid var(--brand-violet);
   background: radial-gradient(
     circle at 75% 20%,
     color-mix(in srgb, var(--brand-violet) 9%, transparent),

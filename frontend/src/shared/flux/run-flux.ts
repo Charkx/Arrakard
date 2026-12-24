@@ -29,7 +29,9 @@ export function runFlux(canvas: HTMLCanvasElement): FluxControls {
   if (!pen) return { setIntensity: () => undefined, stop: () => undefined };
 
   // Les couleurs viennent de la charte, par le style du canvas (flux.css).
-  const { color: dotColor, borderTopColor: linkColor } = getComputedStyle(canvas);
+  const style = getComputedStyle(canvas);
+  const dotColor = style.color;
+  const linkColor = style.getPropertyValue('--flux-link');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const drawTimes: number[] = [];
   let intensity: FluxIntensity = 'dimmed';

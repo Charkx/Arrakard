@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { BottomBar } from './shared/components/BottomBar.tsx';
 import { Footer } from './shared/components/Footer.tsx';
 import { Navbar } from './shared/components/Navbar.tsx';
@@ -23,12 +23,11 @@ import { RecapPage } from './features/recap/RecapPage.tsx';
 /** Le site : ses barres, la page de l'adresse et le pied de page. Adresses de la v1. */
 export function App() {
   const { t } = useI18n();
-  const { pathname } = useLocation();
 
   return (
     <div className="site">
-      {/* Plein sur l'accueil (#114). D'ici là, `/` renvoie au classement : atténué partout. */}
-      <Flux intensity={pathname === '/' ? 'full' : 'dimmed'} />
+      {/* Atténué partout tant que `/` renvoie au classement. L'accueil (#114) le mettra plein sur `/`. */}
+      <Flux intensity="dimmed" />
       <Navbar account={<AccountArea />} />
       {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
       <p role="note" className="read-only-banner">
