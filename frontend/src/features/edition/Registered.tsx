@@ -8,7 +8,7 @@ import {
   sortRegistered,
   type RegisteredPlayer,
 } from '../../shared/registration/registration.ts';
-import { PlayerTile } from './PlayerTile.tsx';
+import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 
 /** Les inscrits d'une édition, comptés sur sa capacité si elle en a une. Rien tant que la base en ligne n'a pas la vue. */
 export function Registered({
@@ -46,7 +46,7 @@ export function Registered({
       >
         {players?.length === 0 && <p className="ev-note">{t('registration.list.empty')}</p>}
         {players !== null && players.length > 0 && (
-          <ul className="ev-tiles ev-registered" aria-label={t('registration.list.label')}>
+          <ul className="ak-tiles ev-registered" aria-label={t('registration.list.label')}>
             {players.map((player, i) => (
               // Sans carte, rien n'est unique : deux comptes Discord peuvent porter le même nom.
               <PlayerTile

@@ -191,7 +191,10 @@ describe('la page des équipes', () => {
     await vi.waitFor(() => {
       expect(ark.queryByRole('button', { name: 'Retirer la couleur' })).toBeNull();
     });
-    expect(document.activeElement?.textContent).toBe('Couleur de l’écu');
+    // Le focus revient juste après l'affichage.
+    await vi.waitFor(() => {
+      expect(document.activeElement?.textContent).toBe('Couleur de l’écu');
+    });
   });
 
   it('transfère un joueur vers une équipe, avec son statut', async () => {

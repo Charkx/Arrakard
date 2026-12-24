@@ -8,6 +8,7 @@ import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/e
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
+import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type { PlayedMatch, PlayerPageData, PlayerProfile } from '#src/features/player/player.ts';
 
@@ -110,6 +111,39 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   teamColors: [],
 });
 
+/** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
+export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
+  matchId: 'm-1',
+  matchNumber: 1,
+  matchday: 1,
+  isFinal: false,
+  winnerTeam: 'PHA',
+  mvp: null,
+  editionId: 'e-ligue',
+  editionName: 'Ligue des Phares',
+  editionDate: '2026-10-03',
+  inActiveSeason: true,
+  teamA: 'PHA',
+  teamB: 'MAR',
+  won: true,
+  ...overrides,
+});
+
+/** Une équipe sans joueur ni match. */
+export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
+  tag: 'PHA',
+  name: 'Les Phares',
+  color: '#3fb8c9',
+  divisions: ['div1'],
+  archived: false,
+  seasonName: 'Saison 3',
+  roster: [],
+  cardsUnread: false,
+  matches: [],
+  teamColors: [],
+  ...overrides,
+});
+
 /** Un profil de joueur, avec une note de saison par défaut. */
 export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile {
   return {
@@ -117,6 +151,7 @@ export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile 
     nickname: 'Lanterne',
     teamTag: 'PHA',
     teamName: 'Les Phares',
+    teamId: null,
     teamColor: null,
     seasonName: 'Saison 3',
     // L'exemple A de la spécification de la note : 5 parties, 4 victoires, 19 / 8 / 44.
@@ -216,6 +251,8 @@ export interface SiteData {
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
   readonly editions?: Readonly<Record<string, EditionPageData>> | 'fails';
+  /** Les équipes, par identifiant. */
+  readonly teams?: Readonly<Record<string, TeamPageData>> | 'fails';
   /** Les inscrits à toute édition ; par défaut, personne. */
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** Les récaps, par identifiant de publication. */
@@ -286,6 +323,7 @@ export function inMemorySource({
   players = {},
   merged = {},
   editions = {},
+  teams = {},
   registrations = () => Promise.resolve([]),
   recaps = {},
   source = {},
@@ -310,6 +348,7 @@ export function inMemorySource({
       const into = merged[id];
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
+    loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
     loadRegistrations: registrations,
     loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),

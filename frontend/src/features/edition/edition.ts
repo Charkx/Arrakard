@@ -5,13 +5,13 @@ import {
   type BannerPattern,
   type EditionType,
   type MatchResult,
-  type MatchupScore,
   type Role,
   type ScoringRules,
-  type Tier,
 } from '@arrakis/backend/domain';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
-import { finalScore, scoreOf, type ScoredMatch } from '../../shared/final-score.ts';
+import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
+import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
+import type { MatchupRow } from '../../shared/matchup/rows.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
 export interface EditionHeader {
@@ -122,17 +122,10 @@ export interface EditionPageData {
 }
 
 /** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */
-export interface SeasonCard {
+export interface SeasonCard extends ShownCard {
   readonly playerId: string;
-  readonly rating: number;
-  readonly tier: Tier;
   /** Le tag de son équipe actuelle, même pour une saison clôturée. */
   readonly teamTag: string | null;
-  readonly impact: number;
-  readonly consistency: number;
-  readonly clutch: number;
-  readonly games: number;
-  readonly editionsPlayed: number;
 }
 
 /** Rassemble les lignes de la vue en matchs, dans l'ordre des numéros, chaque ligne de rôle dans l'ordre. */
@@ -173,34 +166,7 @@ function player(row: MatchPlayerRow): MatchPlayer {
 }
 
 /** Une ligne de l'onglet Matchs : un match, ou toutes les manches de la finale. */
-export interface MatchRow {
-  readonly score: MatchupScore;
-  readonly isFinal: boolean;
-  /** Celle du match, ou de la dernière manche. */
-  readonly matchday: number | null;
-  readonly games: readonly EditionMatch[];
-}
-
-/**
- * Une ligne par match, dans l'ordre reçu. Les manches de la finale n'en font
- * qu'une, à la place de la dernière ; des manches qui n'opposent pas les mêmes
- * équipes (données d'avant l'ADR 0047) restent séparées.
- */
-export function toRows(matches: readonly EditionMatch[]): MatchRow[] {
-  const finalGames = matches.filter((match) => match.isFinal);
-  const final = toRow(finalGames);
-  return matches.flatMap((match) => {
-    if (!match.isFinal || final === null) return toRow([match]) ?? [];
-    return match === finalGames.at(-1) ? final : [];
-  });
-}
-
-function toRow(games: readonly EditionMatch[]): MatchRow | null {
-  const score = scoreOf(games);
-  const last = games.at(-1);
-  if (score === null || last === undefined) return null;
-  return { score, isFinal: last.isFinal, matchday: last.matchday, games };
-}
+export type MatchRow = MatchupRow<EditionMatch>;
 
 /** Le résultat de la finale, vainqueur d'abord : « Demacia 2–1 Targon ». Null sans finale. */
 export function finalOf(matches: readonly ScoredMatch[]): string | null {

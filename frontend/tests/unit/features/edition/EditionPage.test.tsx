@@ -223,10 +223,10 @@ describe('la page d’une édition', () => {
       'PHA',
       'MAR',
     ]);
-    expect(summary?.querySelector('.ev-score')?.textContent).toBe('0–1');
-    expect(summary?.querySelector('.ev-side.win')?.textContent).toContain('MAR (vainqueur)');
+    expect(summary?.querySelector('.ak-score')?.textContent).toBe('0–1');
+    expect(summary?.querySelector('.ak-side.win')?.textContent).toContain('MAR (vainqueur)');
     expect(within(row).getAllByText('(vainqueur)')).toHaveLength(1);
-    expect(summary?.querySelector('.ev-match-note')?.textContent).toBe('MVP Marée MID');
+    expect(summary?.querySelector('.ak-matchup-note')?.textContent).toBe('MVP Marée MID');
   });
 
   it('regroupe les manches de la finale en une ligne, avec leur score et leurs MVP', async () => {
@@ -242,8 +242,8 @@ describe('la page d’une édition', () => {
     );
 
     const row = await theMatch();
-    expect(row.querySelector('.ev-score')?.textContent).toBe('2–1');
-    expect(row.querySelector('.ev-match-note')?.textContent).toBe(
+    expect(row.querySelector('.ak-score')?.textContent).toBe('2–1');
+    expect(row.querySelector('.ak-matchup-note')?.textContent).toBe(
       'Finale · MVP Phare TOP, Marée MID',
     );
     expect(row.querySelectorAll('.ev-game')).toHaveLength(3);
@@ -586,7 +586,7 @@ describe('le statut d’une édition (ADR 0013)', () => {
       const region = champions();
       expect(playersOf(region)).toEqual(ROLES.map((_, line) => `/player/p-B${String(line)}`));
       expect(region?.querySelectorAll('ul')).toHaveLength(1);
-      expect(region?.querySelectorAll('.ev-tile')).toHaveLength(1);
+      expect(region?.querySelectorAll('.ak-tile')).toHaveLength(1);
     });
 
     it('dit que les notes n’ont pas pu être lues, et garde les noms et les rôles', async () => {
@@ -676,7 +676,13 @@ describe('les couleurs des équipes', () => {
     );
   const matches = toMatches(aFullMatch(1));
   const teamColors = [
-    { tag: matches[0]?.teamA ?? '', name: 'Une équipe', color: '#3fb8c9', archived: false },
+    {
+      id: 't-1',
+      tag: matches[0]?.teamA ?? '',
+      name: 'Une équipe',
+      color: '#3fb8c9',
+      archived: false,
+    },
   ];
 
   it('teintent l’écu dans une ligue ; une équipe sans couleur reste neutre', async () => {

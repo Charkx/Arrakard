@@ -6,7 +6,14 @@ import {
   type StoredLook,
 } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Navigate, useLocation, useParams, useSearchParams, type Location } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  type Location,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer } from './CardCustomizer.tsx';
@@ -328,13 +335,17 @@ function NoteTab({ profile }: { readonly profile: PlayerProfile }) {
 /** Palier, équipe et rôle, sur une ligne ; ce qui manque ne laisse pas de trou. */
 function Identity({ profile }: { readonly profile: PlayerProfile }) {
   const { t } = useI18n();
-  const { season, teamTag, teamName, teamColor } = profile;
+  const { season, teamTag, teamName, teamId, teamColor } = profile;
   if (season === null && teamTag === null) return null;
   return (
     <p className="pp-identity">
       {season && <TierLabel tier={season.tier} />}
       {teamTag !== null && <TeamCrest teamTag={teamTag} color={teamColor ?? undefined} />}
-      {teamName !== null && <span className="pp-team">{teamName}</span>}
+      {teamName !== null && (
+        <span className="pp-team">
+          {teamId === null ? teamName : <Link to={`/team/${teamId}`}>{teamName}</Link>}
+        </span>
+      )}
       {season && <span>· {t(`lb.role.${season.role}`)}</span>}
     </p>
   );

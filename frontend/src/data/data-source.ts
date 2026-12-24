@@ -4,6 +4,7 @@ import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { HomeData } from '../features/home/home.ts';
 import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
+import type { TeamPageData } from '../features/team/team.ts';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 
@@ -16,6 +17,8 @@ export interface DataSource {
   loadGallery(): Promise<GalleryData>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
+  /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
+  loadTeam(teamId: string): Promise<TeamPageData | null>;
   /** Toutes les éditions, sans les archivées : la page Événements. */
   loadEditions(): Promise<readonly ListedEdition[]>;
   /** Une édition : son en-tête, son classement de soirée, ses matchs ; null si elle n'existe pas. */

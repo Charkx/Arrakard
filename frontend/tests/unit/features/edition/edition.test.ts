@@ -4,10 +4,9 @@ import {
   byMatchday,
   finalOf,
   toMatches,
-  toRows,
   type MatchPlayerRow,
-  type MatchRow,
 } from '#src/features/edition/edition.ts';
+import { toRows } from '#src/shared/matchup/rows.ts';
 
 function aRow(overrides: Partial<MatchPlayerRow> = {}): MatchPlayerRow {
   return {
@@ -79,7 +78,7 @@ describe('toMatches', () => {
   });
 });
 
-describe('toRows', () => {
+describe('byMatchday', () => {
   /** Une manche de PHA contre MAR, réduite à un joueur par côté. */
   const aGame = (matchNumber: number, overrides: Partial<MatchPlayerRow> = {}) =>
     (['A', 'B'] as const).map((side) =>
@@ -91,56 +90,6 @@ describe('toRows', () => {
         ...overrides,
       }),
     );
-  /** La même affiche, côtés inversés. */
-  const swapped = (rows: MatchPlayerRow[]) =>
-    rows.map((row) => ({ ...row, team: row.team === 'PHA' ? 'MAR' : 'PHA' }));
-  const shown = (rows: readonly MatchRow[]) =>
-    rows.map(({ score, games }) => [
-      ...score.teams,
-      score.wins.join('–'),
-      games.map((game) => game.matchNumber),
-    ]);
-
-  it('donne une ligne à chaque match, qui vaut 1–0', () => {
-    const matches = toMatches([...aGame(1), ...aGame(2, { winnerTeam: 'MAR' })]);
-
-    expect(shown(toRows(matches))).toEqual([
-      ['PHA', 'MAR', '1–0', [1]],
-      ['PHA', 'MAR', '0–1', [2]],
-    ]);
-  });
-
-  it('regroupe les manches de la finale, à la place de la dernière', () => {
-    const final = { isFinal: true };
-    const matches = toMatches([
-      ...aGame(1),
-      ...aGame(2, final),
-      ...swapped(aGame(3, { ...final, winnerTeam: 'MAR' })),
-      ...aGame(4),
-      ...aGame(5, final),
-    ]);
-
-    const rows = toRows(matches);
-
-    expect(shown(rows)).toEqual([
-      ['PHA', 'MAR', '1–0', [1]],
-      ['PHA', 'MAR', '1–0', [4]],
-      ['PHA', 'MAR', '2–1', [2, 3, 5]],
-    ]);
-    expect(rows.map((row) => row.isFinal)).toEqual([false, false, true]);
-  });
-
-  it('laisse séparées des manches de finale qui n’opposent pas les mêmes équipes', () => {
-    const matches = toMatches([
-      ...aGame(1, { isFinal: true }),
-      ...aGame(2, { isFinal: true }).map((r) => (r.team === 'MAR' ? { ...r, team: 'VAG' } : r)),
-    ]);
-
-    expect(shown(toRows(matches))).toEqual([
-      ['PHA', 'MAR', '1–0', [1]],
-      ['PHA', 'VAG', '1–0', [2]],
-    ]);
-  });
 
   it('range les lignes d’une ligue par journée, une finale jouée sur deux journées comprise', () => {
     const matches = toMatches([

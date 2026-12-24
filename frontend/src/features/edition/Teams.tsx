@@ -4,7 +4,7 @@ import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
-import { teamColorOf, type TeamWithColor } from '../../shared/identity/team-colors.ts';
+import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { RatedEditionTeam } from './edition.ts';
 
 /** L'onglet Équipes : un bloc par équipe, avec les joueurs qui y ont joué. */
@@ -27,7 +27,7 @@ export function Teams({
       {cardsUnread && <p className="ev-note">{t('edition.cards.error')}</p>}
       <div className="ev-teams">
         {teams.map((team) => (
-          <TeamBlock key={team.team} team={team} color={teamColorOf(colors, team.team)} />
+          <TeamBlock key={team.team} team={team} permanent={permanentTeam(colors, team.team)} />
         ))}
       </div>
     </>
@@ -36,20 +36,21 @@ export function Teams({
 
 function TeamBlock({
   team: { team, players },
-  color,
+  permanent,
 }: {
   readonly team: RatedEditionTeam;
-  readonly color: string | undefined;
+  /** L'équipe permanente de ce nom ; absente pour une équipe d'un soir. */
+  readonly permanent: TeamWithColor | undefined;
 }) {
   const { t } = useI18n();
   return (
     <section aria-label={team}>
       <Block>
         <div className="ev-team-head">
-          <h2>{team}</h2>
+          <h2>{permanent ? <Link to={`/team/${permanent.id}`}>{team}</Link> : team}</h2>
           {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
           <span aria-hidden="true">
-            <TeamCrest teamTag={crestTagOf(team)} color={color} />
+            <TeamCrest teamTag={crestTagOf(team)} color={permanent?.color ?? undefined} />
           </span>
         </div>
         <ul className="ev-team-players">
