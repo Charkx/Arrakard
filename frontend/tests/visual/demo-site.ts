@@ -2,7 +2,12 @@ import { explainRating, tierOf } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
-import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import {
+  toMatches,
+  type EditionHeader,
+  type MatchPlayerRow,
+  type StandingRow,
+} from '#src/features/edition/edition.ts';
 import {
   aListedEdition,
   aMatch,
@@ -106,31 +111,98 @@ const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
   });
 });
 
-const matchRows = [1, 2, 3].flatMap((matchNumber) =>
-  PLAYERS.map(({ playerId, nickname, team, line, role, champion }): MatchPlayerRow => {
-    const winner = matchNumber === 2 ? 'MAR' : 'PHA';
-    return {
+/** Les équipes des matchs : celles d'une soirée In House, puis celles d'une ligue. */
+const ROSTERS: Readonly<Record<string, readonly string[]>> = {
+  Demacia: LIGHTHOUSES,
+  Targon: TIDES,
+  Zaun: ['Balise', 'Grappin', 'Embrun', 'Drisse', 'Noroît'],
+  Piltover: ['Étrave', 'Sextant', 'Goémon', 'Quille', 'Ressac'],
+  PHA: LIGHTHOUSES,
+  MAR: TIDES,
+  'Les Gardiens du Grand Large': ['Balise', 'Grappin', 'Embrun', 'Drisse', 'Noroît'],
+};
+
+const playerIdOf = (nickname: string) =>
+  PLAYERS.find((player) => player.nickname === nickname)?.playerId ?? `p-${nickname}`;
+
+/** Un match entre deux équipes ; le MVP est un joueur de l'équipe gagnante. */
+function aDemoMatch(
+  matchNumber: number,
+  [teamA, teamB]: readonly [string, string],
+  winnerTeam: string,
+  { matchday = null, isFinal = false }: Partial<Pick<MatchPlayerRow, 'matchday' | 'isFinal'>> = {},
+): MatchPlayerRow[] {
+  return (
+    [
+      ['A', teamA],
+      ['B', teamB],
+    ] as const
+  ).flatMap(([side, team]) =>
+    (ROSTERS[team] ?? []).map((nickname, line) => ({
       matchId: `m-${String(matchNumber)}`,
       matchNumber,
-      matchday: null,
-      isFinal: matchNumber === 3,
-      durationSeconds: 1700 + matchNumber * 120,
-      winnerTeam: winner,
-      mvp: winner === 'PHA' ? 'Hauban' : 'Amarre',
+      matchday,
+      isFinal,
+      durationSeconds: 1700 + matchNumber * 60,
+      winnerTeam,
+      mvp: ROSTERS[winnerTeam]?.[matchNumber % 3] ?? null,
       line,
-      side: team === 'PHA' ? 'A' : 'B',
-      playerId,
+      side,
+      playerId: playerIdOf(nickname),
       nickname,
       team,
-      role,
-      champion,
-      result: team === winner ? 'win' : 'loss',
+      role: ROLES[line] ?? 'TOP',
+      champion: CHAMPIONS[line] ?? 'Ornn',
+      result: team === winnerTeam ? ('win' as const) : ('loss' as const),
       kills: 2 + line,
       deaths: 3,
       assists: 6 + line,
-    };
+    })),
+  );
+}
+
+/** Une soirée de poules, puis une finale en trois manches dont les côtés s'inversent. */
+const INHOUSE_MATCHES = toMatches([
+  ...aDemoMatch(1, ['Piltover', 'Demacia'], 'Demacia'),
+  ...aDemoMatch(2, ['Piltover', 'Zaun'], 'Zaun'),
+  ...aDemoMatch(3, ['Piltover', 'Targon'], 'Targon'),
+  ...aDemoMatch(4, ['Demacia', 'Zaun'], 'Demacia'),
+  ...aDemoMatch(5, ['Zaun', 'Targon'], 'Targon'),
+  ...aDemoMatch(6, ['Demacia', 'Targon'], 'Demacia', { isFinal: true }),
+  ...aDemoMatch(7, ['Targon', 'Demacia'], 'Targon', { isFinal: true }),
+  ...aDemoMatch(8, ['Demacia', 'Targon'], 'Demacia', { isFinal: true }),
+]);
+
+/** Deux journées d'une ligue, avec un nom d'équipe très long. */
+const LEAGUE_MATCHES = toMatches([
+  ...aDemoMatch(1, ['PHA', 'MAR'], 'PHA', { matchday: 1 }),
+  ...aDemoMatch(2, ['Les Gardiens du Grand Large', 'PHA'], 'PHA', { matchday: 1 }),
+  ...aDemoMatch(3, ['MAR', 'Les Gardiens du Grand Large'], 'Les Gardiens du Grand Large', {
+    matchday: 2,
   }),
-);
+  ...aDemoMatch(4, ['MAR', 'PHA'], 'MAR', { matchday: 2 }),
+]);
+
+/** L'en-tête d'une édition : chaque exemple ne précise que ce qui compte pour lui. */
+const aHeader = (overrides: Partial<EditionHeader>): EditionHeader => ({
+  editionId: 'e-1',
+  name: 'ArrakIn House #5',
+  type: 'inhouse',
+  date: '2026-11-21',
+  subtitle: null,
+  location: null,
+  description: null,
+  bannerPattern: null,
+  streamed: false,
+  arrakisWon: null,
+  eventMvp: null,
+  closedAt: null,
+  hasPublishedResults: false,
+  hasPublishedFinal: false,
+  ...overrides,
+});
+
+const NO_RESULT = { standings: [], matches: [], participants: [], topRiser: null };
 
 const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i): StandingRow => {
   const resultPoints = team === 'PHA' ? 20 : 10;
@@ -140,7 +212,7 @@ const standings = PLAYERS.map(({ playerId, nickname, team, role, champion }, i):
     playerId,
     nickname,
     rank: i + 1,
-    team,
+    team: team === 'PHA' ? 'Demacia' : 'Targon',
     role,
     champion,
     wins: team === 'PHA' ? 2 : 1,
@@ -171,6 +243,7 @@ export const DEMO_SITE: SiteData = {
       lastMatchday: 2,
     }),
     aListedEdition({
+      editionId: 'e-noel',
       name: 'Tournoi de Noël',
       type: 'tournament',
       date: '2026-12-20',
@@ -194,7 +267,7 @@ export const DEMO_SITE: SiteData = {
       streamed: true,
       hasPublishedResults: true,
       hasPublishedFinal: true,
-      finalGames: [{ matchNumber: 3, winnerTeam: 'PHA', isFinal: true }],
+      finalGames: [{ matchNumber: 8, winnerTeam: 'Demacia', isFinal: true }],
       eventMvp: 'Hauban',
     }),
     aListedEdition({
@@ -208,6 +281,7 @@ export const DEMO_SITE: SiteData = {
       eventMvp: 'Capitaine-au-long-cours',
     }),
     aListedEdition({
+      editionId: 'e-lan',
       name: 'LAN d’été',
       type: 'external_lan',
       date: '2026-07-11',
@@ -248,23 +322,59 @@ export const DEMO_SITE: SiteData = {
   },
   editions: {
     'e-1': {
-      edition: {
-        editionId: 'e-1',
-        name: 'ArrakIn House #5',
-        type: 'inhouse',
-        date: '2026-11-21',
-        seasonName: 'Saison 3',
+      edition: aHeader({
+        subtitle: 'Nuit des lanternes',
         location: 'En ligne',
         description: 'Une soirée inventée, pour les captures.',
-        bannerPattern: null,
+        streamed: true,
         eventMvp: 'Hauban',
         closedAt: '2026-11-21T22:30:00.000Z',
         hasPublishedResults: true,
         hasPublishedFinal: true,
-      },
+      }),
       standings,
-      matches: toMatches(matchRows),
-      participants: PLAYERS.map(({ playerId, nickname }) => ({ playerId, nickname })),
+      matches: INHOUSE_MATCHES,
+      participants: [],
+      topRiser: { nickname: 'Misaine', gain: 14 },
+    },
+    'e-2': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-2',
+        name: 'Ligue des Marées',
+        type: 'league_div2',
+        date: '2026-12-04',
+        subtitle: 'Phase régulière',
+        streamed: true,
+        hasPublishedResults: true,
+      }),
+      standings,
+      matches: LEAGUE_MATCHES,
+    },
+    'e-noel': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-noel',
+        name: 'Tournoi de Noël',
+        type: 'tournament',
+        date: '2026-12-20',
+        subtitle: 'Édition spéciale fêtes',
+        bannerPattern: 'snow',
+        streamed: true,
+      }),
+    },
+    'e-lan': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-lan',
+        name: 'LAN d’été',
+        type: 'external_lan',
+        date: '2026-07-11',
+        location: 'Port-Louis',
+        subtitle: 'Déplacement Arrakis',
+        arrakisWon: true,
+      }),
+      participants: LIGHTHOUSES.map((nickname) => ({ playerId: playerIdOf(nickname), nickname })),
     },
   },
   recaps: {
@@ -273,7 +383,7 @@ export const DEMO_SITE: SiteData = {
       publishedAt: '2026-11-21T22:30:00.000Z',
       editionId: 'e-1',
       editionName: 'ArrakIn House #5',
-      winnerTeam: 'PHA',
+      winnerTeam: 'Demacia',
       eventMvp: { playerId: 'p-PHA-0', nickname: 'Hauban' },
       risers: [
         {

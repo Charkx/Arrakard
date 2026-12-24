@@ -1,4 +1,12 @@
-import type { BannerPattern, EditionType, MatchResult, Role } from '@arrakis/backend/domain';
+import {
+  matchupScore,
+  teamKey,
+  type BannerPattern,
+  type EditionType,
+  type MatchResult,
+  type MatchupScore,
+  type Role,
+} from '@arrakis/backend/domain';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
 export interface EditionHeader {
@@ -7,11 +15,15 @@ export interface EditionHeader {
   readonly type: EditionType;
   /** Date ISO (AAAA-MM-JJ). */
   readonly date: string;
-  readonly seasonName: string | null;
+  readonly subtitle: string | null;
   readonly location: string | null;
   readonly description: string | null;
   /** Le motif choisi par l'admin, ou null : `bannerPatternOf` donne celui à afficher. */
   readonly bannerPattern: BannerPattern | null;
+  /** Diffusée sur Twitch. */
+  readonly streamed: boolean;
+  /** Pour un événement externe : la victoire déclarée par l'admin. */
+  readonly arrakisWon: boolean | null;
   readonly eventMvp: string | null;
   /** Date de la clôture par un admin, ou null (ADR 0013). */
   readonly closedAt: string | null;
@@ -90,6 +102,8 @@ export interface EditionPageData {
   readonly standings: readonly StandingRow[];
   readonly matches: readonly EditionMatch[];
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
+  /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
+  readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
 }
 
 /** Rassemble les lignes de la vue en matchs, dans l'ordre des numéros, chaque ligne de rôle dans l'ordre. */
@@ -129,11 +143,73 @@ function player(row: MatchPlayerRow): MatchPlayer {
   return { playerId, nickname, champion, result, kills, deaths, assists };
 }
 
-/** Les matchs d'une ligue, groupés par journée dans l'ordre ; null pour les matchs sans journée. */
+/** Une ligne de l'onglet Matchs : un match, ou toutes les manches de la finale. */
+export interface MatchRow {
+  readonly score: MatchupScore;
+  readonly isFinal: boolean;
+  /** Celle du match, ou de la dernière manche. */
+  readonly matchday: number | null;
+  readonly games: readonly EditionMatch[];
+}
+
+/**
+ * Une ligne par match, dans l'ordre reçu. Les manches de la finale n'en font
+ * qu'une, à la place de la dernière ; des manches qui n'opposent pas les mêmes
+ * équipes (données d'avant l'ADR 0047) restent séparées.
+ */
+export function toRows(matches: readonly EditionMatch[]): MatchRow[] {
+  const finalGames = matches.filter((match) => match.isFinal);
+  const final = toRow(finalGames);
+  return matches.flatMap((match) => {
+    if (!match.isFinal || final === null) return toRow([match]) ?? [];
+    return match === finalGames.at(-1) ? final : [];
+  });
+}
+
+function toRow(games: readonly EditionMatch[]): MatchRow | null {
+  const score = scoreOf(games);
+  const last = games.at(-1);
+  if (score === null || last === undefined) return null;
+  return { score, isFinal: last.isFinal, matchday: last.matchday, games };
+}
+
+type ScoredMatch = Pick<EditionMatch, 'matchNumber' | 'isFinal' | 'winnerTeam' | 'teamA' | 'teamB'>;
+
+const scoreOf = (games: readonly ScoredMatch[]): MatchupScore | null =>
+  matchupScore(
+    games.map(({ matchNumber, winnerTeam, teamA, teamB }) => ({
+      matchNumber,
+      winnerTeam,
+      teams: [teamA, teamB],
+    })),
+  );
+
+/** Le résultat de la finale, vainqueur d'abord : « Demacia 2–1 Targon ». Null sans finale. */
+export function finalOf(matches: readonly ScoredMatch[]): string | null {
+  const score = scoreOf(matches.filter((match) => match.isFinal));
+  if (score === null) return null;
+  const { teams, wins, winner } = score;
+  const loser = winner === 0 ? 1 : 0;
+  return `${teams[winner]} ${String(wins[winner])}–${String(wins[loser])} ${teams[loser]}`;
+}
+
+/** Combien d'équipes et de joueurs différents ont joué ces matchs. */
+export function attendance(matches: readonly EditionMatch[]): {
+  readonly teams: number;
+  readonly players: number;
+} {
+  const players = matches.flatMap((match) => match.lines.flatMap(({ a, b }) => [a, b]));
+  return {
+    teams: new Set(matches.flatMap(({ teamA, teamB }) => [teamA, teamB].map(teamKey))).size,
+    players: new Set(players.flatMap((player) => player?.playerId ?? [])).size,
+  };
+}
+
+/** Les lignes d'une ligue, groupées par journée dans l'ordre ; null pour les matchs sans journée. */
 export function byMatchday(
-  matches: readonly EditionMatch[],
-): { readonly matchday: number | null; readonly matches: readonly EditionMatch[] }[] {
-  return [...Map.groupBy(matches, (m) => m.matchday)]
+  rows: readonly MatchRow[],
+): { readonly matchday: number | null; readonly rows: readonly MatchRow[] }[] {
+  return [...Map.groupBy(rows, (row) => row.matchday)]
     .sort(([x], [y]) => (x ?? Infinity) - (y ?? Infinity))
-    .map(([matchday, grouped]) => ({ matchday, matches: grouped }));
+    .map(([matchday, grouped]) => ({ matchday, rows: grouped }));
 }

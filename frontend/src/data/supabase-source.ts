@@ -1,10 +1,12 @@
-import type {
-  BannerPattern,
-  Division,
-  RatingBreakdown,
-  RecentForm,
-  Role,
-  Tier,
+import {
+  compareRisers,
+  topRiser,
+  type BannerPattern,
+  type Division,
+  type RatingBreakdown,
+  type RecentForm,
+  type Role,
+  type Tier,
 } from '@arrakis/backend/domain';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import {
@@ -373,20 +375,51 @@ async function loadEdition(
   const [edition] = await rowsOf(client, 'edition_page_view', organization, editionId, toHeader);
   if (!edition) return null;
 
-  const [standings, matchRows, participants] = await Promise.all([
+  const [standings, matchRows, participants, topRiser] = await Promise.all([
     rowsOf(client, 'edition_standings_view', organization, editionId, toStanding),
     rowsOf(client, 'edition_matches_view', organization, editionId, toMatchPlayer),
     rowsOf(client, 'edition_participants_view', organization, editionId, (r: ParticipantRow) => ({
       playerId: r.player_id,
       nickname: r.nickname,
     })),
+    // Un chiffre clé de plus : sans lui, la page s'affiche quand même.
+    loadTopRiser(client, organization, editionId).catch(() => null),
   ]);
   return {
     edition,
     standings: standings.sort((a, b) => a.rank - b.rank),
     matches: toMatches(matchRows),
     participants: participants.sort((a, b) => a.nickname.localeCompare(b.nickname)),
+    topRiser,
   };
+}
+
+/** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
+async function loadTopRiser(
+  client: PostgrestClient,
+  organization: string,
+  editionId: string,
+): Promise<EditionPageData['topRiser']> {
+  // `recap_risers_view` ne connaît que la publication : on passe par les récaps de l'édition.
+  const recaps = await rowsOf(
+    client,
+    'recap_view',
+    organization,
+    editionId,
+    (r: Pick<RecapViewRow, 'publication_id'>) => r.publication_id,
+  );
+  if (recaps.length === 0) return null;
+
+  const risers = await client
+    .from('recap_risers_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .in('publication_id', recaps)
+    .overrideTypes<RecapRiserViewRow[], { merge: false }>();
+  if (risers.error) throw risers.error;
+
+  const top = topRiser(risers.data.map(toRiser));
+  return top && { nickname: top.riser.nickname, gain: top.gain };
 }
 
 interface EditionPageRow {
@@ -394,17 +427,19 @@ interface EditionPageRow {
   readonly name: string;
   readonly type: EditionHeader['type'];
   readonly date: string;
-  readonly season_name: string | null;
   readonly location: string | null;
   readonly description: string | null;
+  readonly arrakis_won: boolean | null;
   readonly event_mvp_nickname: string | null;
   // Absentes tant que la base en ligne n'a pas reçu la migration du statut :
   // le site déployé ne doit pas devancer la base (ticket #38).
   readonly closed_at?: string | null;
   readonly match_count: number;
   readonly has_final?: boolean;
-  // Absente, elle, tant que la base n'a pas la migration des champs d'affichage (ticket #80).
+  // Absentes, elles, tant que la base n'a pas la migration des champs d'affichage (ticket #80).
   readonly banner_pattern?: BannerPattern | null;
+  readonly subtitle?: string | null;
+  readonly streamed?: boolean;
 }
 
 const toHeader = (r: EditionPageRow): EditionHeader => ({
@@ -412,10 +447,12 @@ const toHeader = (r: EditionPageRow): EditionHeader => ({
   name: r.name,
   type: r.type,
   date: r.date,
-  seasonName: r.season_name,
+  subtitle: r.subtitle ?? null,
   location: r.location,
   description: r.description,
   bannerPattern: r.banner_pattern ?? null,
+  streamed: r.streamed ?? false,
+  arrakisWon: r.arrakis_won,
   eventMvp: r.event_mvp_nickname,
   closedAt: r.closed_at ?? null,
   // Le public ne voit que les matchs publiés : les droits cachent les brouillons (ADR 0028).
@@ -533,6 +570,15 @@ interface RecapRiserViewRow {
   readonly tier_up: boolean;
 }
 
+const toRiser = (r: RecapRiserViewRow) => ({
+  playerId: r.player_id,
+  nickname: r.nickname,
+  ratingBefore: r.rating_before,
+  ratingAfter: r.rating_after,
+  tier: r.tier,
+  tierUp: r.tier_up,
+});
+
 async function loadRecap(
   client: PostgrestClient,
   slug: string,
@@ -569,21 +615,7 @@ async function loadRecap(
       row.event_mvp_player_id === null || row.event_mvp_nickname === null
         ? null
         : { playerId: row.event_mvp_player_id, nickname: row.event_mvp_nickname },
-    risers: risers.data
-      .map((r) => ({
-        playerId: r.player_id,
-        nickname: r.nickname,
-        ratingBefore: r.rating_before,
-        ratingAfter: r.rating_after,
-        tier: r.tier,
-        tierUp: r.tier_up,
-      }))
-      // Le même ordre que le domaine (`projectRecaps`).
-      .sort(
-        (a, b) =>
-          b.ratingAfter - b.ratingBefore - (a.ratingAfter - a.ratingBefore) ||
-          (a.playerId < b.playerId ? -1 : 1),
-      ),
+    risers: risers.data.map(toRiser).sort(compareRisers),
     tierChangeCount: row.tier_change_count,
     newcomerCount: row.newcomer_count,
     emptied: row.emptied === true,

@@ -1,34 +1,6 @@
 /* Profil d'un joueur (maquette : `joueur-theo`). Jetons de la charte seulement
    (ADR 0041). L'historique des matchs garde sa forme de la v1 jusqu'à #108. */
 
-/* ── Fil d'Ariane ── */
-.pp-trail {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  color: var(--ink-3);
-}
-
-.pp-trail a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-touch);
-  color: var(--ink-2);
-  text-decoration: none;
-}
-
-.pp-trail a:hover {
-  text-decoration: underline;
-}
-
-.pp-trail [aria-current] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ── En-tête ── la carte à gauche ; sur téléphone, sous les chiffres. */
 .pp-header--card {
   display: grid;
