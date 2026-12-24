@@ -24,7 +24,8 @@ est refusé avec la liste des décisions manquantes :
 | Transfert détecté                 | Appliquer ou ignorer                                                                                                                         |
 
 Toute équipe inconnue est proposée, même écrite dans un seul match. Une simple
-différence de casse avec une équipe déjà vue ou connue n'est pas redemandée.
+différence de casse avec une équipe déjà vue ou connue n'est pas redemandée, sauf si c'est l'équipe principale d'un joueur : son
+rattachement en dépend.
 
 En In House, les équipes sont éphémères (régions de Runeterra) : il n'y a ni
 équipe inconnue ni transfert.

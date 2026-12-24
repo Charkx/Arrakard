@@ -132,25 +132,28 @@ function detectUnknownTeams(
   names: readonly ImportName[],
   knownTeamTags: readonly string[],
 ): ImportAnalysis['unknownTeams'] {
+  const nicknameByKey = new Map(names.map((n) => [normalizeAlias(n.nickname), n.nickname]));
+  const teamsOfPlayers = new Set(names.flatMap((n) => n.teamTag ?? []));
+  /** Le tag qui répond déjà pour chaque équipe, quelle que soit sa casse. */
+  const tagByKey = new Map([...teamsOfPlayers, ...knownTeamTags].map((tag) => [teamKey(tag), tag]));
+
   const nicknamesByTeam = new Map<string, Set<string>>();
   for (const side of sheet.matches.flatMap((m) => m.lines.flatMap((line) => line.sides))) {
-    if (knownTeamTags.includes(side.team)) continue;
-    const { key } = nameOf(side, knownTeamTags);
-    const nickname = names.find((n) => normalizeAlias(n.nickname) === key)?.nickname;
-    const nicknames = nicknamesByTeam.get(side.team) ?? new Set<string>();
-    if (nickname !== undefined) nicknames.add(nickname);
-    nicknamesByTeam.set(side.team, nicknames);
+    // Sans nom d'équipe, il n'y a rien à créer ni à relier : l'enregistrement refusera le match.
+    if (teamKey(side.team) === '') continue;
+    const tag = teamsOfPlayers.has(side.team)
+      ? side.team
+      : (tagByKey.get(teamKey(side.team)) ?? side.team);
+    tagByKey.set(teamKey(tag), tagByKey.get(teamKey(tag)) ?? tag);
+    if (knownTeamTags.includes(tag)) continue;
+    const { nickname, key } = nameOf(side, knownTeamTags);
+    const nicknames = nicknamesByTeam.get(tag) ?? new Set<string>();
+    nicknamesByTeam.set(tag, nicknames.add(nicknameByKey.get(key) ?? nickname));
   }
-
-  const teamsOfPlayers = new Set(names.map((n) => n.teamTag));
-  const asked = new Set([...knownTeamTags, ...teamsOfPlayers].map((tag) => teamKey(tag ?? '')));
-  return [...nicknamesByTeam].flatMap(([teamTag, nicknames]) => {
-    if (!teamsOfPlayers.has(teamTag)) {
-      if (asked.has(teamKey(teamTag))) return [];
-      asked.add(teamKey(teamTag));
-    }
-    return [{ teamTag, nicknames: [...nicknames].sort(compareNames) }];
-  });
+  return [...nicknamesByTeam].map(([teamTag, nicknames]) => ({
+    teamTag,
+    nicknames: [...nicknames].sort(compareNames),
+  }));
 }
 
 function detectTransfers(names: readonly ImportName[], players: readonly ImportPlayer[]) {

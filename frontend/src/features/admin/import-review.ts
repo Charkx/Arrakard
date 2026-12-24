@@ -100,7 +100,7 @@ export function linkedMatches(
   { matches, analysis, context }: ReadyReview,
   decisions: ImportDecisions,
 ): readonly MatchToImport[] {
-  const linked = teamLinks(analysis, decisions, context.knownTeamTags);
+  const linked = teamLinks(analysis, decisions, context);
   return matches.map(({ matchNumber, teams: [a, b] }) => ({
     matchNumber,
     teams: [linked(a), linked(b)],

@@ -49,7 +49,7 @@ function destinationOf(
 export function teamLinks(
   { unknownTeams }: ImportAnalysis,
   decisions: ImportDecisions,
-  knownTeamTags: readonly string[],
+  { knownTeamTags }: ImportContext,
 ): (team: string) => string {
   const links = new Map(
     unknownTeams.flatMap(({ teamTag }) => {
@@ -184,7 +184,7 @@ export function planImport(
 
   if (errors.length > 0) return { ok: false, errors };
 
-  const linkedTeam = teamLinks(analysis, decisions, context.knownTeamTags);
+  const linkedTeam = teamLinks(analysis, decisions, context);
   const teamOfNewPlayer = (teamTag: string | null) =>
     teamTag === null ? null : destinationOf(teamTag, decisions.unknownTeams, context.knownTeamTags);
 

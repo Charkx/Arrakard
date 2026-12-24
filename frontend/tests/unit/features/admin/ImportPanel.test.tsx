@@ -223,7 +223,14 @@ describe('l’import du fichier Excel d’une édition', () => {
 
     // Sirocco joue pour NOX : son transfert reste proposé.
     expect(screen.getByRole('radiogroup', { name: 'Sirocco : VNT → NOX' })).toBeTruthy();
-    // La finale se choisit sous le nom qui sera enregistré.
+  });
+
+  it('nomme les matchs de la finale avec l’équipe reliée, qui sera enregistrée', async () => {
+    openSite('/admin/editions/e-j3', { auth: ADMIN, admin: serving() });
+    await choose(aMatchWorkbook(NAMES));
+
+    fireEvent.change(await screen.findByLabelText(/^ION ·/), { target: { value: 'team:VNT' } });
+
     expect(screen.getByRole('checkbox', { name: 'Match 1 · NOX vs VNT' })).toBeTruthy();
   });
 

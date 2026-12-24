@@ -135,6 +135,34 @@ describe('analyzeImport', () => {
     expect(analysis.unknownTeams.map((t) => t.teamTag)).toEqual(['ION']);
   });
 
+  it('demande les deux graphies d’une équipe quand chacune est celle d’un joueur', () => {
+    const analysis = analyzeImport(
+      sheet(aMatch(1, [['ION', 'Meta', 'BLB', 'Zed']]), aMatch(2, [['Ion', 'Sol', 'blb', 'Lys']])),
+      context,
+    );
+
+    expect(analysis.unknownTeams.map((t) => t.teamTag)).toEqual(['ION', 'Ion', 'blb']);
+  });
+
+  it('cite tous les joueurs d’une équipe, quelle que soit la casse de leurs matchs', () => {
+    const analysis = analyzeImport(
+      sheet(
+        aMatch(1, [['ARK', 'Meta', 'BLB', 'Zed']]),
+        aMatch(2, [['ARK', 'Meta', 'BLB', 'Zed']]),
+        aMatch(3, [['IONN', 'Meta', 'Ionn', 'Zed']]),
+      ),
+      context,
+    );
+
+    expect(analysis.unknownTeams).toEqual([{ teamTag: 'IONN', nicknames: ['Meta', 'Zed'] }]);
+  });
+
+  it('ne propose pas de créer une équipe sans nom : l’enregistrement refusera le match', () => {
+    const analysis = analyzeImport(sheet(aMatch(1, [['', 'Meta', 'BLB', 'Zed']])), context);
+
+    expect(analysis.unknownTeams).toEqual([]);
+  });
+
   it('détecte un transfert : joueur connu sous une autre équipe que la sienne', () => {
     const analysis = analyzeImport(
       sheet(aMatch(1, [['BLB', 'BLB Meta', 'ARK', 'ARK Zed']])),
