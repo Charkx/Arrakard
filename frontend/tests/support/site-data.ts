@@ -111,6 +111,7 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
     editionDate: '2026-02-09',
     matchNumber: 1,
     matchday: null,
+    seasonScope: 'active',
     role: 'TOP',
     champion: 'Ornn',
     result: 'win',

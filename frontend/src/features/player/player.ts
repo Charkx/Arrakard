@@ -1,4 +1,11 @@
-import type { MatchResult, RatingBreakdown, RecentForm, Role, Tier } from '@arrakis/backend/domain';
+import type {
+  MatchResult,
+  RatingBreakdown,
+  RecentForm,
+  Role,
+  SeasonScope,
+  Tier,
+} from '@arrakis/backend/domain';
 
 /** Ce que le profil sait d'un joueur (vue `player_profile_view`). */
 export interface PlayerProfile {
@@ -41,6 +48,8 @@ export interface PlayedMatch {
   readonly editionDate: string;
   readonly matchNumber: number;
   readonly matchday: number | null;
+  /** Seuls les matchs de la saison active comptent dans la note live. */
+  readonly seasonScope: SeasonScope;
   readonly role: Role;
   readonly champion: string;
   readonly result: MatchResult;

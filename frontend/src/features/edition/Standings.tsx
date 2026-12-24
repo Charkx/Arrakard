@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
+import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { ChampionIcon } from './ChampionIcon.tsx';
 import type { StandingRow } from './edition.ts';
 
 /** Le classement de soirée (glossaire), tel que la base l'a calculé. */

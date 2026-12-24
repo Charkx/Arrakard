@@ -1,4 +1,5 @@
-import { championIconUrl } from '../../shared/champions.ts';
+import { championIconUrl } from '../champions.ts';
+import './champion-icon.css';
 
 /**
  * L'image d'un champion. Si elle manque, elle se masque en gardant sa place.
@@ -15,7 +16,7 @@ export function ChampionIcon({
     <img
       src={championIconUrl(champion)}
       alt={decorative ? '' : champion}
-      className="ev-champion"
+      className="ak-champion"
       loading="lazy"
       onError={(event) => {
         event.currentTarget.style.visibility = 'hidden';

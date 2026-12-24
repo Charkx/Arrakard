@@ -127,7 +127,7 @@ const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
 
 describe('la page d’une édition', () => {
   it('s’ouvre depuis l’historique d’un joueur', async () => {
-    openSite('/player/p-lanterne', {
+    openSite('/player/p-lanterne?tab=matches', {
       players: { 'p-lanterne': { profile: aProfile(), matches: [aMatch({ editionId: 'e-1' })] } },
       editions: { 'e-1': anEdition() },
     });
