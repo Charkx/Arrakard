@@ -92,6 +92,20 @@ describe('le prochain événement', () => {
     expect(registrations).not.toHaveBeenCalled();
   });
 
+  it('le jour même, dit « Aujourd’hui » et mène à sa page, sans inscription', async () => {
+    const registrations = vi.fn(() => Promise.resolve([]));
+    openHome({ editions: [{ ...INHOUSE, date: '2026-12-15' }] }, { registrations });
+
+    const zone = await nextEdition('ArrakIn House #6');
+    expect([...zone.querySelectorAll('p')].map((line) => line.textContent)).toEqual([
+      'mardi 15 décembre',
+      'Aujourd’hui',
+    ]);
+    expect(linksIn(zone)).toContainEqual(['Voir l’événement', '/event/e-ih']);
+    expect(within(zone).queryByRole('button')).toBeNull();
+    expect(registrations).not.toHaveBeenCalled();
+  });
+
   it('sans événement à venir, le dit et mène aux événements', async () => {
     openHome({});
 

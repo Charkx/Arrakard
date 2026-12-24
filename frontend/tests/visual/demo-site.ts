@@ -645,6 +645,7 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
       ...HOME_AGENDA,
     ],
   },
+  'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
   'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null },
   'saison-sans-match': { ...HOME, players: [] },
   'deux-classes': { ...HOME, players: entries.slice(0, 2) },

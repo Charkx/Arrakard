@@ -1,6 +1,8 @@
 import {
+  awaitsResults,
   editionStatus,
   rankLeaderboard,
+  type EditionStatus,
   type LeaderboardPlayer,
   type RegistrationFacts,
   type Tier,
@@ -36,31 +38,36 @@ export interface HomeData {
   readonly plannedEndDate: string | null;
 }
 
-/** Les éditions en cours, puis celles qui suivent la prochaine (glossaire). */
+/** Les éditions en cours, puis celles à venir, sans la prochaine (glossaire). */
 export interface HomeAgenda {
   readonly ongoing: readonly HomeEdition[];
-  /** Les éditions à venir après la prochaine. */
   readonly following: readonly HomeEdition[];
 }
 
 /** Au-delà, l'agenda renvoie à la page Événements. */
 const MAX_FOLLOWING = 4;
 
-/** Ce que l'accueil annonce au jour `today` (AAAA-MM-JJ) ; `nextEdition` est null sans édition à venir. */
+/**
+ * Ce que l'accueil annonce au jour `today` (AAAA-MM-JJ). L'édition du jour reste
+ * la prochaine (glossaire) jusqu'à ses premiers résultats ; null s'il n'y en a aucune.
+ */
 export function announcedEditions(
   editions: readonly HomeEdition[],
   today: string,
 ): { readonly nextEdition: HomeEdition | null; readonly agenda: HomeAgenda } {
-  const [nextEdition = null, ...following] = editions
-    .filter((edition) => editionStatus(edition, today) === 'upcoming')
-    .toSorted(compareEditions);
+  const nextEdition =
+    editions
+      .filter((edition) => edition.date >= today && awaitsResults(edition, today))
+      .toSorted(compareEditions)[0] ?? null;
+  const others = (status: EditionStatus) =>
+    editions.filter(
+      (edition) => edition !== nextEdition && editionStatus(edition, today) === status,
+    );
   return {
     nextEdition,
     agenda: {
-      ongoing: editions
-        .filter((edition) => editionStatus(edition, today) === 'ongoing')
-        .toSorted(compareLatestFirst),
-      following: following.slice(0, MAX_FOLLOWING),
+      ongoing: others('ongoing').toSorted(compareLatestFirst),
+      following: others('upcoming').toSorted(compareEditions).slice(0, MAX_FOLLOWING),
     },
   };
 }

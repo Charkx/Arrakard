@@ -1,4 +1,4 @@
-import type { DesiredRole } from '@arrakis/backend/domain';
+import { isEditionFull, type DesiredRole } from '@arrakis/backend/domain';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type {
@@ -17,7 +17,12 @@ import { rememberReturnPath } from './discord-return.ts';
 export interface Registrations {
   /** Les inscrits ; la donnée est null tant que la base en ligne n'a pas la vue (ADR 0054). */
   readonly registered: Loaded<readonly RegisteredPlayer[] | null>;
+  /** On peut s'y inscrire, et la base en ligne le sait déjà (ADR 0054). */
+  readonly offered: boolean;
+  /** Elle attend aussi les inscrits : avant, on ne sait pas si l'édition est pleine. */
   readonly mine: MyRegistration;
+  /** L'édition a atteint sa capacité ; faux tant qu'on ne sait pas. */
+  readonly full: boolean;
   readonly actions: RegistrationActions;
 }
 
@@ -60,7 +65,7 @@ const settled = <T>(reading: Promise<T>): Promise<Loaded<T>> =>
  * encore y toucher (`open`) : deux règles du domaine.
  */
 export function useRegistrations(
-  editionId: string,
+  { editionId, capacity }: { readonly editionId: string; readonly capacity: number | null },
   { listed, open }: { readonly listed: boolean; readonly open: boolean },
 ): Registrations {
   const source = useDataSource();
@@ -122,9 +127,18 @@ export function useRegistrations(
     return refusal.failure;
   };
 
+  const registered: Registrations['registered'] =
+    list?.of === editionId ? list.loaded : { status: 'loading' };
+  const players = registered.status === 'ready' ? registered.data : undefined;
+
   return {
-    registered: list?.of === editionId ? list.loaded : { status: 'loading' },
-    mine: myRegistration(account, role?.of === roleOf ? role.loaded : { status: 'loading' }),
+    registered,
+    offered: open && players !== null,
+    mine:
+      registered.status === 'loading'
+        ? { status: 'loading' }
+        : myRegistration(account, role?.of === roleOf ? role.loaded : { status: 'loading' }),
+    full: players != null && isEditionFull(players.length, capacity),
     actions: {
       async signIn() {
         rememberReturnPath(`${pathname}${search}`);

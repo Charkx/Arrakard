@@ -1,4 +1,4 @@
-import { isEditionFull, registrationsOpen } from '@arrakis/backend/domain';
+import { registrationsOpen } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
@@ -89,14 +89,14 @@ function NextEdition({
   const writeDate = useDateText(today);
   const { editionId, name, subtitle, streamed, date } = edition;
   const days = daysUntil(date, today);
+  const dateText = writeDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
   const about = [subtitle, streamed ? t('edition.streamed') : null].filter(Boolean).join(' · ');
 
   return (
     <section className="home-next" aria-label={name}>
       <p className="home-next-date">
-        {t('home.next', {
-          date: writeDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),
-        })}
+        {/* Le jour même, elle n'est plus « prochaine » : la date suffit. */}
+        {days === 0 ? dateText : t('home.next', { date: dateText })}
       </p>
       <h2 className="home-next-name">
         <Link to={`/event/${editionId}`}>{name}</Link>
@@ -104,7 +104,9 @@ function NextEdition({
       {about !== '' && <p className="home-next-about">{about}</p>}
       {/* En jours seulement : une édition n'a pas d'heure. */}
       <p className="home-next-countdown">
-        {t(days === 1 ? 'edition.countdown.one' : 'edition.countdown.other', { n: days })}
+        {days === 0
+          ? t('edition.countdown.today')
+          : t(days === 1 ? 'edition.countdown.one' : 'edition.countdown.other', { n: days })}
       </p>
       <div className="home-actions">
         <Registration edition={edition} today={today} />
@@ -124,24 +126,15 @@ function Registration({
 }) {
   const { t } = useI18n();
   const open = registrationsOpen(edition, today);
-  const { registered, mine, actions } = useRegistrations(edition.editionId, { listed: open, open });
-  // Sans la vue des inscrits, la base en ligne ne sait pas encore inscrire (ADR 0054).
-  if (!open || (registered.status === 'ready' && registered.data === null)) {
+  const { offered, mine, full, actions } = useRegistrations(edition, { listed: open, open });
+  if (!offered) {
     return (
       <Link className="home-open" to={`/event/${edition.editionId}`}>
         {t('home.next.open')}
       </Link>
     );
   }
-  const count = registered.status === 'ready' ? registered.data?.length : undefined;
-  return (
-    <RegistrationPanel
-      // Tant qu'on ne sait pas si elle est pleine, le bouton attend, à sa place.
-      mine={registered.status === 'loading' ? { status: 'loading' } : mine}
-      full={count !== undefined && isEditionFull(count, edition.capacity)}
-      actions={actions}
-    />
-  );
+  return <RegistrationPanel mine={mine} full={full} actions={actions} />;
 }
 
 function NoNextEdition() {

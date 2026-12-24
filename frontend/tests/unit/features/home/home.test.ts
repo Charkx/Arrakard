@@ -41,7 +41,7 @@ describe('l’agenda de l’accueil', () => {
   it('range à part les éditions en cours, la plus récente d’abord, et oublie les terminées', () => {
     const editions = [
       aHeader({ name: 'Ligue', type: 'league_div2', date: '2026-10-03' }),
-      aHeader({ name: 'Soirée de ce soir', date: TODAY }),
+      aHeader({ name: 'Soirée de ce soir', date: TODAY, hasPublishedResults: true }),
       aHeader({ name: 'Soirée passée', date: '2026-11-21', hasPublishedResults: true }),
       aHeader({ name: 'Ligue close', type: 'league_div1', closedAt: '2026-12-01T20:00:00Z' }),
     ];
@@ -54,9 +54,54 @@ describe('l’agenda de l’accueil', () => {
   });
 
   it('range deux éditions en cours du même jour par leur nom, comme la page Événements', () => {
-    const editions = ['Soirée #10', 'Soirée #9'].map((name) => aHeader({ name, date: TODAY }));
+    const editions = ['Soirée #10', 'Soirée #9'].map((name) =>
+      aHeader({ name, date: '2026-12-04' }),
+    );
 
     expect(agendaOf(editions).ongoing).toEqual(['Soirée #9', 'Soirée #10']);
+  });
+
+  describe('le jour d’une édition', () => {
+    const TONIGHT = aHeader({ name: 'Soirée #6', date: TODAY });
+    const LAN = aHeader({ name: 'LAN', type: 'lan', date: '2027-02-13' });
+
+    it.each(['inhouse', 'league_div1', 'tournament', 'lan', 'external_event'] as const)(
+      'la garde en avant, sans la répéter dans l’agenda : %s',
+      (type) => {
+        expect(agendaOf([LAN, { ...TONIGHT, type }])).toEqual({
+          next: 'Soirée #6',
+          ongoing: [],
+          following: ['LAN'],
+        });
+      },
+    );
+
+    it('la garde en avant quand rien d’autre n’est prévu', () => {
+      expect(agendaOf([TONIGHT])).toEqual({ next: 'Soirée #6', ongoing: [], following: [] });
+    });
+
+    it('la passe dans l’agenda dès les premiers résultats publiés', () => {
+      expect(agendaOf([{ ...TONIGHT, hasPublishedResults: true }, LAN])).toEqual({
+        next: 'LAN',
+        ongoing: ['Soirée #6'],
+        following: [],
+      });
+    });
+
+    it('n’en met qu’une en avant s’il y en a deux : l’autre est en cours', () => {
+      const other = aHeader({ name: 'Soirée #7', date: TODAY });
+
+      expect(agendaOf([other, TONIGHT, LAN])).toEqual({
+        next: 'Soirée #6',
+        ongoing: ['Soirée #7'],
+        following: ['LAN'],
+      });
+      expect(agendaOf([other, { ...TONIGHT, hasPublishedResults: true }])).toEqual({
+        next: 'Soirée #7',
+        ongoing: ['Soirée #6'],
+        following: [],
+      });
+    });
   });
 
   it('départage deux éditions à venir le même jour par leur nom, comme la page Événements', () => {
