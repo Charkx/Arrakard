@@ -252,8 +252,8 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
       expect(matches.map((m) => m?.isFinal)).toEqual([false, true, true]);
     });
 
-    it('une équipe mal écrite puis reliée est la même équipe, dans la finale aussi', async () => {
-      const { services, seed, addPlayers } = harness();
+    it('une équipe mal écrite puis reliée est la même équipe dans les matchs, finale comprise', async () => {
+      const { services, seed, addPlayers, recordedMatch } = harness();
       const { organizationId, adminId } = await seed();
       const actor = { userId: adminId, organizationId };
       await addPlayers(organizationId, 10);
@@ -279,7 +279,16 @@ export function describeImportDecisionsContract(name: string, harness: () => Com
         },
       });
 
-      expect(outcome.matchIds).toHaveLength(3);
+      const matches = await Promise.all(
+        outcome.matchIds.map((id) => recordedMatch(organizationId, id)),
+      );
+      expect(
+        matches.map((match) => [...new Set(match?.performances.map(({ team }) => team))]),
+      ).toEqual([
+        ['NOX', 'ION'],
+        ['NOX', 'ION'],
+        ['NOX', 'ION'],
+      ]);
     });
 
     it('refuse une finale entre des équipes différentes, et rien n’est écrit', async () => {

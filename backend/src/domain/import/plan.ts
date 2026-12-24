@@ -1,4 +1,5 @@
 import { normalizeAlias } from '../identity/names.ts';
+import { teamKey } from '../match/entry.ts';
 import type { MatchResult, Role } from '../performance.ts';
 import { nameOf, type ImportAnalysis, type ImportContext } from './analyze.ts';
 import type { StatsSheet } from './stats-sheet.ts';
@@ -42,7 +43,7 @@ function destinationOf(
 }
 
 /** L'équipe que désigne un nom du fichier : celle à laquelle l'admin l'a relié, sinon lui-même. */
-export function linkedTeam(team: string, { unknownTeams }: ImportDecisions): string {
+function linkedTeam(team: string, { unknownTeams }: ImportDecisions): string {
   const decision = unknownTeams[team];
   return typeof decision === 'object' ? decision.linkTo : team;
 }
@@ -194,7 +195,7 @@ export function planImport(
       transfers: transfers.filter((t) => decisions.transfers[t.playerId] === 'apply'),
       matches: sheet.matches.map((match) => ({
         matchNumber: match.matchNumber,
-        winnerTeam: match.winnerTeam,
+        winnerTeam: linkedTeam(winnerAsPlayed(match), decisions),
         durationSeconds: match.durationSeconds,
         isFinal: finalMatches.has(match.matchNumber),
         performances: match.lines.flatMap((line) =>
@@ -205,7 +206,7 @@ export function planImport(
             if (player === undefined) throw new Error(`Nom absent de l'analyse : « ${key} ».`);
             return {
               player,
-              team: side.team,
+              team: linkedTeam(side.team, decisions),
               role: line.role,
               champion: side.champion,
               result: side.result,
@@ -219,6 +220,12 @@ export function planImport(
       })),
     },
   };
+}
+
+/** Le gagnant, écrit comme sur ses lignes : le fichier peut changer de casse entre les deux. */
+function winnerAsPlayed({ winnerTeam, lines }: StatsSheet['matches'][number]): string {
+  const teams = lines.flatMap(({ sides }) => sides.map(({ team }) => team));
+  return teams.find((team) => teamKey(team) === teamKey(winnerTeam)) ?? winnerTeam;
 }
 
 function refFor(

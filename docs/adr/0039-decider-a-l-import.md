@@ -64,3 +64,8 @@ enregistrer : c'est le serveur qui l'écrit.
 - L'empreinte reste quand des matchs sont corrigés ou supprimés (#48) : le
   fichier ne se réimporte pas.
 - La migration `import_directory` est à pousser (`supabase db push`).
+
+> **Précision (2026-12-24, #185).** Un match importé porte le tag de l'équipe à laquelle
+> l'admin a relié le nom du fichier, pas ce nom : sinon il ne serait rattaché à aucune
+> équipe. Les matchs importés avant gardent le nom du fichier ; un admin peut les corriger
+> un par un (ADR 0049).
