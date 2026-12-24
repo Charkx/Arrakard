@@ -158,11 +158,14 @@ export interface EditionRepository {
     version: number,
   ): Promise<number>;
   /**
-   * Retire son titre au MVP de soirée de l'édition, dont plus aucune
-   * publication n'en désigne (ADR 0050). La version ne change pas : le
-   * changement de match qui le lui ôte l'a déjà avancée.
+   * Comme `changeEventMvp`, mais sans toucher à la version : le changement de
+   * match qui l'impose l'a déjà avancée (ADR 0052).
    */
-  removeEventMvp(organizationId: string, editionId: string): Promise<void>;
+  setEventMvp(
+    organizationId: string,
+    editionId: string,
+    eventMvp: DesignatedEventMvp | null,
+  ): Promise<void>;
   /**
    * L'édition où ce fichier a déjà été importé, s'il l'a été. `readRows` sont
    * les lignes lues du fichier, sérialisées ; l'entrepôt n'en garde qu'une

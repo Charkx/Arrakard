@@ -2,7 +2,7 @@ import type { MatchEntry } from '../../domain/index.ts';
 import type { Command } from '../command.ts';
 import {
   editionWithMatch,
-  removeAbsentEventMvp,
+  settleEventMvp,
   type MatchAtVersion,
   type MatchChangeOutcome,
 } from '../match-changes.ts';
@@ -37,12 +37,7 @@ export const correctMatch: Command<CorrectMatchInput, CorrectMatchOutcome> = {
       entry,
       version,
     );
-    const eventMvpRemoved = await removeAbsentEventMvp(
-      repositories,
-      organizationId,
-      editionId,
-      edition,
-    );
+    const eventMvpRemoved = await settleEventMvp(repositories, organizationId, editionId, edition);
     return { editionId, matchId, eventMvpRemoved, version: newVersion };
   },
 };

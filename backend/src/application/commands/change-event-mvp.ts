@@ -1,4 +1,4 @@
-import { designatingPublication } from '../../domain/index.ts';
+import { publicationToDesignate } from '../../domain/index.ts';
 import { CommandRejected, type Command } from '../command.ts';
 import { checkVersion } from '../edition-checks.ts';
 
@@ -42,7 +42,7 @@ export const changeEventMvp: Command<ChangeEventMvpInput, ChangeEventMvpOutcome>
         ? null
         : {
             playerId: eventMvpPlayerId,
-            publicationId: designatingPublication(edition.publications, edition.matchIds),
+            publicationId: publicationToDesignate(edition.publications, edition.matchIds),
           },
       version,
     );

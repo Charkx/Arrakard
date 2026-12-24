@@ -1,7 +1,7 @@
 import type { Command } from '../command.ts';
 import {
   editionWithMatch,
-  removeAbsentEventMvp,
+  settleEventMvp,
   type MatchAtVersion,
   type MatchChangeOutcome,
 } from '../match-changes.ts';
@@ -23,12 +23,7 @@ export const deleteMatch: Command<DeleteMatchInput, DeleteMatchOutcome> = {
     const edition = await editionWithMatch(repositories, organizationId, input);
     const newVersion = await editions.deleteMatch(organizationId, editionId, matchId, version);
     if (edition.matchIds.length === 1) await editions.forgetImport(organizationId, editionId);
-    const eventMvpRemoved = await removeAbsentEventMvp(
-      repositories,
-      organizationId,
-      editionId,
-      edition,
-    );
+    const eventMvpRemoved = await settleEventMvp(repositories, organizationId, editionId, edition);
     return { editionId, matchId, eventMvpRemoved, version: newVersion };
   },
 };
