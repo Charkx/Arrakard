@@ -79,6 +79,7 @@ describe('project', () => {
       editionStandings: [],
       recaps: [],
       timeline: [],
+      seasonRewards: [],
     });
   });
 
@@ -374,6 +375,7 @@ describe('project', () => {
         editionStandings: [],
         recaps: [],
         timeline: [],
+        seasonRewards: [],
       });
     });
 
