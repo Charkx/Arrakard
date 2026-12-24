@@ -217,7 +217,8 @@ Barème officiel par défaut : win **+5**, loss **−3**, kill **+3**, assist **
 death **−3**, mvpSoiree **+10**, mvpMatch **0**.
 
 Départage : points, puis kills (décroissants). Les joueurs encore à égalité ont
-le même rang (1, 2, 2, 4) et se suivent par pseudo (alphabétique).
+le même rang (1, 2, 2, 4) et se suivent par pseudo (alphabétique). Ce rang
+partagé est un écart voulu avec la v1, qui donnait des rangs qui se suivent.
 
 ## Anomalies connues de la v1
 
