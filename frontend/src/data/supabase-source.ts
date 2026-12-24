@@ -1,5 +1,6 @@
 import {
   compareRisers,
+  seasonScope,
   topRiser,
   type BannerPattern,
   type Division,
@@ -157,6 +158,7 @@ interface PlayerProfileViewRow {
   readonly nickname: string;
   readonly team_tag: string | null;
   readonly team_name: string | null;
+  readonly season_id: string | null;
   readonly season_name: string | null;
   readonly dominant_role: Role | null;
   readonly rating: number | null;
@@ -182,6 +184,7 @@ interface PlayerMatchViewRow {
   readonly edition_id: string;
   readonly edition_name: string;
   readonly edition_date: string;
+  readonly season_id: string | null;
   readonly match_number: number;
   readonly matchday: number | null;
   readonly role: Role;
@@ -216,7 +219,7 @@ async function loadPlayer(
     client
       .from('player_matches_view')
       .select(
-        'match_id, edition_id, edition_name, edition_date, match_number, matchday, role, champion, result, kills, deaths, assists',
+        'match_id, edition_id, edition_name, edition_date, season_id, match_number, matchday, role, champion, result, kills, deaths, assists',
       )
       .eq('organization_id', organization)
       .eq('player_id', playerId)
@@ -263,6 +266,7 @@ async function loadPlayer(
       editionDate: m.edition_date,
       matchNumber: m.match_number,
       matchday: m.matchday,
+      seasonScope: seasonScope(m.season_id, row.season_id),
       role: m.role,
       champion: m.champion,
       result: m.result,

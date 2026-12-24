@@ -1,0 +1,9 @@
+/* L'image carrée d'un champion, dans une ligne de tableau. */
+.ak-champion {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}

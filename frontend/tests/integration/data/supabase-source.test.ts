@@ -157,6 +157,10 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     );
     expect(seasonsPlayed.size).toBeGreaterThan(1);
     expect(page.matches).toHaveLength(played.length);
+    // Ceux de la saison active sont ceux que compte sa note.
+    expect(page.matches.filter((m) => m.seasonScope === 'active')).toHaveLength(
+      page.profile.season?.games ?? 0,
+    );
   });
 
   it('ne trouve aucun joueur derrière un identifiant inconnu', async () => {

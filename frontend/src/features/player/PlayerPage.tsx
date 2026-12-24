@@ -1,8 +1,10 @@
 import { tierProgress, type NextTier } from '@arrakis/backend/domain';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
+import { MatchesTab } from './MatchesTab.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
+import { StatisticsTab } from './StatisticsTab.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
@@ -15,7 +17,6 @@ import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import {
-  byEdition,
   type MergedPlayer,
   mostRecentFirst,
   type PlayedMatch,
@@ -114,42 +115,68 @@ function Profile({
         </div>
       </header>
 
-      {/* Un seul onglet pour l'instant : Matchs et Statistiques arrivent avec #108. */}
-      <Tabs
-        label={t('profile.tabs', { name: nickname })}
-        tabs={[{ id: 'note', label: t('profile.tab.note') }]}
-        selected="note"
-        onSelect={() => undefined}
-      >
-        <div className="pp-panel">
-          <Block>
-            {profile.seasonName === null ? (
-              <p className="pp-message">{t('lb.season.none')}</p>
-            ) : (
-              <div className="pp-columns">
-                <section aria-label={t('why.title')}>
-                  <SectionTitle>{t('why.title')}</SectionTitle>
-                  {season ? (
-                    <WhyThisRating breakdown={season.breakdown} role={season.role} />
-                  ) : (
-                    <p className="pp-message">{t('profile.noGames')}</p>
-                  )}
-                </section>
-                <section aria-label={t('position.title', { name: nickname })}>
-                  <SectionTitle>{t('position.title', { name: nickname })}</SectionTitle>
-                  <PlayerPosition playerId={profile.playerId} />
-                </section>
-              </div>
-            )}
-          </Block>
+      <ProfileTabs profile={profile} matches={matches} />
+    </div>
+  );
+}
 
-          <section aria-label={t('profile.history')}>
-            <SectionTitle>{t('profile.history')}</SectionTitle>
-            <History matches={matches} />
+const TABS = ['note', 'matches', 'statistics'] as const;
+
+/** Les onglets du profil. Celui qui est ouvert vit dans l'adresse, comme sur une édition. */
+function ProfileTabs({
+  profile,
+  matches,
+}: {
+  readonly profile: PlayerProfile;
+  readonly matches: readonly PlayedMatch[];
+}) {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const selected = TABS.find((id) => id === params.get('tab')) ?? 'note';
+
+  return (
+    <Tabs
+      label={t('profile.tabs', { name: profile.nickname })}
+      tabs={TABS.map((id) => ({ id, label: t(`profile.tab.${id}`) }))}
+      selected={selected}
+      onSelect={(id) => {
+        setParams(id === 'note' ? {} : { tab: id }, { replace: true });
+      }}
+    >
+      {selected === 'note' && <NoteTab profile={profile} />}
+      {selected === 'matches' && <MatchesTab seasonName={profile.seasonName} matches={matches} />}
+      {selected === 'statistics' && (
+        <StatisticsTab seasonName={profile.seasonName} matches={matches} />
+      )}
+    </Tabs>
+  );
+}
+
+/** L'onglet Note : d'où elle vient, et où elle situe le joueur. */
+function NoteTab({ profile }: { readonly profile: PlayerProfile }) {
+  const { t } = useI18n();
+  const { nickname, season } = profile;
+  return (
+    <Block>
+      {profile.seasonName === null ? (
+        <p className="pp-message">{t('lb.season.none')}</p>
+      ) : (
+        <div className="pp-columns">
+          <section aria-label={t('why.title')}>
+            <SectionTitle>{t('why.title')}</SectionTitle>
+            {season ? (
+              <WhyThisRating breakdown={season.breakdown} role={season.role} />
+            ) : (
+              <p className="pp-message">{t('profile.noGames')}</p>
+            )}
+          </section>
+          <section aria-label={t('position.title', { name: nickname })}>
+            <SectionTitle>{t('position.title', { name: nickname })}</SectionTitle>
+            <PlayerPosition playerId={profile.playerId} />
           </section>
         </div>
-      </Tabs>
-    </div>
+      )}
+    </Block>
   );
 }
 
@@ -262,92 +289,5 @@ function SubRating({ label, value }: { readonly label: string; readonly value: n
         <span className="pp-subrating-value">{value}</span>
       </dd>
     </div>
-  );
-}
-
-function History({ matches }: { readonly matches: readonly PlayedMatch[] }) {
-  const { t, language } = useI18n();
-  if (matches.length === 0) return <p className="pp-message">{t('profile.history.empty')}</p>;
-
-  const wins = matches.filter((m) => m.result === 'win').length;
-  const dateFormat = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-
-  return (
-    <>
-      <p className="history-summary">
-        {t('profile.history.summary', {
-          w: wins,
-          l: matches.length - wins,
-          n: matches.length,
-        })}
-      </p>
-      <ol className="history-timeline">
-        {byEdition(matches).map((group) => {
-          const first = group.matches[0];
-          if (!first) return null;
-          const groupWins = group.matches.filter((m) => m.result === 'win').length;
-          const border =
-            groupWins * 2 > group.matches.length
-              ? 'var(--positive)'
-              : groupWins * 2 < group.matches.length
-                ? 'var(--negative)'
-                : 'var(--line)';
-          return (
-            <li key={group.editionId} className="history-entry" style={{ borderLeftColor: border }}>
-              <div className="history-entry-header">
-                <Link className="history-entry-name" to={`/event/${group.editionId}`}>
-                  {first.editionName}
-                </Link>
-                <span className="history-entry-date">
-                  {dateFormat.format(new Date(`${first.editionDate}T00:00:00Z`))}
-                </span>
-                <span className="history-entry-pills" aria-hidden="true">
-                  {group.matches.map((m) => (
-                    <span
-                      key={m.matchId}
-                      className={`gpill gpill-${m.result === 'win' ? 'w' : 'l'}`}
-                    >
-                      {t(m.result === 'win' ? 'match.win.short' : 'match.loss.short')}
-                    </span>
-                  ))}
-                </span>
-              </div>
-              <div className="history-scroll">
-                <table className="history-games">
-                  <tbody>
-                    {group.matches.map((m) => (
-                      <tr key={m.matchId} className="history-game">
-                        <td>
-                          {m.matchday === null
-                            ? t('profile.match', { n: m.matchNumber })
-                            : `${t('profile.matchday', { n: m.matchday })} · ${t('profile.match', { n: m.matchNumber })}`}
-                        </td>
-                        <td className="champ-with-name">{m.champion}</td>
-                        <td className="role-chip">{m.role}</td>
-                        <td className="num game-kda-raw">
-                          {m.kills}/{m.deaths}/{m.assists}
-                        </td>
-                        <td>
-                          <span
-                            className={`result-pill result-${m.result === 'win' ? 'win' : 'lose'}`}
-                          >
-                            {t(m.result === 'win' ? 'match.win' : 'match.loss')}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </>
   );
 }
