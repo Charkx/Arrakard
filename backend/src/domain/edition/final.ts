@@ -1,6 +1,6 @@
 import type { MatchFact, PerformanceFact } from '../facts.ts';
 import { teamKey, type MatchEntry } from '../match/entry.ts';
-import { ROLES } from '../performance.ts';
+import { compareRoles } from '../performance.ts';
 
 /** L'affiche d'un match : le nom de ses deux équipes. */
 export type Matchup = MatchEntry['teams'];
@@ -50,7 +50,7 @@ export function championLineup<P extends Pick<PerformanceFact, 'team' | 'role'>>
   if (game === undefined) return [];
   return game.performances
     .filter((p) => teamKey(p.team) === teamKey(game.winnerTeam))
-    .sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+    .sort((a, b) => compareRoles(a.role, b.role));
 }
 
 /** Le score d'une affiche (glossaire) : les manches gagnées par chacune de ses deux équipes. */
