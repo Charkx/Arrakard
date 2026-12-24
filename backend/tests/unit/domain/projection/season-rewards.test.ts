@@ -90,6 +90,11 @@ describe('les récompenses de saison', () => {
         anEdition('e1', { eventMvpPlayerId: 'zephyr' }, [
           ...times(5, [fair('zephyr'), fair('sirocco'), onB(fair('mistral')), onB(fair('autan'))]),
         ]),
+        anEdition(
+          'e3',
+          { date: '2027-01-01', seasonId: 's2' },
+          times(5, [weak('zephyr'), onB(fair('autan'))]),
+        ),
         anEdition('e2', { date: '2026-02-01', eventMvpPlayerId: 'autan' }, [
           ...times(5, [strong('zephyr'), strong('sirocco')]),
         ]),
@@ -143,20 +148,18 @@ describe('la meilleure progression', () => {
     );
 
   it('va de la note après la première étape de la frise à la note finale', () => {
-    const { seasonRewards, timeline } = project(
+    const rewards = rewardsOf(
       publishedInOrder(
         twoEditions([fair('zephyr'), strong('sirocco')], [strong('zephyr'), strong('sirocco')]),
       ),
-      V1_RATING_RULES,
     );
 
-    const steps = timeline.filter((s) => s.playerId === 'zephyr');
-    expect(reward(seasonRewards, 'mostImproved')).toEqual({
+    expect(reward(rewards, 'mostImproved')).toEqual({
       seasonId: 's1',
       kind: 'mostImproved',
       playerId: 'zephyr',
-      ratingBefore: steps[0]?.rating.rating,
-      ratingAfter: steps.at(-1)?.rating.rating,
+      ratingBefore: 68,
+      ratingAfter: 99,
     });
   });
 
@@ -167,6 +170,30 @@ describe('la meilleure progression', () => {
     );
 
     expect(reward(seasonRewards, 'mostImproved')?.playerId).toBe('a');
+  });
+
+  it('part de la première étape de la saison, pas d’une saison passée', () => {
+    const { seasonRewards } = project(
+      publishedInOrder(
+        facts(
+          anEdition('past', { date: '2025-01-01' }, times(5, [weak('zephyr')])),
+          anEdition('e1', { seasonId: 's2' }, times(5, [fair('zephyr')])),
+          anEdition('e2', { seasonId: 's2', date: '2026-02-01' }, times(10, [strong('zephyr')])),
+        ),
+      ),
+      V1_RATING_RULES,
+    );
+
+    expect(reward(seasonRewards, 'mostImproved', 's2')).toMatchObject({
+      ratingBefore: 68,
+      ratingAfter: 99,
+    });
+  });
+
+  it('manque si la note finit au même point', () => {
+    const rewards = rewardsOf(publishedInOrder(twoEditions([weak('zephyr')], [weak('zephyr')])));
+
+    expect(reward(rewards, 'mostImproved')).toBeUndefined();
   });
 
   it('manque si personne ne monte', () => {
@@ -220,6 +247,13 @@ describe('la révélation', () => {
     );
 
     expect(reward(rewards, 'breakthrough', 's2')?.playerId).toBe('sirocco');
+  });
+
+  it('ne compte pas comme saison passée une saison plus récente', () => {
+    const later = anEdition('later', { date: '2027-01-01', seasonId: 's3' }, [[strong('zephyr')]]);
+    const rewards = rewardsOf(facts(past({}, weak('mistral')), current, later));
+
+    expect(reward(rewards, 'breakthrough', 's2')?.playerId).toBe('zephyr');
   });
 
   it('ne compte pas comme saison passée un match hors saison', () => {
@@ -337,19 +371,43 @@ describe('le meilleur duo', () => {
     expect(reward(rewards, 'bestDuo')?.games).toBe(5);
   });
 
+  it('ignore les matchs ensemble qui ne comptent pas dans la note', () => {
+    const rewards = rewardsOf(
+      facts(
+        anEdition('e1', { type: 'inhouse' }, times(5, [strong('zephyr'), strong('sirocco')])),
+        anEdition('e2', {}, times(5, [strong('zephyr'), onB(strong('sirocco'))])),
+      ),
+      E1_E2_RATING_RULES,
+    );
+
+    expect(reward(rewards, 'seasonChampion')).toBeDefined();
+    expect(reward(rewards, 'bestDuo')).toBeUndefined();
+  });
+
+  it('ignore les matchs ensemble d’une autre saison', () => {
+    const rewards = rewardsOf(
+      facts(
+        anEdition('past', { date: '2025-01-01' }, times(5, [strong('zephyr'), strong('sirocco')])),
+        anEdition('now', { seasonId: 's2' }, times(5, [strong('zephyr'), onB(strong('sirocco'))])),
+      ),
+    );
+
+    expect(reward(rewards, 'seasonChampion', 's2')).toBeDefined();
+    expect(reward(rewards, 'bestDuo', 's2')).toBeUndefined();
+  });
+
   it('compare les winrates sans les arrondir', () => {
-    // 200 sur 201 et 199 sur 200 s'arrondissent tous deux à 100 %.
+    // 200 sur 201 s'arrondit à 100 % : arrondi, il passerait devant avec un match de plus.
     const rewards = rewardsOf(
       facts(
         anEdition('e1', {}, [
-          ...times(199, [strong('a'), strong('b'), onB(strong('c')), onB(strong('d'))]),
-          [lost(strong('a')), lost(strong('b')), onB(strong('c')), onB(strong('d'))],
+          ...times(200, [strong('a'), strong('b'), onB(strong('c')), onB(strong('d'))]),
           [onB(lost(strong('c'))), onB(lost(strong('d')))],
         ]),
       ),
     );
 
-    expect(reward(rewards, 'bestDuo')).toMatchObject({ games: 201, wins: 200 });
+    expect(reward(rewards, 'bestDuo')).toMatchObject({ games: 200, wins: 200 });
   });
 
   it('se départage au nombre de matchs ensemble', () => {
@@ -365,17 +423,35 @@ describe('le meilleur duo', () => {
     expect(reward(rewards, 'bestDuo')?.playerIds.toSorted()).toEqual(['c', 'd']);
   });
 
-  it('se départage ensuite à la somme des notes', () => {
+  it('se départage ensuite à la somme des notes, pas au joueur le mieux classé', () => {
+    const good = (playerId: string): PerfSpec => ({ playerId, kills: 9, deaths: 2, assists: 7 });
+    const poor = (playerId: string): PerfSpec => ({ playerId, kills: 0, deaths: 9, assists: 1 });
     const rewards = rewardsOf(
-      facts(anEdition('e1', {}, times(5, [fair('a'), strong('y'), strong('z')]))),
+      facts(
+        anEdition('e1', {}, times(5, [strong('a'), poor('z'), onB(good('m')), onB(good('n'))])),
+      ),
     );
 
-    expect(reward(rewards, 'bestDuo')?.playerIds).toEqual(['y', 'z']);
+    expect(reward(rewards, 'seasonChampion')?.playerId).toBe('a');
+    expect(reward(rewards, 'bestDuo')?.playerIds).toEqual(['m', 'n']);
   });
 
-  it('se départage enfin au rang de ses joueurs', () => {
+  it('se départage ensuite au rang de son joueur le mieux classé', () => {
     const rewards = rewardsOf(
-      facts(anEdition('e1', {}, times(5, [fair('c'), fair('b'), fair('a')]))),
+      facts(anEdition('e1', {}, times(5, [fair('b'), fair('c'), onB(fair('a')), onB(fair('d'))]))),
+    );
+
+    expect(reward(rewards, 'bestDuo')?.playerIds).toEqual(['a', 'd']);
+  });
+
+  it('se départage enfin au rang du partenaire', () => {
+    const rewards = rewardsOf(
+      facts(
+        anEdition('e1', {}, [
+          ...times(5, [fair('a'), fair('c')]),
+          ...times(5, [fair('a'), fair('b')]),
+        ]),
+      ),
     );
 
     expect(reward(rewards, 'bestDuo')?.playerIds).toEqual(['a', 'b']);

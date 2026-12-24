@@ -1,7 +1,8 @@
 import type { Facts } from '../facts.ts';
 import { LEADERBOARD_MIN_GAMES, rankLeaderboard } from '../leaderboard/leaderboard.ts';
 import { rankSeasonMvps } from '../standings/season-mvp.ts';
-import { compareStrings, type Played } from './played.ts';
+import { compareStrings, nicknamesOf, type Played } from './played.ts';
+import { gain } from './recap.ts';
 import type { SeasonRating } from './season-ratings.ts';
 import type { TimelineStep } from './timeline.ts';
 
@@ -30,7 +31,8 @@ export type SeasonReward = { readonly seasonId: string } & (
 const DUO_MIN_GAMES = LEADERBOARD_MIN_GAMES;
 
 /** Ce que les récompenses lisent : les faits, et les projections déjà calculées. */
-interface Season {
+interface RewardContext {
+  /** La saison à récompenser ; `facts`, `played` et `timeline` les couvrent toutes. */
   readonly id: string;
   readonly facts: Facts;
   readonly played: readonly Played[];
@@ -50,8 +52,7 @@ export function projectSeasonRewards(
   seasonRatings: readonly SeasonRating[],
   timeline: readonly TimelineStep[],
 ): SeasonReward[] {
-  const nicknames = new Map(facts.players.map((p) => [p.id, p.nickname]));
-  const nicknameOf = (playerId: string) => nicknames.get(playerId) ?? playerId;
+  const nicknameOf = nicknamesOf(facts);
 
   return facts.seasons
     .map(({ id }) => id)
@@ -61,13 +62,13 @@ export function projectSeasonRewards(
         seasonRatings.filter((r) => r.seasonId === id),
         nicknameOf,
       );
-      const season: Season = { id, facts, played, timeline, ranked, nicknameOf };
+      const context: RewardContext = { id, facts, played, timeline, ranked, nicknameOf };
       return [
-        ...seasonChampion(season),
-        ...mostImproved(season),
-        ...breakthrough(season),
-        ...mostEventMvps(season),
-        ...bestDuo(season),
+        ...seasonChampion(context),
+        ...mostImproved(context),
+        ...breakthrough(context),
+        ...mostEventMvps(context),
+        ...bestDuo(context),
       ];
     });
 }
@@ -97,13 +98,13 @@ function rankSeason(
   ).flatMap(({ playerId }) => byPlayer.get(playerId) ?? []);
 }
 
-function seasonChampion({ id, ranked }: Season): SeasonReward[] {
+function seasonChampion({ id, ranked }: RewardContext): SeasonReward[] {
   return ranked
     .slice(0, 1)
     .map(({ playerId }) => ({ seasonId: id, kind: 'seasonChampion', playerId }));
 }
 
-function mostImproved({ id, ranked, timeline }: Season): SeasonReward[] {
+function mostImproved({ id, ranked, timeline }: RewardContext): SeasonReward[] {
   const steps = timeline.filter((step) => step.seasonId === id);
   return ranked
     .flatMap(({ playerId, rating }) => {
@@ -112,12 +113,12 @@ function mostImproved({ id, ranked, timeline }: Season): SeasonReward[] {
       return { playerId, ratingBefore: first.rating.rating, ratingAfter: rating.rating };
     })
     .filter((p) => p.ratingAfter > p.ratingBefore)
-    .sort((a, b) => b.ratingAfter - b.ratingBefore - (a.ratingAfter - a.ratingBefore))
+    .sort((a, b) => gain(b) - gain(a))
     .slice(0, 1)
     .map((best) => ({ seasonId: id, kind: 'mostImproved', ...best }));
 }
 
-function breakthrough({ id, ranked, played }: Season): SeasonReward[] {
+function breakthrough({ id, ranked, played }: RewardContext): SeasonReward[] {
   // Les performances sont dans l'ordre où elles ont été jouées.
   const start = played.find((p) => p.edition.seasonId === id)?.edition.date;
   if (start === undefined) return [];
@@ -135,7 +136,7 @@ function breakthrough({ id, ranked, played }: Season): SeasonReward[] {
     .map(({ playerId }) => ({ seasonId: id, kind: 'breakthrough', playerId }));
 }
 
-function mostEventMvps({ id, facts, nicknameOf }: Season): SeasonReward[] {
+function mostEventMvps({ id, facts, nicknameOf }: RewardContext): SeasonReward[] {
   const events = facts.editions
     .filter((edition) => edition.seasonId === id)
     .map(({ id: editionId, eventMvpPlayerId }) => ({
@@ -151,20 +152,43 @@ function mostEventMvps({ id, facts, nicknameOf }: Season): SeasonReward[] {
     .map(({ playerId, titles }) => ({ seasonId: id, kind: 'mostEventMvps', playerId, titles }));
 }
 
+/** Un joueur classé : son rang (0 = premier) et sa note. */
+interface Partner {
+  readonly playerId: string;
+  readonly rank: number;
+  readonly rating: number;
+}
+
+/** Deux joueurs classés, le mieux classé d'abord, et leurs matchs du même côté. */
 interface Duo {
-  /** Les rangs de ses deux joueurs, le meilleur d'abord (0 = premier). */
-  readonly ranks: readonly [number, number];
-  readonly playerIds: readonly [string, string];
-  readonly ratingSum: number;
+  readonly first: Partner;
+  readonly second: Partner;
   readonly games: number;
   readonly wins: number;
 }
 
-function bestDuo({ id, ranked, played }: Season): SeasonReward[] {
-  const rankedById = new Map(
-    ranked.map((r, rank) => [r.playerId, { rank, rating: r.rating.rating }]),
+function bestDuo(context: RewardContext): SeasonReward[] {
+  return countDuos(context)
+    .filter(({ games }) => games >= DUO_MIN_GAMES)
+    .sort(compareDuos)
+    .slice(0, 1)
+    .map(({ first, second, games, wins }) => ({
+      seasonId: context.id,
+      kind: 'bestDuo',
+      playerIds: [first.playerId, second.playerId],
+      games,
+      wins,
+    }));
+}
+
+/** Les duos de joueurs classés, avec leurs matchs et leurs victoires ensemble. */
+function countDuos({ id, ranked, played }: RewardContext): Duo[] {
+  const partners = new Map(
+    ranked.map(({ playerId, rating }, rank): [string, Partner] => [
+      playerId,
+      { playerId, rank, rating: rating.rating },
+    ]),
   );
-  // Une équipe dans un match : ses joueurs classés, du mieux classé au moins bien.
   const sides = Map.groupBy(
     played.filter((p) => p.counts && p.edition.seasonId === id),
     (p) => JSON.stringify([p.match.id, p.fact.side]),
@@ -172,44 +196,27 @@ function bestDuo({ id, ranked, played }: Season): SeasonReward[] {
 
   const duos = new Map<string, Duo>();
   for (const side of sides.values()) {
+    const won = side[0]?.fact.result === 'win';
     const mates = side
-      .flatMap(({ fact: { playerId, result } }) => {
-        const known = rankedById.get(playerId);
-        return known ? [{ playerId, won: result === 'win', ...known }] : [];
-      })
+      .flatMap((p) => partners.get(p.fact.playerId) ?? [])
       .sort((a, b) => a.rank - b.rank);
     for (const [i, first] of mates.entries()) {
       for (const second of mates.slice(i + 1)) {
         const key = JSON.stringify([first.playerId, second.playerId]);
-        const known = duos.get(key);
-        duos.set(key, {
-          ranks: [first.rank, second.rank],
-          playerIds: [first.playerId, second.playerId],
-          ratingSum: first.rating + second.rating,
-          games: (known?.games ?? 0) + 1,
-          wins: (known?.wins ?? 0) + (first.won ? 1 : 0),
-        });
+        const { games, wins } = duos.get(key) ?? { games: 0, wins: 0 };
+        duos.set(key, { first, second, games: games + 1, wins: wins + (won ? 1 : 0) });
       }
     }
   }
-
-  return [...duos.values()]
-    .filter(({ games }) => games >= DUO_MIN_GAMES)
-    .sort(compareDuos)
-    .slice(0, 1)
-    .map(({ playerIds, games, wins }) => ({
-      seasonId: id,
-      kind: 'bestDuo',
-      playerIds,
-      games,
-      wins,
-    }));
+  return [...duos.values()];
 }
 
 /** Le winrate exact (en produit croisé), puis les matchs ensemble, les notes et les rangs. */
 const compareDuos = (a: Duo, b: Duo): number =>
   b.wins * a.games - a.wins * b.games ||
   b.games - a.games ||
-  b.ratingSum - a.ratingSum ||
-  a.ranks[0] - b.ranks[0] ||
-  a.ranks[1] - b.ranks[1];
+  ratingSum(b) - ratingSum(a) ||
+  a.first.rank - b.first.rank ||
+  a.second.rank - b.second.rank;
+
+const ratingSum = ({ first, second }: Duo): number => first.rating + second.rating;
