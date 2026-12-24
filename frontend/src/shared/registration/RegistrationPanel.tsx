@@ -1,6 +1,7 @@
 import { DESIRED_ROLES, type DesiredRole } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { DISCORD_INVITE } from '../discord-invite.ts';
+import { useEscape } from '../escape.ts';
 import { useI18n } from '../i18n/i18n.tsx';
 import {
   desiredRoleKey,
@@ -53,25 +54,22 @@ export function RegistrationPanel({
     if (failed === null) setChoosing(false);
   };
 
-  if (mine.status === 'loading') return <div className="reg-panel" aria-busy="true" />;
-
-  const role = mine.status === 'ready' ? mine.role : null;
-
   const closeChoice = () => {
     setFailure(null);
     setChoosing(false);
     main.current?.focus();
   };
 
+  useEscape(choosing, () => {
+    if (!pending) closeChoice();
+  });
+
+  if (mine.status === 'loading') return <div className="reg-panel" aria-busy="true" />;
+
+  const role = mine.status === 'ready' ? mine.role : null;
+
   return (
-    <div
-      ref={panel}
-      className="reg-panel"
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && choosing && !pending) closeChoice();
-      }}
-    >
+    <div ref={panel} className="reg-panel" tabIndex={-1}>
       {/* Annoncé à chaque changement, sans que le lecteur d'écran perde sa place. */}
       <p className="reg-state" aria-live="polite">
         {role !== null && t('registration.registered', { role: t(desiredRoleKey(role)) })}

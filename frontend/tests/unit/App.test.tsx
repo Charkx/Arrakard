@@ -207,6 +207,13 @@ describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () 
     });
   });
 
+  it('une première visite renvoyée vers la connexion laisse Tab commencer en haut', async () => {
+    openSite('/admin');
+
+    await screen.findByRole('heading', { level: 1, name: 'Connexion' });
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('laisse le focus au lien de la barre qu’on vient de suivre', () => {
     openSite('/');
     const bar = screen.getByRole('navigation', { name: 'Navigation principale' });

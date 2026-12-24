@@ -298,6 +298,17 @@ describe('s’inscrire à une édition', () => {
     expect(auth.register).not.toHaveBeenCalled();
   });
 
+  it('Échap referme aussi le choix après un clic ailleurs dans la page', async () => {
+    openInhouse(aServer());
+    const toggle = await button('S’inscrire');
+    fireEvent.click(toggle);
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it('un inscrit change de rôle, à partir du sien', async () => {
     const { auth, registrations } = aServer({ mine: 'MID' });
     openInhouse({ auth, registrations });

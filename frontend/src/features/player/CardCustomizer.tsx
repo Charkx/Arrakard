@@ -23,6 +23,7 @@ import type { AuthSource } from '../../data/auth-source.ts';
 import { useAuthSource, type Loaded } from '../../data/DataContext.tsx';
 import { rememberReturnPath } from '../../data/discord-return.ts';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
+import { useEscape } from '../../shared/escape.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -75,16 +76,13 @@ export function CardCustomizer({
   const { t } = useI18n();
   const auth = useAuthSource();
   const { mine, retry } = useMyCustomization(auth);
+  const sending = useRef(false);
+  useEscape(true, () => {
+    if (!sending.current) onClose();
+  });
 
   return (
-    <section
-      id={id}
-      className="cc"
-      aria-label={t('customize.title')}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose();
-      }}
-    >
+    <section id={id} className="cc" aria-label={t('customize.title')}>
       <Block>
         <SectionTitle>{t('customize.title')}</SectionTitle>
         <LoadArea status={mine.status} error={t('customize.error')} onRetry={retry} part>
@@ -94,7 +92,12 @@ export function CardCustomizer({
               stored={mine.data}
               career={career}
               onPreview={onPreview}
-              onSave={(change) => auth.customizeCard(change)}
+              onSave={(change) => {
+                sending.current = true;
+                return auth.customizeCard(change).finally(() => {
+                  sending.current = false;
+                });
+              }}
               onSaved={onSaved}
               onClose={onClose}
             />

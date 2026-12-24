@@ -58,8 +58,8 @@ export function PlayerPage() {
   const redirection = useRedirection(id, player);
   // Mener au joueur conservé, c'est encore attendre.
   const status = redirection === null ? loaded.status : 'loading';
-  const notFound = status === 'ready' ? t('profile.notFound') : t('profile.title');
-  usePageTitle(player !== null && 'profile' in player ? player.profile.nickname : notFound);
+  const nameless = status === 'ready' ? t('profile.notFound') : t('profile.title');
+  usePageTitle(player !== null && 'profile' in player ? player.profile.nickname : nameless);
 
   return (
     <LoadArea
@@ -165,9 +165,6 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         onClick={() => {
           setJustSaved(false);
           setDraft(isOpen ? null : saved.look);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setDraft(null);
         }}
       >
         {t('customize.open')}

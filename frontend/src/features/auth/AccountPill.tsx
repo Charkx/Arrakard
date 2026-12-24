@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Account } from '../../data/account.ts';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
+import { useEscape } from '../../shared/escape.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 
 type SignedIn = Extract<Account, { status: 'signedIn' }>;
@@ -21,13 +22,13 @@ export function AccountPill({
   const menuId = useId();
   const open = panel === 'menu';
 
+  useEscape(panel !== null, () => {
+    setPanel(null);
+    toggle.current?.focus();
+  });
+
   useEffect(() => {
     if (panel === null) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setPanel(null);
-      toggle.current?.focus();
-    };
     // `pointerup` et non `click` : sur iPhone, toucher un simple texte n'envoie pas de clic.
     const closeOutside = (event: Event) => {
       if (area.current?.contains(event.target as Node)) return;
@@ -35,10 +36,8 @@ export function AccountPill({
       // Un lien ou un champ choisi dehors garde le focus qu'il vient de prendre.
       if (document.activeElement === document.body) toggle.current?.focus();
     };
-    document.addEventListener('keydown', closeOnEscape);
     document.addEventListener('pointerup', closeOutside);
     return () => {
-      document.removeEventListener('keydown', closeOnEscape);
       document.removeEventListener('pointerup', closeOutside);
     };
   }, [panel]);

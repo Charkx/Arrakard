@@ -491,6 +491,17 @@ describe('ce qui peut mal se passer', () => {
     expect(cardTitle()).toBe('Habitué');
   });
 
+  it('Échap n’interrompt pas un envoi', async () => {
+    openPlayer(owner({}, { customizeCard: () => new Promise(() => undefined) }));
+    const form = await openPanel();
+    fireEvent.click(form.getByRole('radio', { name: 'Habitué' }));
+    save();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(form.getByRole('button', { name: 'Enregistrement…' })).toBeDefined();
+  });
+
   it('pendant l’envoi, rien ne change et rien ne part deux fois', async () => {
     let answer: () => void = () => undefined;
     const customizeCard = vi.fn(
