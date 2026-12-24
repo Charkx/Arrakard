@@ -330,6 +330,8 @@ const fr = {
   'admin.summary.toPublish': 'À publier',
   'admin.summary.nothing': 'Rien à publier',
   'admin.summary.draft': 'Brouillon',
+  'admin.summary.choose': 'Édition à publier',
+  'admin.summary.closedOption': '{edition} · saison clôturée',
   'admin.summary.next': 'Prochain événement',
   'admin.summary.noNext': 'Aucune édition prévue',
   'admin.summary.registrations': '{n} inscrits',
@@ -360,6 +362,11 @@ const fr = {
   'admin.publish.keepMvp': 'Pas de nouveau MVP ({name} le reste)',
   'admin.publish.newcomer': 'Nouveau',
   'admin.publish.title': 'Publier',
+  'admin.publish.titleOf': 'Publier « {edition} »',
+  'admin.publish.seasonClosed':
+    '{season} est clôturée, ses notes sont figées : cette édition ne se publie pas.',
+  'admin.publish.staleGone':
+    'Un autre admin a modifié « {edition} » entre-temps : elle n’a plus rien à publier. La page montre maintenant une autre édition.',
   'admin.publish.help':
     'La publication met à jour les cartes, le classement et le récap, et envoie l’annonce sur Discord.',
   'admin.publish.send': 'Publier les résultats',
@@ -979,6 +986,8 @@ const en: Record<TextKey, string> = {
   'admin.summary.toPublish': 'To publish',
   'admin.summary.nothing': 'Nothing to publish',
   'admin.summary.draft': 'Draft',
+  'admin.summary.choose': 'Edition to publish',
+  'admin.summary.closedOption': '{edition} · closed season',
   'admin.summary.next': 'Next event',
   'admin.summary.noNext': 'No edition planned',
   'admin.summary.registrations': '{n} registered',
@@ -1009,6 +1018,11 @@ const en: Record<TextKey, string> = {
   'admin.publish.keepMvp': 'No new MVP ({name} stays)',
   'admin.publish.newcomer': 'New',
   'admin.publish.title': 'Publish',
+  'admin.publish.titleOf': 'Publish “{edition}”',
+  'admin.publish.seasonClosed':
+    '{season} is closed and its ratings are frozen: this edition cannot be published.',
+  'admin.publish.staleGone':
+    'Another admin changed “{edition}” in the meantime: it has nothing left to publish. The page now shows another edition.',
   'admin.publish.help':
     'Publishing updates the cards, the leaderboard and the recap, and sends the Discord announcement.',
   'admin.publish.send': 'Publish the results',

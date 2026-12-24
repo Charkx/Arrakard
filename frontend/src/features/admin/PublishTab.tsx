@@ -9,7 +9,8 @@ import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { recapPath, recapUrl } from '../../shared/recap/recap.ts';
-import type { AdminEdition } from './admin.ts';
+import { closedSeasonOf, type AdminEdition } from './admin.ts';
+import { useEditionLabel } from './edition-label.ts';
 import {
   byRatingChange,
   tierChangesOf,
@@ -18,7 +19,7 @@ import {
   type NamedPreviewRow,
   type PublicationResult,
 } from './preview.ts';
-import { useCommand, useStaleEdition } from './useCommand.ts';
+import { useCommand } from './useCommand.ts';
 
 /** Une publication qui vient d'être faite, et le nom de son édition. */
 export interface JustPublished extends PublicationResult {
@@ -33,37 +34,54 @@ export interface JustPublished extends PublicationResult {
  */
 export function PublishTab({
   edition,
+  several,
   published,
+  onSending,
   onPublished,
   onStale,
 }: {
   readonly edition: AdminEdition | null;
+  /** D'autres éditions attendent aussi : l'onglet nomme celle qu'il publie. */
+  readonly several: boolean;
   readonly published: JustPublished | null;
+  /** Une publication part (`true`), ou le serveur a répondu (`false`). */
+  readonly onSending: (sending: boolean) => void;
   readonly onPublished: (published: JustPublished) => void;
-  /** L'édition a changé ailleurs : la page relit ses éditions. */
+  /** L'édition a changé, ici ou ailleurs : la page relit ses éditions. */
   readonly onStale: () => void;
 }) {
   const { t } = useI18n();
   // Ici et non dans l'aperçu, qui disparaît si l'autre admin a tout publié.
-  const { stale, saved, changedElsewhere } = useStaleEdition(onStale);
-  // Le temps que la page relise ses éditions, celle qu'on vient de publier y est encore.
-  const toPublish = edition?.editionId === published?.editionId ? null : edition;
+  const [stale, setStale] = useState<AdminEdition | null>(null);
   return (
     <>
       {published !== null && <Published published={published} />}
-      {stale && <p role="status">{t('admin.staleVersion')}</p>}
-      {toPublish !== null && (
+      {stale !== null && (
+        <p role="status">
+          {edition === null || edition.editionId === stale.editionId
+            ? t('admin.staleVersion')
+            : t('admin.publish.staleGone', { edition: stale.name })}
+        </p>
+      )}
+      {edition !== null && (
         <EditionPreview
-          key={toPublish.editionId}
-          edition={toPublish}
+          key={edition.editionId}
+          edition={edition}
+          // Sous « … sont publiés », la dernière qui reste se nomme aussi.
+          named={several || published !== null}
+          onSending={onSending}
           onPublished={(done) => {
-            saved();
+            setStale(null);
             onPublished(done);
+            onStale();
           }}
-          onStale={changedElsewhere}
+          onStale={() => {
+            setStale(edition);
+            onStale();
+          }}
         />
       )}
-      {toPublish === null && published === null && (
+      {edition === null && published === null && (
         <p className="admin-empty">{t('admin.publish.empty')}</p>
       )}
     </>
@@ -96,16 +114,23 @@ type PreviewState =
   | { readonly status: 'ready'; readonly preview: NamedPreview };
 
 function EditionPreview({
-  edition: { editionId, name },
+  edition,
+  named,
+  onSending,
   onPublished,
   onStale,
 }: {
   readonly edition: AdminEdition;
+  readonly named: boolean;
+  readonly onSending: (sending: boolean) => void;
   readonly onPublished: (published: JustPublished) => void;
   readonly onStale: () => void;
 }) {
   const { t } = useI18n();
+  const labelOf = useEditionLabel();
   const admin = useAdminSource();
+  const { editionId, name } = edition;
+  const closedSeason = closedSeasonOf(edition);
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
   const [mvpId, setMvpId] = useState('');
@@ -135,7 +160,12 @@ function EditionPreview({
 
   const publish = (version: number, mvp: EditionPlayer | undefined) => {
     send(
-      () => admin.publishEdition(editionId, version, mvp?.playerId ?? null),
+      () => {
+        onSending(true);
+        return admin.publishEdition(editionId, version, mvp?.playerId ?? null).finally(() => {
+          onSending(false);
+        });
+      },
       (result) => {
         onPublished({ ...result, editionId, editionName: name });
       },
@@ -157,41 +187,53 @@ function EditionPreview({
       <div className="admin-preview-side">
         <TierChanges players={preview.players} />
         <Block>
-          <SectionTitle>{t('admin.publish.title')}</SectionTitle>
-          <p className="admin-lead">{t('admin.publish.help')}</p>
-          <div className="admin-form">
-            <label>
-              {t('admin.publish.mvpChoice')}
-              <select
-                value={mvp?.playerId ?? ''}
-                onChange={(e) => {
-                  setMvpId(e.target.value);
+          <SectionTitle>
+            {named
+              ? t('admin.publish.titleOf', { edition: labelOf(edition) })
+              : t('admin.publish.title')}
+          </SectionTitle>
+          {closedSeason !== null ? (
+            <p className="admin-lead">
+              {t('admin.publish.seasonClosed', { season: closedSeason.name })}
+            </p>
+          ) : (
+            <>
+              <p className="admin-lead">{t('admin.publish.help')}</p>
+              <div className="admin-form">
+                <label>
+                  {t('admin.publish.mvpChoice')}
+                  <select
+                    value={mvp?.playerId ?? ''}
+                    onChange={(e) => {
+                      setMvpId(e.target.value);
+                    }}
+                  >
+                    <option value="">
+                      {preview.eventMvpNickname === null
+                        ? t('admin.publish.noMvp')
+                        : t('admin.publish.keepMvp', { name: preview.eventMvpNickname })}
+                    </option>
+                    {preview.editionPlayers.map(({ playerId, nickname }) => (
+                      <option key={playerId} value={playerId}>
+                        {nickname}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <button
+                type="button"
+                className="auth-button"
+                disabled={busy}
+                onClick={() => {
+                  publish(preview.version, mvp);
                 }}
               >
-                <option value="">
-                  {preview.eventMvpNickname === null
-                    ? t('admin.publish.noMvp')
-                    : t('admin.publish.keepMvp', { name: preview.eventMvpNickname })}
-                </option>
-                {preview.editionPlayers.map(({ playerId, nickname }) => (
-                  <option key={playerId} value={playerId}>
-                    {nickname}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button
-            type="button"
-            className="auth-button"
-            disabled={busy}
-            onClick={() => {
-              publish(preview.version, mvp);
-            }}
-          >
-            {t('admin.publish.send')}
-          </button>
-          {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+                {t('admin.publish.send')}
+              </button>
+              {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+            </>
+          )}
         </Block>
       </div>
     </div>

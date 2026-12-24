@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAdminSource, useAuthSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason, AdminSource } from '../../data/admin-source.ts';
@@ -12,6 +12,7 @@ import { todayInParis } from '../../shared/today.ts';
 import {
   adminSummary,
   bySeason,
+  editionToPublish,
   isFreshAdmin,
   timeSince,
   type AdminEdition,
@@ -24,26 +25,34 @@ import {
 import { NewEditionPanel } from './EditionFormPage.tsx';
 import { Published, PublishTab, type JustPublished } from './PublishTab.tsx';
 import { SeasonPanel } from './SeasonPanel.tsx';
+import { Summary } from './Summary.tsx';
 
-type State =
+/** Ce que la page lit pour un admin à jour. */
+interface Loaded {
+  readonly status: 'ready';
+  readonly name: string;
+  readonly editions: AdminEdition[];
+  readonly activeSeason: ActiveSeason | null;
+  readonly rules: RatingRulesName;
+  readonly summary: AdminSummary;
+  /** La dernière modification de chaque édition en brouillon, si elle en a une. */
+  readonly lastChanges: ReadonlyMap<string, EditionChange | null>;
+}
+
+/** La page lue, et l'édition que ses onglets montrent. */
+type Ready = Loaded & { readonly toPublish: AdminEdition | null };
+
+type NotReady =
   | { readonly status: 'loading' }
   | { readonly status: 'signedOut' }
   /** Connecté, mais pas admin, ou admin à revérifier (ADR 0030). */
   | { readonly status: 'refused'; readonly expired: boolean }
-  | { readonly status: 'error' }
-  | {
-      readonly status: 'ready';
-      readonly name: string;
-      readonly editions: AdminEdition[];
-      readonly activeSeason: ActiveSeason | null;
-      readonly rules: RatingRulesName;
-      readonly summary: AdminSummary;
-      /** La dernière modification de l'édition à publier, si elle en a une. */
-      readonly lastChange: EditionChange | null;
-    };
+  | { readonly status: 'error' };
+
+type State = NotReady | Ready;
 
 /** Un admin à jour, puis ses éditions ; sinon, un refus (ADR 0030). */
-async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
+async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<NotReady | Loaded> {
   const user = await auth.currentUser();
   if (user === null) return { status: 'signedOut' };
   // Le garde `isFreshAdmin` ne dit rien d'un refus : son motif se lit avant.
@@ -56,11 +65,41 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
   ]);
   const summary = adminSummary(editions, todayInParis());
   // Le bandeau n'est qu'un avertissement : sans journal lisible, la page s'affiche quand même.
-  const lastChange =
-    summary.toPublish === null
-      ? null
-      : await admin.lastEditionChange(summary.toPublish.editionId).catch(() => null);
-  return { status: 'ready', name: user.name, editions, activeSeason, rules, summary, lastChange };
+  // Lu d'avance pour chaque brouillon : changer d'édition n'attend rien.
+  const lastChanges = new Map(
+    await Promise.all(
+      summary.drafts.map(
+        async ({ editionId }) =>
+          [editionId, await admin.lastEditionChange(editionId).catch(() => null)] as const,
+      ),
+    ),
+  );
+  return { status: 'ready', name: user.name, editions, activeSeason, rules, summary, lastChanges };
+}
+
+/** La page relue garde l'édition affichée tant qu'elle a des brouillons. */
+function showing(loaded: NotReady | Loaded, before: State): State {
+  if (loaded.status !== 'ready') return loaded;
+  const shown = before.status === 'ready' ? before.toPublish : null;
+  return {
+    ...loaded,
+    toPublish: editionToPublish(loaded.summary.drafts, shown?.editionId ?? null),
+  };
+}
+
+/** L'admin choisit l'édition que les onglets montrent (#150). */
+const choosing = (state: State, editionId: string): State =>
+  state.status === 'ready'
+    ? { ...state, toPublish: editionToPublish(state.summary.drafts, editionId) }
+    : state;
+
+/** Une édition publiée n'a plus de brouillon : la page le montre sans attendre sa relecture. */
+function withoutDrafts(state: State, publishedId: string): State {
+  if (state.status !== 'ready') return state;
+  const editions = state.editions.map((e) =>
+    e.editionId === publishedId ? { ...e, draftCount: 0 } : e,
+  );
+  return showing({ ...state, editions, summary: adminSummary(editions, todayInParis()) }, state);
 }
 
 type TabId = 'editions' | 'entry' | 'publish';
@@ -90,12 +129,15 @@ export function AdminPage() {
   // Une commande réussie recharge la page : le serveur dit ce qui a changé.
   const [version, setVersion] = useState(0);
   const [published, setPublished] = useState<JustPublished | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  /** Combien de fois l'admin a choisi une édition : chaque choix repart d'un onglet neuf. */
+  const [choices, setChoices] = useState(0);
 
   useEffect(() => {
     let current = true;
     loadAdmin(auth, admin).then(
       (loaded) => {
-        if (current) setState(loaded);
+        if (current) setState((before) => showing(loaded, before));
       },
       () => {
         if (current) setState({ status: 'error' });
@@ -105,6 +147,11 @@ export function AdminPage() {
       current = false;
     };
   }, [auth, admin, version]);
+
+  const lastChange =
+    state.status === 'ready' && state.toPublish !== null
+      ? (state.lastChanges.get(state.toPublish.editionId) ?? null)
+      : null;
 
   if (state.status === 'signedOut') return <Navigate to="/login" replace />;
 
@@ -121,10 +168,17 @@ export function AdminPage() {
       {state.status === 'refused' && <Refused expired={state.expired} />}
       {state.status === 'ready' && (
         <>
-          <Summary summary={state.summary} rules={state.rules} />
-          {state.lastChange !== null && !state.lastChange.byMe && (
-            <ChangeNotice change={state.lastChange} />
-          )}
+          <Summary
+            summary={state.summary}
+            rules={state.rules}
+            toPublish={state.toPublish}
+            locked={publishing}
+            onChoose={(editionId) => {
+              setState((before) => choosing(before, editionId));
+              setChoices((n) => n + 1);
+            }}
+          />
+          {lastChange !== null && !lastChange.byMe && <ChangeNotice change={lastChange} />}
           <nav className="admin-links">
             <span className="admin-who">{t('admin.signedInAs', { name: state.name })}</span>
             <Link className="admin-back" to="/admin/teams">
@@ -155,12 +209,18 @@ export function AdminPage() {
                 }}
               />
             )}
-            {tab === 'entry' && <EntryTab edition={state.summary.toPublish} />}
+            {tab === 'entry' && <EntryTab edition={state.toPublish} />}
             {tab === 'publish' && (
               <PublishTab
-                edition={state.summary.toPublish}
+                key={choices}
+                edition={state.toPublish}
+                several={state.summary.drafts.length > 1}
                 published={published}
-                onPublished={setPublished}
+                onSending={setPublishing}
+                onPublished={(done) => {
+                  setPublished(done);
+                  setState((before) => withoutDrafts(before, done.editionId));
+                }}
                 onStale={() => {
                   setVersion((v) => v + 1);
                 }}
@@ -183,74 +243,6 @@ function Refused({ expired }: { readonly expired: boolean }) {
           {t('admin.refused.login')}
         </Link>
       )}
-    </div>
-  );
-}
-
-/** Une carte de résumé : un libellé, une valeur, une précision. */
-function SummaryCard({
-  label,
-  value,
-  detail,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly detail?: ReactNode;
-}) {
-  return (
-    <section aria-label={label}>
-      <Block>
-        <p className="admin-card-label">{label}</p>
-        <p className="admin-card-value">{value}</p>
-        {detail}
-      </Block>
-    </section>
-  );
-}
-
-function Summary({
-  summary: { toPublish, next },
-  rules,
-}: {
-  readonly summary: AdminSummary;
-  readonly rules: RatingRulesName;
-}) {
-  const { t } = useI18n();
-  const registrations = (edition: AdminEdition) => {
-    if (edition.capacity !== null) {
-      return t('admin.summary.registrations.capacity', {
-        n: edition.registrationCount,
-        capacity: edition.capacity,
-      });
-    }
-    return edition.registrationCount === 1
-      ? t('admin.summary.registrations.one')
-      : t('admin.summary.registrations', { n: edition.registrationCount });
-  };
-
-  return (
-    <div className="admin-summary">
-      <SummaryCard
-        label={t('admin.summary.toPublish')}
-        value={toPublish?.name ?? t('admin.summary.nothing')}
-        detail={
-          toPublish === null ? undefined : (
-            <span className="admin-badge-draft">{t('admin.summary.draft')}</span>
-          )
-        }
-      />
-      <SummaryCard
-        label={t('admin.summary.next')}
-        value={next?.name ?? t('admin.summary.noNext')}
-        detail={
-          next === null ? undefined : <p className="admin-card-detail">{registrations(next)}</p>
-        }
-      />
-      <SummaryCard
-        label={t('admin.summary.rules')}
-        value={t(`admin.rules.${rules}`)}
-        detail={<p className="admin-card-detail">{t(`admin.rules.${rules}.detail`)}</p>}
-      />
     </div>
   );
 }
@@ -294,7 +286,7 @@ type DraftsState =
 function EntryTab({ edition }: { readonly edition: AdminEdition | null }) {
   const { t } = useI18n();
   if (edition === null) return <p className="admin-empty">{t('admin.entry.empty')}</p>;
-  return <EditionDrafts edition={edition} />;
+  return <EditionDrafts key={edition.editionId} edition={edition} />;
 }
 
 function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {

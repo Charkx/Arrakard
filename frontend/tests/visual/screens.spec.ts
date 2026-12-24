@@ -372,6 +372,48 @@ for (const [name, address, account] of [
   });
 }
 
+/** Choisir l'édition à publier (#150) : la liste, puis les deux onglets qui la suivent. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, l’admin choisit l’édition à publier et la page tient`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin?drafts=plusieurs', 'carte');
+    const capture = async (name: string) => {
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, `${name} défile horizontalement`).toBeLessThanOrEqual(width);
+      // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas le contenu.
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      await page.screenshot({ path: `screens/${folder}/${name}.png`, fullPage: true });
+    };
+    const list = page.getByRole('combobox', { name: 'Édition à publier' });
+    await expect(list).toHaveValue('e-2');
+    expect((await list.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await capture('admin-plusieurs-brouillons');
+
+    await page.getByRole('tab', { name: '2. Ce qui va changer' }).click();
+    await expect(page.getByRole('button', { name: 'Publier les résultats' })).toBeVisible();
+    await capture('admin-plusieurs-apercu');
+
+    await list.selectOption('e-close');
+    await expect(page.getByText(/^Saison 2 est clôturée/)).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Publier les résultats' })).toHaveCount(0);
+    await capture('admin-saison-cloturee-apercu');
+
+    await page.getByRole('tab', { name: '1. Saisie des résultats' }).click();
+    await expect(page.getByRole('heading', { name: /^Coupe des Gardiens/ })).toBeVisible();
+    await expect(page.locator('.admin-draft')).toHaveCount(2);
+    await capture('admin-saison-cloturee-saisie');
+  });
+}
+
 /** Partager le récap (#121) : le vrai navigateur accepte, puis refuse la copie. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
