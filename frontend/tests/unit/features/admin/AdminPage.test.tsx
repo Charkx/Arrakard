@@ -3,6 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type ActiveSeason, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { AdminEdition, DraftMatch, EditionChange } from '#src/features/admin/admin.ts';
+import {
+  ADMIN_ACCOUNT,
+  chooseEdition,
+  DRAFT_INHOUSE,
+  DRAFT_LEAGUE,
+  draftOf,
+  editionList,
+  ENTRY_TAB,
+  later,
+  openTab,
+  servingDrafts,
+} from '#support/draft-editions.tsx';
 import { NOBODY, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
@@ -378,4 +390,90 @@ describe('l’espace admin', () => {
 
     expect(await screen.findByText('Impossible de charger les matchs en brouillon.')).toBeTruthy();
   });
+});
+
+describe('l’espace admin quand plusieurs éditions attendent', () => {
+  it('ne montre jamais les brouillons d’une autre édition dans la saisie', async () => {
+    const slow = later<DraftMatch[]>();
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], {
+      draftMatches: (editionId) =>
+        editionId === 'e-ligue' ? slow.promise : Promise.resolve([draftOf(editionId)]),
+    });
+    await openTab(admin, ENTRY_TAB);
+    await screen.findByText('Équipe de e-ih');
+
+    chooseEdition('e-ligue');
+
+    expect(screen.getByRole('heading', { name: 'Ligue D1 #4 · 4 décembre 2026' })).toBeTruthy();
+    expect(screen.queryByText('Équipe de e-ih')).toBeNull();
+    slow.answer([draftOf('e-ligue')]);
+    expect(await screen.findByText('Équipe de e-ligue')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Saisir un match à la main' }).getAttribute('href'),
+    ).toBe('/admin/editions/e-ligue/match');
+  });
+
+  it('garde l’édition choisie quand la page se relit', async () => {
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], {
+      openSeason: () => Promise.resolve(),
+    });
+    openSite('/admin', { auth: ADMIN_ACCOUNT, admin });
+    await screen.findByRole('region', { name: 'À publier' });
+    chooseEdition('e-ligue');
+
+    fireEvent.change(screen.getByLabelText('Nom de la saison'), { target: { value: 'Saison 4' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la saison' }));
+
+    await vi.waitFor(() => {
+      expect(admin.editions).toHaveBeenCalledTimes(2);
+    });
+    expect(editionList().value).toBe('e-ligue');
+  });
+
+  it('ne saute pas vers une édition plus récente quand la page se relit', async () => {
+    const admin = servingDrafts([DRAFT_LEAGUE], {
+      editions: vi
+        .fn()
+        .mockResolvedValueOnce([DRAFT_LEAGUE])
+        .mockResolvedValue([DRAFT_LEAGUE, DRAFT_INHOUSE]),
+      openSeason: () => Promise.resolve(),
+    });
+    openSite('/admin', { auth: ADMIN_ACCOUNT, admin });
+    fireEvent.change(await screen.findByLabelText('Nom de la saison'), {
+      target: { value: 'Saison 4' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la saison' }));
+
+    await vi.waitFor(() => {
+      expect(editionList().value).toBe('e-ligue');
+    });
+  });
+
+  it('retrouve l’édition choisie au retour de la saisie d’un match', async () => {
+    await openTab(servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE]), ENTRY_TAB);
+    chooseEdition('e-ligue');
+    expect(screen.getByTestId('address').textContent).toBe('/admin?edition=e-ligue');
+
+    fireEvent.click(screen.getByRole('link', { name: 'Saisir un match à la main' }));
+    fireEvent.click(await screen.findByRole('link', { name: '← L’édition' }));
+    fireEvent.click(await screen.findByRole('link', { name: '← Espace admin' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/admin?edition=e-ligue');
+    await screen.findByRole('region', { name: 'À publier' });
+    expect(editionList().value).toBe('e-ligue');
+  });
+
+  it.each(['inconnue', 'e-publiee', ''])(
+    'ouvre l’édition par défaut quand l’adresse demande « %s »',
+    async (asked) => {
+      const published = { ...DRAFT_LEAGUE, editionId: 'e-publiee', draftCount: 0 };
+      openSite(`/admin?edition=${asked}`, {
+        auth: ADMIN_ACCOUNT,
+        admin: servingDrafts([DRAFT_LEAGUE, published, DRAFT_INHOUSE]),
+      });
+
+      await screen.findByRole('region', { name: 'À publier' });
+      expect(editionList().value).toBe('e-ih');
+    },
+  );
 });

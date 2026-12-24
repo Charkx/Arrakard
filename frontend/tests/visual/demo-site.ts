@@ -816,3 +816,74 @@ export const DEMO_ADMIN: AdminSource = {
   lastEditionChange: () =>
     Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
 };
+
+const DRAFT_INHOUSE: AdminEdition = {
+  ...LEAGUE,
+  editionId: 'e-brumes',
+  name: 'Soirée des Brumes',
+  type: 'inhouse',
+  date: '2026-12-11',
+  hasPublishedResults: false,
+};
+
+/** L'espace admin où quatre éditions attendent : deux du même nom, une d'une saison clôturée (#150). */
+const SEVERAL_DRAFTS: AdminSource = {
+  ...DEMO_ADMIN,
+  editions: () =>
+    Promise.resolve([
+      LEAGUE,
+      { ...DRAFT_INHOUSE, editionId: 'e-brumes-1', date: '2026-11-27' },
+      DRAFT_INHOUSE,
+      {
+        ...DRAFT_INHOUSE,
+        editionId: 'e-close',
+        name: 'Coupe des Gardiens du Grand Large',
+        type: 'tournament',
+        date: '2026-08-30',
+        season: { id: 's-2', name: 'Saison 2', status: 'closed' },
+      },
+    ]),
+  draftMatches: () =>
+    Promise.resolve([
+      {
+        matchNumber: 1,
+        matchday: null,
+        isFinal: false,
+        teamA: 'PHA',
+        teamB: 'MAR',
+        winnerTeam: 'PHA',
+      },
+      {
+        matchNumber: 2,
+        matchday: null,
+        isFinal: true,
+        teamA: 'MAR',
+        teamB: 'PHA',
+        winnerTeam: 'MAR',
+      },
+    ]),
+  publicationPreview: () =>
+    Promise.resolve({
+      version: 1,
+      winnerTeam: 'MAR',
+      eventMvpNickname: null,
+      editionPlayers: PLAYERS.map(({ playerId, nickname }) => ({ playerId, nickname })),
+      players: PLAYERS.map(({ playerId, nickname, role, team }, i) => {
+        const ratingBefore = RATINGS[i] ?? 60;
+        const ratingAfter = ratingBefore + (DELTAS[i] ?? 0);
+        return {
+          playerId,
+          nickname,
+          dominantRole: role,
+          team,
+          ratingBefore,
+          ratingAfter,
+          tierBefore: tierOf(ratingBefore),
+          tierAfter: tierOf(ratingAfter),
+        };
+      }),
+    }),
+};
+
+/** Les états de l'espace admin, choisis par `/admin?drafts=…`. */
+export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = { plusieurs: SEVERAL_DRAFTS };

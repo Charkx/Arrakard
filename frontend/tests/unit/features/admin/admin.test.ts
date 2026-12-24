@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { adminSummary, bySeason, timeSince, type AdminEdition } from '#src/features/admin/admin.ts';
+import {
+  adminSummary,
+  bySeason,
+  editionToPublish,
+  timeSince,
+  type AdminEdition,
+} from '#src/features/admin/admin.ts';
 
 function anEdition(overrides: Partial<AdminEdition> = {}): AdminEdition {
   return {
@@ -85,11 +91,11 @@ describe('bySeason', () => {
 
 describe('adminSummary', () => {
   it('ne propose rien sans édition', () => {
-    expect(adminSummary([], '2026-12-22')).toEqual({ toPublish: null, next: null });
+    expect(adminSummary([], '2026-12-22')).toEqual({ editionsWithDrafts: [], next: null });
   });
 
-  it('propose de publier l’édition la plus récente qui a des brouillons', () => {
-    const { toPublish } = adminSummary(
+  it('liste les éditions qui ont des brouillons, la plus récente d’abord', () => {
+    const { editionsWithDrafts } = adminSummary(
       [
         anEdition({ editionId: 'sans', date: '2026-12-20', draftCount: 0 }),
         anEdition({ editionId: 'ancienne', date: '2026-11-02', draftCount: 3 }),
@@ -98,7 +104,7 @@ describe('adminSummary', () => {
       '2026-12-22',
     );
 
-    expect(toPublish?.editionId).toBe('recente');
+    expect(editionsWithDrafts.map((e) => e.editionId)).toEqual(['recente', 'ancienne']);
   });
 
   it('annonce l’édition à venir la plus proche, avec ses inscrits', () => {
@@ -127,6 +133,39 @@ describe('adminSummary', () => {
     );
 
     expect(next?.editionId).toBe('ce-soir');
+  });
+});
+
+describe('editionToPublish', () => {
+  const closed = { id: 's-2', name: 'Saison 2', status: 'closed' } as const;
+  const recentButClosed = anEdition({ editionId: 'close', date: '2026-12-13', season: closed });
+  const older = anEdition({ editionId: 'ancienne', date: '2026-11-02' });
+  const oldest = anEdition({ editionId: 'plus-ancienne', date: '2026-10-05' });
+
+  it('ne choisit rien sans brouillon', () => {
+    expect(editionToPublish([], 'publiee')).toBeNull();
+  });
+
+  it('choisit la plus récente qui peut se publier, pas celle d’une saison clôturée', () => {
+    expect(editionToPublish([recentButClosed, older, oldest], null)).toBe(older);
+  });
+
+  it('choisit une édition d’une saison clôturée s’il n’y a qu’elle', () => {
+    expect(editionToPublish([recentButClosed], null)).toBe(recentButClosed);
+  });
+
+  it('peut choisir une édition hors saison', () => {
+    const offSeason = anEdition({ editionId: 'hors', season: null });
+
+    expect(editionToPublish([recentButClosed, offSeason], null)).toBe(offSeason);
+  });
+
+  it('garde l’édition affichée tant qu’elle a des brouillons', () => {
+    expect(editionToPublish([recentButClosed, older, oldest], 'plus-ancienne')).toBe(oldest);
+  });
+
+  it('revient au choix d’office quand l’édition affichée n’a plus de brouillon', () => {
+    expect(editionToPublish([recentButClosed, older], 'publiee')).toBe(older);
   });
 });
 

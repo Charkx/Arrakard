@@ -1,8 +1,25 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
-import type { NamedPreview, NamedPreviewRow } from '#src/features/admin/preview.ts';
+import type {
+  NamedPreview,
+  NamedPreviewRow,
+  PublicationResult,
+} from '#src/features/admin/preview.ts';
+import {
+  chooseEdition,
+  DRAFT_CLOSED,
+  DRAFT_INHOUSE,
+  DRAFT_LEAGUE,
+  editionList,
+  later,
+  openTab,
+  previewOf,
+  PUBLISH_TAB,
+  publishShown,
+  servingDrafts,
+} from '#support/draft-editions.tsx';
 import { NOBODY, openSite, REFUSED } from '#support/render.tsx';
 
 beforeEach(() => {
@@ -345,5 +362,203 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     await openPreview(serving({ editions: () => Promise.resolve([{ ...IH, draftCount: 0 }]) }));
 
     expect(await screen.findByText('Aucun match n’attend d’être publié.')).toBeTruthy();
+  });
+});
+
+describe('publier quand plusieurs éditions attendent', () => {
+  it('montre l’aperçu et le bandeau de l’édition choisie, et la publie', async () => {
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE]);
+    await openTab(admin, PUBLISH_TAB);
+    expect(await screen.findAllByText('Joueur de e-ih')).not.toHaveLength(0);
+    expect(screen.getByText(/^Admin de e-ih a modifié/)).toBeTruthy();
+
+    chooseEdition('e-ligue');
+
+    expect(screen.queryAllByText('Joueur de e-ih')).toHaveLength(0);
+    expect(await screen.findAllByText('Joueur de e-ligue')).not.toHaveLength(0);
+    expect(screen.getByText(/^Admin de e-ligue a modifié/)).toBeTruthy();
+    expect(screen.queryByText(/^Admin de e-ih a modifié/)).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Publier « Ligue D1 #4 · 04/12/2026 »' }),
+    ).toBeTruthy();
+    await publishShown();
+    expect(admin.publishEdition).toHaveBeenCalledExactlyOnceWith('e-ligue', 4, null);
+    expect(
+      await screen.findByText('Les résultats de « Ligue D1 #4 · 04/12/2026 » sont publiés.'),
+    ).toBeTruthy();
+  });
+
+  it('après la publication, revient à une édition en brouillon et garde le message', async () => {
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE, DRAFT_CLOSED]);
+    await openTab(admin, PUBLISH_TAB);
+    chooseEdition('e-ligue');
+
+    await publishShown();
+
+    expect(
+      await screen.findByText('Les résultats de « Ligue D1 #4 · 04/12/2026 » sont publiés.'),
+    ).toBeTruthy();
+    expect(await screen.findAllByText('Joueur de e-ih')).not.toHaveLength(0);
+    await vi.waitFor(() => {
+      expect(admin.editions).toHaveBeenCalledTimes(2);
+    });
+    expect(editionList().value).toBe('e-ih');
+    expect([...editionList().options].map((o) => o.value)).toEqual(['e-close', 'e-ih']);
+    expect(screen.getByRole('link', { name: 'Voir le récap →' }).getAttribute('href')).toBe(
+      '/recap/pub-e-ligue',
+    );
+  });
+
+  it('nomme la dernière édition qui reste, sous le message de celle qui vient d’être publiée', async () => {
+    await openTab(servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE]), PUBLISH_TAB);
+
+    await publishShown();
+
+    expect(
+      await screen.findByText('Les résultats de « IH #6 · 18/12/2026 » sont publiés.'),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Publier « Ligue D1 #4 · 04/12/2026 »' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Édition à publier' })).toBeNull();
+  });
+
+  it('montre de nouveau l’aperçu d’une édition publiée qui a reçu d’autres brouillons', async () => {
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], {
+      editions: () => Promise.resolve([DRAFT_INHOUSE, DRAFT_LEAGUE]),
+    });
+    await openTab(admin, PUBLISH_TAB);
+    await publishShown();
+    await screen.findByText('Les résultats de « IH #6 · 18/12/2026 » sont publiés.');
+    await vi.waitFor(() => {
+      expect(editionList().options).toHaveLength(2);
+    });
+
+    chooseEdition('e-ih');
+
+    expect(await screen.findAllByText('Joueur de e-ih')).not.toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Publier les résultats' })).toBeTruthy();
+  });
+
+  it('ignore l’aperçu d’une édition quittée, arrivé après celui de la nouvelle', async () => {
+    const slow = later<NamedPreview>();
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], {
+      publicationPreview: (editionId) =>
+        editionId === 'e-ih' ? slow.promise : Promise.resolve(previewOf(editionId)),
+    });
+    await openTab(admin, PUBLISH_TAB);
+    chooseEdition('e-ligue');
+    await screen.findAllByText('Joueur de e-ligue');
+
+    await act(async () => {
+      slow.answer(previewOf('e-ih'));
+      await slow.promise;
+    });
+
+    expect(screen.queryAllByText('Joueur de e-ih')).toHaveLength(0);
+    expect(screen.getAllByText('Joueur de e-ligue')).not.toHaveLength(0);
+  });
+
+  it('ne garde ni le MVP ni le refus d’une édition à l’autre', async () => {
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], {
+      publishEdition: () => Promise.reject(new CommandFailed('La base ne répond pas.')),
+    });
+    await openTab(admin, PUBLISH_TAB);
+    fireEvent.change(await screen.findByLabelText('MVP de soirée'), {
+      target: { value: 'p-Cora' },
+    });
+    await publishShown();
+    await screen.findByRole('alert');
+
+    chooseEdition('e-ligue');
+
+    expect((await screen.findByLabelText<HTMLSelectElement>('MVP de soirée')).value).toBe('');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('bloque la liste pendant l’envoi, puis la rend si le serveur refuse', async () => {
+    const sent = later<PublicationResult>();
+    await openTab(
+      servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], { publishEdition: () => sent.promise }),
+      PUBLISH_TAB,
+    );
+
+    await publishShown();
+
+    expect(editionList().disabled).toBe(true);
+    await act(async () => {
+      sent.refuse(new CommandFailed('La base ne répond pas.'));
+      await sent.promise.catch(() => undefined);
+    });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(editionList().disabled).toBe(false);
+  });
+
+  it('dit pourquoi une édition d’une saison clôturée ne se publie pas, avec son aperçu', async () => {
+    await openTab(servingDrafts([DRAFT_INHOUSE, DRAFT_CLOSED]), PUBLISH_TAB);
+
+    chooseEdition('e-close');
+
+    expect(await screen.findAllByText('Joueur de e-close')).not.toHaveLength(0);
+    const card = screen.getByRole('region', { name: 'À publier' });
+    const reason = 'Saison 2 est clôturée, ses notes sont figées : cette édition ne se publie pas.';
+    expect(within(card).getByText(reason)).toBeTruthy();
+    expect(within(screen.getByRole('tabpanel')).getByText(reason)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
+    expect(screen.queryByLabelText('MVP de soirée')).toBeNull();
+  });
+
+  it('nomme l’édition qu’un autre admin a publiée entre-temps, quand la page passe à une autre', async () => {
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], {
+      editions: vi
+        .fn()
+        .mockResolvedValueOnce([DRAFT_INHOUSE, DRAFT_LEAGUE])
+        .mockResolvedValue([{ ...DRAFT_INHOUSE, draftCount: 0 }, DRAFT_LEAGUE]),
+      publishEdition: () =>
+        Promise.reject(new CommandFailed('L’édition a changé.', 'stale_version')),
+    });
+    await openTab(admin, PUBLISH_TAB);
+
+    await publishShown();
+
+    expect(
+      await screen.findByText(
+        'Un autre admin a modifié « IH #6 · 18/12/2026 » entre-temps : elle n’a plus rien à publier. La page montre maintenant une autre édition.',
+      ),
+    ).toBeTruthy();
+    expect(await screen.findAllByText('Joueur de e-ligue')).not.toHaveLength(0);
+    expect(screen.queryByText(/a modifié cette édition entre-temps/)).toBeNull();
+  });
+
+  it('oublie « modifiée entre-temps » quand l’admin choisit une autre édition', async () => {
+    const admin = servingDrafts([DRAFT_INHOUSE, DRAFT_LEAGUE], {
+      publishEdition: () =>
+        Promise.reject(new CommandFailed('L’édition a changé.', 'stale_version')),
+    });
+    await openTab(admin, PUBLISH_TAB);
+    await publishShown();
+    await screen.findByText(/^Un autre admin a modifié cette édition entre-temps/);
+
+    chooseEdition('e-ligue');
+
+    expect(screen.queryByText(/^Un autre admin a modifié/)).toBeNull();
+  });
+
+  it('si la saison vient d’être clôturée, relit la page, dit pourquoi et retire le bouton', async () => {
+    const admin = servingDrafts([DRAFT_CLOSED], {
+      editions: vi
+        .fn()
+        .mockResolvedValueOnce([{ ...DRAFT_CLOSED, season: DRAFT_INHOUSE.season }])
+        .mockResolvedValue([DRAFT_CLOSED]),
+      publishEdition: () =>
+        Promise.reject(new CommandFailed('La saison est clôturée.', 'season_closed')),
+    });
+    await openTab(admin, PUBLISH_TAB);
+
+    await publishShown();
+
+    const panel = screen.getByRole('tabpanel');
+    expect(await within(panel).findByText(/^Saison 2 est clôturée/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
   });
 });
