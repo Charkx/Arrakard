@@ -1,4 +1,4 @@
-import type { Role, Tier } from '@arrakis/backend/domain';
+import type { CardBackground, CardTitle, Role, Tier } from '@arrakis/backend/domain';
 import { useEffect, useRef, useState } from 'react';
 import { championIconUrl } from '../champions.ts';
 import type { TextKey } from '../i18n/dictionary.ts';
@@ -7,7 +7,7 @@ import { useI18n } from '../i18n/i18n.tsx';
 /**
  * Carte de collection d'un joueur, reprise de la v1 (PlayerCardHero) :
  * même cadre par palier, mêmes effets, même inclinaison au survol.
- * Sans titre ni badges : ils arrivent en tranche 2.
+ * Le titre et le fond choisis par le joueur (ADR 0055) ; les badges viendront avec #117.
  */
 export interface PlayerCardProps {
   readonly nickname: string;
@@ -23,6 +23,9 @@ export interface PlayerCardProps {
   readonly editionsPlayed: number;
   /** Les champions les plus joués, trois au plus. */
   readonly champions?: readonly string[];
+  readonly title?: CardTitle | null;
+  /** Le fond choisi ; sans lui, celui de la charte. */
+  readonly background?: CardBackground | null;
   /** Échelle d'affichage (1 = 320 × 532, la taille de la v1). */
   readonly scale?: number;
 }
@@ -161,7 +164,13 @@ export function PlayerCard(props: PlayerCardProps) {
   return (
     <div className="pch-host" style={host}>
       <div ref={sceneRef} className="pch-stage" style={stage}>
-        <div ref={frameRef} className="pch-frame" data-rank={RANK[props.tier]} data-img="off">
+        <div
+          ref={frameRef}
+          className="pch-frame"
+          data-rank={RANK[props.tier]}
+          data-background={props.background ?? undefined}
+          data-img="off"
+        >
           <div className="pch-card">
             <div className="pch-inner">
               <div className="pch-bg" />
@@ -254,6 +263,7 @@ export function PlayerCard(props: PlayerCardProps) {
                       </div>
                     </div>
                   </div>
+                  {props.title && <div className="pch-title">{t(`card.title.${props.title}`)}</div>}
                 </div>
 
                 <div className="pch-statpanel">

@@ -255,6 +255,52 @@ describe('l’inscription du compte connecté', () => {
   });
 });
 
+describe('la personnalisation de sa carte (ADR 0055)', () => {
+  it('se lit par sa fonction, comptes privés compris', async () => {
+    const riotAccounts = [{ riotId: 'Zéphyr#EUW', main: true }];
+    const sent = record({
+      my_customization: () =>
+        Response.json([
+          { player_id: 'p-1', title: 'ace', background: 'default', riot_accounts: riotAccounts },
+        ]),
+    });
+
+    // « default » est le « pas de choix » de la v1.
+    expect(await supabaseSession(CONFIG).auth.myCustomization()).toEqual({
+      look: { title: 'ace', background: null },
+      riotAccounts,
+    });
+    expect(sent).toMatchObject([{ path: '/rest/v1/rpc/my_customization' }]);
+  });
+
+  it('ne se lit pas sans carte liée, ni si la fonction échoue', async () => {
+    record({ my_customization: () => Response.json([]) });
+    await expect(supabaseSession(CONFIG).auth.myCustomization()).rejects.toThrow('Aucune carte');
+
+    record({
+      my_customization: () => Response.json({ code: 'PGRST202', message: 'x' }, { status: 404 }),
+    });
+    await expect(supabaseSession(CONFIG).auth.myCustomization()).rejects.toMatchObject({
+      code: 'PGRST202',
+    });
+  });
+
+  it('s’écrit par la commande du serveur, avec les seuls changements ; un refus garde sa raison', async () => {
+    const sent = record({ 'customize-card': () => Response.json({ playerId: 'p-1' }) });
+
+    await supabaseSession(CONFIG).auth.customizeCard({ title: null });
+
+    expect(sent).toMatchObject([{ path: '/functions/v1/customize-card', body: { title: null } }]);
+    record({
+      'customize-card': () =>
+        Response.json({ error: 'option_locked', message: 'Non' }, { status: 409 }),
+    });
+    await expect(
+      supabaseSession(CONFIG).auth.customizeCard({ title: 'ace' }),
+    ).rejects.toMatchObject({ reason: 'option_locked' });
+  });
+});
+
 describe('les inscrits lus par un admin', () => {
   it('se lisent par leur fonction, avec l’identifiant qui sert à les retirer', async () => {
     const sent = record({

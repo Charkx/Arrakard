@@ -470,3 +470,57 @@ describe('lire la portée de saison des matchs d’un joueur', () => {
     expect(await scopes(null, ['s-3', null])).toEqual(['closed', 'offSeason']);
   });
 });
+
+describe('lire la carte personnalisée d’un joueur (ADR 0055)', () => {
+  const profile = { player_id: EDITION_ID, nickname: 'Zéphyr', rating: null };
+  const read = async (card: readonly Row[] | 'fails') => {
+    serveEdition({}, { player_profile_view: [profile], player_card_view: card });
+    return supabaseSource().loadPlayer(EDITION_ID);
+  };
+  const row = {
+    title: 'ace',
+    background: 'default',
+    main_riot_id: 'Zéphyr#EUW',
+    games: 3,
+    wins: 2,
+    kills: 9,
+    deaths: 1,
+    assists: 4,
+    roles: ['TOP'],
+    teams: ['ARK'],
+    event_mvps: 1,
+    rating: 82,
+    impact: 80,
+    consistency: 75,
+    clutch: 70,
+  };
+
+  it('donne ses choix, son compte principal et son parcours', async () => {
+    expect(await read([row])).toMatchObject({
+      customization: {
+        look: { title: 'ace', background: null },
+        mainRiotId: 'Zéphyr#EUW',
+        career: {
+          games: 3,
+          roles: ['TOP'],
+          teams: ['ARK'],
+          eventMvps: 1,
+          seasonRating: { rating: 82, impact: 80, consistency: 75, clutch: 70 },
+        },
+      },
+    });
+  });
+
+  it('n’a pas de note de saison pour qui n’y a pas joué', async () => {
+    expect(await read([{ ...row, rating: null }])).toMatchObject({
+      customization: { career: { seasonRating: null } },
+    });
+  });
+
+  it('manque sans bloquer la page tant que la base en ligne n’a pas la vue', async () => {
+    const page = await read('fails');
+
+    expect(page).toMatchObject({ profile: { nickname: 'Zéphyr' } });
+    expect(page).not.toHaveProperty('customization');
+  });
+});

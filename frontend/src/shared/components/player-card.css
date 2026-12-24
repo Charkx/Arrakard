@@ -209,6 +209,41 @@
   inset: 0;
   background: radial-gradient(140% 120% at 50% -10%, var(--surface) 0, var(--surface-inset) 74%);
 }
+/* ── Fonds au choix (ADR 0055) ── repris de la v1, en dégradés. Leurs couleurs sont
+   opaques et sombres : `styles.test.ts` vérifie que le texte reste lisible sur la plus
+   claire. Un voile sous le palier, le titre et les chiffres garde leur contraste. */
+.pch-frame[data-background='desert'] .pch-bg {
+  background: linear-gradient(160deg, #52340f 0, #35200c 46%, #150d06 100%);
+}
+.pch-frame[data-background='spice_storm'] .pch-bg {
+  background: conic-gradient(
+    from 210deg at 50% 38%,
+    #5a2314,
+    #2a120c 22%,
+    #4d300e 45%,
+    #1c0d0a 70%,
+    #5a2314
+  );
+}
+.pch-frame[data-background='void'] .pch-bg {
+  background: radial-gradient(90% 60% at 50% 34%, #472679 0, #1d0f3a 52%, #05030c 100%);
+}
+.pch-frame[data-background='champion'] .pch-bg {
+  background: repeating-conic-gradient(from 0deg at 50% 36%, #4a350b 0 9deg, #221a09 9deg 18deg);
+}
+.pch-frame[data-background='neon_city'] .pch-bg {
+  background: linear-gradient(145deg, #4a1f70 0, #14163a 48%, #0b4643 100%);
+}
+.pch-frame[data-background] .pch-tier {
+  background: color-mix(in srgb, var(--surface-inset) 70%, transparent);
+}
+.pch-frame[data-background] .pch-title {
+  padding: 3px 12px;
+  background: color-mix(in srgb, var(--surface-inset) 60%, transparent);
+}
+.pch-frame[data-background] .pch-statpanel {
+  background: color-mix(in srgb, var(--surface-inset) 85%, transparent);
+}
 .pch-dunes {
   position: absolute;
   inset: 0;
@@ -800,12 +835,15 @@
 }
 .pch-title {
   text-align: center;
+  max-width: 100%;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 14px;
+  line-height: 18px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--card-tier-light) 85%, #fff);
+  overflow-wrap: anywhere;
+  color: var(--card-tier-light);
 }
 
 /* Badges : icône Lucide dans un hexagone à contour coloré par rareté (cadre

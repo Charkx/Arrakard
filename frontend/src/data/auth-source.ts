@@ -1,4 +1,5 @@
 import type { DesiredRole, Tier } from '@arrakis/backend/domain';
+import type { CustomizationChange, MyCustomization } from '../features/player/customization.ts';
 import { loadOnce } from './load-once.ts';
 import { hasSavedSession } from './saved-session.ts';
 
@@ -51,6 +52,10 @@ export interface AuthSource {
   register(editionId: string, role: DesiredRole): Promise<void>;
   /** Annule son inscription. */
   unregister(editionId: string): Promise<void>;
+  /** Ses choix pour sa carte, comptes Riot privés compris (ADR 0055). Échoue si on ne peut pas le savoir. */
+  myCustomization(): Promise<MyCustomization>;
+  /** Personnalise sa carte. Un refus est un `CommandFailed`. */
+  customizeCard(change: CustomizationChange): Promise<void>;
   /** Part se connecter chez Discord ; le site revient ensuite sur `/login`. */
   signIn(): Promise<void>;
   signOut(): Promise<void>;
@@ -69,6 +74,8 @@ export function lazyAuthSource(load: () => Promise<AuthSource>): AuthSource {
     myRegistration: async (editionId) => (await source()).myRegistration(editionId),
     register: async (editionId, role) => (await source()).register(editionId, role),
     unregister: async (editionId) => (await source()).unregister(editionId),
+    myCustomization: async () => (await source()).myCustomization(),
+    customizeCard: async (change) => (await source()).customizeCard(change),
     signIn: async () => (await source()).signIn(),
     signOut: async () => (await source()).signOut(),
   };

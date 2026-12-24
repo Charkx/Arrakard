@@ -1,8 +1,9 @@
-import { explainRating, tierOf } from '@arrakis/backend/domain';
+import { explainRating, tierOf, type Career } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import type { PlayerProfile } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
 import {
@@ -60,6 +61,32 @@ const APPRENTI_BREAKDOWN = explainRating(
     weight: 1,
   })),
 );
+
+/** Une carte Élite : le titre et le fond lui sont ouverts (ADR 0055). */
+const FANAL = aProfile({
+  playerId: 'p-fanal',
+  nickname: 'Fanal',
+  season: LANTERNE.season && {
+    ...LANTERNE.season,
+    rating: 93,
+    tier: 'elite',
+    previousRating: 91,
+    breakdown: { ...LANTERNE.season.breakdown, nextTier: null },
+  },
+});
+
+/** Le parcours d'un joueur qui a débloqué une partie des titres. */
+const aDemoCareer = ({ season }: PlayerProfile): Career => ({
+  games: 24,
+  wins: 15,
+  kills: 122,
+  deaths: 70,
+  assists: 130,
+  roles: ['JGL', 'MID'],
+  teams: ['PHA', 'Demacia'],
+  eventMvps: 1,
+  seasonRating: season,
+});
 
 /** Le pire cas de mise en page : un pseudo très long, sans équipe. */
 const APPRENTI = aProfile({
@@ -411,6 +438,15 @@ export const DEMO_SITE: SiteData = {
       profile: LANTERNE,
       matches: LANTERNE_MATCHES,
     },
+    'p-fanal': {
+      profile: FANAL,
+      matches: LANTERNE_MATCHES,
+      customization: {
+        look: { title: 'shadowblade', background: 'void' },
+        mainRiotId: 'Fanal du Ponant#EUW',
+        career: aDemoCareer(FANAL),
+      },
+    },
     'p-embrun': {
       profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
       matches: [],
@@ -736,6 +772,24 @@ export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
   inscrit: {
     ...signedInWith(myCard('Lanterne', { rating: 80, tier: 'gold' })),
     myRegistration: () => Promise.resolve('JGL'),
+  },
+  /** Sa carte est Élite : il la personnalise (ADR 0055). */
+  fanal: {
+    ...signedInWith(() =>
+      Promise.resolve({
+        playerId: 'p-fanal',
+        nickname: 'Fanal',
+        seasonRating: { rating: 93, tier: 'elite' },
+      }),
+    ),
+    myCustomization: () =>
+      Promise.resolve({
+        look: { title: 'shadowblade', background: 'void' },
+        riotAccounts: [
+          { riotId: 'Fanal du Ponant#EUW', main: true },
+          { riotId: 'Seize caractères#12345', main: false },
+        ],
+      }),
   },
   'hors-discord': {
     ...signedInWith(() => Promise.resolve(null)),

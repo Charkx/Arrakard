@@ -1,0 +1,132 @@
+/* Personnaliser sa carte (ADR 0055). Boutons, choix et messages viennent du panneau
+   d'inscription ; jetons de la charte seulement (ADR 0041). */
+
+.cc {
+  margin-top: var(--space-8);
+}
+
+.cc-form,
+.cc-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.cc-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cc-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cc-group legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font: 700 16px / 22px var(--font-sans);
+  color: var(--ink);
+}
+
+.cc-locked summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.cc-locked summary:hover {
+  color: var(--ink);
+}
+
+.cc-locked ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 0 var(--space-6);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.cc-locked li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.cc-locked strong {
+  color: var(--ink);
+}
+
+.cc-accounts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-accounts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cc-account-name {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cc-label {
+  font: 500 15px / 22px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.cc-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cc-add input {
+  box-sizing: border-box;
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 320px;
+  height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--surface-inset);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  /* 16 px : en dessous, un iPhone agrandit la page à la saisie. */
+  font: 500 16px / 22px var(--font-sans);
+  color: var(--ink);
+}
+
+.cc-add input::placeholder {
+  color: var(--ink-3);
+}
+
+.cc-add input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--negative);
+}

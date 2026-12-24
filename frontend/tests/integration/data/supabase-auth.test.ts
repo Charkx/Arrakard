@@ -50,6 +50,11 @@ describe('la connexion par Supabase Auth', () => {
     });
     // Aucun admin n'a lié de carte à ce compte (ADR 0053).
     expect(await auth.myCard()).toBeNull();
+    // Sans carte, il n'a rien à personnaliser, et le serveur le refuse (ADR 0055).
+    await expect(auth.myCustomization()).rejects.toThrow('Aucune carte');
+    await expect(auth.customizeCard({ title: null })).rejects.toMatchObject({
+      reason: 'forbidden',
+    });
     // Il n'est inscrit nulle part, et ne lit que son inscription (ADR 0054).
     expect(await auth.myRegistration(crypto.randomUUID())).toBeNull();
     // La base refuse la liste de l'espace admin à qui n'est pas admin (ADR 0031).
