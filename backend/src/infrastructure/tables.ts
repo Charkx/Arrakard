@@ -28,6 +28,7 @@ export const PROJECTION_TABLES = [
   'edition_standings',
   'publication_recaps',
   'recap_risers',
+  'player_timeline',
 ] as const;
 
 export type FactTable = (typeof FACT_TABLES)[number];

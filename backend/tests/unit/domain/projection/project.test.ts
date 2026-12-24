@@ -78,6 +78,7 @@ describe('project', () => {
       editionHistory: [],
       editionStandings: [],
       recaps: [],
+      timeline: [],
     });
   });
 
@@ -372,6 +373,7 @@ describe('project', () => {
         editionHistory: [],
         editionStandings: [],
         recaps: [],
+        timeline: [],
       });
     });
 

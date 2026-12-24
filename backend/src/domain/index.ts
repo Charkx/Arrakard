@@ -93,6 +93,7 @@ export type { Drafts, PreviewRow, PublicationPreview } from './projection/previe
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
 export { compareRisers, topRiser } from './projection/recap.ts';
 export type { Recap, Riser } from './projection/recap.ts';
+export type { TimelineStep } from './projection/timeline.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
 export {
   E1_E2_RATING_RULES,
