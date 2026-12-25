@@ -175,3 +175,16 @@ export {
   sameRiotId,
 } from './card/riot-accounts.ts';
 export type { RiotAccount, RiotAccountsProblem } from './card/riot-accounts.ts';
+export { headToHead } from './match/head-to-head.ts';
+export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';
+export { commentatorSheet } from './match/commentator-sheet.ts';
+export type {
+  CommentatorSheet,
+  Duel,
+  SheetCard,
+  SheetPerformance,
+  SheetPlayer,
+  SheetStarter,
+  SheetTeam,
+} from './match/commentator-sheet.ts';
+export type { Anecdote } from './match/anecdotes.ts';
