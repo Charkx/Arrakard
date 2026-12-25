@@ -2,10 +2,7 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-12-24
-
-> **Amende** [0017](0017-outils-du-site.md) (« n'importe quel hébergeur
-> convient ») et [0020](0020-heberger-le-site-en-lecture.md) (« toutes les adresses servent
-> `index.html` »).
+- **Amende** : [0017](0017-outils-du-site.md) (« n'importe quel hébergeur convient »), [0020](0020-heberger-le-site-en-lecture.md) (« toutes les adresses servent `index.html` ») et [0018](0018-deux-langues-dictionnaire-maison.md) (l'aperçu d'un lien n'est qu'en français)
 
 ## Contexte
 
@@ -38,13 +35,13 @@ site pour les visiteurs.
 
 ## Options écartées
 
-| Option                          | À jour après une correction    | Coût                                             |
-| ------------------------------- | ------------------------------ | ------------------------------------------------ |
-| **Fonction Vercel** (retenue)   | Oui                            | Gratuit, 1 000 000 d'appels par mois             |
-| Edge Function Supabase          | Oui                            | Payant : il faut un domaine personnalisé         |
-| Page pré-rendue par récap       | Non, sans reconstruire le site | Gratuit                                          |
-| Middleware Vercel               | Oui                            | Gratuit                                          |
-| Image générée pour chaque récap | Oui                            | Gratuit, une dépendance de plus (500 kB au plus) |
+| Option                          | À jour après une correction    | Coût                                                         |
+| ------------------------------- | ------------------------------ | ------------------------------------------------------------ |
+| **Fonction Vercel** (retenue)   | Oui                            | Gratuit, 1 000 000 d'appels par mois                         |
+| Edge Function Supabase          | Oui                            | Payant : il faut un domaine personnalisé                     |
+| Page pré-rendue par récap       | Non, sans reconstruire le site | Gratuit                                                      |
+| Middleware Vercel               | Oui                            | Gratuit                                                      |
+| Image générée pour chaque récap | Oui                            | Gratuit, une dépendance de plus (fonction de 500 kB au plus) |
 
 Aucune n'alourdit le site des visiteurs.
 
@@ -70,9 +67,11 @@ Aucune n'alourdit le site des visiteurs.
 - Les autres messageries (WhatsApp, X, Slack) n'ont pas d'aperçu : la règle ne vise que
   Discord. En ajouter une, c'est ajouter son nom à la règle.
 - L'offre gratuite de Vercel est réservée à un usage personnel et non commercial
-  ([conditions](https://vercel.com/docs/plans/hobby)). C'est déjà vrai du site.
+  ([conditions](https://vercel.com/legal/terms)). C'est déjà vrai du site.
 
-**À vérifier au début de #128**, sur une adresse d'essai :
+**À vérifier au début de #128**, sur une adresse d'essai. Le 2026-12-25, ces adresses
+demandent une connexion Vercel : Discord n'y lira rien tant que Charly n'a pas ouvert
+celle de l'essai.
 
 - une fonction du dossier `frontend/api/` marche avec Vite sans autre outil : la page de
   Vercel sur `vercel.json` le dit, celle sur Vite conseille un outil de plus ;
