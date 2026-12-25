@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavigationType, useLocation, useNavigationType } from 'react-router-dom';
 
 /**
@@ -14,12 +14,11 @@ export function usePageScroll(): void {
   const { key, pathname } = useLocation();
   const navigationType = useNavigationType();
   /** La hauteur quittée, pour chaque étape de l'historique. */
-  const heights = useRef(new Map<string, number>());
+  const [saved] = useState(readHeights);
   const seen = useRef(pathname);
 
   // Avant l'affichage : la nouvelle page ne se montre jamais à l'ancienne hauteur.
   useLayoutEffect(() => {
-    const saved = heights.current;
     const isNewPage = seen.current !== pathname;
     seen.current = pathname;
     const isReturn = isNewPage && navigationType === NavigationType.Pop;
@@ -37,10 +36,42 @@ export function usePageScroll(): void {
       window.removeEventListener('scroll', save);
       restoring?.stop();
     };
-  }, [key, pathname, navigationType]);
+  }, [key, pathname, navigationType, saved]);
+
+  // Un rechargement vide la mémoire, pas l'historique : les hauteurs lui survivent.
+  useEffect(() => {
+    const keep = () => {
+      keepHeights(saved);
+    };
+    window.addEventListener('pagehide', keep);
+    return () => {
+      window.removeEventListener('pagehide', keep);
+    };
+  }, [saved]);
 }
 
-const GESTURES = ['pointerdown', 'keydown'] as const;
+const STORAGE_KEY = 'scroll-heights';
+
+/** Les hauteurs gardées avant un rechargement ; aucune si le stockage est fermé ou abîmé. */
+function readHeights(): Map<string, number> {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}') as Record<string, number>;
+    return new Map(Object.entries(kept));
+  } catch {
+    return new Map();
+  }
+}
+
+function keepHeights(heights: ReadonlyMap<string, number>): void {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(heights)));
+  } catch {
+    // Stockage fermé ou plein : Retour dépendra du navigateur seul.
+  }
+}
+
+// `wheel` : sur une page trop courte, la molette ne fait rien défiler, mais dit l'intention.
+const GESTURES = ['pointerdown', 'keydown', 'wheel'] as const;
 
 /** Descend à `wanted`, en plusieurs fois si la page est encore trop courte. */
 function restoreHeight(wanted: number) {

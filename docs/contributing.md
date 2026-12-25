@@ -67,7 +67,7 @@ code : voir [Travailler avec un agent](#travailler-avec-un-agent).
     v1) et les tests des outils de test eux-mêmes (`tests/unit/support/`) ;
   - `tests/integration/` : les tests qui ont besoin de la base locale, lancés par
     `pnpm test:db` ;
-  - `frontend/tests/visual/` : les captures des pages dans un vrai navigateur, sur des
+  - `frontend/tests/visual/` : les tests dans un vrai navigateur, surtout les captures des pages, sur des
     données inventées (« Regarder les écrans », plus bas) ;
   - `tests/support/` : jeux d'essai, entrepôts en mémoire, suites de contrat, outils des tests.
 

@@ -52,9 +52,10 @@ const nearBottom = (page: Page) =>
     return document.documentElement.scrollHeight - window.innerHeight - 50;
   });
 
-/** Le classement est affiché en entier, puis le profil de Lanterne. */
+/** Le classement est affiché en entier. */
 const leaderboardReady = (page: Page) =>
   expect(page.getByRole('main').getByRole('link', { name: 'Lanterne' }).first()).toBeVisible();
+/** Le profil de Lanterne est affiché. */
 const profileReady = (page: Page) => expect(page.getByText('Les Phares').first()).toBeVisible();
 
 for (const viewport of VIEWPORTS) {
@@ -131,6 +132,30 @@ for (const viewport of VIEWPORTS) {
       await settled(page);
 
       expect(await height(page)).toBe(200);
+    });
+
+    test('Retour retrouve la hauteur même si la page suivante a été rechargée', async ({
+      page,
+      baseURL,
+    }) => {
+      await openSite(page, baseURL, '/leaderboard?data=lente');
+      await leaderboardReady(page);
+      const onLeaderboard = await nearBottom(page);
+      await wheelTo(page, onLeaderboard);
+      await follow(page, 'Lanterne');
+      await profileReady(page);
+      // Le mode lent se lit dans l'adresse au chargement : le rechargement doit l'y retrouver.
+      await page.evaluate(() => {
+        history.replaceState(history.state, '', `${location.pathname}?data=lente`);
+      });
+      await page.reload();
+      await profileReady(page);
+
+      await page.goBack();
+      await leaderboardReady(page);
+      await settled(page);
+
+      expect(await height(page)).toBe(onLeaderboard);
     });
 
     test('recharger la page garde la hauteur', async ({ page, baseURL }) => {

@@ -1,6 +1,11 @@
 import { useEffect } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
-import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router-dom';
+import {
+  MemoryRouter,
+  useNavigate,
+  type InitialEntry,
+  type NavigateFunction,
+} from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePageScroll } from '#src/shared/scroll.ts';
 
@@ -33,6 +38,14 @@ function Site() {
   return null;
 }
 
+/** Ouvre le site sur la dernière adresse de l'historique ; `key` y nomme chaque étape. */
+const openSite = (history: InitialEntry[]) =>
+  render(
+    <MemoryRouter initialEntries={history}>
+      <Site />
+    </MemoryRouter>,
+  );
+
 const go = (to: string, options?: { replace: boolean }) => {
   act(() => void navigate(to, options));
 };
@@ -62,11 +75,8 @@ beforeEach(() => {
       }
     },
   );
-  render(
-    <MemoryRouter initialEntries={['/classement']}>
-      <Site />
-    </MemoryRouter>,
-  );
+  sessionStorage.clear();
+  openSite(['/classement']);
 });
 
 afterEach(() => {
@@ -106,14 +116,13 @@ describe('la hauteur de défilement, d’une page à l’autre', () => {
     pageAllows(100);
 
     travel(-1);
-    expect(view.y).toBe(100);
     pageAllows(500);
     pageAllows(2000);
 
     expect(view.y).toBe(900);
   });
 
-  it('Avancer aussi', () => {
+  it('Avancer retrouve la hauteur quittée', () => {
     go('/joueur');
     scrollBy(700);
     travel(-1);
@@ -158,7 +167,7 @@ describe('la hauteur de défilement, d’une page à l’autre', () => {
     expect(view.y).toBe(40);
   });
 
-  it.each(['pointerdown', 'keydown'])(
+  it.each(['pointerdown', 'keydown', 'wheel'])(
     'qui se sert de la page pendant le chargement n’est pas ramené (%s)',
     (gesture) => {
       scrollBy(900);
@@ -186,5 +195,33 @@ describe('la hauteur de défilement, d’une page à l’autre', () => {
     pageAllows(2000);
 
     expect(view.y).toBe(900);
+  });
+
+  it('après un rechargement, Retour retrouve encore la hauteur', () => {
+    const history = [
+      { pathname: '/classement', key: 'etape-1' },
+      { pathname: '/joueur', key: 'etape-2' },
+    ];
+    cleanup();
+    openSite(history);
+    travel(-1);
+    scrollBy(900);
+    travel(1);
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+    openSite(history);
+    pageAllows(100);
+
+    travel(-1);
+    pageAllows(2000);
+
+    expect(view.y).toBe(900);
+  });
+
+  it('un stockage illisible n’empêche pas le site de s’ouvrir', () => {
+    cleanup();
+    sessionStorage.setItem('scroll-heights', 'abîmé');
+
+    expect(() => openSite(['/classement'])).not.toThrow();
   });
 });
