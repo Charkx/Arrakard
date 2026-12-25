@@ -29,7 +29,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0007](0007-evolution-de-la-note.md)                         | Faire évoluer la note par étapes isolées                             | Accepté, complété par 0060                            |
 | [0008](0008-multi-tenant-et-portabilite.md)                  | Préparer le multi-tenant et la portabilité                           | Accepté, amendé par 0046 et 0060                      |
 | [0009](0009-serialiser-et-journaliser-les-commandes.md)      | Sérialiser et journaliser les commandes                              | Accepté, précisé par 0046, complété par 0055          |
-| [0010](0010-travailler-avec-un-agent.md)                     | Travailler avec un agent : trois portes, trois modes                 | Accepté, amendé par 0043                              |
+| [0010](0010-travailler-avec-un-agent.md)                     | Travailler avec un agent : trois portes, trois modes                 | Accepté, amendé par 0043 et 0066                      |
 | [0011](0011-livrer-par-tranches.md)                          | Livrer par tranches, la lecture d'abord                              | Accepté, amendé par 0065                              |
 | [0012](0012-publier-les-resultats.md)                        | Publier les résultats : brouillon, aperçu, récap                     | Accepté, précisé par 0044, complété par 0048          |
 | [0013](0013-statut-d-edition-deduit.md)                      | Déduire le statut d'une édition                                      | Accepté                                               |
@@ -62,7 +62,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0040](0040-lots-de-la-maquette-et-tranches.md)              | Les lots de la maquette V2 et les tranches                           | Accepté, amendé par 0065                              |
 | [0041](0041-charte-de-la-maquette-v2.md)                     | La charte de la maquette V2                                          | Accepté                                               |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)        | L'aperçu d'une publication se lit par une Edge Function              | Accepté, complété par 0059                            |
-| [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)              | L'agent seul jusqu'à la bascule, et le modèle selon le mode          | Accepté, amendé par 0051                              |
+| [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)              | L'agent seul jusqu'à la bascule, et le modèle selon le mode          | Accepté, amendé par 0051 et 0066                      |
 | [0044](0044-le-recap-est-une-projection-publique.md)         | Le récap d'une publication est une projection publique               | Accepté, complété par 0047 et 0048                    |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)       | Les publications des éditions de la v1                               | Accepté, complété par 0048                            |
 | [0046](0046-annoncer-apres-la-publication.md)                | L'annonce Discord part après la publication, par un webhook          | Accepté                                               |
@@ -70,7 +70,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0048](0048-la-publication-designe-le-mvp.md)                | La publication désigne le MVP de soirée                              | Accepté, complété par 0049                            |
 | [0049](0049-corriger-et-supprimer-un-match.md)               | Corriger ou supprimer un match                                       | Accepté, complété par 0050, amendé par 0052           |
 | [0050](0050-changer-le-mvp-sans-publier.md)                  | Changer ou retirer le MVP de soirée sans publier                     | Accepté, complété par 0052                            |
-| [0051](0051-autonomie-sur-les-lots-de-la-maquette.md)        | L'autonomie couvre les lots de la maquette, avec une pause           | Accepté                                               |
+| [0051](0051-autonomie-sur-les-lots-de-la-maquette.md)        | L'autonomie couvre les lots de la maquette, avec une pause           | Accepté, amendé par 0066                              |
 | [0052](0052-le-mvp-suit-les-matchs-publies.md)               | Après une correction, le MVP suit les matchs publiés                 | Accepté                                               |
 | [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md)      | Un joueur connecté lit sa carte par une fonction                     | Accepté, complété par 0054 et 0055                    |
 | [0054](0054-s-inscrire-par-une-commande.md)                  | S'inscrire à une édition par une commande                            | Accepté, complété par 0055                            |
@@ -85,3 +85,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté                                               |
 | [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté                                               |
 | [0065](0065-la-v1-est-arretee-sans-bascule.md)               | La v1 est arrêtée, sans bascule                                      | Accepté                                               |
+| [0066](0066-autonomie-par-milestone.md)                      | L'autonomie se donne milestone par milestone, sans mode Ensemble     | Accepté                                               |
