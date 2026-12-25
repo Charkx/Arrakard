@@ -93,7 +93,7 @@ function serving(
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: refused,
-    ratingRules: refused,
+    latestRules: refused,
     activeSeason: refused,
     openSeason: refused,
     closeSeason: refused,

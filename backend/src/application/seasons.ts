@@ -30,8 +30,11 @@ export interface SeasonRepository {
   nameTaken(organizationId: string, name: string): Promise<boolean>;
   /** Crée la saison, ouverte, et rend son identifiant. */
   open(organizationId: string, season: NewSeason): Promise<string>;
-  /** La clôture, à cette date ISO (AAAA-MM-JJ). */
-  close(organizationId: string, seasonId: string, endDate: string): Promise<void>;
+  /**
+   * La clôture, à cette date ISO (AAAA-MM-JJ) et à cet instant ISO : il dit quelle formule
+   * la saison garde (ADR 0060).
+   */
+  close(organizationId: string, seasonId: string, endDate: string, closedAt: string): Promise<void>;
   /** Remplace sa fin prévue (date ISO, ou null pour l'effacer). */
   planEnd(organizationId: string, seasonId: string, plannedEndDate: string | null): Promise<void>;
 }

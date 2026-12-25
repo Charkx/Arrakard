@@ -84,7 +84,7 @@ function serving(
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
-    ratingRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve('v1' as const),
     activeSeason: vi.fn(() => Promise.resolve(season)),
     openSeason: vi.fn((name: string) => {
       season = { id: 's-new', name: name.trim() };

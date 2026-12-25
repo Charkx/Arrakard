@@ -1,6 +1,7 @@
 import type { CardRepository } from './cards.ts';
 import type { EditionRepository } from './editions.ts';
 import type { IdentityRepository, MembershipRepository } from './memberships.ts';
+import type { PatchNoteRepository } from './patch-notes.ts';
 import type { SeasonRepository } from './seasons.ts';
 import type { PlayerRepository } from './players.ts';
 import type { RegistrationRepository } from './registrations.ts';
@@ -44,6 +45,7 @@ export interface Repositories {
   readonly players: PlayerRepository;
   readonly registrations: RegistrationRepository;
   readonly cards: CardRepository;
+  readonly patchNotes: PatchNoteRepository;
   readonly identities: IdentityRepository;
 }
 

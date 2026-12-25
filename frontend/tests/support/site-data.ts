@@ -383,7 +383,7 @@ export const REFUSED: AdminSource = {
   deleteMatch: refused,
   changeEventMvp: refused,
   lastEditionChange: refused,
-  ratingRules: refused,
+  latestRules: refused,
   activeSeason: refused,
   openSeason: refused,
   closeSeason: refused,

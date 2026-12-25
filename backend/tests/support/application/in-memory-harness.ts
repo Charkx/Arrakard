@@ -16,6 +16,7 @@ const NO_ROWS = {
   performances: [],
   players: [],
   publications: [],
+  patch_notes: [],
 };
 
 /** Le harnais des suites de contrat des commandes, sur les entrepôts en mémoire. */
@@ -84,6 +85,9 @@ export function inMemoryCommandHarness(): CommandHarness {
     publishedMatchIds: async (organizationId) =>
       (await store.facts.readFacts(organizationId)).matches.map((m) => m.id),
     publications: (organizationId) => Promise.resolve(store.publicationsOf(organizationId)),
+    patchNotes: (organizationId) => Promise.resolve(store.patchNotesOf(organizationId)),
+    patchNoteShifts: (organizationId) =>
+      Promise.resolve(store.projectionsOf(organizationId)?.patchNoteShifts ?? []),
     eventMvp: async (organizationId, editionId) =>
       (await store.facts.readFacts(organizationId)).editions.find((e) => e.id === editionId)
         ?.eventMvpPlayerId ?? null,
