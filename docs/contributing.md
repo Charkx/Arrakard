@@ -82,6 +82,9 @@ code : voir [Travailler avec un agent](#travailler-avec-un-agent).
   (`DataSource`, son contexte React et son implémentation Supabase) est dans
   `frontend/src/data/`. Une page n'importe pas une autre : le lint l'impose
   ([ADR 0029](adr/0029-le-site-par-fonctionnalite.md)).
+  À part, `frontend/api/` contient les fonctions Vercel : chaque fichier y devient une
+  adresse publique et n'importe rien
+  ([ADR 0057](adr/0057-l-apercu-discord-vient-d-une-fonction-vercel.md)).
 
 - **Edge Functions en local** : le moteur suit les fichiers du back tels qu'à
   son démarrage. Après un changement de branche ou un fichier ajouté au back,
