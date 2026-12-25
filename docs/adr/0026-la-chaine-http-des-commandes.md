@@ -1,6 +1,6 @@
 # 0026 — La chaîne HTTP des commandes
 
-- **Statut** : Accepté
+- **Statut** : Accepté, complété par [0059](0059-le-direct-twitch-par-une-fonction.md) (une fonction sans connexion)
 - **Date** : 2026-11-22
 - **Amende** : [0005](0005-ecritures-par-commandes.md) et
   [0023](0023-ecritures-en-trois-couches.md) (comment une Edge Function reçoit
