@@ -13,6 +13,7 @@ rituels eux-mêmes sont dans
 | `to-tickets`       | Découper un travail en issues GitHub avec leur « Done when »    | Dérivé de `to-tickets`                  |
 | `revue`            | Relire une branche : conventions du dépôt et demande de l'issue | Dérivé de `code-review`                 |
 | `handoff`          | Passer le relais à la session suivante                          | Dérivé de `handoff`                     |
+| `lot`              | Mener plusieurs tickets jusqu'à leur fusion                     | Projet, d'après neuf prompts de lot     |
 
 ## Règle de trois
 
