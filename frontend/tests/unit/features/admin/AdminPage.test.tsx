@@ -254,6 +254,8 @@ describe('l’espace admin', () => {
     expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
     const rules = screen.getByRole('region', { name: 'Formule de note' });
     expect(within(rules).getByText('v1')).toBeTruthy();
+    const notes = within(rules).getByRole('link', { name: /Notes de patch/ });
+    expect(notes.getAttribute('href')).toBe('/patch-notes');
   });
 
   it('sans capacité, la prochaine édition ne compte que ses inscrits', async () => {
