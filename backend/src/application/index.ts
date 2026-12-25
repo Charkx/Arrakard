@@ -54,6 +54,8 @@ export type {
   ReadPublicationPreviewOutcome,
   ReadPublicationPreviewInput,
 } from './preview-publication.ts';
+export { liveStatus } from './live-status.ts';
+export type { LiveStatus, LiveStatusServices } from './live-status.ts';
 export { readRulesSimulation } from './simulate-rules.ts';
 export type { ReadRulesSimulationInput, RulesSimulation } from './simulate-rules.ts';
 export { openSeason } from './commands/open-season.ts';

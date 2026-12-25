@@ -1,4 +1,4 @@
-import { explainRating, tierOf, type Career } from '@arrakis/backend/domain';
+import { explainRating, tierOf, type Career, type LiveStream } from '@arrakis/backend/domain';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
@@ -1031,9 +1031,18 @@ const HOME: HomeData = {
   leagueUnread: false,
 };
 
+/** La chaîne en direct dans un état de l'accueil ; personne dans les autres. */
+export const DEMO_LIVE: Readonly<Record<string, LiveStream>> = {
+  'en-direct': {
+    channel: 'phares_tv',
+    title: 'Ligue des Marées · J3 : les Phares contre les Marées, en direct du grand large',
+  },
+};
+
 /** Les états de l'accueil, choisis par `/?home=`. */
 export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
   inhouse: HOME,
+  'en-direct': HOME,
   'sans-inscription': {
     ...HOME,
     editions: [

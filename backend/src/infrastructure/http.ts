@@ -31,13 +31,13 @@ const STATUS: Readonly<Record<RejectionReason, number>> = {
 };
 
 /** Le site appelle les fonctions depuis un autre domaine : il faut l'y autoriser. */
-const CORS = {
+export const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const json = (status: number, body: unknown): Response =>
+export const json = (status: number, body: unknown): Response =>
   Response.json(body, { status, headers: CORS });
 
 /**

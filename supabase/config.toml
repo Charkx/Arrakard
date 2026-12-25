@@ -517,3 +517,6 @@ verify_jwt = false
 
 [functions.reorder-followed-channels]
 verify_jwt = false
+
+[functions.live-status]
+verify_jwt = false

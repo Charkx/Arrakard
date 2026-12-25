@@ -11,6 +11,7 @@ import {
   DEMO_ADMIN,
   DEMO_ADMINS,
   DEMO_HOMES,
+  DEMO_LIVE,
   DEMO_ORIGIN_FORMULA,
   DEMO_SITE,
 } from './demo-site.ts';
@@ -29,7 +30,11 @@ const pageParams = new URL(page, location.origin).searchParams;
 const home = pageParams.get('home') ?? 'inhouse';
 const admin = DEMO_ADMINS[pageParams.get('drafts') ?? ''] ?? DEMO_ADMIN;
 
-const site = inMemorySource({ ...DEMO_SITE, home: DEMO_HOMES[home] ?? {} });
+const site = inMemorySource({
+  ...DEMO_SITE,
+  home: DEMO_HOMES[home] ?? {},
+  source: { loadLiveStatus: () => Promise.resolve(DEMO_LIVE[home] ?? null) },
+});
 const everyRead = (read: () => Promise<never>) =>
   Object.fromEntries(Object.keys(site).map((name) => [name, read])) as unknown as DataSource;
 const SOURCES: Readonly<Record<string, DataSource>> = {

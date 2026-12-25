@@ -252,7 +252,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules follow-channel unfollow-channel reorder-followed-channels
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules follow-channel unfollow-channel reorder-followed-channels live-status
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -314,8 +314,12 @@ dépôt, ni dans une conversation.
    supabase db push --remote
    ```
 
+   **Le direct sur l'accueil** (#124) n'ajoute pas de migration, seulement la fonction
+   `live-status`. Sans elle, sans les chaînes suivies ou sans clé Twitch, l'accueil reste
+   comme hors direct : l'ordre ne compte pas.
+
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`.
+   dossiers de `supabase/functions/`, 31 au 2026-12-25.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 
@@ -374,5 +378,32 @@ ailleurs que dans Supabase** : ni dans le dépôt, ni dans une conversation.
    la liste. Un nom inventé est refusé : « Twitch ne connaît pas la chaîne… ». Si la page
    dit « Twitch refuse la clé installée sur le serveur », recopie les deux valeurs.
 
+### Essayer le direct avec la vraie clé
+
+À faire une fois la clé installée et la chaîne d'Arrakis suivie (étapes 1 à 4).
+
+1. **La fonction.** Depuis la racine du dépôt : `supabase functions deploy live-status`.
+2. **Hors direct.** Remplace `<projet>` par l'identifiant du projet `arrakard`, celui de son
+   adresse `https://<projet>.supabase.co` :
+
+   ```sh
+   curl "https://<projet>.supabase.co/functions/v1/live-status?organization=arrakis"
+   ```
+
+   La réponse est `{"live":null}`. Si c'est `{"error":"twitch_unavailable"}`, la raison est dans
+   Supabase, **Edge Functions** → `live-status` → **Logs** : souvent une clé mal recopiée.
+
+3. **En direct.** Lance une diffusion sur la chaîne d'Arrakis. Sinon, suis pour l'essai une chaîne
+   déjà en direct, que tu retireras après : le site public la montrera pendant ce temps. Attends
+   une minute, puis relance la commande : elle donne le nom de la chaîne et le titre.
+4. **Sur ordinateur.** Ouvre l'accueil : le direct remplace le top 3. Dans les outils de
+   développement, onglet **Network**, filtre `twitch` : rien avant le clic. Clique sur
+   **Lancer la vidéo** : elle démarre sans le son.
+5. **Sur téléphone.** L'accueil ne montre que **Regarder sur Twitch**, qui ouvre la chaîne.
+6. **La fin.** Arrête la diffusion, ou retire la chaîne d'essai, en laissant l'accueil ouvert : le
+   top 3 revient en quelques minutes, le temps que Twitch le sache lui aussi.
+
+### Remplacer le secret
+
 Un secret perdu ou montré par erreur se remplace : **New Secret** annule l'ancien, puis
-reprends l'étape 3.
+reprends l'étape 3 de [Suivre des chaînes Twitch](#suivre-des-chaînes-twitch).
