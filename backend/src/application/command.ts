@@ -1,10 +1,12 @@
 import type { CardRepository } from './cards.ts';
 import type { EditionRepository } from './editions.ts';
+import type { FollowedChannelRepository } from './followed-channels.ts';
 import type { IdentityRepository, MembershipRepository } from './memberships.ts';
 import type { PatchNoteRepository } from './patch-notes.ts';
 import type { SeasonRepository } from './seasons.ts';
 import type { PlayerRepository } from './players.ts';
 import type { RegistrationRepository } from './registrations.ts';
+import type { ScheduledMatchRepository } from './scheduled-matches.ts';
 import type { TeamRepository } from './teams.ts';
 import { recomputeProjections, type RecomputePorts } from './recompute.ts';
 
@@ -41,11 +43,13 @@ export interface CommandLog {
 export interface Repositories {
   readonly editions: EditionRepository;
   readonly seasons: SeasonRepository;
+  readonly scheduledMatches: ScheduledMatchRepository;
   readonly teams: TeamRepository;
   readonly players: PlayerRepository;
   readonly registrations: RegistrationRepository;
   readonly cards: CardRepository;
   readonly patchNotes: PatchNoteRepository;
+  readonly followedChannels: FollowedChannelRepository;
   readonly identities: IdentityRepository;
 }
 
@@ -95,13 +99,14 @@ export interface Command<Input, Outcome> {
 
 /**
  * Pourquoi une commande est refusée. L'adaptateur HTTP en tire son code (403,
- * 404, 409). `stale_version` : l'édition a changé depuis la lecture de
+ * 404, 409, 503). `stale_version` : l'édition ou la liste a changé depuis la lecture de
  * l'admin (version périmée), qui doit la relire ; `conflict` : une règle
  * métier refuse la commande ; `already_done` : ce que la commande demande est déjà fait ;
  * `nothing_to_publish` : l'édition n'a aucun brouillon ; `season_closed` : la
  * saison (celle de l'édition, ou la saison visée) est clôturée (ADR 0014) ;
  * `edition_full` : l'édition a atteint sa capacité (ADR 0054) ;
- * `option_locked` : la carte du joueur n'ouvre pas cette option (ADR 0055).
+ * `option_locked` : la carte du joueur n'ouvre pas cette option (ADR 0055) ;
+ * `twitch_unavailable` : Twitch ne répond pas, ou sa clé manque ou est refusée (ADR 0059).
  */
 export type RejectionReason =
   | 'forbidden'
@@ -112,7 +117,8 @@ export type RejectionReason =
   | 'nothing_to_publish'
   | 'season_closed'
   | 'edition_full'
-  | 'option_locked';
+  | 'option_locked'
+  | 'twitch_unavailable';
 
 /** Une commande refusée pour une raison métier. Rien n'est écrit. */
 export class CommandRejected extends Error {

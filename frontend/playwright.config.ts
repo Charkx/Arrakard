@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 const PORT = 5210;
 const SITE = `http://127.0.0.1:${PORT}`;
 
-/** Les captures des pages principales, sur des données inventées : `pnpm screens`. */
+/** Les captures des pages et le défilement, sur des données inventées : `pnpm screens`. */
 export default defineConfig({
   testDir: 'tests/visual',
   outputDir: 'screens/failures',

@@ -488,6 +488,18 @@ verify_jwt = false
 [functions.change-event-mvp]
 verify_jwt = false
 
+[functions.schedule-match]
+verify_jwt = false
+
+[functions.correct-scheduled-match]
+verify_jwt = false
+
+[functions.rule-scheduled-match]
+verify_jwt = false
+
+[functions.delete-scheduled-match]
+verify_jwt = false
+
 [functions.register]
 verify_jwt = false
 
@@ -507,4 +519,16 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.simulate-rules]
+verify_jwt = false
+
+[functions.follow-channel]
+verify_jwt = false
+
+[functions.unfollow-channel]
+verify_jwt = false
+
+[functions.reorder-followed-channels]
+verify_jwt = false
+
+[functions.live-status]
 verify_jwt = false

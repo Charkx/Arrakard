@@ -1,4 +1,4 @@
-import { registrationsOpen } from '@arrakis/backend/domain';
+import { registrationsOpen, type LiveStream } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
@@ -16,6 +16,11 @@ import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.t
 import { daysToSeasonEnd, daysUntil, todayInParis } from '../../shared/today.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
 import {
+  nextScheduledMatch,
+  useKickoffText,
+  type ScheduledMatch,
+} from '../../shared/scheduled-matches.ts';
+import {
   announcedEditions,
   tierOfMvp,
   topThree,
@@ -26,6 +31,8 @@ import {
 } from './home.ts';
 import { HomeModules } from './HomeModules.tsx';
 import { LastRecap } from './LastRecap.tsx';
+import { agendaWithNext, streamedOn, useLive } from './live.ts';
+import { LiveNow } from './LiveNow.tsx';
 import './home.css';
 
 const loadHome = (source: DataSource): Promise<HomeData> => source.loadHome();
@@ -34,6 +41,10 @@ const loadHome = (source: DataSource): Promise<HomeData> => source.loadHome();
 export function HomePage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadHome, null);
+  // Demandé à part : l'accueil s'affiche sans l'attendre, et ne dit rien d'un échec.
+  const live = useLive(
+    loaded.status === 'ready' && streamedOn(loaded.data, todayInParis()).length > 0,
+  );
   usePageTitle(t('home.title'));
 
   return (
@@ -51,13 +62,13 @@ export function HomePage() {
         </>
       }
     >
-      {loaded.status === 'ready' && <Home data={loaded.data} />}
+      {loaded.status === 'ready' && <Home data={loaded.data} live={live} />}
     </LoadArea>
   );
 }
 
-function Home({ data }: { readonly data: HomeData }) {
-  const { editions, players, plannedEndDate, lastRecap } = data;
+function Home({ data, live }: { readonly data: HomeData; readonly live: readonly LiveStream[] }) {
+  const { editions, players, plannedEndDate, lastRecap, scheduledMatches } = data;
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const { nextEdition, agenda } = announcedEditions(editions, today);
@@ -66,19 +77,26 @@ function Home({ data }: { readonly data: HomeData }) {
   return (
     <>
       <div className="home-hero">
-        {nextEdition === null ? (
-          <NoNextEdition />
+        {live.length > 0 ? (
+          <LiveNow live={live} editions={streamedOn(data, today)} />
         ) : (
-          <NextEdition edition={nextEdition} today={today} />
+          <>
+            {nextEdition === null ? (
+              <NoNextEdition />
+            ) : (
+              <NextEdition edition={nextEdition} today={today} />
+            )}
+            {top3.length > 0 && <TopThree players={top3} />}
+          </>
         )}
-        {top3.length > 0 && <TopThree players={top3} />}
       </div>
       <div className="home-columns">
         {lastRecap !== null && (
           <LastRecap recap={lastRecap} mvpTier={tierOfMvp(lastRecap, players)} today={today} />
         )}
         <Agenda
-          agenda={agenda}
+          agenda={live.length === 0 ? agenda : agendaWithNext(agenda, nextEdition, today)}
+          scheduled={scheduledMatches}
           seasonEndsIn={daysToSeasonEnd(plannedEndDate, today)}
           today={today}
         />
@@ -215,10 +233,12 @@ function TopThree({ players }: { readonly players: readonly HomePlayer[] }) {
 /** Les éditions en cours, celles qui suivent la prochaine, et la fin prévue de la saison. */
 function Agenda({
   agenda: { ongoing, following },
+  scheduled,
   seasonEndsIn,
   today,
 }: {
   readonly agenda: HomeAgenda;
+  readonly scheduled: readonly ScheduledMatch[];
   readonly seasonEndsIn: number | null;
   readonly today: string;
 }) {
@@ -234,6 +254,7 @@ function Agenda({
               editions={ongoing}
               today={today}
               isOngoing
+              scheduled={scheduled}
             />
           )}
           <AgendaList
@@ -263,12 +284,15 @@ function AgendaList({
   editions,
   today,
   isOngoing = false,
+  scheduled = [],
   action,
 }: {
   readonly title: string;
   readonly editions: readonly HomeEdition[];
   readonly today: string;
   readonly isOngoing?: boolean;
+  /** Les matchs à venir : le prochain de chaque édition s'affiche sous elle. */
+  readonly scheduled?: readonly ScheduledMatch[];
   readonly action?: ReactNode;
 }) {
   const { t } = useI18n();
@@ -291,6 +315,7 @@ function AgendaList({
                   {t(`edition.type.${type}`)}
                   {streamed && ' · Twitch'}
                 </span>
+                <NextMatch matches={scheduled.filter((match) => match.editionId === editionId)} />
               </div>
               <time className="home-agenda-detail" dateTime={date}>
                 {writeDate(date, { day: 'numeric', month: 'short' })}
@@ -300,5 +325,21 @@ function AgendaList({
         </ul>
       )}
     </div>
+  );
+}
+
+/** Le prochain match d'une ligue en cours : « J3 · ARK vs SAL · ven. 18 déc., 21:00 ». */
+function NextMatch({ matches }: { readonly matches: readonly ScheduledMatch[] }) {
+  const { t } = useI18n();
+  const writeKickoff = useKickoffText();
+  const next = nextScheduledMatch(matches);
+  if (next === null) return null;
+  const { matchday, startsAt, teams } = next;
+  return (
+    <span className="home-agenda-detail home-next-match">
+      {t('edition.matchday.short', { n: matchday })} ·{' '}
+      <strong>{t('edition.tags.versus', { a: teams[0].tag, b: teams[1].tag })}</strong> ·{' '}
+      <time dateTime={startsAt}>{writeKickoff(startsAt)}</time>
+    </span>
   );
 }

@@ -13,8 +13,10 @@ export interface ProjectionRows {
   readonly recap_risers: readonly Record<string, string | number | boolean>[];
   readonly player_timeline: readonly Record<string, string | number | null | readonly string[]>[];
   readonly season_rewards: readonly Record<string, string | number | null>[];
+  readonly season_reviews: readonly Record<string, string | number | null>[];
   readonly patch_note_shifts: readonly Record<string, string | number | null>[];
   readonly player_badges: readonly Record<string, string | number>[];
+  readonly scheduled_match_results: readonly Record<string, string>[];
 }
 
 export function toProjectionRows(projections: Projections): ProjectionRows {
@@ -110,6 +112,16 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       top_champions: step.topChampions,
     })),
     season_rewards: projections.seasonRewards.map(toRewardRow),
+    season_reviews: projections.seasonReviews.map((r) => ({
+      season_id: r.seasonId,
+      player_id: r.playerId,
+      start_rating: r.startRating,
+      best_edition_id: r.bestEdition?.editionId ?? null,
+      best_edition_gain: r.bestEdition?.gain ?? null,
+      rank: r.position?.rank ?? null,
+      ranked_players: r.position?.rankedPlayers ?? null,
+      event_mvp_titles: r.eventMvpTitles,
+    })),
     patch_note_shifts: projections.patchNoteShifts.map((s) => ({
       patch_note_id: s.patchNoteId,
       player_id: s.playerId,
@@ -124,6 +136,10 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       kind: b.kind,
       edition_id: b.editionId,
       count: b.count,
+    })),
+    scheduled_match_results: projections.scheduledMatchResults.map((r) => ({
+      match_id: r.matchId,
+      scheduled_match_id: r.scheduledMatchId,
     })),
   };
 }

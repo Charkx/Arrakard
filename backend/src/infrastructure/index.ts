@@ -3,6 +3,8 @@ export { postgresUnitOfWork, systemClock } from './commands.ts';
 export { discordGateway } from './discord.ts';
 export {
   edgeCommandHandler,
+  edgeFollowChannelHandler,
+  edgeLiveStatusHandler,
   edgePreviewPublicationHandler,
   edgePublishEditionHandler,
   edgeSimulateRulesHandler,

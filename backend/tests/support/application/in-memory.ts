@@ -90,6 +90,8 @@ interface StoredOrganization {
   readonly publishers: Map<string, string>;
   /** Les notes de patch, par ordre de publication. */
   readonly patchNotes: PatchNoteRecord[];
+  /** Les noms des chaînes suivies, dans l'ordre. */
+  followedChannels: readonly string[];
   projections?: Projections;
 }
 
@@ -520,10 +522,79 @@ export function inMemoryStore(): InMemoryStore {
         return Promise.resolve(id);
       },
     },
+    scheduledMatches: {
+      find(organizationId, editionId, scheduledMatchId) {
+        const { facts, projections } = find(organizationId);
+        const found = facts.scheduledMatches.find(
+          (s) => s.id === scheduledMatchId && s.editionId === editionId,
+        );
+        const played =
+          projections?.scheduledMatchResults.some((r) => r.scheduledMatchId === scheduledMatchId) ??
+          false;
+        return Promise.resolve(
+          found && { played, teamIds: found.teamIds, ruling: found.ruling ?? null },
+        );
+      },
+      add(organizationId, editionId, match, enteredAt, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          const id = crypto.randomUUID();
+          changeScheduledMatches(organization, (all) => [
+            ...all,
+            { id, editionId, ...match, enteredAt },
+          ]);
+          return { scheduledMatchId: id, version: newVersion };
+        });
+      },
+      correct(organizationId, editionId, scheduledMatchId, match, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          changeScheduledMatches(organization, (all) =>
+            all.map((s) => (s.id === scheduledMatchId ? { ...s, ...match } : s)),
+          );
+          return newVersion;
+        });
+      },
+      rule(organizationId, editionId, scheduledMatchId, ruling, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          changeScheduledMatches(organization, (all) =>
+            all.map((s) => {
+              if (s.id !== scheduledMatchId) return s;
+              const { ruling: _before, ...match } = s;
+              return ruling === null ? match : { ...match, ruling };
+            }),
+          );
+          return newVersion;
+        });
+      },
+      remove(organizationId, editionId, scheduledMatchId, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          changeScheduledMatches(organization, (all) =>
+            all.filter((s) => s.id !== scheduledMatchId),
+          );
+          return newVersion;
+        });
+      },
+    },
+    followedChannels: {
+      list: (organizationId) => Promise.resolve(find(organizationId).followedChannels),
+      replaceAll(organizationId, logins) {
+        find(organizationId).followedChannels = logins;
+        return Promise.resolve();
+      },
+    },
     teams: {
       find(organizationId, teamId) {
         const team = organizations.get(organizationId)?.teams.get(teamId);
-        return Promise.resolve(team && { archived: team.archivedAt !== null });
+        return Promise.resolve(
+          team && { archived: team.archivedAt !== null, divisions: team.divisions },
+        );
       },
       tagTaken(organizationId, tag) {
         return Promise.resolve([...find(organizationId).teams.values()].some((t) => t.tag === tag));
@@ -849,7 +920,18 @@ export function inMemoryStore(): InMemoryStore {
             },
           ]),
         ),
-        teams: new Map(),
+        teams: new Map(
+          facts.teams.map((t) => [
+            t.id,
+            {
+              tag: t.tag,
+              name: t.name,
+              divisions: [],
+              color: null,
+              archivedAt: t.archived ? '2026-01-01T00:00:00.000Z' : null,
+            },
+          ]),
+        ),
         stints: new Map(),
         mergedInto: new Map(),
         discordLinks: new Map(),
@@ -860,6 +942,7 @@ export function inMemoryStore(): InMemoryStore {
         commandLog: [],
         publishers: new Map(),
         patchNotes: [],
+        followedChannels: [],
       });
     },
     addMember(organizationId, userId, role) {
@@ -1025,6 +1108,15 @@ function writeEventMvp(
   };
 }
 
+/** Change les matchs à venir, que le recalcul lit dans les faits. */
+function changeScheduledMatches(
+  organization: StoredOrganization,
+  change: (all: Facts['scheduledMatches']) => Facts['scheduledMatches'],
+): void {
+  const { facts } = organization;
+  organization.facts = { ...facts, scheduledMatches: change(facts.scheduledMatches) };
+}
+
 /** Écrit dans les faits ce que le recalcul lit d'une saison. */
 function setSeasonFact(organization: StoredOrganization, season: SeasonFact): void {
   const others = organization.facts.seasons.filter((s) => s.id !== season.id);
@@ -1048,9 +1140,15 @@ function setEditionFact(
 /** Ses faits, avec les participants et la victoire saisis ; ceux d'une édition archivée tombent. */
 function withParticipants(organization: StoredOrganization | undefined): Facts {
   if (!organization) return EMPTY;
-  const { facts, editionRecords } = organization;
+  const { facts, editionRecords, teams } = organization;
   return {
     ...facts,
+    teams: [...teams].map(([id, t]) => ({
+      id,
+      tag: t.tag,
+      name: t.name,
+      archived: t.archivedAt !== null,
+    })),
     editions: facts.editions.map(({ participantIds: _ids, arrakisWon: _won, ...edition }) => {
       const record = editionRecords.get(edition.id);
       const arrakisWon = record?.arrakisWon ?? null;
@@ -1103,4 +1201,6 @@ const EMPTY: Facts = {
   players: [],
   publications: [],
   patchNotes: [],
+  teams: [],
+  scheduledMatches: [],
 };

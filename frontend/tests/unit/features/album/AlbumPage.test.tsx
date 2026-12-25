@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AlbumData, AlbumSeason } from '#src/features/album/album.ts';
-import { anAlbum, anEntry, openSite } from '#support/render.tsx';
+import { lazyAuthSource, type AuthSource, type MyCard } from '#src/data/auth-source.ts';
+import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '#src/features/album/album.ts';
+import { anAlbum, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
 
 const SEASON_2: AlbumSeason = {
   seasonId: 's-2',
@@ -40,6 +41,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe('la saison de l’album', () => {
@@ -222,5 +224,214 @@ describe('les récompenses de l’album', () => {
       screen.getByText('Les récompenses ne sont pas disponibles pour l’instant.'),
     ).toBeDefined();
     expect(screen.queryByText(/Aucune récompense/)).toBeNull();
+  });
+});
+
+describe('le bilan de saison du joueur connecté', () => {
+  const THEO = anEntry({
+    playerId: 'p-9',
+    nickname: 'Théo',
+    rating: 83,
+    games: 27,
+    editionsPlayed: 6,
+  });
+  const REVIEW: PlayerSeasonReview = {
+    startRating: 70,
+    bestEdition: { name: 'ArrakIn House #5', gain: 14 },
+    position: { rank: 7, rankedPlayers: 40 },
+    eventMvpTitles: 4,
+  };
+  const UNREAD = 'Le reste de ton bilan n’est pas disponible pour l’instant.';
+
+  const signedIn = (myCard: AuthSource['myCard']): AuthSource => ({
+    ...NOBODY,
+    hasSavedSession: () => true,
+    currentUser: () =>
+      Promise.resolve({ accountId: 'u-1', name: 'Théo', role: 'member', adminExpired: false }),
+    myCard,
+  });
+  const THEO_ACCOUNT = signedIn(() =>
+    Promise.resolve<MyCard>({ playerId: 'p-9', nickname: 'Théo', seasonRating: null }),
+  );
+  const openReview = (site: SiteData & { readonly season?: AlbumSeason } = {}) => {
+    const { season = SEASON_2, ...data } = site;
+    return openSite('/album', {
+      album: anAlbum({ season, players: [LANTERNE, THEO] }),
+      auth: THEO_ACCOUNT,
+      reviews: { [`${season.seasonId}/p-9`]: REVIEW },
+      ...data,
+    });
+  };
+  const review = async () => within(await screen.findByRole('region', { name: /bilan de saison/ }));
+  const withReview = (changes: Partial<PlayerSeasonReview>) => ({
+    reviews: { 's-2/p-9': { ...REVIEW, ...changes } },
+  });
+
+  it('montre sa carte, sa progression, sa meilleure édition et son rang', async () => {
+    openReview();
+
+    const block = await review();
+    expect(block.getByRole('heading', { level: 2, name: 'Ton bilan de saison' })).toBeDefined();
+    expect(block.getByRole('link', { name: /Théo/ }).getAttribute('href')).toBe('/player/p-9');
+    expect(block.getByText('70 → 83')).toBeDefined();
+    expect(
+      block.getByText(
+        '6 éditions, 27 parties, 4 titres de MVP de soirée. Ta meilleure édition : ArrakIn House #5 (+14). Tu termines 7e sur 40.',
+      ),
+    ).toBeDefined();
+    expect(block.queryByText(/Aperçu/)).toBeNull();
+  });
+
+  it('est marqué comme un aperçu pendant la saison', async () => {
+    openReview({ season: SEASON_3 });
+
+    const block = await review();
+    expect(block.getByText(/^Aperçu : ton bilan peut changer/)).toBeDefined();
+    expect(block.getByText(/Tu es 7e sur 40 pour l’instant\.$/)).toBeDefined();
+  });
+
+  it('existe aussi en anglais', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    openReview();
+
+    expect(
+      await screen.findByText(
+        '6 events, 27 games, 4 event MVP titles. Your best event: ArrakIn House #5 (+14). You finish #7 of 40.',
+      ),
+    ).toBeDefined();
+  });
+
+  it('dit la première place en toutes lettres', async () => {
+    openReview(withReview({ position: { rank: 1, rankedPlayers: 40 } }));
+
+    expect(await screen.findByText(/Tu termines à la première place sur 40\.$/)).toBeDefined();
+  });
+
+  it('sans rang, dit combien de parties il faut', async () => {
+    openReview(withReview({ position: null }));
+
+    expect(
+      await screen.findByText(/Pas de rang : le classement demande 5 parties au moins\.$/),
+    ).toBeDefined();
+  });
+
+  it('ne cite ni titre ni meilleure édition quand il n’y en a pas', async () => {
+    openReview(withReview({ bestEdition: null, eventMvpTitles: 0 }));
+
+    expect(await screen.findByText('6 éditions, 27 parties. Tu termines 7e sur 40.')).toBeDefined();
+  });
+
+  it.each([null, 83])('ne montre qu’une note si le départ est %s', async (startRating) => {
+    openReview(withReview({ startRating }));
+
+    expect((await review()).queryByText(/→/)).toBeNull();
+  });
+
+  it.each([
+    ['refuse la lecture', 'fails' as const],
+    ['n’a pas encore calculé le bilan', {}],
+  ])('garde sa carte et ses parties si la base %s', async (_, reviews) => {
+    openReview({ reviews });
+
+    const block = await review();
+    expect(block.getByText(`6 éditions, 27 parties. ${UNREAD}`)).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Les récompenses' })).toBeDefined();
+  });
+
+  it('dit à qui n’a pas joué la saison qu’il n’a pas de bilan', async () => {
+    openReview({ album: anAlbum({ players: [LANTERNE] }) });
+
+    expect(
+      (await review()).getByText(/^Tu n’as pas de bilan : tu n’as joué aucune partie/),
+    ).toBeDefined();
+  });
+
+  it('dit pendant la saison qu’il n’a pas encore de bilan', async () => {
+    openReview({ album: anAlbum({ season: SEASON_3, players: [LANTERNE] }) });
+
+    expect((await review()).getByText(/^Tu n’as pas encore de bilan/)).toBeDefined();
+  });
+
+  it('ne montre rien de plus à un compte dont la carte ne se lit pas', async () => {
+    const auth = signedIn(() => Promise.reject(new Error('Panne.')));
+    const { container } = openReview({ auth });
+
+    await screen.findByRole('heading', { name: 'Les récompenses' });
+    await vi.waitFor(() => {
+      expect(container.querySelector('.album-review')).toBeNull();
+    });
+    expect(container.textContent).not.toMatch(/ton bilan de saison/i);
+  });
+
+  const INVITATION = 'Connecte-toi pour voir ton bilan de saison.';
+  const signInButton = () => screen.findByRole('button', { name: 'Se connecter' });
+
+  it('invite un visiteur à se connecter, sans charger la connexion', async () => {
+    const load = vi.fn(() => Promise.resolve(NOBODY));
+    openReview({ auth: lazyAuthSource(load) });
+
+    expect(await screen.findByText(INVITATION)).toBeDefined();
+    expect(await signInButton()).toBeDefined();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('dit à un compte sans carte liée qu’un admin peut la lier', async () => {
+    openReview({ auth: signedIn(() => Promise.resolve(null)) });
+
+    const zone = await screen.findByRole('region', { name: 'Ton bilan de saison' });
+    expect(zone.textContent).toContain('Aucune carte n’est liée à ton compte Discord.');
+    expect(within(zone).queryByRole('button')).toBeNull();
+  });
+
+  it('invite aussi en anglais', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    openReview({ auth: NOBODY });
+
+    expect(await screen.findByText('Sign in to see your season review.')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeDefined();
+  });
+
+  it('invite de nouveau quand la session enregistrée n’est plus valable', async () => {
+    openReview({ auth: { ...NOBODY, hasSavedSession: () => true } });
+
+    expect(await screen.findByText(INVITATION)).toBeDefined();
+  });
+
+  it('n’invite pas quand on ne sait pas qui est connecté', async () => {
+    const currentUser = () => Promise.reject(new Error('Réseau coupé.'));
+    const { container } = openReview({
+      auth: { ...NOBODY, hasSavedSession: () => true, currentUser },
+    });
+
+    await screen.findByRole('heading', { name: 'Les récompenses' });
+    await vi.waitFor(() => {
+      expect(container.querySelector('.album-review')).toBeNull();
+    });
+  });
+
+  it('mène à la connexion, et retient l’album', async () => {
+    const signIn = vi.fn(() => Promise.resolve());
+    openReview({ auth: { ...NOBODY, signIn } });
+
+    fireEvent.click(await signInButton());
+
+    expect(signIn).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem('arrakis_return')).toBe('/album');
+  });
+
+  it('dit que la connexion a échoué', async () => {
+    const signIn = () => Promise.reject(new Error('Discord injoignable'));
+    openReview({ auth: { ...NOBODY, signIn } });
+
+    fireEvent.click(await signInButton());
+
+    expect((await screen.findByRole('alert')).textContent).toBe('La connexion a échoué. Réessaie.');
+  });
+
+  it('garde sa place pendant que la carte du compte se lit', async () => {
+    const { container } = openReview({ auth: signedIn(() => new Promise(() => undefined)) });
+
+    await screen.findByRole('heading', { name: 'Les récompenses' });
+    expect(container.querySelector('.album-review .ak-empty-block')).not.toBeNull();
   });
 });

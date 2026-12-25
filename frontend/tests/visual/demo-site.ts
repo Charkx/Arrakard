@@ -1,4 +1,4 @@
-import { explainRating, tierOf, type Career } from '@arrakis/backend/domain';
+import { explainRating, tierOf, type Career, type LiveStream } from '@arrakis/backend/domain';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
@@ -29,6 +29,7 @@ import {
   type SiteData,
 } from '#support/site-data.ts';
 import type { HomeData } from '#src/features/home/home.ts';
+import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
@@ -343,6 +344,53 @@ const LEAGUE_TEAMS = [
   archived: false,
 }));
 
+const HOME_LEAGUE = aHeader({
+  editionId: 'e-2',
+  name: 'Ligue des Marées',
+  type: 'league_div2',
+  date: '2026-12-04',
+  streamed: true,
+  hasPublishedResults: true,
+});
+
+/** Le match à venir de ces deux équipes de la Div 2. */
+function aDemoScheduled(
+  matchday: number,
+  startsAt: string,
+  tags: readonly [string, string],
+  ruling: ScheduledMatch['ruling'] = null,
+): ScheduledMatch {
+  const [a, b] = tags.map((tag) => {
+    const team = LEAGUE_TEAMS.find((known) => known.tag === tag);
+    return { id: team?.id ?? tag, tag, name: team?.name ?? tag };
+  });
+  if (a === undefined || b === undefined) throw new Error('Il faut deux équipes.');
+  return {
+    scheduledMatchId: `sm-${String(matchday)}-${tags.join('-')}`,
+    editionId: 'e-2',
+    matchday,
+    startsAt,
+    teams: [a, b],
+    ruling,
+  };
+}
+
+/**
+ * Ce qui reste à jouer dans la Ligue des Marées : une fin de journée, puis la suivante. Avant, un
+ * match annulé et un forfait (ADR 0064).
+ */
+const SCHEDULED = [
+  aDemoScheduled(1, '2026-12-04T21:15:00.000Z', ['MAR', 'VNT'], { kind: 'cancelled' }),
+  aDemoScheduled(2, '2026-12-11T21:15:00.000Z', ['GGL', 'VNT'], {
+    kind: 'forfeit',
+    teamId: 't-VNT',
+  }),
+  aDemoScheduled(3, '2026-12-18T20:00:00.000Z', ['PHA', 'VNT']),
+  aDemoScheduled(3, '2026-12-18T21:15:00.000Z', ['MAR', 'GGL']),
+  aDemoScheduled(4, '2027-01-08T20:00:00.000Z', ['GGL', 'PHA']),
+  aDemoScheduled(4, '2027-01-08T21:15:00.000Z', ['PHA', 'MAR']),
+];
+
 /** La frise de Lanterne : une hausse, une baisse, puis sa carte d'aujourd'hui. */
 const TIMELINE = [
   aStep({ editionName: 'IH des Phares', games: 1 }),
@@ -425,6 +473,7 @@ const TEAM_COLORS = [
 const NO_RESULT = {
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],
@@ -566,6 +615,7 @@ const [MAREES, PHARES, GARDIENS] = LEAGUE_TEAMS;
 /** La fiche des Phares contre les Marées, puis ses cas limites. */
 const SHEET = aCommentatorSheet({
   edition: { editionId: 'e-2', name: 'Ligue des Marées' },
+  matchday: 4,
   teams: [
     { ...(PHARES && { team: PHARES }), starters: sheetStarters('PHA'), matches: PAST_MATCHES },
     {
@@ -618,6 +668,14 @@ export const DEMO_SITE: SiteData = {
   },
   teams: {
     't-pha': aTeam({
+      teamId: 't-PHA',
+      divisions: ['div2'],
+      league: {
+        edition: HOME_LEAGUE,
+        matches: LEAGUE_MATCHES,
+        teamColors: LEAGUE_TEAMS,
+        scheduledMatches: SCHEDULED,
+      },
       roster: [
         ...TEAM_ROSTER,
         { playerId: 'p-coach', nickname: 'Amiral', status: 'coach', card: null },
@@ -663,6 +721,14 @@ export const DEMO_SITE: SiteData = {
       ...entries.map((e) => [e.playerId, e.nickname] as const),
       ['p-epave', 'Épave'],
     ]),
+  },
+  reviews: {
+    's-3/p-lanterne': {
+      startRating: 61,
+      bestEdition: { name: 'ArrakIn House #5', gain: 14 },
+      position: { rank: 3, rankedPlayers: 10 },
+      eventMvpTitles: 1,
+    },
   },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
   listedEditions: [
@@ -780,6 +846,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: INHOUSE_MATCHES,
+      scheduledMatches: [],
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
@@ -799,6 +866,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: FINISHED_LEAGUE_MATCHES,
+      scheduledMatches: [],
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
@@ -874,6 +942,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: LEAGUE_MATCHES,
+      scheduledMatches: SCHEDULED,
       cards: CARDS,
       teamColors: LEAGUE_TEAMS,
     },
@@ -958,14 +1027,6 @@ export const DEMO_SITE: SiteData = {
   },
 };
 
-const HOME_LEAGUE = aHeader({
-  editionId: 'e-2',
-  name: 'Ligue des Marées',
-  type: 'league_div2',
-  date: '2026-12-04',
-  streamed: true,
-  hasPublishedResults: true,
-});
 /** Les éditions de l'accueil, autour de la prochaine. */
 const HOME_AGENDA = [
   HOME_LEAGUE,
@@ -1019,13 +1080,28 @@ const HOME: HomeData = {
     { matchCount: 12, eventMvpPlayerId: null },
   ],
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
+  scheduledMatches: SCHEDULED,
   seasonUnread: false,
   leagueUnread: false,
+};
+
+/** La chaîne en direct dans un état de l'accueil ; personne dans les autres. */
+export const DEMO_LIVE: Readonly<Record<string, readonly LiveStream[]>> = {
+  'en-direct': [
+    {
+      channel: 'phares_tv',
+      title: 'Ligue des Marées · J3 : les Phares contre les Marées, en direct du grand large',
+    },
+  ],
 };
 
 /** Les états de l'accueil, choisis par `/?home=`. */
 export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
   inhouse: HOME,
+  'en-direct': {
+    ...HOME,
+    scheduledMatches: [aDemoScheduled(3, '2026-12-15T20:00:00.000Z', ['PHA', 'MAR']), ...SCHEDULED],
+  },
   'sans-inscription': {
     ...HOME,
     editions: [
@@ -1207,6 +1283,15 @@ const ADMIN_LEAGUE: NonNullable<EditionForm['edition']> = {
   eventMvpPlayerId: playerIdOf('Capitaine-au-long-cours'),
 };
 
+/** Une ligue en cours, dont un admin saisit les matchs à venir (ADR 0062). */
+const ADMIN_ONGOING_LEAGUE: NonNullable<EditionForm['edition']> = {
+  ...ADMIN_LEAGUE,
+  type: 'league_div2',
+  date: '2026-12-04',
+  seasonId: 's-3',
+  eventMvpPlayerId: null,
+};
+
 /** Son match publié, joué par les dix joueurs inventés. */
 const ADMIN_LEAGUE_MATCH = anEditionMatch({
   winnerTeam: 'PHA',
@@ -1268,7 +1353,9 @@ export const DEMO_ADMIN: AdminSource = {
           ? null
           : editionId === 'e-ligue'
             ? ADMIN_LEAGUE
-            : anAdminInhouse(editionId),
+            : editionId === 'e-2'
+              ? ADMIN_ONGOING_LEAGUE
+              : anAdminInhouse(editionId),
       seasons: [
         { id: 's-3', name: 'Saison 3', status: 'open' },
         { id: 's-2', name: 'Saison 2', status: 'closed' },
@@ -1281,10 +1368,23 @@ export const DEMO_ADMIN: AdminSource = {
       editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : [],
     );
   },
+  scheduledMatches: (editionId) =>
+    Promise.resolve(
+      editionId === 'e-2'
+        ? {
+            matches: [
+              { ...aDemoScheduled(2, '2026-12-11T20:00:00.000Z', ['MAR', 'PHA']), played: true },
+              ...SCHEDULED.map((match) => ({ ...match, played: false })),
+            ],
+            teams: LEAGUE_TEAMS,
+            canRule: true,
+          }
+        : null,
+    ),
   // Ceux de la page publique, avec l'identifiant que l'admin reçoit en plus.
   registrations: (editionId) =>
     Promise.resolve(
-      editionId === 'e-vide' || editionId === 'e-ligue'
+      ['e-vide', 'e-ligue', 'e-2'].includes(editionId)
         ? []
         : REGISTERED.map(({ teamTag: _team, ...player }, i) => ({
             ...player,
@@ -1303,6 +1403,8 @@ export const DEMO_ADMIN: AdminSource = {
         place: { teamId: 't-pha', status: 'starter' as const },
       })),
     }),
+  followedChannels: () =>
+    Promise.resolve(['phares_tv', 'marees_esport', 'gardiens_du_grand_large_1']),
   lastEditionChange: () =>
     Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
 };
@@ -1383,6 +1485,7 @@ export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = {
     simulateRules: () =>
       Promise.resolve({ previousRules: 'v1', betweenSeasons: true, shifts: [], unlisted: 0 }),
   },
+  'sans-chaine': { ...DEMO_ADMIN, followedChannels: () => Promise.resolve([]) },
   'sans-simulation': {
     ...DEMO_ADMIN,
     simulateRules: () => Promise.reject(new Error('Fonction absente')),

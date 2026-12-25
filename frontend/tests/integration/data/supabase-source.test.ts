@@ -40,6 +40,12 @@ const domainRatings = new Map(
     .map((r) => [r.playerId, r.rating.rating]),
 );
 
+describe('demander qui est en direct à la fonction locale', () => {
+  it('répond « personne » tant qu’aucune chaîne n’est suivie', async () => {
+    expect(await supabaseSource().loadLiveStatus()).toEqual([]);
+  });
+});
+
 describe('lire le classement dans la base locale', () => {
   it('donne la saison en cours, et pour chaque joueur la note que calcule le domaine', async () => {
     const { seasonName, entries } = await supabaseSource().loadLeaderboard();
@@ -224,6 +230,30 @@ describe('lire le profil d’un joueur dans la base locale', () => {
 
     expect(await source.loadPlayer('00000000-0000-4000-8000-000000000000')).toBeNull();
     expect(await source.loadPlayer('pas-un-identifiant')).toBeNull();
+  });
+});
+
+describe('lire le bilan de saison dans la base locale', () => {
+  it('donne à chaque joueur noté le bilan que calcule le domaine, avec le nom de l’édition', async () => {
+    const source = supabaseSource();
+    const reviews = projections.seasonReviews.filter((r) => r.seasonId === activeSeason?.id);
+
+    const loaded = await Promise.all(
+      reviews.map((r) => source.loadSeasonReview(r.seasonId, r.playerId)),
+    );
+
+    expect(reviews.some((r) => r.bestEdition !== null)).toBe(true);
+    expect(loaded).toEqual(
+      reviews.map(({ startRating, bestEdition, position, eventMvpTitles }) => ({
+        startRating,
+        bestEdition: bestEdition && {
+          name: rows.editions.find((e) => e.id === bestEdition.editionId)?.name,
+          gain: bestEdition.gain,
+        },
+        position,
+        eventMvpTitles,
+      })),
+    );
   });
 });
 

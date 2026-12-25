@@ -11,6 +11,7 @@ import {
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
+import { compareScheduled, type ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import type { MatchupRow } from '../../shared/matchup/rows.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
@@ -112,6 +113,8 @@ export interface EditionPageData {
   readonly edition: EditionHeader;
   readonly standings: readonly StandingRow[];
   readonly matches: readonly EditionMatch[];
+  /** Les matchs à venir d'une ligue qui restent à jouer ; vide si leur lecture échoue. */
+  readonly scheduledMatches: readonly ScheduledMatch[];
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
   /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
   readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
@@ -242,11 +245,32 @@ export function attendance(matches: readonly EditionMatch[]): {
   };
 }
 
-/** Les lignes d'une ligue, groupées par journée dans l'ordre ; null pour les matchs sans journée. */
+/**
+ * Les lignes d'une ligue, groupées par journée dans l'ordre ; null pour les matchs sans journée.
+ * `ruled` sont ses matchs annulés ou perdus par forfait (ADR 0064) : ils suivent, dans leur journée.
+ */
 export function byMatchday(
   rows: readonly MatchRow[],
-): { readonly matchday: number | null; readonly rows: readonly MatchRow[] }[] {
-  return [...Map.groupBy(rows, (row) => row.matchday)]
-    .sort(([x], [y]) => (x ?? Infinity) - (y ?? Infinity))
-    .map(([matchday, grouped]) => ({ matchday, rows: grouped }));
+  ruled: readonly ScheduledMatch[] = [],
+): {
+  readonly matchday: number | null;
+  readonly rows: readonly MatchRow[];
+  readonly ruled: readonly ScheduledMatch[];
+}[] {
+  const matchdays = new Set([...rows, ...ruled].map(({ matchday }) => matchday));
+  return [...matchdays]
+    .sort((x, y) => (x ?? Infinity) - (y ?? Infinity))
+    .map((matchday) => ({
+      matchday,
+      rows: rows.filter((row) => row.matchday === matchday),
+      ruled: ruled.filter((match) => match.matchday === matchday).toSorted(compareScheduled),
+    }));
 }
+
+/** Les matchs à venir, groupés par journée dans l'ordre ; dans une journée, par heure. */
+export const scheduledByMatchday = (
+  matches: readonly ScheduledMatch[],
+): { readonly matchday: number; readonly matches: readonly ScheduledMatch[] }[] =>
+  [...Map.groupBy(matches.toSorted(compareScheduled), (match) => match.matchday)]
+    .sort(([x], [y]) => x - y)
+    .map(([matchday, grouped]) => ({ matchday, matches: grouped }));

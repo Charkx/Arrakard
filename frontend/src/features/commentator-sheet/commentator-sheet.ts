@@ -24,6 +24,8 @@ export const withChampionNames = (team: SheetPageTeam): SheetPageTeam => ({
 
 export interface CommentatorSheetData {
   readonly edition: { readonly editionId: string; readonly name: string };
+  /** La journée du match à venir de cette affiche ; null sans lui, ou s'il y en a plusieurs. */
+  readonly matchday: number | null;
   /** L'équipe A, puis l'équipe B, dans l'ordre de l'adresse. */
   readonly teams: readonly [SheetPageTeam, SheetPageTeam];
   /** La lecture des notes a échoué : on ne sait pas qui en a une. */

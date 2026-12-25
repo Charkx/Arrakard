@@ -94,7 +94,10 @@ export type {
   PlayerFact,
   Prestige,
   PublicationFact,
+  ScheduledMatchFact,
+  ScheduledMatchRuling,
   SeasonFact,
+  TeamFact,
 } from './facts.ts';
 export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
@@ -108,6 +111,7 @@ export { BADGE_KINDS, BADGE_RARITIES, badgeRarity, collectBadges } from './badge
 export type { BadgeKind, BadgeRarity, CollectedBadge } from './badge/badge.ts';
 export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
+export type { SeasonReview } from './projection/season-reviews.ts';
 export { compareRules } from './projection/patch-notes.ts';
 export type { PatchNoteShift, RatingShift } from './projection/patch-notes.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
@@ -153,6 +157,7 @@ export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
+export { permanentTeam } from './team/permanent.ts';
 export { compareRoles } from './performance.ts';
 export { averageRating, teamRecord } from './team/record.ts';
 export type { TeamRecord, TeamResult } from './team/record.ts';
@@ -178,6 +183,9 @@ export {
   sameRiotId,
 } from './card/riot-accounts.ts';
 export type { RiotAccount, RiotAccountsProblem } from './card/riot-accounts.ts';
+export { parisInstant, parisTime } from './match/paris-time.ts';
+export { compareScheduledMatches, otherTeam, scheduledMatchResults } from './match/scheduled.ts';
+export type { ScheduledMatchResult } from './match/scheduled.ts';
 export { headToHead } from './match/head-to-head.ts';
 export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';
 export { commentatorSheet } from './match/commentator-sheet.ts';
@@ -191,3 +199,6 @@ export type {
   SheetTeam,
 } from './match/commentator-sheet.ts';
 export type { Anecdote } from './match/anecdotes.ts';
+export { channelLogin } from './stream/channel.ts';
+export { liveInOrder } from './stream/live.ts';
+export type { LiveStream } from './stream/live.ts';

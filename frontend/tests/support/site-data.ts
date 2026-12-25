@@ -2,7 +2,7 @@ import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import { explainRating, OFFICIAL_SCORING, type SheetStarter } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
-import type { AlbumData } from '#src/features/album/album.ts';
+import type { AlbumData, PlayerSeasonReview } from '#src/features/album/album.ts';
 import type {
   CommentatorSheetData,
   SheetPageTeam,
@@ -17,6 +17,7 @@ import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
 import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
+import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type {
   BadgeWinView,
@@ -119,13 +120,27 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   edition: aHeader({ name: 'ArrakIn House #6', date: '2026-12-20', ...overrides }),
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],
   teamColors: [],
 });
 
-/** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
+/** Un match à venir : les Phares contre les Marées, vendredi 18 décembre 2026 à 21 h. */
+export const aScheduledMatch = (overrides: Partial<ScheduledMatch> = {}): ScheduledMatch => ({
+  scheduledMatchId: 'sm-1',
+  editionId: 'e-1',
+  matchday: 3,
+  startsAt: '2026-12-18T20:00:00.000Z',
+  teams: [
+    { id: 't-1', tag: 'PHA', name: 'Les Phares' },
+    { id: 't-2', tag: 'MAR', name: 'Marées' },
+  ],
+  ruling: null,
+  ...overrides,
+});
+
 /** Une équipe permanente, telle qu'un match la reconnaît. */
 export const aPermanentTeam = (overrides: Partial<TeamWithColor> = {}): TeamWithColor => ({
   id: 't-1',
@@ -137,6 +152,7 @@ export const aPermanentTeam = (overrides: Partial<TeamWithColor> = {}): TeamWith
   ...overrides,
 });
 
+/** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
 export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
   matchId: 'm-1',
   matchNumber: 1,
@@ -156,6 +172,7 @@ export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
 
 /** Une équipe sans joueur ni match. */
 export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
+  teamId: 't-1',
   tag: 'PHA',
   name: 'Les Phares',
   color: '#3fb8c9',
@@ -166,6 +183,7 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   cardsUnread: false,
   matches: [],
   teamColors: [],
+  league: null,
   ...overrides,
 });
 
@@ -191,6 +209,7 @@ export const aCommentatorSheet = ({
   readonly teams?: readonly [Partial<SheetPageTeam>, Partial<SheetPageTeam>];
 } = {}): CommentatorSheetData => ({
   edition: { editionId: 'e-1', name: 'Ligue D2 #4' },
+  matchday: null,
   teams: [
     { team: aPermanentTeam(), starters: [], matches: [], ...a },
     {
@@ -377,6 +396,8 @@ export interface SiteData {
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
+  /** Les bilans de saison, par `saison/joueur`. */
+  readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
   /** Les notes de patch, de la plus récente à la plus ancienne ; par défaut, aucune. */
   readonly patchNotes?: readonly PublishedPatchNote[] | 'fails';
   /** Des lectures à remplacer une par une : une attente, une panne qui passe. */
@@ -443,6 +464,11 @@ export const REFUSED: AdminSource = {
   archiveEdition: refused,
   closeEdition: refused,
   recordMatch: refused,
+  scheduledMatches: refused,
+  scheduleMatch: refused,
+  correctScheduledMatch: refused,
+  ruleScheduledMatch: refused,
+  deleteScheduledMatch: refused,
   importDirectory: refused,
   importedIn: refused,
   importEdition: refused,
@@ -450,6 +476,10 @@ export const REFUSED: AdminSource = {
   publishEdition: refused,
   simulateRules: refused,
   publishPatchNote: refused,
+  followedChannels: refused,
+  followChannel: refused,
+  unfollowChannel: refused,
+  reorderFollowedChannels: refused,
 };
 
 /** Une source qui sert des données en mémoire, ou qui échoue. */
@@ -466,6 +496,7 @@ export function inMemorySource({
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
+  reviews = {},
   patchNotes = [],
   source = {},
 }: SiteData): DataSource {
@@ -481,13 +512,17 @@ export function inMemorySource({
             lastRecap: null,
             playedEditions: [],
             league: null,
+            scheduledMatches: [],
             seasonUnread: false,
             leagueUnread: false,
             ...home,
           }),
+    loadLiveStatus: () => Promise.resolve([]),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
+    loadSeasonReview: (...ids) =>
+      reviews === 'fails' ? fails() : Promise.resolve(reviews[ids.join('/')] ?? null),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
     loadPlayer: (id) => {
       if (players === 'fails') return fails();

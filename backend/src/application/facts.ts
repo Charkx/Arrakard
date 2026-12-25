@@ -6,6 +6,7 @@ import {
   type PublicationFact,
   type RatingRulesName,
   type Role,
+  type ScheduledMatchRuling,
 } from '../domain/index.ts';
 import type { SeasonStatus } from './seasons.ts';
 
@@ -23,6 +24,8 @@ export interface FactRows {
   readonly patch_notes: readonly PatchNoteRow[];
   /** Les participants des éditions non archivées. */
   readonly edition_participants: readonly EditionParticipantRow[];
+  readonly teams: readonly TeamRow[];
+  readonly scheduled_matches: readonly ScheduledMatchRow[];
 }
 
 export interface SeasonRow {
@@ -96,6 +99,36 @@ export interface PatchNoteRow {
   readonly season_id: string | null;
 }
 
+export interface TeamRow {
+  readonly id: string;
+  readonly tag: string;
+  readonly name: string;
+  readonly archived_at: Date | null;
+}
+
+export interface ScheduledMatchRow {
+  readonly id: string;
+  readonly edition_id: string;
+  readonly matchday: number;
+  readonly team_a_id: string;
+  readonly team_b_id: string;
+  readonly starts_at: Date;
+  /** L'instant de sa première saisie. */
+  readonly created_at: Date;
+  readonly cancelled: boolean;
+  /** L'équipe qui le perd par forfait ; jamais en plus de `cancelled`. */
+  readonly forfeit_team_id: string | null;
+}
+
+/** Ce que ces deux colonnes disent d'un match à venir (ADR 0064) ; null s'il n'est pas tranché. */
+export function rulingOf({
+  cancelled,
+  forfeit_team_id: teamId,
+}: Pick<ScheduledMatchRow, 'cancelled' | 'forfeit_team_id'>): ScheduledMatchRuling | null {
+  if (cancelled) return { kind: 'cancelled' };
+  return teamId === null ? null : { kind: 'forfeit', teamId };
+}
+
 /** Les lignes vues comme faits du domaine, pour `project()`. */
 export function toFacts(rows: FactRows): Facts {
   const participantsOf = Map.groupBy(rows.edition_participants, (p) => p.edition_id);
@@ -150,6 +183,24 @@ export function toFacts(rows: FactRows): Facts {
       rules: n.rules,
       seasonId: n.season_id,
     })),
+    teams: rows.teams.map((t) => ({
+      id: t.id,
+      tag: t.tag,
+      name: t.name,
+      archived: t.archived_at !== null,
+    })),
+    scheduledMatches: rows.scheduled_matches.map((s) => {
+      const ruling = rulingOf(s);
+      return {
+        id: s.id,
+        editionId: s.edition_id,
+        matchday: s.matchday,
+        teamIds: [s.team_a_id, s.team_b_id],
+        startsAt: s.starts_at.toISOString(),
+        enteredAt: s.created_at.toISOString(),
+        ...(ruling && { ruling }),
+      };
+    }),
   };
 }
 

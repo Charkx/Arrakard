@@ -1,6 +1,7 @@
 import type { MatchResult, Role } from './performance.ts';
 import type { RatingRulesName } from './rating/rules.ts';
 import type { ScoringRules } from './standings/event-standings.ts';
+import type { NamedPermanentTeam } from './team/permanent.ts';
 
 /** Faits : ce qui a été saisi. Seules les commandes les écrivent (ADR 0003). */
 
@@ -98,6 +99,33 @@ export interface PlayerFact {
   readonly nickname: string;
 }
 
+/** Une équipe permanente, telle qu'un match peut la nommer. */
+export interface TeamFact extends NamedPermanentTeam {
+  readonly id: string;
+}
+
+/**
+ * Ce qu'un admin a tranché d'un match à venir qui ne se jouera pas (ADR 0064) : il est annulé,
+ * ou `teamId`, une de ses deux équipes, le perd par forfait.
+ */
+export type ScheduledMatchRuling =
+  { readonly kind: 'cancelled' } | { readonly kind: 'forfeit'; readonly teamId: string };
+
+/** Un match à venir (glossaire) : une affiche programmée dans une ligue (ADR 0062). */
+export interface ScheduledMatchFact {
+  readonly id: string;
+  readonly editionId: string;
+  readonly matchday: number;
+  /** Deux équipes permanentes différentes. */
+  readonly teamIds: readonly [string, string];
+  /** Instant ISO du coup d'envoi. */
+  readonly startsAt: string;
+  /** Instant ISO de sa première saisie : une correction ne le change pas. */
+  readonly enteredAt: string;
+  /** Absent : il reste à jouer, ou un match publié l'a joué. */
+  readonly ruling?: ScheduledMatchRuling;
+}
+
 export interface Facts {
   readonly seasons: readonly SeasonFact[];
   readonly editions: readonly EditionFact[];
@@ -106,4 +134,6 @@ export interface Facts {
   readonly players: readonly PlayerFact[];
   readonly publications: readonly PublicationFact[];
   readonly patchNotes: readonly PatchNoteFact[];
+  readonly teams: readonly TeamFact[];
+  readonly scheduledMatches: readonly ScheduledMatchFact[];
 }

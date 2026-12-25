@@ -50,7 +50,30 @@ export type {
 } from './registration.ts';
 export { customizeCardRequest } from './customize-card.ts';
 export type { CustomizeCardRequest } from './customize-card.ts';
+export {
+  correctScheduledMatchRequest,
+  deleteScheduledMatchRequest,
+  ruleScheduledMatchRequest,
+  scheduleMatchRequest,
+} from './scheduled-match.ts';
+export type {
+  CorrectScheduledMatchRequest,
+  DeleteScheduledMatchRequest,
+  RuleScheduledMatchRequest,
+  ScheduleMatchRequest,
+} from './scheduled-match.ts';
 export { publishPatchNoteRequest } from './patch-note.ts';
 export type { PublishPatchNoteRequest } from './patch-note.ts';
+export { liveStatusRequest } from './live-status.ts';
 export { readRulesSimulationRequest } from './simulate-rules.ts';
 export type { ReadRulesSimulationRequest } from './simulate-rules.ts';
+export {
+  followChannelRequest,
+  reorderFollowedChannelsRequest,
+  unfollowChannelRequest,
+} from './followed-channels.ts';
+export type {
+  FollowChannelRequest,
+  ReorderFollowedChannelsRequest,
+  UnfollowChannelRequest,
+} from './followed-channels.ts';

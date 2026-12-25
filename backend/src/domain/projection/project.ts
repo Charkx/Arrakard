@@ -9,6 +9,7 @@ import {
 } from '../standings/event-standings.ts';
 import { computePlayerStats, type PlayerStats } from '../stats/stats.ts';
 import type { EditionFact, Facts } from '../facts.ts';
+import { scheduledMatchResults, type ScheduledMatchResult } from '../match/scheduled.ts';
 import {
   chronological,
   compareStrings,
@@ -21,6 +22,7 @@ import { projectPatchNoteShifts, type PatchNoteShift } from './patch-notes.ts';
 import { projectRecaps, type Recap } from './recap.ts';
 import { projectTimeline, type TimelineStep } from './timeline.ts';
 import { projectSeasonRewards, type SeasonReward } from './season-rewards.ts';
+import { projectSeasonReviews, type SeasonReview } from './season-reviews.ts';
 import { projectSeasonRatings, type SeasonRating } from './season-ratings.ts';
 
 /** Ce qu'un joueur a fait lors d'une édition, et sa note de carrière à l'issue. */
@@ -49,10 +51,14 @@ export interface Projections {
   readonly timeline: readonly TimelineStep[];
   /** Les récompenses de chaque saison, celle en cours comprise (ADR 0058). */
   readonly seasonRewards: readonly SeasonReward[];
+  /** Le bilan de chaque joueur dans chaque saison, celle en cours comprise (ADR 0063). */
+  readonly seasonReviews: readonly SeasonReview[];
   /** L'avant/après (glossaire) de chaque note de patch. */
   readonly patchNoteShifts: readonly PatchNoteShift[];
   /** Les badges de tous les joueurs, chacun avec son édition d'origine (ADR 0061). */
   readonly badges: readonly BadgeAward[];
+  /** Les matchs à venir déjà joués, et par quels matchs publiés (ADR 0062). */
+  readonly scheduledMatchResults: readonly ScheduledMatchResult[];
 }
 
 /**
@@ -76,8 +82,10 @@ export function project(facts: Facts, originRules: RatingRules): Projections {
     recaps: projectRecaps(facts, rules),
     timeline,
     seasonRewards: projectSeasonRewards(facts, played, seasonRatings, timeline),
+    seasonReviews: projectSeasonReviews(facts, seasonRatings, timeline),
     patchNoteShifts: projectPatchNoteShifts(facts, originRules),
     badges: projectBadges(editions, played, editionStandings),
+    scheduledMatchResults: scheduledMatchResults(facts),
   };
 }
 

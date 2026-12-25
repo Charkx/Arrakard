@@ -7,7 +7,9 @@ import { Navbar } from './shared/components/Navbar.tsx';
 import { Flux } from './shared/flux/Flux.tsx';
 import { focusArea, useLostFocus } from './shared/focus.ts';
 import { useI18n } from './shared/i18n/i18n.tsx';
+import { usePageScroll } from './shared/scroll.ts';
 import { AdminPage } from './features/admin/AdminPage.tsx';
+import { ChannelsPage } from './features/admin/ChannelsPage.tsx';
 import { EditionFormPage } from './features/admin/EditionFormPage.tsx';
 import { MatchCorrectionPage } from './features/admin/MatchCorrectionPage.tsx';
 import { MatchEntryPage } from './features/admin/MatchEntryPage.tsx';
@@ -32,6 +34,7 @@ import { TeamPage } from './features/team/TeamPage.tsx';
 export function App() {
   const { t } = useI18n();
   const { pathname } = useLocation();
+  usePageScroll();
   // Le lien suivi a disparu avec sa page : le clavier repart du contenu de la nouvelle.
   // Un lien des barres, lui, est toujours là : il garde le focus. Tant que rien n'a eu le
   // focus (une première visite redirigée), Tab doit commencer en haut de la page.
@@ -83,6 +86,7 @@ export function App() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/admin/teams" element={<TeamsPage />} />
             <Route path="/admin/profiles" element={<ProfilesPage />} />
+            <Route path="/admin/channels" element={<ChannelsPage />} />
             <Route path="/admin/editions/new" element={<EditionFormPage />} />
             <Route path="/admin/editions/:editionId" element={<EditionFormPage />} />
             <Route path="/admin/editions/:editionId/match" element={<MatchEntryPage />} />

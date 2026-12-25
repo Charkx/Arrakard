@@ -29,10 +29,29 @@ const PAGES: readonly {
     address: '/?home=recap-noms-longs',
     shows: 'Aucune note ne monte',
   },
+  { name: 'accueil-en-direct', address: '/?home=en-direct', shows: 'Regarder sur Twitch' },
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
-  { name: 'album', address: '/album', shows: 'Meilleur duo' },
+  { name: 'album', address: '/album', shows: 'Connecte-toi pour voir ton bilan' },
+  {
+    name: 'album-bilan',
+    address: '/album',
+    shows: 'Ta meilleure édition : ArrakIn House #5 (+14)',
+    account: 'carte',
+  },
+  {
+    name: 'album-sans-bilan',
+    address: '/album',
+    shows: 'Tu n’as pas encore de bilan',
+    account: 'mousse',
+  },
+  {
+    name: 'album-sans-carte',
+    address: '/album',
+    shows: 'Un admin peut lier ta carte.',
+    account: 'sans-carte',
+  },
   { name: 'notes-de-patch', address: '/patch-notes', shows: 'Les joueurs les plus touchés' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
   { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },
@@ -66,7 +85,7 @@ const PAGES: readonly {
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
-  { name: 'equipe', address: '/team/t-pha', shows: 'Ligue des Phares' },
+  { name: 'equipe', address: '/team/t-pha', shows: 'Matchs à venir' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
   { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
   {
@@ -93,7 +112,7 @@ const PAGES: readonly {
   { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
   { name: 'edition-equipes', address: '/event/e-1?tab=teams', shows: 'Zaun' },
   { name: 'edition-format', address: '/event/e-1?tab=format', shows: 'MVP de soirée' },
-  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
+  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 4 · à venir' },
   { name: 'edition-ligue-finie', address: '/event/e-finie', shows: 'L’équipe championne · PHA' },
   { name: 'edition-ligue-classement', address: '/event/e-finie?tab=standings', shows: 'Total' },
   {
@@ -171,7 +190,20 @@ const PAGES: readonly {
     shows: 'Sa saison est clôturée',
     account: 'carte',
   },
+  {
+    name: 'admin-matchs-a-venir',
+    address: '/admin/editions/e-2',
+    shows: 'Publics dès leur saisie',
+    account: 'carte',
+  },
   { name: 'admin-equipes', address: '/admin/teams', shows: 'Couleur de l’écu', account: 'carte' },
+  { name: 'admin-chaines', address: '/admin/channels', shows: 'phares_tv', account: 'carte' },
+  {
+    name: 'admin-chaines-aucune',
+    address: '/admin/channels?drafts=sans-chaine',
+    shows: 'Aucune chaîne suivie',
+    account: 'carte',
+  },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
   { name: 'connexion-visiteur', address: '/login', shows: 'Se connecter avec Discord' },
 ];
@@ -289,6 +321,13 @@ const STATES: readonly {
     data: 'sans-note-de-patch',
   },
   {
+    name: 'album-bilan-panne',
+    address: '/album',
+    state: { shows: 'Le reste de ton bilan n’est pas disponible' },
+    account: 'carte',
+    data: 'bilan-panne',
+  },
+  {
     name: 'inscrits-attente',
     address: '/event/e-ih',
     state: { shows: 'Inscrits' },
@@ -376,6 +415,63 @@ for (const { width, folder } of [
     });
   }
 }
+
+for (const [width, folder] of [
+  [1320, 'desktop'],
+  [448, 'etroit'],
+] as const) {
+  test(`en ${width} px, le lecteur Twitch ne se charge qu’au clic, à la taille demandée`, async ({
+    page,
+    baseURL,
+  }) => {
+    if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+    const problems = await isolate(page, baseURL);
+    // Un faux lecteur : le vrai Twitch n'est jamais appelé.
+    const asked: string[] = [];
+    await page.route('https://player.twitch.tv/**', (route) => {
+      asked.push(route.request().url());
+      return route.fulfill({
+        contentType: 'text/html',
+        body: '<body style="margin:0;background:#18181b">',
+      });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await page.goto(demoUrl('/?home=en-direct'));
+    const launch = page.getByRole('button', { name: 'Lancer la vidéo' });
+    await expect(launch).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const still = await page.locator('.home-live-video').boundingBox();
+    expect(asked, 'Twitch est appelé avant le clic').toEqual([]);
+
+    await launch.click();
+
+    const player = page.locator('iframe[title="Lecteur Twitch de phares_tv"]');
+    await expect(player).toBeFocused();
+    await expect
+      .poll(() => asked)
+      .toEqual(['https://player.twitch.tv/?channel=phares_tv&parent=127.0.0.1&muted=true']);
+    const box = await player.boundingBox();
+    expect(box, 'La page bouge au clic').toEqual(still);
+    expect(box?.width).toBeGreaterThanOrEqual(400);
+    expect(box?.height).toBeGreaterThanOrEqual(300);
+    await page.evaluate(() => document.fonts.ready);
+    await waitForFlux(page);
+    await page.screenshot({
+      path: `screens/${folder}/accueil-en-direct-video.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    expect(problems).toEqual([]);
+  });
+}
+
+test('en 390 px, le direct ne propose que « Regarder sur Twitch »', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/?home=en-direct');
+
+  await expect(page.getByRole('link', { name: 'Regarder sur Twitch' })).toBeVisible();
+  await expect(page.locator('.home-live-video')).toHaveCount(0);
+});
 
 test('en 390 px, le classement garde rang, joueur et note quand le reste défile', async ({
   page,
@@ -840,26 +936,85 @@ for (const { width, folder } of [
   });
 }
 
-/** La fiche de match (#125) s'imprime en noir sur blanc, sur une page, sans ce qui l'entoure. */
-test('la fiche de match imprimée tient sur une page, sans barre ni bouton', async ({
-  page,
-  baseURL,
-}) => {
-  await openAt(page, baseURL, 1320, '/event/e-2/sheet/t-PHA/t-MAR');
+/**
+ * La fiche de match (#125) s'imprime sur une feuille A4, en noir sur blanc et sans ce qui
+ * l'entoure. Les cinq duels tiennent toujours sur la première page.
+ */
+for (const { name, address } of [
+  { name: 'fiche-match', address: '/event/e-2/sheet/t-PHA/t-MAR' },
+  // Un nom d'équipe très long, et un titulaire sans poste.
+  { name: 'fiche-match-incomplete', address: '/event/e-2/sheet/t-GGL/t-MAR' },
+]) {
+  test(`« ${name} » imprimée tient sur une page A4, sans barre ni bouton`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 1320, address);
 
-  // La largeur d'une feuille A4 entre ses marges.
-  await page.setViewportSize({ width: 718, height: 1047 });
-  await page.emulateMedia({ media: 'print' });
+    // Une feuille A4 entre ses marges d'un centimètre.
+    const sheet = { width: 718, height: 1047 };
+    await page.setViewportSize(sheet);
+    await page.emulateMedia({ media: 'print' });
 
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  for (const hidden of ['.navbar', '.site-footer', '.old-site-banner', 'canvas.flux', '.cs-copy']) {
-    await expect(page.locator(hidden)).toBeHidden();
-  }
-  await expect(page.locator('.cs-talk')).toHaveCSS('color', 'rgb(6, 3, 16)');
-  await page.screenshot({ path: 'screens/desktop/fiche-match-imprimee.png', fullPage: true });
-  const pdf = await page.pdf({ format: 'A4', margin: { top: '1cm', bottom: '1cm' } });
-  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
-});
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    for (const hidden of [
+      '.navbar',
+      '.bottom-bar',
+      '.site-footer',
+      '.old-site-banner',
+      'canvas.flux',
+      '.ak-trail',
+      '.cs-copy',
+    ]) {
+      await expect(page.locator(hidden)).toBeHidden();
+    }
+    // Aucun fond : le papier reste blanc, sous un texte presque noir.
+    for (const see of ['html', 'body', '.site', '.main-content', '.cs-page .ak-block']) {
+      const area = page.locator(see).first();
+      await expect(area).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(area).toHaveCSS('background-image', 'none');
+    }
+    for (const text of ['.cs-teams', '.cs-name', '.cs-seat-about', '.cs-talk', '.cs-note']) {
+      await expect(page.locator(text).first()).toHaveCSS('color', 'rgb(6, 3, 16)');
+    }
+    await page.screenshot({ path: `screens/desktop/${name}-imprimee.png`, fullPage: true });
+    const duels = page.locator('.cs-duel');
+    await expect(duels).toHaveCount(5);
+    for (const duel of await duels.all()) {
+      await expect(duel).toHaveCSS('break-inside', 'avoid');
+      const box = await duel.boundingBox();
+      if (box === null) throw new Error('Un duel n’est pas affiché.');
+      expect(box.y + box.height, 'Un duel dépasse la première page').toBeLessThanOrEqual(
+        sheet.height,
+      );
+    }
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La feuille est trop étroite').toBeLessThanOrEqual(sheet.width);
+    const margin = { top: '1cm', right: '1cm', bottom: '1cm', left: '1cm' };
+    const pdf = await page.pdf({ format: 'A4', margin });
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  });
+}
+
+/** À 390 px, chaque fiche a déjà sa capture parmi les `PAGES`. */
+for (const { name, address } of PAGES.filter((page) => page.name.startsWith('fiche-match'))) {
+  test(`en 320 px, la page « ${name} » tient`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, 320, address);
+
+    await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+    const outside = await page.locator('.cs-results').evaluateAll(
+      (all) =>
+        all.filter((results) => {
+          const duel = results.closest('.cs-duel')?.getBoundingClientRect();
+          const { left, right } = results.getBoundingClientRect();
+          return duel === undefined || left < duel.left - 0.5 || right > duel.right + 0.5;
+        }).length,
+    );
+    expect(outside, 'Les derniers résultats débordent de leur duel').toBe(0);
+  });
+}
 
 /** Partager le récap (#121) : le vrai navigateur accepte, puis refuse la copie. */
 for (const { width, folder } of [
@@ -949,8 +1104,9 @@ for (const { width, folder } of [
 for (const { name, address } of [
   { name: 'admin-inscrits', address: '/admin/editions/e-ih' },
   { name: 'admin-inscrits-aucun', address: '/admin/editions/e-vide' },
+  { name: 'admin-chaines', address: '/admin/channels' },
 ]) {
-  test(`en 320 px, le bloc des inscrits tient (${name})`, async ({ page, baseURL }) => {
+  test(`en 320 px, le bloc admin tient (${name})`, async ({ page, baseURL }) => {
     await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
     await openAt(page, baseURL, 320, address, 'carte');
     await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
@@ -979,6 +1135,90 @@ test('en 320 px, le choix du MVP de soirée tient et se touche au doigt', async 
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
 });
+
+test('en 320 px, les matchs à venir et le classement de ligue d’une équipe tiennent', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await openAt(page, baseURL, 320, '/team/t-pha');
+
+  await page.screenshot({ path: 'screens/etroit/equipe.png', fullPage: true });
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+  const names = page.locator('.tm-standing-name, .tm-league .ak-side-name');
+  expect(await names.count()).toBeGreaterThan(0);
+  expect(await names.evaluateAll(brokenTexts)).toEqual([]);
+  const toSheet = page.getByRole('link', { name: /^Fiche de match/ }).first();
+  expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
+for (const address of ['/admin/editions/e-2', '/admin/teams', '/admin/channels']) {
+  test(`en 1320 px, les boutons de « ${address} » sont sur la ligne de leurs champs`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 1320, address, 'carte');
+
+    // Le bas du bouton, comparé au bas du champ juste avant lui, s'ils se suivent sur une ligne.
+    const gaps = await page.locator('.admin-form > .auth-button').evaluateAll((buttons) =>
+      buttons.flatMap((button) => {
+        const field = button.previousElementSibling?.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        return field === undefined || box.top >= field.bottom
+          ? []
+          : [Math.abs(box.bottom - field.bottom)];
+      }),
+    );
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1);
+  });
+}
+
+test('en 320 px, la saisie des matchs à venir tient et se touche au doigt', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await openAt(page, baseURL, 320, '/admin/editions/e-2', 'carte');
+  await page.getByRole('button', { name: 'Corriger Les Phares contre Vent du Sud' }).click();
+  const form = page.getByRole('form', { name: 'Corriger le match à venir' });
+
+  // Journée, équipe A, équipe B, jour et heure.
+  const controls = await form.locator('input, select').all();
+  expect(controls).toHaveLength(5);
+  for (const control of controls) {
+    expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.screenshot({ path: 'screens/etroit/admin-matchs-a-venir.png', fullPage: true });
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+});
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, la question du forfait tient et se touche au doigt`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin/editions/e-2', 'carte');
+    await page.getByRole('button', { name: 'Forfait : Les Phares contre Vent du Sud' }).click();
+    await page.getByLabel('Équipe forfait').selectOption('Vent du Sud');
+
+    const controls = await page.locator('.admin-scheduled-row').locator('button, select').all();
+    expect(controls.length).toBeGreaterThan(0);
+    for (const control of controls) {
+      expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.screenshot({ path: `screens/${folder}/admin-forfait.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+  });
+}
 
 for (const width of [320, 390]) {
   test(`en ${width} px, le classement de soirée montre le total sans défiler`, async ({

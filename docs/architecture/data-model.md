@@ -164,6 +164,9 @@ erDiagram
   editions ||--o{ registrations : "reçoit"
   organizations ||--o{ patch_notes : "change de formule"
   seasons |o--o{ patch_notes : "active alors"
+  editions ||--o{ scheduled_matches : "a pour matchs à venir"
+  teams ||--o{ scheduled_matches : "oppose (A et B)"
+  organizations ||--o{ followed_channels : "suit"
 
   organizations {
     uuid id PK
@@ -273,11 +276,31 @@ erDiagram
     uuid published_by FK
     timestamptz published_at
   }
+  scheduled_matches {
+    uuid id PK
+    uuid edition_id FK
+    int matchday
+    uuid team_a_id FK
+    uuid team_b_id FK
+    timestamptz starts_at
+    timestamptz created_at
+    boolean cancelled
+    uuid forfeit_team_id
+  }
+  followed_channels {
+    uuid organization_id PK,FK
+    text login PK
+    int position
+  }
 ```
 
 `organizations.rating_rules` est la formule d'origine. La formule en vigueur est celle de la
 dernière ligne de `patch_notes`, et une saison clôturée garde celle qui valait à `closed_at`
 ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)).
+
+`followed_channels` est la liste des chaînes Twitch suivies, dans l'ordre
+([ADR 0059](../adr/0059-le-direct-twitch-par-une-fonction.md)). C'est une configuration, pas
+un fait de jeu : le recalcul ne la lit pas, et recharger la v1 (`load --replace`) la garde.
 
 ### Projections
 
@@ -299,10 +322,15 @@ erDiagram
   players ||--o{ player_timeline : ""
   seasons ||--o{ season_rewards : "récompenses"
   players ||--o{ season_rewards : ""
+  seasons ||--o{ season_reviews : "bilans"
+  players ||--o{ season_reviews : ""
+  editions ||--o{ season_reviews : "meilleure édition"
   editions ||--o{ player_badges : "badges"
   players ||--o{ player_badges : ""
   patch_notes ||--o{ patch_note_shifts : "avant/après"
   players ||--o{ patch_note_shifts : ""
+  matches ||--o| scheduled_match_results : "a joué"
+  scheduled_matches ||--o{ scheduled_match_results : ""
 
   player_season_ratings {
     uuid season_id PK,FK
@@ -363,6 +391,16 @@ erDiagram
     int rating_after
     int titles
   }
+  season_reviews {
+    uuid season_id PK,FK
+    uuid player_id PK,FK
+    int start_rating
+    uuid best_edition_id FK
+    int best_edition_gain
+    int rank
+    int ranked_players
+    int event_mvp_titles
+  }
   player_badges {
     uuid player_id PK,FK
     text kind PK
@@ -378,6 +416,10 @@ erDiagram
     text tier_before
     text tier_after
   }
+  scheduled_match_results {
+    uuid match_id PK,FK
+    uuid scheduled_match_id FK
+  }
 ```
 
 La table `season_rewards` (ADR 0058) a une ligne par récompense gagnée, saison en cours
@@ -385,9 +427,18 @@ comprise. Comme `player_timeline`, sa migration part **avant** les fonctions, si
 recalcul échouerait. Elle reste vide jusqu'à la première commande qui recalcule : une saison
 jouée sans ligne n'est donc pas forcément une saison sans récompense.
 
+La table `season_reviews` ([ADR 0063](../adr/0063-le-bilan-de-saison.md)) a une ligne par
+joueur et par saison où il a une note. Mêmes règles : sa migration part **avant** les
+fonctions, et elle reste vide jusqu'à la première commande qui recalcule. L'album la lit
+directement, sans vue, avec le nom de la meilleure édition.
+
 La table `player_badges` (ADR 0061) a une ligne par joueur, par badge et par édition où il
 l'a gagné. Mêmes règles : sa migration part **avant** les fonctions, et elle reste vide
 jusqu'à la première commande qui recalcule.
+
+La table `scheduled_match_results` (ADR 0062) dit quel match publié a joué quel match à venir.
+Les vues qui montrent une journée prennent celle du match, sinon celle du match à venir qu'il
+a joué. Elle non plus ne se remplit qu'à la première commande qui recalcule.
 
 ### Vues de lecture
 
@@ -395,25 +446,26 @@ Une vue par besoin de page ([vue d'architecture](overview.md#chemin-de-lecture))
 Chaque vue lit avec les droits de celui qui l'interroge (`security_invoker`) :
 elle ne montre rien de plus que les tables qu'elle rassemble, et ne s'écrit pas.
 
-| Vue                          | Page                                       | Ce qu'elle rassemble                                                                                                                                                                                                      |
-| ---------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `leaderboard_view`           | Classement, Accueil, Album, Fiche de match | Une ligne par joueur et par saison : sa note de saison, son rôle dominant, son équipe actuelle et ses éditions jouées.                                                                                                    |
-| `gallery_view`               | Joueurs                                    | Le classement, avec les alias de chaque joueur pour la recherche ; sans les profils fusionnés.                                                                                                                            |
-| `player_profile_view`        | Profil, Notes de patch, Espace admin       | Une ligne par joueur non fusionné : son équipe actuelle et, s'il a joué la saison en cours, sa note, son explication, ses statistiques et ses trois champions les plus joués.                                             |
-| `player_matches_view`        | Profil, Fiche de match                     | Une ligne par match joué : l'édition, le champion, le rôle, le K/D/A et le résultat.                                                                                                                                      |
-| `team_matches_view`          | Équipe, Fiche de match                     | Une ligne par équipe permanente et par match publié d'une ligue ou d'un tournoi : l'édition, les deux équipes, et si celle-ci l'a gagné.                                                                                  |
-| `editions_view`              | Événements                                 | Une ligne par édition : ce que la liste affiche (sous-titre, lieu, motif, diffusion), les faits de son statut, les manches publiées de sa finale, son MVP de soirée et sa dernière journée publiée.                       |
-| `edition_page_view`          | Édition, Accueil, Fiche de match           | L'en-tête d'une édition : son nom, son type, sa date, sa saison, son lieu, son MVP de soirée et son nombre de matchs.                                                                                                     |
-| `edition_standings_view`     | Édition, Accueil                           | Le classement de soirée, avec le pseudo de chaque joueur.                                                                                                                                                                 |
-| `edition_matches_view`       | Édition, Accueil                           | Une ligne par joueur et par match : l'équipe gagnante, la ligne de rôle, le côté, le champion, le K/D/A.                                                                                                                  |
-| `edition_participants_view`  | Édition                                    | Les participants d'un événement externe, qui n'a pas de match.                                                                                                                                                            |
-| `edition_registrations_view` | Édition                                    | Les inscrits : leur nom, leur rôle souhaité et, pour une carte, sa note et son équipe ; jamais leur compte Discord ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)).                                              |
-| `player_card_view`           | Joueur                                     | Ses choix affichables (titre, fond, compte Riot principal) et son parcours, qui débloque les titres (ADR 0055)                                                                                                            |
-| `recap_view`                 | Récap, Accueil                             | Une ligne par publication : sa date, son édition, le vainqueur, le MVP, les comptes de paliers et de nouveaux, et si tous ses matchs ont été supprimés ([ADR 0044](../adr/0044-le-recap-est-une-projection-publique.md)). |
-| `recap_risers_view`          | Récap, Accueil                             | Une ligne par joueur qui monte : son pseudo, sa note avant et après, son palier.                                                                                                                                          |
-| `player_timeline_view`       | Profil                                     | Une ligne par joueur et par publication où il a joué : l'édition, sa note avant et après, ce que sa carte montrait ([ADR 0056](../adr/0056-la-frise-est-une-projection-par-publication.md)).                              |
-| `player_badges_view`         | Profil                                     | Une ligne par joueur, par badge et par édition : combien de fois, l'édition et les faits de son statut ([ADR 0061](../adr/0061-les-badges-sont-une-projection-par-edition.md)).                                           |
-| `patch_notes_view`           | Notes de patch, Profil, Espace admin       | Une ligne par note de patch, avec son numéro de formule ; jamais son auteur (ADR 0060). La page des notes de patch lit l'avant/après dans la table `patch_note_shifts`, et le pseudo dans `player_profile_view`.          |
+| Vue                          | Page                                                   | Ce qu'elle rassemble                                                                                                                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `leaderboard_view`           | Classement, Accueil, Album, Fiche de match             | Une ligne par joueur et par saison : sa note de saison, son rôle dominant, son équipe actuelle et ses éditions jouées.                                                                                                                       |
+| `gallery_view`               | Joueurs                                                | Le classement, avec les alias de chaque joueur pour la recherche ; sans les profils fusionnés.                                                                                                                                               |
+| `player_profile_view`        | Profil, Notes de patch, Espace admin                   | Une ligne par joueur non fusionné : son équipe actuelle et, s'il a joué la saison en cours, sa note, son explication, ses statistiques et ses trois champions les plus joués.                                                                |
+| `player_matches_view`        | Profil, Fiche de match                                 | Une ligne par match joué : l'édition, le champion, le rôle, le K/D/A et le résultat.                                                                                                                                                         |
+| `team_matches_view`          | Équipe, Fiche de match                                 | Une ligne par équipe permanente et par match publié d'une ligue ou d'un tournoi : l'édition, les deux équipes, et si celle-ci l'a gagné.                                                                                                     |
+| `scheduled_matches_view`     | Édition, Équipe, Accueil, Fiche de match, Espace admin | Une ligne par match à venir d'une ligue : sa journée, son coup d'envoi, ses deux équipes, s'il a été joué ([ADR 0062](../adr/0062-les-matchs-a-venir.md)), annulé ou perdu par forfait ([ADR 0064](../adr/0064-match-annule-et-forfait.md)). |
+| `editions_view`              | Événements                                             | Une ligne par édition : ce que la liste affiche (sous-titre, lieu, motif, diffusion), les faits de son statut, les manches publiées de sa finale, son MVP de soirée et sa dernière journée publiée.                                          |
+| `edition_page_view`          | Édition, Accueil, Fiche de match                       | L'en-tête d'une édition : son nom, son type, sa date, sa saison, son lieu, son MVP de soirée et son nombre de matchs.                                                                                                                        |
+| `edition_standings_view`     | Édition, Accueil                                       | Le classement de soirée, avec le pseudo de chaque joueur.                                                                                                                                                                                    |
+| `edition_matches_view`       | Édition, Accueil                                       | Une ligne par joueur et par match : l'équipe gagnante, la ligne de rôle, le côté, le champion, le K/D/A.                                                                                                                                     |
+| `edition_participants_view`  | Édition                                                | Les participants d'un événement externe, qui n'a pas de match.                                                                                                                                                                               |
+| `edition_registrations_view` | Édition                                                | Les inscrits : leur nom, leur rôle souhaité et, pour une carte, sa note et son équipe ; jamais leur compte Discord ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)).                                                                 |
+| `player_card_view`           | Joueur                                                 | Ses choix affichables (titre, fond, compte Riot principal) et son parcours, qui débloque les titres (ADR 0055)                                                                                                                               |
+| `recap_view`                 | Récap, Accueil                                         | Une ligne par publication : sa date, son édition, le vainqueur, le MVP, les comptes de paliers et de nouveaux, et si tous ses matchs ont été supprimés ([ADR 0044](../adr/0044-le-recap-est-une-projection-publique.md)).                    |
+| `recap_risers_view`          | Récap, Accueil                                         | Une ligne par joueur qui monte : son pseudo, sa note avant et après, son palier.                                                                                                                                                             |
+| `player_timeline_view`       | Profil                                                 | Une ligne par joueur et par publication où il a joué : l'édition, sa note avant et après, ce que sa carte montrait ([ADR 0056](../adr/0056-la-frise-est-une-projection-par-publication.md)).                                                 |
+| `player_badges_view`         | Profil                                                 | Une ligne par joueur, par badge et par édition : combien de fois, l'édition et les faits de son statut ([ADR 0061](../adr/0061-les-badges-sont-une-projection-par-edition.md)).                                                              |
+| `patch_notes_view`           | Notes de patch, Profil, Espace admin                   | Une ligne par note de patch, avec son numéro de formule ; jamais son auteur (ADR 0060). La page des notes de patch lit l'avant/après dans la table `patch_note_shifts`, et le pseudo dans `player_profile_view`.                             |
 
 La pastille « ma carte » de la barre ne passe pas par une vue : le lien entre un
 compte Discord et une carte est privé. Le joueur connecté lit la sienne par la

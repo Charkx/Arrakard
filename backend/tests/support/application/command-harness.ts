@@ -15,6 +15,8 @@ import type {
   PatchNoteShift,
   PerformanceFact,
   RiotAccount,
+  ScheduledMatchFact,
+  ScheduledMatchResult,
 } from '#domain/index.ts';
 
 /** L'heure que donne l'horloge des tests. */
@@ -156,6 +158,12 @@ export interface CommandHarness {
     playerId: string,
     customization: StoredCustomization,
   ) => Promise<void>;
+  /** Les matchs à venir de l'organisation, tels que le recalcul les lit. */
+  readonly scheduledMatches: (organizationId: string) => Promise<readonly ScheduledMatchFact[]>;
+  /** Quel match publié a joué quel match à venir, tel que le recalcul l'a écrit. */
+  readonly scheduledMatchResults: (
+    organizationId: string,
+  ) => Promise<readonly ScheduledMatchResult[]>;
   /** Une équipe telle qu'écrite. */
   readonly team: (organizationId: string, teamId: string) => Promise<TeamRecord | undefined>;
   /** Les passages du joueur dans des équipes, du plus ancien au plus récent. */

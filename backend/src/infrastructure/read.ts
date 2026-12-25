@@ -8,11 +8,24 @@ import {
   type PerformanceRow,
   type PlayerRow,
   type PublicationRow,
+  type ScheduledMatchRow,
   type SeasonRow,
+  type TeamRow,
 } from '../application/index.ts';
 import { BADGE_KINDS, SEASON_REWARD_KINDS, type Drafts, type Facts } from '../domain/index.ts';
 import type { ProjectionRows } from './projections.ts';
 import type { Db } from './tables.ts';
+
+/** Les chaînes suivies d'une organisation, dans l'ordre ; aucune si son nom court est inconnu. */
+export async function readFollowedChannels(
+  db: Db,
+  organizationSlug: string,
+): Promise<readonly string[]> {
+  const rows = await db<{ login: string }[]>`
+    select c.login from followed_channels c join organizations o on o.id = c.organization_id
+    where o.slug = ${organizationSlug} order by c.position`;
+  return rows.map((row) => row.login);
+}
 
 /** Les faits publiés d'une organisation, pour `project()` : les brouillons n'y sont pas (ADR 0012). */
 export async function readFacts(db: Db, organizationId: string): Promise<Facts> {
@@ -31,6 +44,13 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     select id, published_at, rules, season_id
     from patch_notes where organization_id = ${organizationId}`;
 
+  const teams = await db<TeamRow[]>`
+    select id, tag, name, archived_at from teams where organization_id = ${organizationId}`;
+  const scheduledMatches = await db<ScheduledMatchRow[]>`
+    select id, edition_id, matchday, team_a_id, team_b_id, starts_at, created_at, cancelled,
+           forfeit_team_id
+    from scheduled_matches where organization_id = ${organizationId}`;
+
   // Une édition archivée n'a jamais de match ; sans ses participants, elle ne donne aucun badge.
   const participants = await db<EditionParticipantRow[]>`
     select ep.edition_id, ep.player_id
@@ -46,6 +66,8 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     publications,
     patch_notes: patchNotes,
     edition_participants: participants,
+    teams,
+    scheduled_matches: scheduledMatches,
   });
 }
 
@@ -64,6 +86,8 @@ export async function readDrafts(
     publications: [],
     patch_notes: [],
     edition_participants: [],
+    teams: [],
+    scheduled_matches: [],
   });
 
   return { editionId, matches, performances };
@@ -135,6 +159,12 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from season_rewards
     where organization_id = ${organizationId}
     order by season_id, array_position(${[...SEASON_REWARD_KINDS]}::text[], kind)`;
+  const reviews = await db<ProjectionRows['season_reviews'][number][]>`
+    select season_id, player_id, start_rating, best_edition_id, best_edition_gain, rank,
+           ranked_players, event_mvp_titles
+    from season_reviews
+    where organization_id = ${organizationId}
+    order by season_id, player_id`;
   const shifts = await db<ProjectionRows['patch_note_shifts'][number][]>`
     select s.patch_note_id, s.player_id, s.dominant_role, s.rating_before, s.rating_after,
            s.tier_before, s.tier_after
@@ -146,6 +176,13 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from player_badges b join editions e on e.id = b.edition_id
     where b.organization_id = ${organizationId}
     order by e.date, e.id, array_position(${[...BADGE_KINDS]}::text[], b.kind), b.player_id`;
+  const scheduledMatchResults = await db<ProjectionRows['scheduled_match_results'][number][]>`
+    select r.match_id, r.scheduled_match_id
+    from scheduled_match_results r
+    join matches m on m.id = r.match_id
+    left join publications p on p.edition_id = m.edition_id and m.id = any(p.match_ids)
+    where r.organization_id = ${organizationId}
+    order by p.published_at, p.id, m.match_number, m.id`;
 
   return {
     player_season_ratings: [...ratings],
@@ -155,7 +192,9 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     recap_risers: [...risers],
     player_timeline: [...timeline],
     season_rewards: [...rewards],
+    season_reviews: [...reviews],
     patch_note_shifts: [...shifts],
     player_badges: [...badges],
+    scheduled_match_results: [...scheduledMatchResults],
   };
 }

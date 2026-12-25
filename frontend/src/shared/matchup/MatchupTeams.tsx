@@ -13,32 +13,42 @@ export function MatchupTeams({
   readonly score: MatchupScore;
   readonly colors: readonly TeamWithColor[];
 }) {
+  const sideOf = (side: 0 | 1) => {
+    const team = score.teams[side];
+    const permanent = permanentTeam(colors, team);
+    return {
+      team,
+      tag: permanent?.tag ?? crestTagOf(team),
+      color: permanent?.color,
+      won: score.winner === side,
+    };
+  };
   return (
     <span className="ak-matchup-teams">
-      <Team score={score} side={0} colors={colors} />
+      <MatchupSide {...sideOf(0)} />
       <span className="ak-score">
         <b className={score.winner === 0 ? 'win' : undefined}>{score.wins[0]}</b>–
         <b className={score.winner === 1 ? 'win' : undefined}>{score.wins[1]}</b>
       </span>
-      <Team score={score} side={1} colors={colors} />
+      <MatchupSide {...sideOf(1)} />
     </span>
   );
 }
 
 /** Une équipe et son écu. L'écu répète le nom : un lecteur d'écran l'ignore. */
-function Team({
-  score,
-  side,
-  colors,
+export function MatchupSide({
+  team,
+  tag,
+  color,
+  won = false,
 }: {
-  readonly score: MatchupScore;
-  readonly side: 0 | 1;
-  readonly colors: readonly TeamWithColor[];
+  /** Le nom affiché. */
+  readonly team: string;
+  readonly tag: string;
+  readonly color: string | null | undefined;
+  readonly won?: boolean;
 }) {
   const { t } = useI18n();
-  const team = score.teams[side];
-  const won = score.winner === side;
-  const permanent = permanentTeam(colors, team);
   return (
     <span className={`ak-side${won ? ' win' : ''}`}>
       <span className="ak-side-name">
@@ -46,10 +56,7 @@ function Team({
         {won && <span className="sr-only"> {t('matchup.isWinner')}</span>}
       </span>
       <span aria-hidden="true">
-        <TeamCrest
-          teamTag={permanent?.tag ?? crestTagOf(team)}
-          color={permanent?.color ?? undefined}
-        />
+        <TeamCrest teamTag={tag} color={color ?? undefined} />
       </span>
     </span>
   );

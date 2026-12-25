@@ -252,7 +252,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -263,6 +263,44 @@ dépôt, ni dans une conversation.
    cette liste : une ancienne fonction recalculerait avec la formule d'origine.
    L'onglet « Simuler la formule » de l'espace admin a besoin de `simulate-rules`
    et de `publish-patch-note` ; sans elles, il le dit et le reste marche.
+
+   **Les matchs à venir** ([ADR 0062](../adr/0062-les-matchs-a-venir.md)), en trois
+   temps : les trois nouvelles fonctions, la migration
+   `20261226100000_scheduled_matches.sql`, puis **toute** la liste ci-dessus. C'est la
+   migration qui fait apparaître le formulaire dans l'espace admin. Ne renvoie pas les
+   autres fonctions avant elle : elles lisent la nouvelle table et échoueraient toutes.
+   Ne les oublie pas après : une ancienne `publish-edition` publierait un match sans
+   retirer le match à venir qu'il a joué.
+
+   ```sh
+   supabase functions deploy schedule-match correct-scheduled-match delete-scheduled-match
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **Match annulé et forfait** ([ADR 0064](../adr/0064-match-annule-et-forfait.md)), en trois
+   temps aussi : la nouvelle fonction, la migration
+   `20261227100000_cancelled_and_forfeited_matches.sql`, puis **toute** la liste ci-dessus.
+
+   - La fonction d'abord : c'est la migration qui fait apparaître les boutons. Avant elle, le
+     site se passe des nouvelles colonnes.
+   - Pas les autres avant la migration : leur nouvelle version lit ces colonnes, et toute
+     commande échouerait. Les versions déjà en ligne, elles, marchent avant et après.
+   - Ne les oublie pas après : une ancienne `publish-edition` ferait jouer un match annulé, et une
+     ancienne `correct-scheduled-match` le corrigerait.
+
+   Si les matchs à venir ne sont pas encore en ligne, fais les deux d'un coup : leurs trois
+   fonctions et celle-ci, les migrations, puis toute la liste.
+
+   ```sh
+   supabase functions deploy rule-scheduled-match
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **Pour le bilan de saison** ([ADR 0063](../adr/0063-le-bilan-de-saison.md)), la base
+   d'abord, puis toute cette liste. Les bilans apparaissent après la première
+   commande qui recalcule ; d'ici là, l'album dit qu'ils ne sont pas disponibles.
 
    **Exception : l'inscription**
    ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Pour la migration
@@ -299,8 +337,23 @@ dépôt, ni dans une conversation.
    supabase db push --remote
    ```
 
+   **Même exception pour les chaînes Twitch** (#89) : les trois fonctions d'abord, puis
+   la migration `20261226110000_followed_channels.sql`, qui fait apparaître la liste
+   dans l'espace admin. La clé Twitch s'installe à part :
+   [Suivre des chaînes Twitch](#suivre-des-chaînes-twitch).
+
+   ```sh
+   supabase functions deploy follow-channel unfollow-channel reorder-followed-channels
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **Le direct sur l'accueil** (#124) n'ajoute pas de migration, seulement la fonction
+   `live-status`. Sans elle, sans les chaînes suivies ou sans clé Twitch, l'accueil reste
+   comme hors direct : l'ordre ne compte pas.
+
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`.
+   dossiers de `supabase/functions/`, 35 au 2026-12-25.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 
@@ -353,3 +406,54 @@ Sans aperçu, regarde les journaux de la fonction dans Vercel (projet `arrakard`
 - un message d'erreur : la base n'a pas répondu, ou une variable `VITE_*` manque ;
 - un appel avec la réponse 404 : le récap n'existe pas, ou n'a plus de match ;
 - aucun appel : la règle de `frontend/vercel.json` n'a pas reconnu le robot de Discord.
+
+## Suivre des chaînes Twitch
+
+Les admins choisissent les chaînes suivies dans **Espace admin** → **Chaînes Twitch**
+([ADR 0059](../adr/0059-le-direct-twitch-par-une-fonction.md)). Le serveur demande à Twitch
+si une chaîne existe avant de l'ajouter : il lui faut une clé. Sans elle, l'ajout est
+refusé avec un message, et tout le reste marche. **Le secret Twitch ne se colle nulle part
+ailleurs que dans Supabase** : ni dans le dépôt, ni dans une conversation.
+
+1. **L'application Twitch.** Sur [dev.twitch.tv/console](https://dev.twitch.tv/console),
+   connecte-toi ; Twitch demande d'activer la double authentification du compte.
+   **Applications** → **Register Your Application** : un nom (`Arrakard`), l'adresse
+   `https://arrakard.vercel.app` dans **OAuth Redirect URLs** (obligatoire, mais elle ne
+   sert pas ici), la catégorie **Website Integration** et le type **Confidential**.
+2. **La clé.** Ouvre l'application (**Manage**) : copie le **Client ID**, puis
+   **New Secret** et copie le secret, qui ne s'affiche qu'une fois.
+3. **Les secrets.** Dans Supabase, projet `arrakard`, **Edge Functions** → **Secrets** :
+   ajoute `TWITCH_CLIENT_ID` avec le Client ID, et `TWITCH_CLIENT_SECRET` avec le secret.
+4. **Vérifier.** Dans **Chaînes Twitch**, ajoute la chaîne d'Arrakis : elle apparaît dans
+   la liste. Un nom inventé est refusé : « Twitch ne connaît pas la chaîne… ». Si la page
+   dit « Twitch refuse la clé installée sur le serveur », recopie les deux valeurs.
+
+### Essayer le direct avec la vraie clé
+
+À faire une fois la clé installée et la chaîne d'Arrakis suivie (étapes 1 à 4).
+
+1. **La fonction.** Depuis la racine du dépôt : `supabase functions deploy live-status`.
+2. **Hors direct.** Remplace `<projet>` par l'identifiant du projet `arrakard`, celui de son
+   adresse `https://<projet>.supabase.co` :
+
+   ```sh
+   curl "https://<projet>.supabase.co/functions/v1/live-status?organization=arrakis"
+   ```
+
+   La réponse est `{"live":[]}`. Si c'est `{"error":"twitch_unavailable"}`, la raison est dans
+   Supabase, **Edge Functions** → `live-status` → **Logs** : souvent une clé mal recopiée.
+
+3. **En direct.** Lance une diffusion sur la chaîne d'Arrakis. Sinon, suis pour l'essai une chaîne
+   déjà en direct, que tu retireras après : le site public la montrera pendant ce temps. Attends
+   une minute, puis relance la commande : elle donne le nom de la chaîne et le titre.
+4. **Sur ordinateur.** Ouvre l'accueil : le direct remplace le top 3. Dans les outils de
+   développement, onglet **Network**, filtre `twitch` : rien avant le clic. Clique sur
+   **Lancer la vidéo** : elle démarre sans le son.
+5. **Sur téléphone.** L'accueil ne montre que **Regarder sur Twitch**, qui ouvre la chaîne.
+6. **La fin.** Arrête la diffusion, ou retire la chaîne d'essai, en laissant l'accueil ouvert : le
+   top 3 revient en quelques minutes, le temps que Twitch le sache lui aussi.
+
+### Remplacer le secret
+
+Un secret perdu ou montré par erreur se remplace : **New Secret** annule l'ancien, puis
+reprends l'étape 3 de [Suivre des chaînes Twitch](#suivre-des-chaînes-twitch).

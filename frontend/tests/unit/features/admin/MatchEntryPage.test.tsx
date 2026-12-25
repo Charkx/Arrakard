@@ -82,6 +82,11 @@ function serving(form: EditionForm = IH) {
     updateEdition: refused,
     closeEdition: refused,
     recordMatch: vi.fn(() => Promise.resolve(2)),
+    scheduledMatches: refused,
+    scheduleMatch: refused,
+    correctScheduledMatch: refused,
+    ruleScheduledMatch: refused,
+    deleteScheduledMatch: refused,
     importDirectory: refused,
     importedIn: refused,
     importEdition: refused,
@@ -90,6 +95,10 @@ function serving(form: EditionForm = IH) {
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
     simulateRules: () => Promise.reject(new Error('Hors sujet.')),
     publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
+    followedChannels: () => Promise.reject(new Error('Hors sujet.')),
+    followChannel: () => Promise.reject(new Error('Hors sujet.')),
+    unfollowChannel: () => Promise.reject(new Error('Hors sujet.')),
+    reorderFollowedChannels: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 

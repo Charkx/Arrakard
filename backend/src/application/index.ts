@@ -27,6 +27,29 @@ export { correctMatch } from './commands/correct-match.ts';
 export type { CorrectMatchInput, CorrectMatchOutcome } from './commands/correct-match.ts';
 export { deleteMatch } from './commands/delete-match.ts';
 export type { DeleteMatchInput, DeleteMatchOutcome } from './commands/delete-match.ts';
+export { scheduleMatch } from './commands/schedule-match.ts';
+export type { ScheduleMatchInput, ScheduleMatchOutcome } from './commands/schedule-match.ts';
+export { correctScheduledMatch } from './commands/correct-scheduled-match.ts';
+export type {
+  CorrectScheduledMatchInput,
+  CorrectScheduledMatchOutcome,
+} from './commands/correct-scheduled-match.ts';
+export { ruleScheduledMatch } from './commands/rule-scheduled-match.ts';
+export type {
+  RuleScheduledMatchInput,
+  RuleScheduledMatchOutcome,
+} from './commands/rule-scheduled-match.ts';
+export { deleteScheduledMatch } from './commands/delete-scheduled-match.ts';
+export type {
+  DeleteScheduledMatchInput,
+  DeleteScheduledMatchOutcome,
+} from './commands/delete-scheduled-match.ts';
+export type {
+  ScheduledMatchDetails,
+  ScheduledMatchEntry,
+  ScheduledMatchRepository,
+  ScheduledMatchState,
+} from './scheduled-matches.ts';
 export { changeEventMvp } from './commands/change-event-mvp.ts';
 export type { ChangeEventMvpInput, ChangeEventMvpOutcome } from './commands/change-event-mvp.ts';
 export { importEdition } from './commands/import-edition.ts';
@@ -54,6 +77,8 @@ export type {
   ReadPublicationPreviewOutcome,
   ReadPublicationPreviewInput,
 } from './preview-publication.ts';
+export { liveStatus } from './live-status.ts';
+export type { LiveStatus, LiveStatusServices } from './live-status.ts';
 export { readRulesSimulation } from './simulate-rules.ts';
 export type { ReadRulesSimulationInput, RulesSimulation } from './simulate-rules.ts';
 export { openSeason } from './commands/open-season.ts';
@@ -68,6 +93,16 @@ export type {
   PublishPatchNoteOutcome,
 } from './commands/publish-patch-note.ts';
 export type { NewPatchNote, PatchNoteRepository, PatchNoteText } from './patch-notes.ts';
+export { followChannel } from './commands/follow-channel.ts';
+export type { FollowChannelInput, FollowChannelOutcome } from './commands/follow-channel.ts';
+export { unfollowChannel } from './commands/unfollow-channel.ts';
+export type { UnfollowChannelInput, UnfollowChannelOutcome } from './commands/unfollow-channel.ts';
+export { reorderFollowedChannels } from './commands/reorder-followed-channels.ts';
+export type {
+  ReorderFollowedChannelsInput,
+  ReorderFollowedChannelsOutcome,
+} from './commands/reorder-followed-channels.ts';
+export type { ChannelDirectory, FollowedChannelRepository } from './followed-channels.ts';
 export { mergePlayers } from './commands/merge-players.ts';
 export type { MergePlayersInput, MergePlayersOutcome } from './commands/merge-players.ts';
 export { linkDiscordAccount } from './commands/link-discord-account.ts';
@@ -107,7 +142,7 @@ export type {
 } from './teams.ts';
 export type { NewSeason, SeasonRepository, SeasonState, SeasonStatus } from './seasons.ts';
 export type { PublishEditionInput, PublishEditionOutcome } from './commands/publish-edition.ts';
-export { toFacts, toPublicationFact } from './facts.ts';
+export { rulingOf, toFacts, toPublicationFact } from './facts.ts';
 export type {
   EditionParticipantRow,
   EditionRow,
@@ -117,7 +152,9 @@ export type {
   PerformanceRow,
   PlayerRow,
   PublicationRow,
+  ScheduledMatchRow,
   SeasonRow,
+  TeamRow,
 } from './facts.ts';
 export { syncDiscordRole } from './sync-discord-role.ts';
 export type {

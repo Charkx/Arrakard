@@ -141,6 +141,7 @@ export function planMigration(dump: V1Dump): MigrationPlan {
       performances: sortPerformances(performances),
       publications: planPublications(dump.editions, dump.matches, (e) => eventMvpOf(e) !== null),
       patch_notes: [],
+      scheduled_matches: [],
       edition_participants: dump.edition_participants.map(({ edition_id, player_id }) => ({
         edition_id,
         player_id,

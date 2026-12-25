@@ -1,4 +1,5 @@
-import type { AlbumData } from '../features/album/album.ts';
+import type { LiveStream } from '@arrakis/backend/domain';
+import type { AlbumData, PlayerSeasonReview } from '../features/album/album.ts';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
@@ -15,11 +16,15 @@ import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 export interface DataSource {
   /** L'accueil : les éditions, la saison active et le récap de la dernière publication. */
   loadHome(): Promise<HomeData>;
+  /** Les chaînes suivies en direct, dans l'ordre. Échoue si on n'a pas pu le savoir. */
+  loadLiveStatus(): Promise<readonly LiveStream[]>;
   loadLeaderboard(): Promise<LeaderboardData>;
   /** Les joueurs de la saison en cours avec leurs alias, sans les profils fusionnés. */
   loadGallery(): Promise<GalleryData>;
   /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
   loadAlbum(seasonId: string | null): Promise<AlbumData>;
+  /** Le bilan d'un joueur dans une saison ; null tant que le recalcul n'en a pas écrit. */
+  loadSeasonReview(seasonId: string, playerId: string): Promise<PlayerSeasonReview | null>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */

@@ -111,6 +111,11 @@ function serving(
     archiveEdition: refused,
     closeEdition: refused,
     recordMatch: refused,
+    scheduledMatches: () => Promise.resolve(null),
+    scheduleMatch: refused,
+    correctScheduledMatch: refused,
+    ruleScheduledMatch: refused,
+    deleteScheduledMatch: refused,
     importDirectory: vi.fn(() => Promise.resolve(DIRECTORY)),
     importedIn: () => Promise.resolve(importedIn),
     importEdition: vi.fn(importEdition),
@@ -118,6 +123,10 @@ function serving(
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
     simulateRules: () => Promise.reject(new Error('Hors sujet.')),
     publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
+    followedChannels: () => Promise.reject(new Error('Hors sujet.')),
+    followChannel: () => Promise.reject(new Error('Hors sujet.')),
+    unfollowChannel: () => Promise.reject(new Error('Hors sujet.')),
+    reorderFollowedChannels: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 

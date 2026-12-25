@@ -33,7 +33,9 @@ import {
   organizationId,
   toLook,
   toPlayerShifts,
+  toScheduledMatch,
   UNKNOWN_VIEW,
+  type ScheduledMatchRow,
   UUID,
   type LookRow,
 } from './supabase-source.ts';
@@ -559,6 +561,48 @@ export function supabaseSession(
     async changeEventMvp(editionId, version, eventMvpPlayerId) {
       await command('change-event-mvp', { editionId, version, eventMvpPlayerId });
     },
+    async scheduledMatches(editionId) {
+      // Les matchs à venir et les équipes sont publics : l'API ordinaire.
+      const db = rest(await accessToken());
+      const organization = await organizationId(db, organizationSlug);
+      const [matches, teams] = await Promise.all([
+        db
+          .from('scheduled_matches_view')
+          .select('*')
+          .eq('organization_id', organization)
+          .eq('edition_id', editionId)
+          .overrideTypes<ScheduledMatchRow[], { merge: false }>(),
+        db
+          .from('teams')
+          .select('id, name, divisions')
+          .eq('organization_id', organization)
+          .is('archived_at', null)
+          .order('name')
+          .overrideTypes<{ id: string; name: string; divisions: Division[] }[], { merge: false }>(),
+      ]);
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (matches.error?.code === UNKNOWN_VIEW) return null;
+      if (matches.error) throw matches.error;
+      if (teams.error) throw teams.error;
+      return {
+        matches: matches.data.map((row) => ({ ...toScheduledMatch(row), played: row.played })),
+        teams: teams.data,
+        // Les colonnes de l'ADR 0064 manquent tant que la base en ligne n'a pas leur migration.
+        canRule: matches.data.every((row) => row.cancelled !== undefined),
+      };
+    },
+    async scheduleMatch(editionId, version, match) {
+      await command('schedule-match', { editionId, version, ...match });
+    },
+    async correctScheduledMatch(editionId, version, scheduledMatchId, match) {
+      await command('correct-scheduled-match', { editionId, version, scheduledMatchId, ...match });
+    },
+    async ruleScheduledMatch(editionId, version, scheduledMatchId, ruling) {
+      await command('rule-scheduled-match', { editionId, version, scheduledMatchId, ruling });
+    },
+    async deleteScheduledMatch(editionId, version, scheduledMatchId) {
+      await command('delete-scheduled-match', { editionId, version, scheduledMatchId });
+    },
     async importDirectory() {
       // Les joueurs, leurs alias et leurs équipes sont publics (ADR 0039).
       const db = rest(await accessToken());
@@ -693,6 +737,29 @@ export function supabaseSession(
         shifts,
         unlisted: simulation.players.length - shifts.length,
       };
+    },
+    async followedChannels() {
+      // Les chaînes suivies sont publiques (ADR 0031) : l'API ordinaire.
+      const db = rest(await accessToken());
+      const rows = await db
+        .from('followed_channels')
+        .select('login')
+        .eq('organization_id', await organizationId(db, organizationSlug))
+        .order('position')
+        .overrideTypes<{ login: string }[], { merge: false }>();
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (rows.error?.code === UNKNOWN_VIEW) return null;
+      if (rows.error) throw rows.error;
+      return rows.data.map((row) => row.login);
+    },
+    followChannel: async (channel) => {
+      await command('follow-channel', { channel });
+    },
+    unfollowChannel: async (login) => {
+      await command('unfollow-channel', { login });
+    },
+    reorderFollowedChannels: async (before, after) => {
+      await command('reorder-followed-channels', { before, after });
     },
     async publishPatchNote(rules, { title, reason, changeBefore, changeAfter }) {
       await command('publish-patch-note', { rules, title, reason, changeBefore, changeAfter });

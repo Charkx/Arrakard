@@ -33,6 +33,11 @@ describe('lazyAdminSource', () => {
         archiveEdition: () => Promise.resolve(),
         closeEdition: () => Promise.resolve(),
         recordMatch: () => Promise.resolve(2),
+        scheduledMatches: () => Promise.resolve(null),
+        scheduleMatch: () => Promise.resolve(),
+        correctScheduledMatch: () => Promise.resolve(),
+        ruleScheduledMatch: () => Promise.resolve(),
+        deleteScheduledMatch: () => Promise.resolve(),
         importDirectory: () => Promise.resolve({ players: [], teamTags: [] }),
         importedIn: () => Promise.resolve(null),
         publicationPreview: () =>
@@ -53,6 +58,10 @@ describe('lazyAdminSource', () => {
             unlisted: 0,
           }),
         publishPatchNote: () => Promise.resolve(),
+        followedChannels: () => Promise.resolve(['un']),
+        followChannel: () => Promise.resolve(),
+        unfollowChannel: () => Promise.resolve(),
+        reorderFollowedChannels: () => Promise.resolve(),
         importEdition: () =>
           Promise.resolve({ matches: 3, createdPlayers: 0, createdTeams: 0, transfers: 0 }),
       }),
@@ -64,6 +73,17 @@ describe('lazyAdminSource', () => {
     expect(await admin.draftMatches('e-1')).toEqual([]);
     expect(await admin.editionMatches('e-1')).toEqual([]);
     expect(await admin.registrations('e-1')).toBeNull();
+    expect(await admin.scheduledMatches('e-1')).toBeNull();
+    const scheduled = {
+      matchday: 3,
+      teamIds: ['t-1', 't-2'] as const,
+      date: '2026-12-18',
+      time: '21:00',
+    };
+    await admin.scheduleMatch('e-1', 2, scheduled);
+    await admin.correctScheduledMatch('e-1', 3, 'sm-1', scheduled);
+    await admin.ruleScheduledMatch('e-1', 4, 'sm-1', { kind: 'cancelled' });
+    await admin.deleteScheduledMatch('e-1', 5, 'sm-1');
     await admin.removeRegistration('e-1', 'r-1');
     expect(await admin.correctMatch('e-1', 2, 'm-1', blankMatch())).toEqual({
       eventMvpRemoved: false,
@@ -133,6 +153,10 @@ describe('lazyAdminSource', () => {
       changeBefore: 'Avant',
       changeAfter: 'Après',
     });
+    expect(await admin.followedChannels()).toEqual(['un']);
+    await admin.followChannel('deux');
+    await admin.unfollowChannel('un');
+    await admin.reorderFollowedChannels(['un', 'deux'], ['deux', 'un']);
     await admin.archiveEdition('e-1', 3);
     expect(load).toHaveBeenCalledOnce();
   });

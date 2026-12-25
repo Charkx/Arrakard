@@ -11,6 +11,10 @@ export function planFacts(rows: V2Rows): Facts {
     // La v1 n'avait ni barème par édition ni MVP de match.
     editions: rows.editions.map((e) => ({ ...e, scoring: null })),
     matches: rows.matches.map((m) => ({ ...m, mvp_player_id: null })),
+    teams: rows.teams.map((t) => ({
+      ...t,
+      archived_at: t.archived_at === null ? null : new Date(t.archived_at),
+    })),
     publications: rows.publications.map((p) => ({
       ...p,
       published_at: new Date(p.published_at),
