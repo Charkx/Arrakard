@@ -252,7 +252,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -274,6 +274,26 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase functions deploy schedule-match correct-scheduled-match delete-scheduled-match
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **Match annulé et forfait** ([ADR 0064](../adr/0064-match-annule-et-forfait.md)), en trois
+   temps aussi : la nouvelle fonction, la migration
+   `20261227100000_cancelled_and_forfeited_matches.sql`, puis **toute** la liste ci-dessus.
+
+   - La fonction d'abord : c'est la migration qui fait apparaître les boutons. Avant elle, le
+     site se passe des nouvelles colonnes.
+   - Pas les autres avant la migration : leur nouvelle version lit ces colonnes, et toute
+     commande échouerait. Les versions déjà en ligne, elles, marchent avant et après.
+   - Ne les oublie pas après : une ancienne `publish-edition` ferait jouer un match annulé, et une
+     ancienne `correct-scheduled-match` le corrigerait.
+
+   Si les matchs à venir ne sont pas encore en ligne, fais les deux d'un coup : leurs trois
+   fonctions et celle-ci, les migrations, puis toute la liste.
+
+   ```sh
+   supabase functions deploy rule-scheduled-match
    supabase db push --remote --dry-run
    supabase db push --remote
    ```
@@ -333,7 +353,7 @@ dépôt, ni dans une conversation.
    comme hors direct : l'ordre ne compte pas.
 
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`, 34 au 2026-12-25.
+   dossiers de `supabase/functions/`, 35 au 2026-12-25.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 

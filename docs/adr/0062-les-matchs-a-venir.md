@@ -1,6 +1,6 @@
 # 0062 — Les matchs à venir : un fait à part, joué par déduction
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; complété par [0064](0064-match-annule-et-forfait.md) (match annulé, forfait)
 - **Date** : 2026-12-25
 
 ## Contexte
@@ -40,7 +40,8 @@ passé : il reste affiché pendant qu'il se joue, jusqu'à minuit. La journée e
   les équipes changent, il n'est plus joué.
 - Supprimer un match à venir déjà joué est **refusé** : le match publié perdrait sa journée, ou
   prendrait celle du match retour. Il faut d'abord supprimer le match publié.
-- Une saison clôturée refuse la saisie et la correction, mais laisse supprimer un match jamais joué.
+- Une saison clôturée refuse la saisie et la correction, mais laisse supprimer un match jamais joué
+  (sauf un forfait, ADR 0064).
 
 ## Options écartées
 
