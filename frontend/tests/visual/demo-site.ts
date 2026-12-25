@@ -8,6 +8,7 @@ import type { PlayerProfile } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
 import {
+  aBadge,
   aHeader,
   aHomeRecap,
   anUpcomingInhouse,
@@ -380,6 +381,36 @@ const TIMELINE = [
   }),
 ];
 
+const HARBOUR_NIGHT = {
+  editionId: 'e-1',
+  editionName: 'IH des Phares',
+  editionDate: '2026-11-20',
+};
+const GREAT_LAN = {
+  editionId: 'e-lan',
+  editionName: 'LAN des Gardiens du Grand Large',
+  editionDate: '2026-10-17',
+};
+
+/** Les badges inventés de Lanterne : un par rareté au moins, un gagné souvent, une LAN. */
+const BADGES = [
+  aBadge({ ...GREAT_LAN, kind: 'champion' }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'flawless', count: 2 }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'unbeaten' }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'executioner' }),
+  aBadge({ ...GREAT_LAN, kind: 'lan' }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'attendee' }),
+  aBadge({ ...GREAT_LAN, kind: 'attendee' }),
+  ...[1, 2, 3, 4].map((month) =>
+    aBadge({
+      kind: 'attendee',
+      editionId: `e-old-${String(month)}`,
+      editionName: `IH des Embruns #${String(month)}`,
+      editionDate: `2026-0${String(month)}-14`,
+    }),
+  ),
+];
+
 /** Les cartes de la saison ; l'équipe de Zaun n'en a pas. */
 const CARDS = [
   ...entries,
@@ -699,6 +730,7 @@ export const DEMO_SITE: SiteData = {
       profile: LANTERNE,
       matches: LANTERNE_MATCHES,
       timeline: TIMELINE,
+      badges: BADGES,
     },
     'p-fanal': {
       profile: FANAL,
@@ -712,6 +744,7 @@ export const DEMO_SITE: SiteData = {
     'p-embrun': {
       profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
       matches: [],
+      badges: [],
     },
     'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
     // Une carte Bronze dont le joueur a déjà débloqué des titres.

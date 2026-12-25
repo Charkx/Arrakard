@@ -38,6 +38,17 @@ const PAGES: readonly {
   { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },
   { name: 'profil-matchs', address: '/player/p-lanterne?tab=matches', shows: 'Hors saison' },
   { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
+  { name: 'profil-trophees', address: '/player/p-lanterne?tab=trophies', shows: 'Bourreau' },
+  {
+    name: 'profil-trophees-aucun',
+    address: '/player/p-embrun?tab=trophies',
+    shows: 'Aucun badge pour l’instant',
+  },
+  {
+    name: 'profil-trophees-indisponibles',
+    address: '/player/p-vigie?tab=trophies',
+    shows: 'Les trophées ne sont pas disponibles',
+  },
   {
     name: 'profil-matchs-aucun',
     address: '/player/p-embrun?tab=matches',
@@ -976,6 +987,7 @@ for (const [tab, texts] of [
   ['timeline', '.pp-step'],
   ['matches', '.pp-champion-name'],
   ['statistics', '.pp-champion-name'],
+  ['trophies', '.pp-badge-name, .pp-origins a'],
 ] as const) {
   test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un nom`, async ({
     page,

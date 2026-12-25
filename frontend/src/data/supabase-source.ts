@@ -7,6 +7,7 @@ import {
   seasonScope,
   teamsAreRosters,
   topRiser,
+  type BadgeKind,
   type BannerPattern,
   type Division,
   type RatingBreakdown,
@@ -43,6 +44,7 @@ import type {
   MergedPlayer,
   PlayedMatch,
   PlayerPageData,
+  BadgeWinView,
   TimelineStepView,
 } from '../features/player/player.ts';
 import { permanentTeam, type TeamWithColor } from '../shared/identity/team-colors.ts';
@@ -626,6 +628,23 @@ const toCustomization = (row: PlayerCardViewRow): PlayerCustomization => ({
 // Un identifiant (joueur, édition, publication) est un UUID : une adresse mal formée ne va pas jusqu'à la base.
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Une ligne de la vue `player_badges_view` (migration 20261225110000_player_badges.sql). */
+interface PlayerBadgeViewRow {
+  readonly kind: BadgeKind;
+  readonly count: number;
+  readonly edition_id: string;
+  readonly edition_name: string;
+  readonly edition_date: string;
+}
+
+const toBadgeWin = (row: PlayerBadgeViewRow): BadgeWinView => ({
+  kind: row.kind,
+  count: row.count,
+  editionId: row.edition_id,
+  editionName: row.edition_name,
+  editionDate: row.edition_date,
+});
+
 async function loadPlayer(
   client: PostgrestClient,
   slug: string,
@@ -635,7 +654,7 @@ async function loadPlayer(
   const organization = await organizationId(client, slug);
   // Profil et matchs en même temps : les matchs ne servent à rien sans profil,
   // mais les attendre l'un après l'autre coûte un aller-retour sur mobile.
-  const [profile, matches, card, timeline, teamColors] = await Promise.all([
+  const [profile, matches, card, timeline, badges, teamColors] = await Promise.all([
     client
       .from('player_profile_view')
       .select('*')
@@ -666,6 +685,12 @@ async function loadPlayer(
       .order('published_at')
       .order('publication_id')
       .overrideTypes<PlayerTimelineViewRow[], { merge: false }>(),
+    client
+      .from('player_badges_view')
+      .select('kind, count, edition_id, edition_name, edition_date')
+      .eq('organization_id', organization)
+      .eq('player_id', playerId)
+      .overrideTypes<PlayerBadgeViewRow[], { merge: false }>(),
     loadTeamColors(client, organization),
   ]);
   if (profile.error) throw profile.error;
@@ -682,6 +707,7 @@ async function loadPlayer(
     ...(timeline.data && {
       timeline: timeline.data.filter((step) => step.season_id === row.season_id).map(toStep),
     }),
+    ...(badges.data && { badges: badges.data.map(toBadgeWin) }),
     profile: {
       playerId: row.player_id,
       nickname: row.nickname,
