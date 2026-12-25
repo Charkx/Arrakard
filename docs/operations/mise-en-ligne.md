@@ -171,11 +171,6 @@ Vérification, qui doit afficher `"protected":true` :
 curl -s https://api.github.com/repos/Charkx/Arrakard/branches/main | grep -o '"protected":[a-z]*'
 ```
 
-## 8. Prévenir la communauté
-
-Non fait, au choix de Charly : le site n'était pas encore officiel. Le texte préparé,
-[Annonce des écarts connus](annonce-ecarts.md), décrit la v1 et ne se publie plus tel quel.
-
 ## Ne plus recharger la v1
 
 La v1 est arrêtée ([ADR 0065](../adr/0065-la-v1-est-arretee-sans-bascule.md)). Après une
