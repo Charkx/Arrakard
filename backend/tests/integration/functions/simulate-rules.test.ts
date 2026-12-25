@@ -63,7 +63,10 @@ describe('la fonction simulate-rules', () => {
       rules: 'e1_e2',
       previousRules: 'v1',
       seasonId: SEASON_ID,
-      players: [{ playerId: ZEPHYR_ID }, { playerId: SIROCCO_ID }],
+      players: [
+        { playerId: ZEPHYR_ID, ratingBefore: 66, ratingAfter: 66 },
+        { playerId: SIROCCO_ID, ratingBefore: 60, ratingAfter: 60 },
+      ],
     });
     const [written] = await sql<{ notes: number; logged: number }[]>`
       select (select count(*)::int from patch_notes where organization_id = ${organizationId}) as notes,

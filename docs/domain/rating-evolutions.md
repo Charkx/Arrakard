@@ -51,7 +51,9 @@ forme ajoutent des critères : ils passent en dernier, s'ils sont retenus.
   2 ou 5. La forme récente du glossaire porte sur 3 matchs : la compter sur 5 changerait sa
   définition.
 - Ce tableau est la source des chiffres du questionnaire : les corriger ensemble.
-- Le script de calcul n'est pas dans le dépôt : le simulateur (#97) fera ce travail.
+- Le script de calcul n'est pas dans le dépôt. La simulation du serveur (#97) compare les
+  formules déjà écrites dans le domaine (`v1`, `e1_e2`) ; une autre proposition de ce tableau
+  s'y essaiera une fois sa formule écrite.
 
 ## Limites
 
