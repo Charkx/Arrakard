@@ -73,6 +73,8 @@ function serving(rosters: Rosters = ROSTERS) {
     importEdition: () => Promise.reject(new Error('Hors sujet.')),
     publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
+    simulateRules: () => Promise.reject(new Error('Hors sujet.')),
+    publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 
@@ -95,7 +97,7 @@ describe('la page des équipes', () => {
       ...serving(),
       editions: () => Promise.resolve([]),
       activeSeason: () => Promise.resolve(null),
-      latestRules: () => Promise.resolve('v1' as const),
+      latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     };
     openSite('/admin', { auth: authAs(ADMIN), admin });
 

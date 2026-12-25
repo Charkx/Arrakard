@@ -463,6 +463,27 @@ const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) =>
 /** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
 const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
 
+const DEMO_SHIFTS = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
+  const ratingBefore = RATINGS_BEFORE[i] ?? null;
+  // Le dernier n'avait que des escales : il n'a plus de note.
+  const ratingAfter = i === PLAYERS.length - 1 ? null : (RATINGS[i] ?? null);
+  return aShift({
+    playerId,
+    nickname,
+    teamTag: team,
+    dominantRole: role,
+    ratingBefore,
+    ratingAfter,
+    tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
+    tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
+  });
+});
+
+/** De `v1` à `e1_e2` : la formule en vigueur compte tout, donc chacun a déjà une note. */
+const SIMULATED_SHIFTS = DEMO_SHIFTS.map((shift) =>
+  shift.ratingBefore === null ? { ...shift, ratingBefore: 71, tierBefore: tierOf(71) } : shift,
+);
+
 const PATCH_NOTES = [
   aPatchNote({
     patchNoteId: 'n-2',
@@ -472,21 +493,7 @@ const PATCH_NOTES = [
     reason: 'Une règle inventée, pour les captures.\n\nElle tient en deux paragraphes.',
     changeBefore: 'Escale : poids 2',
     changeAfter: 'Escale : poids 1',
-    shifts: PLAYERS.map(({ playerId, nickname, team, role }, i) => {
-      const ratingBefore = RATINGS_BEFORE[i] ?? null;
-      // Le dernier n'avait que des escales : il n'a plus de note.
-      const ratingAfter = i === PLAYERS.length - 1 ? null : (RATINGS[i] ?? null);
-      return aShift({
-        playerId,
-        nickname,
-        teamTag: team,
-        role,
-        ratingBefore,
-        ratingAfter,
-        tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
-        tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
-      });
-    }),
+    shifts: DEMO_SHIFTS,
   }),
   aPatchNote({ publishedAt: '2026-08-20T18:00:00.000Z', betweenSeasons: true, shifts: [] }),
 ];
@@ -1213,7 +1220,14 @@ export const DEMO_ADMIN: AdminSource = {
       },
     ]),
   activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
-  latestRules: () => Promise.resolve('v1'),
+  latestRules: () => Promise.resolve({ rules: 'v1', formulaNumber: 0 }),
+  simulateRules: () =>
+    Promise.resolve({
+      previousRules: 'v1',
+      betweenSeasons: false,
+      shifts: SIMULATED_SHIFTS,
+      unlisted: 1,
+    }),
   editionForm: (editionId) =>
     Promise.resolve({
       edition:
@@ -1331,6 +1345,15 @@ const SEVERAL_DRAFTS: AdminSource = {
 /** Les états de l'espace admin, choisis par `/admin?drafts=…`. */
 export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = {
   plusieurs: SEVERAL_DRAFTS,
+  'entre-saisons': {
+    ...DEMO_ADMIN,
+    simulateRules: () =>
+      Promise.resolve({ previousRules: 'v1', betweenSeasons: true, shifts: [], unlisted: 0 }),
+  },
+  'sans-simulation': {
+    ...DEMO_ADMIN,
+    simulateRules: () => Promise.reject(new Error('Fonction absente')),
+  },
   attente: { ...DEMO_ADMIN, editions: () => new Promise<never>(() => undefined) },
   panne: REFUSED,
 };

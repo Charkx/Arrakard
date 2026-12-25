@@ -84,7 +84,7 @@ function serving(
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
-    latestRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     activeSeason: vi.fn(() => Promise.resolve(season)),
     openSeason: vi.fn((name: string) => {
       season = { id: 's-new', name: name.trim() };
@@ -118,6 +118,8 @@ function serving(
     importEdition: () => Promise.reject(new Error('Hors sujet.')),
     publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
+    simulateRules: () => Promise.reject(new Error('Hors sujet.')),
+    publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 
@@ -253,7 +255,7 @@ describe('l’espace admin', () => {
     expect(within(next).getByText('Tournoi de Noël')).toBeTruthy();
     expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
     const rules = screen.getByRole('region', { name: 'Formule de note' });
-    expect(within(rules).getByText('v1')).toBeTruthy();
+    expect(within(rules).getByText('v1.0')).toBeTruthy();
     const notes = within(rules).getByRole('link', { name: /Notes de patch/ });
     expect(notes.getAttribute('href')).toBe('/patch-notes');
   });

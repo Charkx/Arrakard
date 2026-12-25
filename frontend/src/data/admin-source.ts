@@ -1,16 +1,23 @@
-import type { Division, ImportDecisions, MatchEntry, NumberedRow } from '@arrakis/backend/domain';
+import type {
+  Division,
+  ImportDecisions,
+  MatchEntry,
+  NumberedRow,
+  RatingRulesName,
+} from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
 import type {
   AdminEdition,
   DraftMatch,
   EditionChange,
-  RatingRulesName,
+  LatestRules,
 } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
 import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { NamedPreview, PublicationResult } from '../features/admin/preview.ts';
+import type { NamedSimulation, PatchNoteText } from '../features/admin/simulation.ts';
 import type { RosterPlace, Rosters } from '../features/admin/teams.ts';
 import { loadOnce } from './load-once.ts';
 
@@ -57,7 +64,7 @@ export interface AdminSource {
   /** La dernière commande sur l'édition, d'après le journal ; null s'il n'en a aucune. */
   lastEditionChange(editionId: string): Promise<EditionChange | null>;
   /** La dernière formule (glossaire, ADR 0060). */
-  latestRules(): Promise<RatingRulesName>;
+  latestRules(): Promise<LatestRules>;
   /** La saison ouverte, ou null entre deux saisons. */
   activeSeason(): Promise<ActiveSeason | null>;
   /** Ouvre une saison ; refuse (`CommandFailed`) tant qu'une autre est ouverte. */
@@ -127,6 +134,10 @@ export interface AdminSource {
     version: number,
     eventMvpPlayerId: string | null,
   ): Promise<PublicationResult>;
+  /** Ce que cette formule changerait aux notes de la saison active, sans rien écrire (ADR 0042). */
+  simulateRules(rules: RatingRulesName): Promise<NamedSimulation>;
+  /** Publie une note de patch : cette formule entre en vigueur (ADR 0060). */
+  publishPatchNote(rules: RatingRulesName, text: PatchNoteText): Promise<void>;
   /** Archive une édition sans match. */
   archiveEdition(editionId: string, version: number): Promise<void>;
 }
@@ -175,6 +186,8 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     publicationPreview: async (editionId) => (await source()).publicationPreview(editionId),
     publishEdition: async (editionId, version, eventMvpPlayerId) =>
       (await source()).publishEdition(editionId, version, eventMvpPlayerId),
+    simulateRules: async (rules) => (await source()).simulateRules(rules),
+    publishPatchNote: async (rules, text) => (await source()).publishPatchNote(rules, text),
     archiveEdition: async (editionId, version) =>
       (await source()).archiveEdition(editionId, version),
   };

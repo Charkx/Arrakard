@@ -1,28 +1,19 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { formulaName } from '../../shared/formula.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
-import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
-import { PlayerName } from '../../shared/identity/PlayerName.tsx';
-import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
+import { byImpact } from '../../shared/rating-shifts/rating-shifts.ts';
+import { ShiftList } from '../../shared/rating-shifts/ShiftList.tsx';
 import { todayInParis } from '../../shared/today.ts';
-import {
-  byImpact,
-  findPlayers,
-  gapOf,
-  mostAffected,
-  type PlayerShift,
-  type PublishedPatchNote,
-} from './patch-notes.ts';
+import { findPlayers, mostAffected, type PublishedPatchNote } from './patch-notes.ts';
 import './patch-notes.css';
 
 const loadPatchNotes = (source: DataSource) => source.loadPatchNotes();
@@ -174,77 +165,7 @@ function Shifts({ note }: { readonly note: PublishedPatchNote }) {
           (found === 0 ? t('patch.notFound') : t(`patch.found.${form(found)}`, { n: found }))}
       </p>
       {!searching && found === 0 && <p className="patch-text">{t('patch.nothingMoves')}</p>}
-      {found > 0 && (
-        <ul className="patch-shifts" aria-labelledby={title}>
-          {shown.map((shift) => (
-            <ShiftRow key={shift.playerId} shift={shift} />
-          ))}
-        </ul>
-      )}
+      {found > 0 && <ShiftList shifts={shown} labelledBy={title} />}
     </section>
-  );
-}
-
-function ShiftRow({ shift }: { readonly shift: PlayerShift }) {
-  const { t } = useI18n();
-  const { playerId, nickname, teamTag, ratingBefore, ratingAfter, tierBefore, tierAfter } = shift;
-  const role = t(`lb.role.${shift.role}`);
-  const gap = gapOf(shift);
-  const newTier = gap !== null && tierAfter !== tierBefore ? tierAfter : null;
-  return (
-    <li>
-      <PlayerAvatar nickname={nickname} tier={tierAfter} />
-      <div className="patch-player">
-        <PlayerName nickname={nickname}>
-          <Link to={`/player/${playerId}`}>{nickname}</Link>
-        </PlayerName>
-        <span className="patch-label">{teamTag === null ? role : `${role} · ${teamTag}`}</span>
-      </div>
-      <div className="patch-ratings">
-        <span className="patch-gap">
-          <Rating when={t('patch.before')} rating={ratingBefore} className="patch-old" />
-          <span aria-hidden="true">→</span>
-          <Rating when={t('patch.after')} rating={ratingAfter} className="patch-new" />
-          {gap !== null && <Gap gap={gap} />}
-        </span>
-        {newTier !== null && (
-          <span>
-            <span className="sr-only">{t('patch.newTier')} </span>
-            <TierLabel tier={newTier} />
-          </span>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function Rating({
-  when,
-  rating,
-  className,
-}: {
-  readonly when: string;
-  readonly rating: number | null;
-  readonly className: string;
-}) {
-  const { t } = useI18n();
-  return (
-    <span>
-      <span className="sr-only">{when} </span>
-      <span className={rating === null ? 'patch-unrated' : className}>
-        {rating ?? t('patch.unrated')}
-      </span>
-    </span>
-  );
-}
-
-/** L'écart signé et coloré ; un tiret quand la note ne bouge pas. */
-function Gap({ gap }: { readonly gap: number }) {
-  if (gap === 0) return <span className="patch-still">–</span>;
-  return (
-    <strong className={gap > 0 ? 'patch-up' : 'patch-down'}>
-      {gap > 0 ? '+' : ''}
-      {gap}
-    </strong>
   );
 }
