@@ -710,6 +710,14 @@ export const DEMO_SITE: SiteData = {
       ['p-epave', 'Épave'],
     ]),
   },
+  reviews: {
+    's-3/p-lanterne': {
+      startRating: 61,
+      bestEdition: { name: 'ArrakIn House #5', gain: 14 },
+      position: { rank: 3, rankedPlayers: 10 },
+      eventMvpTitles: 1,
+    },
+  },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
   listedEditions: [
     aListedEdition({

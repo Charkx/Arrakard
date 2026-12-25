@@ -32,6 +32,7 @@ export const PROJECTION_TABLES = [
   'recap_risers',
   'player_timeline',
   'season_rewards',
+  'season_reviews',
   'patch_note_shifts',
   'player_badges',
   'scheduled_match_results',
