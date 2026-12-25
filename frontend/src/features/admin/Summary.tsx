@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import {
@@ -73,7 +74,14 @@ export function Summary({
       <SummaryCard
         label={t('admin.summary.rules')}
         value={t(`admin.rules.${rules}`)}
-        detail={<p className="admin-card-detail">{t(`admin.rules.${rules}.detail`)}</p>}
+        detail={
+          <>
+            <p className="admin-card-detail">{t(`admin.rules.${rules}.detail`)}</p>
+            <Link className="admin-card-link" to="/patch-notes">
+              {t('patch.title')} →
+            </Link>
+          </>
+        }
       />
     </div>
   );

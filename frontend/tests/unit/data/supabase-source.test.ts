@@ -985,3 +985,136 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
     expect(album.players).toMatchObject([{ nickname: 'Lanterne', kda: 3.5 }]);
   });
 });
+
+describe('lire les notes de patch (ADR 0060)', () => {
+  const aNoteRow = (row: Row = {}): Row => ({
+    patch_note_id: 'n-1',
+    formula_number: 1,
+    published_at: '2026-10-01T18:00:00+00:00',
+    season_id: 's-1',
+    title: 'Le large compte double',
+    reason: 'Les longues traversées pesaient trop peu.',
+    change_before: 'Une fois',
+    change_after: 'Deux fois',
+    ...row,
+  });
+  const aShiftRow = (row: Row = {}): Row => ({
+    player_id: 'p-1',
+    dominant_role: 'TOP',
+    rating_before: 82,
+    rating_after: 78,
+    tier_before: 'gold',
+    tier_after: 'silver',
+    ...row,
+  });
+  const PLAYER_ROW = { player_id: 'p-1', nickname: 'Hauban', archived: false, team_tag: 'PHA' };
+  /** Une vraie panne, et non une vue que la base n'a pas encore. */
+  const breakDown = () => {
+    vi.stubGlobal('fetch', (input: string | URL) =>
+      Promise.resolve(
+        String(input).includes('organizations')
+          ? Response.json([{ id: 'org-1' }])
+          : Response.json({ code: 'XX000', message: 'Panne' }, { status: 500 }),
+      ),
+    );
+  };
+
+  it('donne chaque note de patch, et l’avant/après avec le pseudo et l’équipe', async () => {
+    serveEdition(
+      {},
+      {
+        patch_notes_view: [aNoteRow()],
+        patch_note_shifts: [aShiftRow()],
+        player_profile_view: [PLAYER_ROW],
+      },
+    );
+
+    const notes = await supabaseSource().loadPatchNotes();
+
+    expect(notes).toEqual([
+      {
+        patchNoteId: 'n-1',
+        formulaNumber: 1,
+        publishedAt: '2026-10-01T18:00:00+00:00',
+        title: 'Le large compte double',
+        reason: 'Les longues traversées pesaient trop peu.',
+        changeBefore: 'Une fois',
+        changeAfter: 'Deux fois',
+        betweenSeasons: false,
+        shifts: [
+          {
+            playerId: 'p-1',
+            nickname: 'Hauban',
+            teamTag: 'PHA',
+            role: 'TOP',
+            ratingBefore: 82,
+            ratingAfter: 78,
+            tierBefore: 'gold',
+            tierAfter: 'silver',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('les demande de la plus récente à la plus ancienne, dans la communauté', async () => {
+    const asked = serveEdition({}, { patch_notes_view: [aNoteRow()] });
+
+    await supabaseSource().loadPatchNotes();
+
+    expect(asked.get('patch_notes_view')?.get('order')).toBe('formula_number.desc');
+    for (const view of ['patch_notes_view', 'patch_note_shifts', 'player_profile_view']) {
+      expect(asked.get(view)?.get('organization_id')).toBe('eq.org-1');
+    }
+    expect(asked.get('patch_note_shifts')?.get('patch_note_id')).toBe('eq.n-1');
+  });
+
+  it('écarte un joueur archivé : il est masqué des pages publiques', async () => {
+    serveEdition(
+      {},
+      {
+        patch_notes_view: [aNoteRow()],
+        patch_note_shifts: [aShiftRow(), aShiftRow({ player_id: 'p-2' })],
+        player_profile_view: [
+          PLAYER_ROW,
+          { player_id: 'p-2', nickname: 'Épave', archived: true, team_tag: null },
+        ],
+      },
+    );
+
+    const [note] = await supabaseSource().loadPatchNotes();
+
+    expect(note?.shifts.map(({ nickname }) => nickname)).toEqual(['Hauban']);
+  });
+
+  it('reconnaît une note de patch publiée entre deux saisons', async () => {
+    serveEdition({}, { patch_notes_view: [aNoteRow({ season_id: null })] });
+
+    const [note] = await supabaseSource().loadPatchNotes();
+
+    expect(note).toMatchObject({ betweenSeasons: true, shifts: [] });
+  });
+
+  it('n’en donne aucune, et la formule d’origine, tant que la base en ligne n’a pas la vue', async () => {
+    serveEdition({}, { patch_notes_view: 'fails' });
+
+    expect(await supabaseSource().loadPatchNotes()).toEqual([]);
+    expect(await supabaseSource().loadFormulaNumber()).toBe(0);
+  });
+
+  it('échoue sur une vraie panne : la page ne dit pas que la formule est celle d’origine', async () => {
+    breakDown();
+
+    await expect(supabaseSource().loadPatchNotes()).rejects.toMatchObject({ code: 'XX000' });
+    await expect(supabaseSource().loadFormulaNumber()).rejects.toMatchObject({ code: 'XX000' });
+  });
+
+  it('donne le numéro de la dernière formule, 0 sans note de patch', async () => {
+    const asked = serveEdition({}, { patch_notes_view: [{ formula_number: 2 }] });
+    expect(await supabaseSource().loadFormulaNumber()).toBe(2);
+    expect(asked.get('patch_notes_view')?.get('order')).toBe('formula_number.desc');
+
+    serveEdition({}, { patch_notes_view: [] });
+    expect(await supabaseSource().loadFormulaNumber()).toBe(0);
+  });
+});

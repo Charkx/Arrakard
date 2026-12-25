@@ -15,6 +15,7 @@ import type { RegisteredPlayer } from '#src/shared/registration/registration.ts'
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
+import type { PlayerShift, PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type {
   TimelineStepView,
@@ -315,6 +316,33 @@ export const aHomeRecap = (overrides: Partial<HomeRecap> = {}): HomeRecap => ({
   ...overrides,
 });
 
+/** L'avant/après d'un joueur. Sans identifiant précisé, son pseudo en tient lieu. */
+export const aShift = (overrides: Partial<PlayerShift> = {}): PlayerShift => ({
+  playerId: overrides.nickname ?? 'p-lanterne',
+  nickname: 'Lanterne',
+  teamTag: 'PHA',
+  role: 'MID',
+  ratingBefore: 78,
+  ratingAfter: 75,
+  tierBefore: 'silver',
+  tierAfter: 'silver',
+  ...overrides,
+});
+
+/** Une note de patch inventée, la première, publiée pendant une saison. */
+export const aPatchNote = (overrides: Partial<PublishedPatchNote> = {}): PublishedPatchNote => ({
+  patchNoteId: 'n-1',
+  formulaNumber: 1,
+  publishedAt: '2026-10-01T18:00:00.000Z',
+  title: 'Le large compte double',
+  reason: 'Les longues traversées pesaient trop peu.',
+  changeBefore: 'Une traversée compte une fois',
+  changeAfter: 'Une traversée compte deux fois',
+  betweenSeasons: false,
+  shifts: [aShift()],
+  ...overrides,
+});
+
 export interface SiteData {
   readonly home?: Partial<HomeData> | 'fails';
   readonly leaderboard?: LeaderboardData | 'fails';
@@ -337,6 +365,8 @@ export interface SiteData {
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
+  /** Les notes de patch, de la plus récente à la plus ancienne ; par défaut, aucune. */
+  readonly patchNotes?: readonly PublishedPatchNote[] | 'fails';
   /** Des lectures à remplacer une par une : une attente, une panne qui passe. */
   readonly source?: Partial<DataSource>;
   /** La connexion ; par défaut, personne n'est connecté. */
@@ -422,6 +452,7 @@ export function inMemorySource({
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
+  patchNotes = [],
   source = {},
 }: SiteData): DataSource {
   const fails = () => Promise.reject(new Error('Base injoignable'));
@@ -455,6 +486,9 @@ export function inMemorySource({
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
     loadRegistrations: registrations,
     loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),
+    loadPatchNotes: () => (patchNotes === 'fails' ? fails() : Promise.resolve(patchNotes)),
+    loadFormulaNumber: () =>
+      patchNotes === 'fails' ? fails() : Promise.resolve(patchNotes[0]?.formulaNumber ?? 0),
     ...source,
   };
 }

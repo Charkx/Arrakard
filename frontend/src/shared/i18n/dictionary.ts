@@ -389,6 +389,8 @@ const fr = {
   'position.above': 'Juste au-dessus',
   'position.below': 'Juste en dessous',
   'position.tierAverage': 'Moyenne du palier',
+  'position.formula': 'Formule {formula}',
+  'position.patchNotes': 'notes de patch',
   'position.unranked':
     'Pas encore classé : il faut {n} parties dans la saison pour apparaître au classement.',
   'why.title': 'D’où vient la note',
@@ -827,7 +829,34 @@ const fr = {
   'how.formula.text':
     'La même pour tous : impact {impact} %, consistance {consistency} %, clutch {clutch} %. Plus une édition a de prestige, plus ses matchs pèsent dans les sous-notes.',
   'how.formula.patchNotes':
-    'Les notes de patch viendront plus tard : quand une règle de calcul changera, elles diront ce qui change, pourquoi, et la note de chacun avant et après.',
+    'Quand une règle de calcul change, une note de patch explique ce qui change, pourquoi, et la note de chacun avant et après.',
+
+  'patch.title': 'Notes de patch',
+  'patch.intro':
+    'Quand une règle de calcul change, on publie ce qui change, pourquoi, et la note de chacun avant et après.',
+  'patch.none': 'Aucune note de patch',
+  'patch.none.message':
+    'La formule de la note est celle d’origine, la {formula}. Elle n’a jamais changé.',
+  'patch.origin': 'Formule d’origine',
+  'patch.origin.text': 'La formule de départ, avant toute note de patch.',
+  'patch.before': 'Avant',
+  'patch.after': 'Après',
+  'patch.mostAffected': 'Les joueurs les plus touchés',
+  'patch.everyone': 'L’avant/après de chaque joueur',
+  'patch.search': 'Rechercher un joueur',
+  'patch.showEveryone': 'Voir tous les joueurs ({n})',
+  'patch.showAffected': 'Voir les plus touchés',
+  'patch.found.one': '{n} joueur trouvé',
+  'patch.found.other': '{n} joueurs trouvés',
+  'patch.notFound': 'Aucun joueur noté ne porte ce pseudo.',
+  'patch.nothingMoves': 'Aucune note ne change.',
+  'patch.unrated': 'Non noté',
+  'patch.newTier': 'Nouveau palier :',
+  'patch.betweenSeasons':
+    'Publiée entre deux saisons : aucune note n’était à recalculer, il n’y a donc pas d’avant/après.',
+  'patch.nobodyRated': 'Aucun joueur n’avait de note à ce moment de la saison.',
+  'patch.error':
+    'Les notes de patch n’ont pas pu être chargées. Vérifie ta connexion, puis réessaie.',
 
   'editions.title': 'Événements',
   'editions.intro':
@@ -1288,6 +1317,8 @@ const en: Record<TextKey, string> = {
   'position.above': 'Just above',
   'position.below': 'Just below',
   'position.tierAverage': 'Tier average',
+  'position.formula': 'Formula {formula}',
+  'position.patchNotes': 'patch notes',
   'position.unranked':
     'Not ranked yet: it takes {n} games in the season to appear on the leaderboard.',
   'why.title': 'Where the rating comes from',
@@ -1715,7 +1746,32 @@ const en: Record<TextKey, string> = {
   'how.formula.text':
     'The same for everyone: impact {impact}%, consistency {consistency}%, clutch {clutch}%. The more prestige an edition has, the more its matches weigh in the sub-ratings.',
   'how.formula.patchNotes':
-    'Patch notes will come later: when a calculation rule changes, they will say what changes, why, and everyone’s rating before and after.',
+    'When a calculation rule changes, a patch note explains what changes, why, and everyone’s rating before and after.',
+
+  'patch.title': 'Patch notes',
+  'patch.intro':
+    'When a rating rule changes, we publish what changes, why, and everyone’s rating before and after.',
+  'patch.none': 'No patch notes',
+  'patch.none.message': 'The rating formula is the original one, {formula}. It has never changed.',
+  'patch.origin': 'Original formula',
+  'patch.origin.text': 'The starting formula, before any patch note.',
+  'patch.before': 'Before',
+  'patch.after': 'After',
+  'patch.mostAffected': 'Most affected players',
+  'patch.everyone': 'Every player, before and after',
+  'patch.search': 'Search for a player',
+  'patch.showEveryone': 'See all players ({n})',
+  'patch.showAffected': 'See the most affected',
+  'patch.found.one': '{n} player found',
+  'patch.found.other': '{n} players found',
+  'patch.notFound': 'No rated player has this name.',
+  'patch.nothingMoves': 'No rating changes.',
+  'patch.unrated': 'Unrated',
+  'patch.newTier': 'New tier:',
+  'patch.betweenSeasons':
+    'Published between two seasons: there was no rating to recompute, so there is no before and after.',
+  'patch.nobodyRated': 'No player had a rating at that point of the season.',
+  'patch.error': 'The patch notes could not be loaded. Check your connection, then try again.',
 
   'editions.title': 'Events',
   'editions.intro':
