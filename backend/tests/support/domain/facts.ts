@@ -73,6 +73,7 @@ export function facts(...parts: Part[]): Facts {
     performances: parts.flatMap((p) => p.performances),
     players: [...ids].map((id) => ({ id, nickname: id })),
     publications: [],
+    patchNotes: [],
   };
 }
 

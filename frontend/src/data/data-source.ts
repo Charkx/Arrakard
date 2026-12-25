@@ -1,9 +1,11 @@
 import type { AlbumData } from '../features/album/album.ts';
+import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { HomeData } from '../features/home/home.ts';
 import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
+import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
 import type { TeamPageData } from '../features/team/team.ts';
 import type { RecapData } from '../shared/recap/recap.ts';
@@ -22,6 +24,15 @@ export interface DataSource {
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
   loadTeam(teamId: string): Promise<TeamPageData | null>;
+  /**
+   * De quoi faire la fiche de match de deux équipes permanentes dans une édition ; null si
+   * l'une des trois n'existe pas, si l'équipe est la même ou si l'édition n'en oppose pas.
+   */
+  loadCommentatorSheet(
+    editionId: string,
+    teamA: string,
+    teamB: string,
+  ): Promise<CommentatorSheetData | null>;
   /** Toutes les éditions, sans les archivées : la page Événements. */
   loadEditions(): Promise<readonly ListedEdition[]>;
   /** Une édition : son en-tête, son classement de soirée, ses matchs ; null si elle n'existe pas. */
@@ -33,4 +44,11 @@ export interface DataSource {
   loadRegistrations(editionId: string): Promise<readonly RegisteredPlayer[] | null>;
   /** Le récap d'une publication : ce qu'elle a changé ; null s'il n'existe pas. */
   loadRecap(publicationId: string): Promise<RecapData | null>;
+  /**
+   * Les notes de patch, de la plus récente à la plus ancienne, avec leur avant/après sans les
+   * joueurs archivés ; aucune tant que la base en ligne n'a pas la vue (ADR 0060).
+   */
+  loadPatchNotes(): Promise<readonly PublishedPatchNote[]>;
+  /** Le numéro de la dernière formule (glossaire) ; 0 pour la formule d'origine. */
+  loadFormulaNumber(): Promise<number>;
 }

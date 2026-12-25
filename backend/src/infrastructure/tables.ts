@@ -16,6 +16,7 @@ export const FACT_TABLES = [
   'matches',
   'performances',
   'publications',
+  'patch_notes',
   'edition_participants',
   'card_customizations',
   'registrations',
@@ -30,6 +31,7 @@ export const PROJECTION_TABLES = [
   'recap_risers',
   'player_timeline',
   'season_rewards',
+  'patch_note_shifts',
 ] as const;
 
 export type FactTable = (typeof FACT_TABLES)[number];

@@ -71,6 +71,12 @@ describe.each(['Navigation principale', 'Navigation mobile'])('la barre « %s »
     expect(activeLinkOf(bar)).toEqual([['Événements', 'true']]);
   });
 
+  it('range une page rangée sous une édition sous Événements', () => {
+    openSite('/event/e-1/sheet/t-1/t-2');
+
+    expect(activeLinkOf(bar)).toEqual([['Événements', 'true']]);
+  });
+
   it('ne signale rien sur une page hors de ses liens', () => {
     openSite('/how-it-works');
 

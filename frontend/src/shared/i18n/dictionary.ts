@@ -389,6 +389,8 @@ const fr = {
   'position.above': 'Juste au-dessus',
   'position.below': 'Juste en dessous',
   'position.tierAverage': 'Moyenne du palier',
+  'position.formula': 'Formule {formula}',
+  'position.patchNotes': 'notes de patch',
   'position.unranked':
     'Pas encore classé : il faut {n} parties dans la saison pour apparaître au classement.',
   'why.title': 'D’où vient la note',
@@ -763,6 +765,45 @@ const fr = {
   'roster.sub': 'Remplaçant',
   'roster.coach': 'Coach',
 
+  'sheet.title': 'Fiche de match',
+  'sheet.documentTitle': '{teamA} – {teamB}, fiche de match',
+  'sheet.about': 'Fiche commentateur · {edition}',
+  'sheet.error': 'La fiche de match n’a pas pu être chargée. Vérifie ta connexion, puis réessaie.',
+  'sheet.notFound': 'Fiche de match introuvable',
+  'sheet.notFound.message':
+    'Ce lien ne mène à aucune fiche de match. Il faut une ligue ou un tournoi, et deux équipes.',
+  'sheet.versus': 'VS',
+  'sheet.duels': 'Les duels',
+  'sheet.duels.closest': 'duel le plus serré',
+  'sheet.duels.empty': 'Poste vide',
+  'sheet.kda': 'KDA {kda}',
+  'sheet.lastResults': 'Derniers résultats\u00a0: {results}',
+  'sheet.lastResults.win': 'victoire',
+  'sheet.lastResults.loss': 'défaite',
+  'sheet.unplaced': 'Sans poste',
+  'sheet.unplaced.team': '{team}\u00a0:',
+  'sheet.unplaced.why': 'Sans note, ou derrière un coéquipier du même rôle.',
+  // Entre deux « ** », ce que la page met en gras.
+  'sheet.talk': 'À dire à l’antenne',
+  'sheet.talk.none': 'Pas encore de chiffre à citer.',
+  'sheet.talk.unread': 'Rien à citer sans les notes.',
+  'sheet.talk.eventMvps.one': '**{name}** compte déjà {n} titre de MVP de soirée cette saison.',
+  'sheet.talk.eventMvps.other': '**{name}** compte déjà {n} titres de MVP de soirée cette saison.',
+  'sheet.talk.rise': '**{name}** arrive en forme\u00a0: +{n} à la dernière édition.',
+  'sheet.talk.closestDuel':
+    'Duel le plus serré en {role}\u00a0: **{nameA} ({ratingA})** face à **{nameB} ({ratingB})**.',
+  'sheet.talk.kda': 'Meilleur KDA sur le terrain\u00a0: **{name}**, {kda}.',
+  'sheet.talk.averageRatings':
+    'Moyenne des notes\u00a0: **{teamA} {ratingA}** contre **{teamB} {ratingB}**.',
+  'sheet.copy': 'Copier',
+  'sheet.copy.done': 'Phrases copiées.',
+  'sheet.copy.failed':
+    'La copie n’a pas marché\u00a0: les phrases sont sélectionnées, copie-les à la main.',
+  'sheet.headToHead': 'Confrontations',
+  'sheet.headToHead.never': 'Elles ne se sont jamais affrontées.',
+  'sheet.headToHead.wins': 'Affiches gagnées\u00a0: **{teamA} {winsA}**, **{teamB} {winsB}**.',
+  'sheet.headToHead.unread': 'Les confrontations n’ont pas pu être chargées.',
+
   'how.title': 'Comment ça marche',
   'how.intro':
     'Arrakard raconte la saison de chaque joueur de la communauté Arrakis, édition après édition.',
@@ -788,7 +829,34 @@ const fr = {
   'how.formula.text':
     'La même pour tous : impact {impact} %, consistance {consistency} %, clutch {clutch} %. Plus une édition a de prestige, plus ses matchs pèsent dans les sous-notes.',
   'how.formula.patchNotes':
-    'Les notes de patch viendront plus tard : quand une règle de calcul changera, elles diront ce qui change, pourquoi, et la note de chacun avant et après.',
+    'Quand une règle de calcul change, une note de patch explique ce qui change, pourquoi, et la note de chacun avant et après.',
+
+  'patch.title': 'Notes de patch',
+  'patch.intro':
+    'Quand une règle de calcul change, on publie ce qui change, pourquoi, et la note de chacun avant et après.',
+  'patch.none': 'Aucune note de patch',
+  'patch.none.message':
+    'La formule de la note est celle d’origine, la {formula}. Elle n’a jamais changé.',
+  'patch.origin': 'Formule d’origine',
+  'patch.origin.text': 'La formule de départ, avant toute note de patch.',
+  'patch.before': 'Avant',
+  'patch.after': 'Après',
+  'patch.mostAffected': 'Les joueurs les plus touchés',
+  'patch.everyone': 'L’avant/après de chaque joueur',
+  'patch.search': 'Rechercher un joueur',
+  'patch.showEveryone': 'Voir tous les joueurs ({n})',
+  'patch.showAffected': 'Voir les plus touchés',
+  'patch.found.one': '{n} joueur trouvé',
+  'patch.found.other': '{n} joueurs trouvés',
+  'patch.notFound': 'Aucun joueur noté ne porte ce pseudo.',
+  'patch.nothingMoves': 'Aucune note ne change.',
+  'patch.unrated': 'Non noté',
+  'patch.newTier': 'Nouveau palier :',
+  'patch.betweenSeasons':
+    'Publiée entre deux saisons : aucune note n’était à recalculer, il n’y a donc pas d’avant/après.',
+  'patch.nobodyRated': 'Aucun joueur n’avait de note à ce moment de la saison.',
+  'patch.error':
+    'Les notes de patch n’ont pas pu être chargées. Vérifie ta connexion, puis réessaie.',
 
   'editions.title': 'Événements',
   'editions.intro':
@@ -1249,6 +1317,8 @@ const en: Record<TextKey, string> = {
   'position.above': 'Just above',
   'position.below': 'Just below',
   'position.tierAverage': 'Tier average',
+  'position.formula': 'Formula {formula}',
+  'position.patchNotes': 'patch notes',
   'position.unranked':
     'Not ranked yet: it takes {n} games in the season to appear on the leaderboard.',
   'why.title': 'Where the rating comes from',
@@ -1615,6 +1685,42 @@ const en: Record<TextKey, string> = {
   'roster.sub': 'Substitute',
   'roster.coach': 'Coach',
 
+  'sheet.title': 'Match sheet',
+  'sheet.documentTitle': '{teamA} – {teamB}, match sheet',
+  'sheet.about': 'Caster sheet · {edition}',
+  'sheet.error': 'The match sheet could not be loaded. Check your connection, then try again.',
+  'sheet.notFound': 'Match sheet not found',
+  'sheet.notFound.message':
+    'This link leads to no match sheet. It takes a league or a tournament, and two teams.',
+  'sheet.versus': 'VS',
+  'sheet.duels': 'The duels',
+  'sheet.duels.closest': 'tightest duel',
+  'sheet.duels.empty': 'Empty spot',
+  'sheet.kda': 'KDA {kda}',
+  'sheet.lastResults': 'Latest results: {results}',
+  'sheet.lastResults.win': 'win',
+  'sheet.lastResults.loss': 'loss',
+  'sheet.unplaced': 'Without a spot',
+  'sheet.unplaced.team': '{team}:',
+  'sheet.unplaced.why': 'No rating, or behind a teammate in the same role.',
+  'sheet.talk': 'Talking points',
+  'sheet.talk.none': 'No figure to quote yet.',
+  'sheet.talk.unread': 'Nothing to quote without the ratings.',
+  'sheet.talk.eventMvps.one': '**{name}** already has {n} event MVP title this season.',
+  'sheet.talk.eventMvps.other': '**{name}** already has {n} event MVP titles this season.',
+  'sheet.talk.rise': '**{name}** comes in hot: +{n} since the last edition.',
+  'sheet.talk.closestDuel':
+    'Tightest duel at {role}: **{nameA} ({ratingA})** vs **{nameB} ({ratingB})**.',
+  'sheet.talk.kda': 'Best KDA on the Rift: **{name}**, {kda}.',
+  'sheet.talk.averageRatings': 'Average ratings: **{teamA} {ratingA}** vs **{teamB} {ratingB}**.',
+  'sheet.copy': 'Copy',
+  'sheet.copy.done': 'Sentences copied.',
+  'sheet.copy.failed': 'Copying did not work: the sentences are selected, copy them by hand.',
+  'sheet.headToHead': 'Head to head',
+  'sheet.headToHead.never': 'They have never met.',
+  'sheet.headToHead.wins': 'Matchups won: **{teamA} {winsA}**, **{teamB} {winsB}**.',
+  'sheet.headToHead.unread': 'The past matchups could not be loaded.',
+
   'how.title': 'How it works',
   'how.intro':
     'Arrakard tells the season of every player in the Arrakis community, edition after edition.',
@@ -1640,7 +1746,32 @@ const en: Record<TextKey, string> = {
   'how.formula.text':
     'The same for everyone: impact {impact}%, consistency {consistency}%, clutch {clutch}%. The more prestige an edition has, the more its matches weigh in the sub-ratings.',
   'how.formula.patchNotes':
-    'Patch notes will come later: when a calculation rule changes, they will say what changes, why, and everyone’s rating before and after.',
+    'When a calculation rule changes, a patch note explains what changes, why, and everyone’s rating before and after.',
+
+  'patch.title': 'Patch notes',
+  'patch.intro':
+    'When a rating rule changes, we publish what changes, why, and everyone’s rating before and after.',
+  'patch.none': 'No patch notes',
+  'patch.none.message': 'The rating formula is the original one, {formula}. It has never changed.',
+  'patch.origin': 'Original formula',
+  'patch.origin.text': 'The starting formula, before any patch note.',
+  'patch.before': 'Before',
+  'patch.after': 'After',
+  'patch.mostAffected': 'Most affected players',
+  'patch.everyone': 'Every player, before and after',
+  'patch.search': 'Search for a player',
+  'patch.showEveryone': 'See all players ({n})',
+  'patch.showAffected': 'See the most affected',
+  'patch.found.one': '{n} player found',
+  'patch.found.other': '{n} players found',
+  'patch.notFound': 'No rated player has this name.',
+  'patch.nothingMoves': 'No rating changes.',
+  'patch.unrated': 'Unrated',
+  'patch.newTier': 'New tier:',
+  'patch.betweenSeasons':
+    'Published between two seasons: there was no rating to recompute, so there is no before and after.',
+  'patch.nobodyRated': 'No player had a rating at that point of the season.',
+  'patch.error': 'The patch notes could not be loaded. Check your connection, then try again.',
 
   'editions.title': 'Events',
   'editions.intro':

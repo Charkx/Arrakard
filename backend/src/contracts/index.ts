@@ -50,3 +50,7 @@ export type {
 } from './registration.ts';
 export { customizeCardRequest } from './customize-card.ts';
 export type { CustomizeCardRequest } from './customize-card.ts';
+export { publishPatchNoteRequest } from './patch-note.ts';
+export type { PublishPatchNoteRequest } from './patch-note.ts';
+export { readRulesSimulationRequest } from './simulate-rules.ts';
+export type { ReadRulesSimulationRequest } from './simulate-rules.ts';

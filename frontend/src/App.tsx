@@ -16,12 +16,14 @@ import { TeamsPage } from './features/admin/TeamsPage.tsx';
 import { AlbumPage } from './features/album/AlbumPage.tsx';
 import { AccountArea } from './features/auth/AccountArea.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
+import { CommentatorSheetPage } from './features/commentator-sheet/CommentatorSheetPage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
 import { EditionsPage } from './features/editions/EditionsPage.tsx';
 import { GalleryPage } from './features/gallery/GalleryPage.tsx';
 import { HomePage } from './features/home/HomePage.tsx';
 import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
+import { PatchNotesPage } from './features/patch-notes/PatchNotesPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
 import { RecapPage } from './features/recap/RecapPage.tsx';
 import { TeamPage } from './features/team/TeamPage.tsx';
@@ -71,9 +73,11 @@ export function App() {
             <Route path="/team/:id" element={<TeamPage />} />
             <Route path="/events" element={<EditionsPage />} />
             <Route path="/event/:id" element={<EditionPage />} />
+            <Route path="/event/:id/sheet/:teamA/:teamB" element={<CommentatorSheetPage />} />
             <Route path="/recap/:id" element={<RecapPage />} />
             <Route path="/album" element={<AlbumPage />} />
             <Route path="/album/:seasonId" element={<AlbumPage />} />
+            <Route path="/patch-notes" element={<PatchNotesPage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/admin" element={<AdminPage />} />

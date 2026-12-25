@@ -27,4 +27,24 @@ describe('le fil d’Ariane', () => {
     expect(trail.getByRole('link', { name: 'Événements' }).getAttribute('href')).toBe('/events');
     expect(trail.getByText('Ligue D1 #2').getAttribute('aria-current')).toBe('page');
   });
+
+  it('mène aussi à la page encore au-dessus, quand il y en a une', () => {
+    render(
+      <MemoryRouter>
+        <I18nProvider>
+          <Trail
+            grandparent={{ to: '/events', label: 'Événements' }}
+            parent={{ to: '/event/e-1', label: 'Ligue D1 #2' }}
+            current="Fiche de match"
+          />
+        </I18nProvider>
+      </MemoryRouter>,
+    );
+
+    const links = within(screen.getByRole('navigation')).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Événements', '/events'],
+      ['Ligue D1 #2', '/event/e-1'],
+    ]);
+  });
 });

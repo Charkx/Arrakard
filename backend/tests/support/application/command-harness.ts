@@ -2,12 +2,19 @@ import type {
   CommandLogEntry,
   DiscordAccount,
   EditionDetails,
+  NewPatchNote,
   CommandServices,
   Registration,
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
-import type { Career, Division, PerformanceFact, RiotAccount } from '#domain/index.ts';
+import type {
+  Career,
+  Division,
+  PatchNoteShift,
+  PerformanceFact,
+  RiotAccount,
+} from '#domain/index.ts';
 
 /** L'heure que donne l'horloge des tests. */
 export const NOW = new Date('2026-11-22T20:00:00.000Z');
@@ -110,6 +117,10 @@ export interface CommandHarness {
   readonly publishedMatchIds: (organizationId: string) => Promise<readonly string[]>;
   /** Les publications de l'organisation, telles qu'écrites. */
   readonly publications: (organizationId: string) => Promise<readonly PublicationRecord[]>;
+  /** Les notes de patch de l'organisation, telles qu'écrites, de la plus ancienne à la plus récente. */
+  readonly patchNotes: (organizationId: string) => Promise<readonly PatchNoteRecord[]>;
+  /** L'avant/après de chaque note de patch, tel que le recalcul l'a écrit. */
+  readonly patchNoteShifts: (organizationId: string) => Promise<readonly PatchNoteShift[]>;
   /** Le MVP de soirée d'une édition, tel que le recalcul le lit ; null sans MVP. */
   readonly eventMvp: (organizationId: string, editionId: string) => Promise<string | null>;
   /** Les récaps des publications, tels que le recalcul les a écrits. */
@@ -146,6 +157,11 @@ export interface CommandHarness {
   readonly team: (organizationId: string, teamId: string) => Promise<TeamRecord | undefined>;
   /** Les passages du joueur dans des équipes, du plus ancien au plus récent. */
   readonly stints: (organizationId: string, playerId: string) => Promise<readonly StintRecord[]>;
+}
+
+/** Une note de patch telle qu'écrite. */
+export interface PatchNoteRecord extends NewPatchNote {
+  readonly id: string;
 }
 
 /** Une édition telle qu'une commande la laisse ; participants triés. */

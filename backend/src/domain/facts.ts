@@ -1,4 +1,5 @@
 import type { MatchResult, Role } from './performance.ts';
+import type { RatingRulesName } from './rating/rules.ts';
 import type { ScoringRules } from './standings/event-standings.ts';
 
 /** Faits : ce qui a été saisi. Seules les commandes les écrivent (ADR 0003). */
@@ -17,6 +18,12 @@ export type Prestige = 'normal' | 'premium' | 'championship';
 /** Période de compétition : une note ne compte que les matchs d'une saison (ADR 0014). */
 export interface SeasonFact {
   readonly id: string;
+  /**
+   * Instant ISO de sa clôture : elle garde la formule en vigueur à ce moment (ADR 0060).
+   * Absent : elle est ouverte. Null : clôturée avant qu'on note l'heure, donc avant toute
+   * note de patch.
+   */
+  readonly closedAt?: string | null;
 }
 
 export interface EditionFact {
@@ -72,6 +79,16 @@ export interface PublicationFact {
   readonly designatesEventMvp?: boolean;
 }
 
+/** Une note de patch (glossaire) : quelle formule entre en vigueur, et quand (ADR 0060). */
+export interface PatchNoteFact {
+  readonly id: string;
+  /** Instant ISO. */
+  readonly publishedAt: string;
+  readonly rules: RatingRulesName;
+  /** La saison active à cet instant ; null entre deux saisons. */
+  readonly seasonId: string | null;
+}
+
 export interface PlayerFact {
   readonly id: string;
   readonly nickname: string;
@@ -84,4 +101,5 @@ export interface Facts {
   readonly performances: readonly PerformanceFact[];
   readonly players: readonly PlayerFact[];
   readonly publications: readonly PublicationFact[];
+  readonly patchNotes: readonly PatchNoteFact[];
 }

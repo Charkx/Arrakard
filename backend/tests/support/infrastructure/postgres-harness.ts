@@ -5,7 +5,7 @@ import type {
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
-import type { Division, RiotAccount, Role } from '#domain/index.ts';
+import type { Division, RatingRulesName, RiotAccount, Role, Tier } from '#domain/index.ts';
 import { tierOf, V1_RATING_RULES } from '#domain/index.ts';
 import { postgresUnitOfWork } from '#infrastructure/commands.ts';
 import { readFacts, readProjectionRows } from '#infrastructure/read.ts';
@@ -61,6 +61,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         performances: [],
         players: [],
         publications: [],
+        patch_notes: [],
       });
       const adminId = await createUser(sql, `admin@${names.usersDomain}`);
       const memberId = await createUser(sql, `membre@${names.usersDomain}`);
@@ -412,6 +413,47 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           .map((riser) => String(riser.player_id)),
         tierChangeCount: Number(r.tier_change_count),
         newcomerCount: Number(r.newcomer_count),
+      }));
+    },
+    async patchNotes(organizationId) {
+      const rows = await sql<
+        {
+          id: string;
+          season_id: string | null;
+          rules: RatingRulesName;
+          title: string;
+          reason: string;
+          change_before: string;
+          change_after: string;
+          published_by: string;
+          published_at: Date;
+        }[]
+      >`
+        select id, season_id, rules, title, reason, change_before, change_after, published_by,
+               published_at
+        from patch_notes where organization_id = ${organizationId} order by published_at, id`;
+      return rows.map((row) => ({
+        id: row.id,
+        seasonId: row.season_id,
+        rules: row.rules,
+        title: row.title,
+        reason: row.reason,
+        changeBefore: row.change_before,
+        changeAfter: row.change_after,
+        publishedBy: row.published_by,
+        publishedAt: row.published_at.toISOString(),
+      }));
+    },
+    async patchNoteShifts(organizationId) {
+      const { patch_note_shifts: rows } = await readProjectionRows(sql, organizationId);
+      return rows.map((r) => ({
+        patchNoteId: String(r.patch_note_id),
+        playerId: String(r.player_id),
+        dominantRole: r.dominant_role as Role,
+        ratingBefore: r.rating_before as number | null,
+        ratingAfter: r.rating_after as number | null,
+        tierBefore: r.tier_before as Tier | null,
+        tierAfter: r.tier_after as Tier | null,
       }));
     },
     async publications(organizationId) {

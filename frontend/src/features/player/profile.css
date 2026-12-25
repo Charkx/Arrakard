@@ -302,6 +302,18 @@
   flex: none;
 }
 
+.pp-formula {
+  margin: var(--space-4) 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.pp-formula a {
+  color: var(--brand-violet-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ── D'où vient la note ── ce que chaque sous-note apporte, puis chaque règle. */
 .why-intro {
   margin: 0 0 var(--space-2);

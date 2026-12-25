@@ -15,10 +15,14 @@ import {
   aMatch,
   anEntry,
   aProfile,
+  aCommentatorSheet,
   aSeasonCard,
+  aStarter,
   aStep,
   aTeam,
   aTeamMatch,
+  aPatchNote,
+  aShift,
   NOBODY,
   REFUSED,
   type SiteData,
@@ -456,7 +460,124 @@ const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) =>
       : { ...aSeasonCard({ playerId, rating: 88 - i * 6 }), tier: tierOf(88 - i * 6), role },
 }));
 
+/** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
+const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
+
+const PATCH_NOTES = [
+  aPatchNote({
+    patchNoteId: 'n-2',
+    formulaNumber: 2,
+    publishedAt: '2026-12-10T18:00:00.000Z',
+    title: 'Les escales comptent moins',
+    reason: 'Une règle inventée, pour les captures.\n\nElle tient en deux paragraphes.',
+    changeBefore: 'Escale : poids 2',
+    changeAfter: 'Escale : poids 1',
+    shifts: PLAYERS.map(({ playerId, nickname, team, role }, i) => {
+      const ratingBefore = RATINGS_BEFORE[i] ?? null;
+      // Le dernier n'avait que des escales : il n'a plus de note.
+      const ratingAfter = i === PLAYERS.length - 1 ? null : (RATINGS[i] ?? null);
+      return aShift({
+        playerId,
+        nickname,
+        teamTag: team,
+        role,
+        ratingBefore,
+        ratingAfter,
+        tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
+        tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
+      });
+    }),
+  }),
+  aPatchNote({ publishedAt: '2026-08-20T18:00:00.000Z', betweenSeasons: true, shifts: [] }),
+];
+
+/** Les titulaires d'une équipe de ligue, avec cinq parties chacun dans la saison. */
+const sheetStarters = (tag: string) =>
+  PLAYERS.filter(({ team }) => team === tag).map(({ playerId, nickname, champion, line }) =>
+    aStarter(nickname, entries.find((entry) => entry.playerId === playerId) ?? null, {
+      playerId,
+      performances: [1, 2, 3, 4, 5].map((matchNumber) => ({
+        champion: matchNumber % 2 === 0 ? 'KSante' : champion,
+        editionId: 'e-1',
+        editionDate: '2026-11-21',
+        matchNumber,
+        result: (matchNumber + line) % 3 === 0 ? 'loss' : 'win',
+        kills: 4,
+        deaths: 3,
+        assists: 7,
+      })),
+      eventMvps: nickname === 'Misaine' ? 1 : 0,
+    }),
+  );
+
+/** Un match de ligue joué par les Phares contre les Marées, vu par les Phares. */
+const aPastMatch = (matchNumber: number, won: boolean, isFinal = false) => ({
+  matchId: `m-${String(matchNumber)}`,
+  matchNumber,
+  matchday: isFinal ? null : matchNumber,
+  isFinal,
+  editionId: 'e-finie',
+  editionName: 'Ligue des Gardiens du Grand Large',
+  editionDate: '2026-10-03',
+  won,
+});
+const PAST_MATCHES = [aPastMatch(1, false), aPastMatch(2, true), aPastMatch(3, true, true)];
+
+const [MAREES, PHARES, GARDIENS] = LEAGUE_TEAMS;
+
+/** La fiche des Phares contre les Marées, puis ses cas limites. */
+const SHEET = aCommentatorSheet({
+  edition: { editionId: 'e-2', name: 'Ligue des Marées' },
+  teams: [
+    { ...(PHARES && { team: PHARES }), starters: sheetStarters('PHA'), matches: PAST_MATCHES },
+    {
+      ...(MAREES && { team: MAREES }),
+      starters: sheetStarters('MAR'),
+      matches: PAST_MATCHES.map((match) => ({ ...match, won: !match.won })),
+    },
+  ],
+});
+const withoutCards = (tag: string) =>
+  sheetStarters(tag).map((starter) => ({ ...starter, card: null, performances: [], eventMvps: 0 }));
+
 export const DEMO_SITE: SiteData = {
+  patchNotes: PATCH_NOTES,
+  sheets: {
+    'e-2/t-PHA/t-MAR': SHEET,
+    // Les Gardiens : un nom très long, trois titulaires, dont deux au même rôle.
+    'e-2/t-GGL/t-MAR': {
+      ...SHEET,
+      teams: [
+        {
+          team: GARDIENS ?? SHEET.teams[0].team,
+          starters: [
+            aStarter('Balise', { role: 'TOP', rating: 74, kda: 2.5 }),
+            aStarter('Apprentitimonierdugrandlarge', { role: 'JGL', rating: 93, kda: 7.1 }),
+            aStarter('Noroît', { role: 'JGL', rating: 61, kda: 1.4, games: 4 }),
+          ],
+          matches: [],
+        },
+        SHEET.teams[1],
+      ],
+    },
+    // Le début d'une saison : personne n'a encore de note.
+    'e-2/t-PHA/t-GGL': {
+      ...SHEET,
+      teams: [
+        { ...SHEET.teams[0], starters: withoutCards('PHA') },
+        { ...SHEET.teams[1], starters: withoutCards('MAR'), matches: [] },
+      ],
+    },
+    'e-2/t-MAR/t-PHA': {
+      ...SHEET,
+      teams: [
+        { ...SHEET.teams[1], starters: withoutCards('MAR') },
+        { ...SHEET.teams[0], starters: withoutCards('PHA') },
+      ],
+      cardsUnread: true,
+      matchesUnread: true,
+    },
+  },
   teams: {
     't-pha': aTeam({
       roster: [
@@ -1092,7 +1213,7 @@ export const DEMO_ADMIN: AdminSource = {
       },
     ]),
   activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
-  ratingRules: () => Promise.resolve('v1'),
+  latestRules: () => Promise.resolve('v1'),
   editionForm: (editionId) =>
     Promise.resolve({
       edition:
@@ -1213,3 +1334,6 @@ export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = {
   attente: { ...DEMO_ADMIN, editions: () => new Promise<never>(() => undefined) },
   panne: REFUSED,
 };
+
+/** Le même site avant toute note de patch. */
+export const DEMO_ORIGIN_FORMULA: SiteData = { ...DEMO_SITE, patchNotes: [] };

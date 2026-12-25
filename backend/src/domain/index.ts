@@ -90,6 +90,7 @@ export type {
   Facts,
   MatchFact,
   PerformanceFact,
+  PatchNoteFact,
   PlayerFact,
   Prestige,
   PublicationFact,
@@ -104,14 +105,18 @@ export type { Recap, Riser } from './projection/recap.ts';
 export type { TimelineStep } from './projection/timeline.ts';
 export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
+export { compareRules } from './projection/patch-notes.ts';
+export type { PatchNoteShift, RatingShift } from './projection/patch-notes.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
 export {
   E1_E2_RATING_RULES,
   PRESTIGE_MULTIPLIER,
+  RATING_RULES,
   TYPE_MULTIPLIER,
   V1_RATING_RULES,
 } from './rating/rules.ts';
-export type { RatingRules } from './rating/rules.ts';
+export type { RatingRules, RatingRulesName } from './rating/rules.ts';
+export { rulesInForce } from './rating/in-force.ts';
 export { planMerge } from './identity/merge.ts';
 export type {
   AbsorbedCustomization,
@@ -170,3 +175,16 @@ export {
   sameRiotId,
 } from './card/riot-accounts.ts';
 export type { RiotAccount, RiotAccountsProblem } from './card/riot-accounts.ts';
+export { headToHead } from './match/head-to-head.ts';
+export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';
+export { commentatorSheet } from './match/commentator-sheet.ts';
+export type {
+  CommentatorSheet,
+  Duel,
+  SheetCard,
+  SheetPerformance,
+  SheetPlayer,
+  SheetStarter,
+  SheetTeam,
+} from './match/commentator-sheet.ts';
+export type { Anecdote } from './match/anecdotes.ts';

@@ -1,0 +1,375 @@
+/* La fiche de match (maquette : `fiche-ligue-d2-4`). Jetons de la charte seulement (ADR 0041). */
+.cs-about,
+.cs-note {
+  margin: 0;
+  font: 500 13px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.cs-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  font: 700 22px / 28px var(--font-sans);
+  color: var(--ink);
+}
+
+.cs-team {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.cs-team .ak-crest {
+  --crest-size: 48px;
+}
+
+/* À droite du « VS », l'écu passe après le nom. */
+.cs-versus ~ .cs-team {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.cs-team-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cs-archived {
+  display: block;
+  font: 500 13px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.cs-versus {
+  font: 400 28px / 1 var(--font-display);
+  color: var(--ink-3);
+}
+
+/* Les deux blocs ont la même hauteur, comme sur la maquette. */
+.cs-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.cs-part {
+  margin-top: var(--space-6);
+}
+
+.cs-duels,
+.cs-matchups,
+.cs-unplaced {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Les duels ── */
+.cs-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cs-seat {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.cs-role ~ .cs-seat {
+  justify-items: end;
+  text-align: right;
+}
+
+.cs-seat.empty {
+  font: italic 500 13px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.cs-name {
+  max-width: 100%;
+  font: 700 16px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.cs-seat:hover .cs-name,
+.cs-unplaced a:hover {
+  text-decoration: underline;
+}
+
+.cs-rating {
+  font: 400 18px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-rating.elite {
+  color: var(--tier-elite-text);
+}
+.cs-rating.gold {
+  color: var(--tier-gold-text);
+}
+.cs-rating.silver {
+  color: var(--tier-silver-text);
+}
+.cs-rating.bronze {
+  color: var(--tier-bronze-text);
+}
+
+.cs-seat-about {
+  max-width: 100%;
+  font: 500 13px / 18px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink-3);
+}
+
+/* Contient son texte masqué, posé en absolu. */
+.cs-results {
+  position: relative;
+  display: flex;
+  gap: 3px;
+}
+
+.cs-result {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  font: 700 10px / 1 var(--font-sans);
+  color: var(--on-accent);
+}
+
+.cs-result.win {
+  background: var(--positive);
+}
+.cs-result.loss {
+  background: var(--negative);
+}
+
+.cs-role {
+  position: relative;
+  padding: 6px 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  font: 700 13px / 18px var(--font-sans);
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.cs-role.closest {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ── Les titulaires sans poste ── */
+.cs-unplaced {
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+}
+
+/* Des liens dans une phrase, assez hauts pour le doigt. */
+.cs-unplaced a {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* ── À dire à l'antenne ── */
+.cs-copy {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-inset);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.cs-copy:hover {
+  background: var(--line);
+}
+
+.cs-copy-news {
+  margin: 0 0 var(--space-3);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--accent);
+}
+
+.cs-copy-news:empty {
+  margin: 0;
+}
+
+.cs-talk {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  list-style: decimal;
+  font: 400 16px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+.cs-talk strong,
+.cs-note strong,
+.cs-unplaced strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ── Les confrontations ── */
+.cs-matchups > li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.cs-matchups > li + li {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 899px) {
+  .cs-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .cs-teams {
+    gap: var(--space-2);
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  /* L'écu passe au-dessus du nom : les deux noms gardent leur place. */
+  .cs-team,
+  .cs-versus ~ .cs-team {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .cs-versus ~ .cs-team {
+    align-items: flex-end;
+  }
+
+  .cs-duel {
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
+
+/* ── Imprimée ── noir sur blanc, sans les barres, le décor ni les boutons. `:has` réserve
+   ces règles à cette page : les feuilles de style du site ne font qu'un fichier. */
+@media print {
+  :root:has(.cs-page) {
+    color-scheme: light;
+  }
+
+  body:has(.cs-page) {
+    background: none;
+  }
+
+  /* Tout ce qui entoure le contenu : fond Flux, barres, bandeau, pied de page. */
+  .site:has(.cs-page) > :not(.main-content),
+  .cs-page .ak-trail,
+  .cs-copy,
+  .cs-copy-news {
+    display: none;
+  }
+
+  .site:has(.cs-page) {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .main-content:has(.cs-page) {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Le fond du site, presque noir, devient la seule encre. */
+  .cs-page {
+    --ink: var(--surface-page);
+    --ink-2: var(--surface-page);
+    --ink-3: var(--surface-page);
+    --on-accent: var(--surface-page);
+    --tier-elite-text: var(--surface-page);
+    --tier-gold-text: var(--surface-page);
+    --tier-silver-text: var(--surface-page);
+    --tier-bronze-text: var(--surface-page);
+    gap: var(--space-3);
+    color: var(--ink);
+    animation: none;
+  }
+
+  .cs-page .ak-block {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Un navigateur n'imprime pas les fonds : l'écu devient un cadre autour du tag. */
+  .cs-page .ak-crest {
+    --crest-team: var(--ink) !important;
+    padding: 0;
+    border: 1px solid;
+    background: none;
+    clip-path: none;
+  }
+
+  .cs-page .ak-crest::before {
+    display: none;
+  }
+
+  .cs-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .cs-part {
+    margin-top: var(--space-4);
+  }
+
+  .cs-duel {
+    padding: var(--space-1) 0;
+  }
+
+  .cs-result,
+  .cs-role {
+    border: 1px solid transparent;
+    background: none;
+  }
+
+  .cs-result.win,
+  .cs-result.loss,
+  .cs-role.closest {
+    border-color: currentcolor;
+    background: none;
+  }
+
+  .cs-matchups > li {
+    padding: var(--space-1) 0;
+  }
+
+  .cs-duel,
+  .cs-matchups > li,
+  .cs-talk > li {
+    break-inside: avoid;
+  }
+}

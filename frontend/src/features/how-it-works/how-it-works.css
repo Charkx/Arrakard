@@ -51,6 +51,16 @@
   color: var(--ink-2);
 }
 
+.how-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--brand-violet-text);
+}
+
 .how-tiers {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: var(--space-3);

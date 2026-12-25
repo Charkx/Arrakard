@@ -1,6 +1,6 @@
 # 0059 — Le direct Twitch : une fonction demande, le lecteur attend le clic
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-12-25
 
 ## Contexte
@@ -79,7 +79,7 @@ appels, soit moins de 1 % des 500 000.
 
 ## À vérifier avant de construire
 
-- Le nombre de fonctions permis par l'offre gratuite : le projet en a déjà 25. La
+- Le nombre de fonctions permis par l'offre gratuite : le projet en a déjà 27. La
   [page des limites][limites] dit 100, une source plus ancienne disait 25.
 - La réponse exacte pour une chaîne hors ligne (la documentation laisse entendre une
   liste vide) et la valeur réelle du quota par minute : aucun appel n'a été fait.

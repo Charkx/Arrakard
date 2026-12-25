@@ -84,7 +84,7 @@ function serving(
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
-    ratingRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve('v1' as const),
     activeSeason: vi.fn(() => Promise.resolve(season)),
     openSeason: vi.fn((name: string) => {
       season = { id: 's-new', name: name.trim() };
@@ -254,6 +254,8 @@ describe('l’espace admin', () => {
     expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
     const rules = screen.getByRole('region', { name: 'Formule de note' });
     expect(within(rules).getByText('v1')).toBeTruthy();
+    const notes = within(rules).getByRole('link', { name: /Notes de patch/ });
+    expect(notes.getAttribute('href')).toBe('/patch-notes');
   });
 
   it('sans capacité, la prochaine édition ne compte que ses inscrits', async () => {

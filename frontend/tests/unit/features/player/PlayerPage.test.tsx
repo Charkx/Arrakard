@@ -7,6 +7,7 @@ import {
   aMatch,
   anEntry,
   anUpcomingInhouse,
+  aPatchNote,
   aProfile,
   goBack,
   openSite,
@@ -461,6 +462,33 @@ describe('où se situe le joueur', () => {
 
     await screen.findByText('Just above');
     expect(screen.getByRole('region', { name: 'Where Lanterne stands' })).toBeDefined();
+  });
+});
+
+describe('la formule de la note', () => {
+  const region = () => screen.findByRole('region', { name: 'Où se situe Lanterne' });
+
+  it.each([
+    ['v1.0 sans note de patch', [], 'Formule v1.0 · notes de patch'],
+    ['celle de la dernière note de patch', [aPatchNote()], 'Formule v1.1 · notes de patch'],
+  ])('est nommée sous sa position : %s', async (_case, patchNotes, expected) => {
+    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne }, patchNotes });
+
+    const link = await within(await region()).findByRole('link', { name: 'notes de patch' });
+
+    expect(link.getAttribute('href')).toBe('/patch-notes');
+    expect(link.closest('p')?.textContent).toBe(expected);
+  });
+
+  it('disparaît sans gêner le profil quand elle ne se lit pas', async () => {
+    openSite('/player/p-lanterne', {
+      players: { 'p-lanterne': lanterne },
+      patchNotes: 'fails',
+    });
+
+    expect(await within(await region()).findByText(/Pas encore classé/)).toBeDefined();
+    expect(screen.queryByText(/Formule v/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
