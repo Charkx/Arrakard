@@ -19,7 +19,6 @@ const fr = {
   'footer.community': 'Communauté compétitive League of Legends · EUW',
   'lang.switch': 'EN',
   'lang.switch.label': 'Switch to English',
-  'banner.oldSite': 'Les résultats se saisissent encore sur l’ancien site.',
 
   'common.all': 'Tous',
   'common.loading': 'Chargement…',
@@ -1194,7 +1193,6 @@ const en: Record<TextKey, string> = {
   'footer.community': 'Competitive League of Legends community · EUW',
   'lang.switch': 'FR',
   'lang.switch.label': 'Passer en français',
-  'banner.oldSite': 'Results are still entered on the old site.',
 
   'common.all': 'All',
   'common.loading': 'Loading…',
