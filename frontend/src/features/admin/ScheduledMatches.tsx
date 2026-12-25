@@ -155,7 +155,7 @@ export function ScheduledMatches({
           {t('admin.scheduled.title')}
         </h2>
         <p>{t('admin.scheduled.help')}</p>
-        {canRule && !closedSeason && <p>{t('admin.scheduled.ruleHelp')}</p>}
+        {matches.length > 0 && canRule && !closedSeason && <p>{t('admin.scheduled.ruleHelp')}</p>}
         {matches.length > 0 && (
           <ul className="admin-drafts-list" aria-labelledby="admin-scheduled">
             {matches.toSorted(compareScheduled).map((match) => {
@@ -164,7 +164,7 @@ export function ScheduledMatches({
               const names = { n: matchday, a: a.name, b: b.name };
               const forfeit = forfeitOf(match);
               const actions: readonly Asked[] = [
-                ...(closedSeason || played || !canRule
+                ...(closedSeason || !canRule
                   ? []
                   : ruling === null
                     ? (['cancel', 'forfeit'] as const)
@@ -342,7 +342,7 @@ const QUESTIONS = {
 /** La question d'un geste sur un match à venir ; pour un forfait, quelle équipe est forfait. */
 function Question({
   asked,
-  match: { matchday, teams },
+  match: { matchday, teams, played },
   busy,
   onConfirm,
   onCancel,
@@ -368,6 +368,7 @@ function Question({
       onCancel={onCancel}
     >
       <p>{t(question, { n: matchday, a: teams[0].name, b: teams[1].name })}</p>
+      {played && <p>{t('admin.scheduled.playedWarning')}</p>}
       {asked === 'forfeit' && (
         <div className="admin-form">
           <TeamChoice

@@ -288,11 +288,34 @@ describe('les matchs à venir d’une ligue, dans l’espace admin', () => {
       expect(admin.ruleScheduledMatch).toHaveBeenCalledWith('e-1', 3, 'sm-1', null);
     });
 
-    it('un match déjà joué ne se tranche pas', async () => {
+    it.each([
+      ['annulé', CANCEL],
+      ['perdu par forfait', FORFEIT],
+    ])('un match joué se marque %s, après un avertissement', async (_case, name) => {
       openEdition(serving([scheduled({ played: true })]));
 
-      await screen.findByRole('button', { name: CORRECT });
-      expect([CANCEL, FORFEIT].map(button)).toEqual([null, null]);
+      fireEvent.click(await screen.findByRole('button', { name }));
+
+      expect(document.activeElement?.textContent).toContain('Un match publié y est rattaché');
+      expect(button(DELETE)).toBeNull();
+    });
+
+    it('un match pas encore joué se tranche sans cet avertissement', async () => {
+      openEdition(serving());
+
+      fireEvent.click(await screen.findByRole('button', { name: CANCEL }));
+
+      expect(screen.queryByText(/Un match publié y est rattaché/)).toBeNull();
+    });
+
+    it('l’aide attend un premier match : avant, on ne sait pas si la base a les colonnes', async () => {
+      openEdition(serving([]));
+
+      await entry();
+      expect(screen.queryByText(/Un match qui ne se jouera pas/)).toBeNull();
+      cleanup();
+      openEdition(serving());
+      expect(await screen.findByText(/Un match qui ne se jouera pas/)).toBeTruthy();
     });
 
     it('dans une saison clôturée, seul un match annulé se supprime', async () => {

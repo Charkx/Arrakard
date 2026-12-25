@@ -15,7 +15,7 @@ export interface ScheduledForm {
     readonly name: string;
     readonly divisions: readonly Division[];
   }[];
-  /** La base sait dire qu'un match est annulé ou perdu par forfait (ADR 0064). */
+  /** La base sait dire qu'un match est annulé ou perdu par forfait (ADR 0064) ; vrai sans match. */
   readonly canRule: boolean;
 }
 

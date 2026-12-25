@@ -936,6 +936,8 @@ const fr = {
   'admin.scheduled.forfeitLabel': 'Forfait : {a} contre {b}, journée {n}',
   'admin.scheduled.confirmForfeit':
     '{a} contre {b}, journée {n} : quelle équipe est forfait ? L’autre gagne au classement de ligue ; les notes ne changent pas.',
+  'admin.scheduled.playedWarning':
+    'Un match publié y est rattaché : il s’en détachera. Si c’est bien ce match qui a été joué, ne continue pas : un forfait compterait en plus de lui au classement.',
   'admin.scheduled.forfeitTeam': 'Équipe forfait',
   'admin.scheduled.forfeitYes': 'Oui, forfait',
   'admin.scheduled.forfeited': 'Forfait enregistré.',
@@ -2092,6 +2094,8 @@ const en: Record<TextKey, string> = {
   'admin.scheduled.forfeitLabel': 'Forfeit: {a} vs {b}, day {n}',
   'admin.scheduled.confirmForfeit':
     '{a} vs {b}, day {n}: which team forfeits? The other one wins in the league standings; ratings do not change.',
+  'admin.scheduled.playedWarning':
+    'A published match is attached to it, and will be detached. If it is this very match that was played, do not go on: a forfeit would count on top of it in the standings.',
   'admin.scheduled.forfeitTeam': 'Forfeiting team',
   'admin.scheduled.forfeitYes': 'Yes, forfeit',
   'admin.scheduled.forfeited': 'Forfeit saved.',
