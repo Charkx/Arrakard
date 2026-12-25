@@ -1,6 +1,6 @@
 # 0058 — Les récompenses de saison : cinq règles, un seul gagnant chacune
 
-- **Statut** : Accepté, amendé par [0060](0060-une-formule-par-note-de-patch.md) ; précise [0003](0003-faits-et-projections.md) et [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)
+- **Statut** : Accepté, amendé par [0060](0060-une-formule-par-note-de-patch.md), complété par [0063](0063-le-bilan-de-saison.md) ; précise [0003](0003-faits-et-projections.md) et [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)
 - **Date** : 2026-12-24
 
 ## Contexte
