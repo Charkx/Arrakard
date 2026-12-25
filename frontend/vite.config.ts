@@ -11,7 +11,7 @@ export default defineConfig({
     setupFiles: ['tests/support/setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx}', 'api/**/*.ts'],
       // main.tsx branche le site sur la page ; supabase-source.ts et supabase-auth.ts parlent à l'API,
       // et se vérifie sur la base locale (README).
       exclude: ['src/main.tsx', 'src/data/supabase-source.ts', 'src/data/supabase-auth.ts'],
