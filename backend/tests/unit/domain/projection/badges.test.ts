@@ -60,7 +60,7 @@ describe('les badges de participation', () => {
       inhouse('e3', [[win('zephyr')]], { date: day(3) }),
     ];
 
-    expect(winners('lan', ...parts).map(([, edition]) => edition)).toEqual(['e1', 'e2']);
+    expect(winners('lan', ...parts).map(([, editionId]) => editionId)).toEqual(['e1', 'e2']);
   });
 
   it('« Champion » : les participants d’un événement dont l’admin déclare la victoire', () => {
@@ -155,33 +155,33 @@ describe('les badges d’une soirée', () => {
   });
 
   it('« Bourreau » et « Stratège » : le plus de kills et d’assists au total, à égalité tous', () => {
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr', { kills: 4, assists: 1 }), loss('sirocco', { kills: 7 })],
       [win('zephyr', { kills: 3, assists: 1 }), loss('sirocco', { assists: 5 }), win('mistral')],
     ]);
 
-    expect(winners('executioner', night)).toEqual([
+    expect(winners('executioner', edition)).toEqual([
       ['sirocco', 'e1', 1],
       ['zephyr', 'e1', 1],
     ]);
-    expect(winners('playmaker', night)).toEqual([['sirocco', 'e1', 1]]);
+    expect(winners('playmaker', edition)).toEqual([['sirocco', 'e1', 1]]);
   });
 
   it('sans aucun kill ni assist, personne n’est « Bourreau », « Carnage », « Stratège » ni « Altruiste »', () => {
-    const night = inhouse('e1', [[win('zephyr'), loss('sirocco')]]);
+    const edition = inhouse('e1', [[win('zephyr'), loss('sirocco')]]);
 
     for (const kind of ['executioner', 'carnage', 'playmaker', 'altruist', 'surgeon'] as const) {
-      expect(winners(kind, night)).toEqual([]);
+      expect(winners(kind, edition)).toEqual([]);
     }
   });
 
   it('« Forteresse » : le moins de morts au total', () => {
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr', { deaths: 1 }), loss('sirocco', { deaths: 2 })],
       [win('zephyr', { deaths: 2 }), loss('sirocco')],
     ]);
 
-    expect(winners('fortress', night)).toEqual([['sirocco', 'e1', 1]]);
+    expect(winners('fortress', edition)).toEqual([['sirocco', 'e1', 1]]);
   });
 
   it('« Triple Couronne » : le plus de kills, le plus d’assists et le moins de morts', () => {
@@ -195,33 +195,33 @@ describe('les badges d’une soirée', () => {
 
   it('« Régularité » : la meilleure moyenne des KDA de chaque match, pas le KDA des totaux', () => {
     // Zéphyr : 10 puis 1, soit 5,5 de moyenne et 2 sur les totaux. Sirocco : 3 et 3.
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr', { kills: 10, deaths: 1 }), loss('sirocco', { kills: 3, deaths: 1 })],
       [win('zephyr', { kills: 9, deaths: 9 }), loss('sirocco', { kills: 3, deaths: 1 })],
     ]);
 
-    expect(winners('steady', night)).toEqual([['zephyr', 'e1', 1]]);
+    expect(winners('steady', edition)).toEqual([['zephyr', 'e1', 1]]);
   });
 
   it('« Chirurgien », « Carnage » et « Altruiste » : le meilleur match, une fois par soirée', () => {
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr', { kills: 8, deaths: 2 }), loss('sirocco', { assists: 9, deaths: 3 })],
       [win('zephyr', { kills: 8, deaths: 2 }), loss('sirocco', { kills: 7, deaths: 9 })],
       [win('mistral', { kills: 2, assists: 3 })],
     ]);
 
-    expect(winners('carnage', night)).toEqual([['zephyr', 'e1', 1]]);
-    expect(winners('altruist', night)).toEqual([['sirocco', 'e1', 1]]);
-    expect(winners('surgeon', night)).toEqual([['mistral', 'e1', 1]]);
+    expect(winners('carnage', edition)).toEqual([['zephyr', 'e1', 1]]);
+    expect(winners('altruist', edition)).toEqual([['sirocco', 'e1', 1]]);
+    expect(winners('surgeon', edition)).toEqual([['mistral', 'e1', 1]]);
   });
 
   it('« Magnat » : le meilleur or par minute d’un match, si la durée est connue', () => {
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr', { gold: 12000 })],
       [win('sirocco', { gold: 11000 })],
       [win('mistral', { gold: 20000 })],
     ]);
-    const timed = withMatch(withMatch(night, 2, { durationSeconds: 1200 }), 3, {
+    const timed = withMatch(withMatch(edition, 2, { durationSeconds: 1200 }), 3, {
       durationSeconds: 0,
     });
 
@@ -229,12 +229,12 @@ describe('les badges d’une soirée', () => {
   });
 
   it('« Éclair » : les vainqueurs du match le plus court ; « Marathonien » : tous ceux du plus long', () => {
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr'), loss('sirocco')],
       [win('mistral'), loss('autan')],
       [win('brise')],
     ]);
-    const timed = withMatch(withMatch(night, 1, { durationSeconds: 1200 }), 3, {
+    const timed = withMatch(withMatch(edition, 1, { durationSeconds: 1200 }), 3, {
       durationSeconds: 0,
     });
 
@@ -246,22 +246,22 @@ describe('les badges d’une soirée', () => {
   });
 
   it('« Sans Faille » : chaque match sans mort, avec un kill ou un assist au moins', () => {
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr', { kills: 1 }), loss('sirocco')],
       [loss('zephyr', { assists: 1 }), win('sirocco', { kills: 3, deaths: 1 })],
     ]);
 
-    expect(winners('flawless', night)).toEqual([['zephyr', 'e1', 2]]);
+    expect(winners('flawless', edition)).toEqual([['zephyr', 'e1', 2]]);
   });
 
   it('« Invaincu » et « Intraitable » : toutes ses parties, deux au moins', () => {
-    const night = inhouse('e1', [
+    const edition = inhouse('e1', [
       [win('zephyr', { deaths: 1 }), loss('sirocco')],
       [win('zephyr'), loss('sirocco'), win('mistral')],
     ]);
 
-    expect(winners('unbeaten', night)).toEqual([['zephyr', 'e1', 1]]);
-    expect(winners('untouchable', night)).toEqual([['sirocco', 'e1', 1]]);
+    expect(winners('unbeaten', edition)).toEqual([['zephyr', 'e1', 1]]);
+    expect(winners('untouchable', edition)).toEqual([['sirocco', 'e1', 1]]);
   });
 
   it('« Série » : trois victoires de suite, une fois par soirée', () => {
@@ -277,9 +277,9 @@ describe('les badges d’une soirée', () => {
   });
 
   it('« Forçat » : le plus de parties jouées', () => {
-    const night = inhouse('e1', [[win('zephyr'), loss('sirocco')], [win('zephyr')]]);
+    const edition = inhouse('e1', [[win('zephyr'), loss('sirocco')], [win('zephyr')]]);
 
-    expect(winners('workhorse', night)).toEqual([['zephyr', 'e1', 1]]);
+    expect(winners('workhorse', edition)).toEqual([['zephyr', 'e1', 1]]);
   });
 
   it('« MVP soirée » : le MVP de soirée désigné, dans une In House ou un tournoi', () => {
@@ -299,10 +299,10 @@ describe('les badges du classement de soirée', () => {
     });
 
   it('« Vainqueur IH » : le premier rang, « Podium » : les trois premiers, à égalité tous', () => {
-    const night = ranked('e1', day(1), { zephyr: 9, sirocco: 9, mistral: 5, autan: 5, brise: 1 });
+    const edition = ranked('e1', day(1), { zephyr: 9, sirocco: 9, mistral: 5, autan: 5, brise: 1 });
 
-    expect(winners('winner', night).map(([id]) => id)).toEqual(['sirocco', 'zephyr']);
-    expect(winners('podium', night).map(([id]) => id)).toEqual([
+    expect(winners('winner', edition).map(([id]) => id)).toEqual(['sirocco', 'zephyr']);
+    expect(winners('podium', edition).map(([id]) => id)).toEqual([
       'autan',
       'mistral',
       'sirocco',
@@ -312,7 +312,7 @@ describe('les badges du classement de soirée', () => {
 
   it('suivent le barème de l’édition, et les kills ne départagent pas deux joueurs aux mêmes points', () => {
     const scoring = { win: 0, loss: 0, kill: 1, assist: 1, death: 0, mvpEvent: 0, mvpMatch: 0 };
-    const night = inhouse(
+    const edition = inhouse(
       'e1',
       [
         [
@@ -326,8 +326,8 @@ describe('les badges du classement de soirée', () => {
       { scoring },
     );
 
-    expect(winners('winner', night).map(([id]) => id)).toEqual(['sirocco', 'zephyr']);
-    expect(winners('podium', night).map(([id]) => id)).toEqual([
+    expect(winners('winner', edition).map(([id]) => id)).toEqual(['sirocco', 'zephyr']);
+    expect(winners('podium', edition).map(([id]) => id)).toEqual([
       'autan',
       'mistral',
       'sirocco',
@@ -351,12 +351,12 @@ describe('les badges du classement de soirée', () => {
   });
 
   it('« Back-to-Back » ignore les autres éditions et les In House sans match', () => {
-    const night = [[win('zephyr', { kills: 9 }), loss('sirocco')]];
+    const matches = [[win('zephyr', { kills: 9 }), loss('sirocco')]];
     const parts = [
-      inhouse('e1', night, { date: day(1) }),
+      inhouse('e1', matches, { date: day(1) }),
       anEdition('e2', { type: 'tournament', date: day(2) }, [[win('sirocco'), loss('zephyr')]]),
       inhouse('e3', [], { date: day(3) }),
-      inhouse('e4', night, { date: day(4) }),
+      inhouse('e4', matches, { date: day(4) }),
     ];
 
     expect(winners('backToBack', ...parts)).toEqual([['zephyr', 'e4', 1]]);

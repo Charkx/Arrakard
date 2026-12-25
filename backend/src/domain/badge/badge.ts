@@ -1,6 +1,6 @@
 import { compareStrings } from '../projection/played.ts';
 
-/** À quel point un badge est rare : elle range et colore les badges, rien d'autre. */
+/** À quel point un badge est rare : elle range les badges, rien d'autre. */
 export type BadgeRarity = 'legendary' | 'epic' | 'rare' | 'common';
 
 /** Les raretés, de la plus rare à la plus commune. */

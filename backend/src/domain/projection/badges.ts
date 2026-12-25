@@ -1,5 +1,6 @@
 import { BADGE_KINDS, type BadgeKind } from '../badge/badge.ts';
 import { countBy } from '../counting.ts';
+import { isExternal } from '../edition/status.ts';
 import type { EditionFact, EditionType } from '../facts.ts';
 import type { EventStandingRow } from '../standings/event-standings.ts';
 import { computeTotals, type Totals } from '../stats/stats.ts';
@@ -18,7 +19,7 @@ export interface BadgeAward {
 type Win = Omit<BadgeAward, 'count'>;
 
 /** Ce que les badges lisent d'une édition. */
-interface Event {
+interface EditionGames {
   readonly edition: EditionFact;
   /** Ses performances, dans l'ordre où elles ont été jouées. */
   readonly played: readonly Played[];
@@ -37,15 +38,15 @@ const PODIUM_PLACES = 3;
 const SPOTLESS_MIN_GAMES = 2;
 
 /** Les éditions où l'on se rend sur place, ou que l'admin range avec elles (règle v1). */
-const LAN_TYPES: readonly EditionType[] = ['lan', 'external_lan', 'external_event'];
+const isLan = (type: EditionType): boolean => type === 'lan' || isExternal(type);
 
 /** Les seules éditions qui donnent les badges de soirée (règle v1). */
-const NIGHT_TYPES: readonly EditionType[] = ['inhouse', 'tournament'];
+const COMPARED_EDITION_TYPES: readonly EditionType[] = ['inhouse', 'tournament'];
 
 /**
  * Les badges de tous les joueurs, par édition, puis dans l'ordre de `BADGE_KINDS`. Les
  * éditions arrivent de la plus ancienne à la plus récente. Une édition à venir compte ses
- * participants : la vue `player_badges_view` cache ses badges jusqu'au jour dit.
+ * participants : le site écarte ses badges jusqu'au jour dit (`editionStatus`, ADR 0027).
  */
 export function projectBadges(
   editions: readonly EditionFact[],
@@ -54,20 +55,20 @@ export function projectBadges(
 ): BadgeAward[] {
   const playedIn = Map.groupBy(played, (p) => p.edition.id);
   const standingsOf = new Map(standings.map(({ editionId, rows }) => [editionId, rows]));
-  const events = editions.map((edition): Event => ({
+  const all = editions.map((edition): EditionGames => ({
     edition,
     played: playedIn.get(edition.id) ?? [],
     standings: standingsOf.get(edition.id) ?? [],
   }));
   const steps = played.map(({ fact, edition }) => ({ ...fact, editionId: edition.id }));
 
-  const attendees = events.flatMap(attendeesOf);
-  const lans = events.filter(({ edition }) => LAN_TYPES.includes(edition.type));
+  const attendees = all.flatMap(attendeesOf);
+  const lans = all.filter(({ edition }) => isLan(edition.type));
   const lanAttendees = lans.flatMap(attendeesOf);
   const wins: Win[] = [
     ...award('attendee', attendees),
     ...award('lan', lanAttendees),
-    ...award('champion', events.filter((e) => e.edition.arrakisWon === true).flatMap(attendeesOf)),
+    ...award('champion', all.filter((e) => e.edition.arrakisWon === true).flatMap(attendeesOf)),
     ...award(
       'veteran',
       firstReached(attendees, (own) => own.length >= VETERAN_EDITIONS),
@@ -78,9 +79,9 @@ export function projectBadges(
     ),
     ...award('specialist', firstReached(steps, hasSpecialty)),
     ...award('chameleon', firstReached(steps, hasManyRoles)),
-    ...events.flatMap(matchBadges),
-    ...events.filter(isNight).flatMap(nightBadges),
-    ...backToBack(events),
+    ...all.flatMap(matchBadges),
+    ...all.filter(comparesPlayers).flatMap(editionBadges),
+    ...backToBack(all),
   ];
   return countWins(wins, editions);
 }
@@ -92,7 +93,7 @@ const award = (kind: BadgeKind, winners: readonly Presence[]): Win[] =>
   winners.map(({ playerId, editionId }) => ({ playerId, kind, editionId }));
 
 /** Ceux qui ont joué l'édition, et ses participants saisis : chacun une fois. */
-function attendeesOf({ edition, played }: Event): Presence[] {
+function attendeesOf({ edition, played }: EditionGames): Presence[] {
   const playerIds = new Set([
     ...played.map((p) => p.fact.playerId),
     ...(edition.participantIds ?? []),
@@ -121,7 +122,7 @@ const hasManyRoles = (own: readonly { readonly role: string }[]): boolean =>
   new Set(own.map((p) => p.role)).size >= CHAMELEON_ROLES;
 
 /** Les badges d'un match, dans toute édition : la finale, comptée une fois, et les MVP de match. */
-function matchBadges({ edition, played }: Event): Win[] {
+function matchBadges({ edition, played }: EditionGames): Win[] {
   const matches = [...new Set(played.map((p) => p.match))];
   return inEdition(edition, {
     finalist: [
@@ -131,28 +132,30 @@ function matchBadges({ edition, played }: Event): Win[] {
   });
 }
 
-const isNight = ({ edition, played }: Event): boolean =>
-  NIGHT_TYPES.includes(edition.type) && played.length > 0;
+const comparesPlayers = ({ edition, played }: EditionGames): boolean =>
+  COMPARED_EDITION_TYPES.includes(edition.type) && played.length > 0;
 
-/** La soirée d'un joueur : ses parties dans l'ordre, et leurs totaux. */
-interface Night {
+/** Un joueur dans une édition : ses parties dans l'ordre, et leurs totaux. */
+interface PlayerEdition {
   readonly playerId: string;
   readonly own: readonly Played[];
   readonly totals: Totals;
 }
 
 /** Les badges de soirée. Un « meilleur » récompense tous les joueurs à égalité. */
-function nightBadges({ edition, played, standings }: Event): Win[] {
-  const nights = [...Map.groupBy(played, (p) => p.fact.playerId)].map(([playerId, own]): Night => ({
-    playerId,
-    own,
-    totals: computeTotals(own.map((p) => p.performance)),
-  }));
-  const several = nights.filter(({ totals }) => totals.games >= SPOTLESS_MIN_GAMES);
+function editionBadges({ edition, played, standings }: EditionGames): Win[] {
+  const players = [...Map.groupBy(played, (p) => p.fact.playerId)].map(
+    ([playerId, own]): PlayerEdition => ({
+      playerId,
+      own,
+      totals: computeTotals(own.map((p) => p.performance)),
+    }),
+  );
+  const several = players.filter(({ totals }) => totals.games >= SPOTLESS_MIN_GAMES);
 
-  const executioners = playersOf(highestAboveZero(nights, ({ totals }) => totals.kills));
-  const playmakers = playersOf(highestAboveZero(nights, ({ totals }) => totals.assists));
-  const fortresses = playersOf(highest(nights, ({ totals }) => -totals.deaths));
+  const executioners = playersOf(highestAboveZero(players, ({ totals }) => totals.kills));
+  const playmakers = playersOf(highestAboveZero(players, ({ totals }) => totals.assists));
+  const fortresses = playersOf(highest(players, ({ totals }) => -totals.deaths));
   const bestGame = (valueOf: (p: Played) => number) => [
     ...new Set(gamePlayers(highestAboveZero(played, valueOf))),
   ];
@@ -168,11 +171,11 @@ function nightBadges({ edition, played, standings }: Event): Win[] {
     playmaker: playmakers,
     fortress: fortresses,
     tripleCrown: executioners.filter((id) => playmakers.includes(id) && fortresses.includes(id)),
-    steady: playersOf(highest(nights, meanKda)),
-    workhorse: playersOf(highest(nights, ({ totals }) => totals.games)),
+    steady: playersOf(highest(players, meanKda)),
+    workhorse: playersOf(highest(players, ({ totals }) => totals.games)),
     unbeaten: playersOf(several.filter(({ totals }) => totals.losses === 0)),
     untouchable: playersOf(several.filter(({ totals }) => totals.deaths === 0)),
-    streak: playersOf(nights.filter(hasStreak)),
+    streak: playersOf(players.filter(hasStreak)),
     // Sur un seul match.
     surgeon: bestGame(gameKda),
     carnage: bestGame((p) => p.fact.kills),
@@ -191,8 +194,8 @@ function nightBadges({ edition, played, standings }: Event): Win[] {
 }
 
 /** Les vainqueurs de chaque In House qui avaient déjà gagné la précédente. */
-function backToBack(events: readonly Event[]): Win[] {
-  const inhouses = events.filter((e) => e.edition.type === 'inhouse' && e.played.length > 0);
+function backToBack(all: readonly EditionGames[]): Win[] {
+  const inhouses = all.filter((e) => e.edition.type === 'inhouse' && e.played.length > 0);
   return inhouses.flatMap(({ edition, standings }, i) => {
     const before = winnersOf(inhouses[i - 1]?.standings ?? []);
     return inEdition(edition, {
@@ -247,11 +250,11 @@ const gameKda = ({ performance }: Played): number => computeTotals([performance]
  * exception au KDA sur les totaux (glossaire). Sommée en centièmes entiers, pour que deux
  * joueurs à égalité le restent.
  */
-const meanKda = ({ own }: Night): number =>
+const meanKda = ({ own }: PlayerEdition): number =>
   own.reduce((total, p) => total + Math.round(gameKda(p) * 100), 0) / own.length;
 
 /** Assez de victoires d'affilée dans la soirée. */
-function hasStreak({ own }: Night): boolean {
+function hasStreak({ own }: PlayerEdition): boolean {
   let run = 0;
   return own.some(({ fact }) => {
     run = fact.result === 'win' ? run + 1 : 0;
@@ -261,17 +264,13 @@ function hasStreak({ own }: Night): boolean {
 
 /** Réunit les badges gagnés plusieurs fois dans une même édition, et les range. */
 function countWins(wins: readonly Win[], editions: readonly EditionFact[]): BadgeAward[] {
-  const rankOf = new Map(editions.map(({ id }, rank) => [id, rank]));
-  const counts = countBy(wins.map((w) => JSON.stringify([w.playerId, w.kind, w.editionId])));
-  return [...counts]
-    .map(([key, count]): BadgeAward => {
-      const [playerId, kind, editionId] = JSON.parse(key) as [string, BadgeKind, string];
-      return { playerId, kind, editionId, count };
-    })
-    .sort(
-      (a, b) =>
-        (rankOf.get(a.editionId) ?? 0) - (rankOf.get(b.editionId) ?? 0) ||
-        BADGE_KINDS.indexOf(a.kind) - BADGE_KINDS.indexOf(b.kind) ||
-        compareStrings(a.playerId, b.playerId),
-    );
+  const winsIn = Map.groupBy(wins, (win) => win.editionId);
+  return editions.flatMap(({ id: editionId }) =>
+    BADGE_KINDS.flatMap((kind) => {
+      const own = (winsIn.get(editionId) ?? []).filter((win) => win.kind === kind);
+      return [...countBy(playersOf(own))]
+        .map(([playerId, count]) => ({ playerId, kind, editionId, count }))
+        .sort((a, b) => compareStrings(a.playerId, b.playerId));
+    }),
+  );
 }
