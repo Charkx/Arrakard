@@ -25,10 +25,11 @@ import {
   type LatestRules,
 } from './admin.ts';
 import { NewEditionPanel } from './EditionFormPage.tsx';
-import { FormulaTab, PublishedNote, type JustPublishedNote } from './FormulaTab.tsx';
+import { FormulaTab, PublishedNote } from './FormulaTab.tsx';
 import { Published, PublishTab, type JustPublished } from './PublishTab.tsx';
 import { SeasonPanel } from './SeasonPanel.tsx';
 import { Summary } from './Summary.tsx';
+import { useFormulaDraft, type JustPublishedNote } from './useFormulaDraft.ts';
 
 type State =
   | { readonly status: 'loading' }
@@ -154,6 +155,15 @@ export function AdminPage() {
     setVersion((v) => v + 1);
   };
 
+  const formulaDraft = useFormulaDraft(
+    state.status === 'ready' ? state.latest : null,
+    (done) => {
+      setPublishedNote(done);
+      setState((before) => withRules(before, done));
+    },
+    reload,
+  );
+
   const summary = adminSummary(state.status === 'ready' ? state.editions : [], todayInParis());
   const toPublish = editionToPublish(summary.editionsWithDrafts, shownId);
   const lastChange =
@@ -255,11 +265,8 @@ export function AdminPage() {
             {tab === 'formula' && (
               <FormulaTab
                 latest={state.latest}
+                draft={formulaDraft}
                 published={publishedNote}
-                onPublished={(done) => {
-                  setPublishedNote(done);
-                  setState((before) => withRules(before, done));
-                }}
                 onReload={reload}
               />
             )}

@@ -686,10 +686,12 @@ export function supabaseSession(
         seasonId: string | null;
         players: readonly RatingShift[];
       };
+      const shifts = toPlayerShifts(simulation.players, players);
       return {
         previousRules: simulation.previousRules,
         betweenSeasons: simulation.seasonId === null,
-        shifts: toPlayerShifts(simulation.players, players),
+        shifts,
+        unlisted: simulation.players.length - shifts.length,
       };
     },
     async publishPatchNote(rules, { title, reason, changeBefore, changeAfter }) {

@@ -502,7 +502,7 @@ const fr = {
   'admin.formula.notes': 'Voir les notes publiées',
   'admin.formula.beforeAfter': 'Avant / après',
   'admin.formula.none':
-    'Choisis l’autre formule pour voir qui monte, qui descend et qui change de palier.',
+    'Choisis l’autre formule pour voir qui monte, qui baisse et qui change de palier.',
   'admin.formula.betweenSeasons':
     'Aucune saison n’est ouverte : il n’y a pas de note à comparer. La note de patch n’aura pas d’avant/après.',
   'admin.formula.nobodyRated': 'Aucun joueur n’a encore de note cette saison.',
@@ -512,10 +512,12 @@ const fr = {
   'admin.formula.down.other': '{n} joueurs baissent.',
   'admin.formula.unrated.one': '{n} joueur n’a plus de note.',
   'admin.formula.unrated.other': '{n} joueurs n’ont plus de note.',
-  'admin.formula.newcomers.one': '{n} joueur reçoit une note.',
-  'admin.formula.newcomers.other': '{n} joueurs reçoivent une note.',
+  'admin.formula.newlyRated.one': '{n} joueur reçoit une note.',
+  'admin.formula.newlyRated.other': '{n} joueurs reçoivent une note.',
+  'admin.formula.unlisted.one': '{n} joueur sans page publique n’est ni listé ni compté.',
+  'admin.formula.unlisted.other': '{n} joueurs sans page publique ne sont ni listés ni comptés.',
   'admin.formula.silence':
-    'La simulation n’a pas répondu. Elle n’est peut-être pas encore en ligne, ou la connexion a été coupée. Rien n’a changé pour les joueurs.',
+    'La simulation n’a pas pu être affichée. Soit le calcul n’a pas répondu (il n’est peut-être pas encore en ligne), soit les pseudos n’ont pas pu être lus. Rien n’a changé pour les joueurs.',
   'admin.formula.changedElsewhere':
     'Un autre admin a changé la formule en vigueur entre-temps. Réessaie pour repartir de la nouvelle.',
   'admin.formula.note': 'La note de patch',
@@ -1488,10 +1490,13 @@ const en: Record<TextKey, string> = {
   'admin.formula.down.other': '{n} players drop.',
   'admin.formula.unrated.one': '{n} player loses their rating.',
   'admin.formula.unrated.other': '{n} players lose their rating.',
-  'admin.formula.newcomers.one': '{n} player gets a rating.',
-  'admin.formula.newcomers.other': '{n} players get a rating.',
+  'admin.formula.newlyRated.one': '{n} player gets a rating.',
+  'admin.formula.newlyRated.other': '{n} players get a rating.',
+  'admin.formula.unlisted.one': '{n} player without a public page is neither listed nor counted.',
+  'admin.formula.unlisted.other':
+    '{n} players without a public page are neither listed nor counted.',
   'admin.formula.silence':
-    'The simulation did not answer. It may not be online yet, or the connection was lost. Nothing changed for the players.',
+    'The simulation could not be shown. Either the calculation did not answer (it may not be online yet), or the names could not be read. Nothing changed for the players.',
   'admin.formula.changedElsewhere':
     'Another admin changed the formula in force in the meantime. Try again to start from the new one.',
   'admin.formula.note': 'The patch note',

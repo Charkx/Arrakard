@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type Ref, type SyntheticEvent } from 'react';
+import { useId, useState, type Ref, type SyntheticEvent } from 'react';
 import {
   PRESTIGE_MULTIPLIER,
   RATING_RULES,
@@ -8,11 +8,8 @@ import {
   type RatingRulesName,
 } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
-import { useAdminSource } from '../../data/DataContext.tsx';
-import { CommandFailed } from '../../data/admin-source.ts';
 import { useLostFocus } from '../../shared/focus.ts';
-import type { TextKey } from '../../shared/i18n/dictionary.ts';
-import { useI18n, usePluralForm, type Translate } from '../../shared/i18n/i18n.tsx';
+import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
@@ -21,13 +18,7 @@ import { ShiftList } from '../../shared/rating-shifts/ShiftList.tsx';
 import type { LatestRules } from './admin.ts';
 import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { shiftCounts, type NamedSimulation, type PatchNoteText } from './simulation.ts';
-import { useCommand } from './useCommand.ts';
-
-/** Une note de patch qui vient d'être publiée. */
-export interface JustPublishedNote {
-  readonly rules: RatingRulesName;
-  readonly title: string;
-}
+import { failureText, type FormulaDraft, type JustPublishedNote } from './useFormulaDraft.ts';
 
 const RULES = Object.keys(RATING_RULES) as RatingRulesName[];
 
@@ -38,13 +29,6 @@ const FIELDS = [
   { name: 'changeBefore', label: 'admin.formula.changeBefore', maxLength: 300 },
   { name: 'changeAfter', label: 'admin.formula.changeAfter', maxLength: 300 },
 ] as const;
-const NO_TEXT: PatchNoteText = { title: '', reason: '', changeBefore: '', changeAfter: '' };
-
-/** Le refus du serveur, ou `silence` s'il n'a rien dit : fonction pas encore en ligne, réseau coupé. */
-const failureText = (error: unknown, silence: TextKey, t: Translate): string =>
-  error instanceof CommandFailed && error.reason !== undefined
-    ? t('admin.failed', { message: error.message })
-    : t(silence);
 
 /**
  * L'onglet « Simuler la formule » (#118, maquette `admin-formule`) : choisir une formule déjà
@@ -52,23 +36,21 @@ const failureText = (error: unknown, silence: TextKey, t: Translate): string =>
  */
 export function FormulaTab({
   latest,
+  draft,
   published,
-  onPublished,
   onReload,
 }: {
-  /** Un nouvel objet à chaque relecture de la page : la simulation se relit avec elle. */
   readonly latest: LatestRules;
+  readonly draft: FormulaDraft;
   readonly published: JustPublishedNote | null;
-  readonly onPublished: (published: JustPublishedNote) => void;
   /** La formule en vigueur a changé : la page la relit. */
   readonly onReload: () => void;
 }) {
   const { t } = useI18n();
-  const admin = useAdminSource();
-  const { proposed, state, choose, retry } = useSimulation(latest);
-  const [step, setStep] = useState<'closed' | 'writing' | 'confirming'>('closed');
-  const [text, setText] = useState(NO_TEXT);
-  const { busy, failure, send, clearFailure } = useCommand(onReload);
+  const { proposed, state, choose, retry } = draft;
+  const { step, setStep, text, setText, busy, failure, clearFailure, publish } = draft;
+  // Revenu sur l'onglet, l'admin garde le focus où il est : la question ne le prend pas.
+  const [resumed, setResumed] = useState(step === 'confirming');
   const { ref: prepareButton, giveBack: backToPrepare } = useFocusReturn();
   const { ref: continueButton, giveBack: backToContinue } = useFocusReturn();
   // Le bouton cliqué disparaît à chaque étape : le focus va à ce qui le remplace.
@@ -78,24 +60,6 @@ export function FormulaTab({
 
   const simulation = state.status === 'ready' ? state.simulation : null;
   const changedElsewhere = simulation !== null && simulation.previousRules !== latest.rules;
-
-  const publish = (rules: RatingRulesName) => {
-    send(
-      () =>
-        admin.publishPatchNote(rules, text).catch((error: unknown) => {
-          if (error instanceof CommandFailed && error.reason === 'already_done') {
-            setStep('closed');
-            onReload();
-          }
-          throw new Error(failureText(error, 'admin.formula.publish.silence', t));
-        }),
-      () => {
-        setStep('closed');
-        setText(NO_TEXT);
-        onPublished({ rules, title: text.title });
-      },
-    );
-  };
 
   return (
     <>
@@ -128,6 +92,7 @@ export function FormulaTab({
                   onChange={setText}
                   onContinue={() => {
                     clearFailure();
+                    setResumed(false);
                     setStep('confirming');
                   }}
                   onCancel={() => {
@@ -140,6 +105,7 @@ export function FormulaTab({
                 <Confirmation
                   confirmLabel={t('admin.formula.confirmYes')}
                   busy={busy}
+                  takesFocus={!resumed}
                   onConfirm={() => {
                     publish(proposed);
                   }}
@@ -219,49 +185,6 @@ export function PublishedNote({ published }: { readonly published: JustPublished
       </Link>
     </Block>
   );
-}
-
-type SimulationState =
-  | { readonly status: 'loading' }
-  | { readonly status: 'error'; readonly error: unknown }
-  | { readonly status: 'ready'; readonly simulation: NamedSimulation };
-
-/** La formule proposée, null pour celle en vigueur, et ce que le serveur en dit. */
-function useSimulation(latest: LatestRules) {
-  const admin = useAdminSource();
-  const [choice, setChoice] = useState<RatingRulesName | null>(null);
-  const [state, setState] = useState<SimulationState>({ status: 'loading' });
-  const [reading, setReading] = useState(0);
-  const proposed = choice === latest.rules ? null : choice;
-
-  useEffect(() => {
-    if (choice === null || choice === latest.rules) return;
-    let current = true;
-    admin.simulateRules(choice).then(
-      (simulation) => {
-        if (current) setState({ status: 'ready', simulation });
-      },
-      (error: unknown) => {
-        if (current) setState({ status: 'error', error });
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [admin, choice, latest, reading]);
-
-  return {
-    proposed,
-    state: proposed === null ? ({ status: 'loading' } as const) : state,
-    choose: (rules: RatingRulesName) => {
-      setState({ status: 'loading' });
-      setChoice(rules);
-    },
-    retry: () => {
-      setState({ status: 'loading' });
-      setReading((n) => n + 1);
-    },
-  };
 }
 
 /** Les formules du domaine, avec ce que chacune fait ; aucun réglage à inventer. */
@@ -429,14 +352,20 @@ function useSummary(simulation: NamedSimulation | null): string {
   const form = usePluralForm();
   if (simulation === null) return '';
   if (simulation.betweenSeasons) return t('admin.formula.betweenSeasons');
-  if (simulation.shifts.length === 0) return t('admin.formula.nobodyRated');
-  const { up, down, tierChanges, unrated, newcomers } = shiftCounts(simulation.shifts);
-  if (up + down + unrated + newcomers === 0) return t('patch.nothingMoves');
+  const { unlisted } = simulation;
+  const hidden =
+    unlisted > 0 ? [t(`admin.formula.unlisted.${form(unlisted)}`, { n: unlisted })] : [];
+  if (simulation.shifts.length === 0) return hidden[0] ?? t('admin.formula.nobodyRated');
+  const { up, down, tierChanges, unrated, newlyRated } = shiftCounts(simulation.shifts);
+  if (up + down + unrated + newlyRated === 0) return [t('patch.nothingMoves'), ...hidden].join(' ');
   return [
     t(`admin.formula.up.${form(up)}`, { n: up }),
     t(`admin.formula.down.${form(down)}`, { n: down }),
     t(`recap.tierChanges.${form(tierChanges)}`, { n: tierChanges }),
     ...(unrated > 0 ? [t(`admin.formula.unrated.${form(unrated)}`, { n: unrated })] : []),
-    ...(newcomers > 0 ? [t(`admin.formula.newcomers.${form(newcomers)}`, { n: newcomers })] : []),
+    ...(newlyRated > 0
+      ? [t(`admin.formula.newlyRated.${form(newlyRated)}`, { n: newlyRated })]
+      : []),
+    ...hidden,
   ].join(' ');
 }

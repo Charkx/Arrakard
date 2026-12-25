@@ -28,7 +28,7 @@ export function ShiftList({
 function ShiftRow({ shift }: { readonly shift: PlayerShift }) {
   const { t } = useI18n();
   const { playerId, nickname, teamTag, ratingBefore, ratingAfter, tierAfter } = shift;
-  const role = t(`lb.role.${shift.role}`);
+  const role = t(`lb.role.${shift.dominantRole}`);
   const gap = ratingChange(shift);
   const newTier = changesTier(shift) ? tierAfter : null;
   return (

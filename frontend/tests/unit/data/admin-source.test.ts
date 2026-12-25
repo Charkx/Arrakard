@@ -46,7 +46,12 @@ describe('lazyAdminSource', () => {
         publishEdition: () =>
           Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const }),
         simulateRules: () =>
-          Promise.resolve({ previousRules: 'v1' as const, betweenSeasons: true, shifts: [] }),
+          Promise.resolve({
+            previousRules: 'v1' as const,
+            betweenSeasons: true,
+            shifts: [],
+            unlisted: 0,
+          }),
         publishPatchNote: () => Promise.resolve(),
         importEdition: () =>
           Promise.resolve({ matches: 3, createdPlayers: 0, createdTeams: 0, transfers: 0 }),

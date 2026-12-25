@@ -1,16 +1,9 @@
-import { compareNames, ratingChange, type Role, type Tier } from '@arrakis/backend/domain';
+import { compareNames, ratingChange, type RatingShift } from '@arrakis/backend/domain';
 
 /** L'avant/après (glossaire) d'un joueur, avec son pseudo et son équipe d'aujourd'hui. */
-export interface PlayerShift {
-  readonly playerId: string;
+export interface PlayerShift extends RatingShift {
   readonly nickname: string;
   readonly teamTag: string | null;
-  readonly role: Role;
-  /** Null si la formule d'avant ne le notait pas ; de même après. */
-  readonly ratingBefore: number | null;
-  readonly ratingAfter: number | null;
-  readonly tierBefore: Tier | null;
-  readonly tierAfter: Tier | null;
 }
 
 /** Une note qui apparaît ou disparaît touche plus qu'un écart ; une note inchangée vient à la fin. */

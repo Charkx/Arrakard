@@ -469,13 +469,14 @@ describe('simuler une formule, puis publier sa note de patch', () => {
           playerId: 'p-1',
           nickname: 'Hauban',
           teamTag: 'PHA',
-          role: 'TOP',
+          dominantRole: 'TOP',
           ratingBefore: 82,
           ratingAfter: 78,
           tierBefore: 'gold',
           tierAfter: 'silver',
         },
       ],
+      unlisted: 1,
     });
   });
 

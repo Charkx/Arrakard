@@ -1,3 +1,4 @@
+import { publishPatchNoteRequest } from '@arrakis/backend/contracts';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
@@ -20,12 +21,13 @@ afterEach(() => {
 const SIMULATION: NamedSimulation = {
   previousRules: 'v1',
   betweenSeasons: false,
+  unlisted: 0,
   shifts: [
     aShift({ nickname: 'Vigie', ratingBefore: 75, ratingAfter: 75 }),
     aShift({ nickname: 'Misaine', ratingBefore: 70, ratingAfter: 74 }),
     aShift({
       nickname: 'Hauban',
-      role: 'TOP',
+      dominantRole: 'TOP',
       ratingBefore: 95,
       ratingAfter: 88,
       tierBefore: 'elite',
@@ -61,6 +63,9 @@ const servingDraftsWith = <T extends Partial<AdminSource>>(changes: T) => ({
 const openFormula = (admin: AdminSource) => openTab(admin, 'Simuler la formule');
 const current = () => screen.getByRole<HTMLInputElement>('radio', { name: /en vigueur/ });
 const other = () => screen.getByRole<HTMLInputElement>('radio', { name: /^Poids selon le type/ });
+const changeTab = (name: string) => {
+  press(screen.getByRole('tab', { name }));
+};
 const PREPARE = { name: 'Préparer la note de patch' };
 const simulate = async (admin: AdminSource) => {
   await openFormula(admin);
@@ -112,7 +117,7 @@ describe('l’onglet « Simuler la formule »', () => {
     expect(screen.getByText(/Les In House ne comptent plus/)).toBeTruthy();
   });
 
-  it('montre qui monte, qui descend et qui change de palier avec l’autre formule', async () => {
+  it('montre qui monte, qui baisse et qui change de palier avec l’autre formule', async () => {
     const admin = serving();
     await simulate(admin);
 
@@ -151,6 +156,17 @@ describe('l’onglet « Simuler la formule »', () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    ['à la suite du résumé', SIMULATION.shifts, /palier\. 2 joueurs sans page publique/],
+    ['seuls, sans dire que personne n’est noté', [], /^2 joueurs sans page publique/],
+  ])('dit combien de joueurs la liste ne nomme pas, %s', async (_, shifts, message) => {
+    await simulate(
+      serving({ simulateRules: () => Promise.resolve({ ...SIMULATION, shifts, unlisted: 2 }) }),
+    );
+
+    expect(await screen.findByText(message)).toBeTruthy();
+  });
+
   it('dit que personne ne bouge', async () => {
     await simulate(
       serving({
@@ -169,7 +185,12 @@ describe('l’onglet « Simuler la formule »', () => {
     await simulate(
       serving({
         simulateRules: () =>
-          Promise.resolve({ previousRules: 'v1', betweenSeasons: between, shifts: [] }),
+          Promise.resolve({
+            previousRules: 'v1',
+            betweenSeasons: between,
+            shifts: [],
+            unlisted: 0,
+          }),
       }),
     );
 
@@ -242,12 +263,15 @@ describe('publier la note de patch de la formule simulée', () => {
   it('demande le texte, puis une confirmation, et n’envoie rien avant', async () => {
     const admin = serving();
     await prepare(admin);
-    expect(screen.getByLabelText<HTMLInputElement>('Titre').maxLength).toBe(80);
-    expect(screen.getByLabelText<HTMLTextAreaElement>('Pourquoi ce changement').maxLength).toBe(
-      2000,
-    );
-    expect(screen.getByLabelText<HTMLInputElement>('La règle avant').maxLength).toBe(300);
-    expect(screen.getByLabelText<HTMLInputElement>('La règle après').maxLength).toBe(300);
+    const { title, reason, changeBefore, changeAfter } = publishPatchNoteRequest.shape;
+    for (const [label, field] of [
+      ['Titre', title],
+      ['Pourquoi ce changement', reason],
+      ['La règle avant', changeBefore],
+      ['La règle après', changeAfter],
+    ] as const) {
+      expect(screen.getByLabelText<HTMLInputElement>(label).maxLength).toBe(field.maxLength);
+    }
 
     press(screen.getByRole('button', { name: 'Continuer' }));
 
@@ -360,6 +384,38 @@ describe('publier la note de patch de la formule simulée', () => {
     expect(current().matches(':disabled')).toBe(true);
     sent.answer(undefined);
     expect(await screen.findByText(/est publiée/)).toBeTruthy();
+  });
+
+  it('garde la formule choisie et le texte quand on change d’onglet', async () => {
+    await prepare(serving());
+
+    changeTab('Événements');
+    changeTab('Simuler la formule');
+
+    expect(other().checked).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('Titre').value).toBe(TEXT.title);
+  });
+
+  it('après un détour par un autre onglet pendant l’envoi, n’envoie pas deux fois et montre l’échec', async () => {
+    const sent = later<undefined>();
+    const publishPatchNote = vi.fn(() => sent.promise);
+    await confirm(serving({ publishPatchNote }));
+
+    changeTab('Événements');
+    const tab = screen.getByRole('tab', { name: 'Simuler la formule' });
+    press(tab);
+    // Revenir sur l'onglet ne prend pas le focus à l'admin.
+    expect(document.activeElement).toBe(tab);
+    press(screen.getByRole('button', { name: 'Oui, publier' }));
+    expect(publishPatchNote).toHaveBeenCalledOnce();
+
+    changeTab('Événements');
+    sent.refuse(new CommandFailed('Réservé.', 'forbidden'));
+    await sent.promise.catch(() => undefined);
+    changeTab('Simuler la formule');
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Le serveur a refusé : Réservé.');
+    expect(screen.getByText(TEXT.reason)).toBeTruthy();
   });
 
   it('se lit aussi en anglais', async () => {

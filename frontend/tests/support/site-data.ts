@@ -322,7 +322,7 @@ export const aShift = (overrides: Partial<PlayerShift> = {}): PlayerShift => ({
   playerId: overrides.nickname ?? 'p-lanterne',
   nickname: 'Lanterne',
   teamTag: 'PHA',
-  role: 'MID',
+  dominantRole: 'MID',
   ratingBefore: 78,
   ratingAfter: 75,
   tierBefore: 'silver',

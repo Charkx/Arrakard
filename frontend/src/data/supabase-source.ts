@@ -1514,11 +1514,10 @@ export const toPlayerShifts = (
   shifts: readonly RatingShift[],
   players: ReadonlyMap<string, ShiftPlayerRow>,
 ): PlayerShift[] =>
-  shifts.flatMap(({ playerId, dominantRole, ...ratings }) => {
-    const player = players.get(playerId);
+  shifts.flatMap((shift) => {
+    const player = players.get(shift.playerId);
     if (player === undefined) return [];
-    const { nickname, team_tag: teamTag } = player;
-    return { playerId, nickname, teamTag, role: dominantRole, ...ratings };
+    return { ...shift, nickname: player.nickname, teamTag: player.team_tag };
   });
 
 /** Le pseudo et l'équipe de chacun ; un joueur archivé est masqué des pages publiques. */

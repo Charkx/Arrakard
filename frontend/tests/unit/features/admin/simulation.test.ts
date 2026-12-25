@@ -13,6 +13,6 @@ describe('compter ce qu’une formule changerait', () => {
       aShift({ ratingBefore: null, ratingAfter: 62, tierBefore: null, tierAfter: 'bronze' }),
     ]);
 
-    expect(counts).toEqual({ up: 2, down: 1, tierChanges: 2, unrated: 1, newcomers: 1 });
+    expect(counts).toEqual({ up: 2, down: 1, tierChanges: 2, unrated: 1, newlyRated: 1 });
   });
 });

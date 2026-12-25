@@ -120,7 +120,7 @@ describe('l’avant/après de chaque joueur', () => {
       aShift({
         playerId: 'p-1',
         nickname: 'Hauban',
-        role: 'TOP',
+        dominantRole: 'TOP',
         teamTag: 'PHA',
         ratingBefore: 99,
         ratingAfter: 92,
