@@ -30,15 +30,15 @@ function setup(twitch: () => Promise<readonly LiveStream[]> = () => Promise.reso
 }
 
 describe('savoir qui est en direct', () => {
-  it('demande à Twitch toutes les chaînes suivies, et rend la première en direct', async () => {
+  it('demande à Twitch toutes les chaînes suivies, et rend celles en direct', async () => {
     const { ask, liveAmong } = setup();
 
-    expect(await ask('phares')).toEqual(SHOW);
+    expect(await ask('phares')).toEqual([SHOW]);
     expect(liveAmong.mock.calls).toEqual([[['un', 'deux']]]);
   });
 
   it('rend « personne » quand aucune ne diffuse', async () => {
-    expect(await setup(() => Promise.resolve([])).ask('phares')).toBeNull();
+    expect(await setup(() => Promise.resolve([])).ask('phares')).toEqual([]);
   });
 
   it.each([
@@ -48,7 +48,7 @@ describe('savoir qui est en direct', () => {
     const { ask, liveAmong, followed } = setup();
     followed.essai = [];
 
-    expect(await ask(slug)).toBeNull();
+    expect(await ask(slug)).toEqual([]);
     expect(liveAmong).not.toHaveBeenCalled();
   });
 
@@ -69,8 +69,8 @@ describe('savoir qui est en direct', () => {
     const { ask, followed } = setup();
     followed.essai = ['trois'];
 
-    expect(await ask('phares')).toEqual(SHOW);
-    expect(await ask('essai')).toBeNull();
+    expect(await ask('phares')).toEqual([SHOW]);
+    expect(await ask('essai')).toEqual([]);
   });
 
   it('ne fait qu’un appel pour plusieurs demandes en même temps', async () => {
@@ -78,18 +78,18 @@ describe('savoir qui est en direct', () => {
 
     const answers = await Promise.all([ask('phares'), ask('phares'), ask('phares')]);
 
-    expect(answers).toEqual([SHOW, SHOW, SHOW]);
+    expect(answers).toEqual([[SHOW], [SHOW], [SHOW]]);
     expect(followedBy).toHaveBeenCalledTimes(1);
     expect(liveAmong).toHaveBeenCalledTimes(1);
   });
 
   it('montre une première chaîne suivie dès qu’elle existe : une liste vide n’est pas gardée', async () => {
     const { ask, followed } = setup();
-    expect(await ask('essai')).toBeNull();
+    expect(await ask('essai')).toEqual([]);
 
     followed.essai = ['deux'];
 
-    expect(await ask('essai')).toEqual(SHOW);
+    expect(await ask('essai')).toEqual([SHOW]);
   });
 
   it('un échec de Twitch rend « inconnu », gardé trente secondes, et n’est signalé qu’une fois', async () => {
@@ -105,7 +105,7 @@ describe('savoir qui est en direct', () => {
     expect(reportError.mock.calls).toEqual([['liveStatus', failure]]);
 
     wait(1);
-    expect(await ask('phares')).toEqual(SHOW);
+    expect(await ask('phares')).toEqual([SHOW]);
   });
 
   it('une base sans la liste des chaînes rend « inconnu », sans appeler Twitch', async () => {
@@ -118,6 +118,6 @@ describe('savoir qui est en direct', () => {
 
     // Cet échec n'est pas gardé : la demande suivante relit la base.
     followedBy.mockResolvedValue(['deux']);
-    expect(await ask('phares')).toEqual(SHOW);
+    expect(await ask('phares')).toEqual([SHOW]);
   });
 });

@@ -19,7 +19,7 @@ const loadReview = (source: DataSource, address: string): Promise<PlayerSeasonRe
 
 /**
  * Le bilan de saison du joueur connecté, s'il a une carte liée (cas d'usage V12). Un
- * visiteur est invité à se connecter ; un compte sans carte ne voit rien.
+ * visiteur est invité à se connecter ; un compte sans carte apprend qu'il lui en faut une.
  */
 export function MyReview({
   season,
@@ -38,6 +38,14 @@ export function MyReview({
     return account.status === 'unknown' ? <WaitingReview /> : null;
   }
   if (account.card.status === 'loading') return <WaitingReview />;
+  if (account.card.status === 'none') {
+    return (
+      <ReviewSection>
+        <p>{t('account.noCard.help')}</p>
+      </ReviewSection>
+    );
+  }
+  // La carte n'a pas pu être lue : on ne sait pas s'il en a une.
   if (account.card.status !== 'linked') return null;
 
   const { playerId } = account.card.card;

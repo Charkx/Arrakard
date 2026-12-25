@@ -4,27 +4,27 @@ import { liveStatusHandler, withinDatabaseLimit } from '#infrastructure/live-sta
 
 const URL_OF_ARRAKIS = 'http://localhost/live-status?organization=arrakis';
 
-function setup(answer: LiveStatus = null) {
+function setup(answer: LiveStatus = []) {
   const ask = vi.fn(() => Promise.resolve(answer));
   return { ask, handle: liveStatusHandler(ask) };
 }
 
 describe('la fonction live-status', () => {
   it('répond à un visiteur sans connexion, depuis un autre site', async () => {
-    const { ask, handle } = setup({ channel: 'phares_tv', title: 'Finale' });
+    const { ask, handle } = setup([{ channel: 'phares_tv', title: 'Finale' }]);
 
     const response = await handle(new Request(URL_OF_ARRAKIS));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ live: { channel: 'phares_tv', title: 'Finale' } });
+    expect(await response.json()).toEqual({ live: [{ channel: 'phares_tv', title: 'Finale' }] });
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(ask.mock.calls).toEqual([['arrakis']]);
   });
 
-  it('dit « personne » par null', async () => {
-    const response = await setup(null).handle(new Request(URL_OF_ARRAKIS));
+  it('dit « personne » par une liste vide', async () => {
+    const response = await setup([]).handle(new Request(URL_OF_ARRAKIS));
 
-    expect(await response.json()).toEqual({ live: null });
+    expect(await response.json()).toEqual({ live: [] });
   });
 
   it('répond 503 sans détail quand on ne sait pas', async () => {

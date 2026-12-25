@@ -42,7 +42,7 @@ const domainRatings = new Map(
 
 describe('demander qui est en direct à la fonction locale', () => {
   it('répond « personne » tant qu’aucune chaîne n’est suivie', async () => {
-    expect(await supabaseSource().loadLiveStatus()).toBeNull();
+    expect(await supabaseSource().loadLiveStatus()).toEqual([]);
   });
 });
 

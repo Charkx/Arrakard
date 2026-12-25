@@ -100,7 +100,9 @@ appels, soit moins de 1 % des 500 000.
 > **Précision (2026-12-25, #124).** Ce qui a été tranché en construisant le direct :
 >
 > - **La chaîne montrée** est la première en direct dans l'ordre des chaînes suivies, pas dans
->   celui de Twitch. Aucune chaîne suivie : Twitch n'est pas appelé.
+>   celui de Twitch. Aucune chaîne suivie : Twitch n'est pas appelé. Une vidéo **lancée** reste
+>   sur sa chaîne tant que celle-ci diffuse, même si une chaîne mieux placée démarre : la fonction
+>   rend donc toutes les chaînes en direct, dans l'ordre.
 > - **La question** est un `GET ?organization=<nom court>`, sans corps ni en-tête : le navigateur
 >   n'envoie pas d'abord une demande de permission (CORS). Des demandes simultanées n'en font
 >   qu'une chez Twitch.

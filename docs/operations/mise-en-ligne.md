@@ -404,7 +404,7 @@ ailleurs que dans Supabase** : ni dans le dépôt, ni dans une conversation.
    curl "https://<projet>.supabase.co/functions/v1/live-status?organization=arrakis"
    ```
 
-   La réponse est `{"live":null}`. Si c'est `{"error":"twitch_unavailable"}`, la raison est dans
+   La réponse est `{"live":[]}`. Si c'est `{"error":"twitch_unavailable"}`, la raison est dans
    Supabase, **Edge Functions** → `live-status` → **Logs** : souvent une clé mal recopiée.
 
 3. **En direct.** Lance une diffusion sur la chaîne d'Arrakis. Sinon, suis pour l'essai une chaîne

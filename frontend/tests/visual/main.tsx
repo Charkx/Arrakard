@@ -33,7 +33,7 @@ const admin = DEMO_ADMINS[pageParams.get('drafts') ?? ''] ?? DEMO_ADMIN;
 const site = inMemorySource({
   ...DEMO_SITE,
   home: DEMO_HOMES[home] ?? {},
-  source: { loadLiveStatus: () => Promise.resolve(DEMO_LIVE[home] ?? null) },
+  source: { loadLiveStatus: () => Promise.resolve(DEMO_LIVE[home] ?? []) },
 });
 const everyRead = (read: () => Promise<never>) =>
   Object.fromEntries(Object.keys(site).map((name) => [name, read])) as unknown as DataSource;

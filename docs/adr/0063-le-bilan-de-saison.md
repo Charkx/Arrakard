@@ -61,3 +61,7 @@ que la base a déjà, mais trois règles manquaient : d'où part la note, ce que
 - Le rang peut différer du classement affiché quand un archivé est devant.
 - Un joueur archivé a un bilan en base, mais ne le voit pas : `my_card` ne rend pas sa carte.
 - Le partage (lien public, aperçu Discord) viendra à part. Il lira la même ligne.
+
+> **Précision (2026-12-25, #219).** Un compte **sans carte liée** lit maintenant, à la place du bilan,
+> qu'un admin peut lier sa carte : invité à se connecter juste avant, il ne voyait plus rien. Un
+> compte dont la carte ne se lit pas ne voit toujours rien : on ne sait pas s'il en a une.

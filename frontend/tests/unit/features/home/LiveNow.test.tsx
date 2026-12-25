@@ -7,6 +7,8 @@ import { aHeader, anEntry, aScheduledMatch, openSite } from '#support/render.tsx
 
 const MINUTE = 60_000;
 const LIVE: LiveStream = { channel: 'phares_tv', title: 'Ligue des Marées · J3' };
+/** Une chaîne mieux placée que `LIVE` dans la liste des admins. */
+const FIRST: LiveStream = { channel: 'arrakis_esport', title: 'Finale' };
 const TODAY = '2026-12-15';
 
 beforeEach(() => {
@@ -55,7 +57,7 @@ async function wait(ms: number) {
 
 /** Ouvre l'accueil, avec un top 3 ; `answer` dit qui est en direct à chaque demande. */
 async function openHome(
-  answer: () => Promise<LiveStream | null>,
+  answer: () => Promise<readonly LiveStream[]>,
   editions: readonly HomeEdition[] = [NEXT],
   scheduledMatches: readonly ScheduledMatch[] = [],
 ) {
@@ -68,8 +70,8 @@ async function openHome(
   return { ...site, loadLiveStatus };
 }
 
-const isLive = () => Promise.resolve(LIVE);
-const nobody = () => Promise.resolve(null);
+const isLive = () => Promise.resolve([LIVE]);
+const nobody = () => Promise.resolve([]);
 const fails = () => Promise.reject(new Error('Fonction absente'));
 
 const block = () => screen.queryByRole('region', { name: 'En direct' });
@@ -122,14 +124,14 @@ describe('l’accueil pendant un direct', () => {
   });
 
   it('sans titre, nomme la chaîne', async () => {
-    await openHome(() => Promise.resolve({ ...LIVE, title: '' }));
+    await openHome(() => Promise.resolve([{ ...LIVE, title: '' }]));
 
     expect(within(theBlock()).getByRole('heading', { level: 2 }).textContent).toBe('phares_tv');
   });
 
   it('écrit le titre comme du texte, jamais comme du HTML', async () => {
     const title = '<img src=x onerror=alert(1)>';
-    await openHome(() => Promise.resolve({ ...LIVE, title }));
+    await openHome(() => Promise.resolve([{ ...LIVE, title }]));
 
     expect(within(theBlock()).getByRole('heading', { level: 2 }).textContent).toBe(title);
     expect(document.querySelector('img[src=x]')).toBeNull();
@@ -158,7 +160,7 @@ describe('l’accueil hors direct', () => {
   it.each([
     ['personne n’est en direct', nobody],
     ['la question échoue', fails],
-    ['la réponse n’arrive pas', () => new Promise<null>(() => undefined)],
+    ['la réponse n’arrive pas', () => new Promise<never>(() => undefined)],
   ])('montre la prochaine édition et le top 3 quand %s, sans erreur', async (_case, answer) => {
     await openHome(answer);
 
@@ -205,7 +207,7 @@ describe('le lecteur Twitch', () => {
   });
 
   it('encode le nom de la chaîne dans les adresses', async () => {
-    await openHome(() => Promise.resolve({ ...LIVE, channel: 'a&b/c' }));
+    await openHome(() => Promise.resolve([{ ...LIVE, channel: 'a&b/c' }]));
 
     launch();
 
@@ -217,7 +219,7 @@ describe('le lecteur Twitch', () => {
 
   it('continue quand la question est reposée, même si le titre change', async () => {
     let title = 'Demi-finale';
-    await openHome(() => Promise.resolve({ ...LIVE, title }));
+    await openHome(() => Promise.resolve([{ ...LIVE, title }]));
     launch();
     const before = player();
 
@@ -228,16 +230,42 @@ describe('le lecteur Twitch', () => {
     expect(player()).toBe(before);
   });
 
-  it('revient à l’image fixe quand le direct passe à une autre chaîne', async () => {
-    let channel = 'phares_tv';
-    await openHome(() => Promise.resolve({ ...LIVE, channel }));
+  it('reste sur la chaîne lancée quand une chaîne mieux placée démarre', async () => {
+    let live = [LIVE];
+    await openHome(() => Promise.resolve(live));
     launch();
+    const before = player();
 
-    channel = 'arrakis_esport';
+    live = [FIRST, LIVE];
     await wait(2 * MINUTE);
 
+    expect(player()).toBe(before);
+    expect(within(theBlock()).getByRole('heading', { level: 2 }).textContent).toBe(LIVE.title);
+  });
+
+  it('sans vidéo lancée, la chaîne mieux placée passe devant', async () => {
+    let live = [LIVE];
+    await openHome(() => Promise.resolve(live));
+
+    live = [FIRST, LIVE];
+    await wait(2 * MINUTE);
+
+    expect(within(theBlock()).getByRole('heading', { level: 2 }).textContent).toBe(FIRST.title);
+  });
+
+  it('s’arrête avec la chaîne lancée, revient à l’image fixe, et ne repart pas seule', async () => {
+    let live = [FIRST, LIVE];
+    await openHome(() => Promise.resolve(live));
+    launch();
+
+    live = [LIVE];
+    await wait(2 * MINUTE);
     expect(player()).toBeNull();
     expect(screen.getByRole('button', { name: 'Lancer la vidéo' })).toBeDefined();
+
+    live = [FIRST, LIVE];
+    await wait(2 * MINUTE);
+    expect(player()).toBeNull();
   });
 
   it('n’existe pas sur un écran trop étroit : il reste « Regarder sur Twitch »', async () => {
@@ -272,7 +300,13 @@ describe('le lecteur Twitch', () => {
     act(() => {
       for (const listener of listeners) listener();
     });
+    expect(player()).toBeNull();
 
+    // Le téléphone retourné ne relance pas la vidéo.
+    matches = false;
+    act(() => {
+      for (const listener of listeners) listener();
+    });
     expect(player()).toBeNull();
   });
 });
@@ -287,8 +321,8 @@ describe('reposer la question', () => {
   });
 
   it('se fait toutes les deux minutes pendant un direct, jusqu’à sa fin', async () => {
-    const answers = [LIVE, LIVE, null];
-    const { loadLiveStatus } = await openHome(() => Promise.resolve(answers.shift() ?? null));
+    const answers = [[LIVE], [LIVE], []];
+    const { loadLiveStatus } = await openHome(() => Promise.resolve(answers.shift() ?? []));
 
     await wait(2 * MINUTE - 1);
     expect(loadLiveStatus).toHaveBeenCalledTimes(1);
@@ -304,8 +338,8 @@ describe('reposer la question', () => {
   });
 
   it('se fait un jour d’édition diffusée, et montre un direct qui commence', async () => {
-    const answers = [null, LIVE];
-    await openHome(() => Promise.resolve(answers.shift() ?? null), [STREAMED_TODAY]);
+    const answers = [[], [LIVE]];
+    await openHome(() => Promise.resolve(answers.shift() ?? []), [STREAMED_TODAY]);
     expect(block()).toBeNull();
 
     await wait(2 * MINUTE);
@@ -362,7 +396,7 @@ describe('reposer la question', () => {
   });
 
   it('un échec isolé ne coupe pas le direct ; un second de suite le retire', async () => {
-    let answer: () => Promise<LiveStream | null> = isLive;
+    let answer: () => Promise<readonly LiveStream[]> = isLive;
     await openHome(() => answer());
     launch();
 

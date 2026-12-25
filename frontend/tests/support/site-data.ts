@@ -515,7 +515,7 @@ export function inMemorySource({
             leagueUnread: false,
             ...home,
           }),
-    loadLiveStatus: () => Promise.resolve(null),
+    loadLiveStatus: () => Promise.resolve([]),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),

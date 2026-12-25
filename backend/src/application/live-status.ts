@@ -1,8 +1,8 @@
-import { firstLive, type LiveStream } from '../domain/index.ts';
+import { liveInOrder, type LiveStream } from '../domain/index.ts';
 import type { Clock } from './command.ts';
 
-/** La chaîne à montrer, `null` si personne n'est en direct, `unknown` si on n'a pas pu le savoir. */
-export type LiveStatus = LiveStream | null | 'unknown';
+/** Les chaînes suivies en direct, dans l'ordre ; `unknown` si on n'a pas pu le savoir. */
+export type LiveStatus = readonly LiveStream[] | 'unknown';
 
 export interface LiveStatusServices {
   /**
@@ -60,8 +60,11 @@ async function askTwitch(
   let followed: readonly string[] = [];
   try {
     followed = await followedBy(slug);
-    if (followed.length === 0) return { status: null, keptForMs: 0 };
-    return { status: firstLive(followed, await twitch.liveAmong(followed)), keptForMs: ANSWER_MS };
+    if (followed.length === 0) return { status: [], keptForMs: 0 };
+    return {
+      status: liveInOrder(followed, await twitch.liveAmong(followed)),
+      keptForMs: ANSWER_MS,
+    };
   } catch (error) {
     reportError('liveStatus', error);
     return { status: 'unknown', keptForMs: followed.length === 0 ? 0 : FAILURE_MS };
