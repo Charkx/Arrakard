@@ -47,6 +47,7 @@ beforeAll(async () => {
     players: [],
     publications: [],
     patch_notes: [],
+    edition_participants: [],
   });
   admin = await signUp('admin');
   otherAdmin = await signUp('autre');

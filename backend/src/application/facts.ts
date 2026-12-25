@@ -21,6 +21,8 @@ export interface FactRows {
   readonly players: readonly PlayerRow[];
   readonly publications: readonly PublicationRow[];
   readonly patch_notes: readonly PatchNoteRow[];
+  /** Les participants des éditions non archivées. */
+  readonly edition_participants: readonly EditionParticipantRow[];
 }
 
 export interface SeasonRow {
@@ -40,6 +42,13 @@ export interface EditionRow {
   readonly event_mvp_player_id: string | null;
   /** Du JSON libre, contrôlé par `parseScoring` ; null : le barème officiel. */
   readonly scoring: unknown;
+  /** La victoire déclarée d'un événement externe ; null si l'admin n'a rien dit. */
+  readonly arrakis_won: boolean | null;
+}
+
+export interface EditionParticipantRow {
+  readonly edition_id: string;
+  readonly player_id: string;
 }
 
 export interface MatchRow {
@@ -89,6 +98,7 @@ export interface PatchNoteRow {
 
 /** Les lignes vues comme faits du domaine, pour `project()`. */
 export function toFacts(rows: FactRows): Facts {
+  const participantsOf = Map.groupBy(rows.edition_participants, (p) => p.edition_id);
   return {
     seasons: rows.seasons.map((s) => ({
       id: s.id,
@@ -96,6 +106,7 @@ export function toFacts(rows: FactRows): Facts {
     })),
     editions: rows.editions.map((e) => {
       const scoring = parseScoring(e.scoring);
+      const participants = participantsOf.get(e.id);
       return {
         id: e.id,
         type: e.type,
@@ -104,6 +115,8 @@ export function toFacts(rows: FactRows): Facts {
         prestige: e.prestige,
         ...(e.event_mvp_player_id === null ? {} : { eventMvpPlayerId: e.event_mvp_player_id }),
         ...(scoring && { scoring }),
+        ...(participants && { participantIds: participants.map((p) => p.player_id) }),
+        ...(e.arrakis_won !== null && { arrakisWon: e.arrakis_won }),
       };
     }),
     matches: rows.matches.map((m) => ({

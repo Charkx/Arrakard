@@ -109,6 +109,7 @@ export type { NewSeason, SeasonRepository, SeasonState, SeasonStatus } from './s
 export type { PublishEditionInput, PublishEditionOutcome } from './commands/publish-edition.ts';
 export { toFacts, toPublicationFact } from './facts.ts';
 export type {
+  EditionParticipantRow,
   EditionRow,
   FactRows,
   MatchRow,

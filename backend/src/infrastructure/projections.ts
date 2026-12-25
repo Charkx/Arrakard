@@ -14,6 +14,7 @@ export interface ProjectionRows {
   readonly player_timeline: readonly Record<string, string | number | null | readonly string[]>[];
   readonly season_rewards: readonly Record<string, string | number | null>[];
   readonly patch_note_shifts: readonly Record<string, string | number | null>[];
+  readonly player_badges: readonly Record<string, string | number>[];
 }
 
 export function toProjectionRows(projections: Projections): ProjectionRows {
@@ -117,6 +118,12 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       rating_after: s.ratingAfter,
       tier_before: s.tierBefore,
       tier_after: s.tierAfter,
+    })),
+    player_badges: projections.badges.map((b) => ({
+      player_id: b.playerId,
+      kind: b.kind,
+      edition_id: b.editionId,
+      count: b.count,
     })),
   };
 }

@@ -1,5 +1,6 @@
 import {
   toFacts,
+  type EditionParticipantRow,
   type EditionRow,
   type FactRows,
   type MatchRow,
@@ -9,7 +10,7 @@ import {
   type PublicationRow,
   type SeasonRow,
 } from '../application/index.ts';
-import { SEASON_REWARD_KINDS, type Drafts, type Facts } from '../domain/index.ts';
+import { BADGE_KINDS, SEASON_REWARD_KINDS, type Drafts, type Facts } from '../domain/index.ts';
 import type { ProjectionRows } from './projections.ts';
 import type { Db } from './tables.ts';
 
@@ -18,7 +19,7 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const seasons = await db<SeasonRow[]>`
     select id, status, closed_at from seasons where organization_id = ${organizationId}`;
   const editions = await db<EditionRow[]>`
-    select id, type, date::text, season_id, prestige, event_mvp_player_id, scoring
+    select id, type, date::text, season_id, prestige, event_mvp_player_id, scoring, arrakis_won
     from editions where organization_id = ${organizationId}`;
   const { matches, performances } = await readMatchRows(db, organizationId, { draft: false });
   const players = await db<PlayerRow[]>`
@@ -30,6 +31,12 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     select id, published_at, rules, season_id
     from patch_notes where organization_id = ${organizationId}`;
 
+  // Une édition archivée n'a jamais de match ; sans ses participants, elle ne donne aucun badge.
+  const participants = await db<EditionParticipantRow[]>`
+    select ep.edition_id, ep.player_id
+    from edition_participants ep join editions e on e.id = ep.edition_id
+    where ep.organization_id = ${organizationId} and e.archived_at is null`;
+
   return toFacts({
     seasons,
     editions,
@@ -38,6 +45,7 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     players,
     publications,
     patch_notes: patchNotes,
+    edition_participants: participants,
   });
 }
 
@@ -55,6 +63,7 @@ export async function readDrafts(
     players: [],
     publications: [],
     patch_notes: [],
+    edition_participants: [],
   });
 
   return { editionId, matches, performances };
@@ -132,6 +141,11 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from patch_note_shifts s join patch_notes n on n.id = s.patch_note_id
     where s.organization_id = ${organizationId}
     order by n.published_at, n.id, s.player_id`;
+  const badges = await db<ProjectionRows['player_badges'][number][]>`
+    select b.player_id, b.kind, b.edition_id, b.count
+    from player_badges b join editions e on e.id = b.edition_id
+    where b.organization_id = ${organizationId}
+    order by e.date, e.id, array_position(${[...BADGE_KINDS]}::text[], b.kind), b.player_id`;
 
   return {
     player_season_ratings: [...ratings],
@@ -142,5 +156,6 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     player_timeline: [...timeline],
     season_rewards: [...rewards],
     patch_note_shifts: [...shifts],
+    player_badges: [...badges],
   };
 }
