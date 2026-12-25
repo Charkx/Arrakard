@@ -4,15 +4,14 @@ Plateforme de la communauté esport **Arrakis** (League of Legends) : cartes
 joueurs façon FUT, classements, pages d'événements, inscriptions et
 administration des résultats.
 
-> **Statut : tranche 1 en préparation (lecture).** Le domaine est terminé : les
-> règles métier sont écrites en TDD dans `backend/src/domain` et validées contre
-> la production v1 (golden master). Côté serveur, le schéma et ses
-> droits d'accès sont testés en pgTAP, et la migration v1 → v2 est planifiée
-> et vérifiée (`tools/migrate-v1`). Le socle du site existe (`frontend`),
-> encore sans page. Prochaine étape : mettre en ligne un site en lecture
-> seule, nourri par la migration.
-> L'ancienne version (`arrakis-cards`) reste en production : les admins y
-> écrivent jusqu'à la bascule.
+> **Où en est le projet.** Le site est en ligne : https://arrakard.vercel.app. Les
+> admins saisissent, publient et corrigent les résultats dans la v2. La v1 était un
+> prototype ; elle est arrêtée ([ADR 0065](docs/adr/0065-la-v1-est-arretee-sans-bascule.md)).
+>
+> - **Ce qui vient ensuite** : les [milestones](https://github.com/Charkx/Arrakard/milestones).
+> - **Ce qui attend Charly** : l'étiquette
+>   [`attend-charly`](https://github.com/Charkx/Arrakard/issues?q=is%3Aopen+label%3Aattend-charly),
+>   sur les issues et les PR.
 
 ## Pourquoi une v2
 
@@ -120,24 +119,15 @@ par dossier.
 | Dossier                      | Rôle                                                           | Dépend de            |
 | ---------------------------- | -------------------------------------------------------------- | -------------------- |
 | `backend/src/domain`         | Règles métier pures                                            | rien                 |
-| `backend/src/application`    | Cas d'usage et leurs ports (aujourd'hui : le recalcul)         | le domaine           |
+| `backend/src/application`    | Cas d'usage : commandes, recalcul, et leurs ports              | le domaine           |
 | `backend/src/infrastructure` | Adaptateurs : implémente les ports avec postgres.js            | domaine, application |
 | `frontend`                   | Le site : lit les vues par `DataSource` (ADR 0019)             | le domaine           |
 | `tools/migrate-v1`           | Outil de migration : écrit les faits, puis appelle le recalcul | tout le back         |
 
 ## Feuille de route
 
-Les phases 1 et 2 sont terminées. La suite se livre en trois tranches, chacune
-mise en ligne ([ADR 0011](docs/adr/0011-livrer-par-tranches.md)). Elles
-remplacent les anciennes phases 3 (backend), 4 (front) et 5 (bascule).
-
-| Étape                   | Contenu                                                                                                            | Livrable                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| **Phase 1. Cadrage**    | Vision, cas d'usage, glossaire, spec de note, ADR                                                                  | Cette documentation                                              |
-| **Phase 2. Domaine**    | Monorepo, `backend/src/domain` en TDD, golden master v1                                                            | Moteur de calcul validé contre la prod                           |
-| **Tranche 1. Lecture**  | Écriture des données migrées, pages publiques, explication de la note, design v1 réutilisé                         | Site v2 en ligne en lecture seule ; les admins restent sur la v1 |
-| **Tranche 2. Soirée**   | Import, corrections, brouillon puis publication, récap, annonce Discord, connexion, inscriptions, personnalisation | Les admins passent sur la v2 ; v1 archivée (bascule)             |
-| **Tranche 3. Histoire** | Album de saison, notes de patch, équipes d'In House proposées, fiche de match                                      | Dans l'ordre que la communauté demande                           |
-
-Le détail de chaque tranche est dans les
-[cas d'usage](docs/product/use-cases.md).
+Le projet s'est livré en trois tranches ([ADR 0011](docs/adr/0011-livrer-par-tranches.md)),
+puis par lots de la maquette ([ADR 0040](docs/adr/0040-lots-de-la-maquette-et-tranches.md)).
+C'est de l'histoire : la suite se lit dans les
+[milestones](https://github.com/Charkx/Arrakard/milestones), et ce que le système doit
+faire dans les [cas d'usage](docs/product/use-cases.md).

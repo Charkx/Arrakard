@@ -1,9 +1,9 @@
 # Spécification de la migration v1 → v2
 
-La migration transforme une sauvegarde de la base v1 en faits v2. Elle est
-rejouée à chaque rafraîchissement du site en lecture, puis une dernière fois
-à la bascule ([ADR 0011](../adr/0011-livrer-par-tranches.md)). Elle est faite
-par le paquet
+La migration transforme une sauvegarde de la base v1 en faits v2. Elle a rempli la
+v2 ; elle ne se rejoue plus sur le site en service
+([ADR 0065](../adr/0065-la-v1-est-arretee-sans-bascule.md)), seulement en local et
+dans l'organisation d'essai. Elle est faite par le paquet
 [`tools/migrate-v1`](../../tools/migrate-v1), en deux temps :
 
 1. **Planification** (`planMigration`, fonction pure) : lit la sauvegarde v1
@@ -162,8 +162,8 @@ Le chargement affiche d'abord le rapport, puis écrit. Deux garde-fous :
 - il refuse une organisation qui contient déjà des données. Pour rejouer la
   migration, il faut `--replace` : l'organisation est alors vidée puis
   remplie. **Tout ce qui y a été saisi depuis le chargement précédent est
-  perdu**, inscriptions et personnalisations de carte comprises. Après la
-  bascule, on ne rejoue donc plus la migration sur la base en service.
+  perdu**, inscriptions et personnalisations de carte comprises. On ne rejoue donc
+  jamais la migration dans l'organisation `arrakis` en ligne (ADR 0065).
 
 Pour développer sans donnée réelle, le dépôt contient une **sauvegarde de
 démonstration** entièrement inventée (`tools/migrate-v1/demo-backup`) :

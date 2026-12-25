@@ -30,7 +30,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0008](0008-multi-tenant-et-portabilite.md)                  | Préparer le multi-tenant et la portabilité                           | Accepté, amendé par 0046 et 0060                      |
 | [0009](0009-serialiser-et-journaliser-les-commandes.md)      | Sérialiser et journaliser les commandes                              | Accepté, précisé par 0046, complété par 0055          |
 | [0010](0010-travailler-avec-un-agent.md)                     | Travailler avec un agent : trois portes, trois modes                 | Accepté, amendé par 0043                              |
-| [0011](0011-livrer-par-tranches.md)                          | Livrer par tranches, la lecture d'abord                              | Accepté                                               |
+| [0011](0011-livrer-par-tranches.md)                          | Livrer par tranches, la lecture d'abord                              | Accepté, amendé par 0065                              |
 | [0012](0012-publier-les-resultats.md)                        | Publier les résultats : brouillon, aperçu, récap                     | Accepté, précisé par 0044, complété par 0048          |
 | [0013](0013-statut-d-edition-deduit.md)                      | Déduire le statut d'une édition                                      | Accepté                                               |
 | [0014](0014-une-seule-periode-la-saison.md)                  | Une seule période de compétition : la saison                         | Accepté                                               |
@@ -40,7 +40,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0018](0018-deux-langues-dictionnaire-maison.md)             | Deux langues, un dictionnaire maison                                 | Accepté, amendé par 0057                              |
 | [0019](0019-lire-la-base-depuis-le-site.md)                  | Lire la base depuis le site                                          | Accepté                                               |
 | [0020](0020-heberger-le-site-en-lecture.md)                  | Héberger le site en lecture                                          | Accepté, amendé par 0057                              |
-| [0021](0021-staging-jusqu-a-la-bascule.md)                   | Le projet v2 sert de staging jusqu'à la bascule                      | Accepté                                               |
+| [0021](0021-staging-jusqu-a-la-bascule.md)                   | Le projet v2 sert de staging jusqu'à la bascule                      | Accepté, amendé par 0065                              |
 | [0022](0022-perimetre-de-la-tranche-2.md)                    | Le périmètre de la tranche 2                                         | Accepté                                               |
 | [0023](0023-ecritures-en-trois-couches.md)                   | Les écritures en trois couches                                       | Accepté, complété par 0042, amendé par 0054           |
 | [0024](0024-lire-avec-postgrest-js.md)                       | Lire la base avec postgrest-js                                       | Accepté                                               |
@@ -84,3 +84,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0062](0062-les-matchs-a-venir.md)                           | Les matchs à venir : un fait à part, joué par déduction              | Accepté, complété par 0064                            |
 | [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté                                               |
 | [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté                                               |
+| [0065](0065-la-v1-est-arretee-sans-bascule.md)               | La v1 est arrêtée, sans bascule                                      | Accepté                                               |

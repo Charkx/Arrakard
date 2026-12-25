@@ -1,15 +1,9 @@
 # Cas d'usage
 
-Ce que le système doit faire, rangé par tranche de livraison
-([ADR 0011](../adr/0011-livrer-par-tranches.md)) :
-
-- **T1 — Lecture** : le site v2 est en ligne en lecture seule, nourri par la
-  migration. La v1 reste l'outil des admins.
-- **T2 — Soirée** : les admins saisissent et publient dans la v2. La v1 est
-  coupée à la fin de cette tranche : c'est la bascule. Un cas marqué « peut
-  suivre » peut arriver quelques semaines après la bascule.
-- **T3 — Histoire** : après la bascule, dans l'ordre que la communauté
-  demande.
+Ce que le système doit faire. La colonne « Tranche » garde la trace de l'ordre de
+livraison prévu ([ADR 0011](../adr/0011-livrer-par-tranches.md)) : **T1** la lecture,
+**T2** la soirée (saisir et publier), **T3** l'histoire. Ce qui reste à faire se lit dans
+les [milestones](https://github.com/Charkx/Arrakard/milestones).
 
 La v2 ne vise pas la parité avec la v1
 ([ADR 0016](../adr/0016-perimetre-repris-de-la-v1.md)). Les cas d'usage
@@ -78,47 +72,10 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 
 ## Critères de mise en ligne de la tranche 1
 
-Le site en lecture est ouvert au public quand **tous** les critères suivants
-sont remplis. Chacun se vérifie par un test automatisé ou une action datée,
-pas par une impression.
-
-- [ ] La migration v1 → v2 tourne de bout en bout sur une copie de la
-      production, sans intervention manuelle, et se rejoue (S5).
-- [ ] Pour chaque joueur et chaque saison, la note v2 est identique à la note
-      v1, sauf les écarts expliqués par une anomalie connue
-      ([spécification](../domain/migration-spec.md#vérification)).
-- [ ] V1, V2, V4 et V10 fonctionnent avec les données migrées. V3, V5, V6 et
-      V7 peuvent suivre dans la même tranche.
-- [ ] Les écarts connus avec la v1 sont annoncés à la communauté, et le site
-      dit qu'il est en lecture seule.
-- [ ] La CI est verte sur `main`, et `main` est protégée.
+Ils ont servi à la mise en ligne du 2026-11-21 (#16). Leur texte est dans l'historique
+de git.
 
 ## Critères de bascule
 
-La v1 est coupée, à la fin de la tranche 2, quand **tous** les critères
-suivants sont remplis. Ils se vérifient de la même façon.
-
-### Fonctionnels
-
-- [ ] Tous les cas d'usage **T2** fonctionnent sur le staging (le projet v2
-      hébergé, [ADR 0021](../adr/0021-staging-jusqu-a-la-bascule.md)), avec les
-      données de production migrées. Ceux marqués « peut suivre » ne bloquent
-      pas.
-- [ ] Une édition réelle est importée, relue dans l'aperçu puis publiée sur le
-      staging (A1, A11) avec le même fichier qu'en production, et donne le
-      même classement de soirée.
-
-### Données
-
-- [ ] Les critères de la tranche 1 sont remplis sur la dernière sauvegarde de
-      la production.
-- [ ] Chaque compte Discord lié en v1 est lié à la même carte en v2.
-
-### Exploitation
-
-- [ ] Une sauvegarde SQL complète de la production v1 (`supabase db dump`)
-      existe, et sa restauration a été essayée.
-- [ ] Le retour arrière est écrit : comment remettre la v1 en ligne, en
-      combien de temps, et ce qui est perdu des écritures faites entre-temps.
-- [ ] Les admins ont fait une répétition sur le staging : import, aperçu,
-      publication, correction, fusion.
+Sans objet : la v1 est arrêtée, sans bascule
+([ADR 0065](../adr/0065-la-v1-est-arretee-sans-bascule.md)).

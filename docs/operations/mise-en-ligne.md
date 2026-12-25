@@ -1,8 +1,10 @@
-# Mise en ligne du site en lecture
+# Mise en ligne
 
-La marche à suivre de la tranche 1 ([ADR 0020](../adr/0020-heberger-le-site-en-lecture.md)).
-Elle se fait **une fois**, sauf la partie « Recharger après un événement »,
-qui revient après chaque soirée ou tournoi.
+Les étapes 1 à 8 ont créé le site en ligne, le 2026-11-21
+([ADR 0020](../adr/0020-heberger-le-site-en-lecture.md)). Elles ne se refont que pour
+repartir de zéro : **sur le site en service, l'étape 4 effacerait ce que les admins ont
+saisi.** Pour envoyer une nouvelle version, aller à
+[Brancher la connexion Discord](#brancher-la-connexion-discord), point 3.
 
 Toutes les commandes se lancent dans **un seul terminal** (zsh), sans le
 fermer entre deux étapes : les variables posées au début servent jusqu'à la
@@ -133,7 +135,6 @@ Ensuite, chaque fusion dans `main` redéploie le site tout seul.
 ## 6. Vérifier
 
 - Ouvre le classement, un profil (avec « D'où vient la note »), une édition.
-  Le bandeau « Les résultats se saisissent encore sur l'ancien site. » est en haut.
 - Ouvre directement une adresse `https://arrakard.vercel.app/player/…` copiée
   depuis un profil, dans un nouvel onglet : la page doit s'afficher, pas une
   erreur 404.
@@ -172,49 +173,29 @@ curl -s https://api.github.com/repos/Charkx/Arrakard/branches/main | grep -o '"p
 
 ## 8. Prévenir la communauté
 
-Le texte est prêt dans [Annonce des écarts connus](annonce-ecarts.md). Mets-y
-l'adresse du site si elle n'est pas `https://arrakard.vercel.app`, et le
-nombre de joueurs concernés par A6 que donne le rapport de l'étape 3, puis
-publie-le sur le Discord.
+Non fait, au choix de Charly : le site n'était pas encore officiel. Le texte préparé,
+[Annonce des écarts connus](annonce-ecarts.md), décrit la v1 et ne se publie plus tel quel.
 
-## Recharger après un événement
+## Ne plus recharger la v1
 
-Après chaque soirée ou tournoi saisi dans la v1, dans un nouveau terminal :
+La v1 est arrêtée ([ADR 0065](../adr/0065-la-v1-est-arretee-sans-bascule.md)). Après une
+soirée ou un tournoi, les résultats se saisissent dans l'**espace admin** du site.
 
-```sh
-cd "$HOME/Cartes Arrakis/arrakis"
-git switch main
-git pull
-corepack pnpm install
-BACKUP="$HOME/Cartes Arrakis/backups/v1-rest-$(date +%F-%H%M)"
-read -r "V1_SUPABASE_URL?Adresse de la v1 : " && export V1_SUPABASE_URL
-read -rs "V1_SUPABASE_ANON_KEY?Clé publique de la v1 (elle ne s'affiche pas) : " && export V1_SUPABASE_ANON_KEY && echo
-corepack pnpm --filter @arrakis/migrate-v1 backup "$BACKUP"
-read -rs "DATABASE_URL?Adresse de connexion de la base arrakard (elle ne s'affiche pas) : " && export DATABASE_URL && echo
-corepack pnpm --filter @arrakis/migrate-v1 load "$BACKUP" --replace --confirm-hosted
-```
-
-`--replace` remplace toute l'organisation : rien n'est saisi dans la v2
-pendant la tranche 1, rien n'est donc perdu. Le chargement se fait en une
-seule transaction : s'il échoue, le site garde les données d'avant. Le site
-n'a pas besoin d'être redéployé.
-
-**Attention** : depuis que les joueurs s'inscrivent et personnalisent leur carte
-sur le nouveau site, un rechargement efface leurs inscriptions et leurs choix (titre,
-fond, comptes Riot), et remet ceux de la v1. Il efface aussi les couleurs des équipes.
-
-Si une migration a été fusionnée depuis le dernier rechargement, lance
-d'abord `supabase db push --remote`.
+**Ne jamais lancer `load --replace` sans `--organization=arrakis-essai` sur la base en
+ligne** : la commande vide toute l'organisation `arrakis`, matchs saisis, inscriptions et
+cartes compris.
 
 ## Remplir l'organisation d'essai
 
 Les admins répètent l'import et la publication dans l'organisation
 `arrakis-essai`, que le site public ne lit pas
 ([ADR 0021](../adr/0021-staging-jusqu-a-la-bascule.md)). Elle se remplit avec
-la même sauvegarde que l'organisation `arrakis`, juste après la commande `load`
-ci-dessus, dans le même terminal :
+la dernière sauvegarde de la v1 présente sur la machine :
 
 ```sh
+cd "$HOME/Cartes Arrakis/arrakis"
+BACKUP="$(ls -d "$HOME/Cartes Arrakis/backups/"v1-rest-* | tail -1)"
+read -rs "DATABASE_URL?Adresse de connexion de la base arrakard (elle ne s'affiche pas) : " && export DATABASE_URL && echo
 corepack pnpm --filter @arrakis/migrate-v1 load "$BACKUP" --organization=arrakis-essai --replace --confirm-hosted
 ```
 
