@@ -1,6 +1,7 @@
 import type { Tier } from '@arrakis/backend/domain';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useCopy, type CopyResult } from '../../shared/copy.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
@@ -25,7 +26,8 @@ export function LastRecap({
 }) {
   const { t } = useI18n();
   const writeDate = useDateText(today);
-  const share = useShare(recapUrl(recap.publicationId));
+  const url = recapUrl(recap.publicationId);
+  const share = useCopy(url);
   const date = writeDate(todayInParis(new Date(recap.publishedAt)), {
     day: 'numeric',
     month: 'long',
@@ -52,7 +54,7 @@ export function LastRecap({
             <span key={share.result.attempt}>{t('home.recap.copied')}</span>
           )}
         </p>
-        {share.result?.copied === false && <LinkToCopy url={share.url} refusal={share.result} />}
+        {share.result?.copied === false && <LinkToCopy url={url} refusal={share.result} />}
         <div className="home-recap-columns">
           <RecapResults
             recap={recap}
@@ -64,32 +66,6 @@ export function LastRecap({
       </Block>
     </section>
   );
-}
-
-/** Le résultat d'un essai de copie : un objet neuf à chaque clic. */
-interface CopyResult {
-  readonly copied: boolean;
-  readonly attempt: number;
-}
-
-function useShare(url: string) {
-  const [result, setResult] = useState<CopyResult | null>(null);
-  const copy = () => {
-    void copyText(url).then((copied) => {
-      setResult((last) => ({ copied, attempt: (last?.attempt ?? 0) + 1 }));
-    });
-  };
-  return { url, result, copy };
-}
-
-/** Un navigateur peut refuser la copie, ou ne pas avoir de presse-papiers (page sans HTTPS). */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** Le lien, sélectionné à chaque refus : il ne reste qu'à le copier à la main. */

@@ -57,6 +57,26 @@ const PAGES: readonly {
   { name: 'equipe', address: '/team/t-pha', shows: 'Ligue des Phares' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
   { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
+  {
+    name: 'fiche-match',
+    address: '/event/e-2/sheet/t-PHA/t-MAR',
+    shows: 'compte déjà 1 titre de MVP de soirée',
+  },
+  {
+    name: 'fiche-match-incomplete',
+    address: '/event/e-2/sheet/t-GGL/t-MAR',
+    shows: 'Elles ne se sont jamais affrontées.',
+  },
+  {
+    name: 'fiche-match-debut-de-saison',
+    address: '/event/e-2/sheet/t-PHA/t-GGL',
+    shows: 'Pas encore de chiffre à citer',
+  },
+  {
+    name: 'fiche-match-notes-illisibles',
+    address: '/event/e-2/sheet/t-MAR/t-PHA',
+    shows: 'Les notes n’ont pas pu être chargées.',
+  },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
   { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
   { name: 'edition-equipes', address: '/event/e-1?tab=teams', shows: 'Zaun' },
@@ -239,6 +259,7 @@ const STATES: readonly {
     { name: `profil-${state}`, address: '/player/p-lanterne', state },
     { name: `evenements-${state}`, address: '/events', state },
     { name: `edition-${state}`, address: '/event/e-1', state },
+    { name: `fiche-match-${state}`, address: '/event/e-2/sheet/t-PHA/t-MAR', state },
     { name: `recap-${state}`, address: '/recap/r-1', state },
     { name: `connexion-${state}`, address: '/login', state, account: `compte-en-${state}` },
     { name: `admin-${state}`, address: `/admin?drafts=${state}`, state, account: 'carte' },
@@ -737,6 +758,27 @@ for (const { width, folder } of [
     await capture('admin-saison-cloturee-saisie');
   });
 }
+
+/** La fiche de match (#125) s'imprime en noir sur blanc, sur une page, sans ce qui l'entoure. */
+test('la fiche de match imprimée tient sur une page, sans barre ni bouton', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 1320, '/event/e-2/sheet/t-PHA/t-MAR');
+
+  // La largeur d'une feuille A4 entre ses marges.
+  await page.setViewportSize({ width: 718, height: 1047 });
+  await page.emulateMedia({ media: 'print' });
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  for (const hidden of ['.navbar', '.site-footer', '.old-site-banner', 'canvas.flux', '.cs-copy']) {
+    await expect(page.locator(hidden)).toBeHidden();
+  }
+  await expect(page.locator('.cs-talk')).toHaveCSS('color', 'rgb(6, 3, 16)');
+  await page.screenshot({ path: 'screens/desktop/fiche-match-imprimee.png', fullPage: true });
+  const pdf = await page.pdf({ format: 'A4', margin: { top: '1cm', bottom: '1cm' } });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+});
 
 /** Partager le récap (#121) : le vrai navigateur accepte, puis refuse la copie. */
 for (const { width, folder } of [
@@ -1273,6 +1315,7 @@ for (const { width } of VIEWPORTS) {
     ['accueil en anglais', '/', undefined, inEnglish],
     ['classement en anglais', '/leaderboard', undefined, inEnglish],
     ['profil en anglais', '/player/p-lanterne', undefined, inEnglish],
+    ['fiche de match en anglais', '/event/e-2/sheet/t-PHA/t-MAR', undefined, inEnglish],
   ] as const) {
     test(`en ${width} px, « ${name} » se lit et se nomme`, async ({ page, baseURL }) => {
       await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');

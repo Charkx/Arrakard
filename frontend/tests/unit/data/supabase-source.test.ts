@@ -679,6 +679,174 @@ describe('lire la page d’une équipe', () => {
   });
 });
 
+describe('lire la fiche de match de deux équipes', () => {
+  const PHA = 'a0000000-0000-4000-8000-000000000001';
+  const MAR = 'a0000000-0000-4000-8000-000000000002';
+  const edition = { edition_id: EDITION_ID, name: 'Ligue D2 #4', type: 'league_div2' };
+  const aStint = (teamId: string, playerId: string, archived = false) => ({
+    team_id: teamId,
+    player_id: playerId,
+    players: { nickname: playerId.toUpperCase(), archived },
+  });
+  const VIEWS = {
+    seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: null }],
+    teams: [
+      { id: MAR, tag: 'MAR', name: 'Marées', divisions: ['div2'], archived_at: null },
+      { id: PHA, tag: 'PHA', name: 'Phares', color: '#3fb8c9', divisions: [], archived_at: null },
+    ],
+    team_memberships: [
+      aStint(PHA, 'vigie'),
+      aStint(PHA, 'parti', true),
+      aStint(MAR, 'écume'),
+      aStint(MAR, 'neuf'),
+    ],
+    leaderboard_view: [
+      { player_id: 'vigie', dominant_role: 'SUP', rating: 71, kda: '3.32', previous_rating: 69 },
+      { player_id: 'écume', dominant_role: 'SUP', rating: 62, kda: '2.26', previous_rating: null },
+    ],
+    player_matches_view: [
+      { player_id: 'écume', edition_id: 'e-1', edition_date: '2026-11-01', champion: 'Lulu' },
+      { player_id: 'vigie', edition_id: 'e-1', edition_date: '2026-11-01', champion: 'Thresh' },
+    ],
+    team_matches_view: [
+      { team_id: PHA, match_id: 'm-1', edition_name: 'Ligue D2 #3', won: true },
+      { team_id: MAR, match_id: 'm-1', edition_name: 'Ligue D2 #3', won: false },
+      { team_id: MAR, match_id: 'm-2', edition_name: 'Ligue D2 #3', won: false },
+    ],
+    editions: [{ event_mvp_player_id: 'vigie' }, { event_mvp_player_id: 'vigie' }],
+  };
+  const read = (
+    views: Readonly<Record<string, readonly Row[] | 'fails'>> = {},
+    { row = edition, teamA = PHA, teamB = MAR }: { row?: Row; teamA?: string; teamB?: string } = {},
+  ) => {
+    const asked = serveEdition(row, { ...VIEWS, ...views });
+    return { asked, sheet: supabaseSource().loadCommentatorSheet(EDITION_ID, teamA, teamB) };
+  };
+
+  it('donne l’édition, et les deux équipes dans l’ordre de l’adresse', async () => {
+    const sheet = await read().sheet;
+
+    expect(sheet?.edition).toEqual({ editionId: EDITION_ID, name: 'Ligue D2 #4' });
+    expect(sheet?.teams.map(({ team }) => [team.name, team.color])).toEqual([
+      ['Phares', '#3fb8c9'],
+      ['Marées', null],
+    ]);
+    expect(sheet).toMatchObject({ cardsUnread: false, matchesUnread: false });
+  });
+
+  it('donne les titulaires de chaque équipe avec leur saison, sans les joueurs archivés', async () => {
+    const sheet = await read().sheet;
+
+    expect(sheet?.teams[0].starters).toMatchObject([
+      {
+        playerId: 'vigie',
+        nickname: 'VIGIE',
+        card: { role: 'SUP', rating: 71, kda: 3.32, previousRating: 69 },
+        performances: [{ champion: 'Thresh', editionDate: '2026-11-01' }],
+        eventMvps: 2,
+      },
+    ]);
+    expect(sheet?.teams[1].starters).toMatchObject([
+      { playerId: 'écume', performances: [{ champion: 'Lulu' }], eventMvps: 0 },
+      { playerId: 'neuf', card: null, performances: [], eventMvps: 0 },
+    ]);
+  });
+
+  it('donne à chaque équipe ses propres matchs', async () => {
+    const sheet = await read().sheet;
+
+    expect(sheet?.teams.map(({ matches }) => matches.map((m) => [m.matchId, m.won]))).toEqual([
+      [['m-1', true]],
+      [
+        ['m-1', false],
+        ['m-2', false],
+      ],
+    ]);
+  });
+
+  it('ne lit que les titulaires actuels, la saison active et la communauté', async () => {
+    const { asked, sheet } = read();
+    await sheet;
+
+    const filters = (view: string, ...names: string[]) =>
+      names.map((name) => asked.get(view)?.get(name));
+    expect(filters('team_memberships', 'team_id', 'status', 'left_on')).toEqual([
+      `in.(${PHA},${MAR})`,
+      'eq.starter',
+      'is.null',
+    ]);
+    expect(filters('leaderboard_view', 'season_id')).toEqual(['eq.s-3']);
+    expect(filters('player_matches_view', 'season_id', 'player_id')).toEqual([
+      'eq.s-3',
+      'in.(vigie,écume,neuf)',
+    ]);
+    expect(filters('team_matches_view', 'team_id')).toEqual([`in.(${PHA},${MAR})`]);
+    // Les titres de la saison active seulement, et jamais d'une édition archivée.
+    expect(filters('editions', 'season_id', 'archived_at', 'event_mvp_player_id')).toEqual([
+      'eq.s-3',
+      'is.null',
+      'in.(vigie,écume,neuf)',
+    ]);
+    for (const view of [
+      'edition_page_view',
+      'teams',
+      'team_memberships',
+      'player_matches_view',
+      'team_matches_view',
+      'editions',
+    ]) {
+      expect([view, ...filters(view, 'organization_id')]).toEqual([view, 'eq.org-1']);
+    }
+  });
+
+  it('entre deux saisons, donne les titulaires sans note ni partie', async () => {
+    const { asked, sheet } = read({ seasons: [] });
+
+    expect((await sheet)?.teams[0].starters).toEqual([
+      { playerId: 'vigie', nickname: 'VIGIE', card: null, performances: [], eventMvps: 0 },
+    ]);
+    expect((await sheet)?.cardsUnread).toBe(false);
+    expect(['player_matches_view', 'editions'].filter((view) => asked.has(view))).toEqual([]);
+  });
+
+  it.each([
+    ['une édition inconnue', { edition_page_view: [] }, {}],
+    ['une équipe inconnue', { teams: VIEWS.teams.slice(0, 1) }, {}],
+    ['deux fois la même équipe', {}, { teamB: PHA }],
+    ['la même équipe en majuscules', {}, { teamB: PHA.toUpperCase() }],
+    ['une adresse mal formée', {}, { teamA: 'PHA' }],
+    ['une In House, aux équipes d’un soir', {}, { row: { ...edition, type: 'inhouse' } }],
+  ])('ne donne rien pour %s', async (_case, views, address) => {
+    expect(await read(views, address).sheet).toBeNull();
+  });
+
+  it('dit que les notes manquent si elles ne se lisent pas', async () => {
+    const sheet = await read({ leaderboard_view: 'fails' }).sheet;
+
+    expect(sheet?.cardsUnread).toBe(true);
+    expect(sheet?.teams[0].starters).toMatchObject([{ playerId: 'vigie', card: null }]);
+  });
+
+  it('dit que les confrontations manquent tant que la base en ligne n’a pas la vue', async () => {
+    const sheet = await read({ team_matches_view: 'fails' }).sheet;
+
+    expect(sheet?.matchesUnread).toBe(true);
+    expect(sheet?.teams.map(({ matches }) => matches)).toEqual([[], []]);
+  });
+
+  it('se passe des titres de MVP s’ils ne se lisent pas', async () => {
+    const sheet = await read({ editions: 'fails' }).sheet;
+
+    expect(sheet?.teams[0].starters).toMatchObject([{ playerId: 'vigie', eventMvps: 0 }]);
+  });
+
+  it('échoue si les parties ne se lisent pas : la page ne les croit pas absentes', async () => {
+    await expect(read({ player_matches_view: 'fails' }).sheet).rejects.toMatchObject({
+      code: 'PGRST205',
+    });
+  });
+});
+
 describe('lire la frise d’un joueur (ADR 0056)', () => {
   const read = async (steps: readonly Row[] | 'fails') => {
     const profile = { player_id: EDITION_ID, nickname: 'Zéphyr', season_id: 's-3', rating: null };

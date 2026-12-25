@@ -5,6 +5,7 @@ import {
   parseScoring,
   SEASON_REWARD_KINDS,
   seasonScope,
+  teamsAreRosters,
   topRiser,
   type BannerPattern,
   type Division,
@@ -16,6 +17,7 @@ import {
 } from '@arrakis/backend/domain';
 import type { AlbumData, AlbumReward, AlbumSeason } from '../features/album/album.ts';
 import { PostgrestClient } from '@supabase/postgrest-js';
+import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import {
   toMatches,
   type EditionHeader,
@@ -80,6 +82,8 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadEditions: () => loadEditions(client, organizationSlug),
     loadTeam: (teamId) => loadTeam(client, organizationSlug, teamId),
+    loadCommentatorSheet: (editionId, teamA, teamB) =>
+      loadCommentatorSheet(client, organizationSlug, editionId, [teamA, teamB]),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
     loadRegistrations: (editionId) => loadRegistrations(client, organizationSlug, editionId),
     loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
@@ -959,6 +963,160 @@ async function loadTeam(
       won: m.won,
     })),
     teamColors,
+  };
+}
+
+async function loadCommentatorSheet(
+  client: PostgrestClient,
+  slug: string,
+  editionId: string,
+  [teamA, teamB]: readonly [string, string],
+): Promise<CommentatorSheetData | null> {
+  if (![editionId, teamA, teamB].every((id) => UUID.test(id))) return null;
+  // La base écrit ses identifiants en minuscules ; une adresse peut les écrire autrement.
+  const teamIds = [teamA.toLowerCase(), teamB.toLowerCase()] as const;
+  if (teamIds[0] === teamIds[1]) return null;
+  const [organization, season] = await Promise.all([
+    organizationId(client, slug),
+    findActiveSeason(client, slug),
+  ]);
+  const [[edition], teams, stints, matches, entries] = await Promise.all([
+    rowsOf(client, 'edition_page_view', organization, editionId, (row: EditionPageRow) => row),
+    client
+      .from('teams')
+      // Pas de colonnes nommées : une seule absente de la base en ligne ferait échouer la lecture.
+      .select('*')
+      .eq('organization_id', organization)
+      .in('id', teamIds)
+      .overrideTypes<(TeamRow & { id: string })[], { merge: false }>(),
+    client
+      .from('team_memberships')
+      .select('team_id, player_id, players!inner(nickname, archived)')
+      .eq('organization_id', organization)
+      .in('team_id', teamIds)
+      .eq('status', 'starter')
+      .is('left_on', null)
+      .overrideTypes<StarterRow[], { merge: false }>(),
+    client
+      .from('team_matches_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .in('team_id', teamIds)
+      .overrideTypes<(TeamMatchViewRow & { team_id: string })[], { merge: false }>(),
+    // Sans les notes, la page reste entière et dit qu'elles manquent.
+    season === null ? [] : loadEntries(client, season.id).catch(() => null),
+  ]);
+  if (teams.error) throw teams.error;
+  if (stints.error) throw stints.error;
+  if (!edition || !teamsAreRosters(edition.type)) return null;
+
+  // Un joueur archivé est masqué des pages publiques (glossaire).
+  const starters = stints.data.filter((stint) => !stint.players.archived);
+  const { performances, eventMvps } = await loadStarterSeasons(
+    client,
+    organization,
+    season?.id ?? null,
+    starters.map((starter) => starter.player_id),
+  );
+  const cards = new Map(entries?.map((entry) => [entry.playerId, entry]));
+
+  const toTeam = (teamId: string): CommentatorSheetData['teams'][number] | null => {
+    const team = teams.data.find(({ id }) => id === teamId);
+    if (!team) return null;
+    return {
+      team: {
+        id: team.id,
+        tag: team.tag,
+        name: team.name,
+        color: team.color ?? null,
+        divisions: team.divisions,
+        archived: team.archived_at !== null,
+      },
+      starters: starters
+        .filter((starter) => starter.team_id === teamId)
+        .map(({ player_id: playerId, players: { nickname } }) => ({
+          playerId,
+          nickname,
+          card: cards.get(playerId) ?? null,
+          performances: performances
+            .filter((row) => row.player_id === playerId)
+            .map((row) => ({
+              champion: row.champion,
+              editionId: row.edition_id,
+              editionDate: row.edition_date,
+              matchNumber: row.match_number,
+              result: row.result,
+              kills: row.kills,
+              deaths: row.deaths,
+              assists: row.assists,
+            })),
+          eventMvps: eventMvps.filter((mvp) => mvp === playerId).length,
+        })),
+      // Sans la vue, la page reste entière et dit que les confrontations manquent.
+      matches: (matches.data ?? [])
+        .filter((match) => match.team_id === teamId)
+        .map((match) => ({
+          matchId: match.match_id,
+          matchNumber: match.match_number,
+          matchday: match.matchday,
+          isFinal: match.is_final,
+          editionId: match.edition_id,
+          editionName: match.edition_name,
+          editionDate: match.edition_date,
+          won: match.won,
+        })),
+    };
+  };
+  const [a, b] = [toTeam(teamIds[0]), toTeam(teamIds[1])];
+  if (a === null || b === null) return null;
+  return {
+    edition: { editionId: edition.edition_id, name: edition.name },
+    teams: [a, b],
+    cardsUnread: entries === null,
+    matchesUnread: matches.error !== null,
+  };
+}
+
+interface StarterRow {
+  readonly team_id: string;
+  readonly player_id: string;
+  readonly players: { readonly nickname: string; readonly archived: boolean };
+}
+
+/** Les parties de ces joueurs dans la saison active, et les MVP de soirée qu'ils y ont gagnés. */
+async function loadStarterSeasons(
+  client: PostgrestClient,
+  organization: string,
+  seasonId: string | null,
+  playerIds: readonly string[],
+): Promise<{
+  readonly performances: readonly (PlayerMatchViewRow & { readonly player_id: string })[];
+  /** Un identifiant de joueur par titre. */
+  readonly eventMvps: readonly string[];
+}> {
+  if (seasonId === null || playerIds.length === 0) return { performances: [], eventMvps: [] };
+  const [performances, titles] = await Promise.all([
+    client
+      .from('player_matches_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .eq('season_id', seasonId)
+      .in('player_id', playerIds)
+      .overrideTypes<(PlayerMatchViewRow & { player_id: string })[], { merge: false }>(),
+    client
+      .from('editions')
+      .select('event_mvp_player_id')
+      .eq('organization_id', organization)
+      .eq('season_id', seasonId)
+      .is('archived_at', null)
+      .in('event_mvp_player_id', playerIds)
+      .overrideTypes<{ event_mvp_player_id: string }[], { merge: false }>(),
+  ]);
+  if (performances.error) throw performances.error;
+  return {
+    performances: performances.data,
+    // Une anecdote de moins : sans eux, la fiche s'affiche quand même.
+    eventMvps: (titles.data ?? []).map((row) => row.event_mvp_player_id),
   };
 }
 

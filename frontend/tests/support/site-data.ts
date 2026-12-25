@@ -1,8 +1,12 @@
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
-import { explainRating, OFFICIAL_SCORING } from '@arrakis/backend/domain';
+import { explainRating, OFFICIAL_SCORING, type SheetStarter } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { AlbumData } from '#src/features/album/album.ts';
+import type {
+  CommentatorSheetData,
+  SheetPageTeam,
+} from '#src/features/commentator-sheet/commentator-sheet.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
@@ -162,6 +166,42 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   ...overrides,
 });
 
+/** Un titulaire noté, sans partie détaillée ni titre. */
+export const aStarter = (
+  nickname: string,
+  card: Partial<NonNullable<SheetStarter['card']>> | null = {},
+  overrides: Partial<SheetStarter> = {},
+): SheetStarter => ({
+  playerId: `p-${nickname}`,
+  nickname,
+  card: card && { role: 'MID', rating: 75, kda: 3, games: 10, ...card },
+  performances: [],
+  eventMvps: 0,
+  ...overrides,
+});
+
+/** La fiche des Phares contre les Marées, sans titulaire ni match. */
+export const aCommentatorSheet = ({
+  teams: [a, b] = [{}, {}],
+  ...overrides
+}: Partial<Omit<CommentatorSheetData, 'teams'>> & {
+  readonly teams?: readonly [Partial<SheetPageTeam>, Partial<SheetPageTeam>];
+} = {}): CommentatorSheetData => ({
+  edition: { editionId: 'e-1', name: 'Ligue D2 #4' },
+  teams: [
+    { team: aPermanentTeam(), starters: [], matches: [], ...a },
+    {
+      team: aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' }),
+      starters: [],
+      matches: [],
+      ...b,
+    },
+  ],
+  cardsUnread: false,
+  matchesUnread: false,
+  ...overrides,
+});
+
 /** Une étape de la frise d'un joueur : sa première note de la saison, par défaut. */
 export const aStep = (overrides: Partial<TimelineStepView> = {}): TimelineStepView => ({
   publicationId: 'pub-1',
@@ -289,6 +329,8 @@ export interface SiteData {
   readonly editions?: Readonly<Record<string, EditionPageData>> | 'fails';
   /** Les équipes, par identifiant. */
   readonly teams?: Readonly<Record<string, TeamPageData>> | 'fails';
+  /** Les fiches de match, par `édition/équipe A/équipe B`. */
+  readonly sheets?: Readonly<Record<string, CommentatorSheetData>> | 'fails';
   /** Les inscrits à toute édition ; par défaut, personne. */
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** Les récaps, par identifiant de publication. */
@@ -376,6 +418,7 @@ export function inMemorySource({
   merged = {},
   editions = {},
   teams = {},
+  sheets = {},
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
@@ -407,6 +450,8 @@ export function inMemorySource({
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
     loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
+    loadCommentatorSheet: (...ids) =>
+      sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
     loadRegistrations: registrations,
     loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),

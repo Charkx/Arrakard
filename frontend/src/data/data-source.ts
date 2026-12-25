@@ -1,4 +1,5 @@
 import type { AlbumData } from '../features/album/album.ts';
+import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
@@ -22,6 +23,15 @@ export interface DataSource {
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
   loadTeam(teamId: string): Promise<TeamPageData | null>;
+  /**
+   * De quoi faire la fiche de match de deux équipes permanentes dans une édition ; null si
+   * l'une des trois n'existe pas, si l'équipe est la même ou si l'édition n'en oppose pas.
+   */
+  loadCommentatorSheet(
+    editionId: string,
+    teamA: string,
+    teamB: string,
+  ): Promise<CommentatorSheetData | null>;
   /** Toutes les éditions, sans les archivées : la page Événements. */
   loadEditions(): Promise<readonly ListedEdition[]>;
   /** Une édition : son en-tête, son classement de soirée, ses matchs ; null si elle n'existe pas. */
