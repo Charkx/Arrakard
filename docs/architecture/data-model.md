@@ -309,6 +309,9 @@ erDiagram
   players ||--o{ player_timeline : ""
   seasons ||--o{ season_rewards : "récompenses"
   players ||--o{ season_rewards : ""
+  seasons ||--o{ season_reviews : "bilans"
+  players ||--o{ season_reviews : ""
+  editions ||--o{ season_reviews : "meilleure édition"
   editions ||--o{ player_badges : "badges"
   players ||--o{ player_badges : ""
   patch_notes ||--o{ patch_note_shifts : "avant/après"
@@ -373,6 +376,16 @@ erDiagram
     int rating_after
     int titles
   }
+  season_reviews {
+    uuid season_id PK,FK
+    uuid player_id PK,FK
+    int start_rating
+    uuid best_edition_id FK
+    int best_edition_gain
+    int rank
+    int ranked_players
+    int event_mvp_titles
+  }
   player_badges {
     uuid player_id PK,FK
     text kind PK
@@ -394,6 +407,11 @@ La table `season_rewards` (ADR 0058) a une ligne par récompense gagnée, saison
 comprise. Comme `player_timeline`, sa migration part **avant** les fonctions, sinon tout
 recalcul échouerait. Elle reste vide jusqu'à la première commande qui recalcule : une saison
 jouée sans ligne n'est donc pas forcément une saison sans récompense.
+
+La table `season_reviews` ([ADR 0063](../adr/0063-le-bilan-de-saison.md)) a une ligne par
+joueur et par saison où il a une note. Mêmes règles : sa migration part **avant** les
+fonctions, et elle reste vide jusqu'à la première commande qui recalcule. L'album la lit
+directement, sans vue, avec le nom de la meilleure édition.
 
 La table `player_badges` (ADR 0061) a une ligne par joueur, par badge et par édition où il
 l'a gagné. Mêmes règles : sa migration part **avant** les fonctions, et elle reste vide

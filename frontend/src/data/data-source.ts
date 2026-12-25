@@ -1,4 +1,4 @@
-import type { AlbumData } from '../features/album/album.ts';
+import type { AlbumData, PlayerSeasonReview } from '../features/album/album.ts';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
@@ -20,6 +20,8 @@ export interface DataSource {
   loadGallery(): Promise<GalleryData>;
   /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
   loadAlbum(seasonId: string | null): Promise<AlbumData>;
+  /** Le bilan d'un joueur dans une saison ; null tant que le recalcul n'en a pas écrit. */
+  loadSeasonReview(seasonId: string, playerId: string): Promise<PlayerSeasonReview | null>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
