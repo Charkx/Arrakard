@@ -1,6 +1,6 @@
 # 0042 — L'aperçu d'une publication se lit par une Edge Function
 
-- **Statut** : Accepté
+- **Statut** : Accepté, complété par [0059](0059-le-direct-twitch-par-une-fonction.md) (une lecture qui a besoin d'une clé secrète)
 - **Date** : 2026-12-22
 
 ## Contexte
