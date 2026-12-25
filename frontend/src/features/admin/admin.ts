@@ -68,8 +68,8 @@ export function timeSince(
   return { value: Math.floor(hours / 24), unit: 'day' };
 }
 
-/** Le jeu de règles de note de l'organisation (`organizations.rating_rules`, ADR 0008). */
-export type RatingRulesName = 'v1' | 'e1_e2';
+/** La formule en vigueur dans l'organisation, par son nom (glossaire, ADR 0060). */
+export type { RatingRulesName } from '@arrakis/backend/domain';
 
 /** Ce que les cartes du haut de l'espace admin résument. */
 export interface AdminSummary {

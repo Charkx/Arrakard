@@ -369,3 +369,51 @@ describe('les inscrits lus par un admin', () => {
     ]);
   });
 });
+
+describe('la formule en vigueur, lue par un admin (ADR 0060)', () => {
+  /** L'API connaît la formule d'origine, et répond ceci aux notes de patch. */
+  function givenPatchNotes(patchNotes: () => Response): readonly URL[] {
+    const asked: URL[] = [];
+    givenOldSession();
+    const others = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string | URL | Request, init?: RequestInit) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        asked.push(url);
+        if (url.pathname.endsWith('/organizations')) {
+          return Promise.resolve(Response.json({ id: 'o-1', rating_rules: 'v1' }));
+        }
+        if (url.pathname.endsWith('/patch_notes_view')) return Promise.resolve(patchNotes());
+        return others(input, init);
+      }),
+    );
+    return asked;
+  }
+
+  it('est celle de la dernière note de patch de l’organisation', async () => {
+    const asked = givenPatchNotes(() => Response.json([{ rules: 'e1_e2' }]));
+
+    expect(await supabaseSession(CONFIG).admin.ratingRules()).toBe('e1_e2');
+    const query = asked.find((url) => url.pathname.endsWith('/patch_notes_view'))?.searchParams;
+    expect(query?.get('organization_id')).toBe('eq.o-1');
+    expect(query?.get('order')).toBe('formula_number.desc');
+    expect(query?.get('limit')).toBe('1');
+  });
+
+  it('est la formule d’origine sans note de patch', async () => {
+    givenPatchNotes(() => Response.json([]));
+
+    expect(await supabaseSession(CONFIG).admin.ratingRules()).toBe('v1');
+  });
+
+  it('est la formule d’origine quand la base en ligne n’a pas encore la vue ; un autre échec reste un échec', async () => {
+    givenPatchNotes(() => Response.json({ code: 'PGRST205', message: 'absente' }, { status: 404 }));
+    expect(await supabaseSession(CONFIG).admin.ratingRules()).toBe('v1');
+
+    givenPatchNotes(() => Response.json({ code: '42501', message: 'Réservé' }, { status: 403 }));
+    await expect(supabaseSession(CONFIG).admin.ratingRules()).rejects.toMatchObject({
+      code: '42501',
+    });
+  });
+});

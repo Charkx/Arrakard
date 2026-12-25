@@ -26,7 +26,7 @@ import {
 import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
-import { organizationId, toLook, UUID, type LookRow } from './supabase-source.ts';
+import { organizationId, toLook, UNKNOWN_VIEW, UUID, type LookRow } from './supabase-source.ts';
 
 /** Le code de Postgres pour une colonne que la base n'a pas. */
 const UNKNOWN_COLUMN = '42703';
@@ -323,11 +323,20 @@ export function supabaseSession(
       const db = rest(await accessToken());
       const { data, error } = await db
         .from('organizations')
-        .select('rating_rules')
+        .select('id, rating_rules')
         .eq('slug', organizationSlug)
-        .single<{ rating_rules: RatingRulesName }>();
+        .single<{ id: string; rating_rules: RatingRulesName }>();
       if (error) throw error;
-      return data.rating_rules;
+      const latest = await db
+        .from('patch_notes_view')
+        .select('rules')
+        .eq('organization_id', data.id)
+        .order('formula_number', { ascending: false })
+        .limit(1)
+        .overrideTypes<{ rules: RatingRulesName }[], { merge: false }>();
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (latest.error && latest.error.code !== UNKNOWN_VIEW) throw latest.error;
+      return latest.data?.[0]?.rules ?? data.rating_rules;
     },
     async activeSeason() {
       const db = rest(await accessToken());

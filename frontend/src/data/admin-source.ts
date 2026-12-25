@@ -56,7 +56,7 @@ export interface AdminSource {
   removeRegistration(editionId: string, registrationId: string): Promise<void>;
   /** La dernière commande sur l'édition, d'après le journal ; null s'il n'en a aucune. */
   lastEditionChange(editionId: string): Promise<EditionChange | null>;
-  /** Le jeu de règles de note en vigueur dans l'organisation. */
+  /** La formule de la dernière note de patch, sinon celle d'origine (ADR 0060). */
   ratingRules(): Promise<RatingRulesName>;
   /** La saison ouverte, ou null entre deux saisons. */
   activeSeason(): Promise<ActiveSeason | null>;
