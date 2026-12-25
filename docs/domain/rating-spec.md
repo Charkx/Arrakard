@@ -1,7 +1,7 @@
 # Spécification de la note (v1)
 
-> **Statut : référence.** Ce document décrit _exactement_ la formule en
-> production dans `arrakis-cards` (`src/lib/rating.ts`), y compris ses
+> **Statut : référence.** Ce document décrit _exactement_ la formule
+> de la v1, `arrakis-cards` (`src/lib/rating.ts`), y compris ses
 > défauts. Elle sert de **golden master** : le moteur v2 doit la reproduire
 > à l'identique, et toute évolution passera par un ADR dédié (voir
 > [Q1](../open-questions.md)).
