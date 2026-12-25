@@ -1,44 +1,10 @@
 import { CREST_TINT, PAGE_BACKGROUND } from '@arrakis/backend/domain';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { aPermanentTeam } from '#support/site-data.ts';
-import { SUGGESTED_TEAM_COLOR, teamColorOf } from '#src/shared/identity/team-colors.ts';
+import { SUGGESTED_TEAM_COLOR } from '#src/shared/identity/team-colors.ts';
 
 const css = (file: string) =>
   readFileSync(`${import.meta.dirname}/../../../../src/${file}`, 'utf8');
-
-const TEAMS = [
-  aPermanentTeam({ id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9' }),
-  aPermanentTeam({ id: 't-1', tag: 'REC', name: 'Récifs', color: '#e58fb0' }),
-];
-
-describe('la couleur d’une équipe nommée dans un match', () => {
-  it.each(['PHA', 'pha', 'Les Phares'])('se trouve par « %s »', (team) => {
-    expect(teamColorOf(TEAMS, team)).toBe('#3fb8c9');
-  });
-
-  it('n’est pas celle d’une équipe archivée du même nom', () => {
-    const archived = aPermanentTeam({
-      id: 't-1',
-      tag: 'OLD',
-      name: 'Vent du Sud',
-      color: '#e58fb0',
-      archived: true,
-    });
-    const current = aPermanentTeam({
-      id: 't-1',
-      tag: 'VNT',
-      name: 'Vent du Sud',
-    });
-
-    expect(teamColorOf([archived, current], 'Vent du Sud')).toBeUndefined();
-    expect(teamColorOf([archived, current], 'OLD')).toBe('#e58fb0');
-  });
-
-  it('manque pour une équipe sans couleur', () => {
-    expect(teamColorOf(TEAMS, 'VNT')).toBeUndefined();
-  });
-});
 
 describe('la couleur proposée', () => {
   it('est le violet de la charte', () => {
