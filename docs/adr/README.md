@@ -78,3 +78,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0056](0056-la-frise-est-une-projection-par-publication.md) | La frise d'un joueur est une projection par publication              | Accepté                                             |
 | [0058](0058-les-recompenses-de-saison.md)                   | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060                            |
 | [0060](0060-une-formule-par-note-de-patch.md)               | La note de patch met une formule en vigueur                          | Accepté                                             |
+| [0061](0061-les-badges-sont-une-projection-par-edition.md)  | Les badges : les règles de la v1, une ligne par édition              | Accepté                                             |

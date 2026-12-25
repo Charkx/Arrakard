@@ -299,6 +299,8 @@ erDiagram
   players ||--o{ player_timeline : ""
   seasons ||--o{ season_rewards : "récompenses"
   players ||--o{ season_rewards : ""
+  editions ||--o{ player_badges : "badges"
+  players ||--o{ player_badges : ""
   patch_notes ||--o{ patch_note_shifts : "avant/après"
   players ||--o{ patch_note_shifts : ""
 
@@ -361,6 +363,12 @@ erDiagram
     int rating_after
     int titles
   }
+  player_badges {
+    uuid player_id PK,FK
+    text kind PK
+    uuid edition_id PK,FK
+    int count
+  }
   patch_note_shifts {
     uuid patch_note_id PK,FK
     uuid player_id PK,FK
@@ -376,6 +384,10 @@ La table `season_rewards` (ADR 0058) a une ligne par récompense gagnée, saison
 comprise. Comme `player_timeline`, sa migration part **avant** les fonctions, sinon tout
 recalcul échouerait. Elle reste vide jusqu'à la première commande qui recalcule : une saison
 jouée sans ligne n'est donc pas forcément une saison sans récompense.
+
+La table `player_badges` (ADR 0061) a une ligne par joueur, par badge et par édition où il
+l'a gagné. Mêmes règles : sa migration part **avant** les fonctions, et elle reste vide
+jusqu'à la première commande qui recalcule.
 
 ### Vues de lecture
 
@@ -400,6 +412,7 @@ elle ne montre rien de plus que les tables qu'elle rassemble, et ne s'écrit pas
 | `recap_view`                 | Récap, Accueil                             | Une ligne par publication : sa date, son édition, le vainqueur, le MVP, les comptes de paliers et de nouveaux, et si tous ses matchs ont été supprimés ([ADR 0044](../adr/0044-le-recap-est-une-projection-publique.md)). |
 | `recap_risers_view`          | Récap, Accueil                             | Une ligne par joueur qui monte : son pseudo, sa note avant et après, son palier.                                                                                                                                          |
 | `player_timeline_view`       | Profil                                     | Une ligne par joueur et par publication où il a joué : l'édition, sa note avant et après, ce que sa carte montrait ([ADR 0056](../adr/0056-la-frise-est-une-projection-par-publication.md)).                              |
+| `player_badges_view`         | Profil                                     | Une ligne par joueur, par badge et par édition : combien de fois, le nom et la date de l'édition ; rien d'une édition à venir ([ADR 0061](../adr/0061-les-badges-sont-une-projection-par-edition.md)).                    |
 | `patch_notes_view`           | Notes de patch, Profil, Espace admin       | Une ligne par note de patch, avec son numéro de formule ; jamais son auteur (ADR 0060). La page des notes de patch lit l'avant/après dans la table `patch_note_shifts`, et le pseudo dans `player_profile_view`.          |
 
 La pastille « ma carte » de la barre ne passe pas par une vue : le lien entre un
