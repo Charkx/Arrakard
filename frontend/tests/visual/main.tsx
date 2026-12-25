@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { App } from '#src/App.tsx';
 import type { DataSource } from '#src/data/data-source.ts';
 import { DataProvider } from '#src/data/DataContext.tsx';
@@ -22,7 +22,11 @@ import {
 // `inscrits-attente` et `inscrits-panne` : seuls les inscrits ne se lisent pas.
 // `bilan-panne` : le bilan de saison ne se lit pas.
 // `sans-note-de-patch` : la formule est celle d'origine.
+// `lente` : chaque lecture prend une seconde.
+// Servi à une vraie adresse du site (`scroll.spec.ts`), il suit celle du navigateur : ses
+// boutons Retour et Avancer marchent.
 const params = new URLSearchParams(location.search);
+const hasRealAddress = !location.pathname.startsWith('/tests/visual/');
 const page = params.get('page') ?? '/';
 const auth = DEMO_ACCOUNTS[params.get('account') ?? ''] ?? NOBODY;
 
@@ -37,9 +41,20 @@ const site = inMemorySource({
 });
 const everyRead = (read: () => Promise<never>) =>
   Object.fromEntries(Object.keys(site).map((name) => [name, read])) as unknown as DataSource;
+const slowly = (source: DataSource) =>
+  Object.fromEntries(
+    Object.entries(source).map(([name, read]) => [
+      name,
+      async (...args: never[]) => {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        return (read as (...args: never[]) => Promise<unknown>)(...args);
+      },
+    ]),
+  ) as unknown as DataSource;
 const SOURCES: Readonly<Record<string, DataSource>> = {
   attente: everyRead(() => new Promise(() => undefined)),
   panne: everyRead(() => Promise.reject(new Error('Base injoignable'))),
+  lente: slowly(site),
   'sans-note-de-patch': inMemorySource(DEMO_ORIGIN_FORMULA),
   'bilan-panne': { ...site, loadSeasonReview: () => Promise.reject(new Error('Table absente')) },
   'inscrits-attente': { ...site, loadRegistrations: () => new Promise(() => undefined) },
@@ -53,12 +68,18 @@ const source = SOURCES[params.get('data') ?? ''] ?? site;
 const root = document.getElementById('root');
 if (!root) throw new Error('Élément #root introuvable.');
 
+const app = (
+  <I18nProvider>
+    <DataProvider source={source} auth={auth} admin={admin}>
+      <App />
+    </DataProvider>
+  </I18nProvider>
+);
+
 createRoot(root).render(
-  <MemoryRouter initialEntries={[page]}>
-    <I18nProvider>
-      <DataProvider source={source} auth={auth} admin={admin}>
-        <App />
-      </DataProvider>
-    </I18nProvider>
-  </MemoryRouter>,
+  hasRealAddress ? (
+    <BrowserRouter>{app}</BrowserRouter>
+  ) : (
+    <MemoryRouter initialEntries={[page]}>{app}</MemoryRouter>
+  ),
 );
