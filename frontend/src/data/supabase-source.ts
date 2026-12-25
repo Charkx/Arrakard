@@ -19,7 +19,12 @@ import {
   type StoredLook,
   type Tier,
 } from '@arrakis/backend/domain';
-import type { AlbumData, AlbumReward, AlbumSeason } from '../features/album/album.ts';
+import type {
+  AlbumData,
+  AlbumReward,
+  AlbumSeason,
+  PlayerSeasonReview,
+} from '../features/album/album.ts';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import {
@@ -86,6 +91,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
     loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
+    loadSeasonReview: (seasonId, playerId) => loadSeasonReview(client, seasonId, playerId),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadEditions: () => loadEditions(client, organizationSlug),
     loadTeam: (teamId) => loadTeam(client, organizationSlug, teamId),
@@ -473,6 +479,41 @@ function toReward(row: SeasonRewardRow): AlbumReward {
         wins: row.wins,
       };
   }
+}
+
+/** Une ligne de la table `season_reviews` (migration 20261226120000_season_reviews.sql). */
+interface SeasonReviewRow {
+  readonly start_rating: number | null;
+  readonly best_edition: { readonly name: string } | null;
+  readonly best_edition_gain: number | null;
+  readonly rank: number | null;
+  readonly ranked_players: number | null;
+  readonly event_mvp_titles: number;
+}
+
+async function loadSeasonReview(
+  client: PostgrestClient,
+  seasonId: string,
+  playerId: string,
+): Promise<PlayerSeasonReview | null> {
+  const { data: row, error } = await client
+    .from('season_reviews')
+    .select(
+      'start_rating, best_edition_gain, rank, ranked_players, event_mvp_titles, best_edition:editions(name)',
+    )
+    .eq('season_id', seasonId)
+    .eq('player_id', playerId)
+    .maybeSingle<SeasonReviewRow>();
+  if (error) throw error;
+  if (row === null) return null;
+
+  const { best_edition: edition, best_edition_gain: gain, rank, ranked_players: total } = row;
+  return {
+    startRating: row.start_rating,
+    bestEdition: edition && gain !== null ? { name: edition.name, gain } : null,
+    position: rank !== null && total !== null ? { rank, rankedPlayers: total } : null,
+    eventMvpTitles: row.event_mvp_titles,
+  };
 }
 
 function toEntry(row: LeaderboardViewRow): LeaderboardEntry {

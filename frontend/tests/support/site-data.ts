@@ -2,7 +2,7 @@ import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import { explainRating, OFFICIAL_SCORING, type SheetStarter } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
-import type { AlbumData } from '#src/features/album/album.ts';
+import type { AlbumData, PlayerSeasonReview } from '#src/features/album/album.ts';
 import type {
   CommentatorSheetData,
   SheetPageTeam,
@@ -377,6 +377,8 @@ export interface SiteData {
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
+  /** Les bilans de saison, par `saison/joueur`. */
+  readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
   /** Les notes de patch, de la plus récente à la plus ancienne ; par défaut, aucune. */
   readonly patchNotes?: readonly PublishedPatchNote[] | 'fails';
   /** Des lectures à remplacer une par une : une attente, une panne qui passe. */
@@ -466,6 +468,7 @@ export function inMemorySource({
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
+  reviews = {},
   patchNotes = [],
   source = {},
 }: SiteData): DataSource {
@@ -488,6 +491,8 @@ export function inMemorySource({
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
+    loadSeasonReview: (...ids) =>
+      reviews === 'fails' ? fails() : Promise.resolve(reviews[ids.join('/')] ?? null),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
     loadPlayer: (id) => {
       if (players === 'fails') return fails();

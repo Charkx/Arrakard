@@ -19,6 +19,7 @@ import {
 // le compte connecté dans `?account=`. L'accueil et l'admin ont plusieurs états :
 // `/?home=…`, `/admin?drafts=…`. `?data=attente` : la base ne répond jamais ; `panne` : elle refuse ;
 // `inscrits-attente` et `inscrits-panne` : seuls les inscrits ne se lisent pas.
+// `bilan-panne` : le bilan de saison ne se lit pas.
 // `sans-note-de-patch` : la formule est celle d'origine.
 const params = new URLSearchParams(location.search);
 const page = params.get('page') ?? '/';
@@ -35,6 +36,7 @@ const SOURCES: Readonly<Record<string, DataSource>> = {
   attente: everyRead(() => new Promise(() => undefined)),
   panne: everyRead(() => Promise.reject(new Error('Base injoignable'))),
   'sans-note-de-patch': inMemorySource(DEMO_ORIGIN_FORMULA),
+  'bilan-panne': { ...site, loadSeasonReview: () => Promise.reject(new Error('Table absente')) },
   'inscrits-attente': { ...site, loadRegistrations: () => new Promise(() => undefined) },
   'inscrits-panne': {
     ...site,

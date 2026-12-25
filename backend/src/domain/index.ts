@@ -108,6 +108,7 @@ export { BADGE_KINDS, BADGE_RARITIES, badgeRarity, collectBadges } from './badge
 export type { BadgeKind, BadgeRarity, CollectedBadge } from './badge/badge.ts';
 export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
+export type { SeasonReview } from './projection/season-reviews.ts';
 export { compareRules } from './projection/patch-notes.ts';
 export type { PatchNoteShift, RatingShift } from './projection/patch-notes.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';

@@ -227,6 +227,30 @@ describe('lire le profil d’un joueur dans la base locale', () => {
   });
 });
 
+describe('lire le bilan de saison dans la base locale', () => {
+  it('donne à chaque joueur noté le bilan que calcule le domaine, avec le nom de l’édition', async () => {
+    const source = supabaseSource();
+    const reviews = projections.seasonReviews.filter((r) => r.seasonId === activeSeason?.id);
+
+    const loaded = await Promise.all(
+      reviews.map((r) => source.loadSeasonReview(r.seasonId, r.playerId)),
+    );
+
+    expect(reviews.some((r) => r.bestEdition !== null)).toBe(true);
+    expect(loaded).toEqual(
+      reviews.map(({ startRating, bestEdition, position, eventMvpTitles }) => ({
+        startRating,
+        bestEdition: bestEdition && {
+          name: rows.editions.find((e) => e.id === bestEdition.editionId)?.name,
+          gain: bestEdition.gain,
+        },
+        position,
+        eventMvpTitles,
+      })),
+    );
+  });
+});
+
 describe('lire la liste des événements dans la base locale', () => {
   it('donne toutes les éditions, avec leur finale, leur MVP et leur dernière journée', async () => {
     const editions = await supabaseSource().loadEditions();

@@ -1,0 +1,174 @@
+import { LEADERBOARD_MIN_GAMES } from '@arrakis/backend/domain';
+import { useId, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAccount, useAuthSource, useLoaded } from '../../data/DataContext.tsx';
+import type { DataSource } from '../../data/data-source.ts';
+import { rememberReturnPath } from '../../data/discord-return.ts';
+import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { Block } from '../../shared/layout/Block.tsx';
+import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { CardLink } from '../../shared/player-cards/CardTile.tsx';
+import '../../shared/registration/registration.css';
+import type { AlbumCard, AlbumSeason, PlayerSeasonReview } from './album.ts';
+
+/** L'adresse du bilan tient en un seul texte : `useLoaded` relit quand il change. */
+const loadReview = (source: DataSource, address: string): Promise<PlayerSeasonReview | null> => {
+  const [seasonId = '', playerId = ''] = address.split('/');
+  return source.loadSeasonReview(seasonId, playerId);
+};
+
+/**
+ * Le bilan de saison du joueur connecté, s'il a une carte liée (cas d'usage V12). Un
+ * visiteur est invité à se connecter ; un compte sans carte ne voit rien.
+ */
+export function MyReview({
+  season,
+  players,
+}: {
+  readonly season: AlbumSeason;
+  readonly players: readonly AlbumCard[];
+}) {
+  const { t } = useI18n();
+  const { account } = useAccount();
+
+  if (account.status === 'signedOut') return <SignInInvitation />;
+  if (account.status !== 'signedIn') {
+    // Sans session enregistrée, c'est un visiteur : on le sait sans charger la connexion.
+    if (!account.savedSession) return <SignInInvitation />;
+    return account.status === 'unknown' ? <WaitingReview /> : null;
+  }
+  if (account.card.status === 'loading') return <WaitingReview />;
+  if (account.card.status !== 'linked') return null;
+
+  const { playerId } = account.card.card;
+  const card = players.find((player) => player.playerId === playerId);
+  if (card === undefined) {
+    return (
+      <ReviewSection>
+        <p>{t(season.closed ? 'album.review.none.closed' : 'album.review.none.preview')}</p>
+      </ReviewSection>
+    );
+  }
+  return <LinkedReview season={season} card={card} />;
+}
+
+function LinkedReview({
+  season: { seasonId, closed },
+  card,
+}: {
+  readonly season: AlbumSeason;
+  readonly card: AlbumCard;
+}) {
+  const { t } = useI18n();
+  const loaded = useLoaded(loadReview, `${seasonId}/${card.playerId}`);
+  const describe = useReviewText(card, closed);
+
+  if (loaded.status === 'loading') return <WaitingReview />;
+  // Un échec, une table absente ou un recalcul pas encore passé : la carte dit déjà l'essentiel.
+  const review = loaded.status === 'ready' ? loaded.data : null;
+  const start = review?.startRating ?? card.rating;
+  return (
+    <ReviewSection card={<CardLink player={card} card={card} teamTag={card.teamTag} />}>
+      <p className="album-review-rating">
+        {start === card.rating ? String(card.rating) : `${String(start)} → ${String(card.rating)}`}
+      </p>
+      <p>{describe(review)}</p>
+      {!closed && <p className="album-review-note">{t('album.review.preview')}</p>}
+    </ReviewSection>
+  );
+}
+
+/** Le bilan en une suite de phrases ; ce qui manque ne se dit pas, sauf le rang. */
+function useReviewText({ editionsPlayed, games }: AlbumCard, closed: boolean) {
+  const { t } = useI18n();
+  const form = usePluralForm();
+
+  const position = ({ position }: PlayerSeasonReview) => {
+    if (position === null) return t('album.review.unranked', { n: LEADERBOARD_MIN_GAMES });
+    const { rank, rankedPlayers } = position;
+    const place = rank === 1 ? 'first' : 'other';
+    return t(`album.review.rank.${closed ? 'closed' : 'preview'}.${place}`, {
+      rank,
+      total: rankedPlayers,
+    });
+  };
+
+  return (review: PlayerSeasonReview | null): string => {
+    const titles = review?.eventMvpTitles ?? 0;
+    const counts = [
+      t(`album.review.editions.${form(editionsPlayed)}`, { n: editionsPlayed }),
+      t(`album.review.games.${form(games)}`, { n: games }),
+      ...(titles > 0 ? [t(`album.mvps.${form(titles)}`, { n: titles })] : []),
+    ].join(', ');
+    const best = review?.bestEdition;
+    return [
+      `${counts}.`,
+      ...(best ? [t('album.review.best', { name: best.name, gain: best.gain })] : []),
+      review === null ? t('album.review.unavailable') : position(review),
+    ].join(' ');
+  };
+}
+
+function ReviewSection({
+  card,
+  children,
+}: {
+  readonly card?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const titleId = useId();
+  return (
+    <section className="album-review" aria-labelledby={titleId}>
+      <Block>
+        {card}
+        <h2 id={titleId}>{t('album.review')}</h2>
+        {children}
+      </Block>
+    </section>
+  );
+}
+
+/** Pour un visiteur, à la place du bilan ; il revient ensuite sur cet album. */
+function SignInInvitation() {
+  const { t } = useI18n();
+  const auth = useAuthSource();
+  const { pathname, search } = useLocation();
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="album-review">
+      <Block>
+        <div className="album-review-sign-in">
+          <p>{t('album.review.signIn')}</p>
+          <button
+            type="button"
+            className="reg-button"
+            onClick={() => {
+              setFailed(false);
+              rememberReturnPath(`${pathname}${search}`);
+              auth.signIn().catch(() => {
+                setFailed(true);
+              });
+            }}
+          >
+            {t('nav.login')}
+          </button>
+        </div>
+        {failed && (
+          <p className="album-review-note" role="alert">
+            {t('registration.failure.signIn')}
+          </p>
+        )}
+      </Block>
+    </div>
+  );
+}
+
+/** Sa place, pendant que le compte ou le bilan se lit : la suite de la page ne saute pas. */
+function WaitingReview() {
+  return (
+    <div className="album-review">
+      <EmptyBlock />
+    </div>
+  );
+}
