@@ -33,12 +33,12 @@ const dots = Array.from({ length: 110 }, () => ({
   y: random() * HEIGHT,
   radius: random() * 2.6 + 1,
 }));
-const LINK = 125;
+const LINK_DISTANCE = 125;
 const links = dots.flatMap((a, i) =>
   dots.slice(i + 1).flatMap((b) => {
     const distance = Math.hypot(a.x - b.x, a.y - b.y);
-    if (distance > LINK) return [];
-    const opacity = (0.4 * (1 - distance / LINK)).toFixed(2);
+    if (distance > LINK_DISTANCE) return [];
+    const opacity = (0.4 * (1 - distance / LINK_DISTANCE)).toFixed(2);
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke-opacity="${opacity}"/>`;
   }),
 );
