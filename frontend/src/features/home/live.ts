@@ -1,7 +1,7 @@
-import { editionStatus, type LiveStream } from '@arrakis/backend/domain';
+import { editionStatus, parisTime, type LiveStream } from '@arrakis/backend/domain';
 import { useEffect, useState } from 'react';
 import { useDataSource } from '../../data/DataContext.tsx';
-import type { HomeAgenda, HomeEdition } from './home.ts';
+import type { HomeAgenda, HomeData, HomeEdition } from './home.ts';
 
 const TWO_MINUTES = 2 * 60 * 1000;
 
@@ -66,9 +66,22 @@ export function useLive(streamedToday: boolean): LiveStream | null {
   return live;
 }
 
-/** Une édition diffusée a-t-elle lieu au jour `today` (AAAA-MM-JJ) ? */
-export const isStreamedToday = (editions: readonly HomeEdition[], today: string): boolean =>
-  editions.some(({ streamed, date }) => streamed && date === today);
+/**
+ * Une édition diffusée a-t-elle lieu au jour `today` (AAAA-MM-JJ) ? Une ligue dure plusieurs
+ * semaines : ses jours sont ceux de ses matchs à venir (ADR 0062).
+ */
+export const isStreamedToday = (
+  { editions, scheduledMatches }: Pick<HomeData, 'editions' | 'scheduledMatches'>,
+  today: string,
+): boolean =>
+  editions.some(
+    ({ editionId, streamed, date }) =>
+      streamed &&
+      (date === today ||
+        scheduledMatches.some(
+          (match) => match.editionId === editionId && parisTime(match.startsAt).date === today,
+        )),
+  );
 
 /** L'édition qui est sans doute à l'antenne : la seule diffusée en cours ; null s'il y en a plusieurs. */
 export function editionOnAir(editions: readonly HomeEdition[], today: string): HomeEdition | null {

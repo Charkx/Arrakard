@@ -79,7 +79,7 @@ const PAGES: readonly {
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
-  { name: 'equipe', address: '/team/t-pha', shows: 'Ligue des Phares' },
+  { name: 'equipe', address: '/team/t-pha', shows: 'Matchs à venir' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
   { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
   {
@@ -106,7 +106,7 @@ const PAGES: readonly {
   { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
   { name: 'edition-equipes', address: '/event/e-1?tab=teams', shows: 'Zaun' },
   { name: 'edition-format', address: '/event/e-1?tab=format', shows: 'MVP de soirée' },
-  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 2' },
+  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 4 · à venir' },
   { name: 'edition-ligue-finie', address: '/event/e-finie', shows: 'L’équipe championne · PHA' },
   { name: 'edition-ligue-classement', address: '/event/e-finie?tab=standings', shows: 'Total' },
   {
@@ -182,6 +182,12 @@ const PAGES: readonly {
     name: 'admin-mvp',
     address: '/admin/editions/e-ligue',
     shows: 'Sa saison est clôturée',
+    account: 'carte',
+  },
+  {
+    name: 'admin-matchs-a-venir',
+    address: '/admin/editions/e-2',
+    shows: 'Publics dès leur saisie',
     account: 'carte',
   },
   { name: 'admin-equipes', address: '/admin/teams', shows: 'Couleur de l’écu', account: 'carte' },
@@ -1061,6 +1067,41 @@ test('en 320 px, le choix du MVP de soirée tient et se touche au doigt', async 
     expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   }
   await page.screenshot({ path: 'screens/etroit/admin-mvp.png', fullPage: true });
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+});
+
+test('en 320 px, les matchs à venir et le classement de ligue d’une équipe tiennent', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await openAt(page, baseURL, 320, '/team/t-pha');
+
+  await page.screenshot({ path: 'screens/etroit/equipe.png', fullPage: true });
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+  const names = page.locator('.tm-standing-name, .tm-league .ak-side-name');
+  expect(await names.count()).toBeGreaterThan(0);
+  expect(await names.evaluateAll(brokenTexts)).toEqual([]);
+});
+
+test('en 320 px, la saisie des matchs à venir tient et se touche au doigt', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await openAt(page, baseURL, 320, '/admin/editions/e-2', 'carte');
+  await page.getByRole('button', { name: 'Corriger Les Phares contre Vent du Sud' }).click();
+  const form = page.getByRole('form', { name: 'Corriger le match à venir' });
+
+  // Journée, équipe A, équipe B, jour et heure.
+  const controls = await form.locator('input, select').all();
+  expect(controls).toHaveLength(5);
+  for (const control of controls) {
+    expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.screenshot({ path: 'screens/etroit/admin-matchs-a-venir.png', fullPage: true });
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
 });

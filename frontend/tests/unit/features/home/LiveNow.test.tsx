@@ -2,7 +2,8 @@ import type { LiveStream } from '@arrakis/backend/domain';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HomeEdition } from '#src/features/home/home.ts';
-import { aHeader, anEntry, openSite } from '#support/render.tsx';
+import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
+import { aHeader, anEntry, aScheduledMatch, openSite } from '#support/render.tsx';
 
 const MINUTE = 60_000;
 const LIVE: LiveStream = { channel: 'phares_tv', title: 'Ligue des Marées · J3' };
@@ -52,10 +53,11 @@ async function wait(ms: number) {
 async function openHome(
   answer: () => Promise<LiveStream | null>,
   editions: readonly HomeEdition[] = [NEXT],
+  scheduledMatches: readonly ScheduledMatch[] = [],
 ) {
   const loadLiveStatus = vi.fn(answer);
   const site = openSite('/', {
-    home: { editions, players: [anEntry({ nickname: 'Amarre' })] },
+    home: { editions, scheduledMatches, players: [anEntry({ nickname: 'Amarre' })] },
     source: { loadLiveStatus },
   });
   await settle();
@@ -304,6 +306,23 @@ describe('reposer la question', () => {
     await wait(2 * MINUTE);
 
     expect(block()).not.toBeNull();
+  });
+
+  it.each([
+    // 0 h 30 à Paris le 16 : la veille en heure universelle.
+    ['ce soir', LEAGUE, '2026-12-15T20:00:00.000Z', 2],
+    ['demain, à Paris', LEAGUE, '2026-12-15T23:30:00.000Z', 1],
+    ['ce soir, sans diffusion', { ...LEAGUE, streamed: false }, '2026-12-15T20:00:00.000Z', 1],
+  ])('une ligue commencée, avec un match %s', async (_case, league, startsAt, asked) => {
+    const { loadLiveStatus } = await openHome(
+      nobody,
+      [league],
+      [aScheduledMatch({ editionId: league.editionId, startsAt })],
+    );
+
+    await wait(2 * MINUTE);
+
+    expect(loadLiveStatus).toHaveBeenCalledTimes(asked);
   });
 
   it('se fait aussi après un échec, un jour d’édition diffusée', async () => {

@@ -488,6 +488,15 @@ verify_jwt = false
 [functions.change-event-mvp]
 verify_jwt = false
 
+[functions.schedule-match]
+verify_jwt = false
+
+[functions.correct-scheduled-match]
+verify_jwt = false
+
+[functions.delete-scheduled-match]
+verify_jwt = false
+
 [functions.register]
 verify_jwt = false
 

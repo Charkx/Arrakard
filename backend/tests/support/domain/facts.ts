@@ -74,6 +74,8 @@ export function facts(...parts: Part[]): Facts {
     players: [...ids].map((id) => ({ id, nickname: id })),
     publications: [],
     patchNotes: [],
+    teams: [],
+    scheduledMatches: [],
   };
 }
 

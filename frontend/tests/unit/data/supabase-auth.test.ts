@@ -520,6 +520,78 @@ describe('simuler une formule, puis publier sa note de patch', () => {
   });
 });
 
+describe('les matchs à venir, lus et envoyés par un admin (ADR 0062)', () => {
+  const ENTRY = {
+    matchday: 3,
+    teamIds: ['t-1', 't-2'] as const,
+    date: '2026-12-18',
+    time: '21:00',
+  };
+  const ROW = {
+    scheduled_match_id: 'sm-1',
+    edition_id: 'e-1',
+    matchday: 3,
+    starts_at: '2026-12-18T20:00:00+00:00',
+    team_a_id: 't-1',
+    team_a_tag: 'PHA',
+    team_a_name: 'Phares',
+    team_b_id: 't-2',
+    team_b_tag: 'MAR',
+    team_b_name: 'Marées',
+    played: true,
+  };
+  const teams = [{ id: 't-1', name: 'Phares', divisions: ['div1'] }];
+
+  it('se lisent avec les équipes, joués ou non', async () => {
+    record({
+      scheduled_matches_view: () => Response.json([ROW]),
+      teams: () => Response.json(teams),
+    });
+
+    expect(await supabaseSession(CONFIG).admin.scheduledMatches('e-1')).toMatchObject({
+      matches: [{ scheduledMatchId: 'sm-1', startsAt: '2026-12-18T20:00:00.000Z', played: true }],
+      teams,
+    });
+  });
+
+  it('sont null quand la base en ligne n’a pas encore la vue ; un autre échec reste un échec', async () => {
+    const failing = (code: string) => () =>
+      Response.json({ code, message: 'Non' }, { status: 404 });
+    record({ scheduled_matches_view: failing('PGRST205'), teams: () => Response.json(teams) });
+    expect(await supabaseSession(CONFIG).admin.scheduledMatches('e-1')).toBeNull();
+
+    record({ scheduled_matches_view: failing('42501'), teams: () => Response.json(teams) });
+    await expect(supabaseSession(CONFIG).admin.scheduledMatches('e-1')).rejects.toMatchObject({
+      code: '42501',
+    });
+  });
+
+  it('se saisissent, se corrigent et se suppriment par les commandes du serveur', async () => {
+    const ok = () => Response.json({ editionId: 'e-1' });
+    const sent = record({
+      'schedule-match': ok,
+      'correct-scheduled-match': ok,
+      'delete-scheduled-match': ok,
+    });
+    const { admin } = supabaseSession(CONFIG);
+
+    await admin.scheduleMatch('e-1', 3, ENTRY);
+    await admin.correctScheduledMatch('e-1', 4, 'sm-1', ENTRY);
+    await admin.deleteScheduledMatch('e-1', 5, 'sm-1');
+
+    expect(sent).toMatchObject([
+      { path: '/functions/v1/schedule-match', body: { editionId: 'e-1', version: 3, ...ENTRY } },
+      {
+        path: '/functions/v1/correct-scheduled-match',
+        body: { editionId: 'e-1', version: 4, scheduledMatchId: 'sm-1', ...ENTRY },
+      },
+      {
+        path: '/functions/v1/delete-scheduled-match',
+        body: { editionId: 'e-1', version: 5, scheduledMatchId: 'sm-1' },
+      },
+    ]);
+  });
+});
 describe('les chaînes suivies', () => {
   it('se lisent dans l’ordre choisi par les admins', async () => {
     record({ followed_channels: () => Response.json([{ login: 'deux' }, { login: 'un' }]) });

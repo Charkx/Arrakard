@@ -108,6 +108,8 @@ describe('les récompenses de saison', () => {
       players: base.players.toReversed(),
       publications: base.publications.toReversed(),
       patchNotes: base.patchNotes.toReversed(),
+      teams: base.teams.toReversed(),
+      scheduledMatches: base.scheduledMatches.toReversed(),
     };
 
     expect(rewardsOf(reversed)).toEqual(rewardsOf(base));

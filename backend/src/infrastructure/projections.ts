@@ -16,6 +16,7 @@ export interface ProjectionRows {
   readonly season_reviews: readonly Record<string, string | number | null>[];
   readonly patch_note_shifts: readonly Record<string, string | number | null>[];
   readonly player_badges: readonly Record<string, string | number>[];
+  readonly scheduled_match_results: readonly Record<string, string>[];
 }
 
 export function toProjectionRows(projections: Projections): ProjectionRows {
@@ -135,6 +136,10 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       kind: b.kind,
       edition_id: b.editionId,
       count: b.count,
+    })),
+    scheduled_match_results: projections.scheduledMatchResults.map((r) => ({
+      match_id: r.matchId,
+      scheduled_match_id: r.scheduledMatchId,
     })),
   };
 }

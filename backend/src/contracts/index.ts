@@ -50,6 +50,16 @@ export type {
 } from './registration.ts';
 export { customizeCardRequest } from './customize-card.ts';
 export type { CustomizeCardRequest } from './customize-card.ts';
+export {
+  correctScheduledMatchRequest,
+  deleteScheduledMatchRequest,
+  scheduleMatchRequest,
+} from './scheduled-match.ts';
+export type {
+  CorrectScheduledMatchRequest,
+  DeleteScheduledMatchRequest,
+  ScheduleMatchRequest,
+} from './scheduled-match.ts';
 export { publishPatchNoteRequest } from './patch-note.ts';
 export type { PublishPatchNoteRequest } from './patch-note.ts';
 export { liveStatusRequest } from './live-status.ts';

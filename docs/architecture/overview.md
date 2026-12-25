@@ -45,6 +45,7 @@ Schéma indicatif, à figer en tranche 1 :
 | `edition_participants` (événements externes)        |                                                                                             |
 | `publications`                                      |                                                                                             |
 | `patch_notes` (formule en vigueur, ADR 0060)        |                                                                                             |
+| `scheduled_matches` (matchs à venir, ADR 0062)      | `scheduled_match_results`                                                                   |
 
 Règles :
 

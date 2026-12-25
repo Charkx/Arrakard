@@ -164,6 +164,8 @@ erDiagram
   editions ||--o{ registrations : "reçoit"
   organizations ||--o{ patch_notes : "change de formule"
   seasons |o--o{ patch_notes : "active alors"
+  editions ||--o{ scheduled_matches : "a pour matchs à venir"
+  teams ||--o{ scheduled_matches : "oppose (A et B)"
   organizations ||--o{ followed_channels : "suit"
 
   organizations {
@@ -274,6 +276,15 @@ erDiagram
     uuid published_by FK
     timestamptz published_at
   }
+  scheduled_matches {
+    uuid id PK
+    uuid edition_id FK
+    int matchday
+    uuid team_a_id FK
+    uuid team_b_id FK
+    timestamptz starts_at
+    timestamptz created_at
+  }
   followed_channels {
     uuid organization_id PK,FK
     text login PK
@@ -316,6 +327,8 @@ erDiagram
   players ||--o{ player_badges : ""
   patch_notes ||--o{ patch_note_shifts : "avant/après"
   players ||--o{ patch_note_shifts : ""
+  matches ||--o| scheduled_match_results : "a joué"
+  scheduled_matches ||--o{ scheduled_match_results : ""
 
   player_season_ratings {
     uuid season_id PK,FK
@@ -401,6 +414,10 @@ erDiagram
     text tier_before
     text tier_after
   }
+  scheduled_match_results {
+    uuid match_id PK,FK
+    uuid scheduled_match_id FK
+  }
 ```
 
 La table `season_rewards` (ADR 0058) a une ligne par récompense gagnée, saison en cours
@@ -417,6 +434,10 @@ La table `player_badges` (ADR 0061) a une ligne par joueur, par badge et par éd
 l'a gagné. Mêmes règles : sa migration part **avant** les fonctions, et elle reste vide
 jusqu'à la première commande qui recalcule.
 
+La table `scheduled_match_results` (ADR 0062) dit quel match publié a joué quel match à venir.
+Les vues qui montrent une journée prennent celle du match, sinon celle du match à venir qu'il
+a joué. Elle non plus ne se remplit qu'à la première commande qui recalcule.
+
 ### Vues de lecture
 
 Une vue par besoin de page ([vue d'architecture](overview.md#chemin-de-lecture)).
@@ -430,6 +451,7 @@ elle ne montre rien de plus que les tables qu'elle rassemble, et ne s'écrit pas
 | `player_profile_view`        | Profil, Notes de patch, Espace admin       | Une ligne par joueur non fusionné : son équipe actuelle et, s'il a joué la saison en cours, sa note, son explication, ses statistiques et ses trois champions les plus joués.                                             |
 | `player_matches_view`        | Profil, Fiche de match                     | Une ligne par match joué : l'édition, le champion, le rôle, le K/D/A et le résultat.                                                                                                                                      |
 | `team_matches_view`          | Équipe, Fiche de match                     | Une ligne par équipe permanente et par match publié d'une ligue ou d'un tournoi : l'édition, les deux équipes, et si celle-ci l'a gagné.                                                                                  |
+| `scheduled_matches_view`     | Édition, Équipe, Accueil, Espace admin     | Une ligne par match à venir d'une ligue : sa journée, son coup d'envoi, ses deux équipes, et s'il a été joué ([ADR 0062](../adr/0062-les-matchs-a-venir.md)).                                                             |
 | `editions_view`              | Événements                                 | Une ligne par édition : ce que la liste affiche (sous-titre, lieu, motif, diffusion), les faits de son statut, les manches publiées de sa finale, son MVP de soirée et sa dernière journée publiée.                       |
 | `edition_page_view`          | Édition, Accueil, Fiche de match           | L'en-tête d'une édition : son nom, son type, sa date, sa saison, son lieu, son MVP de soirée et son nombre de matchs.                                                                                                     |
 | `edition_standings_view`     | Édition, Accueil                           | Le classement de soirée, avec le pseudo de chaque joueur.                                                                                                                                                                 |

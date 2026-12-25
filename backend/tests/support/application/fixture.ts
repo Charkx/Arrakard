@@ -86,5 +86,7 @@ export const FIXTURE_ROWS: FactRows = {
   ],
   publications: [],
   patch_notes: [],
+  teams: [],
+  scheduled_matches: [],
   edition_participants: [],
 };
