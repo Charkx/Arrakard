@@ -15,6 +15,12 @@ export const compareScheduledMatches = (
 ): number =>
   compareStrings(a.startsAt, b.startsAt) || a.matchday - b.matchday || compareStrings(a.id, b.id);
 
+/** Le vainqueur d'un match perdu par forfait (glossaire) : l'autre équipe. */
+export const forfeitWinner = <Team extends { readonly id: string }>(
+  [a, b]: readonly [Team, Team],
+  forfeitTeamId: string,
+): Team => (a.id === forfeitTeamId ? b : a);
+
 /** Une affiche publiée : un match, ou toutes les manches de la finale (ADR 0047). */
 interface PublishedMatchup {
   readonly matchIds: readonly string[];
@@ -26,13 +32,16 @@ interface PublishedMatchup {
  * Quel match à venir chaque match publié a joué (ADR 0062). Dans l'ordre des publications,
  * une affiche en joue un seul : le premier par la date, parmi ceux de son édition entre les
  * mêmes équipes. Un match à venir saisi après la publication, pour une date encore plus
- * tardive, est un autre match, le retour : elle ne le joue pas.
+ * tardive, est un autre match, le retour : elle ne le joue pas. Un match annulé ou perdu par
+ * forfait n'est joué par personne (ADR 0064).
  */
 export function scheduledMatchResults(
   facts: Pick<Facts, 'matches' | 'performances' | 'publications' | 'teams' | 'scheduledMatches'>,
 ): ScheduledMatchResult[] {
   if (facts.scheduledMatches.length === 0) return [];
-  const toPlay = facts.scheduledMatches.toSorted(compareScheduledMatches);
+  const toPlay = facts.scheduledMatches
+    .filter(({ ruling }) => ruling === undefined)
+    .toSorted(compareScheduledMatches);
   const played = new Set<string>();
   return publishedMatchups(facts).flatMap(({ matchIds, key, publishedAt }) => {
     const scheduled = toPlay.find(
