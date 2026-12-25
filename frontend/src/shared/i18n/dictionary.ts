@@ -401,7 +401,7 @@ const fr = {
   'matchup.versus': 'VS',
   'matchup.sheet': 'Fiche de match\u00a0: {a} contre {b}',
   'matchup.cancelled': 'Annulé',
-  'matchup.forfeit': 'Forfait de {loser} · Victoire de {winner}',
+  'matchup.forfeit': 'Forfait de {loser} · Vainqueur\u00a0: {winner}',
   'edition.mvp': 'MVP',
   'edition.mvpNamed': 'MVP {name}',
   'edition.winner': 'Vainqueur',

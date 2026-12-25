@@ -948,7 +948,7 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
       expect(await days()).toEqual(['Journée 2', 'Journée 3', 'Journée 4 · à venir']);
       expect(note('Journée 3')).toBe('J3 · ven. 18 déc., 21:00 · Annulé');
       expect(note('Journée 2')).toBe(
-        'J2 · ven. 18 déc., 21:00 · Forfait de Les Phares · Victoire de Marées',
+        'J2 · ven. 18 déc., 21:00 · Forfait de Les Phares · Vainqueur\u00a0: Marées',
       );
       expect(screen.getAllByRole('link', { name: /^Fiche de match/ })).toHaveLength(1);
     });
