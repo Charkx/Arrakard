@@ -34,7 +34,7 @@ export async function createOrganization(
     if (!organization) throw new Error(`Organisation ${slug} : création impossible.`);
     await writeFacts(tx, organization.id, {
       seasons: rows.seasons.map((s) => ({ ...s, name: 'Saison d’essai', year: 2026 })),
-      teams: [],
+      teams: rows.teams.map((t) => ({ ...t, divisions: [], color: null })),
       players: rows.players.map((p) => ({ ...p, merged_into: null })),
       player_aliases: [],
       team_memberships: [],
@@ -44,6 +44,7 @@ export async function createOrganization(
       publications: rows.publications,
       patch_notes: rows.patch_notes,
       edition_participants: rows.edition_participants,
+      scheduled_matches: rows.scheduled_matches,
       card_customizations: [],
       registrations: [],
     });

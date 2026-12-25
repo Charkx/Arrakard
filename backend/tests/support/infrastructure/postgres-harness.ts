@@ -69,6 +69,8 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         players: [],
         publications: [],
         patch_notes: [],
+        teams: [],
+        scheduled_matches: [],
         edition_participants: [],
       });
       const adminId = await createUser(sql, `admin@${names.usersDomain}`);
@@ -366,6 +368,15 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           (organization_id, player_id, title, background, selected_badges, riot_accounts)
         values (${organizationId}, ${playerId}, ${c.title}, ${c.background},
                 ${[...c.selectedBadges]}, ${sql.json(c.riotAccounts as never)})`;
+    },
+    scheduledMatches: async (organizationId) =>
+      (await readFacts(sql, organizationId)).scheduledMatches,
+    async scheduledMatchResults(organizationId) {
+      const { scheduled_match_results: rows } = await readProjectionRows(sql, organizationId);
+      return rows.map((r) => ({
+        matchId: String(r.match_id),
+        scheduledMatchId: String(r.scheduled_match_id),
+      }));
     },
     async team(organizationId, teamId) {
       const [team] = await sql<

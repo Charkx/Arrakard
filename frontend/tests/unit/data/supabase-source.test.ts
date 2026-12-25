@@ -1173,3 +1173,105 @@ describe('lire les notes de patch (ADR 0060)', () => {
     expect(await supabaseSource().loadFormulaNumber()).toBe(0);
   });
 });
+
+describe('lire les matchs à venir (ADR 0062)', () => {
+  const LEAGUE = {
+    edition_id: EDITION_ID,
+    name: 'Ligue D1',
+    type: 'league_div1',
+    date: '2026-01-05',
+    match_count: 1,
+    season_status: 'open',
+  };
+  const TEAM = { tag: 'PHA', name: 'Phares', color: null, divisions: ['div1'], archived_at: null };
+  const views = {
+    teams: [TEAM],
+    scheduled_matches_view: [
+      {
+        scheduled_match_id: 'sm-1',
+        edition_id: EDITION_ID,
+        matchday: 3,
+        starts_at: '2026-12-18T20:00:00+00:00',
+        team_a_id: 't-1',
+        team_a_tag: 'PHA',
+        team_a_name: 'Phares',
+        team_b_id: 't-2',
+        team_b_tag: 'MAR',
+        team_b_name: 'Marées',
+        played: false,
+      },
+    ],
+  };
+  const expected = [
+    {
+      scheduledMatchId: 'sm-1',
+      editionId: EDITION_ID,
+      matchday: 3,
+      startsAt: '2026-12-18T20:00:00.000Z',
+      teams: [
+        { id: 't-1', tag: 'PHA', name: 'Phares' },
+        { id: 't-2', tag: 'MAR', name: 'Marées' },
+      ],
+    },
+  ];
+
+  it('d’une édition : ceux qui restent à jouer', async () => {
+    const asked = serveEdition(LEAGUE, views);
+
+    expect((await supabaseSource().loadEdition(EDITION_ID))?.scheduledMatches).toEqual(expected);
+    const filters = asked.get('scheduled_matches_view');
+    expect(filters?.get('played')).toBe('eq.false');
+    expect(filters?.get('edition_id')).toBe(`eq.${EDITION_ID}`);
+    expect(filters?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it('de toute la communauté, pour l’accueil', async () => {
+    const asked = serveEdition(LEAGUE, views);
+
+    expect((await supabaseSource().loadHome()).scheduledMatches).toEqual(expected);
+    expect(asked.get('scheduled_matches_view')?.has('edition_id')).toBe(false);
+  });
+
+  it('de la ligue en cours de la division d’une équipe', async () => {
+    serveEdition(LEAGUE, views);
+
+    expect((await supabaseSource().loadTeam(EDITION_ID))?.league).toMatchObject({
+      edition: { name: 'Ligue D1' },
+      scheduledMatches: expected,
+    });
+  });
+
+  it.each([
+    ['d’une autre division', { ...TEAM, divisions: ['div2'] }],
+    ['sans division', { ...TEAM, divisions: [] }],
+    ['archivée', { ...TEAM, archived_at: '2026-06-01T10:00:00Z' }],
+  ])('une équipe %s n’a pas cette ligue', async (_case, team) => {
+    serveEdition(LEAGUE, { ...views, teams: [team] });
+
+    expect((await supabaseSource().loadTeam(EDITION_ID))?.league).toBeNull();
+  });
+
+  it('manquent sans bloquer aucune page tant que la base en ligne n’a pas la vue', async () => {
+    serveEdition(LEAGUE, { ...views, scheduled_matches_view: 'fails' });
+    const source = supabaseSource();
+
+    expect(await source.loadEdition(EDITION_ID)).toMatchObject({
+      edition: { name: 'Ligue D1' },
+      scheduledMatches: [],
+    });
+    expect(await source.loadHome()).toMatchObject({
+      editions: [{ name: 'Ligue D1' }],
+      scheduledMatches: [],
+    });
+    expect((await source.loadTeam(EDITION_ID))?.league).toMatchObject({
+      edition: { name: 'Ligue D1' },
+      scheduledMatches: [],
+    });
+  });
+
+  it('une équipe garde sa page quand sa ligue ne se lit pas', async () => {
+    serveEdition(LEAGUE, { ...views, edition_matches_view: 'fails' });
+
+    expect(await supabaseSource().loadTeam(EDITION_ID)).toMatchObject({ tag: 'PHA', league: null });
+  });
+});

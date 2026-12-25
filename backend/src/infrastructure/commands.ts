@@ -14,6 +14,8 @@ import {
   type PlayerRepository,
   type PublicationRow,
   type RegistrationRepository,
+  type ScheduledMatchDetails,
+  type ScheduledMatchRepository,
   type SeasonRepository,
   type RosterStatus,
   type SeasonStatus,
@@ -23,6 +25,7 @@ import {
 import {
   matchEntryFacts,
   type Career,
+  type Division,
   type EditionType,
   type PerformanceFact,
   type RatingRulesName,
@@ -50,6 +53,7 @@ export function postgresUnitOfWork(sql: Sql): UnitOfWork {
           identities: postgresIdentities(tx),
           editions: postgresEditions(tx),
           seasons: postgresSeasons(tx),
+          scheduledMatches: postgresScheduledMatches(tx),
           teams: postgresTeams(tx),
           players: postgresPlayers(tx),
           registrations: postgresRegistrations(tx),
@@ -478,13 +482,60 @@ function postgresPatchNotes(tx: TransactionSql): PatchNoteRepository {
   };
 }
 
+function postgresScheduledMatches(tx: TransactionSql): ScheduledMatchRepository {
+  const columns = ({ matchday, teamIds, startsAt }: ScheduledMatchDetails) => ({
+    matchday,
+    team_a_id: teamIds[0],
+    team_b_id: teamIds[1],
+    starts_at: startsAt,
+  });
+  return {
+    async find(organizationId, editionId, scheduledMatchId) {
+      const [found] = await tx<{ played: boolean }[]>`
+        select exists (select 1 from scheduled_match_results r where r.scheduled_match_id = s.id)
+                 as played
+        from scheduled_matches s
+        where s.organization_id = ${organizationId} and s.edition_id = ${editionId}
+          and s.id = ${scheduledMatchId}`;
+      return found && { played: found.played };
+    },
+    async add(organizationId, editionId, match, enteredAt, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      const row = {
+        organization_id: organizationId,
+        edition_id: editionId,
+        created_at: enteredAt,
+        ...columns(match),
+      };
+      const [added] = await tx<{ id: string }[]>`
+        insert into scheduled_matches ${tx(row)} returning id`;
+      if (!added) throw new Error('Match à venir : écriture impossible.');
+      return { scheduledMatchId: added.id, version: newVersion };
+    },
+    async correct(organizationId, editionId, scheduledMatchId, match, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      await tx`
+        update scheduled_matches set ${tx(columns(match))}
+        where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
+      return newVersion;
+    },
+    async remove(organizationId, editionId, scheduledMatchId, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      await tx`
+        delete from scheduled_matches
+        where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
+      return newVersion;
+    },
+  };
+}
+
 function postgresTeams(tx: TransactionSql): TeamRepository {
   return {
     async find(organizationId, teamId) {
-      const [team] = await tx<{ archived: boolean }[]>`
-        select archived_at is not null as archived from teams
+      const [team] = await tx<{ archived: boolean; divisions: Division[] }[]>`
+        select archived_at is not null as archived, divisions from teams
         where organization_id = ${organizationId} and id = ${teamId}`;
-      return team && { archived: team.archived };
+      return team && { archived: team.archived, divisions: team.divisions };
     },
     async tagTaken(organizationId, tag) {
       const [team] = await tx`

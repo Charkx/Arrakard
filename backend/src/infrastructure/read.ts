@@ -8,7 +8,9 @@ import {
   type PerformanceRow,
   type PlayerRow,
   type PublicationRow,
+  type ScheduledMatchRow,
   type SeasonRow,
+  type TeamRow,
 } from '../application/index.ts';
 import { BADGE_KINDS, SEASON_REWARD_KINDS, type Drafts, type Facts } from '../domain/index.ts';
 import type { ProjectionRows } from './projections.ts';
@@ -31,6 +33,12 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     select id, published_at, rules, season_id
     from patch_notes where organization_id = ${organizationId}`;
 
+  const teams = await db<TeamRow[]>`
+    select id, tag, name, archived_at from teams where organization_id = ${organizationId}`;
+  const scheduledMatches = await db<ScheduledMatchRow[]>`
+    select id, edition_id, matchday, team_a_id, team_b_id, starts_at, created_at
+    from scheduled_matches where organization_id = ${organizationId}`;
+
   // Une édition archivée n'a jamais de match ; sans ses participants, elle ne donne aucun badge.
   const participants = await db<EditionParticipantRow[]>`
     select ep.edition_id, ep.player_id
@@ -46,6 +54,8 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     publications,
     patch_notes: patchNotes,
     edition_participants: participants,
+    teams,
+    scheduled_matches: scheduledMatches,
   });
 }
 
@@ -64,6 +74,8 @@ export async function readDrafts(
     publications: [],
     patch_notes: [],
     edition_participants: [],
+    teams: [],
+    scheduled_matches: [],
   });
 
   return { editionId, matches, performances };
@@ -146,6 +158,13 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from player_badges b join editions e on e.id = b.edition_id
     where b.organization_id = ${organizationId}
     order by e.date, e.id, array_position(${[...BADGE_KINDS]}::text[], b.kind), b.player_id`;
+  const scheduledMatchResults = await db<ProjectionRows['scheduled_match_results'][number][]>`
+    select r.match_id, r.scheduled_match_id
+    from scheduled_match_results r
+    join matches m on m.id = r.match_id
+    left join publications p on p.edition_id = m.edition_id and m.id = any(p.match_ids)
+    where r.organization_id = ${organizationId}
+    order by p.published_at, p.id, m.match_number, m.id`;
 
   return {
     player_season_ratings: [...ratings],
@@ -157,5 +176,6 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     season_rewards: [...rewards],
     patch_note_shifts: [...shifts],
     player_badges: [...badges],
+    scheduled_match_results: [...scheduledMatchResults],
   };
 }

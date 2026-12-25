@@ -2,6 +2,7 @@ import {
   compareNames,
   compareRisers,
   editionStatus,
+  leagueDivision,
   OFFICIAL_SCORING,
   parseScoring,
   SEASON_REWARD_KINDS,
@@ -40,6 +41,7 @@ import type { PlayerShift } from '../shared/rating-shifts/rating-shifts.ts';
 import type { TeamMember, TeamPageData } from '../features/team/team.ts';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
+import type { ScheduledMatch } from '../shared/scheduled-matches.ts';
 import { todayInParis } from '../shared/today.ts';
 import type { DataSource } from './data-source.ts';
 import { supabaseConfig } from './supabase-config.ts';
@@ -137,13 +139,14 @@ async function loadActiveSeason(client: PostgrestClient, slug: string) {
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
   const organizationPromise = organizationId(client, slug);
-  const [editions, season, lastRecap] = await Promise.all([
+  const [editions, season, lastRecap, scheduledMatches] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
     loadHomeSeason(client, slug).catch(() => ({ ...NO_SEASON, seasonUnread: true })),
     loadLastRecap(client, organizationPromise).catch(() => null),
+    organizationPromise.then((organization) => loadScheduledMatches(client, organization)),
   ]);
-  return { ...editions, ...season, lastRecap };
+  return { ...editions, ...season, lastRecap, scheduledMatches };
 }
 
 type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate' | 'seasonUnread'>;
@@ -177,7 +180,7 @@ async function loadHomeEditions(
   const [eventMvps, league] = await Promise.all([
     loadEventMvps(client, organization),
     // Un module de plus : sans lui, l'accueil s'affiche quand même.
-    loadHomeLeague(client, organization, inSeason.map(toHeader))
+    loadOngoingLeague(client, organization, inSeason.map(toHeader))
       .then((found) => ({ league: found, leagueUnread: false }))
       .catch(() => ({ league: null, leagueUnread: true })),
   ]);
@@ -210,7 +213,7 @@ async function loadEventMvps(
 }
 
 /** La ligue en cours, ses matchs publiés et les équipes ; null s'il n'y en a pas. */
-async function loadHomeLeague(
+async function loadOngoingLeague(
   client: PostgrestClient,
   organization: string,
   editions: HomeData['editions'],
@@ -885,24 +888,27 @@ async function loadEdition(
   );
   if (!header) return null;
 
-  const [standings, matchRows, participants, topRiser, cards, teamColors] = await Promise.all([
-    rowsOf(client, 'edition_standings_view', organization, editionId, toStanding),
-    rowsOf(client, 'edition_matches_view', organization, editionId, toMatchPlayer),
-    rowsOf(client, 'edition_participants_view', organization, editionId, (r: ParticipantRow) => ({
-      playerId: r.player_id,
-      nickname: r.nickname,
-    })),
-    // Un chiffre clé de plus : sans lui, la page s'affiche quand même.
-    loadTopRiser(client, organization, editionId).catch(() => null),
-    // Sans les cartes non plus : null, et la page dit qu'elles manquent.
-    loadSeasonCards(client, header).catch(() => null),
-    loadTeamColors(client, organization),
-  ]);
+  const [standings, matchRows, participants, topRiser, cards, teamColors, scheduledMatches] =
+    await Promise.all([
+      rowsOf(client, 'edition_standings_view', organization, editionId, toStanding),
+      rowsOf(client, 'edition_matches_view', organization, editionId, toMatchPlayer),
+      rowsOf(client, 'edition_participants_view', organization, editionId, (r: ParticipantRow) => ({
+        playerId: r.player_id,
+        nickname: r.nickname,
+      })),
+      // Un chiffre clé de plus : sans lui, la page s'affiche quand même.
+      loadTopRiser(client, organization, editionId).catch(() => null),
+      // Sans les cartes non plus : null, et la page dit qu'elles manquent.
+      loadSeasonCards(client, header).catch(() => null),
+      loadTeamColors(client, organization),
+      loadScheduledMatches(client, organization, editionId),
+    ]);
   return {
     edition: toHeader(header),
     // À rang égal, l'ordre du domaine : par pseudo.
     standings: standings.sort((a, b) => a.rank - b.rank || compareNames(a.nickname, b.nickname)),
     matches: toMatches(matchRows),
+    scheduledMatches,
     participants: participants.sort((a, b) => a.nickname.localeCompare(b.nickname)),
     topRiser,
     cards,
@@ -916,6 +922,53 @@ interface TeamRow {
   readonly color: string | null;
   readonly divisions: TeamPageData['divisions'];
   readonly archived_at: string | null;
+}
+
+/** Une ligne de la vue `scheduled_matches_view` (migration 20261226100000_scheduled_matches.sql). */
+export interface ScheduledMatchRow {
+  readonly scheduled_match_id: string;
+  readonly edition_id: string;
+  readonly matchday: number;
+  readonly starts_at: string;
+  readonly team_a_id: string;
+  readonly team_a_tag: string;
+  readonly team_a_name: string;
+  readonly team_b_id: string;
+  readonly team_b_tag: string;
+  readonly team_b_name: string;
+  readonly played: boolean;
+}
+
+export const toScheduledMatch = (row: ScheduledMatchRow): ScheduledMatch => ({
+  scheduledMatchId: row.scheduled_match_id,
+  editionId: row.edition_id,
+  matchday: row.matchday,
+  startsAt: new Date(row.starts_at).toISOString(),
+  teams: [
+    { id: row.team_a_id, tag: row.team_a_tag, name: row.team_a_name },
+    { id: row.team_b_id, tag: row.team_b_tag, name: row.team_b_name },
+  ],
+});
+
+/**
+ * Les matchs à venir qui restent à jouer, d'une édition ou de toutes. Aucun si la lecture
+ * échoue : ils complètent la page. C'est aussi ce qui arrive tant que la base en ligne n'a pas
+ * la vue (ticket #38).
+ */
+async function loadScheduledMatches(
+  client: PostgrestClient,
+  organization: string,
+  editionId?: string,
+): Promise<readonly ScheduledMatch[]> {
+  const all = client
+    .from('scheduled_matches_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('played', false);
+  const rows = await (
+    editionId === undefined ? all : all.eq('edition_id', editionId)
+  ).overrideTypes<ScheduledMatchRow[], { merge: false }>();
+  return rows.error ? [] : rows.data.map(toScheduledMatch);
 }
 
 /** Une ligne de la vue `team_matches_view` (migration 20261224170000_team_page.sql). */
@@ -933,6 +986,33 @@ interface TeamMatchViewRow {
   readonly team_a: string;
   readonly team_b: string;
   readonly won: boolean;
+}
+
+/** La ligue en cours d'une de ces divisions, dans la saison active ; null s'il n'y en a pas. */
+async function loadTeamLeague(
+  client: PostgrestClient,
+  organization: string,
+  divisions: TeamPageData['divisions'],
+): Promise<TeamPageData['league']> {
+  if (divisions.length === 0) return null;
+  const rows = await client
+    .from('edition_page_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('season_status', 'open')
+    .overrideTypes<EditionPageRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  const editions = rows.data.map(toHeader).filter(({ type }) => {
+    const division = leagueDivision(type);
+    return division !== null && divisions.includes(division);
+  });
+  const league = await loadOngoingLeague(client, organization, editions);
+  if (league === null) return null;
+  const { editionId } = league.edition;
+  return {
+    ...league,
+    scheduledMatches: await loadScheduledMatches(client, organization, editionId),
+  };
 }
 
 async function loadTeam(
@@ -983,7 +1063,13 @@ async function loadTeam(
 
   const cards = new Map(entries?.map((entry) => [entry.playerId, entry]));
   const { archived_at: archivedAt, ...identity } = team.data;
+  // Un complément : sans sa ligue, la page s'affiche quand même.
+  const league =
+    archivedAt === null
+      ? await loadTeamLeague(client, organization, identity.divisions).catch(() => null)
+      : null;
   return {
+    teamId,
     ...identity,
     archived: archivedAt !== null,
     seasonName: season?.name ?? null,
@@ -1013,6 +1099,7 @@ async function loadTeam(
       won: m.won,
     })),
     teamColors,
+    league,
   };
 }
 

@@ -5,7 +5,7 @@ import { returnPath } from '#src/data/discord-return.ts';
 import type { HomeEdition } from '#src/features/home/home.ts';
 import { withClipboard } from '#support/clipboard.ts';
 import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
-import { aPermanentTeam } from '#support/site-data.ts';
+import { aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T21:40:00Z') });
@@ -247,6 +247,33 @@ describe('l’agenda', () => {
       ['Ligue des Marées', '/event/e-l'],
       ['Calendrier', '/events'],
       ['LAN d’hiver', '/event/e-lan'],
+    ]);
+  });
+
+  it('donne le prochain match d’une ligue en cours, et lui seul', async () => {
+    const league = aHeader({
+      editionId: 'e-ligue',
+      name: 'Ligue D1 #3',
+      type: 'league_div1',
+      date: '2026-12-01',
+      hasPublishedResults: true,
+    });
+    openHome({
+      editions: [league],
+      scheduledMatches: [
+        aScheduledMatch({ scheduledMatchId: 'autre', editionId: 'e-autre' }),
+        aScheduledMatch({
+          scheduledMatchId: 'passé',
+          editionId: 'e-ligue',
+          startsAt: '2026-12-15T20:00:00.000Z',
+        }),
+        aScheduledMatch({ editionId: 'e-ligue' }),
+      ],
+    });
+
+    const list = within(await agenda()).getByRole('list', { name: 'En cours' });
+    expect([...list.querySelectorAll('.home-next-match')].map((line) => line.textContent)).toEqual([
+      'J3 · PHA vs MAR · ven. 18 déc., 21:00',
     ]);
   });
 

@@ -9,6 +9,7 @@ import {
 } from '../standings/event-standings.ts';
 import { computePlayerStats, type PlayerStats } from '../stats/stats.ts';
 import type { EditionFact, Facts } from '../facts.ts';
+import { scheduledMatchResults, type ScheduledMatchResult } from '../match/scheduled.ts';
 import {
   chronological,
   compareStrings,
@@ -53,6 +54,8 @@ export interface Projections {
   readonly patchNoteShifts: readonly PatchNoteShift[];
   /** Les badges de tous les joueurs, chacun avec son édition d'origine (ADR 0061). */
   readonly badges: readonly BadgeAward[];
+  /** Les matchs à venir déjà joués, et par quels matchs publiés (ADR 0062). */
+  readonly scheduledMatchResults: readonly ScheduledMatchResult[];
 }
 
 /**
@@ -78,6 +81,7 @@ export function project(facts: Facts, originRules: RatingRules): Projections {
     seasonRewards: projectSeasonRewards(facts, played, seasonRatings, timeline),
     patchNoteShifts: projectPatchNoteShifts(facts, originRules),
     badges: projectBadges(editions, played, editionStandings),
+    scheduledMatchResults: scheduledMatchResults(facts),
   };
 }
 

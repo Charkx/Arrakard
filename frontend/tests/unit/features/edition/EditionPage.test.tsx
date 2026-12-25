@@ -11,7 +11,7 @@ import {
 import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import { aMatch, aProfile, openSite } from '#support/render.tsx';
-import { aPermanentTeam, aSeasonCard } from '#support/site-data.ts';
+import { aPermanentTeam, aScheduledMatch, aSeasonCard } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -100,6 +100,7 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
     },
     standings: [],
     matches: [],
+    scheduledMatches: [],
     participants: [],
     topRiser: null,
     cards: [],
@@ -629,9 +630,9 @@ describe('le statut d’une édition (ADR 0013)', () => {
     expect(figures()).toEqual([]);
   });
 
-  it('garde les chiffres clés pour la fin : une édition en cours n’en a pas', async () => {
+  it('garde les chiffres clés pour la fin : une édition en cours n’en a pas, hors d’une ligue', async () => {
     openEdition(
-      { hasPublishedResults: true },
+      { type: 'tournament', hasPublishedResults: true },
       { matches: toMatches(aFullMatch(1)), topRiser: { nickname: 'Vigie', gain: 3 } },
     );
 
@@ -819,5 +820,109 @@ describe('le classement de ligue', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
 
     expect(screen.queryByRole('table', { name: 'Classement de ligue' })).toBeNull();
+  });
+});
+
+describe('les matchs à venir d’une ligue (ADR 0062)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const LEAGUE = { date: '2026-12-01', hasPublishedResults: true };
+  const played = toMatches(aFullMatch(1, { matchday: 3 }));
+  const later = aScheduledMatch({
+    scheduledMatchId: 'sm-2',
+    matchday: 4,
+    startsAt: '2027-01-08T19:30:00.000Z',
+  });
+  const days = async () => {
+    await screen.findByRole('tab', { name: 'Journées' });
+    return screen.getAllByRole('region').map((day) => day.getAttribute('aria-label'));
+  };
+
+  it('suivent les matchs joués, à part, même dans une journée déjà commencée', async () => {
+    openEdition(LEAGUE, { matches: played, scheduledMatches: [later, aScheduledMatch()] });
+
+    expect(await days()).toEqual(['Journée 3', 'Journée 3 · à venir', 'Journée 4 · à venir']);
+    const day = screen.getByRole('region', { name: 'Journée 3 · à venir' });
+    expect([...day.querySelectorAll('.ak-side-name')].map((side) => side.textContent)).toEqual([
+      'Les Phares',
+      'Marées',
+    ]);
+    expect(day.querySelector('.ak-score')?.textContent).toBe('VS');
+    // 20:00 UTC en hiver : 21 h à Paris.
+    expect(day.querySelector('.ak-matchup-note')?.textContent).toBe('J3 · ven. 18 déc., 21:00');
+  });
+
+  it('disent la diffusion d’une ligue diffusée, et l’année d’une autre année', async () => {
+    openEdition({ ...LEAGUE, streamed: true }, { matches: played, scheduledMatches: [later] });
+
+    await days();
+    expect(document.querySelector('.ev-scheduled .ak-matchup-note')?.textContent).toBe(
+      'J4 · ven. 8 janv. 2027, 20:30 · Twitch',
+    );
+  });
+
+  it('se voient avant le premier résultat', async () => {
+    openEdition(
+      { ...LEAGUE, hasPublishedResults: false },
+      { scheduledMatches: [aScheduledMatch()] },
+    );
+
+    expect(await days()).toEqual(['Journée 3 · à venir']);
+  });
+
+  it('ne se montrent plus une fois la ligue terminée', async () => {
+    openEdition(
+      { ...LEAGUE, closedAt: '2026-12-14T10:00:00.000Z' },
+      { matches: played, scheduledMatches: [aScheduledMatch()] },
+    );
+
+    expect(await days()).not.toContain('Journée 3 · à venir');
+    expect(figures().map(([label]) => label)).not.toContain('Prochain match');
+  });
+
+  it('donnent, en cours, le leader, la journée en cours et le prochain match', async () => {
+    openEdition(LEAGUE, {
+      matches: played,
+      teamColors: [aPermanentTeam({ divisions: ['div1'] })],
+      scheduledMatches: [
+        // Son heure est passée, son résultat n'est pas publié : ce n'est plus le prochain.
+        aScheduledMatch({ scheduledMatchId: 'sm-0', startsAt: '2026-12-14T20:00:00.000Z' }),
+        later,
+        aScheduledMatch(),
+      ],
+    });
+
+    await days();
+    expect(figures()).toEqual([
+      ['Leader', 'Les Phares1 V · 0 D'],
+      ['Journée en cours', '3'],
+      ['Prochain match', 'PHA vs MARven. 18 déc., 21:00'],
+    ]);
+  });
+
+  it('sans match à venir, la journée en cours est la dernière jouée', async () => {
+    openEdition(LEAGUE, {
+      matches: toMatches([
+        ...aFullMatch(1, { matchday: 1, winnerTeam: 'PHA' }),
+        ...aFullMatch(2, { matchday: 2, winnerTeam: 'MAR' }),
+      ]),
+    });
+
+    await days();
+    // Une victoire chacune : personne n'est seul en tête.
+    expect(figures()).toEqual([['Journée en cours', '2']]);
+  });
+
+  it('existent aussi en anglais', async () => {
+    localStorage.setItem('arrakis_lang', 'en');
+    openEdition(LEAGUE, { scheduledMatches: [aScheduledMatch()] });
+
+    const day = await screen.findByRole('region', { name: 'Day 3 · upcoming' });
+    expect(day.querySelector('.ak-matchup-note')?.textContent).toBe('D3 · Fri 18 Dec, 21:00');
   });
 });

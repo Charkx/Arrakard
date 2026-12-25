@@ -15,6 +15,7 @@ import { compareEditions, compareLatestFirst } from '../../shared/edition-order.
 import type { FinalScore } from '../../shared/final-score.ts';
 import type { RecapData } from '../../shared/recap/recap.ts';
 import type { LeagueFacts } from '../../shared/league-table.ts';
+import type { ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import { ratingDelta } from '../../shared/rating-delta.ts';
 
 /** Une édition de l'accueil : ce qu'il en affiche, et les faits de son statut et de ses inscriptions. */
@@ -69,6 +70,8 @@ export interface HomeData {
   readonly playedEditions: readonly PlayedEdition[];
   /** Null si aucune ligue de la saison active n'est en cours. */
   readonly league: HomeLeague | null;
+  /** Les matchs à venir qui restent à jouer ; vide si leur lecture échoue. */
+  readonly scheduledMatches: readonly ScheduledMatch[];
   /** Une lecture a échoué : le module se masque, il ne dit pas que la saison est vide. */
   readonly seasonUnread: boolean;
   readonly leagueUnread: boolean;

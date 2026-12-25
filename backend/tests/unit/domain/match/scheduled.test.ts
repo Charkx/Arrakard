@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { project, scheduledMatchResults, V1_RATING_RULES } from '#domain/index.ts';
+import type { Facts, MatchFact, ScheduledMatchFact, TeamFact } from '#domain/index.ts';
+import { anEdition, facts } from '#support/domain/facts.ts';
+
+const TEAMS: readonly TeamFact[] = [
+  { id: 't-ark', tag: 'ARK', name: 'Arrakeen', archived: false },
+  { id: 't-sal', tag: 'SAL', name: 'Salusa', archived: false },
+  { id: 't-cal', tag: 'CAL', name: 'Caladan Crew', archived: false },
+];
+
+/** Le calendrier saisi avant le premier match : ARK reçoit SAL le 4, puis se déplace le 18. */
+const FIRST_LEG: ScheduledMatchFact = {
+  id: 'aller',
+  editionId: 'ligue',
+  matchday: 1,
+  teamIds: ['t-ark', 't-sal'],
+  startsAt: '2026-12-04T20:00:00.000Z',
+  enteredAt: '2026-12-01T10:00:00.000Z',
+};
+const RETURN_LEG: ScheduledMatchFact = {
+  ...FIRST_LEG,
+  id: 'retour',
+  matchday: 4,
+  teamIds: ['t-sal', 't-ark'],
+  startsAt: '2026-12-18T20:00:00.000Z',
+};
+
+interface Played {
+  readonly teams: readonly [string, string];
+  /** Instant de sa publication ; absent, le match n'en a pas. */
+  readonly publishedAt?: string;
+  readonly isFinal?: boolean;
+  readonly editionId?: string;
+}
+
+const NIGHT_1 = '2026-12-04T22:00:00.000Z';
+const NIGHT_2 = '2026-12-18T22:00:00.000Z';
+
+/** Des matchs publiés, numérotés à partir de 1 (`m1`, `m2`…), et ces matchs à venir. */
+function leagueFacts(played: readonly Played[], scheduled: readonly ScheduledMatchFact[]): Facts {
+  const id = (i: number) => `m${String(i + 1)}`;
+  return {
+    ...facts(anEdition('ligue', {}, []), anEdition('tournoi', { type: 'tournament' }, [])),
+    teams: TEAMS,
+    scheduledMatches: scheduled,
+    matches: played.map(({ teams, isFinal, editionId = 'ligue' }, i): MatchFact => ({
+      id: id(i),
+      editionId,
+      matchNumber: i + 1,
+      winnerTeam: teams[0],
+      durationSeconds: 1800,
+      ...(isFinal && { isFinal }),
+    })),
+    performances: played.flatMap(({ teams }, i) =>
+      (['A', 'B'] as const).map((side, s) => ({
+        matchId: id(i),
+        line: 0,
+        side,
+        playerId: `p-${side}`,
+        team: teams[s] ?? '',
+        role: 'TOP' as const,
+        champion: 'Ornn',
+        result: side === 'A' ? ('win' as const) : ('loss' as const),
+        kills: 0,
+        deaths: 0,
+        assists: 0,
+        gold: 0,
+      })),
+    ),
+    publications: played.flatMap(({ publishedAt, editionId = 'ligue' }, i) =>
+      publishedAt === undefined
+        ? []
+        : [{ id: `pub${String(i)}`, editionId, publishedAt, matchIds: [id(i)] }],
+    ),
+  };
+}
+
+/** Quel match à venir chaque match publié a joué : « m1 → aller ». */
+const results = (played: readonly Played[], scheduled: readonly ScheduledMatchFact[]) =>
+  scheduledMatchResults(leagueFacts(played, scheduled)).map(
+    ({ matchId, scheduledMatchId }) => `${matchId} → ${scheduledMatchId}`,
+  );
+
+describe('les matchs à venir joués', () => {
+  it('sans match publié, aucun n’est joué', () => {
+    expect(results([], [FIRST_LEG])).toEqual([]);
+  });
+
+  it('un match publié entre les deux mêmes équipes joue le match à venir', () => {
+    expect(results([{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }], [FIRST_LEG])).toEqual([
+      'm1 → aller',
+    ]);
+  });
+
+  it.each([
+    ['camps inversés', ['SAL', 'ARK']],
+    ['équipe écrite par son nom', ['arrakeen ', 'SAL']],
+  ] as const)('%s : c’est la même affiche', (_case, teams) => {
+    expect(results([{ teams, publishedAt: NIGHT_1 }], [FIRST_LEG])).toEqual(['m1 → aller']);
+  });
+
+  it('une autre affiche, une autre édition ou une équipe inconnue ne le jouent pas', () => {
+    expect(
+      results(
+        [
+          { teams: ['ARK', 'CAL'], publishedAt: NIGHT_1 },
+          { teams: ['ARK', 'SAL'], publishedAt: NIGHT_1, editionId: 'tournoi' },
+          { teams: ['ARK', 'Mystère'], publishedAt: NIGHT_1 },
+        ],
+        [FIRST_LEG],
+      ),
+    ).toEqual([]);
+  });
+
+  it('un match n’en joue qu’un : le premier par la date, quel que soit l’ordre de saisie', () => {
+    expect(
+      results([{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }], [RETURN_LEG, FIRST_LEG]),
+    ).toEqual(['m1 → aller']);
+  });
+
+  it('l’aller puis le retour jouent chacun le leur', () => {
+    const played = [
+      { teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 },
+      { teams: ['SAL', 'ARK'], publishedAt: NIGHT_2 },
+    ] as const;
+
+    expect(results(played, [FIRST_LEG, RETURN_LEG])).toEqual(['m1 → aller', 'm2 → retour']);
+  });
+
+  it('deux matchs publiés ensemble suivent l’ordre de leurs numéros', () => {
+    const played = [
+      { teams: ['SAL', 'ARK'], publishedAt: NIGHT_2 },
+      { teams: ['ARK', 'SAL'], publishedAt: NIGHT_2 },
+    ] as const;
+
+    expect(results(played, [FIRST_LEG, RETURN_LEG])).toEqual(['m1 → aller', 'm2 → retour']);
+  });
+
+  it('un retour programmé après la publication de l’aller reste à jouer', () => {
+    const enteredLater = { ...RETURN_LEG, enteredAt: '2026-12-06T10:00:00.000Z' };
+
+    expect(results([{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }], [enteredLater])).toEqual([]);
+  });
+
+  it('un match sans publication n’en joue aucun', () => {
+    expect(results([{ teams: ['ARK', 'SAL'] }], [FIRST_LEG])).toEqual([]);
+  });
+
+  it('un match à venir saisi en retard, à une date déjà passée, donne sa journée au match publié', () => {
+    const enteredLater = { ...FIRST_LEG, enteredAt: '2026-12-06T10:00:00.000Z' };
+
+    expect(results([{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }], [enteredLater])).toEqual([
+      'm1 → aller',
+    ]);
+  });
+
+  it('un match joué en avance sur sa date le joue quand même', () => {
+    expect(
+      results([{ teams: ['ARK', 'SAL'], publishedAt: '2026-12-03T22:00:00.000Z' }], [FIRST_LEG]),
+    ).toEqual(['m1 → aller']);
+  });
+
+  it('une finale en trois manches n’en joue qu’un', () => {
+    const game = { teams: ['ARK', 'SAL'], publishedAt: NIGHT_1, isFinal: true } as const;
+
+    expect(results([game, game, game], [FIRST_LEG, RETURN_LEG])).toEqual([
+      'm1 → aller',
+      'm2 → aller',
+      'm3 → aller',
+    ]);
+  });
+
+  it('le recalcul les écrit avec les autres projections, sans toucher aux notes', () => {
+    const played = [{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }] as const;
+
+    const without = project(leagueFacts(played, []), V1_RATING_RULES);
+    const { scheduledMatchResults: written, ...others } = project(
+      leagueFacts(played, [FIRST_LEG]),
+      V1_RATING_RULES,
+    );
+
+    expect(written).toEqual([{ matchId: 'm1', scheduledMatchId: 'aller' }]);
+    expect({ ...others, scheduledMatchResults: [] }).toEqual(without);
+  });
+});

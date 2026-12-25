@@ -33,7 +33,9 @@ import {
   organizationId,
   toLook,
   toPlayerShifts,
+  toScheduledMatch,
   UNKNOWN_VIEW,
+  type ScheduledMatchRow,
   UUID,
   type LookRow,
 } from './supabase-source.ts';
@@ -558,6 +560,43 @@ export function supabaseSession(
     },
     async changeEventMvp(editionId, version, eventMvpPlayerId) {
       await command('change-event-mvp', { editionId, version, eventMvpPlayerId });
+    },
+    async scheduledMatches(editionId) {
+      // Les matchs à venir et les équipes sont publics : l'API ordinaire.
+      const db = rest(await accessToken());
+      const organization = await organizationId(db, organizationSlug);
+      const [matches, teams] = await Promise.all([
+        db
+          .from('scheduled_matches_view')
+          .select('*')
+          .eq('organization_id', organization)
+          .eq('edition_id', editionId)
+          .overrideTypes<ScheduledMatchRow[], { merge: false }>(),
+        db
+          .from('teams')
+          .select('id, name, divisions')
+          .eq('organization_id', organization)
+          .is('archived_at', null)
+          .order('name')
+          .overrideTypes<{ id: string; name: string; divisions: Division[] }[], { merge: false }>(),
+      ]);
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (matches.error?.code === UNKNOWN_VIEW) return null;
+      if (matches.error) throw matches.error;
+      if (teams.error) throw teams.error;
+      return {
+        matches: matches.data.map((row) => ({ ...toScheduledMatch(row), played: row.played })),
+        teams: teams.data,
+      };
+    },
+    async scheduleMatch(editionId, version, match) {
+      await command('schedule-match', { editionId, version, ...match });
+    },
+    async correctScheduledMatch(editionId, version, scheduledMatchId, match) {
+      await command('correct-scheduled-match', { editionId, version, scheduledMatchId, ...match });
+    },
+    async deleteScheduledMatch(editionId, version, scheduledMatchId) {
+      await command('delete-scheduled-match', { editionId, version, scheduledMatchId });
     },
     async importDirectory() {
       // Les joueurs, leurs alias et leurs équipes sont publics (ADR 0039).

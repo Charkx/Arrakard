@@ -418,6 +418,11 @@
   display: block;
 }
 
+.home-next-match strong {
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
 .home-agenda-list time {
   flex: none;
   line-height: 24px;

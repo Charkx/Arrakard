@@ -12,6 +12,7 @@ import {
   BANNER_PATTERNS,
   defaultBannerPattern,
   isExternal,
+  isLeague,
   type BannerPattern,
 } from '@arrakis/backend/domain';
 import { Confirmation, useFocusReturn } from './Confirmation.tsx';
@@ -30,6 +31,7 @@ import { EventMvpPanel } from './EventMvpPanel.tsx';
 import { registrationFacts } from './registrations.ts';
 import { EditionRegistrations } from './EditionRegistrations.tsx';
 import { ImportPanel } from './ImportPanel.tsx';
+import { ScheduledMatches } from './ScheduledMatches.tsx';
 import { useAdminData } from './useAdminData.ts';
 import { useCommand, useStaleEdition } from './useCommand.ts';
 
@@ -44,7 +46,12 @@ export function EditionFormPage() {
       // Une liste illisible n'empêche pas de modifier l'édition : null, et la page le dit.
       const matches =
         editionId === null ? [] : await admin.editionMatches(editionId).catch(() => null);
-      return { form, matches };
+      // Les matchs à venir d'une ligue ; null hors d'une ligue, ou si la base ne les connaît pas.
+      const scheduled =
+        editionId !== null && form.edition !== null && isLeague(form.edition.type)
+          ? await admin.scheduledMatches(editionId).catch(() => 'failed' as const)
+          : null;
+      return { form, matches, scheduled };
     },
     [editionId],
   );
@@ -141,6 +148,22 @@ export function EditionFormPage() {
                 onStale={changedElsewhere}
               />
             )}
+            {state.data.scheduled === 'failed' && <p role="alert">{t('admin.scheduled.error')}</p>}
+            {editionId !== null &&
+              state.data.form.edition !== null &&
+              state.data.scheduled !== null &&
+              state.data.scheduled !== 'failed' && (
+                <ScheduledMatches
+                  key={`a-venir-${editionId}`}
+                  editionId={editionId}
+                  version={state.data.form.edition.version}
+                  type={state.data.form.edition.type}
+                  form={state.data.scheduled}
+                  closedSeason={inClosedSeason(state.data.form)}
+                  onChanged={saved}
+                  onStale={changedElsewhere}
+                />
+              )}
             {/* Hors du formulaire : il garde son message quand la nouvelle version le recharge. */}
             {editionId !== null &&
               state.data.form.edition !== null &&

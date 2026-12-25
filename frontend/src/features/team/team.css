@@ -65,6 +65,66 @@
   border-top: 1px solid var(--line);
 }
 
+/* Ses prochains matchs à gauche du classement de sa ligue, ou au-dessus quand la place manque. */
+.tm-league {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
+  gap: var(--space-5);
+}
+
+.tm-standings {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-standings > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.tm-standings > li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* L'équipe de la page. */
+.tm-standings > [aria-current] {
+  background: var(--surface-inset);
+}
+
+.tm-standings > [aria-current] .tm-standing-name {
+  font-weight: 700;
+}
+
+.tm-standings .ak-crest {
+  --crest-size: 28px;
+}
+
+.tm-rank {
+  min-width: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+
+.tm-standing-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.tm-record {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (max-width: 599px) {
   .tm-header > .ak-crest {
     --crest-size: 80px;

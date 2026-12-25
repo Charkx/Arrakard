@@ -7,16 +7,31 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import { ScheduledMatchup } from '../../shared/matchup/ScheduledMatchup.tsx';
 import { toRows } from '../../shared/matchup/rows.ts';
-import { byMatchday, type EditionMatch, type MatchPlayer, type MatchRow } from './edition.ts';
+import type { ScheduledMatch } from '../../shared/scheduled-matches.ts';
+import {
+  byMatchday,
+  scheduledByMatchday,
+  type EditionMatch,
+  type MatchPlayer,
+  type MatchRow,
+} from './edition.ts';
 
-/** L'onglet Matchs : une ligne par match ou par finale ; une ligue les groupe par journée. */
+/**
+ * L'onglet Matchs : une ligne par match ou par finale. Une ligue les groupe par journée ; ses
+ * matchs à venir suivent, à part, même quand leur journée a déjà des matchs joués.
+ */
 export function Matches({
   matches,
+  scheduled,
+  streamed,
   inMatchdays,
   colors,
 }: {
   readonly matches: readonly EditionMatch[];
+  readonly scheduled: readonly ScheduledMatch[];
+  readonly streamed: boolean;
   readonly inMatchdays: boolean;
   readonly colors: readonly TeamWithColor[];
 }) {
@@ -33,6 +48,23 @@ export function Matches({
           <section key={day.matchday} aria-label={title}>
             <SectionTitle>{title}</SectionTitle>
             <Rows rows={day.rows} colors={colors} />
+          </section>
+        );
+      })}
+      {scheduledByMatchday(scheduled).map((day) => {
+        const title = t('edition.matchday.scheduled', { n: day.matchday });
+        return (
+          <section key={`a-venir-${String(day.matchday)}`} aria-label={title}>
+            <SectionTitle>{title}</SectionTitle>
+            <Block>
+              <ol className="ev-matches ev-scheduled">
+                {day.matches.map((match) => (
+                  <li key={match.scheduledMatchId}>
+                    <ScheduledMatchup match={match} streamed={streamed} colors={colors} />
+                  </li>
+                ))}
+              </ol>
+            </Block>
           </section>
         );
       })}

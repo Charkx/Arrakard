@@ -2,7 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamMember, TeamPageData } from '#src/features/team/team.ts';
 import { aSeasonCard, aTeam, aTeamMatch, openSite } from '#support/render.tsx';
-import { aPermanentTeam } from '#support/site-data.ts';
+import { aHeader, aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -149,5 +149,81 @@ describe('la page d’une équipe', () => {
     openSite('/team/inconnue');
 
     expect(await screen.findByRole('heading', { name: 'Équipe introuvable' })).toBeDefined();
+  });
+});
+
+describe('la ligue en cours d’une équipe', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00Z') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const teamColors = [
+    aPermanentTeam({ divisions: ['div1'] }),
+    aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées', divisions: ['div1'] }),
+    aPermanentTeam({ id: 't-3', tag: 'BRI', name: 'Brisants', divisions: ['div1'] }),
+  ];
+  const league = {
+    edition: aHeader({
+      editionId: 'e-ligue',
+      name: 'Ligue D1 #3',
+      type: 'league_div1',
+      date: '2026-12-01',
+      hasPublishedResults: true,
+      streamed: true,
+    }),
+    matches: [aTeamMatch({ winnerTeam: 'MAR' })],
+    teamColors,
+    scheduledMatches: [
+      aScheduledMatch(),
+      aScheduledMatch({
+        scheduledMatchId: 'sm-autres',
+        teams: [
+          { id: 't-2', tag: 'MAR', name: 'Marées' },
+          { id: 't-3', tag: 'BRI', name: 'Brisants' },
+        ],
+      }),
+    ],
+  };
+
+  it('donne son classement, où l’équipe est mise en avant', async () => {
+    openTeam({ league });
+
+    const zone = await screen.findByRole('region', { name: 'Classement de la ligue' });
+    expect(within(zone).getByRole('link', { name: 'Ligue D1 #3' }).getAttribute('href')).toBe(
+      '/event/e-ligue?tab=standings',
+    );
+    const rows = within(zone).getAllByRole('listitem');
+    expect(
+      rows.map((row) => [
+        row.querySelector('.tm-standing-name')?.textContent,
+        row.querySelector('.tm-record')?.textContent,
+        row.getAttribute('aria-current'),
+      ]),
+    ).toEqual([
+      ['Marées', '1 V · 0 D', null],
+      ['Brisants', '0 V · 0 D', null],
+      ['Les Phares', '0 V · 1 D', 'true'],
+    ]);
+  });
+
+  it('ne montre que ses prochains matchs à elle', async () => {
+    openTeam({ league });
+
+    const zone = await screen.findByRole('region', { name: 'Prochains matchs' });
+    expect(within(zone).getAllByRole('listitem')).toHaveLength(1);
+    expect(zone.querySelector('.ak-matchup-note')?.textContent).toBe(
+      'J3 · ven. 18 déc., 21:00 · Twitch',
+    );
+  });
+
+  it('sans ligue en cours, ni classement ni prochain match', async () => {
+    openTeam();
+
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+    expect(screen.queryByRole('region', { name: 'Classement de la ligue' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Prochains matchs' })).toBeNull();
   });
 });

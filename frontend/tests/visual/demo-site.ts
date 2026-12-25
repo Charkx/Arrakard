@@ -29,6 +29,7 @@ import {
   type SiteData,
 } from '#support/site-data.ts';
 import type { HomeData } from '#src/features/home/home.ts';
+import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
@@ -343,6 +344,42 @@ const LEAGUE_TEAMS = [
   archived: false,
 }));
 
+const HOME_LEAGUE = aHeader({
+  editionId: 'e-2',
+  name: 'Ligue des Marées',
+  type: 'league_div2',
+  date: '2026-12-04',
+  streamed: true,
+  hasPublishedResults: true,
+});
+
+/** Le match à venir de ces deux équipes de la Div 2. */
+function aDemoScheduled(
+  matchday: number,
+  startsAt: string,
+  tags: readonly [string, string],
+): ScheduledMatch {
+  const [a, b] = tags.map((tag) => {
+    const team = LEAGUE_TEAMS.find((known) => known.tag === tag);
+    return { id: team?.id ?? tag, tag, name: team?.name ?? tag };
+  });
+  if (a === undefined || b === undefined) throw new Error('Il faut deux équipes.');
+  return {
+    scheduledMatchId: `sm-${String(matchday)}-${tags.join('-')}`,
+    editionId: 'e-2',
+    matchday,
+    startsAt,
+    teams: [a, b],
+  };
+}
+
+/** Ce qui reste à jouer dans la Ligue des Marées : une fin de journée, puis la suivante. */
+const SCHEDULED = [
+  aDemoScheduled(3, '2026-12-18T20:00:00.000Z', ['PHA', 'VNT']),
+  aDemoScheduled(3, '2026-12-18T21:15:00.000Z', ['MAR', 'GGL']),
+  aDemoScheduled(4, '2027-01-08T20:00:00.000Z', ['GGL', 'PHA']),
+];
+
 /** La frise de Lanterne : une hausse, une baisse, puis sa carte d'aujourd'hui. */
 const TIMELINE = [
   aStep({ editionName: 'IH des Phares', games: 1 }),
@@ -425,6 +462,7 @@ const TEAM_COLORS = [
 const NO_RESULT = {
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],
@@ -618,6 +656,14 @@ export const DEMO_SITE: SiteData = {
   },
   teams: {
     't-pha': aTeam({
+      teamId: 't-PHA',
+      divisions: ['div2'],
+      league: {
+        edition: HOME_LEAGUE,
+        matches: LEAGUE_MATCHES,
+        teamColors: LEAGUE_TEAMS,
+        scheduledMatches: SCHEDULED,
+      },
       roster: [
         ...TEAM_ROSTER,
         { playerId: 'p-coach', nickname: 'Amiral', status: 'coach', card: null },
@@ -780,6 +826,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: INHOUSE_MATCHES,
+      scheduledMatches: [],
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
@@ -799,6 +846,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: FINISHED_LEAGUE_MATCHES,
+      scheduledMatches: [],
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
@@ -874,6 +922,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: LEAGUE_MATCHES,
+      scheduledMatches: SCHEDULED,
       cards: CARDS,
       teamColors: LEAGUE_TEAMS,
     },
@@ -958,14 +1007,6 @@ export const DEMO_SITE: SiteData = {
   },
 };
 
-const HOME_LEAGUE = aHeader({
-  editionId: 'e-2',
-  name: 'Ligue des Marées',
-  type: 'league_div2',
-  date: '2026-12-04',
-  streamed: true,
-  hasPublishedResults: true,
-});
 /** Les éditions de l'accueil, autour de la prochaine. */
 const HOME_AGENDA = [
   HOME_LEAGUE,
@@ -1019,6 +1060,7 @@ const HOME: HomeData = {
     { matchCount: 12, eventMvpPlayerId: null },
   ],
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
+  scheduledMatches: SCHEDULED,
   seasonUnread: false,
   leagueUnread: false,
 };
@@ -1207,6 +1249,15 @@ const ADMIN_LEAGUE: NonNullable<EditionForm['edition']> = {
   eventMvpPlayerId: playerIdOf('Capitaine-au-long-cours'),
 };
 
+/** Une ligue en cours, dont un admin saisit les matchs à venir (ADR 0062). */
+const ADMIN_ONGOING_LEAGUE: NonNullable<EditionForm['edition']> = {
+  ...ADMIN_LEAGUE,
+  type: 'league_div2',
+  date: '2026-12-04',
+  seasonId: 's-3',
+  eventMvpPlayerId: null,
+};
+
 /** Son match publié, joué par les dix joueurs inventés. */
 const ADMIN_LEAGUE_MATCH = anEditionMatch({
   winnerTeam: 'PHA',
@@ -1268,7 +1319,9 @@ export const DEMO_ADMIN: AdminSource = {
           ? null
           : editionId === 'e-ligue'
             ? ADMIN_LEAGUE
-            : anAdminInhouse(editionId),
+            : editionId === 'e-2'
+              ? ADMIN_ONGOING_LEAGUE
+              : anAdminInhouse(editionId),
       seasons: [
         { id: 's-3', name: 'Saison 3', status: 'open' },
         { id: 's-2', name: 'Saison 2', status: 'closed' },
@@ -1281,10 +1334,22 @@ export const DEMO_ADMIN: AdminSource = {
       editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : [],
     );
   },
+  scheduledMatches: (editionId) =>
+    Promise.resolve(
+      editionId === 'e-2'
+        ? {
+            matches: [
+              { ...aDemoScheduled(2, '2026-12-11T20:00:00.000Z', ['MAR', 'PHA']), played: true },
+              ...SCHEDULED.map((match) => ({ ...match, played: false })),
+            ],
+            teams: LEAGUE_TEAMS,
+          }
+        : null,
+    ),
   // Ceux de la page publique, avec l'identifiant que l'admin reçoit en plus.
   registrations: (editionId) =>
     Promise.resolve(
-      editionId === 'e-vide' || editionId === 'e-ligue'
+      ['e-vide', 'e-ligue', 'e-2'].includes(editionId)
         ? []
         : REGISTERED.map(({ teamTag: _team, ...player }, i) => ({
             ...player,

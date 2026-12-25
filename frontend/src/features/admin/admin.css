@@ -573,6 +573,11 @@
   gap: var(--space-3);
 }
 
+/* Un match à venir : comme un match, sans vainqueur. */
+.admin-scheduled-row {
+  grid-template-columns: 13rem auto auto 1fr auto;
+}
+
 /* Une question avant un geste qui ne s'annule pas : sur toute la largeur de sa ligne. */
 .admin-confirm {
   display: grid;

@@ -18,6 +18,7 @@ export { describeEditionContract } from './edition-contract.ts';
 export { describeRecordMatchContract } from './record-match-contract.ts';
 export { describeCorrectMatchContract } from './correct-match-contract.ts';
 export { describeDeleteMatchContract } from './delete-match-contract.ts';
+export { describeScheduledMatchContract } from './scheduled-match-contract.ts';
 export { describeChangeEventMvpContract } from './change-event-mvp-contract.ts';
 export { describeRegistrationContract } from './registration-contract.ts';
 export { describePatchNoteContract } from './patch-note-contract.ts';

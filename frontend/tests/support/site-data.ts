@@ -17,6 +17,7 @@ import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
 import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
+import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type {
   BadgeWinView,
@@ -119,13 +120,26 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   edition: aHeader({ name: 'ArrakIn House #6', date: '2026-12-20', ...overrides }),
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],
   teamColors: [],
 });
 
-/** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
+/** Un match à venir : les Phares contre les Marées, vendredi 18 décembre 2026 à 21 h. */
+export const aScheduledMatch = (overrides: Partial<ScheduledMatch> = {}): ScheduledMatch => ({
+  scheduledMatchId: 'sm-1',
+  editionId: 'e-1',
+  matchday: 3,
+  startsAt: '2026-12-18T20:00:00.000Z',
+  teams: [
+    { id: 't-1', tag: 'PHA', name: 'Les Phares' },
+    { id: 't-2', tag: 'MAR', name: 'Marées' },
+  ],
+  ...overrides,
+});
+
 /** Une équipe permanente, telle qu'un match la reconnaît. */
 export const aPermanentTeam = (overrides: Partial<TeamWithColor> = {}): TeamWithColor => ({
   id: 't-1',
@@ -137,6 +151,7 @@ export const aPermanentTeam = (overrides: Partial<TeamWithColor> = {}): TeamWith
   ...overrides,
 });
 
+/** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
 export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
   matchId: 'm-1',
   matchNumber: 1,
@@ -156,6 +171,7 @@ export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
 
 /** Une équipe sans joueur ni match. */
 export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
+  teamId: 't-1',
   tag: 'PHA',
   name: 'Les Phares',
   color: '#3fb8c9',
@@ -166,6 +182,7 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   cardsUnread: false,
   matches: [],
   teamColors: [],
+  league: null,
   ...overrides,
 });
 
@@ -443,6 +460,10 @@ export const REFUSED: AdminSource = {
   archiveEdition: refused,
   closeEdition: refused,
   recordMatch: refused,
+  scheduledMatches: refused,
+  scheduleMatch: refused,
+  correctScheduledMatch: refused,
+  deleteScheduledMatch: refused,
   importDirectory: refused,
   importedIn: refused,
   importEdition: refused,
@@ -481,6 +502,7 @@ export function inMemorySource({
             lastRecap: null,
             playedEditions: [],
             league: null,
+            scheduledMatches: [],
             seasonUnread: false,
             leagueUnread: false,
             ...home,
