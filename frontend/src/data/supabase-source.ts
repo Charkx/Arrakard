@@ -1,6 +1,7 @@
 import {
   compareNames,
   compareRisers,
+  editionStatus,
   OFFICIAL_SCORING,
   parseScoring,
   SEASON_REWARD_KINDS,
@@ -10,6 +11,7 @@ import {
   type BadgeKind,
   type BannerPattern,
   type Division,
+  type EditionType,
   type RatingBreakdown,
   type RecentForm,
   type Role,
@@ -634,8 +636,25 @@ interface PlayerBadgeViewRow {
   readonly count: number;
   readonly edition_id: string;
   readonly edition_name: string;
+  readonly edition_type: EditionType;
   readonly edition_date: string;
+  readonly closed_at: string | null;
+  readonly has_published_results: boolean;
+  readonly has_published_final: boolean;
 }
+
+/** Une édition à venir ne donne encore rien : le recalcul compte déjà ses participants (ADR 0061). */
+const isAlreadyWon = (row: PlayerBadgeViewRow): boolean =>
+  editionStatus(
+    {
+      type: row.edition_type,
+      date: row.edition_date,
+      closedAt: row.closed_at,
+      hasPublishedResults: row.has_published_results,
+      hasPublishedFinal: row.has_published_final,
+    },
+    todayInParis(),
+  ) !== 'upcoming';
 
 const toBadgeWin = (row: PlayerBadgeViewRow): BadgeWinView => ({
   kind: row.kind,
@@ -687,7 +706,7 @@ async function loadPlayer(
       .overrideTypes<PlayerTimelineViewRow[], { merge: false }>(),
     client
       .from('player_badges_view')
-      .select('kind, count, edition_id, edition_name, edition_date')
+      .select('*')
       .eq('organization_id', organization)
       .eq('player_id', playerId)
       .overrideTypes<PlayerBadgeViewRow[], { merge: false }>(),
@@ -707,7 +726,7 @@ async function loadPlayer(
     ...(timeline.data && {
       timeline: timeline.data.filter((step) => step.season_id === row.season_id).map(toStep),
     }),
-    ...(badges.data && { badges: badges.data.map(toBadgeWin) }),
+    ...(badges.data && { badges: badges.data.filter(isAlreadyWon).map(toBadgeWin) }),
     profile: {
       playerId: row.player_id,
       nickname: row.nickname,

@@ -25,9 +25,9 @@ revoke all on player_badges from anon, authenticated;
 grant select on player_badges to anon, authenticated;
 create policy "lecture publique" on player_badges for select using (true);
 
--- Ce que lit l'onglet Trophées du profil, avec les droits du visiteur. Une édition à venir
--- ne donne encore rien (même règle que `editionStatus`, ADR 0013) : le recalcul écrit déjà
--- les badges de ses participants, et ils paraissent le jour dit, sans attendre une commande.
+-- Ce que lit l'onglet Trophées du profil, avec les droits du visiteur. Le recalcul écrit
+-- déjà les badges des participants d'une édition à venir : la vue donne les faits de son
+-- statut, et le site les écarte jusqu'au jour dit (`editionStatus`, ADR 0027).
 create view player_badges_view with (security_invoker = true) as
 select
   b.organization_id,
@@ -36,12 +36,15 @@ select
   b.count,
   b.edition_id,
   e.name as edition_name,
-  e.date as edition_date
+  e.type as edition_type,
+  e.date as edition_date,
+  e.closed_at,
+  exists (select 1 from matches m where m.edition_id = e.id and not m.draft)
+    as has_published_results,
+  exists (select 1 from matches m where m.edition_id = e.id and not m.draft and m.is_final)
+    as has_published_final
 from player_badges b
-join editions e on e.id = b.edition_id
-where e.date <= (now() at time zone 'Europe/Paris')::date
-   or e.closed_at is not null
-   or exists (select 1 from matches m where m.edition_id = e.id and not m.draft);
+join editions e on e.id = b.edition_id;
 
 revoke all on player_badges_view from anon, authenticated;
 grant select on player_badges_view to anon, authenticated;

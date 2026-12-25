@@ -880,16 +880,20 @@ describe('lire les badges d’un joueur (ADR 0061)', () => {
     return supabaseSource().loadPlayer(EDITION_ID);
   };
 
+  const flawless = {
+    kind: 'flawless',
+    count: 2,
+    edition_id: 'e-1',
+    edition_name: 'IH #1',
+    edition_type: 'inhouse',
+    edition_date: '2026-11-20',
+    closed_at: null,
+    has_published_results: true,
+    has_published_final: false,
+  };
+
   it('donne chaque badge avec l’édition d’où il vient', async () => {
-    const page = await read([
-      {
-        kind: 'flawless',
-        count: 2,
-        edition_id: 'e-1',
-        edition_name: 'IH #1',
-        edition_date: '2026-11-20',
-      },
-    ]);
+    const page = await read([flawless]);
 
     expect(page).toMatchObject({
       badges: [
@@ -902,6 +906,18 @@ describe('lire les badges d’un joueur (ADR 0061)', () => {
         },
       ],
     });
+  });
+
+  it('écarte ceux d’une édition à venir, selon la règle du domaine (ADR 0027)', async () => {
+    const later = { ...flawless, edition_date: '2999-12-31', has_published_results: false };
+
+    const page = await read([
+      { ...later, edition_id: 'e-upcoming' },
+      { ...later, edition_id: 'e-closed', closed_at: '2026-12-01T20:00:00.000Z' },
+      { ...later, edition_id: 'e-played', has_published_results: true },
+    ]);
+
+    expect(page).toMatchObject({ badges: [{ editionId: 'e-closed' }, { editionId: 'e-played' }] });
   });
 
   it('manquent sans bloquer la page tant que la base en ligne n’a pas la vue', async () => {

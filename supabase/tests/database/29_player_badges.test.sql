@@ -1,5 +1,5 @@
 -- Les badges des joueurs (ADR 0061, ticket #117) : une projection publique, écrite par le
--- seul recalcul, dont la vue cache les éditions à venir et les éditions archivées.
+-- seul recalcul, dont la vue ne montre rien d'une édition archivée.
 begin;
 select plan(14);
 
@@ -44,9 +44,10 @@ select throws_ok(
 set local role anon;
 select results_eq(
   $$ select kind, count, edition_name, edition_date from player_badges_view
-     where player_id = '30000000-0000-0000-0000-000000000001' $$,
-  $$ values ('flawless', 2, 'IH #9', '2026-11-20'::date) $$,
-  'un visiteur lit un badge et son origine, sans l''édition à venir ni l''archivée');
+     where player_id = '30000000-0000-0000-0000-000000000001' order by kind $$,
+  $$ values ('flawless', 2, 'IH #9', '2026-11-20'::date),
+            ('lan', 1, 'LAN à venir', current_date + 30) $$,
+  'un visiteur lit un badge et son origine, sans l''édition archivée');
 select throws_ok($$ insert into player_badges select * from player_badges $$, '42501', null,
   'un visiteur n''écrit pas de badge');
 select throws_ok($$ update player_badges set count = 9 $$, '42501', null, 'ne les modifie pas');
@@ -55,21 +56,26 @@ reset role;
 
 -- ── Connecté ─────────────────────────────────────────────────────────────────
 set local role authenticated;
-select is((select count(*)::int from player_badges_view where player_id = '30000000-0000-0000-0000-000000000001'), 1,
+select is((select count(*)::int from player_badges_view where player_id = '30000000-0000-0000-0000-000000000001'), 2,
   'un utilisateur connecté lit les badges');
 select throws_ok($$ insert into player_badges select * from player_badges $$, '42501', null,
   'personne n''écrit un badge directement');
 reset role;
 
--- ── Édition à venir ──────────────────────────────────────────────────────────
-update editions set date = (now() at time zone 'Europe/Paris')::date
-where id = '20000000-0000-0000-0000-000000000002';
-select is((select count(*)::int from player_badges_view where edition_id = '20000000-0000-0000-0000-000000000002'), 1,
-  'le jour dit, ses badges paraissent sans recalcul');
-update editions set date = current_date + 30, closed_at = now()
-where id = '20000000-0000-0000-0000-000000000002';
-select is((select count(*)::int from player_badges_view where edition_id = '20000000-0000-0000-0000-000000000002'), 1,
-  'une édition clôturée avant sa date n''est plus à venir');
+-- ── Faits du statut ──────────────────────────────────────────────────────────
+select results_eq(
+  $$ select edition_type, closed_at is null, has_published_results, has_published_final
+     from player_badges_view where edition_id = '20000000-0000-0000-0000-000000000002' $$,
+  $$ values ('external_lan', true, false, false) $$,
+  'une édition à venir garde ses badges, avec les faits de son statut : le site les écarte');
+insert into matches (organization_id, edition_id, match_number, winner_team, duration_seconds, draft, is_final) values
+  ('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001', 1, 'IH1', 1800, false, false),
+  ('00000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-000000000001', 2, 'IH1', 1800, true, true);
+select results_eq(
+  $$ select has_published_results, has_published_final
+     from player_badges_view where edition_id = '20000000-0000-0000-0000-000000000001' $$,
+  $$ values (true, false) $$,
+  'un match publié compte, une finale en brouillon non');
 
 -- ── Suppression ──────────────────────────────────────────────────────────────
 delete from editions where id = '20000000-0000-0000-0000-000000000001';
