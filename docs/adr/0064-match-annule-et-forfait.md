@@ -36,9 +36,12 @@ calculable n'est enregistré.
 - **Direct** : un match annulé ce soir ne fait plus de ce jour un jour de diffusion.
 - **Journée en cours** : sans prochain match, c'est toujours la dernière _jouée_.
 - **Statut de l'édition** : inchangé. Une ligue finie sur un forfait se clôture à la main.
-- **Déjà joué** : un match à venir joué ne s'annule pas et ne se perd pas par forfait.
+- **Déjà joué** : un match à venir joué se tranche aussi. « Joué » est déduit, et parfois à tort :
+  si l'aller est perdu par forfait et que le retour est publié avant qu'on le note, le retour a
+  « joué » l'aller. Le trancher en détache le match publié, qui joue alors le suivant qui convient,
+  ou aucun (ADR 0062). L'admin en est averti avant de confirmer.
 - **Corriger** est refusé tant qu'il est annulé ou forfait : on revient d'abord en arrière.
-- **Supprimer** reste permis.
+- **Supprimer** un match annulé ou forfait reste permis. Supprimer un match joué reste refusé.
 - **Changer d'avis** (annulé, puis forfait) : le serveur l'accepte ; l'écran fait d'abord revenir en
   arrière.
 - **Équipe archivée** : elle peut être déclarée forfait, c'est souvent la raison.
@@ -52,15 +55,18 @@ calculable n'est enregistré.
 - **Un match publié sans performances** : chaque calcul et chaque page devrait l'écarter, et il
   faudrait inventer une durée.
 - **Une table des décisions** : une table et ses droits de plus, pour une décision par match.
+- **Refuser de trancher un match joué** : le forfait noté en retard, ou jamais annoncé, ne pourrait
+  plus l'être.
 - **Deux ou trois commandes** : les mêmes contrôles, recopiés.
 
 ## Conséquences
 
-- Un match jamais annoncé se saisit d'abord comme match à venir, même à une date passée.
+- Un match jamais annoncé se saisit d'abord comme match à venir, même à une date passée. S'il est
+  aussitôt « joué » par un autre match publié, on le tranche quand même.
 - Une **finale** perdue par forfait n'est pas prévue : un match à venir ne dit pas qu'il est une
   finale. Son forfait compterait au classement, et ne donnerait pas de vainqueur à l'édition.
-- Si le match se joue quand même, il faut revenir en arrière : sinon le forfait et le match publié
-  comptent tous les deux au classement.
+- Le serveur ne vérifie pas que le match publié était bien un autre match. Si c'est le même, le
+  forfait et le match publié comptent tous les deux au classement : il faut revenir en arrière.
 - Si les matchs à venir ne se lisent pas, le classement s'affiche sans les forfaits.
 - La base et les fonctions se mettent en ligne dans un ordre précis
   ([mise en ligne](../operations/mise-en-ligne.md)).

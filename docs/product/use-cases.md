@@ -48,23 +48,23 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 
 ## Admin
 
-| ID  | Cas d'usage                                                                                                                                                           | Tranche         |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| A1  | **Importer une édition** depuis un fichier Excel, en **brouillon**, avec détection des réimports, des joueurs inconnus, des équipes inconnues et des **transferts**   | T2              |
-| A2  | Corriger un match ou une performance, en brouillon ou déjà publié                                                                                                     | T2              |
-| A3  | Créer, modifier, archiver une édition (y compris événements externes sans matchs) ; la **clôturer** quand les faits ne suffisent pas à la terminer                    | T2              |
-| A4  | Gérer les équipes et les rosters : créer, transférer un joueur, archiver                                                                                              | T2              |
-| A5  | **Fusionner** deux profils qui désignent le même joueur                                                                                                               | T2              |
-| A6  | Lier une carte à un compte Discord                                                                                                                                    | T2              |
-| A7  | Ouvrir et clôturer une **saison** (la clôture fige les notes de la saison)                                                                                            | T2              |
-| A8  | Désigner le **MVP de soirée**, le changer ou le retirer, et ajuster le **barème** d'une édition                                                                       | T2, peut suivre |
-| A9  | Consulter et gérer les inscriptions d'une édition                                                                                                                     | T2              |
-| A10 | Configurer les chaînes Twitch suivies                                                                                                                                 | T3              |
-| A11 | **Publier** les résultats en brouillon d'une édition, après avoir lu l'**aperçu** de ce qui va changer. _Nouveau_                                                     | T2              |
-| A12 | Obtenir une proposition d'équipes d'In House équilibrées, à partir des inscrits, de leurs rôles et de leurs notes. _Nouveau_                                          | T3              |
-| A13 | Simuler un changement de règle de note, puis le publier avec sa **note de patch**. _Nouveau_                                                                          | T3              |
-| A14 | **Saisir un match à la main**, en brouillon, quand il n'y a pas de fichier Excel (soirées In House)                                                                   | T2              |
-| A15 | Annoncer les **matchs à venir** d'une ligue : équipes, **journée**, date et heure ; les corriger, les supprimer, les marquer annulés ou perdus par forfait. _Nouveau_ | T3              |
+| ID  | Cas d'usage                                                                                                                                                                       | Tranche         |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| A1  | **Importer une édition** depuis un fichier Excel, en **brouillon**, avec détection des réimports, des joueurs inconnus, des équipes inconnues et des **transferts**               | T2              |
+| A2  | Corriger un match ou une performance, en brouillon ou déjà publié                                                                                                                 | T2              |
+| A3  | Créer, modifier, archiver une édition (y compris événements externes sans matchs) ; la **clôturer** quand les faits ne suffisent pas à la terminer                                | T2              |
+| A4  | Gérer les équipes et les rosters : créer, transférer un joueur, archiver                                                                                                          | T2              |
+| A5  | **Fusionner** deux profils qui désignent le même joueur                                                                                                                           | T2              |
+| A6  | Lier une carte à un compte Discord                                                                                                                                                | T2              |
+| A7  | Ouvrir et clôturer une **saison** (la clôture fige les notes de la saison)                                                                                                        | T2              |
+| A8  | Désigner le **MVP de soirée**, le changer ou le retirer, et ajuster le **barème** d'une édition                                                                                   | T2, peut suivre |
+| A9  | Consulter et gérer les inscriptions d'une édition                                                                                                                                 | T2              |
+| A10 | Configurer les chaînes Twitch suivies                                                                                                                                             | T3              |
+| A11 | **Publier** les résultats en brouillon d'une édition, après avoir lu l'**aperçu** de ce qui va changer. _Nouveau_                                                                 | T2              |
+| A12 | Obtenir une proposition d'équipes d'In House équilibrées, à partir des inscrits, de leurs rôles et de leurs notes. _Nouveau_                                                      | T3              |
+| A13 | Simuler un changement de règle de note, puis le publier avec sa **note de patch**. _Nouveau_                                                                                      | T3              |
+| A14 | **Saisir un match à la main**, en brouillon, quand il n'y a pas de fichier Excel (soirées In House)                                                                               | T2              |
+| A15 | Annoncer les **matchs à venir** d'une ligue : équipes, **journée**, date et heure ; les corriger, les supprimer, les marquer annulés ou perdus par forfait, même joués. _Nouveau_ | T3              |
 
 ## Système
 
