@@ -86,6 +86,16 @@ export type {
   PublishPatchNoteOutcome,
 } from './commands/publish-patch-note.ts';
 export type { NewPatchNote, PatchNoteRepository, PatchNoteText } from './patch-notes.ts';
+export { followChannel } from './commands/follow-channel.ts';
+export type { FollowChannelInput, FollowChannelOutcome } from './commands/follow-channel.ts';
+export { unfollowChannel } from './commands/unfollow-channel.ts';
+export type { UnfollowChannelInput, UnfollowChannelOutcome } from './commands/unfollow-channel.ts';
+export { reorderFollowedChannels } from './commands/reorder-followed-channels.ts';
+export type {
+  ReorderFollowedChannelsInput,
+  ReorderFollowedChannelsOutcome,
+} from './commands/reorder-followed-channels.ts';
+export type { ChannelDirectory, FollowedChannelRepository } from './followed-channels.ts';
 export { mergePlayers } from './commands/merge-players.ts';
 export type { MergePlayersInput, MergePlayersOutcome } from './commands/merge-players.ts';
 export { linkDiscordAccount } from './commands/link-discord-account.ts';

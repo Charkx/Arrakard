@@ -57,6 +57,10 @@ describe('lazyAdminSource', () => {
             unlisted: 0,
           }),
         publishPatchNote: () => Promise.resolve(),
+        followedChannels: () => Promise.resolve(['un']),
+        followChannel: () => Promise.resolve(),
+        unfollowChannel: () => Promise.resolve(),
+        reorderFollowedChannels: () => Promise.resolve(),
         importEdition: () =>
           Promise.resolve({ matches: 3, createdPlayers: 0, createdTeams: 0, transfers: 0 }),
       }),
@@ -147,6 +151,10 @@ describe('lazyAdminSource', () => {
       changeBefore: 'Avant',
       changeAfter: 'Après',
     });
+    expect(await admin.followedChannels()).toEqual(['un']);
+    await admin.followChannel('deux');
+    await admin.unfollowChannel('un');
+    await admin.reorderFollowedChannels(['un', 'deux'], ['deux', 'un']);
     await admin.archiveEdition('e-1', 3);
     expect(load).toHaveBeenCalledOnce();
   });

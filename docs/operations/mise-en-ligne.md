@@ -252,7 +252,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match delete-scheduled-match
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -317,6 +317,17 @@ dépôt, ni dans une conversation.
    supabase db push --remote
    ```
 
+   **Même exception pour les chaînes Twitch** (#89) : les trois fonctions d'abord, puis
+   la migration `20261226110000_followed_channels.sql`, qui fait apparaître la liste
+   dans l'espace admin. La clé Twitch s'installe à part :
+   [Suivre des chaînes Twitch](#suivre-des-chaînes-twitch).
+
+   ```sh
+   supabase functions deploy follow-channel unfollow-channel reorder-followed-channels
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
    dossiers de `supabase/functions/`.
 
@@ -355,3 +366,27 @@ publie sans annoncer. **L'adresse du webhook est un secret** : qui l'a peut
 3. **La fonction.** `supabase functions deploy publish-edition`.
 4. **Vérifier.** À la publication suivante, le message arrive dans le salon, et
    son lien ouvre le récap.
+
+## Suivre des chaînes Twitch
+
+Les admins choisissent les chaînes suivies dans **Espace admin** → **Chaînes Twitch**
+([ADR 0059](../adr/0059-le-direct-twitch-par-une-fonction.md)). Le serveur demande à Twitch
+si une chaîne existe avant de l'ajouter : il lui faut une clé. Sans elle, l'ajout est
+refusé avec un message, et tout le reste marche. **Le secret Twitch ne se colle nulle part
+ailleurs que dans Supabase** : ni dans le dépôt, ni dans une conversation.
+
+1. **L'application Twitch.** Sur [dev.twitch.tv/console](https://dev.twitch.tv/console),
+   connecte-toi ; Twitch demande d'activer la double authentification du compte.
+   **Applications** → **Register Your Application** : un nom (`Arrakard`), l'adresse
+   `https://arrakard.vercel.app` dans **OAuth Redirect URLs** (obligatoire, mais elle ne
+   sert pas ici), la catégorie **Website Integration** et le type **Confidential**.
+2. **La clé.** Ouvre l'application (**Manage**) : copie le **Client ID**, puis
+   **New Secret** et copie le secret, qui ne s'affiche qu'une fois.
+3. **Les secrets.** Dans Supabase, projet `arrakard`, **Edge Functions** → **Secrets** :
+   ajoute `TWITCH_CLIENT_ID` avec le Client ID, et `TWITCH_CLIENT_SECRET` avec le secret.
+4. **Vérifier.** Dans **Chaînes Twitch**, ajoute la chaîne d'Arrakis : elle apparaît dans
+   la liste. Un nom inventé est refusé : « Twitch ne connaît pas la chaîne… ». Si la page
+   dit « Twitch refuse la clé installée sur le serveur », recopie les deux valeurs.
+
+Un secret perdu ou montré par erreur se remplace : **New Secret** annule l'ancien, puis
+reprends l'étape 3.

@@ -1,4 +1,4 @@
-import { closeEdition, toFacts } from '#application/index.ts';
+import { closeEdition, CommandRejected, toFacts } from '#application/index.ts';
 import { closeEditionRequest } from '#contracts/index.ts';
 import { V1_RATING_RULES } from '#domain/index.ts';
 import { NOW } from '#support/application/command-harness.ts';
@@ -88,6 +88,21 @@ describe('commandHandler', () => {
 
     expect(response.status).toBe(status);
     expect(await response.json()).toMatchObject({ error });
+  });
+
+  it('répond 503, avec son message, quand Twitch est indisponible', async () => {
+    const { handle, store } = setup();
+    vi.spyOn(store.unitOfWork, 'run').mockRejectedValueOnce(
+      new CommandRejected('twitch_unavailable', 'Twitch ne répond pas.'),
+    );
+
+    const response = await handle(post(VALID, ADMIN));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: 'twitch_unavailable',
+      message: 'Twitch ne répond pas.',
+    });
   });
 
   it('répond 500 à une erreur imprévue, sans en dévoiler le détail', async () => {

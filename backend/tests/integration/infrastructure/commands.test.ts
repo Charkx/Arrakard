@@ -2,8 +2,10 @@ import {
   changeEventMvp,
   closeEdition,
   executeCommand,
+  followChannel,
   publishEdition,
   recomputeProjections,
+  reorderFollowedChannels,
   customizeCard,
   register,
   type Command,
@@ -15,6 +17,7 @@ import { describePublishEditionContract } from '#support/application/publish-edi
 import { describePublishAndAnnounceContract } from '#support/application/publish-and-announce-contract.ts';
 import { describePreviewPublicationContract } from '#support/application/preview-publication-contract.ts';
 import { describeSeasonContract } from '#support/application/season-contract.ts';
+import { describeFollowedChannelsContract } from '#support/application/followed-channels-contract.ts';
 import { describePatchNoteContract } from '#support/application/patch-note-contract.ts';
 import { describeSimulateRulesContract } from '#support/application/simulate-rules-contract.ts';
 import { describeTeamContract } from '#support/application/team-contract.ts';
@@ -61,6 +64,7 @@ describePublishAndAnnounceContract('Postgres', () => harness);
 describePreviewPublicationContract('Postgres', () => harness);
 describeSeasonContract('Postgres', () => harness);
 describePatchNoteContract('Postgres', () => harness);
+describeFollowedChannelsContract('Postgres', () => harness);
 describeSimulateRulesContract('Postgres', () => harness);
 describeTeamContract('Postgres', () => harness);
 describePlayerContract('Postgres', () => harness);
@@ -114,6 +118,54 @@ describe('deux commandes en même temps (ADR 0009)', () => {
     const [log] = await sql<{ count: number }[]>`
       select count(*)::int as count from command_log where organization_id = ${organizationId}`;
     expect(log?.count).toBe(1);
+  });
+});
+
+describe('deux admins changent les chaînes suivies en même temps (ADR 0009)', () => {
+  const twitch = { exists: () => Promise.resolve(true) };
+  const listOf = (organizationId: string) =>
+    services.unitOfWork.run(organizationId, ({ followedChannels }) =>
+      followedChannels.list(organizationId),
+    );
+
+  it('une chaîne ajoutée deux fois n’est suivie qu’une fois', async () => {
+    const { organizationId, adminId } = await seed();
+    const actor = { userId: adminId, organizationId };
+
+    const results = await Promise.allSettled([
+      executeCommand(services, actor, followChannel(twitch), { channel: 'arrakis_esport' }),
+      executeCommand(services, actor, followChannel(twitch), { channel: 'Arrakis_Esport' }),
+    ]);
+
+    expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({
+      reason: 'already_done',
+    });
+    expect(await listOf(organizationId)).toEqual(['arrakis_esport']);
+  });
+
+  it('un seul des deux ordres est écrit, l’autre est refusé', async () => {
+    const { organizationId, adminId } = await seed();
+    const actor = { userId: adminId, organizationId };
+    const before = ['un', 'deux', 'trois'];
+    for (const channel of before) {
+      await executeCommand(services, actor, followChannel(twitch), { channel });
+    }
+
+    const orders = [
+      ['deux', 'un', 'trois'],
+      ['trois', 'un', 'deux'],
+    ];
+    const results = await Promise.allSettled(
+      orders.map((after) =>
+        executeCommand(services, actor, reorderFollowedChannels, { before, after }),
+      ),
+    );
+
+    expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({
+      reason: 'stale_version',
+    });
+    const written = results.findIndex((r) => r.status === 'fulfilled');
+    expect(await listOf(organizationId)).toEqual(orders[written]);
   });
 });
 

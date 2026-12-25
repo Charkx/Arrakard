@@ -41,7 +41,7 @@ export class CommandFailed extends Error {
     this.name = 'CommandFailed';
   }
 
-  /** L'édition a changé depuis sa lecture : il faut la relire. */
+  /** L'édition, ou la liste des chaînes, a changé depuis sa lecture : il faut la relire. */
   get staleVersion(): boolean {
     return this.reason === 'stale_version';
   }
@@ -152,6 +152,14 @@ export interface AdminSource {
   simulateRules(rules: RatingRulesName): Promise<NamedSimulation>;
   /** Publie une note de patch : cette formule entre en vigueur (ADR 0060). */
   publishPatchNote(rules: RatingRulesName, text: PatchNoteText): Promise<void>;
+  /** Les noms des chaînes Twitch suivies, dans l'ordre ; null si la base n'a pas encore la table. */
+  followedChannels(): Promise<readonly string[] | null>;
+  /** Suit une chaîne, par son nom ou son adresse ; refusé si Twitch ne la connaît pas ou se tait. */
+  followChannel(channel: string): Promise<void>;
+  /** Ne suit plus une chaîne. */
+  unfollowChannel(login: string): Promise<void>;
+  /** Change l'ordre des chaînes : la liste que l'admin a lue, puis la nouvelle. */
+  reorderFollowedChannels(before: readonly string[], after: readonly string[]): Promise<void>;
   /** Archive une édition sans match. */
   archiveEdition(editionId: string, version: number): Promise<void>;
 }
@@ -209,6 +217,11 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
       (await source()).publishEdition(editionId, version, eventMvpPlayerId),
     simulateRules: async (rules) => (await source()).simulateRules(rules),
     publishPatchNote: async (rules, text) => (await source()).publishPatchNote(rules, text),
+    followedChannels: async () => (await source()).followedChannels(),
+    followChannel: async (channel) => (await source()).followChannel(channel),
+    unfollowChannel: async (login) => (await source()).unfollowChannel(login),
+    reorderFollowedChannels: async (before, after) =>
+      (await source()).reorderFollowedChannels(before, after),
     archiveEdition: async (editionId, version) =>
       (await source()).archiveEdition(editionId, version),
   };

@@ -224,6 +224,9 @@ export function AdminPage() {
             <Link className="admin-back" to="/admin/profiles">
               {t('admin.profiles.nav')}
             </Link>
+            <Link className="admin-back" to="/admin/channels">
+              {t('admin.channels.nav')}
+            </Link>
           </nav>
           <Tabs
             label={t('admin.tabs')}

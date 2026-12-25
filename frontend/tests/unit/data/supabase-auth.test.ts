@@ -592,3 +592,56 @@ describe('les matchs à venir, lus et envoyés par un admin (ADR 0062)', () => {
     ]);
   });
 });
+describe('les chaînes suivies', () => {
+  it('se lisent dans l’ordre choisi par les admins', async () => {
+    record({ followed_channels: () => Response.json([{ login: 'deux' }, { login: 'un' }]) });
+
+    expect(await supabaseSession(CONFIG).admin.followedChannels()).toEqual(['deux', 'un']);
+    const asked = vi
+      .mocked(fetch)
+      .mock.calls.map(([input]) => (input instanceof Request ? input.url : input.toString()));
+    expect(asked.find((url) => url.includes('followed_channels'))).toContain('order=position');
+  });
+
+  it('sont absentes, et non en panne, quand la base n’a pas encore la table', async () => {
+    record({
+      followed_channels: () =>
+        Response.json({ code: 'PGRST205', message: 'table absente' }, { status: 404 }),
+    });
+
+    expect(await supabaseSession(CONFIG).admin.followedChannels()).toBeNull();
+  });
+
+  it('sont en panne pour toute autre erreur de la base', async () => {
+    record({
+      followed_channels: () =>
+        Response.json({ code: '57014', message: 'trop long' }, { status: 400 }),
+    });
+
+    await expect(supabaseSession(CONFIG).admin.followedChannels()).rejects.toMatchObject({
+      code: '57014',
+    });
+  });
+
+  it('changent par les commandes du serveur', async () => {
+    const sent = record({
+      'follow-channel': () => Response.json({ login: 'deux' }),
+      'reorder-followed-channels': () => Response.json({}),
+      'unfollow-channel': () => Response.json({ login: 'un' }),
+    });
+    const { admin } = supabaseSession(CONFIG);
+
+    await admin.followChannel('Deux');
+    await admin.reorderFollowedChannels(['un', 'deux'], ['deux', 'un']);
+    await admin.unfollowChannel('un');
+
+    expect(sent).toEqual([
+      { path: '/functions/v1/follow-channel', body: { organizationId: 'o-1', channel: 'Deux' } },
+      {
+        path: '/functions/v1/reorder-followed-channels',
+        body: { organizationId: 'o-1', before: ['un', 'deux'], after: ['deux', 'un'] },
+      },
+      { path: '/functions/v1/unfollow-channel', body: { organizationId: 'o-1', login: 'un' } },
+    ]);
+  });
+});

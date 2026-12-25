@@ -8,6 +8,7 @@ import {
   type EditionDetails,
   type EditionRepository,
   type FinalMatch,
+  type FollowedChannelRepository,
   type IdentityRepository,
   type MembershipRepository,
   type PatchNoteRepository,
@@ -59,6 +60,7 @@ export function postgresUnitOfWork(sql: Sql): UnitOfWork {
           registrations: postgresRegistrations(tx),
           cards: postgresCards(tx),
           patchNotes: postgresPatchNotes(tx),
+          followedChannels: postgresFollowedChannels(tx),
           commandLog: postgresCommandLog(tx),
         });
       })) as Awaited<ReturnType<typeof work>>;
@@ -525,6 +527,24 @@ function postgresScheduledMatches(tx: TransactionSql): ScheduledMatchRepository 
         delete from scheduled_matches
         where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
       return newVersion;
+    },
+  };
+}
+
+function postgresFollowedChannels(tx: TransactionSql): FollowedChannelRepository {
+  return {
+    async list(organizationId) {
+      const rows = await tx<{ login: string }[]>`
+        select login from followed_channels
+        where organization_id = ${organizationId} order by position`;
+      return rows.map((row) => row.login);
+    },
+    async replaceAll(organizationId, logins) {
+      await tx`delete from followed_channels where organization_id = ${organizationId}`;
+      await tx`
+        insert into followed_channels (organization_id, login, position)
+        select ${organizationId}::uuid, c.login, c.position::int
+        from unnest(${[...logins]}::text[]) with ordinality as c (login, position)`;
     },
   };
 }

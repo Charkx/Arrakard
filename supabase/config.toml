@@ -517,3 +517,12 @@ verify_jwt = false
 
 [functions.simulate-rules]
 verify_jwt = false
+
+[functions.follow-channel]
+verify_jwt = false
+
+[functions.unfollow-channel]
+verify_jwt = false
+
+[functions.reorder-followed-channels]
+verify_jwt = false

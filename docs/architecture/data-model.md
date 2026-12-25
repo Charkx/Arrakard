@@ -166,6 +166,7 @@ erDiagram
   seasons |o--o{ patch_notes : "active alors"
   editions ||--o{ scheduled_matches : "a pour matchs à venir"
   teams ||--o{ scheduled_matches : "oppose (A et B)"
+  organizations ||--o{ followed_channels : "suit"
 
   organizations {
     uuid id PK
@@ -284,11 +285,20 @@ erDiagram
     timestamptz starts_at
     timestamptz created_at
   }
+  followed_channels {
+    uuid organization_id PK,FK
+    text login PK
+    int position
+  }
 ```
 
 `organizations.rating_rules` est la formule d'origine. La formule en vigueur est celle de la
 dernière ligne de `patch_notes`, et une saison clôturée garde celle qui valait à `closed_at`
 ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)).
+
+`followed_channels` est la liste des chaînes Twitch suivies, dans l'ordre
+([ADR 0059](../adr/0059-le-direct-twitch-par-une-fonction.md)). C'est une configuration, pas
+un fait de jeu : le recalcul ne la lit pas, et recharger la v1 (`load --replace`) la garde.
 
 ### Projections
 

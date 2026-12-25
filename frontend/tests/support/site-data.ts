@@ -473,6 +473,10 @@ export const REFUSED: AdminSource = {
   publishEdition: refused,
   simulateRules: refused,
   publishPatchNote: refused,
+  followedChannels: refused,
+  followChannel: refused,
+  unfollowChannel: refused,
+  reorderFollowedChannels: refused,
 };
 
 /** Une source qui sert des données en mémoire, ou qui échoue. */

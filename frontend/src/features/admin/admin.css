@@ -726,7 +726,8 @@
   }
 }
 
-/* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054). */
+/* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054).
+   Les mêmes classes habillent les chaînes Twitch suivies (#89). */
 .admin-registrations-news {
   color: var(--positive);
 }
@@ -781,6 +782,19 @@
 
 .admin-registration-remove {
   align-self: center;
+}
+
+/* Les boutons d'une chaîne suivie (#89) ; sur téléphone, ils passent sous son nom. */
+.admin-channel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 860px) {
+  .admin-channel-actions {
+    flex-basis: 100%;
+  }
 }
 
 /* Simuler la formule (#118, maquette `admin-formule`) : deux blocs de même hauteur. */
