@@ -13,6 +13,7 @@ import {
   type Division,
   type EditionType,
   type RatingBreakdown,
+  type RatingShift,
   type RecentForm,
   type Role,
   type StoredLook,
@@ -35,6 +36,7 @@ import { followedLeague, type HomeData, type HomeRecap } from '../features/home/
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
 import { finalScore } from '../shared/final-score.ts';
 import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
+import type { PlayerShift } from '../shared/rating-shifts/rating-shifts.ts';
 import type { TeamMember, TeamPageData } from '../features/team/team.ts';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
@@ -1548,25 +1550,23 @@ async function loadPatchNotes(
     changeBefore: note.change_before,
     changeAfter: note.change_after,
     betweenSeasons: note.season_id === null,
-    shifts: (shifts[i] ?? []).flatMap((shift) => {
-      const player = players.get(shift.player_id);
-      if (player === undefined) return [];
-      return {
-        playerId: shift.player_id,
-        nickname: player.nickname,
-        teamTag: player.team_tag,
-        role: shift.dominant_role,
-        ratingBefore: shift.rating_before,
-        ratingAfter: shift.rating_after,
-        tierBefore: shift.tier_before,
-        tierAfter: shift.tier_after,
-      };
-    }),
+    shifts: toPlayerShifts(shifts[i] ?? [], players),
   }));
 }
 
+/** L'avant/après avec les pseudos et les équipes ; un joueur masqué n'y est pas. */
+export const toPlayerShifts = (
+  shifts: readonly RatingShift[],
+  players: ReadonlyMap<string, ShiftPlayerRow>,
+): PlayerShift[] =>
+  shifts.flatMap((shift) => {
+    const player = players.get(shift.playerId);
+    if (player === undefined) return [];
+    return { ...shift, nickname: player.nickname, teamTag: player.team_tag };
+  });
+
 /** Le pseudo et l'équipe de chacun ; un joueur archivé est masqué des pages publiques. */
-async function loadShiftPlayers(
+export async function loadShiftPlayers(
   client: PostgrestClient,
   organization: string,
 ): Promise<ReadonlyMap<string, ShiftPlayerRow>> {
@@ -1579,7 +1579,11 @@ async function loadShiftPlayers(
   return new Map(rows.data.filter((row) => !row.archived).map((row) => [row.player_id, row]));
 }
 
-async function loadShifts(client: PostgrestClient, organization: string, patchNoteId: string) {
+async function loadShifts(
+  client: PostgrestClient,
+  organization: string,
+  patchNoteId: string,
+): Promise<RatingShift[]> {
   const rows = await client
     .from('patch_note_shifts')
     .select('*')
@@ -1587,7 +1591,14 @@ async function loadShifts(client: PostgrestClient, organization: string, patchNo
     .eq('patch_note_id', patchNoteId)
     .overrideTypes<PatchNoteShiftRow[], { merge: false }>();
   if (rows.error) throw rows.error;
-  return rows.data;
+  return rows.data.map((row) => ({
+    playerId: row.player_id,
+    dominantRole: row.dominant_role,
+    ratingBefore: row.rating_before,
+    ratingAfter: row.rating_after,
+    tierBefore: row.tier_before,
+    tierAfter: row.tier_after,
+  }));
 }
 
 async function loadFormulaNumber(client: PostgrestClient, slug: string): Promise<number> {

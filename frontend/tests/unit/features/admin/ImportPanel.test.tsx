@@ -116,6 +116,8 @@ function serving(
     importEdition: vi.fn(importEdition),
     publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
+    simulateRules: () => Promise.reject(new Error('Hors sujet.')),
+    publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 

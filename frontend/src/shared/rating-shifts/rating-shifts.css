@@ -1,0 +1,85 @@
+/* L'avant/après de chaque joueur : notes de patch et simulation (ADR 0060). */
+.shift-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Contient les textes réservés aux lecteurs d'écran, posés en absolu. */
+.shift-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: 55px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.shift-list li:last-child {
+  border-bottom: 0;
+}
+
+.shift-player {
+  flex: 1;
+  min-width: 0;
+  font: 700 15px / 20px var(--font-sans);
+  color: var(--ink);
+}
+
+.shift-place {
+  margin: 0;
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.shift-ratings,
+.shift-gap {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shift-gap {
+  font: 700 14px / 20px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.shift-old,
+.shift-new {
+  font: 400 20px / 1 var(--font-display);
+  letter-spacing: 0.5px;
+}
+
+.shift-old,
+.shift-unrated,
+.shift-still {
+  color: var(--ink-3);
+}
+
+.shift-unrated {
+  font-weight: 500;
+}
+
+.shift-up {
+  color: var(--positive);
+}
+
+.shift-down {
+  color: var(--negative);
+}
+
+@media (max-width: 599px) {
+  .shift-list li {
+    padding: var(--space-2) 0;
+  }
+
+  .shift-ratings {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}

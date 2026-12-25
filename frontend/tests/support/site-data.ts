@@ -15,7 +15,8 @@ import type { RegisteredPlayer } from '#src/shared/registration/registration.ts'
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
-import type { PlayerShift, PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
+import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
+import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type {
   BadgeWinView,
@@ -332,7 +333,7 @@ export const aShift = (overrides: Partial<PlayerShift> = {}): PlayerShift => ({
   playerId: overrides.nickname ?? 'p-lanterne',
   nickname: 'Lanterne',
   teamTag: 'PHA',
-  role: 'MID',
+  dominantRole: 'MID',
   ratingBefore: 78,
   ratingAfter: 75,
   tierBefore: 'silver',
@@ -447,6 +448,8 @@ export const REFUSED: AdminSource = {
   importEdition: refused,
   publicationPreview: refused,
   publishEdition: refused,
+  simulateRules: refused,
+  publishPatchNote: refused,
 };
 
 /** Une source qui sert des données en mémoire, ou qui échoue. */

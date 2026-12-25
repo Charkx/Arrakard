@@ -301,7 +301,7 @@ describe.each([
       admin: {
         ...REFUSED,
         activeSeason: () => Promise.resolve(null),
-        latestRules: () => Promise.resolve('v1'),
+        latestRules: () => Promise.resolve({ rules: 'v1', formulaNumber: 0 }),
         [read]: reading,
       },
     });

@@ -65,7 +65,7 @@ function serving(form: EditionForm = IH) {
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: () => Promise.resolve(null),
-    latestRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     activeSeason: () => Promise.resolve(null),
     openSeason: refused,
     closeSeason: refused,
@@ -88,6 +88,8 @@ function serving(form: EditionForm = IH) {
     archiveEdition: refused,
     publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
+    simulateRules: () => Promise.reject(new Error('Hors sujet.')),
+    publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 
