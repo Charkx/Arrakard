@@ -389,7 +389,7 @@ const fr = {
   'position.above': 'Juste au-dessus',
   'position.below': 'Juste en dessous',
   'position.tierAverage': 'Moyenne du palier',
-  'position.formula': 'Formule {version}',
+  'position.formula': 'Formule {formula}',
   'position.patchNotes': 'notes de patch',
   'position.unranked':
     'Pas encore classé : il faut {n} parties dans la saison pour apparaître au classement.',
@@ -797,7 +797,7 @@ const fr = {
     'Quand une règle de calcul change, on publie ce qui change, pourquoi, et la note de chacun avant et après.',
   'patch.none': 'Aucune note de patch',
   'patch.none.message':
-    'La formule de la note est celle d’origine, la {version}. Elle n’a jamais changé.',
+    'La formule de la note est celle d’origine, la {formula}. Elle n’a jamais changé.',
   'patch.origin': 'Formule d’origine',
   'patch.origin.text': 'La formule de départ, avant toute note de patch.',
   'patch.before': 'Avant',
@@ -1278,7 +1278,7 @@ const en: Record<TextKey, string> = {
   'position.above': 'Just above',
   'position.below': 'Just below',
   'position.tierAverage': 'Tier average',
-  'position.formula': 'Formula {version}',
+  'position.formula': 'Formula {formula}',
   'position.patchNotes': 'patch notes',
   'position.unranked':
     'Not ranked yet: it takes {n} games in the season to appear on the leaderboard.',
@@ -1677,7 +1677,7 @@ const en: Record<TextKey, string> = {
   'patch.intro':
     'When a rating rule changes, we publish what changes, why, and everyone’s rating before and after.',
   'patch.none': 'No patch notes',
-  'patch.none.message': 'The rating formula is the original one, {version}. It has never changed.',
+  'patch.none.message': 'The rating formula is the original one, {formula}. It has never changed.',
   'patch.origin': 'Original formula',
   'patch.origin.text': 'The starting formula, before any patch note.',
   'patch.before': 'Before',

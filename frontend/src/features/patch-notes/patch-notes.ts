@@ -34,11 +34,11 @@ const MOST_AFFECTED_COUNT = 5;
 export const gapOf = ({ ratingBefore, ratingAfter }: PlayerShift): number | null =>
   ratingBefore === null || ratingAfter === null ? null : ratingAfter - ratingBefore;
 
-/** Les notes qui bougent, puis celles qui apparaissent ou disparaissent, puis les autres. */
+/** Une note qui apparaît ou disparaît touche plus qu'un écart ; une note inchangée vient à la fin. */
 function groupOf(shift: PlayerShift): number {
   const gap = gapOf(shift);
-  if (gap === null) return 1;
-  return gap === 0 ? 2 : 0;
+  if (gap === null) return 0;
+  return gap === 0 ? 2 : 1;
 }
 
 const ratingOf = ({ ratingBefore, ratingAfter }: PlayerShift): number =>

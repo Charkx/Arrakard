@@ -12,10 +12,10 @@ const UP = aShift({ nickname: 'Misaine', ratingBefore: 70, ratingAfter: 74 });
 const DOWN = aShift({ nickname: 'Hauban', ratingBefore: 99, ratingAfter: 90 });
 
 describe('ranger l’avant/après d’une note de patch', () => {
-  it('met d’abord les plus grands écarts, en hausse ou en baisse, et les notes inchangées à la fin', () => {
+  it('met d’abord les notes qui apparaissent ou disparaissent, puis les plus grands écarts, et les notes inchangées à la fin', () => {
     const shifts = byImpact([STILL, NEW, UP, LOST, DOWN]);
 
-    expect(names(shifts)).toEqual(['Hauban', 'Misaine', 'Récif', 'Écume', 'Vigie']);
+    expect(names(shifts)).toEqual(['Récif', 'Écume', 'Hauban', 'Misaine', 'Vigie']);
   });
 
   it('à écart égal, met d’abord la meilleure note, puis suit l’ordre des pseudos', () => {

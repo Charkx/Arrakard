@@ -56,20 +56,20 @@ export function PatchNotesPage() {
 
 function PatchNotes({ patchNotes }: { readonly patchNotes: readonly PublishedPatchNote[] }) {
   const { t } = useI18n();
-  const origin = { version: formulaName(0) };
+  const origin = { formula: formulaName(0) };
   if (patchNotes.length === 0) {
     return <EmptyState title={t('patch.none')}>{t('patch.none.message', origin)}</EmptyState>;
   }
   return (
     <div className="patch-notes">
       {patchNotes.map((note) => (
-        <Entry key={note.patchNoteId} version={formulaName(note.formulaNumber)}>
+        <Entry key={note.patchNoteId} formula={formulaName(note.formulaNumber)}>
           <PatchNoteText note={note} />
           <Shifts note={note} />
         </Entry>
       ))}
       {/* La base ne sait ni quand ni pourquoi elle est entrée en vigueur : on ne l'invente pas. */}
-      <Entry version={origin.version}>
+      <Entry formula={origin.formula}>
         <h2>{t('patch.origin')}</h2>
         <p className="patch-text">{t('patch.origin.text')}</p>
       </Entry>
@@ -77,13 +77,13 @@ function PatchNotes({ patchNotes }: { readonly patchNotes: readonly PublishedPat
   );
 }
 
-/** Une version de la formule : son numéro à gauche, ce qu'on en dit à droite. */
-function Entry({ version, children }: { readonly version: string; readonly children: ReactNode }) {
+/** Une formule : son numéro à gauche, ce qu'on en dit à droite. */
+function Entry({ formula, children }: { readonly formula: string; readonly children: ReactNode }) {
   return (
     <article>
       <Block>
         <div className="patch-entry">
-          <p className="patch-version">{version}</p>
+          <p className="patch-formula">{formula}</p>
           <div className="patch-body">{children}</div>
         </div>
       </Block>

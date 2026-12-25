@@ -48,7 +48,7 @@ describe('les notes de patch', () => {
     expect(screen.queryByRole('article')).toBeNull();
   });
 
-  it('a une entrée par version, de la plus récente à la formule d’origine', async () => {
+  it('a une entrée par formule, de la plus récente à la formule d’origine', async () => {
     open(
       aPatchNote({ patchNoteId: 'n-2', formulaNumber: 2, title: 'Retour au calme' }),
       aPatchNote({ patchNoteId: 'n-1', formulaNumber: 1, title: 'Le large compte double' }),
@@ -204,7 +204,7 @@ describe('l’avant/après de chaque joueur', () => {
     expect(screen.queryByRole('button', { name: /Voir/ })).toBeNull();
   });
 
-  it('cherche dans une seule version à la fois', async () => {
+  it('cherche dans une seule note de patch à la fois', async () => {
     open(
       aPatchNote({ patchNoteId: 'n-2', formulaNumber: 2, shifts: SEVEN }),
       aPatchNote({ patchNoteId: 'n-1', formulaNumber: 1, shifts: SEVEN }),

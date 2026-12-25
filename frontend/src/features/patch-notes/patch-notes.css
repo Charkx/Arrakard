@@ -17,7 +17,7 @@
   gap: var(--space-5);
 }
 
-.patch-version {
+.patch-formula {
   margin: 0;
   font: 400 28px / 1 var(--font-display);
   color: var(--brand-violet-text);

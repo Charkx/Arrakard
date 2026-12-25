@@ -13,7 +13,7 @@ export function FormulaMention() {
   if (loaded.status !== 'ready') return null;
   return (
     <p className="pp-formula">
-      {t('position.formula', { version: formulaName(loaded.data) })} ·{' '}
+      {t('position.formula', { formula: formulaName(loaded.data) })} ·{' '}
       <Link to="/patch-notes">{t('position.patchNotes')}</Link>
     </p>
   );
