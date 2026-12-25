@@ -1041,6 +1041,55 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
   });
 });
 
+describe('lire le bilan de saison d’un joueur (ADR 0063)', () => {
+  const read = (rows: readonly Row[] | 'fails') => {
+    const asked = serveEdition({}, { season_reviews: rows });
+    return { asked, review: supabaseSource().loadSeasonReview('s-3', 'p-1') };
+  };
+  const aReviewRow: Row = {
+    start_rating: 70,
+    best_edition: { name: 'ArrakIn House #5' },
+    best_edition_gain: 14,
+    rank: 7,
+    ranked_players: 40,
+    event_mvp_titles: 4,
+  };
+
+  it('donne sa note de départ, sa meilleure édition, son rang et ses titres', async () => {
+    const { asked, review } = read([aReviewRow]);
+
+    expect(await review).toEqual({
+      startRating: 70,
+      bestEdition: { name: 'ArrakIn House #5', gain: 14 },
+      position: { rank: 7, rankedPlayers: 40 },
+      eventMvpTitles: 4,
+    });
+    expect(asked.get('season_reviews')?.get('season_id')).toBe('eq.s-3');
+    expect(asked.get('season_reviews')?.get('player_id')).toBe('eq.p-1');
+  });
+
+  it('dit ce qui manque : ni départ, ni meilleure édition, ni rang', async () => {
+    const row = { best_edition: null, best_edition_gain: null, rank: null, ranked_players: null };
+
+    const { review } = read([{ ...aReviewRow, ...row, start_rating: null, event_mvp_titles: 0 }]);
+
+    expect(await review).toEqual({
+      startRating: null,
+      bestEdition: null,
+      position: null,
+      eventMvpTitles: 0,
+    });
+  });
+
+  it('n’en donne aucun tant que le recalcul n’en a pas écrit', async () => {
+    expect(await read([]).review).toBeNull();
+  });
+
+  it('échoue tant que la base en ligne n’a pas la table : la page garde le reste', async () => {
+    await expect(read('fails').review).rejects.toMatchObject({ code: 'PGRST205' });
+  });
+});
+
 describe('lire les notes de patch (ADR 0060)', () => {
   const aNoteRow = (row: Row = {}): Row => ({
     patch_note_id: 'n-1',

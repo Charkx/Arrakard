@@ -264,6 +264,10 @@ dépôt, ni dans une conversation.
    L'onglet « Simuler la formule » de l'espace admin a besoin de `simulate-rules`
    et de `publish-patch-note` ; sans elles, il le dit et le reste marche.
 
+   **Pour le bilan de saison** ([ADR 0063](../adr/0063-le-bilan-de-saison.md)), la base
+   d'abord, puis toute cette liste. Les bilans apparaissent après la première
+   commande qui recalcule ; d'ici là, l'album dit qu'ils ne sont pas disponibles.
+
    **Exception : l'inscription**
    ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Pour la migration
    `20261224100000_registration.sql`, c'est l'inverse : `register` et `unregister`

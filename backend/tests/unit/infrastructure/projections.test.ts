@@ -127,6 +127,47 @@ describe('toProjectionRows', () => {
     ]);
   });
 
+  it('écrit un bilan par joueur et par saison, sans rang ni meilleure édition s’il n’en a pas', () => {
+    const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
+    const mine = { seasonId: SEASON_ID, playerId: ZEPHYR_ID };
+
+    const { season_reviews } = toProjectionRows({
+      ...base,
+      seasonReviews: [
+        {
+          ...mine,
+          startRating: 70,
+          bestEdition: { editionId: LEAGUE_ID, gain: 14 },
+          position: { rank: 7, rankedPlayers: 40 },
+          eventMvpTitles: 4,
+        },
+        { ...mine, startRating: null, bestEdition: null, position: null, eventMvpTitles: 0 },
+      ],
+    });
+
+    const ids = { season_id: SEASON_ID, player_id: ZEPHYR_ID };
+    expect(season_reviews).toEqual([
+      {
+        ...ids,
+        start_rating: 70,
+        best_edition_id: LEAGUE_ID,
+        best_edition_gain: 14,
+        rank: 7,
+        ranked_players: 40,
+        event_mvp_titles: 4,
+      },
+      {
+        ...ids,
+        start_rating: null,
+        best_edition_id: null,
+        best_edition_gain: null,
+        rank: null,
+        ranked_players: null,
+        event_mvp_titles: 0,
+      },
+    ]);
+  });
+
   it('écrit une ligne par récompense de saison, sans les valeurs des autres', () => {
     const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
     const empty = {

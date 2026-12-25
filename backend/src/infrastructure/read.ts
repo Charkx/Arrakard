@@ -135,6 +135,12 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from season_rewards
     where organization_id = ${organizationId}
     order by season_id, array_position(${[...SEASON_REWARD_KINDS]}::text[], kind)`;
+  const reviews = await db<ProjectionRows['season_reviews'][number][]>`
+    select season_id, player_id, start_rating, best_edition_id, best_edition_gain, rank,
+           ranked_players, event_mvp_titles
+    from season_reviews
+    where organization_id = ${organizationId}
+    order by season_id, player_id`;
   const shifts = await db<ProjectionRows['patch_note_shifts'][number][]>`
     select s.patch_note_id, s.player_id, s.dominant_role, s.rating_before, s.rating_after,
            s.tier_before, s.tier_after
@@ -155,6 +161,7 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     recap_risers: [...risers],
     player_timeline: [...timeline],
     season_rewards: [...rewards],
+    season_reviews: [...reviews],
     patch_note_shifts: [...shifts],
     player_badges: [...badges],
   };

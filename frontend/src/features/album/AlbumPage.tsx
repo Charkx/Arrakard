@@ -19,6 +19,7 @@ import {
   type AlbumReward,
   type AlbumSeason,
 } from './album.ts';
+import { MyReview } from './MyReview.tsx';
 import './album.css';
 
 const loadAlbum = (source: DataSource, seasonId: string | null): Promise<AlbumData> =>
@@ -70,6 +71,7 @@ function Album({ seasons, season, players, rewards, winnerNames }: AlbumData) {
         <EmptyState title={t('album.unknown')}>{t('album.unknown.message')}</EmptyState>
       ) : (
         <>
+          <MyReview season={season} players={players} />
           <Rewards
             rewards={rewards}
             closed={season.closed}

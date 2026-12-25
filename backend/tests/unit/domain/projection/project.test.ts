@@ -81,6 +81,7 @@ describe('project', () => {
       recaps: [],
       timeline: [],
       seasonRewards: [],
+      seasonReviews: [],
       patchNoteShifts: [],
       badges: [],
     });
@@ -380,6 +381,7 @@ describe('project', () => {
         recaps: [],
         timeline: [],
         seasonRewards: [],
+        seasonReviews: [],
         patchNoteShifts: [],
         badges: [],
       });

@@ -31,6 +31,58 @@
   margin-top: var(--space-8);
 }
 
+/* Le bilan du joueur connecté : sa carte, puis sa saison en quelques lignes. */
+.album-review {
+  margin-top: var(--space-6);
+}
+
+/* À peu près la hauteur du bilan qui se charge. */
+.album-review .ak-empty-block {
+  min-height: 400px;
+}
+
+.album-review .ak-card-link {
+  width: fit-content;
+  margin-bottom: var(--space-4);
+}
+
+.album-review h2 {
+  margin: 0 0 var(--space-2);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.album-review p {
+  margin: 0;
+  font: 400 16px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.album-review .album-review-rating {
+  margin-bottom: var(--space-3);
+}
+
+.album-review .album-review-note {
+  margin-top: var(--space-2);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* L'invitation à se connecter : le bouton à droite, sans jamais écraser le texte. */
+.album-review-sign-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.album-review-sign-in .reg-button {
+  flex: none;
+  align-self: center;
+}
+
 .album-rewards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
