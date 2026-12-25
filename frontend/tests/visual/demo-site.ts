@@ -1076,11 +1076,13 @@ const HOME: HomeData = {
 };
 
 /** La chaîne en direct dans un état de l'accueil ; personne dans les autres. */
-export const DEMO_LIVE: Readonly<Record<string, LiveStream>> = {
-  'en-direct': {
-    channel: 'phares_tv',
-    title: 'Ligue des Marées · J3 : les Phares contre les Marées, en direct du grand large',
-  },
+export const DEMO_LIVE: Readonly<Record<string, readonly LiveStream[]>> = {
+  'en-direct': [
+    {
+      channel: 'phares_tv',
+      title: 'Ligue des Marées · J3 : les Phares contre les Marées, en direct du grand large',
+    },
+  ],
 };
 
 /** Les états de l'accueil, choisis par `/?home=`. */

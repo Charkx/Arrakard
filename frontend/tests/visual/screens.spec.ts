@@ -46,6 +46,12 @@ const PAGES: readonly {
     shows: 'Tu n’as pas encore de bilan',
     account: 'mousse',
   },
+  {
+    name: 'album-sans-carte',
+    address: '/album',
+    shows: 'Un admin peut lier ta carte.',
+    account: 'sans-carte',
+  },
   { name: 'notes-de-patch', address: '/patch-notes', shows: 'Les joueurs les plus touchés' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
   { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },

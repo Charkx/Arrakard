@@ -48,7 +48,7 @@ describe('la fonction live-status', () => {
     const response = await ask(slug);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ live: null });
+    expect(await response.json()).toEqual({ live: [] });
   });
 
   it('sans clé Twitch, répond 503 sans dire pourquoi', async () => {

@@ -7,16 +7,26 @@ import './live.css';
 
 /** Le direct (cas d'usage S4, maquette : `hub-live`), à la place de la prochaine édition et du top 3. */
 export function LiveNow({
-  live: { channel, title },
+  live,
   editions,
 }: {
-  readonly live: LiveStream;
+  /** Les chaînes en direct, dans l'ordre des admins ; au moins une. */
+  readonly live: readonly LiveStream[];
   /** Les éditions diffusées du jour : « Le match » mène à la seule, ou manque s'il y en a plusieurs. */
   readonly editions: readonly HomeEdition[];
 }) {
   const { t } = useI18n();
   const fits = usePlayerFits();
   const edition = editions.length === 1 ? editions[0] : undefined;
+  const [launched, setLaunched] = useState<string | null>(null);
+  const watched = live.find(({ channel }) => channel === launched);
+  // La vidéo lancée s'arrête avec sa diffusion, ou faute de place : elle ne repartira pas seule.
+  if (launched !== null && (watched === undefined || !fits)) setLaunched(null);
+
+  // Lancée, une chaîne reste, même si une mieux placée démarre.
+  const shown = watched ?? live[0];
+  if (shown === undefined) return null;
+  const { channel, title } = shown;
   return (
     <>
       <section className="home-live" aria-label={t('home.live')}>
@@ -47,25 +57,26 @@ export function LiveNow({
           )}
         </div>
       </section>
-      {/* La clé : une autre chaîne repart de l'image fixe, sans rien charger d'elle-même. */}
-      {fits && <Video key={channel} channel={channel} />}
+      {fits &&
+        (channel === launched ? (
+          <Player channel={channel} />
+        ) : (
+          <Still
+            onLaunch={() => {
+              setLaunched(channel);
+            }}
+          />
+        ))}
     </>
   );
 }
 
 /** L'image fixe du site ; le clic la remplace par le lecteur. Avant lui, rien ne vient de Twitch. */
-function Video({ channel }: { readonly channel: string }) {
+function Still({ onLaunch }: { readonly onLaunch: () => void }) {
   const { t } = useI18n();
-  const [launched, setLaunched] = useState(false);
-  if (launched) return <Player channel={channel} />;
   return (
     <div className="home-live-video home-live-still">
-      <button
-        type="button"
-        onClick={() => {
-          setLaunched(true);
-        }}
-      >
+      <button type="button" onClick={onLaunch}>
         <span aria-hidden="true">▶</span> {t('home.live.launch')}
       </button>
       <p>{t('home.live.cookies')}</p>

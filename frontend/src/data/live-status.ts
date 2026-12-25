@@ -5,13 +5,13 @@ import type { SupabaseConfig } from './supabase-config.ts';
 const TIMEOUT_MS = 5_000;
 
 /**
- * La chaîne suivie en direct, d'après l'Edge Function `live-status` ; null si personne ne
- * diffuse. Échoue si on n'a pas pu le savoir, par exemple avant la mise en ligne de la fonction.
+ * Les chaînes suivies en direct, dans l'ordre, d'après l'Edge Function `live-status`. Échoue si
+ * on n'a pas pu le savoir, par exemple avant la mise en ligne de la fonction.
  */
 export async function loadLiveStatus({
   api,
   organizationSlug,
-}: SupabaseConfig): Promise<LiveStream | null> {
+}: SupabaseConfig): Promise<readonly LiveStream[]> {
   const query = new URLSearchParams({ organization: organizationSlug });
   // Sans en-tête : le navigateur n'envoie pas d'abord une demande de permission (CORS),
   // qui compterait comme un second appel.
@@ -20,11 +20,12 @@ export async function loadLiveStatus({
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`live-status : ${String(response.status)}.`);
-  const body = (await response.json()) as { live?: Partial<LiveStream> | null } | null;
-  if (body?.live === null) return null;
-  const { channel, title } = body?.live ?? {};
-  if (typeof channel !== 'string' || typeof title !== 'string') {
+  const body = (await response.json()) as { live?: unknown } | null;
+  if (!Array.isArray(body?.live) || !body.live.every(isStream)) {
     throw new Error('live-status : réponse illisible.');
   }
-  return { channel, title };
+  return body.live;
 }
+
+const isStream = (stream: Partial<LiveStream> | null): stream is LiveStream =>
+  typeof stream?.channel === 'string' && typeof stream.title === 'string';

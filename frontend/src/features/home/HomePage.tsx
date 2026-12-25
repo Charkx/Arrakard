@@ -67,7 +67,7 @@ export function HomePage() {
   );
 }
 
-function Home({ data, live }: { readonly data: HomeData; readonly live: LiveStream | null }) {
+function Home({ data, live }: { readonly data: HomeData; readonly live: readonly LiveStream[] }) {
   const { editions, players, plannedEndDate, lastRecap, scheduledMatches } = data;
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
@@ -77,7 +77,7 @@ function Home({ data, live }: { readonly data: HomeData; readonly live: LiveStre
   return (
     <>
       <div className="home-hero">
-        {live !== null ? (
+        {live.length > 0 ? (
           <LiveNow live={live} editions={streamedOn(data, today)} />
         ) : (
           <>
@@ -95,7 +95,7 @@ function Home({ data, live }: { readonly data: HomeData; readonly live: LiveStre
           <LastRecap recap={lastRecap} mvpTier={tierOfMvp(lastRecap, players)} today={today} />
         )}
         <Agenda
-          agenda={live === null ? agenda : agendaWithNext(agenda, nextEdition, today)}
+          agenda={live.length === 0 ? agenda : agendaWithNext(agenda, nextEdition, today)}
           scheduled={scheduledMatches}
           seasonEndsIn={daysToSeasonEnd(plannedEndDate, today)}
           today={today}

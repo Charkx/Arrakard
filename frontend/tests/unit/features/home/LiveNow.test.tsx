@@ -7,6 +7,8 @@ import { aHeader, anEntry, aScheduledMatch, openSite } from '#support/render.tsx
 
 const MINUTE = 60_000;
 const LIVE: LiveStream = { channel: 'phares_tv', title: 'Ligue des Marées · J3' };
+/** Une chaîne mieux placée que `LIVE` dans la liste des admins. */
+const FIRST: LiveStream = { channel: 'arrakis_esport', title: 'Finale' };
 const TODAY = '2026-12-15';
 
 beforeEach(() => {
@@ -55,11 +57,11 @@ async function wait(ms: number) {
 
 /** Ouvre l'accueil, avec un top 3 ; `answer` dit qui est en direct à chaque demande. */
 async function openHome(
-  answer: () => Promise<LiveStream | null>,
+  answer: () => Promise<LiveStream | readonly LiveStream[] | null>,
   editions: readonly HomeEdition[] = [NEXT],
   scheduledMatches: readonly ScheduledMatch[] = [],
 ) {
-  const loadLiveStatus = vi.fn(answer);
+  const loadLiveStatus = vi.fn(() => answer().then((live) => [live ?? []].flat()));
   const site = openSite('/', {
     home: { editions, scheduledMatches, players: [anEntry({ nickname: 'Amarre' })] },
     source: { loadLiveStatus },
@@ -169,7 +171,7 @@ describe('l’accueil hors direct', () => {
   });
 
   it('pose la question sans attendre les données de l’accueil', () => {
-    const loadLiveStatus = vi.fn(nobody);
+    const loadLiveStatus = vi.fn(() => Promise.resolve([]));
     openSite('/', { source: { loadHome: () => new Promise(() => undefined), loadLiveStatus } });
 
     expect(loadLiveStatus).toHaveBeenCalledTimes(1);
@@ -228,16 +230,42 @@ describe('le lecteur Twitch', () => {
     expect(player()).toBe(before);
   });
 
-  it('revient à l’image fixe quand le direct passe à une autre chaîne', async () => {
-    let channel = 'phares_tv';
-    await openHome(() => Promise.resolve({ ...LIVE, channel }));
+  it('reste sur la chaîne lancée quand une chaîne mieux placée démarre', async () => {
+    let live = [LIVE];
+    await openHome(() => Promise.resolve(live));
     launch();
+    const before = player();
 
-    channel = 'arrakis_esport';
+    live = [FIRST, LIVE];
     await wait(2 * MINUTE);
 
+    expect(player()).toBe(before);
+    expect(within(theBlock()).getByRole('heading', { level: 2 }).textContent).toBe(LIVE.title);
+  });
+
+  it('sans vidéo lancée, la chaîne mieux placée passe devant', async () => {
+    let live = [LIVE];
+    await openHome(() => Promise.resolve(live));
+
+    live = [FIRST, LIVE];
+    await wait(2 * MINUTE);
+
+    expect(within(theBlock()).getByRole('heading', { level: 2 }).textContent).toBe(FIRST.title);
+  });
+
+  it('s’arrête avec la chaîne lancée, revient à l’image fixe, et ne repart pas seule', async () => {
+    let live = [FIRST, LIVE];
+    await openHome(() => Promise.resolve(live));
+    launch();
+
+    live = [LIVE];
+    await wait(2 * MINUTE);
     expect(player()).toBeNull();
     expect(screen.getByRole('button', { name: 'Lancer la vidéo' })).toBeDefined();
+
+    live = [FIRST, LIVE];
+    await wait(2 * MINUTE);
+    expect(player()).toBeNull();
   });
 
   it('n’existe pas sur un écran trop étroit : il reste « Regarder sur Twitch »', async () => {
@@ -272,7 +300,13 @@ describe('le lecteur Twitch', () => {
     act(() => {
       for (const listener of listeners) listener();
     });
+    expect(player()).toBeNull();
 
+    // Le téléphone retourné ne relance pas la vidéo.
+    matches = false;
+    act(() => {
+      for (const listener of listeners) listener();
+    });
     expect(player()).toBeNull();
   });
 });

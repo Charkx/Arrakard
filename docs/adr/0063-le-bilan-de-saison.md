@@ -35,8 +35,8 @@ que la base a déjà, mais trois règles manquaient : d'où part la note, ce que
    `my_card`, qui ne change pas ([ADR 0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md)).
 8. **Un visiteur est invité à se connecter**, à la place du bilan, et revient ensuite sur
    l'album. Sans session enregistrée, le site le sait sans charger la bibliothèque de connexion :
-   elle ne se charge qu'au clic. Un compte sans carte liée, ou dont la carte ne se lit pas, ne
-   voit rien.
+   elle ne se charge qu'au clic. Un compte sans carte liée lit qu'un admin peut lier sa carte
+   (précision du 2026-12-25) ; un compte dont la carte ne se lit pas ne voit rien.
 
 ## Options écartées
 

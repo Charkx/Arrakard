@@ -6,14 +6,9 @@ export interface LiveStream {
   readonly title: string;
 }
 
-/** La chaîne que montre l'accueil : la première en direct, dans l'ordre des chaînes suivies. */
-export function firstLive(
+/** Les chaînes suivies en direct, dans l'ordre des chaînes suivies : l'accueil montre la première. */
+export const liveInOrder = (
   followed: readonly string[],
   live: readonly LiveStream[],
-): LiveStream | null {
-  for (const login of followed) {
-    const stream = live.find(({ channel }) => channel === login);
-    if (stream) return stream;
-  }
-  return null;
-}
+): readonly LiveStream[] =>
+  followed.flatMap((login) => live.find(({ channel }) => channel === login) ?? []);

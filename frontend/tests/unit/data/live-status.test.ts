@@ -16,8 +16,11 @@ function answering(response: () => Response) {
 }
 
 describe('demander qui est en direct', () => {
-  it('rend la chaîne et le titre de sa diffusion', async () => {
-    const live = { channel: 'phares_tv', title: 'Finale' };
+  it('rend chaque chaîne et le titre de sa diffusion', async () => {
+    const live = [
+      { channel: 'phares_tv', title: 'Finale' },
+      { channel: 'marees_tv', title: '' },
+    ];
     const fetched = answering(() => Response.json({ live }));
 
     expect(await loadLiveStatus(CONFIG)).toEqual(live);
@@ -27,24 +30,25 @@ describe('demander qui est en direct', () => {
   });
 
   it('ne joint aucun en-tête : le navigateur n’a pas à demander la permission avant (CORS)', async () => {
-    const fetched = answering(() => Response.json({ live: null }));
+    const fetched = answering(() => Response.json({ live: [] }));
 
     await loadLiveStatus(CONFIG);
 
     expect(fetched.mock.calls[0]?.[1]?.headers).toBeUndefined();
   });
 
-  it('rend null quand personne n’est en direct', async () => {
-    answering(() => Response.json({ live: null }));
+  it('rend une liste vide quand personne n’est en direct', async () => {
+    answering(() => Response.json({ live: [] }));
 
-    expect(await loadLiveStatus(CONFIG)).toBeNull();
+    expect(await loadLiveStatus(CONFIG)).toEqual([]);
   });
 
   it.each([
     ['la fonction n’est pas encore en ligne', () => new Response('Not Found', { status: 404 })],
     ['Twitch ne répond pas', () => Response.json({ error: 'x' }, { status: 503 })],
     ['la réponse n’est pas du JSON', () => new Response('<html>')],
-    ['la réponse a une autre forme', () => Response.json({ live: { channel: 3 } })],
+    ['la réponse a une autre forme', () => Response.json({ live: [{ channel: 3 }] })],
+    ['la réponse n’a pas de liste', () => Response.json({ live: null })],
     ['la réponse est vide', () => Response.json(null)],
   ])('échoue quand %s', async (_case, response) => {
     answering(response);
@@ -54,7 +58,7 @@ describe('demander qui est en direct', () => {
 
   it('n’attend pas plus de cinq secondes', async () => {
     const timeout = vi.spyOn(AbortSignal, 'timeout');
-    answering(() => Response.json({ live: null }));
+    answering(() => Response.json({ live: [] }));
 
     await loadLiveStatus(CONFIG);
 

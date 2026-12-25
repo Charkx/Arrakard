@@ -353,7 +353,6 @@ describe('le bilan de saison du joueur connecté', () => {
   });
 
   it.each([
-    ['un compte sans carte liée', signedIn(() => Promise.resolve(null))],
     ['un compte dont la carte ne se lit pas', signedIn(() => Promise.reject(new Error('Panne.')))],
   ])('ne montre rien de plus à %s', async (_, auth) => {
     const { container } = openReview({ auth });
@@ -375,6 +374,14 @@ describe('le bilan de saison du joueur connecté', () => {
     expect(await screen.findByText(INVITATION)).toBeDefined();
     expect(await signInButton()).toBeDefined();
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('dit à un compte sans carte liée qu’un admin peut la lier', async () => {
+    openReview({ auth: signedIn(() => Promise.resolve(null)) });
+
+    const zone = await screen.findByRole('region', { name: 'Ton bilan de saison' });
+    expect(zone.textContent).toContain('Aucune carte n’est liée à ton compte Discord.');
+    expect(within(zone).queryByRole('button')).toBeNull();
   });
 
   it('invite aussi en anglais', async () => {
