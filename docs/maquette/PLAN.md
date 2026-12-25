@@ -7,8 +7,8 @@ de `main` (1bead19). Les issues sont créées : voir la fin du fichier.
 
 Lecture :
 
-1. Les **écarts** d'abord : chacun attend ta décision. Ce qu'ils touchent
-   n'est **pas** planifié plus bas, ou l'est sous sa forme conforme aux ADR.
+1. Les **écarts** d'abord, tous tranchés. Ce qu'ils touchent n'est **pas**
+   planifié dans les issues, ou l'est sous sa forme conforme aux ADR.
 2. Puis les **milestones**. Le détail des issues, numérotées `P01`… dans ce plan,
    est sur GitHub : le tableau de fin de fichier donne leurs numéros.
 
@@ -201,7 +201,7 @@ projet Arrakis. P01 et P04 utilisent ce qui existe en attendant.
 
 ---
 
-## Pas planifié (attend un écart)
+## Pas planifié
 
 Régie, overlays OBS, scènes (`regie-*`, `overlay`) : E20. Comparateur, radar,
 rivalités, duel à suivre, visite guidée : E15. Arrakis Dex et « Ma collection » :
@@ -213,7 +213,7 @@ E10. Vue liste de la page Joueurs : E10.
 
 57 entrées du plan, 56 issues : P27 et P28 partagent #54. #47, #53 et #54 sont
 complétées par un commentaire. S'y ajoute #48 (corrections), qui rejoint le
-lot 1 telle quelle, hors des totaux du plan.
+lot 1 telle quelle.
 
 | Plan | Issue |
 | ---- | ----- |
