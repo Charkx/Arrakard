@@ -1,6 +1,6 @@
 import type { Facts } from '../facts.ts';
 import type { Role } from '../performance.ts';
-import { lastRules, patchNotesInOrder } from '../rating/in-force.ts';
+import { latestRules, patchNotesInOrder } from '../rating/in-force.ts';
 import { RATING_RULES, type RatingRules } from '../rating/rules.ts';
 import type { Tier } from '../rating/tier.ts';
 import { chronological, compareStrings, editionsInOrder } from './played.ts';
@@ -73,7 +73,7 @@ export function projectPatchNoteShifts(facts: Facts, originRules: RatingRules): 
       ...facts,
       matches: facts.matches.filter((m) => !publishedSince.has(m.id)),
     };
-    const previous = lastRules(inOrder.slice(0, rank), originRules);
+    const previous = latestRules(inOrder.slice(0, rank), originRules);
     return compareRules(publicThen, seasonId, previous, RATING_RULES[rules]).map((shift) => ({
       patchNoteId: id,
       ...shift,

@@ -68,7 +68,7 @@ export function timeSince(
   return { value: Math.floor(hours / 24), unit: 'day' };
 }
 
-/** La formule en vigueur dans l'organisation, par son nom (glossaire, ADR 0060). */
+/** Une formule, par son nom (glossaire, ADR 0060). */
 export type { RatingRulesName } from '@arrakis/backend/domain';
 
 /** Ce que les cartes du haut de l'espace admin résument. */

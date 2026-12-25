@@ -1092,7 +1092,7 @@ export const DEMO_ADMIN: AdminSource = {
       },
     ]),
   activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
-  ratingRules: () => Promise.resolve('v1'),
+  latestRules: () => Promise.resolve('v1'),
   editionForm: (editionId) =>
     Promise.resolve({
       edition:

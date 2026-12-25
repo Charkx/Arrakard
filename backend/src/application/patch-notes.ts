@@ -21,7 +21,7 @@ export interface NewPatchNote extends PatchNoteText {
   readonly publishedBy: string;
 }
 
-/** Lit la formule en vigueur et écrit les notes de patch d'une organisation. */
+/** Lit la dernière formule (glossaire) et écrit les notes de patch d'une organisation. */
 export interface PatchNoteRepository {
   /** La formule de la dernière note de patch, sinon celle d'origine. */
   latestRules(organizationId: string): Promise<RatingRulesName>;

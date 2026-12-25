@@ -259,7 +259,7 @@ dépôt, ni dans une conversation.
    table ou d'une colonne que la migration ajoute.
 
    **Avant la première note de patch**
-   ([ADR 0060](../adr/0060-versionner-la-formule-par-notes-de-patch.md)), renvoie toute
+   ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)), renvoie toute
    cette liste : une ancienne fonction recalculerait avec la formule d'origine.
 
    **Exception : l'inscription**

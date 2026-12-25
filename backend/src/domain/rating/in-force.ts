@@ -1,15 +1,15 @@
 import type { Facts, PatchNoteFact } from '../facts.ts';
+import { compareStrings } from '../projection/played.ts';
 import { RATING_RULES, type RatingRules } from './rules.ts';
 
 /** Les notes de patch, de la plus ancienne à la plus récente. */
 export const patchNotesInOrder = (patchNotes: readonly PatchNoteFact[]): PatchNoteFact[] =>
-  patchNotes.toSorted((a, b) => {
-    const [x, y] = [a.publishedAt + a.id, b.publishedAt + b.id];
-    return x < y ? -1 : x > y ? 1 : 0;
-  });
+  patchNotes.toSorted(
+    (a, b) => compareStrings(a.publishedAt, b.publishedAt) || compareStrings(a.id, b.id),
+  );
 
-/** La formule de la dernière de ces notes de patch, déjà dans l'ordre ; sinon celle d'origine. */
-export function lastRules(
+/** La dernière formule (glossaire) de ces notes de patch, déjà dans l'ordre. */
+export function latestRules(
   inOrder: readonly PatchNoteFact[],
   originRules: RatingRules,
 ): RatingRules {
@@ -27,12 +27,12 @@ export function rulesInForce(
   originRules: RatingRules,
 ): RatingRules {
   const inOrder = patchNotesInOrder(patchNotes);
-  const latest = lastRules(inOrder, originRules);
+  const latest = latestRules(inOrder, originRules);
   const atClosing = new Map(
     seasons.flatMap(({ id, closedAt }): [string, RatingRules][] => {
       if (closedAt === undefined) return [];
       const before = inOrder.filter((n) => closedAt !== null && n.publishedAt < closedAt);
-      return [[id, lastRules(before, originRules)]];
+      return [[id, latestRules(before, originRules)]];
     }),
   );
   const rulesOf = (seasonId: string | null): RatingRules =>

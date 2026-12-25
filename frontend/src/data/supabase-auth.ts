@@ -319,7 +319,7 @@ export function supabaseSession(
       const [row] = rows.data as readonly EditionChangeRow[];
       return row ? { byMe: row.by_me, adminName: row.admin_name, changedAt: row.changed_at } : null;
     },
-    async ratingRules() {
+    async latestRules() {
       const db = rest(await accessToken());
       const { data, error } = await db
         .from('organizations')

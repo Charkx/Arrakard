@@ -22,7 +22,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | ----------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
 | [0001](0001-monorepo-et-domaine-pur.md)                     | Monorepo TypeScript avec un domaine pur                              | Accepté                                             |
 | [0002](0002-supabase-source-de-verite.md)                   | Supabase comme backend et source de vérité                           | Accepté                                             |
-| [0003](0003-faits-et-projections.md)                        | Séparer les faits des projections                                    | Accepté                                             |
+| [0003](0003-faits-et-projections.md)                        | Séparer les faits des projections                                    | Accepté, amendé par 0060                            |
 | [0004](0004-identite-joueur-par-id.md)                      | Identifier les joueurs par un identifiant stable                     | Accepté                                             |
 | [0005](0005-ecritures-par-commandes.md)                     | Écritures par commandes transactionnelles                            | Accepté, amendé par 0054 et 0055                    |
 | [0006](0006-tdd-et-golden-master.md)                        | TDD et golden master avant toute réécriture                          | Accepté                                             |
@@ -77,4 +77,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0055](0055-personnaliser-sa-carte-par-une-commande.md)     | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté                                             |
 | [0056](0056-la-frise-est-une-projection-par-publication.md) | La frise d'un joueur est une projection par publication              | Accepté                                             |
 | [0058](0058-les-recompenses-de-saison.md)                   | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060                            |
-| [0060](0060-versionner-la-formule-par-notes-de-patch.md)    | La note de patch met une formule en vigueur                          | Accepté                                             |
+| [0060](0060-une-formule-par-note-de-patch.md)               | La note de patch met une formule en vigueur                          | Accepté                                             |

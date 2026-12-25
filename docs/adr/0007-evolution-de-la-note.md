@@ -1,6 +1,6 @@
 # 0007 — Faire évoluer la note par étapes isolées
 
-- **Statut** : Accepté, complété par [0060](0060-versionner-la-formule-par-notes-de-patch.md) (la note de patch, un fait daté)
+- **Statut** : Accepté, complété par [0060](0060-une-formule-par-note-de-patch.md) (la note de patch, un fait daté)
 - **Date** : 2026-10-04
 
 ## Contexte

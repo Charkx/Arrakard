@@ -86,8 +86,12 @@ export function describePatchNoteContract(name: string, harness: () => CommandHa
           publishedBy: adminId,
         },
       ]);
-      expect((await commandLog(organizationId)).at(-1)).toMatchObject({
-        command: 'publishPatchNote',
+      // La création de l'édition est journalisée à la même heure : l'ordre n'est pas garanti.
+      const logged = (await commandLog(organizationId)).filter(
+        ({ command }) => command === 'publishPatchNote',
+      );
+      expect(logged).toHaveLength(1);
+      expect(logged[0]).toMatchObject({
         actorUserId: adminId,
         input: PATCH_NOTE,
         outcome,

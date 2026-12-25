@@ -1,6 +1,6 @@
 # 0060 — La note de patch met une formule en vigueur
 
-- **Statut** : Accepté ; complète [0007](0007-evolution-de-la-note.md) ; amende [0008](0008-multi-tenant-et-portabilite.md), [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) et [0058](0058-les-recompenses-de-saison.md)
+- **Statut** : Accepté ; complète [0007](0007-evolution-de-la-note.md) ; amende [0003](0003-faits-et-projections.md) (changer de formule), [0008](0008-multi-tenant-et-portabilite.md), [0032](0032-une-saison-close-ne-recoit-plus-de-match.md) et [0058](0058-les-recompenses-de-saison.md)
 - **Date** : 2026-12-25
 
 ## Contexte
@@ -59,7 +59,8 @@ choisit une, elle n'en règle pas.
   moteur ne change pas, et le golden master passe sans les évolutions.
 - `compareRules` compare deux formules sans rien écrire : la simulation (#97) s'en servira.
 - Les cartes, récaps et annonces Discord déjà partagés pendant la saison peuvent montrer une
-  autre note que le site. Entre deux saisons, un changement ne surprend personne.
+  autre note que le site. Entre deux saisons, un changement ne surprend personne,
+  mais sa note de patch n'a pas d'avant/après : aucune saison n'est à recalculer.
 - Après la première note de patch, `organizations.rating_rules` ne se change plus à la main :
   cela réécrirait les saisons closes.
 - La migration part **avant** les fonctions : sans ses tables, tout recalcul échouerait. Et

@@ -277,7 +277,7 @@ erDiagram
 
 `organizations.rating_rules` est la formule d'origine. La formule en vigueur est celle de la
 dernière ligne de `patch_notes`, et une saison clôturée garde celle qui valait à `closed_at`
-([ADR 0060](../adr/0060-versionner-la-formule-par-notes-de-patch.md)).
+([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)).
 
 ### Projections
 
