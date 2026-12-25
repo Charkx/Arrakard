@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlayerShift, PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
+import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
+import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
 import { aPatchNote, aShift, openSite } from '#support/render.tsx';
 
 const open = (...patchNotes: PublishedPatchNote[]) => openSite('/patch-notes', { patchNotes });
