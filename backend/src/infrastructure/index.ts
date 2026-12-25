@@ -5,6 +5,7 @@ export {
   edgeCommandHandler,
   edgePreviewPublicationHandler,
   edgePublishEditionHandler,
+  edgeSimulateRulesHandler,
   edgeSyncDiscordRoleHandler,
 } from './edge.ts';
 export { commandHandler, requestHandler } from './http.ts';

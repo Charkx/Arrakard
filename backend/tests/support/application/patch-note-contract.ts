@@ -13,7 +13,7 @@ import {
 import { NOW, type CommandHarness } from './command-harness.ts';
 import { BRISE_ID, SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
 
-const PATCH_NOTE: PublishPatchNoteInput = {
+export const PATCH_NOTE: PublishPatchNoteInput = {
   rules: 'e1_e2',
   title: 'Les In House sortent de la note',
   reason: 'Une soirée se joue pour le plaisir.',
@@ -22,7 +22,7 @@ const PATCH_NOTE: PublishPatchNoteInput = {
 };
 
 /** Une soirée In House de la saison d'essai. */
-const INHOUSE: CreateEditionInput = {
+export const INHOUSE: CreateEditionInput = {
   name: 'IH d’essai',
   subtitle: null,
   type: 'inhouse',
@@ -42,27 +42,24 @@ const INHOUSE: CreateEditionInput = {
 /** Le lendemain de `NOW` : la seconde commande d'un test est vraiment après la première. */
 const TOMORROW = new Date('2026-11-23T20:00:00.000Z');
 
+/** Le jeu d'essai, plus une soirée In House publiée, dans la saison, où seule Brise joue. */
+export async function seedWithInhouse(h: CommandHarness) {
+  const seeded = await h.seed();
+  const { organizationId, adminId } = seeded;
+  const admin = { userId: adminId, organizationId };
+  const { editionId: inhouseId } = await executeCommand(h.services, admin, createEdition, INHOUSE);
+  await h.addPublishedMatch(organizationId, inhouseId, BRISE_ID);
+  const tomorrow: CommandServices = { ...h.services, clock: { now: () => TOMORROW } };
+  return { ...h, ...seeded, admin, tomorrow };
+}
+
 /**
  * Publier une note de patch (ADR 0060), contre chaque implémentation des ports. La
  * formule d'origine du jeu d'essai est `v1`. Brise n'y joue qu'en In House : elle a une
  * note avec `v1`, aucune avec `e1_e2`.
  */
 export function describePatchNoteContract(name: string, harness: () => CommandHarness): void {
-  async function start() {
-    const h = harness();
-    const seeded = await h.seed();
-    const { organizationId, adminId } = seeded;
-    const admin = { userId: adminId, organizationId };
-    const { editionId: inhouseId } = await executeCommand(
-      h.services,
-      admin,
-      createEdition,
-      INHOUSE,
-    );
-    await h.addPublishedMatch(organizationId, inhouseId, BRISE_ID);
-    const tomorrow: CommandServices = { ...h.services, clock: { now: () => TOMORROW } };
-    return { ...h, ...seeded, admin, tomorrow };
-  }
+  const start = () => seedWithInhouse(harness());
 
   describe(`publier une note de patch : ${name}`, () => {
     it('la formule entre en vigueur : la note de patch est écrite, datée, signée et journalisée', async () => {

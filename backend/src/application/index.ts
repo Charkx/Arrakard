@@ -54,6 +54,8 @@ export type {
   ReadPublicationPreviewOutcome,
   ReadPublicationPreviewInput,
 } from './preview-publication.ts';
+export { readRulesSimulation } from './simulate-rules.ts';
+export type { ReadRulesSimulationInput, RulesSimulation } from './simulate-rules.ts';
 export { openSeason } from './commands/open-season.ts';
 export type { OpenSeasonInput, OpenSeasonOutcome } from './commands/open-season.ts';
 export { closeSeason } from './commands/close-season.ts';

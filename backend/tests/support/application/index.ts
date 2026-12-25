@@ -21,6 +21,7 @@ export { describeDeleteMatchContract } from './delete-match-contract.ts';
 export { describeChangeEventMvpContract } from './change-event-mvp-contract.ts';
 export { describeRegistrationContract } from './registration-contract.ts';
 export { describePatchNoteContract } from './patch-note-contract.ts';
+export { describeSimulateRulesContract } from './simulate-rules-contract.ts';
 export { describeSeasonContract } from './season-contract.ts';
 export { inMemoryCommandHarness } from './in-memory-harness.ts';
 export { describePublishEditionContract } from './publish-edition-contract.ts';
