@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { SheetPerformance, SheetStarter, TeamMatchFact } from '@arrakis/backend/domain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommentatorSheetData } from '#src/features/commentator-sheet/commentator-sheet.ts';
@@ -62,7 +62,10 @@ describe('la fiche de match', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Les Phares VS Marées' })).toBeDefined();
     expect(screen.getByText('Fiche commentateur · Ligue D2 #4')).toBeDefined();
-    expect(document.title).toBe('Les Phares – Marées, fiche de match · Arrakis');
+    // Le titre de l'onglet change juste après l'affichage.
+    await waitFor(() => {
+      expect(document.title).toBe('Les Phares – Marées, fiche de match · Arrakis');
+    });
     const trail = within(screen.getByRole('navigation', { name: 'Fil d’Ariane' }));
     expect(
       trail.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]),
