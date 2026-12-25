@@ -1196,6 +1196,30 @@ test('en 320 px, la saisie des matchs à venir tient et se touche au doigt', asy
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
 });
 
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, la question du forfait tient et se touche au doigt`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin/editions/e-2', 'carte');
+    await page.getByRole('button', { name: 'Forfait : Les Phares contre Vent du Sud' }).click();
+    await page.getByLabel('Équipe forfait').selectOption('Vent du Sud');
+
+    const controls = await page.locator('.admin-scheduled-row').locator('button, select').all();
+    expect(controls.length).toBeGreaterThan(0);
+    for (const control of controls) {
+      expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.screenshot({ path: `screens/${folder}/admin-forfait.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+  });
+}
+
 for (const width of [320, 390]) {
   test(`en ${width} px, le classement de soirée montre le total sans défiler`, async ({
     page,

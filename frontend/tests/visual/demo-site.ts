@@ -358,6 +358,7 @@ function aDemoScheduled(
   matchday: number,
   startsAt: string,
   tags: readonly [string, string],
+  ruling: ScheduledMatch['ruling'] = null,
 ): ScheduledMatch {
   const [a, b] = tags.map((tag) => {
     const team = LEAGUE_TEAMS.find((known) => known.tag === tag);
@@ -370,11 +371,20 @@ function aDemoScheduled(
     matchday,
     startsAt,
     teams: [a, b],
+    ruling,
   };
 }
 
-/** Ce qui reste à jouer dans la Ligue des Marées : une fin de journée, puis la suivante. */
+/**
+ * Ce qui reste à jouer dans la Ligue des Marées : une fin de journée, puis la suivante. Avant, un
+ * match annulé et un forfait (ADR 0064).
+ */
 const SCHEDULED = [
+  aDemoScheduled(1, '2026-12-04T21:15:00.000Z', ['MAR', 'VNT'], { kind: 'cancelled' }),
+  aDemoScheduled(2, '2026-12-11T21:15:00.000Z', ['GGL', 'VNT'], {
+    kind: 'forfeit',
+    teamId: 't-VNT',
+  }),
   aDemoScheduled(3, '2026-12-18T20:00:00.000Z', ['PHA', 'VNT']),
   aDemoScheduled(3, '2026-12-18T21:15:00.000Z', ['MAR', 'GGL']),
   aDemoScheduled(4, '2027-01-08T20:00:00.000Z', ['GGL', 'PHA']),
@@ -1367,6 +1377,7 @@ export const DEMO_ADMIN: AdminSource = {
               ...SCHEDULED.map((match) => ({ ...match, played: false })),
             ],
             teams: LEAGUE_TEAMS,
+            canRule: true,
           }
         : null,
     ),
