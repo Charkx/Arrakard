@@ -171,4 +171,35 @@ describe('toProjectionRows', () => {
       { ...empty, kind: 'bestDuo', partner_id: SIROCCO_ID, games: 6, wins: 5 },
     ]);
   });
+
+  it('range l’avant/après d’une note de patch, colonne par colonne', () => {
+    const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
+
+    const { patch_note_shifts } = toProjectionRows({
+      ...base,
+      patchNoteShifts: [
+        {
+          patchNoteId: 'n1',
+          playerId: ZEPHYR_ID,
+          dominantRole: 'TOP',
+          ratingBefore: 92,
+          ratingAfter: null,
+          tierBefore: 'elite',
+          tierAfter: null,
+        },
+      ],
+    });
+
+    expect(patch_note_shifts).toEqual([
+      {
+        patch_note_id: 'n1',
+        player_id: ZEPHYR_ID,
+        dominant_role: 'TOP',
+        rating_before: 92,
+        rating_after: null,
+        tier_before: 'elite',
+        tier_after: null,
+      },
+    ]);
+  });
 });

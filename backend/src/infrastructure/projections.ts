@@ -13,6 +13,7 @@ export interface ProjectionRows {
   readonly recap_risers: readonly Record<string, string | number | boolean>[];
   readonly player_timeline: readonly Record<string, string | number | null | readonly string[]>[];
   readonly season_rewards: readonly Record<string, string | number | null>[];
+  readonly patch_note_shifts: readonly Record<string, string | number | null>[];
 }
 
 export function toProjectionRows(projections: Projections): ProjectionRows {
@@ -108,6 +109,15 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       top_champions: step.topChampions,
     })),
     season_rewards: projections.seasonRewards.map(toRewardRow),
+    patch_note_shifts: projections.patchNoteShifts.map((s) => ({
+      patch_note_id: s.patchNoteId,
+      player_id: s.playerId,
+      dominant_role: s.dominantRole,
+      rating_before: s.ratingBefore,
+      rating_after: s.ratingAfter,
+      tier_before: s.tierBefore,
+      tier_after: s.tierAfter,
+    })),
   };
 }
 

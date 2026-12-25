@@ -502,3 +502,6 @@ verify_jwt = false
 
 [functions.customize-card]
 verify_jwt = false
+
+[functions.publish-patch-note]
+verify_jwt = false

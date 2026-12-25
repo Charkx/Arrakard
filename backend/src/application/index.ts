@@ -60,6 +60,12 @@ export { closeSeason } from './commands/close-season.ts';
 export type { CloseSeasonInput, CloseSeasonOutcome } from './commands/close-season.ts';
 export { planSeasonEnd } from './commands/plan-season-end.ts';
 export type { PlanSeasonEndInput, PlanSeasonEndOutcome } from './commands/plan-season-end.ts';
+export { publishPatchNote } from './commands/publish-patch-note.ts';
+export type {
+  PublishPatchNoteInput,
+  PublishPatchNoteOutcome,
+} from './commands/publish-patch-note.ts';
+export type { NewPatchNote, PatchNoteRepository, PatchNoteText } from './patch-notes.ts';
 export { mergePlayers } from './commands/merge-players.ts';
 export type { MergePlayersInput, MergePlayersOutcome } from './commands/merge-players.ts';
 export { linkDiscordAccount } from './commands/link-discord-account.ts';
@@ -104,6 +110,7 @@ export type {
   EditionRow,
   FactRows,
   MatchRow,
+  PatchNoteRow,
   PerformanceRow,
   PlayerRow,
   PublicationRow,

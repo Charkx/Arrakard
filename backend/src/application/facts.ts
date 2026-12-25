@@ -4,8 +4,10 @@ import {
   type Facts,
   type Prestige,
   type PublicationFact,
+  type RatingRulesName,
   type Role,
 } from '../domain/index.ts';
+import type { SeasonStatus } from './seasons.ts';
 
 /**
  * Les faits tels qu'une base les range : une propriété par colonne SQL, et
@@ -18,10 +20,14 @@ export interface FactRows {
   readonly performances: readonly PerformanceRow[];
   readonly players: readonly PlayerRow[];
   readonly publications: readonly PublicationRow[];
+  readonly patch_notes: readonly PatchNoteRow[];
 }
 
 export interface SeasonRow {
   readonly id: string;
+  readonly status: SeasonStatus;
+  /** Null si elle est ouverte, ou clôturée avant qu'on note l'heure (v1). */
+  readonly closed_at: Date | null;
 }
 
 export interface EditionRow {
@@ -74,10 +80,20 @@ export interface PublicationRow {
   readonly designates_event_mvp: boolean;
 }
 
+export interface PatchNoteRow {
+  readonly id: string;
+  readonly published_at: Date;
+  readonly rules: RatingRulesName;
+  readonly season_id: string | null;
+}
+
 /** Les lignes vues comme faits du domaine, pour `project()`. */
 export function toFacts(rows: FactRows): Facts {
   return {
-    seasons: rows.seasons.map((s) => ({ id: s.id })),
+    seasons: rows.seasons.map((s) => ({
+      id: s.id,
+      ...(s.status === 'closed' && { closedAt: s.closed_at?.toISOString() ?? null }),
+    })),
     editions: rows.editions.map((e) => {
       const scoring = parseScoring(e.scoring);
       return {
@@ -115,6 +131,12 @@ export function toFacts(rows: FactRows): Facts {
     })),
     players: rows.players.map((p) => ({ id: p.id, nickname: p.nickname })),
     publications: rows.publications.map(toPublicationFact),
+    patchNotes: rows.patch_notes.map((n) => ({
+      id: n.id,
+      publishedAt: n.published_at.toISOString(),
+      rules: n.rules,
+      seasonId: n.season_id,
+    })),
   };
 }
 

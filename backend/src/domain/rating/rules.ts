@@ -42,3 +42,11 @@ export const E1_E2_RATING_RULES: RatingRules = {
   weightOf: (edition) => edition.weightOverride?.multiplier ?? TYPE_MULTIPLIER[edition.type],
   countsTowardRating: (edition) => edition.type !== 'inhouse',
 };
+
+/** Les formules (glossaire) qu'on peut mettre en vigueur, par leur nom. */
+export const RATING_RULES = {
+  v1: V1_RATING_RULES,
+  e1_e2: E1_E2_RATING_RULES,
+} as const satisfies Readonly<Record<string, RatingRules>>;
+
+export type RatingRulesName = keyof typeof RATING_RULES;

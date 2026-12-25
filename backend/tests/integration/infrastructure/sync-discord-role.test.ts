@@ -29,6 +29,7 @@ const NO_ROWS = {
   performances: [],
   players: [],
   publications: [],
+  patch_notes: [],
 };
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
 
