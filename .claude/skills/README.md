@@ -6,7 +6,6 @@ rituels eux-mêmes sont dans
 
 | Skill              | Sert à                                                          | Origine                                 |
 | ------------------ | --------------------------------------------------------------- | --------------------------------------- |
-| `ping-pong`        | TDD en alternance entre Charly et l'agent                       | Projet, d'après `docs/contributing.md`  |
 | `tdd`              | Référence : bon test, frontières, anti-patterns                 | Dérivé de `tdd`                         |
 | `grill-with-docs`  | Éprouver une décision et tenir à jour glossaire, ADR, questions | Dérivé de `grilling`, `domain-modeling` |
 | `to-questionnaire` | Préparer un questionnaire pour quelqu'un d'autre                | Dérivé de `to-questionnaire`            |
