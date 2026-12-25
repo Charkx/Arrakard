@@ -19,6 +19,8 @@ import {
   aStep,
   aTeam,
   aTeamMatch,
+  aPatchNote,
+  aShift,
   NOBODY,
   REFUSED,
   type SiteData,
@@ -456,7 +458,39 @@ const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) =>
       : { ...aSeasonCard({ playerId, rating: 88 - i * 6 }), tier: tierOf(88 - i * 6), role },
 }));
 
+/** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
+const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
+
+const PATCH_NOTES = [
+  aPatchNote({
+    patchNoteId: 'n-2',
+    formulaNumber: 2,
+    publishedAt: '2026-12-10T18:00:00.000Z',
+    title: 'Les escales comptent moins',
+    reason: 'Une règle inventée, pour les captures.\n\nElle tient en deux paragraphes.',
+    changeBefore: 'Escale : poids 2',
+    changeAfter: 'Escale : poids 1',
+    shifts: PLAYERS.map(({ playerId, nickname, team, role }, i) => {
+      const ratingBefore = RATINGS_BEFORE[i] ?? null;
+      // Le dernier n'avait que des escales : il n'a plus de note.
+      const ratingAfter = i === PLAYERS.length - 1 ? null : (RATINGS[i] ?? null);
+      return aShift({
+        playerId,
+        nickname,
+        teamTag: team,
+        role,
+        ratingBefore,
+        ratingAfter,
+        tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
+        tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
+      });
+    }),
+  }),
+  aPatchNote({ publishedAt: '2026-08-20T18:00:00.000Z', betweenSeasons: true, shifts: [] }),
+];
+
 export const DEMO_SITE: SiteData = {
+  patchNotes: PATCH_NOTES,
   teams: {
     't-pha': aTeam({
       roster: [
@@ -1213,3 +1247,6 @@ export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = {
   attente: { ...DEMO_ADMIN, editions: () => new Promise<never>(() => undefined) },
   panne: REFUSED,
 };
+
+/** Le même site avant toute note de patch. */
+export const DEMO_ORIGIN_FORMULA: SiteData = { ...DEMO_SITE, patchNotes: [] };

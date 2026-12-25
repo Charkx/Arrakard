@@ -1,0 +1,209 @@
+/* Les notes de patch (maquette : `notes`). Jetons de la charte seulement (ADR 0041). */
+.patch-intro {
+  max-width: 640px;
+  margin: var(--space-1) 0 var(--space-5);
+  font: 400 15px / 22px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.patch-notes {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.patch-entry {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.patch-version {
+  margin: 0;
+  font: 400 28px / 1 var(--font-display);
+  color: var(--brand-violet-text);
+}
+
+.patch-label {
+  margin: 0;
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.patch-body h2 {
+  margin: 0 0 var(--space-2);
+  font: 700 22px / 28px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.patch-body h3 {
+  margin: 0 0 var(--space-3);
+  font: 700 18px / 24px var(--font-sans);
+  color: var(--ink);
+}
+
+/* Un admin peut écrire plusieurs paragraphes. */
+.patch-text {
+  max-width: 66ch;
+  margin: 0 0 var(--space-3);
+  font: 400 16px / 24px var(--font-sans);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+.patch-change {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin: 0 0 var(--space-4);
+}
+
+.patch-change > div + div {
+  padding-left: var(--space-6);
+  border-left: 1px solid var(--line);
+}
+
+.patch-change dd {
+  margin: var(--space-1) 0 0;
+  font: 700 18px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+/* ── Recherche ── */
+.patch-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.patch-tools input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 280px;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: color-mix(in srgb, var(--surface-page) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 22%, transparent);
+  font: 500 15px / 1 var(--font-sans);
+  color: var(--ink);
+}
+
+.patch-tools input::placeholder {
+  color: var(--ink-3);
+}
+
+.patch-tools button {
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  cursor: pointer;
+}
+
+.patch-tools button:hover {
+  text-decoration: underline;
+}
+
+.patch-found {
+  margin: var(--space-2) 0 0;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+/* ── L'avant/après d'un joueur ── */
+.patch-shifts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Contient les textes réservés aux lecteurs d'écran, posés en absolu. */
+.patch-shifts li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: 55px;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.patch-shifts li:last-child {
+  border-bottom: 0;
+}
+
+.patch-player {
+  flex: 1;
+  min-width: 0;
+  font: 700 15px / 20px var(--font-sans);
+  color: var(--ink);
+}
+
+.patch-ratings,
+.patch-gap {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.patch-gap {
+  font: 700 14px / 20px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.patch-old,
+.patch-new {
+  font: 400 20px / 1 var(--font-display);
+  letter-spacing: 0.5px;
+}
+
+.patch-old,
+.patch-unrated,
+.patch-still {
+  color: var(--ink-3);
+}
+
+.patch-unrated {
+  font-weight: 500;
+}
+
+.patch-up {
+  color: var(--positive);
+}
+
+.patch-down {
+  color: var(--negative);
+}
+
+@media (max-width: 599px) {
+  .patch-entry,
+  .patch-change {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .patch-change > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .patch-shifts li {
+    padding: var(--space-2) 0;
+  }
+
+  .patch-ratings {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
