@@ -1,6 +1,6 @@
 # 0020 — Héberger le site en lecture
 
-- **Statut** : Accepté, amendé par [0021](0021-staging-jusqu-a-la-bascule.md) (staging) et par [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) (un lien de récap ouvert par Discord passe par une fonction) ; chemins amendés par [0025](0025-un-front-un-back.md)
+- **Statut** : Accepté, amendé par [0021](0021-staging-jusqu-a-la-bascule.md) (staging), par [0065](0065-la-v1-est-arretee-sans-bascule.md) (on ne recharge plus la v1) et par [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) (un lien de récap ouvert par Discord passe par une fonction) ; chemins amendés par [0025](0025-un-front-un-back.md)
 - **Date** : 2026-11-13
 
 > **Amendé par [0025](0025-un-front-un-back.md)**. Le dépôt n'a plus que trois paquets :

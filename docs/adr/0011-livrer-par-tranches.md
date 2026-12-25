@@ -1,6 +1,6 @@
 # 0011 — Livrer par tranches, la lecture d'abord
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0065](0065-la-v1-est-arretee-sans-bascule.md) (la v1 est arrêtée, sans bascule)
 - **Date** : 2026-11-11
 
 ## Contexte

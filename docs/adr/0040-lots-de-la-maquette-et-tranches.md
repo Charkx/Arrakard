@@ -1,6 +1,6 @@
 # 0040 — Les lots de la maquette V2 et les tranches
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0065](0065-la-v1-est-arretee-sans-bascule.md) (pas de bascule)
 - **Date** : 2026-12-20
 
 ## Contexte

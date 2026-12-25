@@ -1,5 +1,8 @@
 # Annonce des écarts connus avec la v1
 
+> **Jamais publiée, et sans objet** depuis que la v1 est arrêtée
+> ([ADR 0065](../adr/0065-la-v1-est-arretee-sans-bascule.md)).
+
 Brouillon à publier sur le Discord d'Arrakis à la mise en ligne de la tranche 1
 (ticket 16). Il couvre les trois écarts qu'un joueur peut remarquer :
 les anomalies M9 et M4 ([migration](../domain/migration-spec.md)) et l'anomalie A6
