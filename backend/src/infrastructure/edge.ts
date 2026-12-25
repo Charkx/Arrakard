@@ -1,12 +1,14 @@
 import {
   publishAndAnnounce,
   readPublicationPreview,
+  readRulesSimulation,
   syncDiscordRole,
   type Command,
 } from '../application/index.ts';
 import {
   publishEditionRequest,
   readPublicationPreviewRequest,
+  readRulesSimulationRequest,
   syncDiscordRoleRequest,
 } from '../contracts/index.ts';
 import postgres from 'postgres';
@@ -106,5 +108,17 @@ export function edgePreviewPublicationHandler(env: Env): (request: Request) => P
     authenticator(env),
     (userId, { organizationId, editionId }) =>
       readPublicationPreview(services, { userId, organizationId }, { editionId }),
+  );
+}
+
+/** Le gestionnaire HTTP de la simulation d'une formule : une lecture d'admin, sans journal (ADR 0042). */
+export function edgeSimulateRulesHandler(env: Env): (request: Request) => Promise<Response> {
+  const services = { unitOfWork: postgresUnitOfWork(database(env)) };
+  return requestHandler(
+    'readRulesSimulation',
+    readRulesSimulationRequest,
+    authenticator(env),
+    (userId, { organizationId, rules }) =>
+      readRulesSimulation(services, { userId, organizationId }, { rules }),
   );
 }
