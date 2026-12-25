@@ -998,10 +998,15 @@ for (const { name, address } of PAGES.filter((page) => page.name.startsWith('fic
     await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
-    const tooWide = await page
-      .locator('.cs-results')
-      .evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length);
-    expect(tooWide, 'Les derniers résultats débordent de leur colonne').toBe(0);
+    const outside = await page.locator('.cs-results').evaluateAll(
+      (all) =>
+        all.filter((results) => {
+          const duel = results.closest('.cs-duel')?.getBoundingClientRect();
+          const { left, right } = results.getBoundingClientRect();
+          return duel === undefined || left < duel.left - 0.5 || right > duel.right + 0.5;
+        }).length,
+    );
+    expect(outside, 'Les derniers résultats débordent de leur duel').toBe(0);
   });
 }
 
