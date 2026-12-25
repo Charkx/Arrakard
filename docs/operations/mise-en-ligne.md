@@ -173,8 +173,7 @@ curl -s https://api.github.com/repos/Charkx/Arrakard/branches/main | grep -o '"p
 
 ## 8. Prévenir la communauté
 
-Non fait, au choix de Charly : le site n'était pas encore officiel. Le texte préparé,
-[Annonce des écarts connus](annonce-ecarts.md), décrit la v1 et ne se publie plus tel quel.
+Non fait, au choix de Charly : le site n'était pas encore officiel.
 
 ## Ne plus recharger la v1
 
