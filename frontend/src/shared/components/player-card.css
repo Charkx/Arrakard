@@ -35,6 +35,7 @@
   filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.7))
     drop-shadow(0 0 26px color-mix(in srgb, var(--card-tier) 40%, transparent));
 }
+
 /* ── Palette + formes par palier ─────────────────────────────────────────── */
 /* --card-tier : couleur du palier · --card-tier-light : sa teinte claire, celle
    du texte · --glow : lueur. Les deux premières viennent des jetons de palier
@@ -796,11 +797,11 @@
   color: var(--card-tier-light);
 }
 
-/* Bloc central : OVR + PP + rail regroupés avec le titre et les badges,
+/* Bloc central : OVR + PP + rail regroupés avec le titre,
    l'ensemble centré verticalement dans l'espace disponible. */
 /* justify-content:flex-start → la zone PP est ancrée en haut, sa position (et
-   celle de la note/OVR) ne dépend donc PAS de la présence du titre/des badges,
-   qui s'empilent dessous. Les positions PP + note restent fixes d'une carte à
+   celle de la note/OVR) ne dépend donc PAS de la présence du titre,
+   qui se place dessous. Les positions PP + note restent fixes d'une carte à
    l'autre. */
 .pch-mid {
   position: relative;
@@ -833,9 +834,6 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -42%);
-  transition:
-    opacity 0.45s,
-    transform 0.45s;
 }
 .pch-pp {
   width: 168px;
