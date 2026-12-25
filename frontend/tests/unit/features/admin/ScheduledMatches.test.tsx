@@ -217,7 +217,9 @@ describe('les matchs à venir d’une ligue, dans l’espace admin', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Oui, match annulé' }));
 
       const done = await screen.findByText('Match marqué annulé.');
-      expect(document.activeElement).toBe(done);
+      await waitFor(() => {
+        expect(document.activeElement).toBe(done);
+      });
       expect(admin.ruleScheduledMatch).toHaveBeenCalledWith('e-1', 3, 'sm-1', {
         kind: 'cancelled',
       });

@@ -2,7 +2,7 @@
   "name": "@arrakis/migrate-v1",
   "version": "0.0.0",
   "private": true,
-  "description": "Migration unique des données v1 vers le schéma v2. Supprimable après la bascule.",
+  "description": "Migration des données v1 vers le schéma v2. Ne sert plus en ligne ; sa sauvegarde de démonstration sert aux tests (ADR 0065).",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

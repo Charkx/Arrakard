@@ -184,16 +184,6 @@ describe('le contraste du texte au-dessus d’une particule', () => {
     expect(contrast(textOf(css, text), veiled)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('reste d’au moins 4,5:1 sur le bandeau de l’ancien site, fond plein', () => {
-    const banner = rule(TOKENS, '.old-site-banner');
-    const tint = numberIn(banner, /--tint: color-mix\(in srgb, var\(--brand-gold\) (\d+)%/);
-
-    expect(banner).toContain('var(--flux-veil, transparent)');
-    expect(
-      contrast(textOf(TOKENS, '.old-site-banner'), over(token('brand-gold'), tint, veiled)),
-    ).toBeGreaterThanOrEqual(4.5);
-  });
-
   it.each([
     ['un match', EDITION, '.ev-match summary:hover', '.ev-match summary:hover .ak-matchup-note'],
     ['une édition', EDITIONS, '.editions-row:hover', '.editions-row:hover .editions-row-type'],

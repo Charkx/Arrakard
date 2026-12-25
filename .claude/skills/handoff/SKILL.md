@@ -19,8 +19,7 @@ publiée.
 ## Contenu
 
 1. **État** : ce qui est fait, ce qui est en cours, sur quelle branche, avec quels
-   tests verts ou rouges. En ping-pong : à qui est le tour, et la liste de tests
-   restante.
+   tests verts ou rouges.
 2. **Décisions** : ce qui a été tranché pendant la session, et où c'est écrit.
 3. **Prochaine étape** : la première action de la session suivante, assez précise
    pour démarrer sans question.
