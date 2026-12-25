@@ -1311,6 +1311,8 @@ export const DEMO_ADMIN: AdminSource = {
         place: { teamId: 't-pha', status: 'starter' as const },
       })),
     }),
+  followedChannels: () =>
+    Promise.resolve(['phares_tv', 'marees_esport', 'gardiens_du_grand_large_1']),
   lastEditionChange: () =>
     Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
 };
@@ -1391,6 +1393,7 @@ export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = {
     simulateRules: () =>
       Promise.resolve({ previousRules: 'v1', betweenSeasons: true, shifts: [], unlisted: 0 }),
   },
+  'sans-chaine': { ...DEMO_ADMIN, followedChannels: () => Promise.resolve([]) },
   'sans-simulation': {
     ...DEMO_ADMIN,
     simulateRules: () => Promise.reject(new Error('Fonction absente')),

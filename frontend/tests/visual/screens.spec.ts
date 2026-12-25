@@ -184,6 +184,13 @@ const PAGES: readonly {
     account: 'carte',
   },
   { name: 'admin-equipes', address: '/admin/teams', shows: 'Couleur de l’écu', account: 'carte' },
+  { name: 'admin-chaines', address: '/admin/channels', shows: 'phares_tv', account: 'carte' },
+  {
+    name: 'admin-chaines-aucune',
+    address: '/admin/channels?drafts=sans-chaine',
+    shows: 'Aucune chaîne suivie',
+    account: 'carte',
+  },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
   { name: 'connexion-visiteur', address: '/login', shows: 'Se connecter avec Discord' },
 ];
@@ -968,8 +975,9 @@ for (const { width, folder } of [
 for (const { name, address } of [
   { name: 'admin-inscrits', address: '/admin/editions/e-ih' },
   { name: 'admin-inscrits-aucun', address: '/admin/editions/e-vide' },
+  { name: 'admin-chaines', address: '/admin/channels' },
 ]) {
-  test(`en 320 px, le bloc des inscrits tient (${name})`, async ({ page, baseURL }) => {
+  test(`en 320 px, le bloc admin tient (${name})`, async ({ page, baseURL }) => {
     await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
     await openAt(page, baseURL, 320, address, 'carte');
     await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });

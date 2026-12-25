@@ -27,6 +27,7 @@ const STATUS: Readonly<Record<RejectionReason, number>> = {
   season_closed: 409,
   edition_full: 409,
   option_locked: 409,
+  twitch_unavailable: 503,
 };
 
 /** Le site appelle les fonctions depuis un autre domaine : il faut l'y autoriser. */

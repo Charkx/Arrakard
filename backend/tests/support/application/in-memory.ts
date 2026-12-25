@@ -90,6 +90,8 @@ interface StoredOrganization {
   readonly publishers: Map<string, string>;
   /** Les notes de patch, par ordre de publication. */
   readonly patchNotes: PatchNoteRecord[];
+  /** Les noms des chaînes suivies, dans l'ordre. */
+  followedChannels: readonly string[];
   projections?: Projections;
 }
 
@@ -520,6 +522,13 @@ export function inMemoryStore(): InMemoryStore {
         return Promise.resolve(id);
       },
     },
+    followedChannels: {
+      list: (organizationId) => Promise.resolve(find(organizationId).followedChannels),
+      replaceAll(organizationId, logins) {
+        find(organizationId).followedChannels = logins;
+        return Promise.resolve();
+      },
+    },
     teams: {
       find(organizationId, teamId) {
         const team = organizations.get(organizationId)?.teams.get(teamId);
@@ -860,6 +869,7 @@ export function inMemoryStore(): InMemoryStore {
         commandLog: [],
         publishers: new Map(),
         patchNotes: [],
+        followedChannels: [],
       });
     },
     addMember(organizationId, userId, role) {

@@ -192,3 +192,4 @@ export type {
   SheetTeam,
 } from './match/commentator-sheet.ts';
 export type { Anecdote } from './match/anecdotes.ts';
+export { channelLogin } from './stream/channel.ts';

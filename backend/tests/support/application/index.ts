@@ -20,6 +20,7 @@ export { describeCorrectMatchContract } from './correct-match-contract.ts';
 export { describeDeleteMatchContract } from './delete-match-contract.ts';
 export { describeChangeEventMvpContract } from './change-event-mvp-contract.ts';
 export { describeRegistrationContract } from './registration-contract.ts';
+export { describeFollowedChannelsContract } from './followed-channels-contract.ts';
 export { describePatchNoteContract } from './patch-note-contract.ts';
 export { describeSimulateRulesContract } from './simulate-rules-contract.ts';
 export { describeSeasonContract } from './season-contract.ts';
