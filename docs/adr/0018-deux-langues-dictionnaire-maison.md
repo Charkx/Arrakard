@@ -1,6 +1,6 @@
 # 0018 — Deux langues, un dictionnaire maison
 
-- **Statut** : Accepté ; chemins amendés par [0025](0025-un-front-un-back.md)
+- **Statut** : Accepté ; amendé par [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) (aperçu de lien en français seulement) ; chemins amendés par [0025](0025-un-front-un-back.md)
 - **Date** : 2026-11-12
 
 > **Amendé par [0025](0025-un-front-un-back.md)**. Le dépôt n'a plus que trois paquets :
