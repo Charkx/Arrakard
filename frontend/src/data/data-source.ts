@@ -1,3 +1,4 @@
+import type { LiveStream } from '@arrakis/backend/domain';
 import type { AlbumData, PlayerSeasonReview } from '../features/album/album.ts';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
@@ -15,6 +16,8 @@ import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 export interface DataSource {
   /** L'accueil : les éditions, la saison active et le récap de la dernière publication. */
   loadHome(): Promise<HomeData>;
+  /** La chaîne suivie en direct ; null si personne ne diffuse. Échoue si on n'a pas pu le savoir. */
+  loadLiveStatus(): Promise<LiveStream | null>;
   loadLeaderboard(): Promise<LeaderboardData>;
   /** Les joueurs de la saison en cours avec leurs alias, sans les profils fusionnés. */
   loadGallery(): Promise<GalleryData>;

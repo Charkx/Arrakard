@@ -1,0 +1,149 @@
+/* Le direct sur l'accueil (maquette : `hub-live`). Jetons de la charte seulement (ADR 0041). */
+.home-live {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 640px;
+}
+
+.home-live-badge,
+.home-live-watch {
+  border-radius: var(--radius-block);
+  background: var(--twitch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink);
+}
+
+.home-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+}
+
+.home-live-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.home-live-title,
+.home-live-channel {
+  /* Le fond Flux passe derrière : le voile garde le texte lisible, comme `home-next`. */
+  background: var(--flux-veil, transparent);
+  overflow-wrap: anywhere;
+}
+
+/* Cinq lignes au plus : au-delà, un titre très long s'arrête par des points de suspension. */
+.home-live-title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: var(--space-3) 0 var(--space-2);
+  font: 700 clamp(24px, 4vw, 32px) / 1.2 var(--font-sans);
+  color: var(--ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+
+.home-live-channel {
+  margin: 0;
+  font: 400 16px / 24px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.home-live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.home-live-watch,
+.home-live-match {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-5);
+  text-decoration: none;
+}
+
+.home-live-watch:hover,
+.home-live-still button:hover {
+  background: color-mix(in srgb, var(--twitch) 85%, var(--surface-page));
+}
+
+.home-live-match {
+  border-radius: var(--radius-block);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-inset);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink);
+}
+
+.home-live-match:hover {
+  background: var(--line);
+}
+
+/* L'image fixe et le lecteur ont la même place : rien ne bouge au clic. Au moins
+   400 × 300 px, la taille que Twitch demande ; le filet est une ombre, pour ne rien en prendre. */
+.home-live-video {
+  flex: none;
+  width: min(100%, 624px);
+  min-height: 300px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--radius-block);
+  box-shadow: 0 0 0 2px var(--twitch);
+}
+
+/* Une carte de jeu stylisée : la rivière en diagonale, et une base à chaque bout. */
+.home-live-still {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background:
+    radial-gradient(
+      circle at 12% 92%,
+      color-mix(in srgb, var(--brand-teal) 35%, var(--surface)) 24%,
+      transparent 24.4%
+    ),
+    radial-gradient(
+      circle at 88% 8%,
+      color-mix(in srgb, var(--brand-coral) 35%, var(--surface)) 24%,
+      transparent 24.4%
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent 44%,
+      color-mix(in srgb, var(--brand-violet) 30%, var(--surface)) 44.2% 55.8%,
+      transparent 56%
+    ),
+    var(--surface);
+}
+
+.home-live-still button {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--twitch);
+  font: 700 16px / 24px var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.home-live-still p {
+  max-width: 360px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-block);
+  background: var(--surface-page);
+  font: 500 13px / 20px var(--font-sans);
+  text-align: center;
+  color: var(--ink-2);
+}

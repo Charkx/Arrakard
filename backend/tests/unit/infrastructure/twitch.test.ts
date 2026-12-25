@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { twitchChannels, type TwitchKey } from '#infrastructure/twitch.ts';
+import { twitchChannels, twitchStreams, type TwitchKey } from '#infrastructure/twitch.ts';
 
 const KEY: TwitchKey = { clientId: 'id-public', clientSecret: 'cle-tres-secrete' };
 const TOKEN = 'jeton-d-application';
@@ -128,5 +128,126 @@ describe('demander une chaîne à Twitch', () => {
 
     expect(failure.message).toBe('Twitch ne répond pas.');
     expect(failure.cause).toBeUndefined();
+  });
+});
+
+/** Un faux Twitch dont on choisit chaque réponse, avec une horloge à la main. */
+function streaming({
+  token = (n: number) => Response.json({ access_token: `jeton-${String(n)}`, expires_in: 3_600 }),
+  streams = () => Response.json({ data: [] }),
+}: {
+  token?: (n: number) => Response;
+  streams?: (n: number) => Response;
+} = {}) {
+  const asked = { tokens: 0, streams: [] as Request[] };
+  let now = 0;
+  const directory = twitchStreams(
+    KEY,
+    (input, init) => {
+      const request = new Request(input, init);
+      if (request.url.startsWith('https://id.twitch.tv/')) {
+        return Promise.resolve(token(++asked.tokens));
+      }
+      asked.streams.push(request);
+      return Promise.resolve(streams(asked.streams.length));
+    },
+    () => now,
+  );
+  return {
+    directory,
+    asked,
+    wait: (seconds: number) => {
+      now += seconds * 1000;
+    },
+  };
+}
+
+const aStream = (overrides: object = {}) => ({
+  id: '1',
+  user_login: 'phares_tv',
+  user_name: 'Phares_TV',
+  type: 'live',
+  title: 'Finale',
+  ...overrides,
+});
+
+describe('demander à Twitch qui est en direct', () => {
+  it('demande toutes les chaînes d’un coup, et rend celles qui diffusent avec leur titre', async () => {
+    const { directory, asked } = streaming({
+      streams: () => Response.json({ data: [aStream()], pagination: {} }),
+    });
+
+    expect(await directory.liveAmong(['arrakis_esport', 'phares_tv'])).toEqual([
+      { channel: 'phares_tv', title: 'Finale' },
+    ]);
+    // `first` : sans lui, Twitch ne rend que vingt chaînes.
+    expect(asked.streams.map(({ url }) => url)).toEqual([
+      'https://api.twitch.tv/helix/streams?first=100&user_login=arrakis_esport&user_login=phares_tv',
+    ]);
+  });
+
+  it('ne demande que les cent premières chaînes, le plus que Twitch accepte', async () => {
+    const { directory, asked } = streaming();
+
+    await directory.liveAmong(Array.from({ length: 101 }, (_, i) => `c${String(i)}`));
+
+    const logins = new URL(asked.streams[0]?.url ?? '').searchParams.getAll('user_login');
+    expect(logins).toHaveLength(100);
+    expect(logins.at(-1)).toBe('c99');
+  });
+
+  it('ne prend pas pour un direct une diffusion que Twitch dit en erreur', async () => {
+    const { directory } = streaming({
+      streams: () => Response.json({ data: [aStream({ type: '' })] }),
+    });
+
+    expect(await directory.liveAmong(['phares_tv'])).toEqual([]);
+  });
+
+  it('borne le titre, écrit par un tiers, sans couper un émoji', async () => {
+    const { directory } = streaming({
+      streams: () => Response.json({ data: [aStream({ title: ` ${'🏆'.repeat(200)}` })] }),
+    });
+
+    const [stream] = await directory.liveAmong(['phares_tv']);
+
+    expect(stream?.title).toBe('🏆'.repeat(140));
+  });
+
+  it('garde son jeton d’une demande à l’autre, et en prend un autre avant qu’il expire', async () => {
+    const { directory, asked, wait } = streaming();
+    await directory.liveAmong(['un']);
+
+    wait(3_500);
+    await directory.liveAmong(['un']);
+    expect(asked.tokens).toBe(1);
+
+    wait(60);
+    await directory.liveAmong(['un']);
+    expect(asked.tokens).toBe(2);
+    expect(asked.streams.at(-1)?.headers.get('Authorization')).toBe('Bearer jeton-2');
+  });
+
+  it('quand Twitch refuse le jeton gardé, en prend un autre et redemande', async () => {
+    const { directory, asked } = streaming({
+      streams: (n) =>
+        n === 2 ? new Response(null, { status: 401 }) : Response.json({ data: [aStream()] }),
+    });
+    await directory.liveAmong(['phares_tv']);
+
+    expect(await directory.liveAmong(['phares_tv'])).toHaveLength(1);
+    expect(asked.tokens).toBe(2);
+    expect(asked.streams).toHaveLength(3);
+  });
+
+  it('ne redemande qu’une fois si Twitch refuse aussi le nouveau jeton', async () => {
+    const { directory, asked } = streaming({ streams: () => new Response(null, { status: 401 }) });
+
+    await expect(directory.liveAmong(['un'])).rejects.toMatchObject({
+      reason: 'twitch_unavailable',
+      message: 'Twitch a répondu 401.',
+    });
+    expect(asked.tokens).toBe(2);
+    expect(asked.streams).toHaveLength(2);
   });
 });

@@ -1,4 +1,4 @@
-import { registrationsOpen } from '@arrakis/backend/domain';
+import { registrationsOpen, type LiveStream } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
@@ -31,6 +31,8 @@ import {
 } from './home.ts';
 import { HomeModules } from './HomeModules.tsx';
 import { LastRecap } from './LastRecap.tsx';
+import { agendaWithNext, streamedOn, useLive } from './live.ts';
+import { LiveNow } from './LiveNow.tsx';
 import './home.css';
 
 const loadHome = (source: DataSource): Promise<HomeData> => source.loadHome();
@@ -39,6 +41,10 @@ const loadHome = (source: DataSource): Promise<HomeData> => source.loadHome();
 export function HomePage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadHome, null);
+  // Demandé à part : l'accueil s'affiche sans l'attendre, et ne dit rien d'un échec.
+  const live = useLive(
+    loaded.status === 'ready' && streamedOn(loaded.data, todayInParis()).length > 0,
+  );
   usePageTitle(t('home.title'));
 
   return (
@@ -56,12 +62,12 @@ export function HomePage() {
         </>
       }
     >
-      {loaded.status === 'ready' && <Home data={loaded.data} />}
+      {loaded.status === 'ready' && <Home data={loaded.data} live={live} />}
     </LoadArea>
   );
 }
 
-function Home({ data }: { readonly data: HomeData }) {
+function Home({ data, live }: { readonly data: HomeData; readonly live: LiveStream | null }) {
   const { editions, players, plannedEndDate, lastRecap, scheduledMatches } = data;
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
@@ -71,19 +77,25 @@ function Home({ data }: { readonly data: HomeData }) {
   return (
     <>
       <div className="home-hero">
-        {nextEdition === null ? (
-          <NoNextEdition />
+        {live !== null ? (
+          <LiveNow live={live} editions={streamedOn(data, today)} />
         ) : (
-          <NextEdition edition={nextEdition} today={today} />
+          <>
+            {nextEdition === null ? (
+              <NoNextEdition />
+            ) : (
+              <NextEdition edition={nextEdition} today={today} />
+            )}
+            {top3.length > 0 && <TopThree players={top3} />}
+          </>
         )}
-        {top3.length > 0 && <TopThree players={top3} />}
       </div>
       <div className="home-columns">
         {lastRecap !== null && (
           <LastRecap recap={lastRecap} mvpTier={tierOfMvp(lastRecap, players)} today={today} />
         )}
         <Agenda
-          agenda={agenda}
+          agenda={live === null ? agenda : agendaWithNext(agenda, nextEdition, today)}
           scheduled={scheduledMatches}
           seasonEndsIn={daysToSeasonEnd(plannedEndDate, today)}
           today={today}

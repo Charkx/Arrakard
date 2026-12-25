@@ -29,6 +29,7 @@ const PAGES: readonly {
     address: '/?home=recap-noms-longs',
     shows: 'Aucune note ne monte',
   },
+  { name: 'accueil-en-direct', address: '/?home=en-direct', shows: 'Regarder sur Twitch' },
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
@@ -408,6 +409,63 @@ for (const { width, folder } of [
     });
   }
 }
+
+for (const [width, folder] of [
+  [1320, 'desktop'],
+  [448, 'etroit'],
+] as const) {
+  test(`en ${width} px, le lecteur Twitch ne se charge qu’au clic, à la taille demandée`, async ({
+    page,
+    baseURL,
+  }) => {
+    if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+    const problems = await isolate(page, baseURL);
+    // Un faux lecteur : le vrai Twitch n'est jamais appelé.
+    const asked: string[] = [];
+    await page.route('https://player.twitch.tv/**', (route) => {
+      asked.push(route.request().url());
+      return route.fulfill({
+        contentType: 'text/html',
+        body: '<body style="margin:0;background:#18181b">',
+      });
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await page.goto(demoUrl('/?home=en-direct'));
+    const launch = page.getByRole('button', { name: 'Lancer la vidéo' });
+    await expect(launch).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    const still = await page.locator('.home-live-video').boundingBox();
+    expect(asked, 'Twitch est appelé avant le clic').toEqual([]);
+
+    await launch.click();
+
+    const player = page.locator('iframe[title="Lecteur Twitch de phares_tv"]');
+    await expect(player).toBeFocused();
+    await expect
+      .poll(() => asked)
+      .toEqual(['https://player.twitch.tv/?channel=phares_tv&parent=127.0.0.1&muted=true']);
+    const box = await player.boundingBox();
+    expect(box, 'La page bouge au clic').toEqual(still);
+    expect(box?.width).toBeGreaterThanOrEqual(400);
+    expect(box?.height).toBeGreaterThanOrEqual(300);
+    await page.evaluate(() => document.fonts.ready);
+    await waitForFlux(page);
+    await page.screenshot({
+      path: `screens/${folder}/accueil-en-direct-video.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    expect(problems).toEqual([]);
+  });
+}
+
+test('en 390 px, le direct ne propose que « Regarder sur Twitch »', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/?home=en-direct');
+
+  await expect(page.getByRole('link', { name: 'Regarder sur Twitch' })).toBeVisible();
+  await expect(page.locator('.home-live-video')).toHaveCount(0);
+});
 
 test('en 390 px, le classement garde rang, joueur et note quand le reste défile', async ({
   page,

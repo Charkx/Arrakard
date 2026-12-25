@@ -1,5 +1,6 @@
 import {
   followChannel,
+  liveStatus,
   publishAndAnnounce,
   readPublicationPreview,
   readRulesSimulation,
@@ -18,8 +19,10 @@ import { postgresUnitOfWork, systemClock } from './commands.ts';
 import { discordGateway } from './discord.ts';
 import { discordChannel } from './discord-webhook.ts';
 import { commandHandler, requestHandler, type CommandContract } from './http.ts';
+import { liveStatusHandler, withinDatabaseLimit } from './live-status.ts';
+import { readFollowedChannels } from './read.ts';
 import { supabaseAuthenticator } from './supabase-auth.ts';
-import { twitchChannels } from './twitch.ts';
+import { twitchChannels, twitchStreams, type TwitchKey } from './twitch.ts';
 
 /** Les variables d'une Edge Function dont une commande a besoin. */
 type Env = Readonly<Record<string, string | undefined>>;
@@ -57,13 +60,33 @@ export function edgeCommandHandler<Input, Outcome>(
   );
 }
 
+const twitchKey = (env: Env): TwitchKey => ({
+  clientId: env.TWITCH_CLIENT_ID,
+  clientSecret: env.TWITCH_CLIENT_SECRET,
+});
+
+/** Écrit une erreur au journal de l'Edge Function. */
+const reportError = (context: string, error: unknown): void => {
+  console.error(context, error);
+};
+
 /** Le gestionnaire HTTP de « suivre une chaîne », qui demande à Twitch si elle existe (ADR 0059). */
 export function edgeFollowChannelHandler(env: Env): (request: Request) => Promise<Response> {
-  const channels = twitchChannels({
-    clientId: env.TWITCH_CLIENT_ID,
-    clientSecret: env.TWITCH_CLIENT_SECRET,
-  });
+  const channels = twitchChannels(twitchKey(env));
   return edgeCommandHandler(followChannel(channels), followChannelRequest, env);
+}
+
+/** Le gestionnaire HTTP de « qui est en direct ? », sans connexion (ADR 0059). */
+export function edgeLiveStatusHandler(env: Env): (request: Request) => Promise<Response> {
+  const db = database(env);
+  return liveStatusHandler(
+    liveStatus({
+      followedBy: (slug) => withinDatabaseLimit(readFollowedChannels(db, slug)),
+      twitch: twitchStreams(twitchKey(env)),
+      clock: systemClock,
+      reportError,
+    }),
+  );
 }
 
 /** Le gestionnaire HTTP de la synchronisation du rôle Discord (ADR 0030). */
@@ -98,9 +121,7 @@ export function edgePublishEditionHandler(env: Env): (request: Request) => Promi
       webhookUrlOf: (slug) => env[webhookVariable(slug)],
       siteUrl: env.SITE_URL,
     }),
-    reportError: (context: string, error: unknown) => {
-      console.error(context, error);
-    },
+    reportError,
   };
   return requestHandler(
     'publishEdition',
