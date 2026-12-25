@@ -1,6 +1,6 @@
 # 0010 — Travailler avec un agent : trois portes, trois modes
 
-- **Statut** : Accepté, amendé par [0043](0043-l-agent-seul-jusqu-a-la-bascule.md) (l'agent seul jusqu'à la bascule, le modèle selon le mode)
+- **Statut** : Accepté, amendé par [0043](0043-l-agent-seul-jusqu-a-la-bascule.md) (l'agent seul jusqu'à la bascule, le modèle selon le mode), puis par [0066](0066-autonomie-par-milestone.md) (plus de mode Ensemble, l'autonomie par milestone)
 - **Date** : 2026-11-11
 
 ## Contexte

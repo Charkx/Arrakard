@@ -1,6 +1,6 @@
 # 0021 — Le projet v2 sert de staging jusqu'à la bascule
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0065](0065-la-v1-est-arretee-sans-bascule.md) (pas de bascule, le projet v2 est la production)
 - **Date** : 2026-11-19
 - **Amende** : [0002](0002-supabase-source-de-verite.md) (environnements), [0008](0008-multi-tenant-et-portabilite.md) (une seule organisation), [0020](0020-heberger-le-site-en-lecture.md) (essais)
 

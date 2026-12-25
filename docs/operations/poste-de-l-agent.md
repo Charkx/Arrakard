@@ -19,7 +19,6 @@ s'enlève.
 
 - `gh`, qui y échoue sur une erreur TLS ;
 - créer ou changer de branche : la commande y échoue à moitié ;
-- `pnpm check` : Prettier s'y heurte à `frontend/.env.example` ;
 - `pnpm screens`, qui ouvre un port local et un navigateur.
 
 Avant de revenir sur `main`, l'avancer d'abord : `git fetch origin main:main`, puis
@@ -43,4 +42,3 @@ copie de travail (`git worktree add`).
 - `gh pr merge` peut être refusé par le contrôle du mode automatique. Finir la CI et
   la revue, puis demander à Charly son accord pour cette PR précise, sans chercher
   un autre chemin.
-- Une PR s'ouvre toujours vers `main`, jamais vers la branche d'une autre PR.
