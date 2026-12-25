@@ -100,9 +100,7 @@ function Header({ data: { edition, matchday, teams } }: { readonly data: Comment
       />
       {/* Dans un bloc, contrairement aux autres en-têtes : c'est ce que montre la capture. */}
       <Block>
-        <p className="cs-about">
-          {t('sheet.about', { edition: about.filter(Boolean).join(' · ') })}
-        </p>
+        <p className="cs-about">{t('sheet.about', { match: about.filter(Boolean).join(' · ') })}</p>
         <h1 className="cs-teams">
           <Team team={teams[0].team} /> <span className="cs-versus">{t('sheet.versus')}</span>{' '}
           <Team team={teams[1].team} />
