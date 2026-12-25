@@ -40,6 +40,12 @@ const domainRatings = new Map(
     .map((r) => [r.playerId, r.rating.rating]),
 );
 
+describe('demander qui est en direct à la fonction locale', () => {
+  it('répond « personne » tant qu’aucune chaîne n’est suivie', async () => {
+    expect(await supabaseSource().loadLiveStatus()).toBeNull();
+  });
+});
+
 describe('lire le classement dans la base locale', () => {
   it('donne la saison en cours, et pour chaque joueur la note que calcule le domaine', async () => {
     const { seasonName, entries } = await supabaseSource().loadLeaderboard();

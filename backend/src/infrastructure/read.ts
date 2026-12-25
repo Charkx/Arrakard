@@ -16,6 +16,17 @@ import { BADGE_KINDS, SEASON_REWARD_KINDS, type Drafts, type Facts } from '../do
 import type { ProjectionRows } from './projections.ts';
 import type { Db } from './tables.ts';
 
+/** Les chaînes suivies d'une organisation, dans l'ordre ; aucune si son nom court est inconnu. */
+export async function readFollowedChannels(
+  db: Db,
+  organizationSlug: string,
+): Promise<readonly string[]> {
+  const rows = await db<{ login: string }[]>`
+    select c.login from followed_channels c join organizations o on o.id = c.organization_id
+    where o.slug = ${organizationSlug} order by c.position`;
+  return rows.map((row) => row.login);
+}
+
 /** Les faits publiés d'une organisation, pour `project()` : les brouillons n'y sont pas (ADR 0012). */
 export async function readFacts(db: Db, organizationId: string): Promise<Facts> {
   const seasons = await db<SeasonRow[]>`

@@ -49,6 +49,7 @@ import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import type { ScheduledMatch } from '../shared/scheduled-matches.ts';
 import { todayInParis } from '../shared/today.ts';
 import type { DataSource } from './data-source.ts';
+import { loadLiveStatus } from './live-status.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import type { PlayerCustomization } from '../features/player/customization.ts';
 import type {
@@ -82,7 +83,8 @@ interface LeaderboardViewRow {
 }
 
 /** Lit la base par l'API de Supabase : en local par défaut, sinon celle des variables. */
-export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()): DataSource {
+export function supabaseSource(config = supabaseConfig()): DataSource {
+  const { api, key, organizationSlug } = config;
   // Le site ne fait que lire des vues : l'API REST suffit, sans la bibliothèque
   // complète de Supabase (connexion, stockage, temps réel), trop lourde sur mobile.
   const client = new PostgrestClient(`${api}/rest/v1`, {
@@ -90,6 +92,7 @@ export function supabaseSource({ api, key, organizationSlug } = supabaseConfig()
   });
   return {
     loadHome: () => loadHome(client, organizationSlug),
+    loadLiveStatus: () => loadLiveStatus(config),
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
     loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),

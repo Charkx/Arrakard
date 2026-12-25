@@ -199,3 +199,5 @@ export type {
 } from './match/commentator-sheet.ts';
 export type { Anecdote } from './match/anecdotes.ts';
 export { channelLogin } from './stream/channel.ts';
+export { firstLive } from './stream/live.ts';
+export type { LiveStream } from './stream/live.ts';
