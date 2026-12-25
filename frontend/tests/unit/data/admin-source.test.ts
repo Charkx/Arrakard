@@ -15,7 +15,7 @@ describe('lazyAdminSource', () => {
         deleteMatch: () => Promise.resolve({ eventMvpRemoved: true }),
         changeEventMvp: () => Promise.resolve(),
         lastEditionChange: () => Promise.resolve(null),
-        ratingRules: () => Promise.resolve('e1_e2' as const),
+        latestRules: () => Promise.resolve({ rules: 'e1_e2' as const, formulaNumber: 1 }),
         activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
         openSeason: () => Promise.resolve(),
         closeSeason: () => Promise.resolve(),
@@ -33,6 +33,11 @@ describe('lazyAdminSource', () => {
         archiveEdition: () => Promise.resolve(),
         closeEdition: () => Promise.resolve(),
         recordMatch: () => Promise.resolve(2),
+        scheduledMatches: () => Promise.resolve(null),
+        scheduleMatch: () => Promise.resolve(),
+        correctScheduledMatch: () => Promise.resolve(),
+        ruleScheduledMatch: () => Promise.resolve(),
+        deleteScheduledMatch: () => Promise.resolve(),
         importDirectory: () => Promise.resolve({ players: [], teamTags: [] }),
         importedIn: () => Promise.resolve(null),
         publicationPreview: () =>
@@ -45,6 +50,18 @@ describe('lazyAdminSource', () => {
           }),
         publishEdition: () =>
           Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const }),
+        simulateRules: () =>
+          Promise.resolve({
+            previousRules: 'v1' as const,
+            betweenSeasons: true,
+            shifts: [],
+            unlisted: 0,
+          }),
+        publishPatchNote: () => Promise.resolve(),
+        followedChannels: () => Promise.resolve(['un']),
+        followChannel: () => Promise.resolve(),
+        unfollowChannel: () => Promise.resolve(),
+        reorderFollowedChannels: () => Promise.resolve(),
         importEdition: () =>
           Promise.resolve({ matches: 3, createdPlayers: 0, createdTeams: 0, transfers: 0 }),
       }),
@@ -56,13 +73,24 @@ describe('lazyAdminSource', () => {
     expect(await admin.draftMatches('e-1')).toEqual([]);
     expect(await admin.editionMatches('e-1')).toEqual([]);
     expect(await admin.registrations('e-1')).toBeNull();
+    expect(await admin.scheduledMatches('e-1')).toBeNull();
+    const scheduled = {
+      matchday: 3,
+      teamIds: ['t-1', 't-2'] as const,
+      date: '2026-12-18',
+      time: '21:00',
+    };
+    await admin.scheduleMatch('e-1', 2, scheduled);
+    await admin.correctScheduledMatch('e-1', 3, 'sm-1', scheduled);
+    await admin.ruleScheduledMatch('e-1', 4, 'sm-1', { kind: 'cancelled' });
+    await admin.deleteScheduledMatch('e-1', 5, 'sm-1');
     await admin.removeRegistration('e-1', 'r-1');
     expect(await admin.correctMatch('e-1', 2, 'm-1', blankMatch())).toEqual({
       eventMvpRemoved: false,
     });
     expect(await admin.deleteMatch('e-1', 2, 'm-1')).toEqual({ eventMvpRemoved: true });
     await admin.changeEventMvp('e-1', 2, null);
-    expect(await admin.ratingRules()).toBe('e1_e2');
+    expect((await admin.latestRules()).rules).toBe('e1_e2');
     expect(await admin.activeSeason()).toEqual({ id: 's-3', name: 'Saison 3' });
     await admin.openSeason('Saison 4', 2027);
     await admin.closeSeason('s-3');
@@ -118,6 +146,17 @@ describe('lazyAdminSource', () => {
     ).toBe(3);
     expect((await admin.publicationPreview('e-1')).version).toBe(3);
     expect((await admin.publishEdition('e-1', 3, null)).publicationId).toBe('pub-1');
+    expect((await admin.simulateRules('e1_e2')).previousRules).toBe('v1');
+    await admin.publishPatchNote('e1_e2', {
+      title: 'Titre',
+      reason: 'Raison',
+      changeBefore: 'Avant',
+      changeAfter: 'Après',
+    });
+    expect(await admin.followedChannels()).toEqual(['un']);
+    await admin.followChannel('deux');
+    await admin.unfollowChannel('un');
+    await admin.reorderFollowedChannels(['un', 'deux'], ['deux', 'un']);
     await admin.archiveEdition('e-1', 3);
     expect(load).toHaveBeenCalledOnce();
   });

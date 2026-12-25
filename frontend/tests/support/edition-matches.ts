@@ -80,6 +80,7 @@ export function servingMatches(
     editionForm: vi.fn(() => Promise.resolve(form)),
     editionMatches: vi.fn(() => Promise.resolve([...matches])),
     registrations: () => Promise.resolve([]),
+    scheduledMatches: () => Promise.resolve(null),
     correctMatch: vi.fn<AdminSource['correctMatch']>(() =>
       Promise.resolve({ eventMvpRemoved: false }),
     ),

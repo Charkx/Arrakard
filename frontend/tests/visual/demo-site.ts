@@ -1,4 +1,4 @@
-import { explainRating, tierOf, type Career } from '@arrakis/backend/domain';
+import { explainRating, tierOf, type Career, type LiveStream } from '@arrakis/backend/domain';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
@@ -8,6 +8,7 @@ import type { PlayerProfile } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
 import {
+  aBadge,
   aHeader,
   aHomeRecap,
   anUpcomingInhouse,
@@ -15,15 +16,20 @@ import {
   aMatch,
   anEntry,
   aProfile,
+  aCommentatorSheet,
   aSeasonCard,
+  aStarter,
   aStep,
   aTeam,
   aTeamMatch,
+  aPatchNote,
+  aShift,
   NOBODY,
   REFUSED,
   type SiteData,
 } from '#support/site-data.ts';
 import type { HomeData } from '#src/features/home/home.ts';
+import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
@@ -338,6 +344,53 @@ const LEAGUE_TEAMS = [
   archived: false,
 }));
 
+const HOME_LEAGUE = aHeader({
+  editionId: 'e-2',
+  name: 'Ligue des Marées',
+  type: 'league_div2',
+  date: '2026-12-04',
+  streamed: true,
+  hasPublishedResults: true,
+});
+
+/** Le match à venir de ces deux équipes de la Div 2. */
+function aDemoScheduled(
+  matchday: number,
+  startsAt: string,
+  tags: readonly [string, string],
+  ruling: ScheduledMatch['ruling'] = null,
+): ScheduledMatch {
+  const [a, b] = tags.map((tag) => {
+    const team = LEAGUE_TEAMS.find((known) => known.tag === tag);
+    return { id: team?.id ?? tag, tag, name: team?.name ?? tag };
+  });
+  if (a === undefined || b === undefined) throw new Error('Il faut deux équipes.');
+  return {
+    scheduledMatchId: `sm-${String(matchday)}-${tags.join('-')}`,
+    editionId: 'e-2',
+    matchday,
+    startsAt,
+    teams: [a, b],
+    ruling,
+  };
+}
+
+/**
+ * Ce qui reste à jouer dans la Ligue des Marées : une fin de journée, puis la suivante. Avant, un
+ * match annulé et un forfait (ADR 0064).
+ */
+const SCHEDULED = [
+  aDemoScheduled(1, '2026-12-04T21:15:00.000Z', ['MAR', 'VNT'], { kind: 'cancelled' }),
+  aDemoScheduled(2, '2026-12-11T21:15:00.000Z', ['GGL', 'VNT'], {
+    kind: 'forfeit',
+    teamId: 't-VNT',
+  }),
+  aDemoScheduled(3, '2026-12-18T20:00:00.000Z', ['PHA', 'VNT']),
+  aDemoScheduled(3, '2026-12-18T21:15:00.000Z', ['MAR', 'GGL']),
+  aDemoScheduled(4, '2027-01-08T20:00:00.000Z', ['GGL', 'PHA']),
+  aDemoScheduled(4, '2027-01-08T21:15:00.000Z', ['PHA', 'MAR']),
+];
+
 /** La frise de Lanterne : une hausse, une baisse, puis sa carte d'aujourd'hui. */
 const TIMELINE = [
   aStep({ editionName: 'IH des Phares', games: 1 }),
@@ -376,6 +429,36 @@ const TIMELINE = [
   }),
 ];
 
+const HARBOUR_NIGHT = {
+  editionId: 'e-1',
+  editionName: 'IH des Phares',
+  editionDate: '2026-11-20',
+};
+const GREAT_LAN = {
+  editionId: 'e-lan',
+  editionName: 'LAN des Gardiens du Grand Large',
+  editionDate: '2026-10-17',
+};
+
+/** Les badges inventés de Lanterne : un par rareté au moins, un gagné souvent, une LAN. */
+const BADGES = [
+  aBadge({ ...GREAT_LAN, kind: 'champion' }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'flawless', count: 2 }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'unbeaten' }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'executioner' }),
+  aBadge({ ...GREAT_LAN, kind: 'lan' }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'attendee' }),
+  aBadge({ ...GREAT_LAN, kind: 'attendee' }),
+  ...[1, 2, 3, 4].map((month) =>
+    aBadge({
+      kind: 'attendee',
+      editionId: `e-old-${String(month)}`,
+      editionName: `IH des Embruns #${String(month)}`,
+      editionDate: `2026-0${String(month)}-14`,
+    }),
+  ),
+];
+
 /** Les cartes de la saison ; l'équipe de Zaun n'en a pas. */
 const CARDS = [
   ...entries,
@@ -390,6 +473,7 @@ const TEAM_COLORS = [
 const NO_RESULT = {
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],
@@ -456,9 +540,142 @@ const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) =>
       : { ...aSeasonCard({ playerId, rating: 88 - i * 6 }), tier: tierOf(88 - i * 6), role },
 }));
 
+/** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
+const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
+
+const DEMO_SHIFTS = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
+  const ratingBefore = RATINGS_BEFORE[i] ?? null;
+  // Le dernier n'avait que des escales : il n'a plus de note.
+  const ratingAfter = i === PLAYERS.length - 1 ? null : (RATINGS[i] ?? null);
+  return aShift({
+    playerId,
+    nickname,
+    teamTag: team,
+    dominantRole: role,
+    ratingBefore,
+    ratingAfter,
+    tierBefore: ratingBefore === null ? null : tierOf(ratingBefore),
+    tierAfter: ratingAfter === null ? null : tierOf(ratingAfter),
+  });
+});
+
+/** De `v1` à `e1_e2` : la formule en vigueur compte tout, donc chacun a déjà une note. */
+const SIMULATED_SHIFTS = DEMO_SHIFTS.map((shift) =>
+  shift.ratingBefore === null ? { ...shift, ratingBefore: 71, tierBefore: tierOf(71) } : shift,
+);
+
+const PATCH_NOTES = [
+  aPatchNote({
+    patchNoteId: 'n-2',
+    formulaNumber: 2,
+    publishedAt: '2026-12-10T18:00:00.000Z',
+    title: 'Les escales comptent moins',
+    reason: 'Une règle inventée, pour les captures.\n\nElle tient en deux paragraphes.',
+    changeBefore: 'Escale : poids 2',
+    changeAfter: 'Escale : poids 1',
+    shifts: DEMO_SHIFTS,
+  }),
+  aPatchNote({ publishedAt: '2026-08-20T18:00:00.000Z', betweenSeasons: true, shifts: [] }),
+];
+
+/** Les titulaires d'une équipe de ligue, avec cinq parties chacun dans la saison. */
+const sheetStarters = (tag: string) =>
+  PLAYERS.filter(({ team }) => team === tag).map(({ playerId, nickname, champion, line }) =>
+    aStarter(nickname, entries.find((entry) => entry.playerId === playerId) ?? null, {
+      playerId,
+      performances: [1, 2, 3, 4, 5].map((matchNumber) => ({
+        champion: matchNumber % 2 === 0 ? 'KSante' : champion,
+        editionId: 'e-1',
+        editionDate: '2026-11-21',
+        matchNumber,
+        result: (matchNumber + line) % 3 === 0 ? 'loss' : 'win',
+        kills: 4,
+        deaths: 3,
+        assists: 7,
+      })),
+      eventMvps: nickname === 'Misaine' ? 1 : 0,
+    }),
+  );
+
+/** Un match de ligue joué par les Phares contre les Marées, vu par les Phares. */
+const aPastMatch = (matchNumber: number, won: boolean, isFinal = false) => ({
+  matchId: `m-${String(matchNumber)}`,
+  matchNumber,
+  matchday: isFinal ? null : matchNumber,
+  isFinal,
+  editionId: 'e-finie',
+  editionName: 'Ligue des Gardiens du Grand Large',
+  editionDate: '2026-10-03',
+  won,
+});
+const PAST_MATCHES = [aPastMatch(1, false), aPastMatch(2, true), aPastMatch(3, true, true)];
+
+const [MAREES, PHARES, GARDIENS] = LEAGUE_TEAMS;
+
+/** La fiche des Phares contre les Marées, puis ses cas limites. */
+const SHEET = aCommentatorSheet({
+  edition: { editionId: 'e-2', name: 'Ligue des Marées' },
+  matchday: 4,
+  teams: [
+    { ...(PHARES && { team: PHARES }), starters: sheetStarters('PHA'), matches: PAST_MATCHES },
+    {
+      ...(MAREES && { team: MAREES }),
+      starters: sheetStarters('MAR'),
+      matches: PAST_MATCHES.map((match) => ({ ...match, won: !match.won })),
+    },
+  ],
+});
+const withoutCards = (tag: string) =>
+  sheetStarters(tag).map((starter) => ({ ...starter, card: null, performances: [], eventMvps: 0 }));
+
 export const DEMO_SITE: SiteData = {
+  patchNotes: PATCH_NOTES,
+  sheets: {
+    'e-2/t-PHA/t-MAR': SHEET,
+    // Les Gardiens : un nom très long, trois titulaires, dont deux au même rôle.
+    'e-2/t-GGL/t-MAR': {
+      ...SHEET,
+      teams: [
+        {
+          team: GARDIENS ?? SHEET.teams[0].team,
+          starters: [
+            aStarter('Balise', { role: 'TOP', rating: 74, kda: 2.5 }),
+            aStarter('Apprentitimonierdugrandlarge', { role: 'JGL', rating: 93, kda: 7.1 }),
+            aStarter('Noroît', { role: 'JGL', rating: 61, kda: 1.4, games: 4 }),
+          ],
+          matches: [],
+        },
+        SHEET.teams[1],
+      ],
+    },
+    // Le début d'une saison : personne n'a encore de note.
+    'e-2/t-PHA/t-GGL': {
+      ...SHEET,
+      teams: [
+        { ...SHEET.teams[0], starters: withoutCards('PHA') },
+        { ...SHEET.teams[1], starters: withoutCards('MAR'), matches: [] },
+      ],
+    },
+    'e-2/t-MAR/t-PHA': {
+      ...SHEET,
+      teams: [
+        { ...SHEET.teams[1], starters: withoutCards('MAR') },
+        { ...SHEET.teams[0], starters: withoutCards('PHA') },
+      ],
+      cardsUnread: true,
+      matchesUnread: true,
+    },
+  },
   teams: {
     't-pha': aTeam({
+      teamId: 't-PHA',
+      divisions: ['div2'],
+      league: {
+        edition: HOME_LEAGUE,
+        matches: LEAGUE_MATCHES,
+        teamColors: LEAGUE_TEAMS,
+        scheduledMatches: SCHEDULED,
+      },
       roster: [
         ...TEAM_ROSTER,
         { playerId: 'p-coach', nickname: 'Amiral', status: 'coach', card: null },
@@ -504,6 +721,14 @@ export const DEMO_SITE: SiteData = {
       ...entries.map((e) => [e.playerId, { nickname: e.nickname, archived: false }] as const),
       ['p-epave', { nickname: 'Épave', archived: false }],
     ]),
+  },
+  reviews: {
+    's-3/p-lanterne': {
+      startRating: 61,
+      bestEdition: { name: 'ArrakIn House #5', gain: 14 },
+      position: { rank: 3, rankedPlayers: 10 },
+      eventMvpTitles: 1,
+    },
   },
   gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
   listedEditions: [
@@ -578,6 +803,7 @@ export const DEMO_SITE: SiteData = {
       profile: LANTERNE,
       matches: LANTERNE_MATCHES,
       timeline: TIMELINE,
+      badges: BADGES,
     },
     'p-fanal': {
       profile: FANAL,
@@ -591,6 +817,7 @@ export const DEMO_SITE: SiteData = {
     'p-embrun': {
       profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
       matches: [],
+      badges: [],
     },
     'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
     // Une carte Bronze dont le joueur a déjà débloqué des titres.
@@ -619,6 +846,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: INHOUSE_MATCHES,
+      scheduledMatches: [],
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
@@ -638,6 +866,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: FINISHED_LEAGUE_MATCHES,
+      scheduledMatches: [],
       participants: [],
       topRiser: { nickname: 'Misaine', gain: 14 },
       cards: CARDS,
@@ -713,6 +942,7 @@ export const DEMO_SITE: SiteData = {
       }),
       standings,
       matches: LEAGUE_MATCHES,
+      scheduledMatches: SCHEDULED,
       cards: CARDS,
       teamColors: LEAGUE_TEAMS,
     },
@@ -797,14 +1027,6 @@ export const DEMO_SITE: SiteData = {
   },
 };
 
-const HOME_LEAGUE = aHeader({
-  editionId: 'e-2',
-  name: 'Ligue des Marées',
-  type: 'league_div2',
-  date: '2026-12-04',
-  streamed: true,
-  hasPublishedResults: true,
-});
 /** Les éditions de l'accueil, autour de la prochaine. */
 const HOME_AGENDA = [
   HOME_LEAGUE,
@@ -855,13 +1077,28 @@ const HOME: HomeData = {
   playedEditions: [{ matchCount: 7 }, { matchCount: 7 }, { matchCount: 12 }],
   mostEventMvps: { playerId: 'p-epave', nickname: 'Épave', archived: false, titles: 2 },
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
+  scheduledMatches: SCHEDULED,
   seasonUnread: false,
   leagueUnread: false,
+};
+
+/** La chaîne en direct dans un état de l'accueil ; personne dans les autres. */
+export const DEMO_LIVE: Readonly<Record<string, readonly LiveStream[]>> = {
+  'en-direct': [
+    {
+      channel: 'phares_tv',
+      title: 'Ligue des Marées · J3 : les Phares contre les Marées, en direct du grand large',
+    },
+  ],
 };
 
 /** Les états de l'accueil, choisis par `/?home=`. */
 export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
   inhouse: HOME,
+  'en-direct': {
+    ...HOME,
+    scheduledMatches: [aDemoScheduled(3, '2026-12-15T20:00:00.000Z', ['PHA', 'MAR']), ...SCHEDULED],
+  },
   'sans-inscription': {
     ...HOME,
     editions: [
@@ -1044,6 +1281,15 @@ const ADMIN_LEAGUE: NonNullable<EditionForm['edition']> = {
   eventMvpPlayerId: playerIdOf('Capitaine-au-long-cours'),
 };
 
+/** Une ligue en cours, dont un admin saisit les matchs à venir (ADR 0062). */
+const ADMIN_ONGOING_LEAGUE: NonNullable<EditionForm['edition']> = {
+  ...ADMIN_LEAGUE,
+  type: 'league_div2',
+  date: '2026-12-04',
+  seasonId: 's-3',
+  eventMvpPlayerId: null,
+};
+
 /** Son match publié, joué par les dix joueurs inventés. */
 const ADMIN_LEAGUE_MATCH = anEditionMatch({
   winnerTeam: 'PHA',
@@ -1090,7 +1336,14 @@ export const DEMO_ADMIN: AdminSource = {
       },
     ]),
   activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
-  ratingRules: () => Promise.resolve('v1'),
+  latestRules: () => Promise.resolve({ rules: 'v1', formulaNumber: 0 }),
+  simulateRules: () =>
+    Promise.resolve({
+      previousRules: 'v1',
+      betweenSeasons: false,
+      shifts: SIMULATED_SHIFTS,
+      unlisted: 1,
+    }),
   editionForm: (editionId) =>
     Promise.resolve({
       edition:
@@ -1098,7 +1351,9 @@ export const DEMO_ADMIN: AdminSource = {
           ? null
           : editionId === 'e-ligue'
             ? ADMIN_LEAGUE
-            : anAdminInhouse(editionId),
+            : editionId === 'e-2'
+              ? ADMIN_ONGOING_LEAGUE
+              : anAdminInhouse(editionId),
       seasons: [
         { id: 's-3', name: 'Saison 3', status: 'open' },
         { id: 's-2', name: 'Saison 2', status: 'closed' },
@@ -1111,10 +1366,23 @@ export const DEMO_ADMIN: AdminSource = {
       editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : [],
     );
   },
+  scheduledMatches: (editionId) =>
+    Promise.resolve(
+      editionId === 'e-2'
+        ? {
+            matches: [
+              { ...aDemoScheduled(2, '2026-12-11T20:00:00.000Z', ['MAR', 'PHA']), played: true },
+              ...SCHEDULED.map((match) => ({ ...match, played: false })),
+            ],
+            teams: LEAGUE_TEAMS,
+            canRule: true,
+          }
+        : null,
+    ),
   // Ceux de la page publique, avec l'identifiant que l'admin reçoit en plus.
   registrations: (editionId) =>
     Promise.resolve(
-      editionId === 'e-vide' || editionId === 'e-ligue'
+      ['e-vide', 'e-ligue', 'e-2'].includes(editionId)
         ? []
         : REGISTERED.map(({ teamTag: _team, ...player }, i) => ({
             ...player,
@@ -1133,6 +1401,8 @@ export const DEMO_ADMIN: AdminSource = {
         place: { teamId: 't-pha', status: 'starter' as const },
       })),
     }),
+  followedChannels: () =>
+    Promise.resolve(['phares_tv', 'marees_esport', 'gardiens_du_grand_large_1']),
   lastEditionChange: () =>
     Promise.resolve({ byMe: false, adminName: 'Boussole', changedAt: '2026-12-15T19:40:00.000Z' }),
 };
@@ -1208,6 +1478,19 @@ const SEVERAL_DRAFTS: AdminSource = {
 /** Les états de l'espace admin, choisis par `/admin?drafts=…`. */
 export const DEMO_ADMINS: Readonly<Record<string, AdminSource>> = {
   plusieurs: SEVERAL_DRAFTS,
+  'entre-saisons': {
+    ...DEMO_ADMIN,
+    simulateRules: () =>
+      Promise.resolve({ previousRules: 'v1', betweenSeasons: true, shifts: [], unlisted: 0 }),
+  },
+  'sans-chaine': { ...DEMO_ADMIN, followedChannels: () => Promise.resolve([]) },
+  'sans-simulation': {
+    ...DEMO_ADMIN,
+    simulateRules: () => Promise.reject(new Error('Fonction absente')),
+  },
   attente: { ...DEMO_ADMIN, editions: () => new Promise<never>(() => undefined) },
   panne: REFUSED,
 };
+
+/** Le même site avant toute note de patch. */
+export const DEMO_ORIGIN_FORMULA: SiteData = { ...DEMO_SITE, patchNotes: [] };

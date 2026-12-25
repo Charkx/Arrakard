@@ -1,6 +1,6 @@
 # 0003 — Séparer les faits des projections
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0060](0060-une-formule-par-note-de-patch.md) (changer de formule passe par une note de patch)
 - **Date** : 2026-10-03
 
 ## Contexte

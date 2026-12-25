@@ -1,16 +1,25 @@
-import type { Division, ImportDecisions, MatchEntry, NumberedRow } from '@arrakis/backend/domain';
+import type {
+  Division,
+  ImportDecisions,
+  MatchEntry,
+  NumberedRow,
+  RatingRulesName,
+  ScheduledMatchRuling,
+} from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
 import type {
   AdminEdition,
   DraftMatch,
   EditionChange,
-  RatingRulesName,
+  LatestRules,
 } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
+import type { ScheduledEntry, ScheduledForm } from '../features/admin/scheduled.ts';
 import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
 import type { AdminProfile } from '../features/admin/profiles.ts';
 import type { NamedPreview, PublicationResult } from '../features/admin/preview.ts';
+import type { NamedSimulation, PatchNoteText } from '../features/admin/simulation.ts';
 import type { RosterPlace, Rosters } from '../features/admin/teams.ts';
 import { loadOnce } from './load-once.ts';
 
@@ -33,7 +42,7 @@ export class CommandFailed extends Error {
     this.name = 'CommandFailed';
   }
 
-  /** L'édition a changé depuis sa lecture : il faut la relire. */
+  /** L'édition, ou la liste des chaînes, a changé depuis sa lecture : il faut la relire. */
   get staleVersion(): boolean {
     return this.reason === 'stale_version';
   }
@@ -56,8 +65,8 @@ export interface AdminSource {
   removeRegistration(editionId: string, registrationId: string): Promise<void>;
   /** La dernière commande sur l'édition, d'après le journal ; null s'il n'en a aucune. */
   lastEditionChange(editionId: string): Promise<EditionChange | null>;
-  /** Le jeu de règles de note en vigueur dans l'organisation. */
-  ratingRules(): Promise<RatingRulesName>;
+  /** La dernière formule (glossaire, ADR 0060). */
+  latestRules(): Promise<LatestRules>;
   /** La saison ouverte, ou null entre deux saisons. */
   activeSeason(): Promise<ActiveSeason | null>;
   /** Ouvre une saison ; refuse (`CommandFailed`) tant qu'une autre est ouverte. */
@@ -105,6 +114,26 @@ export interface AdminSource {
     version: number,
     eventMvpPlayerId: string | null,
   ): Promise<void>;
+  /** Les matchs à venir d'une ligue, joués ou non ; null si la base n'a pas encore la vue. */
+  scheduledMatches(editionId: string): Promise<ScheduledForm | null>;
+  /** Saisit un match à venir, public tout de suite (ADR 0062). */
+  scheduleMatch(editionId: string, version: number, match: ScheduledEntry): Promise<void>;
+  /** Corrige un match à venir, même déjà joué. */
+  correctScheduledMatch(
+    editionId: string,
+    version: number,
+    scheduledMatchId: string,
+    match: ScheduledEntry,
+  ): Promise<void>;
+  /** Le marque annulé ou perdu par forfait ; null : il est de nouveau à jouer (ADR 0064). */
+  ruleScheduledMatch(
+    editionId: string,
+    version: number,
+    scheduledMatchId: string,
+    ruling: ScheduledMatchRuling | null,
+  ): Promise<void>;
+  /** Supprime un match à venir qui n'a pas été joué. */
+  deleteScheduledMatch(editionId: string, version: number, scheduledMatchId: string): Promise<void>;
   /** Les joueurs et les équipes connus, pour montrer ce qu'un import devra décider. */
   importDirectory(): Promise<ImportDirectoryView>;
   /** Le nom de l'édition où ces lignes ont déjà été importées, ou null (ADR 0039). */
@@ -127,6 +156,18 @@ export interface AdminSource {
     version: number,
     eventMvpPlayerId: string | null,
   ): Promise<PublicationResult>;
+  /** Ce que cette formule changerait aux notes de la saison active, sans rien écrire (ADR 0042). */
+  simulateRules(rules: RatingRulesName): Promise<NamedSimulation>;
+  /** Publie une note de patch : cette formule entre en vigueur (ADR 0060). */
+  publishPatchNote(rules: RatingRulesName, text: PatchNoteText): Promise<void>;
+  /** Les noms des chaînes Twitch suivies, dans l'ordre ; null si la base n'a pas encore la table. */
+  followedChannels(): Promise<readonly string[] | null>;
+  /** Suit une chaîne, par son nom ou son adresse ; refusé si Twitch ne la connaît pas ou se tait. */
+  followChannel(channel: string): Promise<void>;
+  /** Ne suit plus une chaîne. */
+  unfollowChannel(login: string): Promise<void>;
+  /** Change l'ordre des chaînes : la liste que l'admin a lue, puis la nouvelle. */
+  reorderFollowedChannels(before: readonly string[], after: readonly string[]): Promise<void>;
   /** Archive une édition sans match. */
   archiveEdition(editionId: string, version: number): Promise<void>;
 }
@@ -142,7 +183,7 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     removeRegistration: async (editionId, registrationId) =>
       (await source()).removeRegistration(editionId, registrationId),
     lastEditionChange: async (editionId) => (await source()).lastEditionChange(editionId),
-    ratingRules: async () => (await source()).ratingRules(),
+    latestRules: async () => (await source()).latestRules(),
     activeSeason: async () => (await source()).activeSeason(),
     openSeason: async (name, year) => (await source()).openSeason(name, year),
     closeSeason: async (seasonId) => (await source()).closeSeason(seasonId),
@@ -168,6 +209,15 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
       (await source()).deleteMatch(editionId, version, matchId),
     changeEventMvp: async (editionId, version, eventMvpPlayerId) =>
       (await source()).changeEventMvp(editionId, version, eventMvpPlayerId),
+    scheduledMatches: async (editionId) => (await source()).scheduledMatches(editionId),
+    scheduleMatch: async (editionId, version, match) =>
+      (await source()).scheduleMatch(editionId, version, match),
+    correctScheduledMatch: async (editionId, version, scheduledMatchId, match) =>
+      (await source()).correctScheduledMatch(editionId, version, scheduledMatchId, match),
+    ruleScheduledMatch: async (editionId, version, scheduledMatchId, ruling) =>
+      (await source()).ruleScheduledMatch(editionId, version, scheduledMatchId, ruling),
+    deleteScheduledMatch: async (editionId, version, scheduledMatchId) =>
+      (await source()).deleteScheduledMatch(editionId, version, scheduledMatchId),
     importDirectory: async () => (await source()).importDirectory(),
     importedIn: async (rows) => (await source()).importedIn(rows),
     importEdition: async (editionId, version, rows, decisions) =>
@@ -175,6 +225,13 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     publicationPreview: async (editionId) => (await source()).publicationPreview(editionId),
     publishEdition: async (editionId, version, eventMvpPlayerId) =>
       (await source()).publishEdition(editionId, version, eventMvpPlayerId),
+    simulateRules: async (rules) => (await source()).simulateRules(rules),
+    publishPatchNote: async (rules, text) => (await source()).publishPatchNote(rules, text),
+    followedChannels: async () => (await source()).followedChannels(),
+    followChannel: async (channel) => (await source()).followChannel(channel),
+    unfollowChannel: async (login) => (await source()).unfollowChannel(login),
+    reorderFollowedChannels: async (before, after) =>
+      (await source()).reorderFollowedChannels(before, after),
     archiveEdition: async (editionId, version) =>
       (await source()).archiveEdition(editionId, version),
   };

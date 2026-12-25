@@ -14,7 +14,15 @@ const SHOWN_TEAMS = 4;
 
 /** La ligne de modules sous le récap : records, ligue et communauté. */
 export function HomeModules({
-  data: { players, playedEditions, mostEventMvps, league, seasonUnread, leagueUnread },
+  data: {
+    players,
+    playedEditions,
+    mostEventMvps,
+    league,
+    scheduledMatches,
+    seasonUnread,
+    leagueUnread,
+  },
   today,
 }: {
   readonly data: HomeData;
@@ -24,7 +32,7 @@ export function HomeModules({
   return (
     <div className="home-modules">
       {!seasonUnread && <Records records={seasonRecords(players, mostEventMvps)} />}
-      {!leagueUnread && <League league={league} today={today} />}
+      {!leagueUnread && <League league={league} scheduled={scheduledMatches} today={today} />}
       {!seasonUnread && <Community {...communityFigures(players, playedEditions)} />}
     </div>
   );
@@ -84,9 +92,12 @@ function Records({ records }: { readonly records: readonly SeasonRecord[] }) {
 
 function League({
   league,
+  scheduled,
   today,
 }: {
   readonly league: HomeData['league'];
+  /** Ceux de toutes les ligues. */
+  readonly scheduled: HomeData['scheduledMatches'];
   readonly today: string;
 }) {
   const { t } = useI18n();
@@ -97,7 +108,9 @@ function League({
       </Module>
     );
   }
-  const rows = leagueTable(league, today).slice(0, SHOWN_TEAMS);
+  const { editionId } = league.edition;
+  const scheduledMatches = scheduled.filter((match) => match.editionId === editionId);
+  const rows = leagueTable({ ...league, scheduledMatches }, today).slice(0, SHOWN_TEAMS);
   return (
     <Module title={t(`edition.type.${league.edition.type}`)}>
       {rows.length === 0 ? (
@@ -116,7 +129,7 @@ function League({
           ))}
         </ul>
       )}
-      <Link className="home-module-more" to={`/event/${league.edition.editionId}`}>
+      <Link className="home-module-more" to={`/event/${editionId}`}>
         {t('home.league.all')} <span aria-hidden="true">→</span>
       </Link>
     </Module>

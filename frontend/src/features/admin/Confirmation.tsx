@@ -10,6 +10,8 @@ export function Confirmation({
   children,
   confirmLabel,
   busy,
+  incomplete = false,
+  takesFocus = true,
   onConfirm,
   onCancel,
 }: {
@@ -17,14 +19,19 @@ export function Confirmation({
   readonly children: ReactNode;
   readonly confirmLabel: string;
   readonly busy: boolean;
+  /** Il manque un choix à la réponse : « oui » attend. */
+  readonly incomplete?: boolean;
+  /** Faux quand la question était déjà posée, et que l'admin y revient. */
+  readonly takesFocus?: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
   const { t } = useI18n();
   const question = useRef<HTMLDivElement>(null);
+  const focusOnOpen = useRef(takesFocus);
 
   useEffect(() => {
-    question.current?.focus();
+    if (focusOnOpen.current) question.current?.focus();
   }, []);
 
   const cancel = () => {
@@ -38,7 +45,14 @@ export function Confirmation({
         {children}
       </div>
       <div className="auth-actions">
-        <button type="button" className="auth-button" aria-disabled={busy} onClick={onConfirm}>
+        <button
+          type="button"
+          className="auth-button"
+          aria-disabled={busy || incomplete}
+          onClick={() => {
+            if (!incomplete) onConfirm();
+          }}
+        >
           {confirmLabel}
         </button>
         <button

@@ -1,4 +1,5 @@
 import type {
+  BadgeKind,
   MatchResult,
   RatingBreakdown,
   RecentForm,
@@ -82,6 +83,17 @@ export interface TimelineStepView {
   readonly topChampions: readonly string[];
 }
 
+/** Un badge gagné dans une édition (vue `player_badges_view`). */
+export interface BadgeWinView {
+  readonly kind: BadgeKind;
+  /** Combien de fois dans cette édition. */
+  readonly count: number;
+  readonly editionId: string;
+  readonly editionName: string;
+  /** Date ISO (AAAA-MM-JJ). */
+  readonly editionDate: string;
+}
+
 /** Un joueur fusionné dans un autre : son ancien lien mène au joueur conservé. */
 export interface MergedPlayer {
   readonly mergedInto: string;
@@ -97,6 +109,11 @@ export interface PlayerPageData {
    * que la base en ligne n'a pas la vue, ou si elle n'a pas pu être lue (ADR 0056).
    */
   readonly timeline?: readonly TimelineStepView[] | undefined;
+  /**
+   * Ses badges, une ligne par édition. Absents tant que la base en ligne n'a pas la vue, ou
+   * s'ils n'ont pas pu être lus (ADR 0061).
+   */
+  readonly badges?: readonly BadgeWinView[] | undefined;
 }
 
 /** Les matchs du plus récent au plus ancien : par date d'édition, puis par numéro de match. */

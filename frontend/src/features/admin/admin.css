@@ -129,6 +129,11 @@
   gap: 12px;
 }
 
+/* Sur la ligne des champs : `.auth-button` se colle sinon en haut, à la hauteur des libellés. */
+.admin-form > .auth-button {
+  align-self: auto;
+}
+
 .admin-form label {
   display: flex;
   flex-direction: column;
@@ -477,6 +482,16 @@
   color: var(--ink-2);
 }
 
+.admin-card-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--brand-violet-text);
+}
+
 .admin-badge-draft {
   display: inline-block;
   margin-top: var(--space-2);
@@ -561,6 +576,16 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* Un match à venir : comme un match, sans vainqueur. */
+.admin-scheduled-row {
+  grid-template-columns: 13rem auto auto 1fr auto;
+}
+
+/* Jusqu'à quatre boutons : ils passent à la ligne plutôt que d'écraser les équipes. */
+.admin-scheduled-row .admin-match-actions {
+  flex-wrap: wrap;
 }
 
 /* Une question avant un geste qui ne s'annule pas : sur toute la largeur de sa ligne. */
@@ -711,7 +736,8 @@
   }
 }
 
-/* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054). */
+/* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054).
+   Les mêmes classes habillent les chaînes Twitch suivies (#89). */
 .admin-registrations-news {
   color: var(--positive);
 }
@@ -766,4 +792,122 @@
 
 .admin-registration-remove {
   align-self: center;
+}
+
+/* Les boutons d'une chaîne suivie (#89) ; sur téléphone, ils passent sous son nom. */
+.admin-channel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (max-width: 860px) {
+  .admin-channel-actions {
+    flex-basis: 100%;
+  }
+}
+
+/* Simuler la formule (#118, maquette `admin-formule`) : deux blocs de même hauteur. */
+.admin-simulation {
+  align-items: stretch;
+}
+
+.admin-formulas {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: var(--space-4) 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-formulas legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.admin-formula {
+  padding: var(--space-1) var(--space-4) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+}
+
+.admin-formula:has(:checked) {
+  border-color: var(--accent);
+}
+
+.admin-formula label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch);
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.admin-formula input {
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.admin-formula-detail {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.admin-formula-detail ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.admin-formula-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.admin-patch-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--ink-2);
+}
+
+.admin-patch-form h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.admin-patch-form textarea {
+  min-height: 120px;
+}
+
+/* Le texte à relire avant de publier ; un admin peut écrire plusieurs paragraphes. */
+.admin-patch-text {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.admin-patch-text dt {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.admin-patch-text dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--ink);
 }

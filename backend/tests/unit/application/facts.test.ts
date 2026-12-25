@@ -41,6 +41,42 @@ describe('toFacts', () => {
     expect(facts.players).toContainEqual({ id: ZEPHYR_ID, nickname: 'Zéphyr' });
   });
 
+  it('dit d’une saison clôturée son heure, ou qu’on ne la connaît pas', () => {
+    const season = { id: 's1', status: 'closed' as const };
+    const closedAt = new Date('2026-06-30T18:00:00.000Z');
+
+    const { seasons } = toFacts({
+      ...FIXTURE_ROWS,
+      seasons: [
+        { ...season, closed_at: closedAt },
+        { ...season, closed_at: null },
+      ],
+    });
+
+    expect(seasons).toEqual([
+      { id: 's1', closedAt: '2026-06-30T18:00:00.000Z' },
+      { id: 's1', closedAt: null },
+    ]);
+  });
+
+  it('traduit une note de patch', () => {
+    const { patchNotes } = toFacts({
+      ...FIXTURE_ROWS,
+      patch_notes: [
+        {
+          id: 'n1',
+          published_at: new Date('2026-07-01T12:00:00.000Z'),
+          rules: 'e1_e2',
+          season_id: SEASON_ID,
+        },
+      ],
+    });
+
+    expect(patchNotes).toEqual([
+      { id: 'n1', publishedAt: '2026-07-01T12:00:00.000Z', rules: 'e1_e2', seasonId: SEASON_ID },
+    ]);
+  });
+
   it('dit d’une publication si elle désigne le MVP, et seulement alors', () => {
     const row = {
       id: 'p1',
@@ -81,6 +117,21 @@ describe('toFacts', () => {
         seasonId: null,
         prestige: 'normal',
       },
+    ]);
+  });
+
+  it('donne à un événement externe ses participants et la victoire déclarée', () => {
+    const { editions } = toFacts({
+      ...FIXTURE_ROWS,
+      editions: FIXTURE_ROWS.editions.map((e) =>
+        e.id === OFF_SEASON_ID ? { ...e, arrakis_won: true } : e,
+      ),
+      edition_participants: [{ edition_id: OFF_SEASON_ID, player_id: ZEPHYR_ID }],
+    });
+
+    expect(editions.map((e) => [e.id, e.participantIds, e.arrakisWon])).toEqual([
+      [LEAGUE_ID, undefined, undefined],
+      [OFF_SEASON_ID, [ZEPHYR_ID], true],
     ]);
   });
 

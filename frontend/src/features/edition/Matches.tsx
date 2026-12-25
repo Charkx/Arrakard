@@ -7,32 +7,66 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import { ScheduledMatchup } from '../../shared/matchup/ScheduledMatchup.tsx';
 import { toRows } from '../../shared/matchup/rows.ts';
-import { byMatchday, type EditionMatch, type MatchPlayer, type MatchRow } from './edition.ts';
+import { leftToPlay, type ScheduledMatch } from '../../shared/scheduled-matches.ts';
+import {
+  byMatchday,
+  scheduledByMatchday,
+  type EditionMatch,
+  type MatchPlayer,
+  type MatchRow,
+} from './edition.ts';
 
-/** L'onglet Matchs : une ligne par match ou par finale ; une ligue les groupe par journée. */
+/**
+ * L'onglet Matchs : une ligne par match ou par finale. Une ligue les groupe par journée ; ses
+ * matchs à venir suivent, à part, même quand leur journée a déjà des matchs joués. Annulés ou
+ * perdus par forfait (ADR 0064), ils ne sont plus à venir : ils rejoignent leur journée.
+ */
 export function Matches({
   matches,
+  scheduled,
+  streamed,
   inMatchdays,
   colors,
 }: {
   readonly matches: readonly EditionMatch[];
+  readonly scheduled: readonly ScheduledMatch[];
+  readonly streamed: boolean;
   readonly inMatchdays: boolean;
   readonly colors: readonly TeamWithColor[];
 }) {
   const { t } = useI18n();
   const rows = toRows(matches);
   if (!inMatchdays) return <Rows rows={rows} colors={colors} />;
+  const ruled = scheduled.filter(({ ruling }) => ruling !== null);
   return (
     <div className="ev-matchdays">
-      {byMatchday(rows).map((day) => {
+      {byMatchday(rows, ruled).map((day) => {
         if (day.matchday === null)
           return <Rows key="sans-journee" rows={day.rows} colors={colors} />;
         const title = t('edition.matchday', { n: day.matchday });
         return (
           <section key={day.matchday} aria-label={title}>
             <SectionTitle>{title}</SectionTitle>
-            <Rows rows={day.rows} colors={colors} />
+            <Rows rows={day.rows} ruled={day.ruled} colors={colors} />
+          </section>
+        );
+      })}
+      {scheduledByMatchday(leftToPlay(scheduled)).map((day) => {
+        const title = t('edition.matchday.scheduled', { n: day.matchday });
+        return (
+          <section key={`a-venir-${String(day.matchday)}`} aria-label={title}>
+            <SectionTitle>{title}</SectionTitle>
+            <Block>
+              <ol className="ev-matches ev-scheduled">
+                {day.matches.map((match) => (
+                  <li key={match.scheduledMatchId}>
+                    <ScheduledMatchup match={match} streamed={streamed} colors={colors} />
+                  </li>
+                ))}
+              </ol>
+            </Block>
           </section>
         );
       })}
@@ -42,9 +76,11 @@ export function Matches({
 
 function Rows({
   rows,
+  ruled = [],
   colors,
 }: {
   readonly rows: readonly MatchRow[];
+  readonly ruled?: readonly ScheduledMatch[];
   readonly colors: readonly TeamWithColor[];
 }) {
   return (
@@ -53,6 +89,11 @@ function Rows({
         {rows.map((row) => (
           <li key={row.games[0]?.matchId}>
             <Match row={row} colors={colors} />
+          </li>
+        ))}
+        {ruled.map((match) => (
+          <li key={match.scheduledMatchId} className="ev-ruled">
+            <ScheduledMatchup match={match} colors={colors} />
           </li>
         ))}
       </ol>

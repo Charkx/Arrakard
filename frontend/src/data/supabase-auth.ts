@@ -7,10 +7,12 @@ import type {
   EditionType,
   Prestige,
   PublicationPreview,
+  RatingRulesName,
+  RatingShift,
   RiotAccount,
   Tier,
 } from '@arrakis/backend/domain';
-import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
+import type { AdminEdition, SeasonStatus } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
 import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { PublicationResult } from '../features/admin/preview.ts';
@@ -26,7 +28,17 @@ import {
 import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
-import { organizationId, toLook, UUID, type LookRow } from './supabase-source.ts';
+import {
+  loadShiftPlayers,
+  organizationId,
+  toLook,
+  toPlayerShifts,
+  toScheduledMatch,
+  UNKNOWN_VIEW,
+  type ScheduledMatchRow,
+  UUID,
+  type LookRow,
+} from './supabase-source.ts';
 
 /** Le code de Postgres pour une colonne que la base n'a pas. */
 const UNKNOWN_COLUMN = '42703';
@@ -319,15 +331,27 @@ export function supabaseSession(
       const [row] = rows.data as readonly EditionChangeRow[];
       return row ? { byMe: row.by_me, adminName: row.admin_name, changedAt: row.changed_at } : null;
     },
-    async ratingRules() {
+    async latestRules() {
       const db = rest(await accessToken());
       const { data, error } = await db
         .from('organizations')
-        .select('rating_rules')
+        .select('id, rating_rules')
         .eq('slug', organizationSlug)
-        .single<{ rating_rules: RatingRulesName }>();
+        .single<{ id: string; rating_rules: RatingRulesName }>();
       if (error) throw error;
-      return data.rating_rules;
+      const latest = await db
+        .from('patch_notes_view')
+        .select('rules, formula_number')
+        .eq('organization_id', data.id)
+        .order('formula_number', { ascending: false })
+        .limit(1)
+        .overrideTypes<{ rules: RatingRulesName; formula_number: number }[], { merge: false }>();
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (latest.error && latest.error.code !== UNKNOWN_VIEW) throw latest.error;
+      const [last] = latest.data ?? [];
+      return last
+        ? { rules: last.rules, formulaNumber: last.formula_number }
+        : { rules: data.rating_rules, formulaNumber: 0 };
     },
     async activeSeason() {
       const db = rest(await accessToken());
@@ -537,6 +561,48 @@ export function supabaseSession(
     async changeEventMvp(editionId, version, eventMvpPlayerId) {
       await command('change-event-mvp', { editionId, version, eventMvpPlayerId });
     },
+    async scheduledMatches(editionId) {
+      // Les matchs à venir et les équipes sont publics : l'API ordinaire.
+      const db = rest(await accessToken());
+      const organization = await organizationId(db, organizationSlug);
+      const [matches, teams] = await Promise.all([
+        db
+          .from('scheduled_matches_view')
+          .select('*')
+          .eq('organization_id', organization)
+          .eq('edition_id', editionId)
+          .overrideTypes<ScheduledMatchRow[], { merge: false }>(),
+        db
+          .from('teams')
+          .select('id, name, divisions')
+          .eq('organization_id', organization)
+          .is('archived_at', null)
+          .order('name')
+          .overrideTypes<{ id: string; name: string; divisions: Division[] }[], { merge: false }>(),
+      ]);
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (matches.error?.code === UNKNOWN_VIEW) return null;
+      if (matches.error) throw matches.error;
+      if (teams.error) throw teams.error;
+      return {
+        matches: matches.data.map((row) => ({ ...toScheduledMatch(row), played: row.played })),
+        teams: teams.data,
+        // Les colonnes de l'ADR 0064 manquent tant que la base en ligne n'a pas leur migration.
+        canRule: matches.data.every((row) => row.cancelled !== undefined),
+      };
+    },
+    async scheduleMatch(editionId, version, match) {
+      await command('schedule-match', { editionId, version, ...match });
+    },
+    async correctScheduledMatch(editionId, version, scheduledMatchId, match) {
+      await command('correct-scheduled-match', { editionId, version, scheduledMatchId, ...match });
+    },
+    async ruleScheduledMatch(editionId, version, scheduledMatchId, ruling) {
+      await command('rule-scheduled-match', { editionId, version, scheduledMatchId, ruling });
+    },
+    async deleteScheduledMatch(editionId, version, scheduledMatchId) {
+      await command('delete-scheduled-match', { editionId, version, scheduledMatchId });
+    },
     async importDirectory() {
       // Les joueurs, leurs alias et leurs équipes sont publics (ADR 0039).
       const db = rest(await accessToken());
@@ -652,6 +718,51 @@ export function supabaseSession(
         ...(eventMvpPlayerId !== null && { eventMvpPlayerId }),
       })) as PublicationResult;
       return { publicationId, announcement };
+    },
+    async simulateRules(rules) {
+      const db = rest(await accessToken());
+      const [outcome, players] = await Promise.all([
+        command('simulate-rules', { rules }),
+        organizationId(db, organizationSlug).then((id) => loadShiftPlayers(db, id)),
+      ]);
+      const simulation = outcome as {
+        previousRules: RatingRulesName;
+        seasonId: string | null;
+        players: readonly RatingShift[];
+      };
+      const shifts = toPlayerShifts(simulation.players, players);
+      return {
+        previousRules: simulation.previousRules,
+        betweenSeasons: simulation.seasonId === null,
+        shifts,
+        unlisted: simulation.players.length - shifts.length,
+      };
+    },
+    async followedChannels() {
+      // Les chaînes suivies sont publiques (ADR 0031) : l'API ordinaire.
+      const db = rest(await accessToken());
+      const rows = await db
+        .from('followed_channels')
+        .select('login')
+        .eq('organization_id', await organizationId(db, organizationSlug))
+        .order('position')
+        .overrideTypes<{ login: string }[], { merge: false }>();
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (rows.error?.code === UNKNOWN_VIEW) return null;
+      if (rows.error) throw rows.error;
+      return rows.data.map((row) => row.login);
+    },
+    followChannel: async (channel) => {
+      await command('follow-channel', { channel });
+    },
+    unfollowChannel: async (login) => {
+      await command('unfollow-channel', { login });
+    },
+    reorderFollowedChannels: async (before, after) => {
+      await command('reorder-followed-channels', { before, after });
+    },
+    async publishPatchNote(rules, { title, reason, changeBefore, changeAfter }) {
+      await command('publish-patch-note', { rules, title, reason, changeBefore, changeAfter });
     },
     async archiveEdition(editionId, version) {
       await command('archive-edition', { editionId, version });

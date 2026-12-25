@@ -1,6 +1,6 @@
 # 0042 — L'aperçu d'une publication se lit par une Edge Function
 
-- **Statut** : Accepté
+- **Statut** : Accepté, complété par [0059](0059-le-direct-twitch-par-une-fonction.md) (une lecture qui a besoin d'une clé secrète)
 - **Date** : 2026-12-22
 
 ## Contexte
@@ -70,3 +70,11 @@ Function que si elle a besoin d'un calcul du domaine.
 > depuis au glossaire, et le MVP de soirée : l'écran lit tout d'un coup, et le
 > récap reprend ce même calcul. Il dit aussi le rôle dominant et l'équipe de
 > chaque joueur dans les brouillons, que le public ne peut pas lire.
+
+> **Précision (2026-12-25, #97).** La simulation d'une formule suit le même chemin, par
+> l'Edge Function `simulate-rules` et `readRulesSimulation` : la note se calcule dans le
+> domaine (`compareRules`). Elle compare la formule proposée à la dernière formule, sur la
+> saison active, et n'écrit rien. Publier reste la commande `publishPatchNote`
+> ([ADR 0060](0060-une-formule-par-note-de-patch.md)). C'est une fonction à part, et non une
+> option de `publish-patch-note` : une commande écrit toujours au journal, et un essai ne doit
+> pas pouvoir publier par erreur.

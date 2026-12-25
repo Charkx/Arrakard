@@ -15,7 +15,7 @@ export const SIROCCO_ID = '00000000-0000-4000-8000-00000000d002';
 export const BRISE_ID = '00000000-0000-4000-8000-00000000d003';
 
 export const FIXTURE_ROWS: FactRows = {
-  seasons: [{ id: SEASON_ID }],
+  seasons: [{ id: SEASON_ID, status: 'open', closed_at: null }],
   editions: [
     {
       id: LEAGUE_ID,
@@ -25,6 +25,7 @@ export const FIXTURE_ROWS: FactRows = {
       prestige: 'championship',
       event_mvp_player_id: ZEPHYR_ID,
       scoring: null,
+      arrakis_won: null,
     },
     {
       id: OFF_SEASON_ID,
@@ -34,6 +35,7 @@ export const FIXTURE_ROWS: FactRows = {
       prestige: 'normal',
       event_mvp_player_id: null,
       scoring: null,
+      arrakis_won: null,
     },
   ],
   matches: [
@@ -83,4 +85,8 @@ export const FIXTURE_ROWS: FactRows = {
     { id: BRISE_ID, nickname: 'Brise' },
   ],
   publications: [],
+  patch_notes: [],
+  teams: [],
+  scheduled_matches: [],
+  edition_participants: [],
 };

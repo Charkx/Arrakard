@@ -4,8 +4,11 @@ import {
   type Facts,
   type Prestige,
   type PublicationFact,
+  type RatingRulesName,
   type Role,
+  type ScheduledMatchRuling,
 } from '../domain/index.ts';
+import type { SeasonStatus } from './seasons.ts';
 
 /**
  * Les faits tels qu'une base les range : une propriété par colonne SQL, et
@@ -18,10 +21,18 @@ export interface FactRows {
   readonly performances: readonly PerformanceRow[];
   readonly players: readonly PlayerRow[];
   readonly publications: readonly PublicationRow[];
+  readonly patch_notes: readonly PatchNoteRow[];
+  /** Les participants des éditions non archivées. */
+  readonly edition_participants: readonly EditionParticipantRow[];
+  readonly teams: readonly TeamRow[];
+  readonly scheduled_matches: readonly ScheduledMatchRow[];
 }
 
 export interface SeasonRow {
   readonly id: string;
+  readonly status: SeasonStatus;
+  /** Null si elle est ouverte, ou clôturée avant qu'on note l'heure (v1). */
+  readonly closed_at: Date | null;
 }
 
 export interface EditionRow {
@@ -34,6 +45,13 @@ export interface EditionRow {
   readonly event_mvp_player_id: string | null;
   /** Du JSON libre, contrôlé par `parseScoring` ; null : le barème officiel. */
   readonly scoring: unknown;
+  /** La victoire déclarée d'un événement externe ; null si l'admin n'a rien dit. */
+  readonly arrakis_won: boolean | null;
+}
+
+export interface EditionParticipantRow {
+  readonly edition_id: string;
+  readonly player_id: string;
 }
 
 export interface MatchRow {
@@ -74,12 +92,54 @@ export interface PublicationRow {
   readonly designates_event_mvp: boolean;
 }
 
+export interface PatchNoteRow {
+  readonly id: string;
+  readonly published_at: Date;
+  readonly rules: RatingRulesName;
+  readonly season_id: string | null;
+}
+
+export interface TeamRow {
+  readonly id: string;
+  readonly tag: string;
+  readonly name: string;
+  readonly archived_at: Date | null;
+}
+
+export interface ScheduledMatchRow {
+  readonly id: string;
+  readonly edition_id: string;
+  readonly matchday: number;
+  readonly team_a_id: string;
+  readonly team_b_id: string;
+  readonly starts_at: Date;
+  /** L'instant de sa première saisie. */
+  readonly created_at: Date;
+  readonly cancelled: boolean;
+  /** L'équipe qui le perd par forfait ; jamais en plus de `cancelled`. */
+  readonly forfeit_team_id: string | null;
+}
+
+/** Ce que ces deux colonnes disent d'un match à venir (ADR 0064) ; null s'il n'est pas tranché. */
+export function rulingOf({
+  cancelled,
+  forfeit_team_id: teamId,
+}: Pick<ScheduledMatchRow, 'cancelled' | 'forfeit_team_id'>): ScheduledMatchRuling | null {
+  if (cancelled) return { kind: 'cancelled' };
+  return teamId === null ? null : { kind: 'forfeit', teamId };
+}
+
 /** Les lignes vues comme faits du domaine, pour `project()`. */
 export function toFacts(rows: FactRows): Facts {
+  const participantsOf = Map.groupBy(rows.edition_participants, (p) => p.edition_id);
   return {
-    seasons: rows.seasons.map((s) => ({ id: s.id })),
+    seasons: rows.seasons.map((s) => ({
+      id: s.id,
+      ...(s.status === 'closed' && { closedAt: s.closed_at?.toISOString() ?? null }),
+    })),
     editions: rows.editions.map((e) => {
       const scoring = parseScoring(e.scoring);
+      const participants = participantsOf.get(e.id);
       return {
         id: e.id,
         type: e.type,
@@ -88,6 +148,8 @@ export function toFacts(rows: FactRows): Facts {
         prestige: e.prestige,
         ...(e.event_mvp_player_id === null ? {} : { eventMvpPlayerId: e.event_mvp_player_id }),
         ...(scoring && { scoring }),
+        ...(participants && { participantIds: participants.map((p) => p.player_id) }),
+        ...(e.arrakis_won !== null && { arrakisWon: e.arrakis_won }),
       };
     }),
     matches: rows.matches.map((m) => ({
@@ -115,6 +177,30 @@ export function toFacts(rows: FactRows): Facts {
     })),
     players: rows.players.map((p) => ({ id: p.id, nickname: p.nickname })),
     publications: rows.publications.map(toPublicationFact),
+    patchNotes: rows.patch_notes.map((n) => ({
+      id: n.id,
+      publishedAt: n.published_at.toISOString(),
+      rules: n.rules,
+      seasonId: n.season_id,
+    })),
+    teams: rows.teams.map((t) => ({
+      id: t.id,
+      tag: t.tag,
+      name: t.name,
+      archived: t.archived_at !== null,
+    })),
+    scheduledMatches: rows.scheduled_matches.map((s) => {
+      const ruling = rulingOf(s);
+      return {
+        id: s.id,
+        editionId: s.edition_id,
+        matchday: s.matchday,
+        teamIds: [s.team_a_id, s.team_b_id],
+        startsAt: s.starts_at.toISOString(),
+        enteredAt: s.created_at.toISOString(),
+        ...(ruling && { ruling }),
+      };
+    }),
   };
 }
 

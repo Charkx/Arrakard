@@ -67,7 +67,7 @@ code : voir [Travailler avec un agent](#travailler-avec-un-agent).
     v1) et les tests des outils de test eux-mêmes (`tests/unit/support/`) ;
   - `tests/integration/` : les tests qui ont besoin de la base locale, lancés par
     `pnpm test:db` ;
-  - `frontend/tests/visual/` : les captures des pages dans un vrai navigateur, sur des
+  - `frontend/tests/visual/` : les tests dans un vrai navigateur, surtout les captures des pages, sur des
     données inventées (« Regarder les écrans », plus bas) ;
   - `tests/support/` : jeux d'essai, entrepôts en mémoire, suites de contrat, outils des tests.
 
@@ -310,6 +310,9 @@ Elle vérifie aussi, sur chaque page, ce qui permet de lire et d'utiliser le sit
 (`accessibility.ts`) : contraste du texte tel qu'il s'affiche (4,5:1), ordre des titres,
 nom de chaque bouton et de chaque champ, taille des zones à toucher. Huit pages sont aussi
 parcourues à la touche Tab : le contour du focus doit toujours se voir. Ce contrôle ne remplace ni un essai au lecteur d'écran, ni un vrai téléphone.
+
+`scroll.spec.ts`, à côté, ne prend pas d'images : il ouvre le site à de vraies adresses et
+vérifie la hauteur de défilement (lien, Retour, Avancer, onglet, rechargement).
 
 Les données viennent de `frontend/tests/visual/demo-site.ts`. Elles sont inventées et le
 restent : le dépôt est public, ses captures aussi. Une nouvelle page s'ajoute à la liste

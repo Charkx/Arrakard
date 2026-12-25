@@ -16,3 +16,12 @@ if (typeof window.matchMedia !== 'function') {
 // jsdom n'a pas de canvas non plus, et écrit une erreur à chaque appel : on répond
 // « pas de contexte de dessin », comme un navigateur qui n'en fournit pas.
 HTMLCanvasElement.prototype.getContext = () => null;
+
+// jsdom ne met rien en page : il ne défile pas, écrit une erreur à chaque appel, et ne suit
+// la taille d'aucun élément.
+window.scrollTo = () => undefined;
+window.ResizeObserver = class {
+  observe = () => undefined;
+  unobserve = () => undefined;
+  disconnect = () => undefined;
+};

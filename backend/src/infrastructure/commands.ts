@@ -1,5 +1,6 @@
 import {
   CommandRejected,
+  rulingOf,
   type CardRepository,
   toPublicationFact,
   type Clock,
@@ -8,11 +9,16 @@ import {
   type EditionDetails,
   type EditionRepository,
   type FinalMatch,
+  type FollowedChannelRepository,
   type IdentityRepository,
   type MembershipRepository,
+  type PatchNoteRepository,
   type PlayerRepository,
   type PublicationRow,
   type RegistrationRepository,
+  type ScheduledMatchDetails,
+  type ScheduledMatchRepository,
+  type ScheduledMatchRow,
   type SeasonRepository,
   type RosterStatus,
   type SeasonStatus,
@@ -22,8 +28,10 @@ import {
 import {
   matchEntryFacts,
   type Career,
+  type Division,
   type EditionType,
   type PerformanceFact,
+  type RatingRulesName,
 } from '../domain/index.ts';
 import type { Sql, TransactionSql } from 'postgres';
 import { postgresRecomputePorts } from './ports.ts';
@@ -48,10 +56,13 @@ export function postgresUnitOfWork(sql: Sql): UnitOfWork {
           identities: postgresIdentities(tx),
           editions: postgresEditions(tx),
           seasons: postgresSeasons(tx),
+          scheduledMatches: postgresScheduledMatches(tx),
           teams: postgresTeams(tx),
           players: postgresPlayers(tx),
           registrations: postgresRegistrations(tx),
           cards: postgresCards(tx),
+          patchNotes: postgresPatchNotes(tx),
+          followedChannels: postgresFollowedChannels(tx),
           commandLog: postgresCommandLog(tx),
         });
       })) as Awaited<ReturnType<typeof work>>;
@@ -437,9 +448,9 @@ function postgresSeasons(tx: TransactionSql): SeasonRepository {
       if (!season) throw new Error(`Saison ${name} : écriture impossible.`);
       return season.id;
     },
-    async close(organizationId, seasonId, endDate) {
+    async close(organizationId, seasonId, endDate, closedAt) {
       await tx`
-        update seasons set status = 'closed', end_date = ${endDate}
+        update seasons set status = 'closed', end_date = ${endDate}, closed_at = ${closedAt}
         where organization_id = ${organizationId} and id = ${seasonId}`;
     },
     async planEnd(organizationId, seasonId, plannedEndDate) {
@@ -450,13 +461,124 @@ function postgresSeasons(tx: TransactionSql): SeasonRepository {
   };
 }
 
+function postgresPatchNotes(tx: TransactionSql): PatchNoteRepository {
+  return {
+    async latestRules(organizationId) {
+      const [organization] = await tx<{ rules: RatingRulesName }[]>`
+        select coalesce(
+                 (select n.rules from patch_notes n where n.organization_id = o.id
+                  order by n.published_at desc, n.id desc limit 1),
+                 o.rating_rules) as rules
+        from organizations o where o.id = ${organizationId}`;
+      if (!organization) throw new Error(`Organisation ${organizationId} introuvable.`);
+      return organization.rules;
+    },
+    async publish(organizationId, n) {
+      const [patchNote] = await tx<{ id: string }[]>`
+        insert into patch_notes (organization_id, season_id, rules, title, reason, change_before,
+                                 change_after, published_by, published_at)
+        values (${organizationId}, ${n.seasonId}, ${n.rules}, ${n.title}, ${n.reason},
+                ${n.changeBefore}, ${n.changeAfter}, ${n.publishedBy}, ${n.publishedAt})
+        returning id`;
+      if (!patchNote) throw new Error('Note de patch : écriture impossible.');
+      return patchNote.id;
+    },
+  };
+}
+
+function postgresScheduledMatches(tx: TransactionSql): ScheduledMatchRepository {
+  const columns = ({ matchday, teamIds, startsAt }: ScheduledMatchDetails) => ({
+    matchday,
+    team_a_id: teamIds[0],
+    team_b_id: teamIds[1],
+    starts_at: startsAt,
+  });
+  return {
+    async find(organizationId, editionId, scheduledMatchId) {
+      const [found] = await tx<
+        (Pick<ScheduledMatchRow, 'team_a_id' | 'team_b_id' | 'cancelled' | 'forfeit_team_id'> & {
+          readonly played: boolean;
+        })[]
+      >`
+        select s.team_a_id, s.team_b_id, s.cancelled, s.forfeit_team_id,
+               exists (select 1 from scheduled_match_results r where r.scheduled_match_id = s.id)
+                 as played
+        from scheduled_matches s
+        where s.organization_id = ${organizationId} and s.edition_id = ${editionId}
+          and s.id = ${scheduledMatchId}`;
+      if (!found) return undefined;
+      return {
+        played: found.played,
+        teamIds: [found.team_a_id, found.team_b_id],
+        ruling: rulingOf(found),
+      };
+    },
+    async add(organizationId, editionId, match, enteredAt, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      const row = {
+        organization_id: organizationId,
+        edition_id: editionId,
+        created_at: enteredAt,
+        ...columns(match),
+      };
+      const [added] = await tx<{ id: string }[]>`
+        insert into scheduled_matches ${tx(row)} returning id`;
+      if (!added) throw new Error('Match à venir : écriture impossible.');
+      return { scheduledMatchId: added.id, version: newVersion };
+    },
+    async correct(organizationId, editionId, scheduledMatchId, match, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      await tx`
+        update scheduled_matches set ${tx(columns(match))}
+        where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
+      return newVersion;
+    },
+    async rule(organizationId, editionId, scheduledMatchId, ruling, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      const row = {
+        cancelled: ruling?.kind === 'cancelled',
+        forfeit_team_id: ruling?.kind === 'forfeit' ? ruling.teamId : null,
+      };
+      await tx`
+        update scheduled_matches set ${tx(row)}
+        where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
+      return newVersion;
+    },
+    async remove(organizationId, editionId, scheduledMatchId, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      await tx`
+        delete from scheduled_matches
+        where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
+      return newVersion;
+    },
+  };
+}
+
+function postgresFollowedChannels(tx: TransactionSql): FollowedChannelRepository {
+  return {
+    async list(organizationId) {
+      const rows = await tx<{ login: string }[]>`
+        select login from followed_channels
+        where organization_id = ${organizationId} order by position`;
+      return rows.map((row) => row.login);
+    },
+    async replaceAll(organizationId, logins) {
+      await tx`delete from followed_channels where organization_id = ${organizationId}`;
+      await tx`
+        insert into followed_channels (organization_id, login, position)
+        select ${organizationId}::uuid, c.login, c.position::int
+        from unnest(${[...logins]}::text[]) with ordinality as c (login, position)`;
+    },
+  };
+}
+
 function postgresTeams(tx: TransactionSql): TeamRepository {
   return {
     async find(organizationId, teamId) {
-      const [team] = await tx<{ archived: boolean }[]>`
-        select archived_at is not null as archived from teams
+      const [team] = await tx<{ archived: boolean; divisions: Division[] }[]>`
+        select archived_at is not null as archived, divisions from teams
         where organization_id = ${organizationId} and id = ${teamId}`;
-      return team && { archived: team.archived };
+      return team && { archived: team.archived, divisions: team.divisions };
     },
     async tagTaken(organizationId, tag) {
       const [team] = await tx`

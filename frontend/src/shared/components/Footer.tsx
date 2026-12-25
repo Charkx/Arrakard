@@ -26,6 +26,7 @@ export function Footer() {
         <SiteLinks />
         <Link to="/how-it-works">{t('how.title')}</Link>
         <Link to="/album">{t('album.title')}</Link>
+        <Link to="/patch-notes">{t('patch.title')}</Link>
       </nav>
       <nav aria-label={t('footer.networks')}>
         {ARRAKIS_SITES.map(({ name, url }) => (

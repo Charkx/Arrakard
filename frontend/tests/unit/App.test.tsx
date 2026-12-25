@@ -141,6 +141,7 @@ const EDITION = {
   edition: aHeader(),
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],
@@ -170,6 +171,7 @@ const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown
   ['une équipe', '/team/t-1', 'loadTeam', 'Équipe', /Les Phares/, aTeam()],
   ['les événements', '/events', 'loadEditions', 'Événements', /Aucun événement/, []],
   ['une édition', '/event/e-1', 'loadEdition', 'Événement', /ArrakIn House #5/, EDITION],
+  ['les notes de patch', '/patch-notes', 'loadPatchNotes', 'Notes de patch', /v1\.0/, []],
   ['un récap', '/recap/r-1', 'loadRecap', 'Récap', /ArrakIn House #5/, aRecap()],
 ];
 
@@ -301,7 +303,7 @@ describe.each([
       admin: {
         ...REFUSED,
         activeSeason: () => Promise.resolve(null),
-        ratingRules: () => Promise.resolve('v1'),
+        latestRules: () => Promise.resolve({ rules: 'v1', formulaNumber: 0 }),
         [read]: reading,
       },
     });

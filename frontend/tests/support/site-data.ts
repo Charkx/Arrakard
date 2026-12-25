@@ -1,8 +1,12 @@
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
-import { explainRating, OFFICIAL_SCORING } from '@arrakis/backend/domain';
+import { explainRating, OFFICIAL_SCORING, type SheetStarter } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
-import type { AlbumData } from '#src/features/album/album.ts';
+import type { AlbumData, PlayerSeasonReview } from '#src/features/album/album.ts';
+import type {
+  CommentatorSheetData,
+  SheetPageTeam,
+} from '#src/features/commentator-sheet/commentator-sheet.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
@@ -11,8 +15,12 @@ import type { RegisteredPlayer } from '#src/shared/registration/registration.ts'
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
+import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
+import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
+import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type {
+  BadgeWinView,
   TimelineStepView,
   PlayedMatch,
   PlayerPageData,
@@ -112,13 +120,27 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   edition: aHeader({ name: 'ArrakIn House #6', date: '2026-12-20', ...overrides }),
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],
   teamColors: [],
 });
 
-/** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
+/** Un match à venir : les Phares contre les Marées, vendredi 18 décembre 2026 à 21 h. */
+export const aScheduledMatch = (overrides: Partial<ScheduledMatch> = {}): ScheduledMatch => ({
+  scheduledMatchId: 'sm-1',
+  editionId: 'e-1',
+  matchday: 3,
+  startsAt: '2026-12-18T20:00:00.000Z',
+  teams: [
+    { id: 't-1', tag: 'PHA', name: 'Les Phares' },
+    { id: 't-2', tag: 'MAR', name: 'Marées' },
+  ],
+  ruling: null,
+  ...overrides,
+});
+
 /** Une équipe permanente, telle qu'un match la reconnaît. */
 export const aPermanentTeam = (overrides: Partial<TeamWithColor> = {}): TeamWithColor => ({
   id: 't-1',
@@ -130,6 +152,7 @@ export const aPermanentTeam = (overrides: Partial<TeamWithColor> = {}): TeamWith
   ...overrides,
 });
 
+/** Un match d'une équipe : PHA gagne contre MAR, dans une ligue de la saison active. */
 export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
   matchId: 'm-1',
   matchNumber: 1,
@@ -149,6 +172,7 @@ export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
 
 /** Une équipe sans joueur ni match. */
 export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
+  teamId: 't-1',
   tag: 'PHA',
   name: 'Les Phares',
   color: '#3fb8c9',
@@ -159,6 +183,44 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   cardsUnread: false,
   matches: [],
   teamColors: [],
+  league: null,
+  ...overrides,
+});
+
+/** Un titulaire noté, sans partie détaillée ni titre. */
+export const aStarter = (
+  nickname: string,
+  card: Partial<NonNullable<SheetStarter['card']>> | null = {},
+  overrides: Partial<SheetStarter> = {},
+): SheetStarter => ({
+  playerId: `p-${nickname}`,
+  nickname,
+  card: card && { role: 'MID', rating: 75, kda: 3, games: 10, ...card },
+  performances: [],
+  eventMvps: 0,
+  ...overrides,
+});
+
+/** La fiche des Phares contre les Marées, sans titulaire ni match. */
+export const aCommentatorSheet = ({
+  teams: [a, b] = [{}, {}],
+  ...overrides
+}: Partial<Omit<CommentatorSheetData, 'teams'>> & {
+  readonly teams?: readonly [Partial<SheetPageTeam>, Partial<SheetPageTeam>];
+} = {}): CommentatorSheetData => ({
+  edition: { editionId: 'e-1', name: 'Ligue D2 #4' },
+  matchday: null,
+  teams: [
+    { team: aPermanentTeam(), starters: [], matches: [], ...a },
+    {
+      team: aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' }),
+      starters: [],
+      matches: [],
+      ...b,
+    },
+  ],
+  cardsUnread: false,
+  matchesUnread: false,
   ...overrides,
 });
 
@@ -177,6 +239,16 @@ export const aStep = (overrides: Partial<TimelineStepView> = {}): TimelineStepVi
   games: 3,
   editionsPlayed: 1,
   topChampions: ['Vi'],
+  ...overrides,
+});
+
+/** Un badge gagné dans une édition : « Bourreau », une fois, par défaut. */
+export const aBadge = (overrides: Partial<BadgeWinView> = {}): BadgeWinView => ({
+  kind: 'executioner',
+  count: 1,
+  editionId: 'e-1',
+  editionName: 'IH #1',
+  editionDate: '2026-11-20',
   ...overrides,
 });
 
@@ -275,6 +347,33 @@ export const aHomeRecap = (overrides: Partial<HomeRecap> = {}): HomeRecap => ({
   ...overrides,
 });
 
+/** L'avant/après d'un joueur. Sans identifiant précisé, son pseudo en tient lieu. */
+export const aShift = (overrides: Partial<PlayerShift> = {}): PlayerShift => ({
+  playerId: overrides.nickname ?? 'p-lanterne',
+  nickname: 'Lanterne',
+  teamTag: 'PHA',
+  dominantRole: 'MID',
+  ratingBefore: 78,
+  ratingAfter: 75,
+  tierBefore: 'silver',
+  tierAfter: 'silver',
+  ...overrides,
+});
+
+/** Une note de patch inventée, la première, publiée pendant une saison. */
+export const aPatchNote = (overrides: Partial<PublishedPatchNote> = {}): PublishedPatchNote => ({
+  patchNoteId: 'n-1',
+  formulaNumber: 1,
+  publishedAt: '2026-10-01T18:00:00.000Z',
+  title: 'Le large compte double',
+  reason: 'Les longues traversées pesaient trop peu.',
+  changeBefore: 'Une traversée compte une fois',
+  changeAfter: 'Une traversée compte deux fois',
+  betweenSeasons: false,
+  shifts: [aShift()],
+  ...overrides,
+});
+
 export interface SiteData {
   readonly home?: Partial<HomeData> | 'fails';
   readonly leaderboard?: LeaderboardData | 'fails';
@@ -289,12 +388,18 @@ export interface SiteData {
   readonly editions?: Readonly<Record<string, EditionPageData>> | 'fails';
   /** Les équipes, par identifiant. */
   readonly teams?: Readonly<Record<string, TeamPageData>> | 'fails';
+  /** Les fiches de match, par `édition/équipe A/équipe B`. */
+  readonly sheets?: Readonly<Record<string, CommentatorSheetData>> | 'fails';
   /** Les inscrits à toute édition ; par défaut, personne. */
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** Les récaps, par identifiant de publication. */
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
+  /** Les bilans de saison, par `saison/joueur`. */
+  readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
+  /** Les notes de patch, de la plus récente à la plus ancienne ; par défaut, aucune. */
+  readonly patchNotes?: readonly PublishedPatchNote[] | 'fails';
   /** Des lectures à remplacer une par une : une attente, une panne qui passe. */
   readonly source?: Partial<DataSource>;
   /** La connexion ; par défaut, personne n'est connecté. */
@@ -341,7 +446,7 @@ export const REFUSED: AdminSource = {
   deleteMatch: refused,
   changeEventMvp: refused,
   lastEditionChange: refused,
-  ratingRules: refused,
+  latestRules: refused,
   activeSeason: refused,
   openSeason: refused,
   closeSeason: refused,
@@ -359,11 +464,22 @@ export const REFUSED: AdminSource = {
   archiveEdition: refused,
   closeEdition: refused,
   recordMatch: refused,
+  scheduledMatches: refused,
+  scheduleMatch: refused,
+  correctScheduledMatch: refused,
+  ruleScheduledMatch: refused,
+  deleteScheduledMatch: refused,
   importDirectory: refused,
   importedIn: refused,
   importEdition: refused,
   publicationPreview: refused,
   publishEdition: refused,
+  simulateRules: refused,
+  publishPatchNote: refused,
+  followedChannels: refused,
+  followChannel: refused,
+  unfollowChannel: refused,
+  reorderFollowedChannels: refused,
 };
 
 /** Une source qui sert des données en mémoire, ou qui échoue. */
@@ -376,9 +492,12 @@ export function inMemorySource({
   merged = {},
   editions = {},
   teams = {},
+  sheets = {},
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
+  reviews = {},
+  patchNotes = [],
   source = {},
 }: SiteData): DataSource {
   const fails = () => Promise.reject(new Error('Base injoignable'));
@@ -394,13 +513,17 @@ export function inMemorySource({
             playedEditions: [],
             mostEventMvps: null,
             league: null,
+            scheduledMatches: [],
             seasonUnread: false,
             leagueUnread: false,
             ...home,
           }),
+    loadLiveStatus: () => Promise.resolve([]),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
+    loadSeasonReview: (...ids) =>
+      reviews === 'fails' ? fails() : Promise.resolve(reviews[ids.join('/')] ?? null),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
     loadPlayer: (id) => {
       if (players === 'fails') return fails();
@@ -408,9 +531,14 @@ export function inMemorySource({
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
     loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
+    loadCommentatorSheet: (...ids) =>
+      sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
     loadRegistrations: registrations,
     loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),
+    loadPatchNotes: () => (patchNotes === 'fails' ? fails() : Promise.resolve(patchNotes)),
+    loadFormulaNumber: () =>
+      patchNotes === 'fails' ? fails() : Promise.resolve(patchNotes[0]?.formulaNumber ?? 0),
     ...source,
   };
 }

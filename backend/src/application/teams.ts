@@ -14,6 +14,8 @@ export interface NewTeam {
 
 /** Ce qu'une commande lit d'une équipe. */
 export interface TeamState {
+  /** Ses divisions de ligue, peut-être aucune. */
+  readonly divisions: readonly Division[];
   readonly archived: boolean;
 }
 

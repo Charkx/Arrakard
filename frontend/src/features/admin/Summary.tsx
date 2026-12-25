@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { formulaName } from '../../shared/formula.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
-import {
-  closedSeasonOf,
-  type AdminEdition,
-  type AdminSummary,
-  type RatingRulesName,
-} from './admin.ts';
+import { closedSeasonOf, type AdminEdition, type AdminSummary, type LatestRules } from './admin.ts';
 import { useEditionLabel } from './edition-label.ts';
 
 /** Une carte de résumé : un libellé, une valeur, une précision. */
@@ -41,11 +38,11 @@ interface EditionChoice {
 /** Les trois cartes du haut : à publier, prochain événement, formule de note. */
 export function Summary({
   summary: { editionsWithDrafts, next },
-  rules,
+  latest,
   ...choice
 }: EditionChoice & {
   readonly summary: AdminSummary;
-  readonly rules: RatingRulesName;
+  readonly latest: LatestRules;
 }) {
   const { t } = useI18n();
   const registrations = (edition: AdminEdition) => {
@@ -72,8 +69,15 @@ export function Summary({
       />
       <SummaryCard
         label={t('admin.summary.rules')}
-        value={t(`admin.rules.${rules}`)}
-        detail={<p className="admin-card-detail">{t(`admin.rules.${rules}.detail`)}</p>}
+        value={formulaName(latest.formulaNumber)}
+        detail={
+          <>
+            <p className="admin-card-detail">{t(`admin.rules.${latest.rules}.detail`)}</p>
+            <Link className="admin-card-link" to="/patch-notes">
+              {t('patch.title')} →
+            </Link>
+          </>
+        }
       />
     </div>
   );

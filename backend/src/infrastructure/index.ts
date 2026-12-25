@@ -3,15 +3,18 @@ export { postgresUnitOfWork, systemClock } from './commands.ts';
 export { discordGateway } from './discord.ts';
 export {
   edgeCommandHandler,
+  edgeFollowChannelHandler,
+  edgeLiveStatusHandler,
   edgePreviewPublicationHandler,
   edgePublishEditionHandler,
+  edgeSimulateRulesHandler,
   edgeSyncDiscordRoleHandler,
 } from './edge.ts';
 export { commandHandler, requestHandler } from './http.ts';
 export type { Authenticator, CommandContract } from './http.ts';
 export { supabaseAuthenticator } from './supabase-auth.ts';
 export { LOCAL_DATABASE_URL } from './local.ts';
-export { RATING_RULES, upsertOrganization } from './organizations.ts';
+export { upsertOrganization } from './organizations.ts';
 export type { OrganizationSettings } from './organizations.ts';
 export { postgresRecomputePorts } from './ports.ts';
 export { toProjectionRows } from './projections.ts';

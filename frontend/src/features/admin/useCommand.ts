@@ -47,7 +47,7 @@ export function useCommand(onChanged: () => void, onStale?: () => void) {
 }
 
 /**
- * Pour une page qui relit l'édition : `changedElsewhere` la relit après un
+ * Pour une page qui relit l'édition, ou une liste que d'autres admins changent : `changedElsewhere` la relit après un
  * refus pour version périmée, et `stale` le dit jusqu'à la prochaine commande
  * réussie (`saved`).
  */

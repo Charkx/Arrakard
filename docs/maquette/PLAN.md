@@ -1036,6 +1036,8 @@ projet Arrakis. P01 et P04 utilisent ce qui existe en attendant.
 ### P56 · Build the commentator sheet page
 
 - **Contexte** : une page publique, liée depuis le match à venir (écart E21).
+  Le lien est sur chaque match à venir, dans la page de la ligue et celle de l'équipe.
+  Adresse : `/event/:id/sheet/:teamA/:teamB`.
 - **Écrans** : `fiche-ligue-d2-4`.
 - **Critères** :
   - [ ] Duels poste par poste, phrases à dire, dans les deux langues pour le

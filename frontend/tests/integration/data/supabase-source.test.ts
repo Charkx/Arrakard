@@ -40,6 +40,12 @@ const domainRatings = new Map(
     .map((r) => [r.playerId, r.rating.rating]),
 );
 
+describe('demander qui est en direct à la fonction locale', () => {
+  it('répond « personne » tant qu’aucune chaîne n’est suivie', async () => {
+    expect(await supabaseSource().loadLiveStatus()).toEqual([]);
+  });
+});
+
 describe('lire le classement dans la base locale', () => {
   it('donne la saison en cours, et pour chaque joueur la note que calcule le domaine', async () => {
     const { seasonName, entries } = await supabaseSource().loadLeaderboard();
@@ -197,11 +203,57 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     expect(page.customization?.career.seasonRating?.rating).toBe(page.profile.season?.rating);
   });
 
+  it('donne ses badges, ceux que calcule le domaine, avec leur édition', async () => {
+    const lanterneId = rows.players.find((p) => p.nickname === 'Lanterne')?.id ?? '';
+    const expected = projections.badges
+      .filter((badge) => badge.playerId === lanterneId)
+      .map(({ kind, count, editionId }) => {
+        const edition = rows.editions.find((e) => e.id === editionId);
+        return {
+          kind,
+          count,
+          editionId,
+          editionName: edition?.name,
+          editionDate: edition?.date,
+        };
+      });
+
+    const page = asPage(await supabaseSource().loadPlayer(lanterneId));
+
+    expect(expected.length).toBeGreaterThan(0);
+    expect(page.badges).toHaveLength(expected.length);
+    expect(page.badges).toEqual(expect.arrayContaining(expected));
+  });
+
   it('ne trouve aucun joueur derrière un identifiant inconnu', async () => {
     const source = supabaseSource();
 
     expect(await source.loadPlayer('00000000-0000-4000-8000-000000000000')).toBeNull();
     expect(await source.loadPlayer('pas-un-identifiant')).toBeNull();
+  });
+});
+
+describe('lire le bilan de saison dans la base locale', () => {
+  it('donne à chaque joueur noté le bilan que calcule le domaine, avec le nom de l’édition', async () => {
+    const source = supabaseSource();
+    const reviews = projections.seasonReviews.filter((r) => r.seasonId === activeSeason?.id);
+
+    const loaded = await Promise.all(
+      reviews.map((r) => source.loadSeasonReview(r.seasonId, r.playerId)),
+    );
+
+    expect(reviews.some((r) => r.bestEdition !== null)).toBe(true);
+    expect(loaded).toEqual(
+      reviews.map(({ startRating, bestEdition, position, eventMvpTitles }) => ({
+        startRating,
+        bestEdition: bestEdition && {
+          name: rows.editions.find((e) => e.id === bestEdition.editionId)?.name,
+          gain: bestEdition.gain,
+        },
+        position,
+        eventMvpTitles,
+      })),
+    );
   });
 });
 
@@ -317,6 +369,15 @@ describe('lire une édition dans la base locale', () => {
       expected.map((r) => [r.pseudo, r.role]).sort(),
     );
     expect(JSON.stringify(registered)).not.toContain(first?.discord_user_id);
+  });
+});
+
+describe('lire les notes de patch dans la base locale', () => {
+  it('n’en donne aucune, et la formule d’origine : la sauvegarde n’en a pas', async () => {
+    const source = supabaseSource();
+
+    expect(await source.loadPatchNotes()).toEqual([]);
+    expect(await source.loadFormulaNumber()).toBe(0);
   });
 });
 

@@ -3,8 +3,9 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { returnPath } from '#src/data/discord-return.ts';
 import type { HomeEdition } from '#src/features/home/home.ts';
+import { withClipboard } from '#support/clipboard.ts';
 import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
-import { aPermanentTeam } from '#support/site-data.ts';
+import { aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T21:40:00Z') });
@@ -249,6 +250,33 @@ describe('l’agenda', () => {
     ]);
   });
 
+  it('donne le prochain match d’une ligue en cours, et lui seul', async () => {
+    const league = aHeader({
+      editionId: 'e-ligue',
+      name: 'Ligue D1 #3',
+      type: 'league_div1',
+      date: '2026-12-01',
+      hasPublishedResults: true,
+    });
+    openHome({
+      editions: [league],
+      scheduledMatches: [
+        aScheduledMatch({ scheduledMatchId: 'autre', editionId: 'e-autre' }),
+        aScheduledMatch({
+          scheduledMatchId: 'passé',
+          editionId: 'e-ligue',
+          startsAt: '2026-12-14T20:00:00.000Z',
+        }),
+        aScheduledMatch({ editionId: 'e-ligue' }),
+      ],
+    });
+
+    const list = within(await agenda()).getByRole('list', { name: 'En cours' });
+    expect([...list.querySelectorAll('.home-next-match')].map((line) => line.textContent)).toEqual([
+      'J3 · PHA vs MAR · ven. 18 déc., 21:00',
+    ]);
+  });
+
   it('dit qu’il n’y a rien d’autre de prévu', async () => {
     openWith(TOURNAMENT);
 
@@ -374,9 +402,6 @@ describe('le récap de la dernière publication', () => {
 
 describe('partager le dernier récap', () => {
   const LINK = `${window.location.origin}/recap/r-1`;
-  const withClipboard = (clipboard: Partial<Clipboard> | undefined) => {
-    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: clipboard } }));
-  };
   const share = async () => {
     openHome({ lastRecap: aHomeRecap() });
     fireEvent.click(await screen.findByRole('button', { name: 'Partager' }));
@@ -515,6 +540,25 @@ describe('les modules de l’accueil', () => {
       ],
     );
     expect(league.getByText('1 V, 0 D')).toBeDefined();
+  });
+
+  it('compte les forfaits de cette ligue, et d’elle seule (ADR 0064)', async () => {
+    const ruling = { kind: 'forfeit', teamId: 't-2' } as const;
+    openHome({
+      league: {
+        edition: aHeader({ editionId: 'e-ligue', type: 'league_div2', date: '2026-12-01' }),
+        matches: [],
+        teamColors: [],
+      },
+      scheduledMatches: [
+        aScheduledMatch({ editionId: 'e-ligue', ruling }),
+        aScheduledMatch({ scheduledMatchId: 'sm-2', editionId: 'e-autre', ruling }),
+      ],
+    });
+    const league = await moduleOf('Ligue · Division 2');
+
+    expect(league.getByText('1 V, 0 D')).toBeDefined();
+    expect(league.getByText('0 V, 1 D')).toBeDefined();
   });
 
   it('compte la communauté, au singulier comme au pluriel', async () => {

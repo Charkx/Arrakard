@@ -2,6 +2,7 @@ import {
   editionStatus,
   type EditionStatus,
   type EditionStatusFacts,
+  type RatingRulesName,
 } from '@arrakis/backend/domain';
 import type { SignedInUser } from '../../data/auth-source.ts';
 
@@ -68,8 +69,11 @@ export function timeSince(
   return { value: Math.floor(hours / 24), unit: 'day' };
 }
 
-/** Le jeu de règles de note de l'organisation (`organizations.rating_rules`, ADR 0008). */
-export type RatingRulesName = 'v1' | 'e1_e2';
+/** La dernière formule (glossaire, ADR 0060) : son nom, et le numéro que les joueurs voient. */
+export interface LatestRules {
+  readonly rules: RatingRulesName;
+  readonly formulaNumber: number;
+}
 
 /** Ce que les cartes du haut de l'espace admin résument. */
 export interface AdminSummary {

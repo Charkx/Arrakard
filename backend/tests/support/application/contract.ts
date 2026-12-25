@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { toFacts, type FactRows } from '#application/facts.ts';
 import { recomputeProjections, type RecomputePorts } from '#application/recompute.ts';
-import { FIXTURE_ROWS, ZEPHYR_ID } from './fixture.ts';
+import { FIXTURE_ROWS, OFF_SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
 
 /** Ce qu'une implémentation des ports fournit à la suite de contrat. */
 export interface ContractHarness {
@@ -58,6 +58,26 @@ export function describeRecomputePortsContract(name: string, harness: () => Cont
       expect(matches.map((m) => m.mvpPlayerId)).toEqual([ZEPHYR_ID]);
     });
 
+    it('rend les participants et la victoire déclarée d’un événement externe', async () => {
+      const { ports, seed } = harness();
+      const organizationId = await seed(E1_E2_RATING_RULES, {
+        ...FIXTURE_ROWS,
+        editions: FIXTURE_ROWS.editions.map((e) =>
+          e.id === OFF_SEASON_ID ? { ...e, type: 'external_lan' as const, arrakis_won: true } : e,
+        ),
+        edition_participants: [SIROCCO_ID, ZEPHYR_ID].map((player_id) => ({
+          edition_id: OFF_SEASON_ID,
+          player_id,
+        })),
+      });
+
+      const { editions } = await ports.facts.readFacts(organizationId);
+
+      const external = editions.find((e) => e.id === OFF_SEASON_ID);
+      expect(external?.arrakisWon).toBe(true);
+      expect(external?.participantIds?.toSorted()).toEqual([ZEPHYR_ID, SIROCCO_ID]);
+    });
+
     it('ne rend aucun fait pour une organisation qui n’en a pas', async () => {
       const facts = await harness().ports.facts.readFacts(UNKNOWN_ORGANIZATION);
 
@@ -68,15 +88,18 @@ export function describeRecomputePortsContract(name: string, harness: () => Cont
         performances: [],
         players: [],
         publications: [],
+        patchNotes: [],
+        teams: [],
+        scheduledMatches: [],
       });
     });
 
-    it('rend les règles de note de l’organisation, et refuse une organisation inconnue', async () => {
+    it('rend la formule d’origine de l’organisation, et refuse une organisation inconnue', async () => {
       const { ports, seed } = harness();
       const organizationId = await seed(E1_E2_RATING_RULES, FIXTURE_ROWS);
 
-      expect(await ports.organizations.ratingRules(organizationId)).toBe(E1_E2_RATING_RULES);
-      await expect(ports.organizations.ratingRules(UNKNOWN_ORGANIZATION)).rejects.toThrow(
+      expect(await ports.organizations.originRules(organizationId)).toBe(E1_E2_RATING_RULES);
+      await expect(ports.organizations.originRules(UNKNOWN_ORGANIZATION)).rejects.toThrow(
         'introuvable',
       );
     });
@@ -109,5 +132,8 @@ function sorted(facts: Facts): Facts {
     performances: byJson(facts.performances),
     players: byJson(facts.players),
     publications: byJson(facts.publications),
+    patchNotes: byJson(facts.patchNotes),
+    teams: byJson(facts.teams),
+    scheduledMatches: byJson(facts.scheduledMatches),
   };
 }

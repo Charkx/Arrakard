@@ -35,7 +35,13 @@ import {
   type EditionPageData,
 } from './edition.ts';
 import { Format } from './Format.tsx';
-import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
+import { leaderOf, leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
+import {
+  currentMatchday,
+  nextScheduledMatch,
+  useKickoffText,
+  type ScheduledMatch,
+} from '../../shared/scheduled-matches.ts';
 import { LeagueTable } from './LeagueTable.tsx';
 import { Matches } from './Matches.tsx';
 import { Registered } from './Registered.tsx';
@@ -107,7 +113,14 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   const listed = registrationsListed(edition, today);
   const { registered, offered, mine, full, actions } = useRegistrations(edition, { listed, open });
   const league = leagueTable(data, today);
-  const hasResults = matches.length > 0 || standings.length > 0 || league.length > 0;
+  // Terminée, une ligue n'a plus de match à venir : un oubli de saisie n'en annonce pas. Ceux
+  // qu'un admin a annulés ou déclarés forfait restent (ADR 0064).
+  const scheduled =
+    status === 'completed'
+      ? data.scheduledMatches.filter(({ ruling }) => ruling !== null)
+      : data.scheduledMatches;
+  const hasResults =
+    matches.length > 0 || standings.length > 0 || league.length > 0 || scheduled.length > 0;
   const lineup = status === 'completed' ? ratedChampionLineup(data) : null;
 
   return (
@@ -130,6 +143,9 @@ function Edition({ data }: { readonly data: EditionPageData }) {
         {status === 'upcoming' && <Countdown days={daysUntil(edition.date, today)} />}
         {offered && <RegistrationPanel mine={mine} full={full} actions={actions} />}
         {status === 'completed' && <Summary data={data} />}
+        {status === 'ongoing' && isLeague(edition.type) && (
+          <LeagueSummary league={league} matches={matches} scheduled={scheduled} />
+        )}
       </header>
 
       {listed && <Registered registered={registered} capacity={edition.capacity} />}
@@ -148,7 +164,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           <Participants participants={participants} />
         )
       ) : hasResults ? (
-        <Results data={data} league={league} />
+        <Results data={data} league={league} scheduled={scheduled} />
       ) : (
         status !== 'upcoming' && (
           <Block>
@@ -232,6 +248,49 @@ function Summary({ data: { edition, matches, topRiser } }: { readonly data: Edit
           },
         ]),
   ];
+  return <Figures figures={figures} />;
+}
+
+/** Les chiffres clés d'une ligue en cours : son leader, sa journée en cours, son prochain match. */
+function LeagueSummary({
+  league,
+  matches,
+  scheduled,
+}: {
+  readonly league: readonly LeagueTableRow[];
+  readonly matches: EditionPageData['matches'];
+  readonly scheduled: readonly ScheduledMatch[];
+}) {
+  const { t } = useI18n();
+  const writeKickoff = useKickoffText();
+  const leader = leaderOf(league);
+  const next = nextScheduledMatch(scheduled);
+  const matchday = currentMatchday(next, matches);
+  const figures: KeyFigure[] = [
+    ...(leader === null
+      ? []
+      : [
+          {
+            label: t('edition.leader'),
+            value: leader.permanent?.name ?? leader.team,
+            detail: t('edition.leader.record', { wins: leader.wins, losses: leader.losses }),
+          },
+        ]),
+    ...(matchday === null ? [] : [{ label: t('edition.currentMatchday'), value: matchday }]),
+    ...(next === null
+      ? []
+      : [
+          {
+            label: t('edition.nextMatch'),
+            value: t('edition.tags.versus', { a: next.teams[0].tag, b: next.teams[1].tag }),
+            detail: writeKickoff(next.startsAt),
+          },
+        ]),
+  ];
+  return <Figures figures={figures} />;
+}
+
+function Figures({ figures }: { readonly figures: readonly KeyFigure[] }) {
   if (figures.length === 0) return null;
   return (
     <div className="ev-figures">
@@ -269,9 +328,11 @@ function Participants({ participants }: Pick<EditionPageData, 'participants'>) {
 function Results({
   data,
   league,
+  scheduled,
 }: {
   readonly data: EditionPageData;
   readonly league: readonly LeagueTableRow[];
+  readonly scheduled: readonly ScheduledMatch[];
 }) {
   const { t } = useI18n();
   const { edition, matches, standings } = data;
@@ -282,12 +343,20 @@ function Results({
   // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
   const [params, setParams] = useSearchParams();
   const tabs = [
-    ...(matches.length > 0
+    ...(matches.length > 0 || scheduled.length > 0
       ? [
           {
             id: 'matches',
             label: t(inMatchdays ? 'edition.tab.matchdays' : 'edition.matches'),
-            content: <Matches matches={matches} inMatchdays={inMatchdays} colors={colors} />,
+            content: (
+              <Matches
+                matches={matches}
+                scheduled={scheduled}
+                streamed={edition.streamed}
+                inMatchdays={inMatchdays}
+                colors={colors}
+              />
+            ),
           },
         ]
       : []),

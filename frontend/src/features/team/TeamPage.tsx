@@ -13,6 +13,11 @@ import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import { ScheduledMatchup } from '../../shared/matchup/ScheduledMatchup.tsx';
+import { compareScheduled, leftToPlay } from '../../shared/scheduled-matches.ts';
+import { leagueTable } from '../../shared/league-table.ts';
+import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
+import { todayInParis } from '../../shared/today.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { CardTile } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
@@ -23,6 +28,7 @@ import {
   teamAverage,
   teamEditions,
   type TeamEdition,
+  type TeamLeague,
   type TeamMember,
   type TeamPageData,
 } from './team.ts';
@@ -103,6 +109,7 @@ function Team({ team }: { readonly team: TeamPageData }) {
           </ul>
         </section>
       )}
+      {team.league !== null && <League league={team.league} teamId={team.teamId} />}
       <section aria-label={t('team.matches')}>
         <SectionTitle>{t('team.matches')}</SectionTitle>
         {editions.length === 0 ? (
@@ -118,6 +125,51 @@ function Team({ team }: { readonly team: TeamPageData }) {
         )}
       </section>
     </>
+  );
+}
+
+/** Sa ligue en cours : ce qu'il lui reste à y jouer, et le classement où elle est mise en avant. */
+function League({ league, teamId }: { readonly league: TeamLeague; readonly teamId: string }) {
+  const { t } = useI18n();
+  const { edition, scheduledMatches, teamColors } = league;
+  // Un match annulé ou perdu par forfait se lit sur la page de la ligue.
+  const scheduled = leftToPlay(scheduledMatches)
+    .filter(({ teams }) => teams.some(({ id }) => id === teamId))
+    .toSorted(compareScheduled);
+  return (
+    <div className="tm-league">
+      {scheduled.length > 0 && (
+        <section aria-label={t('team.scheduled')}>
+          <SectionTitle>{t('team.scheduled')}</SectionTitle>
+          <Block>
+            <ol className="tm-matches">
+              {scheduled.map((match) => (
+                <li key={match.scheduledMatchId}>
+                  <ScheduledMatchup match={match} streamed={edition.streamed} colors={teamColors} />
+                </li>
+              ))}
+            </ol>
+          </Block>
+        </section>
+      )}
+      <section aria-label={t('team.league')}>
+        <SectionTitle>{t('team.league')}</SectionTitle>
+        <Block>
+          <h3 className="tm-edition">
+            <Link to={`/event/${edition.editionId}?tab=standings`}>{edition.name}</Link>
+          </h3>
+          <ol className="tm-standings">
+            {leagueTable(league, todayInParis()).map(({ rank, team, wins, losses, permanent }) => (
+              <li key={team} aria-current={permanent?.id === teamId ? 'true' : undefined}>
+                <span className="tm-rank">{rank}</span>
+                <NamedTeam team={team} permanent={permanent} className="tm-standing-name" />
+                <span className="tm-record">{t('edition.leader.record', { wins, losses })}</span>
+              </li>
+            ))}
+          </ol>
+        </Block>
+      </section>
+    </div>
   );
 }
 

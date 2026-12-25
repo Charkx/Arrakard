@@ -1,6 +1,6 @@
 # 0026 — La chaîne HTTP des commandes
 
-- **Statut** : Accepté
+- **Statut** : Accepté, complété par [0059](0059-le-direct-twitch-par-une-fonction.md) (une fonction sans connexion)
 - **Date** : 2026-11-22
 - **Amende** : [0005](0005-ecritures-par-commandes.md) et
   [0023](0023-ecritures-en-trois-couches.md) (comment une Edge Function reçoit
@@ -121,3 +121,14 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > **Précision (2026-12-24, #110).** `option_locked` répond aussi en `409` :
 > le palier ou le parcours du joueur n'ouvre pas ce titre ou ce fond
 > ([ADR 0055](0055-personnaliser-sa-carte-par-une-commande.md)).
+
+> **Précision (2026-12-25, #89).** `twitch_unavailable` répond en `503` : Twitch ne
+> répond pas, ou sa clé manque ou est refusée ; rien n'est écrit et `message` dit lequel
+> ([ADR 0059](0059-le-direct-twitch-par-une-fonction.md)). `stale_version` répond aussi
+> à un changement d'ordre des chaînes suivies, si leur liste a changé : la commande
+> envoie la liste lue par l'admin, qui tient lieu de version. Ajouter une chaîne déjà
+> suivie, ou en retirer une qui ne l'est plus, répond `already_done`.
+>
+> Twitch est interrogé sous le verrou de l'organisation, comme Discord pour le rôle : les
+> autres commandes peuvent attendre jusqu'à trois secondes. On l'accepte, car un ajout est
+> rare, et les droits et le doublon se vérifient ainsi avant d'appeler Twitch.

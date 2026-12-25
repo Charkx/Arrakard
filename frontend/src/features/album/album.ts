@@ -1,6 +1,7 @@
 import {
   rankLeaderboard,
   type LeaderboardPlayer,
+  type SeasonReview,
   type SeasonReward,
   type Tier,
 } from '@arrakis/backend/domain';
@@ -47,6 +48,14 @@ export interface AlbumData {
   readonly rewards: readonly AlbumReward[] | null;
   /** Les gagnants, par identifiant : l'un d'eux peut ne pas avoir de note de saison. */
   readonly winners: ReadonlyMap<string, RewardWinner>;
+}
+
+/** Le bilan de saison d'un joueur (glossaire), que sa carte complète. */
+export interface PlayerSeasonReview extends Pick<
+  SeasonReview,
+  'startRating' | 'position' | 'eventMvpTitles'
+> {
+  readonly bestEdition: { readonly name: string; readonly gain: number } | null;
 }
 
 /**

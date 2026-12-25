@@ -1,8 +1,7 @@
 import type { FactRows } from '#application/index.ts';
-import { RATING_RULES } from '#infrastructure/organizations.ts';
 import { clearOrganization, type Db } from '#infrastructure/tables.ts';
 import { writeFacts } from '#infrastructure/write.ts';
-import type { RatingRules } from '#domain/index.ts';
+import { RATING_RULES, type RatingRules } from '#domain/index.ts';
 import type { Sql } from 'postgres';
 
 /** Supprime l'organisation de ce slug, ses faits, ses projections et son journal. */
@@ -26,7 +25,7 @@ export async function createOrganization(
   rules: RatingRules,
   rows: FactRows,
 ): Promise<string> {
-  const ruleName = Object.keys(RATING_RULES).find((name) => RATING_RULES[name] === rules);
+  const ruleName = Object.entries(RATING_RULES).find(([, known]) => known === rules)?.[0];
   return sql.begin(async (tx) => {
     const [organization] = await tx<{ id: string }[]>`
       insert into organizations (slug, name, rating_rules)
@@ -35,7 +34,7 @@ export async function createOrganization(
     if (!organization) throw new Error(`Organisation ${slug} : création impossible.`);
     await writeFacts(tx, organization.id, {
       seasons: rows.seasons.map((s) => ({ ...s, name: 'Saison d’essai', year: 2026 })),
-      teams: [],
+      teams: rows.teams.map((t) => ({ ...t, divisions: [], color: null })),
       players: rows.players.map((p) => ({ ...p, merged_into: null })),
       player_aliases: [],
       team_memberships: [],
@@ -43,7 +42,9 @@ export async function createOrganization(
       matches: rows.matches,
       performances: rows.performances,
       publications: rows.publications,
-      edition_participants: [],
+      patch_notes: rows.patch_notes,
+      edition_participants: rows.edition_participants,
+      scheduled_matches: rows.scheduled_matches,
       card_customizations: [],
       registrations: [],
     });

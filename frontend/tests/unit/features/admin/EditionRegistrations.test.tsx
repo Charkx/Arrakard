@@ -107,7 +107,9 @@ describe('les inscrits d’une édition, dans l’espace admin', () => {
     expect(await screen.findByText('Zéphyr n’est plus inscrit à cette édition.')).toBeTruthy();
     expect(admin.removeRegistration).toHaveBeenCalledWith('e-1', 'r-1');
     const title = await heading('Inscrits · 1 / 20');
-    expect(document.activeElement).toBe(title);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(title);
+    });
     expect(screen.queryByRole('button', { name: 'Retirer Zéphyr' })).toBeNull();
   });
 
@@ -203,7 +205,9 @@ describe('les inscrits d’une édition, dans l’espace admin', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('inscrits');
     expect(screen.getByText('Zéphyr n’est plus inscrit à cette édition.')).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Inscrits' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Inscrits' }));
+    });
   });
 
   it('une In House devenue un tournoi garde ses inscrits, à retirer', async () => {

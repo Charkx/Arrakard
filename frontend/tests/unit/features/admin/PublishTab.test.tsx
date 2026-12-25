@@ -94,7 +94,7 @@ function serving(changes: Partial<AdminSource> = {}) {
     ...REFUSED,
     editions: vi.fn(() => Promise.resolve([published ? { ...IH, draftCount: 0 } : IH])),
     lastEditionChange: () => Promise.resolve(null),
-    ratingRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     activeSeason: () => Promise.resolve(null),
     editionForm: () => Promise.resolve({ edition: null, seasons: [], players: [] }),
     publicationPreview: vi.fn(() => Promise.resolve(PREVIEW)),

@@ -88,10 +88,14 @@ export type {
   Facts,
   MatchFact,
   PerformanceFact,
+  PatchNoteFact,
   PlayerFact,
   Prestige,
   PublicationFact,
+  ScheduledMatchFact,
+  ScheduledMatchRuling,
   SeasonFact,
+  TeamFact,
 } from './facts.ts';
 export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
@@ -100,16 +104,24 @@ export type { EditionHistoryEntry, EditionStandings, Projections } from './proje
 export { compareRisers, topRiser } from './projection/recap.ts';
 export type { Recap, Riser } from './projection/recap.ts';
 export type { TimelineStep } from './projection/timeline.ts';
+export type { BadgeAward } from './projection/badges.ts';
+export { BADGE_KINDS, BADGE_RARITIES, badgeRarity, collectBadges } from './badge/badge.ts';
+export type { BadgeKind, BadgeRarity, CollectedBadge } from './badge/badge.ts';
 export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
+export type { SeasonReview } from './projection/season-reviews.ts';
+export { compareRules } from './projection/patch-notes.ts';
+export type { PatchNoteShift, RatingShift } from './projection/patch-notes.ts';
 export type { SeasonRating } from './projection/season-ratings.ts';
 export {
   E1_E2_RATING_RULES,
   PRESTIGE_MULTIPLIER,
+  RATING_RULES,
   TYPE_MULTIPLIER,
   V1_RATING_RULES,
 } from './rating/rules.ts';
-export type { RatingRules } from './rating/rules.ts';
+export type { RatingRules, RatingRulesName } from './rating/rules.ts';
+export { rulesInForce } from './rating/in-force.ts';
 export { planMerge } from './identity/merge.ts';
 export type {
   AbsorbedCustomization,
@@ -143,6 +155,7 @@ export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
+export { permanentTeam } from './team/permanent.ts';
 export { compareRoles } from './performance.ts';
 export { averageRating, teamRecord } from './team/record.ts';
 export type { TeamRecord, TeamResult } from './team/record.ts';
@@ -168,3 +181,22 @@ export {
   sameRiotId,
 } from './card/riot-accounts.ts';
 export type { RiotAccount, RiotAccountsProblem } from './card/riot-accounts.ts';
+export { parisInstant, parisTime } from './match/paris-time.ts';
+export { compareScheduledMatches, otherTeam, scheduledMatchResults } from './match/scheduled.ts';
+export type { ScheduledMatchResult } from './match/scheduled.ts';
+export { headToHead } from './match/head-to-head.ts';
+export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';
+export { commentatorSheet } from './match/commentator-sheet.ts';
+export type {
+  CommentatorSheet,
+  Duel,
+  SheetCard,
+  SheetPerformance,
+  SheetPlayer,
+  SheetStarter,
+  SheetTeam,
+} from './match/commentator-sheet.ts';
+export type { Anecdote } from './match/anecdotes.ts';
+export { channelLogin } from './stream/channel.ts';
+export { liveInOrder } from './stream/live.ts';
+export type { LiveStream } from './stream/live.ts';

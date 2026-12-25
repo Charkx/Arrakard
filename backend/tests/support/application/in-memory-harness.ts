@@ -16,6 +16,10 @@ const NO_ROWS = {
   performances: [],
   players: [],
   publications: [],
+  patch_notes: [],
+  teams: [],
+  scheduled_matches: [],
+  edition_participants: [],
 };
 
 /** Le harnais des suites de contrat des commandes, sur les entrepôts en mémoire. */
@@ -84,6 +88,9 @@ export function inMemoryCommandHarness(): CommandHarness {
     publishedMatchIds: async (organizationId) =>
       (await store.facts.readFacts(organizationId)).matches.map((m) => m.id),
     publications: (organizationId) => Promise.resolve(store.publicationsOf(organizationId)),
+    patchNotes: (organizationId) => Promise.resolve(store.patchNotesOf(organizationId)),
+    patchNoteShifts: (organizationId) =>
+      Promise.resolve(store.projectionsOf(organizationId)?.patchNoteShifts ?? []),
     eventMvp: async (organizationId, editionId) =>
       (await store.facts.readFacts(organizationId)).editions.find((e) => e.id === editionId)
         ?.eventMvpPlayerId ?? null,
@@ -159,8 +166,13 @@ export function inMemoryCommandHarness(): CommandHarness {
       store.setCustomization(organizationId, playerId, customization);
       return Promise.resolve();
     },
+    scheduledMatches: async (organizationId) =>
+      (await store.facts.readFacts(organizationId)).scheduledMatches,
+    scheduledMatchResults: (organizationId) =>
+      Promise.resolve(store.projectionsOf(organizationId)?.scheduledMatchResults ?? []),
     team: (organizationId, teamId) => Promise.resolve(store.teamOf(organizationId, teamId)),
     stints: (organizationId, playerId) => Promise.resolve(store.stintsOf(organizationId, playerId)),
+    badges: (organizationId) => Promise.resolve(store.projectionsOf(organizationId)?.badges ?? []),
     recaps: (organizationId) =>
       Promise.resolve(
         (store.projectionsOf(organizationId)?.recaps ?? []).map((r) => ({

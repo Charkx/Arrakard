@@ -50,7 +50,7 @@ function serving(rosters: Rosters = ROSTERS) {
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: refused,
-    ratingRules: refused,
+    latestRules: refused,
     activeSeason: refused,
     openSeason: refused,
     closeSeason: refused,
@@ -68,11 +68,22 @@ function serving(rosters: Rosters = ROSTERS) {
     archiveEdition: () => Promise.reject(new Error('Hors sujet.')),
     closeEdition: () => Promise.reject(new Error('Hors sujet.')),
     recordMatch: () => Promise.reject(new Error('Hors sujet.')),
+    scheduledMatches: () => Promise.reject(new Error('Hors sujet.')),
+    scheduleMatch: () => Promise.reject(new Error('Hors sujet.')),
+    correctScheduledMatch: () => Promise.reject(new Error('Hors sujet.')),
+    ruleScheduledMatch: () => Promise.reject(new Error('Hors sujet.')),
+    deleteScheduledMatch: () => Promise.reject(new Error('Hors sujet.')),
     importDirectory: () => Promise.reject(new Error('Hors sujet.')),
     importedIn: () => Promise.reject(new Error('Hors sujet.')),
     importEdition: () => Promise.reject(new Error('Hors sujet.')),
     publicationPreview: () => Promise.reject(new Error('Hors sujet.')),
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
+    simulateRules: () => Promise.reject(new Error('Hors sujet.')),
+    publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
+    followedChannels: () => Promise.reject(new Error('Hors sujet.')),
+    followChannel: () => Promise.reject(new Error('Hors sujet.')),
+    unfollowChannel: () => Promise.reject(new Error('Hors sujet.')),
+    reorderFollowedChannels: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 
@@ -95,7 +106,7 @@ describe('la page des équipes', () => {
       ...serving(),
       editions: () => Promise.resolve([]),
       activeSeason: () => Promise.resolve(null),
-      ratingRules: () => Promise.resolve('v1' as const),
+      latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     };
     openSite('/admin', { auth: authAs(ADMIN), admin });
 

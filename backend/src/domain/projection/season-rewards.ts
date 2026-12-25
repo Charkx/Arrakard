@@ -87,7 +87,7 @@ export function projectSeasonRewards(
  * Le tri est stable et les notes arrivent par identifiant : c'est lui qui départage deux
  * joueurs au même pseudo.
  */
-function rankSeason(
+export function rankSeason(
   ratings: readonly SeasonRating[],
   nicknameOf: (playerId: string) => string,
 ): SeasonRating[] {
