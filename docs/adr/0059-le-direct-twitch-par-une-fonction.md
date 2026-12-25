@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-12-25
+- **Complète** : [0042](0042-l-apercu-se-lit-par-une-edge-function.md) (une lecture passe aussi par une Edge Function quand elle a besoin d'une clé secrète) et [0026](0026-la-chaine-http-des-commandes.md) (une fonction sans connexion)
 
 ## Contexte
 
@@ -22,11 +23,11 @@ Supabase, l'offre gratuite donne 500 000 appels de fonctions ([doc][appels]).
 **Ce que coûte le lecteur**, mesuré le 2026-12-25 dans un navigateur vierge, sans
 cliquer :
 
-| Mesure               | Valeur                                                               |
-| -------------------- | -------------------------------------------------------------------- |
-| Poids, à l'ouverture | 3,5 Mo en 181 requêtes ; tout le site pèse 168,5 ko                  |
-| Cookies de Twitch    | six, dont quatre gardés plus d'un an                                 |
-| Autres sites appelés | mesure d'audience, et une régie publicitaire (`amazon-adsystem.com`) |
+| Mesure               | Valeur                                                                           |
+| -------------------- | -------------------------------------------------------------------------------- |
+| Poids, à l'ouverture | 3,5 Mo en 181 requêtes ; le JavaScript de départ du site pèse 168,5 ko compressé |
+| Cookies de Twitch    | six, dont quatre gardés plus d'un an                                             |
+| Autres sites appelés | mesure d'audience, et une régie publicitaire (`amazon-adsystem.com`)             |
 
 C'est une seule mesure, sur une seule chaîne. L'[ADR 0017](0017-outils-du-site.md)
 évite déjà de faire charger un service tiers à chaque visiteur.
@@ -36,12 +37,14 @@ C'est une seule mesure, sur une seule chaîne. L'[ADR 0017](0017-outils-du-site.
 **Une fonction publique `live-status` interroge Twitch à la demande du site, et le
 lecteur ne se charge qu'au clic.**
 
-1. La fonction garde la réponse **60 secondes** en mémoire, et le jeton jusqu'à son
-   expiration. Beaucoup de visiteurs ne font donc que peu d'appels à Twitch.
+1. La fonction garde en mémoire la réponse **60 secondes**, et le jeton. C'est au mieux :
+   cette mémoire disparaît avec l'instance de la fonction, qui redemande alors les deux.
+   Elle répond sans connexion, car elle ne dit rien que Twitch ne montre déjà.
 2. L'accueil pose la question une fois en s'ouvrant. Si la chaîne est en direct, ou
    si une édition diffusée (`streamed`) a lieu ce jour-là, il la repose toutes les
    **deux minutes**, seulement tant que l'onglet est visible.
-3. En direct, le bloc montre « En direct », le titre de la diffusion et un bouton
+3. En direct, le bloc montre « En direct », une image fixe du site (pas la vignette de
+   Twitch, qui l'appellerait avant le clic), le titre de la diffusion et un bouton
    **« Lancer la vidéo »** ; le lien « Regarder sur Twitch » est toujours là. Le clic
    charge le lecteur, coupé du son, avec un mot qui dit que Twitch pose des cookies.
 4. Twitch en panne, clé absente ou réponse trop lente (3 secondes) : l'accueil se
@@ -70,7 +73,9 @@ appels, soit moins de 1 % des 500 000.
 ## Conséquences
 
 - La page garde son poids et ne pose aucun cookie tiers sans un geste du visiteur.
-- Le direct s'affiche avec une à trois minutes de retard.
+- Une page qui repose la question montre le direct avec trois minutes de retard au plus.
+  Un direct imprévu, un jour sans édition diffusée, n'apparaît qu'à la prochaine ouverture
+  de l'accueil.
 - Un écart avec la maquette : une image fixe et un bouton, au lieu de la vidéo.
 - Le lecteur demande au moins 400 × 300 pixels ([doc][lecteur]). Sur un téléphone de
   390 px, il ne tient pas : on y garde seulement « Regarder sur Twitch ».
@@ -81,6 +86,12 @@ appels, soit moins de 1 % des 500 000.
 
 - Le nombre de fonctions permis par l'offre gratuite : le projet en a déjà 27. La
   [page des limites][limites] dit 100, une source plus ancienne disait 25.
+- La période de ces 500 000 appels, que la page ne précise pas, et leur partage avec les
+  autres fonctions.
+- Combien de temps une instance de la fonction garde sa mémoire, donc le nombre réel
+  d'appels à Twitch.
+- Les mots « direct » et « chaîne suivie », à définir au glossaire avec #89, et la chaîne
+  que montre l'accueil s'il y en a plusieurs.
 - La réponse exacte pour une chaîne hors ligne (la documentation laisse entendre une
   liste vide) et la valeur réelle du quota par minute : aucun appel n'a été fait.
 - Si un simple avertissement suffit pour ces cookies, ou s'il faut un vrai
