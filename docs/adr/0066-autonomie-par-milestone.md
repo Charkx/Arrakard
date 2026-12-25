@@ -1,6 +1,6 @@
 # 0066 — L'autonomie se donne milestone par milestone, sans mode Ensemble
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-12-25
 - **Amende** : [0010](0010-travailler-avec-un-agent.md) (le mode Ensemble et l'évaluation de fin de phase), [0043](0043-l-agent-seul-jusqu-a-la-bascule.md) (la durée de l'autonomie, le modèle selon le mode), [0051](0051-autonomie-sur-les-lots-de-la-maquette.md) (la pause toutes les cinq PR)
 
