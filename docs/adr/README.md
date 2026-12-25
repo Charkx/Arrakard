@@ -45,7 +45,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0023](0023-ecritures-en-trois-couches.md)                   | Les écritures en trois couches                                       | Accepté, complété par 0042, amendé par 0054           |
 | [0024](0024-lire-avec-postgrest-js.md)                       | Lire la base avec postgrest-js                                       | Accepté                                               |
 | [0025](0025-un-front-un-back.md)                             | Un front, un back                                                    | Accepté                                               |
-| [0026](0026-la-chaine-http-des-commandes.md)                 | La chaîne HTTP des commandes                                         | Accepté                                               |
+| [0026](0026-la-chaine-http-des-commandes.md)                 | La chaîne HTTP des commandes                                         | Accepté, complété par 0059                            |
 | [0027](0027-statut-calcule-a-l-affichage.md)                 | Le statut d'une édition se calcule à l'affichage                     | Accepté                                               |
 | [0028](0028-brouillons-caches-par-les-droits.md)             | Les brouillons, cachés par les droits d'accès                        | Accepté, précisé par 0045, complété par 0048          |
 | [0029](0029-le-site-par-fonctionnalite.md)                   | Le site rangé par fonctionnalité                                     | Accepté                                               |
@@ -61,7 +61,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0039](0039-decider-a-l-import.md)                           | Décider à l'import, et ne jamais importer deux fois                  | Accepté, précisé par 0047, amendé par 0049            |
 | [0040](0040-lots-de-la-maquette-et-tranches.md)              | Les lots de la maquette V2 et les tranches                           | Accepté                                               |
 | [0041](0041-charte-de-la-maquette-v2.md)                     | La charte de la maquette V2                                          | Accepté                                               |
-| [0042](0042-l-apercu-se-lit-par-une-edge-function.md)        | L'aperçu d'une publication se lit par une Edge Function              | Accepté                                               |
+| [0042](0042-l-apercu-se-lit-par-une-edge-function.md)        | L'aperçu d'une publication se lit par une Edge Function              | Accepté, complété par 0059                            |
 | [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)              | L'agent seul jusqu'à la bascule, et le modèle selon le mode          | Accepté, amendé par 0051                              |
 | [0044](0044-le-recap-est-une-projection-publique.md)         | Le récap d'une publication est une projection publique               | Accepté, complété par 0047 et 0048                    |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)       | Les publications des éditions de la v1                               | Accepté, complété par 0048                            |
@@ -78,4 +78,5 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0056](0056-la-frise-est-une-projection-par-publication.md)  | La frise d'un joueur est une projection par publication              | Accepté                                               |
 | [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) | L'aperçu de lien d'un récap vient d'une fonction Vercel              | Accepté                                               |
 | [0058](0058-les-recompenses-de-saison.md)                    | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060                              |
+| [0059](0059-le-direct-twitch-par-une-fonction.md)            | Le direct Twitch : une fonction demande, le lecteur attend le clic   | Accepté                                               |
 | [0060](0060-une-formule-par-note-de-patch.md)                | La note de patch met une formule en vigueur                          | Accepté                                               |
