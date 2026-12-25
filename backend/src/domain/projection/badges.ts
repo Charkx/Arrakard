@@ -32,7 +32,7 @@ const GLOBETROTTER_LANS = 3;
 const SPECIALIST_GAMES = 5;
 const CHAMELEON_ROLES = 3;
 const STREAK_WINS = 3;
-const PODIUM_RANK = 3;
+const PODIUM_PLACES = 3;
 /** « Invaincu » et « Intraitable » demandent plus d'une partie. */
 const SPOTLESS_MIN_GAMES = 2;
 
@@ -186,7 +186,7 @@ function nightBadges({ edition, played, standings }: Event): Win[] {
     // Au classement de soirée.
     eventMvp: edition.eventMvpPlayerId === undefined ? [] : [edition.eventMvpPlayerId],
     winner: winnersOf(standings),
-    podium: playersOf(standings.filter((row) => row.rank <= PODIUM_RANK)),
+    podium: topPlaces(standings, PODIUM_PLACES),
   });
 }
 
@@ -215,8 +215,16 @@ const gamePlayers = (games: readonly Played[]): string[] => games.map((p) => p.f
 const playersOf = (list: readonly { readonly playerId: string }[]): string[] =>
   list.map(({ playerId }) => playerId);
 
-const winnersOf = (standings: readonly EventStandingRow[]): string[] =>
-  playersOf(standings.filter((row) => row.rank === 1));
+/**
+ * Les premières places d'une soirée, avec tous ceux qui ont autant de points que la dernière
+ * d'entre elles : comme en v1, les kills ne départagent que le classement affiché.
+ */
+function topPlaces(standings: readonly EventStandingRow[], places: number): string[] {
+  const last = standings.slice(0, places).at(-1);
+  return last === undefined ? [] : playersOf(standings.filter((row) => row.points >= last.points));
+}
+
+const winnersOf = (standings: readonly EventStandingRow[]): string[] => topPlaces(standings, 1);
 
 /** Tous ceux qui ont la plus grande valeur. */
 function highest<T>(items: readonly T[], valueOf: (item: T) => number): T[] {

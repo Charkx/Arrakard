@@ -310,15 +310,29 @@ describe('les badges du classement de soirée', () => {
     ]);
   });
 
-  it('suivent le barème de l’édition, et les kills départagent', () => {
+  it('suivent le barème de l’édition, et les kills ne départagent pas deux joueurs aux mêmes points', () => {
     const scoring = { win: 0, loss: 0, kill: 1, assist: 1, death: 0, mvpEvent: 0, mvpMatch: 0 };
     const night = inhouse(
       'e1',
-      [[win('zephyr', { kills: 2, assists: 3 }), win('sirocco', { kills: 5 })]],
+      [
+        [
+          win('zephyr', { kills: 2, assists: 3 }),
+          win('sirocco', { kills: 5 }),
+          win('mistral', { kills: 4 }),
+          win('autan', { kills: 1, assists: 3 }),
+          win('brise', { kills: 3 }),
+        ],
+      ],
       { scoring },
     );
 
-    expect(winners('winner', night)).toEqual([['sirocco', 'e1', 1]]);
+    expect(winners('winner', night).map(([id]) => id)).toEqual(['sirocco', 'zephyr']);
+    expect(winners('podium', night).map(([id]) => id)).toEqual([
+      'autan',
+      'mistral',
+      'sirocco',
+      'zephyr',
+    ]);
   });
 
   it('« Back-to-Back » : à chaque In House gagnée juste après une autre', () => {
