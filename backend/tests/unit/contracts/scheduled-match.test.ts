@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   correctScheduledMatchRequest,
   deleteScheduledMatchRequest,
+  ruleScheduledMatchRequest,
   scheduleMatchRequest,
 } from '#contracts/scheduled-match.ts';
 
@@ -48,5 +49,26 @@ describe('correctScheduledMatchRequest et deleteScheduledMatchRequest', () => {
     expect(
       deleteScheduledMatchRequest.safeParse({ ...target, scheduledMatchId: 'x' }).success,
     ).toBe(false);
+  });
+});
+
+describe('ruleScheduledMatchRequest', () => {
+  const target = { organizationId: id(1), editionId: id(2), version: 4, scheduledMatchId: id(5) };
+
+  it.each([
+    ['annulé', { kind: 'cancelled' }],
+    ['forfait', { kind: 'forfeit', teamId: id(3) }],
+    ['retour en arrière', null],
+  ])('accepte : %s', (_case, ruling) => {
+    expect(ruleScheduledMatchRequest.parse({ ...target, ruling })).toEqual({ ...target, ruling });
+  });
+
+  it.each([
+    ['aucune décision', {}],
+    ['une décision inconnue', { ruling: { kind: 'postponed' } }],
+    ['un forfait sans équipe', { ruling: { kind: 'forfeit' } }],
+    ['un match annulé avec une équipe forfait', { ruling: { kind: 'cancelled', teamId: id(3) } }],
+  ])('refuse %s', (_case, change) => {
+    expect(ruleScheduledMatchRequest.safeParse({ ...target, ...change }).success).toBe(false);
   });
 });

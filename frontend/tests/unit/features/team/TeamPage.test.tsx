@@ -223,6 +223,19 @@ describe('la ligue en cours d’une équipe', () => {
     expect(link.getAttribute('href')).toBe('/event/e-1/sheet/t-1/t-2');
   });
 
+  it('compte un forfait au classement, pas au bilan, et ne l’annonce plus', async () => {
+    const forfeit = aScheduledMatch({ ruling: { kind: 'forfeit', teamId: 't-2' } });
+    openTeam({ league: { ...league, matches: [], scheduledMatches: [forfeit] } });
+
+    const zone = await screen.findByRole('region', { name: 'Classement de la ligue' });
+    expect(zone.querySelector('[aria-current="true"] .tm-record')?.textContent).toBe('1 V · 0 D');
+    expect(screen.queryByRole('region', { name: 'Matchs à venir' })).toBeNull();
+    const wins = [...document.querySelectorAll('.ak-key-figure')].find(
+      (figure) => figure.querySelector('dt')?.textContent === 'Victoires',
+    );
+    expect(wins?.querySelector('dd')?.textContent).toBe('0');
+  });
+
   it('sans ligue en cours, ni classement ni match à venir', async () => {
     openTeam();
 

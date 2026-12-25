@@ -36,6 +36,7 @@ describe('lazyAdminSource', () => {
         scheduledMatches: () => Promise.resolve(null),
         scheduleMatch: () => Promise.resolve(),
         correctScheduledMatch: () => Promise.resolve(),
+        ruleScheduledMatch: () => Promise.resolve(),
         deleteScheduledMatch: () => Promise.resolve(),
         importDirectory: () => Promise.resolve({ players: [], teamTags: [] }),
         importedIn: () => Promise.resolve(null),
@@ -81,7 +82,8 @@ describe('lazyAdminSource', () => {
     };
     await admin.scheduleMatch('e-1', 2, scheduled);
     await admin.correctScheduledMatch('e-1', 3, 'sm-1', scheduled);
-    await admin.deleteScheduledMatch('e-1', 4, 'sm-1');
+    await admin.ruleScheduledMatch('e-1', 4, 'sm-1', { kind: 'cancelled' });
+    await admin.deleteScheduledMatch('e-1', 5, 'sm-1');
     await admin.removeRegistration('e-1', 'r-1');
     expect(await admin.correctMatch('e-1', 2, 'm-1', blankMatch())).toEqual({
       eventMvpRemoved: false,

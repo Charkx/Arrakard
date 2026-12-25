@@ -554,6 +554,21 @@ describe('les matchs à venir, lus et envoyés par un admin (ADR 0062)', () => {
     });
   });
 
+  it.each([
+    ['n’a pas encore', {}, false],
+    ['a', { cancelled: false, forfeit_team_id: null }, true],
+  ])(
+    'se tranchent seulement si la base en ligne %s les colonnes',
+    async (_case, columns, canRule) => {
+      record({
+        scheduled_matches_view: () => Response.json([{ ...ROW, ...columns }]),
+        teams: () => Response.json(teams),
+      });
+
+      expect((await supabaseSession(CONFIG).admin.scheduledMatches('e-1'))?.canRule).toBe(canRule);
+    },
+  );
+
   it('sont null quand la base en ligne n’a pas encore la vue ; un autre échec reste un échec', async () => {
     const failing = (code: string) => () =>
       Response.json({ code, message: 'Non' }, { status: 404 });
@@ -566,18 +581,20 @@ describe('les matchs à venir, lus et envoyés par un admin (ADR 0062)', () => {
     });
   });
 
-  it('se saisissent, se corrigent et se suppriment par les commandes du serveur', async () => {
+  it('se saisissent, se corrigent, se tranchent et se suppriment par les commandes du serveur', async () => {
     const ok = () => Response.json({ editionId: 'e-1' });
     const sent = record({
       'schedule-match': ok,
       'correct-scheduled-match': ok,
+      'rule-scheduled-match': ok,
       'delete-scheduled-match': ok,
     });
     const { admin } = supabaseSession(CONFIG);
 
     await admin.scheduleMatch('e-1', 3, ENTRY);
     await admin.correctScheduledMatch('e-1', 4, 'sm-1', ENTRY);
-    await admin.deleteScheduledMatch('e-1', 5, 'sm-1');
+    await admin.ruleScheduledMatch('e-1', 5, 'sm-1', null);
+    await admin.deleteScheduledMatch('e-1', 6, 'sm-1');
 
     expect(sent).toMatchObject([
       { path: '/functions/v1/schedule-match', body: { editionId: 'e-1', version: 3, ...ENTRY } },
@@ -586,8 +603,12 @@ describe('les matchs à venir, lus et envoyés par un admin (ADR 0062)', () => {
         body: { editionId: 'e-1', version: 4, scheduledMatchId: 'sm-1', ...ENTRY },
       },
       {
+        path: '/functions/v1/rule-scheduled-match',
+        body: { editionId: 'e-1', version: 5, scheduledMatchId: 'sm-1', ruling: null },
+      },
+      {
         path: '/functions/v1/delete-scheduled-match',
-        body: { editionId: 'e-1', version: 5, scheduledMatchId: 'sm-1' },
+        body: { editionId: 'e-1', version: 6, scheduledMatchId: 'sm-1' },
       },
     ]);
   });

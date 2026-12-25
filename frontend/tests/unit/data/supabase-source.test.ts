@@ -841,6 +841,12 @@ describe('lire la fiche de match de deux équipes', () => {
       expect(filters?.get('played')).toBe('eq.false');
     });
 
+    it('ne compte pas une affiche annulée ou perdue par forfait', async () => {
+      const rows = [{ ...aScheduled(3), cancelled: true }, aScheduled(6)];
+
+      expect((await read({ scheduled_matches_view: rows }).sheet)?.matchday).toBe(6);
+    });
+
     it.each([
       ['sans match à venir', []],
       ['si la même affiche se joue deux fois', [aScheduled(3), aScheduled(6)]],
@@ -1306,6 +1312,8 @@ describe('lire les matchs à venir (ADR 0062)', () => {
         { id: 't-1', tag: 'PHA', name: 'Phares' },
         { id: 't-2', tag: 'MAR', name: 'Marées' },
       ],
+      // La base en ligne n'a pas encore les colonnes de l'ADR 0064 : il reste à jouer.
+      ruling: null,
     },
   ];
 
@@ -1317,6 +1325,23 @@ describe('lire les matchs à venir (ADR 0062)', () => {
     expect(filters?.get('played')).toBe('eq.false');
     expect(filters?.get('edition_id')).toBe(`eq.${EDITION_ID}`);
     expect(filters?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it.each([
+    ['à jouer', { cancelled: false, forfeit_team_id: null }, null],
+    ['annulé', { cancelled: true, forfeit_team_id: null }, { kind: 'cancelled' }],
+    [
+      'perdu par forfait',
+      { cancelled: false, forfeit_team_id: 't-2' },
+      { kind: 'forfeit', teamId: 't-2' },
+    ],
+  ])('%s, tel qu’un admin l’a tranché', async (_case, columns, ruling) => {
+    const [row] = views.scheduled_matches_view;
+    serveEdition(LEAGUE, { ...views, scheduled_matches_view: [{ ...row, ...columns }] });
+
+    expect((await supabaseSource().loadEdition(EDITION_ID))?.scheduledMatches).toEqual([
+      { ...expected[0], ruling },
+    ]);
   });
 
   it('de toute la communauté, pour l’accueil', async () => {

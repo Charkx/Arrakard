@@ -94,6 +94,7 @@ function serving(form: EditionForm = FORM) {
     scheduledMatches: () => Promise.resolve(null),
     scheduleMatch: refused,
     correctScheduledMatch: refused,
+    ruleScheduledMatch: refused,
     deleteScheduledMatch: refused,
     importDirectory: refused,
     importedIn: refused,

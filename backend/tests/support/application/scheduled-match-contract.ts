@@ -10,12 +10,13 @@ import {
   executeCommand,
   publishEdition,
   recordMatch,
+  ruleScheduledMatch,
   scheduleMatch,
   type Actor,
   type CommandServices,
   type ScheduledMatchEntry,
 } from '#application/index.ts';
-import type { Division } from '#domain/index.ts';
+import type { Division, ScheduledMatchRuling } from '#domain/index.ts';
 import { NOW, type CommandHarness } from './command-harness.ts';
 import { LEAGUE_ID, MATCH_ID, OFF_SEASON_ID, SEASON_ID } from './fixture.ts';
 import { matchEntry, startWithPlayers } from './match-entry.ts';
@@ -70,6 +71,26 @@ async function play(
     version: version + 1,
   });
   return matchId;
+}
+
+/** Un match à venir saisi puis tranché : la ligue en est à la version 3. */
+async function startRuled(
+  h: CommandHarness,
+  rulingOf: (teams: { readonly nox: string }) => ScheduledMatchRuling,
+) {
+  const started = await start(h);
+  const { scheduledMatchId } = await executeCommand(h.services, started.actor, scheduleMatch, {
+    editionId: LEAGUE_ID,
+    version: 1,
+    ...started.entry,
+  });
+  const target = { editionId: LEAGUE_ID, scheduledMatchId };
+  await executeCommand(h.services, started.actor, ruleScheduledMatch, {
+    ...target,
+    version: 2,
+    ruling: rulingOf(started),
+  });
+  return { ...started, target };
 }
 
 /**
@@ -377,6 +398,278 @@ export function describeScheduledMatchContract(name: string, harness: () => Comm
       expect(await h.scheduledMatchResults(organizationId)).toEqual([
         { matchId, scheduledMatchId },
       ]);
+    });
+
+    it('un admin annule un match à venir, puis revient en arrière', async () => {
+      const h = harness();
+      const { organizationId, actor, entry } = await start(h);
+      const { scheduledMatchId } = await executeCommand(h.services, actor, scheduleMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...entry,
+      });
+      const [before] = await h.scheduledMatches(organizationId);
+      const target = { editionId: LEAGUE_ID, scheduledMatchId };
+
+      const outcome = await executeCommand(h.services, actor, ruleScheduledMatch, {
+        ...target,
+        version: 2,
+        ruling: { kind: 'cancelled' },
+      });
+
+      expect(outcome).toEqual({ ...target, version: 3 });
+      expect(await h.scheduledMatches(organizationId)).toEqual([
+        { ...before, ruling: { kind: 'cancelled' } },
+      ]);
+
+      await executeCommand(h.services, actor, ruleScheduledMatch, {
+        ...target,
+        version: 3,
+        ruling: null,
+      });
+
+      expect(await h.scheduledMatches(organizationId)).toEqual([before]);
+    });
+
+    it('un forfait nomme une des deux équipes', async () => {
+      const h = harness();
+      const { organizationId, actor, nox, target } = await startRuled(h, () => ({
+        kind: 'cancelled',
+      }));
+      const other = await team(h.services, actor, 'ARK');
+      const forfeit = (teamId: string) =>
+        executeCommand(h.services, actor, ruleScheduledMatch, {
+          ...target,
+          version: 3,
+          ruling: { kind: 'forfeit', teamId },
+        });
+
+      await expect(forfeit(other)).rejects.toMatchObject({ reason: 'conflict' });
+      await forfeit(nox);
+
+      expect((await h.scheduledMatches(organizationId))[0]?.ruling).toEqual({
+        kind: 'forfeit',
+        teamId: nox,
+      });
+    });
+
+    it('une équipe archivée depuis la saisie peut être forfait', async () => {
+      const h = harness();
+      const { organizationId, actor, nox, entry } = await start(h);
+      const { scheduledMatchId } = await executeCommand(h.services, actor, scheduleMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...entry,
+      });
+      await executeCommand(h.services, actor, archiveTeam, { teamId: nox });
+      const ruling = { kind: 'forfeit', teamId: nox } as const;
+
+      await executeCommand(h.services, actor, ruleScheduledMatch, {
+        editionId: LEAGUE_ID,
+        version: 2,
+        scheduledMatchId,
+        ruling,
+      });
+
+      expect((await h.scheduledMatches(organizationId))[0]?.ruling).toEqual(ruling);
+    });
+
+    it('un forfait ne change aucune note', async () => {
+      const h = harness();
+      const { organizationId, actor, nox, target } = await startRuled(h, () => ({
+        kind: 'cancelled',
+      }));
+      const before = await h.seasonRatings(organizationId, SEASON_ID);
+
+      await executeCommand(h.services, actor, ruleScheduledMatch, {
+        ...target,
+        version: 3,
+        ruling: { kind: 'forfeit', teamId: nox },
+      });
+
+      expect(before.size).toBeGreaterThan(0);
+      expect(await h.seasonRatings(organizationId, SEASON_ID)).toEqual(before);
+    });
+
+    it('un match à venir annulé ne se corrige plus', async () => {
+      const h = harness();
+      const { actor, entry, target } = await startRuled(h, () => ({ kind: 'cancelled' }));
+
+      await expect(
+        executeCommand(h.services, actor, correctScheduledMatch, {
+          ...target,
+          version: 3,
+          ...entry,
+          matchday: 5,
+        }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+    });
+
+    it('un match à venir annulé se supprime', async () => {
+      const h = harness();
+      const { organizationId, actor, target } = await startRuled(h, () => ({ kind: 'cancelled' }));
+
+      await executeCommand(h.services, actor, deleteScheduledMatch, { ...target, version: 3 });
+
+      expect(await h.scheduledMatches(organizationId)).toEqual([]);
+    });
+
+    it('un match publié ne joue pas un match annulé ; il le joue dès qu’on revient en arrière', async () => {
+      const h = harness();
+      const started = await start(h);
+      const { organizationId, actor, entry } = started;
+      const { scheduledMatchId } = await executeCommand(h.services, actor, scheduleMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...entry,
+      });
+      const target = { editionId: LEAGUE_ID, scheduledMatchId };
+      await executeCommand(h.services, actor, ruleScheduledMatch, {
+        ...target,
+        version: 2,
+        ruling: { kind: 'cancelled' },
+      });
+      const matchId = await play(h, started, 3);
+      expect(await h.scheduledMatchResults(organizationId)).toEqual([]);
+
+      await executeCommand(h.services, actor, ruleScheduledMatch, {
+        ...target,
+        version: 5,
+        ruling: null,
+      });
+
+      expect(await h.scheduledMatchResults(organizationId)).toEqual([
+        { matchId, scheduledMatchId },
+      ]);
+    });
+
+    it('l’aller perdu par forfait après coup, le match publié joue le retour', async () => {
+      const h = harness();
+      const started = await start(h);
+      const { organizationId, actor, nox, entry } = started;
+      const schedule = async (version: number, matchday: number, date: string) =>
+        (
+          await executeCommand(h.services, actor, scheduleMatch, {
+            editionId: LEAGUE_ID,
+            version,
+            ...entry,
+            matchday,
+            date,
+          })
+        ).scheduledMatchId;
+      const first = await schedule(1, 1, '2026-12-04');
+      const second = await schedule(2, 4, '2026-12-18');
+      const matchId = await play(h, started, 3, '2026-12-18T22:00:00.000Z');
+      expect(await h.scheduledMatchResults(organizationId)).toEqual([
+        { matchId, scheduledMatchId: first },
+      ]);
+
+      await executeCommand(h.services, actor, ruleScheduledMatch, {
+        editionId: LEAGUE_ID,
+        version: 5,
+        scheduledMatchId: first,
+        ruling: { kind: 'forfeit', teamId: nox },
+      });
+
+      expect(await h.scheduledMatchResults(organizationId)).toEqual([
+        { matchId, scheduledMatchId: second },
+      ]);
+    });
+
+    it('un forfait jamais annoncé, saisi après coup, se détache du match publié', async () => {
+      const h = harness();
+      const started = await start(h);
+      const { organizationId, actor, nox, entry } = started;
+      const matchId = await play(h, started, 1, '2026-12-18T22:00:00.000Z');
+      const { scheduledMatchId } = await executeCommand(
+        at(h.services, '2026-12-19T10:00:00.000Z'),
+        actor,
+        scheduleMatch,
+        { editionId: LEAGUE_ID, version: 3, ...entry, matchday: 1, date: '2026-12-04' },
+      );
+      expect(await h.scheduledMatchResults(organizationId)).toEqual([
+        { matchId, scheduledMatchId },
+      ]);
+      const ruling = { kind: 'forfeit', teamId: nox } as const;
+
+      await executeCommand(h.services, actor, ruleScheduledMatch, {
+        editionId: LEAGUE_ID,
+        version: 4,
+        scheduledMatchId,
+        ruling,
+      });
+
+      expect(await h.scheduledMatchResults(organizationId)).toEqual([]);
+      expect((await h.scheduledMatches(organizationId))[0]?.ruling).toEqual(ruling);
+    });
+
+    it('ne tranche ni sans être admin, ni sur une version périmée, ni un match inconnu', async () => {
+      const h = harness();
+      const { organizationId, actor, memberId, entry } = await start(h);
+      const { scheduledMatchId } = await executeCommand(h.services, actor, scheduleMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...entry,
+      });
+      const input = {
+        editionId: LEAGUE_ID,
+        version: 2,
+        scheduledMatchId,
+        ruling: { kind: 'cancelled' },
+      } as const;
+      const rule = (by: Actor, change: { readonly version?: number }) =>
+        executeCommand(h.services, by, ruleScheduledMatch, { ...input, ...change });
+
+      await expect(rule({ userId: memberId, organizationId }, {})).rejects.toMatchObject({
+        reason: 'forbidden',
+      });
+      await expect(rule(actor, { version: 1 })).rejects.toMatchObject({ reason: 'stale_version' });
+      await expect(
+        executeCommand(h.services, actor, ruleScheduledMatch, {
+          ...input,
+          scheduledMatchId: UNKNOWN_ID,
+        }),
+      ).rejects.toMatchObject({ reason: 'not_found' });
+      expect((await h.scheduledMatches(organizationId))[0]).not.toHaveProperty('ruling');
+    });
+
+    it('dans une saison clôturée, on ne tranche pas et on ne revient pas en arrière', async () => {
+      const h = harness();
+      const { organizationId, actor, nox, target } = await startRuled(h, () => ({
+        kind: 'cancelled',
+      }));
+      await executeCommand(h.services, actor, closeSeason, { seasonId: SEASON_ID });
+
+      for (const ruling of [null, { kind: 'forfeit', teamId: nox } as const]) {
+        await expect(
+          executeCommand(h.services, actor, ruleScheduledMatch, { ...target, version: 3, ruling }),
+        ).rejects.toMatchObject({ reason: 'season_closed' });
+      }
+      expect((await h.scheduledMatches(organizationId))[0]?.ruling).toEqual({ kind: 'cancelled' });
+    });
+
+    it('dans une saison clôturée, un match annulé se supprime', async () => {
+      const h = harness();
+      const { organizationId, actor, target } = await startRuled(h, () => ({ kind: 'cancelled' }));
+      await executeCommand(h.services, actor, closeSeason, { seasonId: SEASON_ID });
+
+      await executeCommand(h.services, actor, deleteScheduledMatch, { ...target, version: 3 });
+
+      expect(await h.scheduledMatches(organizationId)).toEqual([]);
+    });
+
+    it('dans une saison clôturée, un forfait ne se supprime pas', async () => {
+      const h = harness();
+      const { organizationId, actor, target } = await startRuled(h, ({ nox }) => ({
+        kind: 'forfeit',
+        teamId: nox,
+      }));
+      await executeCommand(h.services, actor, closeSeason, { seasonId: SEASON_ID });
+
+      await expect(
+        executeCommand(h.services, actor, deleteScheduledMatch, { ...target, version: 3 }),
+      ).rejects.toMatchObject({ reason: 'season_closed' });
+      expect(await h.scheduledMatches(organizationId)).toHaveLength(1);
     });
 
     it('une ligue sans publication garde ses matchs à venir : ceux de la v1 n’en jouent aucun', async () => {

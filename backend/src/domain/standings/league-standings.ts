@@ -3,7 +3,10 @@ import type { Matchup } from '../edition/final.ts';
 import { compareNames } from '../identity/names.ts';
 import { teamKey } from '../match/entry.ts';
 
-/** Un match de ligue : son affiche, son vainqueur, et s'il appartient à la finale. */
+/**
+ * Un match de ligue : son affiche, son vainqueur, et s'il appartient à la finale. Un match perdu
+ * par forfait (ADR 0064) en est un aussi : il compte comme les autres, départage compris.
+ */
 export interface LeagueMatch extends Pick<MatchFact, 'winnerTeam'> {
   readonly teams: Matchup;
   readonly isFinal: boolean;

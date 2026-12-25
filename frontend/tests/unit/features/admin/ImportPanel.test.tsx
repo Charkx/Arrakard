@@ -114,6 +114,7 @@ function serving(
     scheduledMatches: () => Promise.resolve(null),
     scheduleMatch: refused,
     correctScheduledMatch: refused,
+    ruleScheduledMatch: refused,
     deleteScheduledMatch: refused,
     importDirectory: vi.fn(() => Promise.resolve(DIRECTORY)),
     importedIn: () => Promise.resolve(importedIn),

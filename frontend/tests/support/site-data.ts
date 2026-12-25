@@ -137,6 +137,7 @@ export const aScheduledMatch = (overrides: Partial<ScheduledMatch> = {}): Schedu
     { id: 't-1', tag: 'PHA', name: 'Les Phares' },
     { id: 't-2', tag: 'MAR', name: 'Marées' },
   ],
+  ruling: null,
   ...overrides,
 });
 
@@ -466,6 +467,7 @@ export const REFUSED: AdminSource = {
   scheduledMatches: refused,
   scheduleMatch: refused,
   correctScheduledMatch: refused,
+  ruleScheduledMatch: refused,
   deleteScheduledMatch: refused,
   importDirectory: refused,
   importedIn: refused,

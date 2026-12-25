@@ -583,6 +583,11 @@
   grid-template-columns: 13rem auto auto 1fr auto;
 }
 
+/* Jusqu'à quatre boutons : ils passent à la ligne plutôt que d'écraser les équipes. */
+.admin-scheduled-row .admin-match-actions {
+  flex-wrap: wrap;
+}
+
 /* Une question avant un geste qui ne s'annule pas : sur toute la largeur de sa ligne. */
 .admin-confirm {
   display: grid;

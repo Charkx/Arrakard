@@ -6,6 +6,7 @@ import {
   type PublicationFact,
   type RatingRulesName,
   type Role,
+  type ScheduledMatchRuling,
 } from '../domain/index.ts';
 import type { SeasonStatus } from './seasons.ts';
 
@@ -114,6 +115,18 @@ export interface ScheduledMatchRow {
   readonly starts_at: Date;
   /** L'instant de sa première saisie. */
   readonly created_at: Date;
+  readonly cancelled: boolean;
+  /** L'équipe qui le perd par forfait ; jamais en plus de `cancelled`. */
+  readonly forfeit_team_id: string | null;
+}
+
+/** Ce que ces deux colonnes disent d'un match à venir (ADR 0064) ; null s'il n'est pas tranché. */
+export function rulingOf({
+  cancelled,
+  forfeit_team_id: teamId,
+}: Pick<ScheduledMatchRow, 'cancelled' | 'forfeit_team_id'>): ScheduledMatchRuling | null {
+  if (cancelled) return { kind: 'cancelled' };
+  return teamId === null ? null : { kind: 'forfeit', teamId };
 }
 
 /** Les lignes vues comme faits du domaine, pour `project()`. */
@@ -176,14 +189,18 @@ export function toFacts(rows: FactRows): Facts {
       name: t.name,
       archived: t.archived_at !== null,
     })),
-    scheduledMatches: rows.scheduled_matches.map((s) => ({
-      id: s.id,
-      editionId: s.edition_id,
-      matchday: s.matchday,
-      teamIds: [s.team_a_id, s.team_b_id],
-      startsAt: s.starts_at.toISOString(),
-      enteredAt: s.created_at.toISOString(),
-    })),
+    scheduledMatches: rows.scheduled_matches.map((s) => {
+      const ruling = rulingOf(s);
+      return {
+        id: s.id,
+        editionId: s.edition_id,
+        matchday: s.matchday,
+        teamIds: [s.team_a_id, s.team_b_id],
+        startsAt: s.starts_at.toISOString(),
+        enteredAt: s.created_at.toISOString(),
+        ...(ruling && { ruling }),
+      };
+    }),
   };
 }
 

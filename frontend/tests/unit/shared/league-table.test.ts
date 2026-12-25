@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { leagueTable, type LeagueFacts } from '#src/shared/league-table.ts';
+import { aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
+
+const TODAY = '2026-12-15';
+const TEAMS = [
+  aPermanentTeam({ divisions: ['div1'] }),
+  aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées', divisions: ['div1'] }),
+  aPermanentTeam({ id: 't-3', tag: 'BRI', name: 'Brisants', divisions: ['div1'] }),
+];
+const ONGOING: LeagueFacts['edition'] = {
+  type: 'league_div1',
+  date: '2026-12-01',
+  hasPublishedResults: true,
+  hasPublishedFinal: false,
+  closedAt: null,
+};
+const COMPLETED = { ...ONGOING, closedAt: '2026-12-14T10:00:00.000Z' };
+
+/** Les Phares contre les Marées : l'équipe nommée est forfait. */
+const forfeit = (teamId: string) => aScheduledMatch({ ruling: { kind: 'forfeit', teamId } });
+/** Un match publié : le premier nommé l'emporte. */
+const won = (teamA: string, teamB: string) => ({
+  matchNumber: 1,
+  winnerTeam: teamA,
+  isFinal: false,
+  teamA,
+  teamB,
+});
+
+const lines = (facts: Partial<LeagueFacts>) =>
+  leagueTable(
+    { edition: ONGOING, matches: [], teamColors: TEAMS, scheduledMatches: [], ...facts },
+    TODAY,
+  ).map(({ rank, team, wins, losses }) =>
+    [rank, team, `${String(wins)}-${String(losses)}`].join(' '),
+  );
+
+describe('un forfait au classement de ligue (ADR 0064)', () => {
+  it('donne une victoire à l’autre équipe, et une défaite à l’équipe forfait', () => {
+    expect(lines({ scheduledMatches: [forfeit('t-2')] })).toEqual([
+      '1 PHA 1-0',
+      '2 BRI 0-0',
+      '3 MAR 0-1',
+    ]);
+  });
+
+  it('un match annulé, ou encore à jouer, ne compte pas', () => {
+    const scheduledMatches = [
+      aScheduledMatch(),
+      aScheduledMatch({ ruling: { kind: 'cancelled' } }),
+    ];
+
+    expect(lines({ scheduledMatches })).toEqual(['1 BRI 0-0', '1 PHA 0-0', '1 MAR 0-0']);
+  });
+
+  it('départage deux équipes à égalité comme une victoire entre elles', () => {
+    // Une victoire et une défaite chacune : seul leur forfait les départage.
+    const matches = [won('PHA', 'Embruns'), won('BRI', 'MAR'), won('BRI', 'Embruns')];
+
+    expect(lines({ matches, scheduledMatches: [forfeit('t-1')] })).toEqual([
+      '1 BRI 2-0',
+      '2 MAR 1-1',
+      '3 PHA 1-1',
+      '4 Embruns 0-2',
+    ]);
+  });
+
+  it('garde ses deux équipes dans une ligue terminée, même si elles n’ont pas joué', () => {
+    const matches = [won('BRI', 'Embruns')];
+
+    expect(
+      lines({ edition: COMPLETED, matches, scheduledMatches: [forfeit('t-2')] }).filter((line) =>
+        /PHA|MAR/.test(line),
+      ),
+    ).toEqual(['1 PHA 1-0', '3 MAR 0-1']);
+    expect(lines({ edition: COMPLETED, scheduledMatches: [forfeit('t-2')] })).toEqual([
+      '1 PHA 1-0',
+      '2 MAR 0-1',
+    ]);
+  });
+});

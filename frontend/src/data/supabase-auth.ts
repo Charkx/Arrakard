@@ -587,6 +587,8 @@ export function supabaseSession(
       return {
         matches: matches.data.map((row) => ({ ...toScheduledMatch(row), played: row.played })),
         teams: teams.data,
+        // Les colonnes de l'ADR 0064 manquent tant que la base en ligne n'a pas leur migration.
+        canRule: matches.data.every((row) => row.cancelled !== undefined),
       };
     },
     async scheduleMatch(editionId, version, match) {
@@ -594,6 +596,9 @@ export function supabaseSession(
     },
     async correctScheduledMatch(editionId, version, scheduledMatchId, match) {
       await command('correct-scheduled-match', { editionId, version, scheduledMatchId, ...match });
+    },
+    async ruleScheduledMatch(editionId, version, scheduledMatchId, ruling) {
+      await command('rule-scheduled-match', { editionId, version, scheduledMatchId, ruling });
     },
     async deleteScheduledMatch(editionId, version, scheduledMatchId) {
       await command('delete-scheduled-match', { editionId, version, scheduledMatchId });

@@ -532,6 +532,25 @@ describe('les modules de l’accueil', () => {
     expect(league.getByText('1 V, 0 D')).toBeDefined();
   });
 
+  it('compte les forfaits de cette ligue, et d’elle seule (ADR 0064)', async () => {
+    const ruling = { kind: 'forfeit', teamId: 't-2' } as const;
+    openHome({
+      league: {
+        edition: aHeader({ editionId: 'e-ligue', type: 'league_div2', date: '2026-12-01' }),
+        matches: [],
+        teamColors: [],
+      },
+      scheduledMatches: [
+        aScheduledMatch({ editionId: 'e-ligue', ruling }),
+        aScheduledMatch({ scheduledMatchId: 'sm-2', editionId: 'e-autre', ruling }),
+      ],
+    });
+    const league = await moduleOf('Ligue · Division 2');
+
+    expect(league.getByText('1 V, 0 D')).toBeDefined();
+    expect(league.getByText('0 V, 1 D')).toBeDefined();
+  });
+
   it('compte la communauté, au singulier comme au pluriel', async () => {
     openHome({
       players: [anEntry({ playerId: 'p-1', tier: 'gold' })],

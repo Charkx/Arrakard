@@ -1,4 +1,9 @@
-import { leagueDivision, parisInstant } from '../domain/index.ts';
+import {
+  leagueDivision,
+  parisInstant,
+  type Division,
+  type ScheduledMatchRuling,
+} from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
 import { editionTakingMatches } from './match-recording.ts';
 
@@ -21,6 +26,9 @@ export interface ScheduledMatchDetails extends Pick<ScheduledMatchEntry, 'matchd
 export interface ScheduledMatchState {
   /** Un match publié l'a joué, d'après le dernier recalcul. */
   readonly played: boolean;
+  readonly teamIds: ScheduledMatchDetails['teamIds'];
+  /** Null : ni annulé, ni perdu par forfait (ADR 0064). */
+  readonly ruling: ScheduledMatchRuling | null;
 }
 
 /**
@@ -50,6 +58,14 @@ export interface ScheduledMatchRepository {
     match: ScheduledMatchDetails,
     version: number,
   ): Promise<number>;
+  /** Le tranche, ou revient en arrière (null) ; rend la nouvelle version. */
+  rule(
+    organizationId: string,
+    editionId: string,
+    scheduledMatchId: string,
+    ruling: ScheduledMatchRuling | null,
+    version: number,
+  ): Promise<number>;
   /** Le supprime ; rend la nouvelle version. */
   remove(
     organizationId: string,
@@ -66,6 +82,21 @@ export interface ScheduledMatchAtVersion {
   readonly version: number;
 }
 
+/** La division de cette ligue, si elle reçoit encore des matchs à cette version. */
+export async function leagueTakingMatches(
+  repositories: Repositories,
+  organizationId: string,
+  editionId: string,
+  version: number,
+): Promise<Division> {
+  const edition = await editionTakingMatches(repositories, organizationId, editionId, version);
+  const division = leagueDivision(edition.type);
+  if (division === null) {
+    throw new CommandRejected('conflict', 'Seule une ligue a des matchs à venir.');
+  }
+  return division;
+}
+
 /**
  * Vérifie une saisie : l'édition est une ligue qui reçoit encore des matchs, et les deux
  * équipes, différentes, sont de sa division et ne sont pas archivées.
@@ -77,11 +108,7 @@ export async function checkedScheduledMatch(
   version: number,
   { matchday, teamIds, date, time }: ScheduledMatchEntry,
 ): Promise<ScheduledMatchDetails> {
-  const edition = await editionTakingMatches(repositories, organizationId, editionId, version);
-  const division = leagueDivision(edition.type);
-  if (division === null) {
-    throw new CommandRejected('conflict', 'Seule une ligue a des matchs à venir.');
-  }
+  const division = await leagueTakingMatches(repositories, organizationId, editionId, version);
   if (teamIds[0] === teamIds[1]) {
     throw new CommandRejected('conflict', 'Un match oppose deux équipes différentes.');
   }

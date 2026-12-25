@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { project, scheduledMatchResults, V1_RATING_RULES } from '#domain/index.ts';
+import { otherTeam, project, scheduledMatchResults, V1_RATING_RULES } from '#domain/index.ts';
 import type { Facts, MatchFact, ScheduledMatchFact, TeamFact } from '#domain/index.ts';
 import { anEdition, facts } from '#support/domain/facts.ts';
 
@@ -185,6 +185,38 @@ describe('les matchs à venir joués', () => {
     ]);
   });
 
+  it.each([
+    ['annulé', { kind: 'cancelled' }],
+    ['perdu par forfait', { kind: 'forfeit', teamId: 't-sal' }],
+  ] as const)('un match à venir %s n’est joué par aucun match publié', (_case, ruling) => {
+    expect(
+      results([{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }], [{ ...FIRST_LEG, ruling }]),
+    ).toEqual([]);
+  });
+
+  it('l’aller annulé, le match publié joue le retour ; en revenant en arrière, de nouveau l’aller', () => {
+    const played = [{ teams: ['SAL', 'ARK'], publishedAt: NIGHT_2 }] as const;
+    const cancelled = { ...FIRST_LEG, ruling: { kind: 'cancelled' } } as const;
+
+    expect(results(played, [cancelled, RETURN_LEG])).toEqual(['m1 → retour']);
+    expect(results(played, [FIRST_LEG, RETURN_LEG])).toEqual(['m1 → aller']);
+  });
+
+  it.each([
+    ['annulé', { kind: 'cancelled' }],
+    ['perdu par forfait', { kind: 'forfeit', teamId: 't-sal' }],
+  ] as const)(
+    'un match %s ne change ni note, ni statistique, ni badge, ni classement de soirée',
+    (_case, ruling) => {
+      const played = [{ teams: ['ARK', 'CAL'], publishedAt: NIGHT_1 }] as const;
+
+      const ruled = project(leagueFacts(played, [{ ...FIRST_LEG, ruling }]), V1_RATING_RULES);
+
+      expect(ruled.seasonRatings.length).toBeGreaterThan(0);
+      expect(ruled).toEqual(project(leagueFacts(played, []), V1_RATING_RULES));
+    },
+  );
+
   it('le recalcul les écrit avec les autres projections, sans toucher aux notes', () => {
     const played = [{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }] as const;
 
@@ -196,5 +228,14 @@ describe('les matchs à venir joués', () => {
 
     expect(written).toEqual([{ matchId: 'm1', scheduledMatchId: 'aller' }]);
     expect({ ...others, scheduledMatchResults: [] }).toEqual(without);
+  });
+});
+
+describe('l’adversaire d’une équipe', () => {
+  const [ark, sal] = [{ id: 't-ark' }, { id: 't-sal' }];
+
+  it('est l’autre équipe, quel que soit son côté', () => {
+    expect(otherTeam([ark, sal], 't-sal')).toBe(ark);
+    expect(otherTeam([ark, sal], 't-ark')).toBe(sal);
   });
 });

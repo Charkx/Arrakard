@@ -42,11 +42,13 @@ function serving(
           { id: 't-2', name: 'Marées', divisions: ['div2'] },
           { id: 't-3', name: 'Brisants', divisions: ['div1'] },
         ],
+        canRule: true,
         ...change,
       }),
     ),
     scheduleMatch: vi.fn<AdminSource['scheduleMatch']>(() => Promise.resolve()),
     correctScheduledMatch: vi.fn<AdminSource['correctScheduledMatch']>(() => Promise.resolve()),
+    ruleScheduledMatch: vi.fn<AdminSource['ruleScheduledMatch']>(() => Promise.resolve()),
     deleteScheduledMatch: vi.fn<AdminSource['deleteScheduledMatch']>(() => Promise.resolve()),
   } satisfies AdminSource;
 }
@@ -196,6 +198,152 @@ describe('les matchs à venir d’une ligue, dans l’espace admin', () => {
     expect(await screen.findByRole('button', { name: DELETE })).toBeTruthy();
     expect(screen.queryByRole('button', { name: CORRECT })).toBeNull();
     expect(screen.queryByRole('form', { name: 'Saisir un match à venir' })).toBeNull();
+  });
+
+  describe('annulés ou perdus par forfait (ADR 0064)', () => {
+    const CANCEL = 'Match annulé : Les Phares contre Marées, journée 3';
+    const FORFEIT = 'Forfait : Les Phares contre Marées, journée 3';
+    const UNDO = 'Revenir en arrière : Les Phares contre Marées, journée 3';
+    const button = (name: string) => screen.queryByRole('button', { name });
+    const phase = () => document.querySelector('.admin-draft-phase')?.textContent;
+
+    it('l’admin en marque un annulé, après confirmation', async () => {
+      const admin = serving();
+      openEdition(admin);
+
+      fireEvent.click(await screen.findByRole('button', { name: CANCEL }));
+      expect(document.activeElement?.textContent).toContain('ne se jouera pas');
+      expect(admin.ruleScheduledMatch).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Oui, match annulé' }));
+
+      const done = await screen.findByText('Match marqué annulé.');
+      expect(document.activeElement).toBe(done);
+      expect(admin.ruleScheduledMatch).toHaveBeenCalledWith('e-1', 3, 'sm-1', {
+        kind: 'cancelled',
+      });
+    });
+
+    it('Échap ferme la question et rend le focus au bouton', async () => {
+      openEdition(serving());
+
+      fireEvent.click(await screen.findByRole('button', { name: FORFEIT }));
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(screen.queryByLabelText('Équipe forfait')).toBeNull();
+      expect(document.activeElement).toBe(button(FORFEIT));
+    });
+
+    it('l’admin choisit l’équipe forfait ; sans choix, rien ne part', async () => {
+      const admin = serving();
+      openEdition(admin);
+
+      fireEvent.click(await screen.findByRole('button', { name: FORFEIT }));
+      const choice = screen.getByLabelText('Équipe forfait');
+      expect([...choice.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+        'Choisir…',
+        'Les Phares',
+        'Marées',
+      ]);
+      const confirm = screen.getByRole('button', { name: 'Oui, forfait' });
+      expect(confirm.getAttribute('aria-disabled')).toBe('true');
+      fireEvent.click(confirm);
+      expect(admin.ruleScheduledMatch).not.toHaveBeenCalled();
+
+      fireEvent.change(choice, { target: { value: 't-2' } });
+      expect(confirm.getAttribute('aria-disabled')).toBe('false');
+      fireEvent.click(confirm);
+
+      expect(await screen.findByText('Forfait enregistré.')).toBeTruthy();
+      expect(admin.ruleScheduledMatch).toHaveBeenCalledWith('e-1', 3, 'sm-1', {
+        kind: 'forfeit',
+        teamId: 't-2',
+      });
+    });
+
+    it('le choix d’une question fermée ne reste pas', async () => {
+      openEdition(serving());
+
+      fireEvent.click(await screen.findByRole('button', { name: FORFEIT }));
+      fireEvent.change(screen.getByLabelText('Équipe forfait'), { target: { value: 't-2' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+      fireEvent.click(screen.getByRole('button', { name: FORFEIT }));
+
+      expect(screen.getByLabelText<HTMLSelectElement>('Équipe forfait').value).toBe('');
+    });
+
+    it.each([
+      ['Annulé', { kind: 'cancelled' }],
+      ['Forfait de Marées', { kind: 'forfeit', teamId: 't-2' }],
+    ] as const)('« %s » se lit sur la ligne ; il faut revenir en arrière', async (text, ruling) => {
+      const admin = serving([scheduled({ ruling })]);
+      openEdition(admin);
+
+      fireEvent.click(await screen.findByRole('button', { name: UNDO }));
+      expect(phase()).toBe(`J3 · ven. 18 déc., 21:00 · ${text}`);
+      expect([CORRECT, CANCEL, FORFEIT].map(button)).toEqual([null, null, null]);
+      expect(button(DELETE)).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Oui, revenir en arrière' }));
+
+      expect(await screen.findByText('Retour en arrière enregistré.')).toBeTruthy();
+      expect(admin.ruleScheduledMatch).toHaveBeenCalledWith('e-1', 3, 'sm-1', null);
+    });
+
+    it.each([
+      ['annulé', CANCEL],
+      ['perdu par forfait', FORFEIT],
+    ])('un match joué se marque %s, après un avertissement', async (_case, name) => {
+      openEdition(serving([scheduled({ played: true })]));
+
+      fireEvent.click(await screen.findByRole('button', { name }));
+
+      expect(document.activeElement?.textContent).toContain('Un match publié y est rattaché');
+      expect(button(DELETE)).toBeNull();
+    });
+
+    it('un match pas encore joué se tranche sans cet avertissement', async () => {
+      openEdition(serving());
+
+      fireEvent.click(await screen.findByRole('button', { name: CANCEL }));
+
+      expect(screen.queryByText(/Un match publié y est rattaché/)).toBeNull();
+    });
+
+    it('l’aide attend un premier match : avant, on ne sait pas si la base a les colonnes', async () => {
+      openEdition(serving([]));
+
+      await entry();
+      expect(screen.queryByText(/Un match qui ne se jouera pas/)).toBeNull();
+      cleanup();
+      openEdition(serving());
+      expect(await screen.findByText(/Un match qui ne se jouera pas/)).toBeTruthy();
+    });
+
+    it('dans une saison clôturée, seul un match annulé se supprime', async () => {
+      openEdition(
+        serving(
+          [
+            scheduled({ ruling: { kind: 'cancelled' } }),
+            scheduled({
+              scheduledMatchId: 'sm-2',
+              matchday: 4,
+              ruling: { kind: 'forfeit', teamId: 't-1' },
+            }),
+          ],
+          { form: league('s-2') },
+        ),
+      );
+
+      await screen.findByRole('button', { name: DELETE });
+      const list = within(screen.getByRole('list', { name: 'Matchs à venir' }));
+      expect(list.getAllByRole('button')).toHaveLength(1);
+    });
+
+    it('n’ont pas de bouton tant que la base en ligne n’a pas les colonnes', async () => {
+      openEdition(serving([scheduled()], { canRule: false }));
+
+      await screen.findByRole('button', { name: CORRECT });
+      expect([CANCEL, FORFEIT].map(button)).toEqual([null, null]);
+    });
   });
 
   it('dit qu’il manque des équipes dans la division', async () => {

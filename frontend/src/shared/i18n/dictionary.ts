@@ -400,6 +400,8 @@ const fr = {
   'matchup.isWinner': '(vainqueur)',
   'matchup.versus': 'VS',
   'matchup.sheet': 'Fiche de match\u00a0: {a} contre {b}',
+  'matchup.cancelled': 'Annulé',
+  'matchup.forfeit': 'Forfait de {loser} · Vainqueur\u00a0: {winner}',
   'edition.mvp': 'MVP',
   'edition.mvpNamed': 'MVP {name}',
   'edition.winner': 'Vainqueur',
@@ -917,10 +919,34 @@ const fr = {
   'admin.scheduled.sameTeam': 'Choisissez deux équipes différentes.',
   'admin.scheduled.noTeams': 'Il faut au moins deux équipes dans cette division.',
   'admin.scheduled.closedSeason':
-    'La saison est clôturée : un match à venir ne peut plus qu’être supprimé.',
+    'La saison est clôturée : un match à venir ne peut plus qu’être supprimé, sauf un forfait.',
   'admin.scheduled.added': 'Match à venir ajouté.',
   'admin.scheduled.corrected': 'Match à venir corrigé.',
   'admin.scheduled.deleted': 'Match à venir supprimé.',
+  'admin.scheduled.ruleHelp':
+    'Un match qui ne se jouera pas se marque annulé, ou forfait : l’autre équipe gagne alors au classement de ligue, et rien d’autre ne change.',
+  'admin.scheduled.forfeitOf': 'Forfait de {team}',
+  'admin.scheduled.cancel': 'Match annulé',
+  'admin.scheduled.cancelLabel': 'Match annulé : {a} contre {b}, journée {n}',
+  'admin.scheduled.confirmCancel':
+    '{a} contre {b}, journée {n} : ce match ne se jouera pas ? Il restera affiché, marqué « Annulé », et ne comptera nulle part.',
+  'admin.scheduled.cancelYes': 'Oui, match annulé',
+  'admin.scheduled.cancelled': 'Match marqué annulé.',
+  'admin.scheduled.forfeit': 'Forfait',
+  'admin.scheduled.forfeitLabel': 'Forfait : {a} contre {b}, journée {n}',
+  'admin.scheduled.confirmForfeit':
+    '{a} contre {b}, journée {n} : quelle équipe est forfait ? L’autre gagne au classement de ligue ; les notes ne changent pas.',
+  'admin.scheduled.playedWarning':
+    'Un match publié y est rattaché : il s’en détachera. Si c’est bien ce match qui a été joué, ne continue pas : un forfait compterait en plus de lui au classement.',
+  'admin.scheduled.forfeitTeam': 'Équipe forfait',
+  'admin.scheduled.forfeitYes': 'Oui, forfait',
+  'admin.scheduled.forfeited': 'Forfait enregistré.',
+  'admin.scheduled.undo': 'Revenir en arrière',
+  'admin.scheduled.undoLabel': 'Revenir en arrière : {a} contre {b}, journée {n}',
+  'admin.scheduled.confirmUndo':
+    '{a} contre {b}, journée {n} : ce match est de nouveau à jouer ? Si un match déjà publié oppose ces deux équipes, il peut prendre sa place.',
+  'admin.scheduled.undoYes': 'Oui, revenir en arrière',
+  'admin.scheduled.undone': 'Retour en arrière enregistré.',
   'admin.mvp.help':
     'Un joueur d’un match publié. La page de l’édition et le récap changent aussitôt.',
   'admin.mvp.closedSeason':
@@ -1544,6 +1570,8 @@ const en: Record<TextKey, string> = {
   'matchup.isWinner': '(winner)',
   'matchup.versus': 'VS',
   'matchup.sheet': 'Match sheet: {a} vs {b}',
+  'matchup.cancelled': 'Cancelled',
+  'matchup.forfeit': '{loser} forfeited · {winner} wins',
   'edition.mvp': 'MVP',
   'edition.mvpNamed': 'MVP {name}',
   'edition.winner': 'Winner',
@@ -2048,10 +2076,35 @@ const en: Record<TextKey, string> = {
   'admin.scheduled.confirmDelete': 'Delete {a} vs {b}, day {n}? It will leave the site right away.',
   'admin.scheduled.sameTeam': 'Choose two different teams.',
   'admin.scheduled.noTeams': 'This division needs at least two teams.',
-  'admin.scheduled.closedSeason': 'The season is closed: an upcoming match can only be deleted.',
+  'admin.scheduled.closedSeason':
+    'The season is closed: an upcoming match can only be deleted, except a forfeit.',
   'admin.scheduled.added': 'Upcoming match added.',
   'admin.scheduled.corrected': 'Upcoming match corrected.',
   'admin.scheduled.deleted': 'Upcoming match deleted.',
+  'admin.scheduled.ruleHelp':
+    'A match that will not be played is marked cancelled, or forfeited: the other team then wins in the league standings, and nothing else changes.',
+  'admin.scheduled.forfeitOf': '{team} forfeited',
+  'admin.scheduled.cancel': 'Cancelled match',
+  'admin.scheduled.cancelLabel': 'Cancelled match: {a} vs {b}, day {n}',
+  'admin.scheduled.confirmCancel':
+    '{a} vs {b}, day {n}: this match will not be played? It stays on the site, marked “Cancelled”, and counts nowhere.',
+  'admin.scheduled.cancelYes': 'Yes, cancelled',
+  'admin.scheduled.cancelled': 'Match marked as cancelled.',
+  'admin.scheduled.forfeit': 'Forfeit',
+  'admin.scheduled.forfeitLabel': 'Forfeit: {a} vs {b}, day {n}',
+  'admin.scheduled.confirmForfeit':
+    '{a} vs {b}, day {n}: which team forfeits? The other one wins in the league standings; ratings do not change.',
+  'admin.scheduled.playedWarning':
+    'A published match is attached to it, and will be detached. If it is this very match that was played, do not go on: a forfeit would count on top of it in the standings.',
+  'admin.scheduled.forfeitTeam': 'Forfeiting team',
+  'admin.scheduled.forfeitYes': 'Yes, forfeit',
+  'admin.scheduled.forfeited': 'Forfeit saved.',
+  'admin.scheduled.undo': 'Undo',
+  'admin.scheduled.undoLabel': 'Undo: {a} vs {b}, day {n}',
+  'admin.scheduled.confirmUndo':
+    '{a} vs {b}, day {n}: is this match to be played again? If a match already published opposes these two teams, it may take its place.',
+  'admin.scheduled.undoYes': 'Yes, undo',
+  'admin.scheduled.undone': 'Undo saved.',
   'admin.mvp.help':
     'A player from a published match. The edition page and the recap change right away.',
   'admin.mvp.closedSeason': 'Its season is closed: its night standings will move, not the ratings.',

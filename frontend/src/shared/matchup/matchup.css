@@ -67,6 +67,11 @@
   color: var(--tier-gold-text);
 }
 
+/* Annulé, ou forfait (ADR 0064) : l'or reste au MVP et à la finale. */
+.ak-matchup-note .ak-ruling {
+  color: var(--ink);
+}
+
 /* Un match à venir : « VS » à la place du score, dans une taille plus petite. */
 .ak-versus {
   font-size: 18px;

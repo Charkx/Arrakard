@@ -85,6 +85,7 @@ function serving(form: EditionForm = IH) {
     scheduledMatches: refused,
     scheduleMatch: refused,
     correctScheduledMatch: refused,
+    ruleScheduledMatch: refused,
     deleteScheduledMatch: refused,
     importDirectory: refused,
     importedIn: refused,

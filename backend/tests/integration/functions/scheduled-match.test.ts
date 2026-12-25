@@ -62,7 +62,7 @@ describe('les fonctions des matchs à venir', () => {
     expect(response.status).toBe(401);
   });
 
-  it('laissent l’admin en saisir un, le corriger, puis le supprimer', async () => {
+  it('laissent l’admin en saisir un, le corriger, le trancher, puis le supprimer', async () => {
     const teamIds = [await createTeam('NOX'), await createTeam('ION')];
     const target = { organizationId, editionId: LEAGUE_ID };
     const entry = { matchday: 3, teamIds, date: '2026-12-18', time: '21:00' };
@@ -92,9 +92,19 @@ describe('les fonctions des matchs à venir', () => {
       select matchday, starts_at from scheduled_matches where id = ${scheduledMatchId}`;
     expect(stored).toEqual({ matchday: 4, starts_at: new Date('2026-12-18T20:00:00.000Z') });
 
+    const ruled = await callFunction(
+      'rule-scheduled-match',
+      { ...target, version: 3, scheduledMatchId, ruling: { kind: 'forfeit', teamId: teamIds[1] } },
+      admin.token,
+    );
+    expect(ruled.status).toBe(200);
+    expect(
+      await sql`select cancelled, forfeit_team_id from scheduled_matches where id = ${scheduledMatchId}`,
+    ).toEqual([{ cancelled: false, forfeit_team_id: teamIds[1] }]);
+
     const deleted = await callFunction(
       'delete-scheduled-match',
-      { ...target, version: 3, scheduledMatchId },
+      { ...target, version: 4, scheduledMatchId },
       admin.token,
     );
     expect(deleted.status).toBe(200);

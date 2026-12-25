@@ -4,6 +4,7 @@ import type {
   MatchEntry,
   NumberedRow,
   RatingRulesName,
+  ScheduledMatchRuling,
 } from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
 import type {
@@ -124,6 +125,13 @@ export interface AdminSource {
     scheduledMatchId: string,
     match: ScheduledEntry,
   ): Promise<void>;
+  /** Le marque annulé ou perdu par forfait ; null : il est de nouveau à jouer (ADR 0064). */
+  ruleScheduledMatch(
+    editionId: string,
+    version: number,
+    scheduledMatchId: string,
+    ruling: ScheduledMatchRuling | null,
+  ): Promise<void>;
   /** Supprime un match à venir qui n'a pas été joué. */
   deleteScheduledMatch(editionId: string, version: number, scheduledMatchId: string): Promise<void>;
   /** Les joueurs et les équipes connus, pour montrer ce qu'un import devra décider. */
@@ -206,6 +214,8 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
       (await source()).scheduleMatch(editionId, version, match),
     correctScheduledMatch: async (editionId, version, scheduledMatchId, match) =>
       (await source()).correctScheduledMatch(editionId, version, scheduledMatchId, match),
+    ruleScheduledMatch: async (editionId, version, scheduledMatchId, ruling) =>
+      (await source()).ruleScheduledMatch(editionId, version, scheduledMatchId, ruling),
     deleteScheduledMatch: async (editionId, version, scheduledMatchId) =>
       (await source()).deleteScheduledMatch(editionId, version, scheduledMatchId),
     importDirectory: async () => (await source()).importDirectory(),

@@ -9,7 +9,6 @@ import {
   type TeamRecord,
 } from '@arrakis/backend/domain';
 import type { LeagueFacts } from '../../shared/league-table.ts';
-import type { ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { toRows, type ListedMatch, type MatchupRow } from '../../shared/matchup/rows.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
@@ -42,8 +41,6 @@ export interface TeamLeague extends LeagueFacts {
     readonly name: string;
     readonly streamed: boolean;
   };
-  /** Les matchs à venir de toutes ses équipes ; vide si leur lecture échoue. */
-  readonly scheduledMatches: readonly ScheduledMatch[];
 }
 
 export interface TeamPageData {

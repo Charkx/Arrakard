@@ -53,11 +53,13 @@ export type { CustomizeCardRequest } from './customize-card.ts';
 export {
   correctScheduledMatchRequest,
   deleteScheduledMatchRequest,
+  ruleScheduledMatchRequest,
   scheduleMatchRequest,
 } from './scheduled-match.ts';
 export type {
   CorrectScheduledMatchRequest,
   DeleteScheduledMatchRequest,
+  RuleScheduledMatchRequest,
   ScheduleMatchRequest,
 } from './scheduled-match.ts';
 export { publishPatchNoteRequest } from './patch-note.ts';

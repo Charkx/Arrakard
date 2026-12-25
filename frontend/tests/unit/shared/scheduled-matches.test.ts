@@ -44,6 +44,16 @@ describe('le prochain match et la journée en cours', () => {
     expect(at('2026-12-18T21:30:00.000Z', [second, TONIGHT])).toEqual(['ce-soir', 3]);
   });
 
+  it.each([
+    ['annulé', { kind: 'cancelled' }],
+    ['perdu par forfait', { kind: 'forfeit', teamId: 't-2' }],
+  ] as const)('passent au suivant quand le match est %s', (_case, ruling) => {
+    expect(at('2026-12-18T12:00:00.000Z', [NEXT_WEEK, { ...TONIGHT, ruling }])).toEqual([
+      'semaine-suivante',
+      4,
+    ]);
+  });
+
   it('sans prochain match, la journée en cours est la dernière jouée', () => {
     expect(at('2026-12-26T12:00:00.000Z')).toEqual([undefined, 2]);
   });

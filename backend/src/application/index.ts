@@ -34,6 +34,11 @@ export type {
   CorrectScheduledMatchInput,
   CorrectScheduledMatchOutcome,
 } from './commands/correct-scheduled-match.ts';
+export { ruleScheduledMatch } from './commands/rule-scheduled-match.ts';
+export type {
+  RuleScheduledMatchInput,
+  RuleScheduledMatchOutcome,
+} from './commands/rule-scheduled-match.ts';
 export { deleteScheduledMatch } from './commands/delete-scheduled-match.ts';
 export type {
   DeleteScheduledMatchInput,
@@ -137,7 +142,7 @@ export type {
 } from './teams.ts';
 export type { NewSeason, SeasonRepository, SeasonState, SeasonStatus } from './seasons.ts';
 export type { PublishEditionInput, PublishEditionOutcome } from './commands/publish-edition.ts';
-export { toFacts, toPublicationFact } from './facts.ts';
+export { rulingOf, toFacts, toPublicationFact } from './facts.ts';
 export type {
   EditionParticipantRow,
   EditionRow,

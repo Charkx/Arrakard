@@ -71,6 +71,7 @@ function serving(rosters: Rosters = ROSTERS) {
     scheduledMatches: () => Promise.reject(new Error('Hors sujet.')),
     scheduleMatch: () => Promise.reject(new Error('Hors sujet.')),
     correctScheduledMatch: () => Promise.reject(new Error('Hors sujet.')),
+    ruleScheduledMatch: () => Promise.reject(new Error('Hors sujet.')),
     deleteScheduledMatch: () => Promise.reject(new Error('Hors sujet.')),
     importDirectory: () => Promise.reject(new Error('Hors sujet.')),
     importedIn: () => Promise.reject(new Error('Hors sujet.')),

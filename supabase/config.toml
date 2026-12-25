@@ -494,6 +494,9 @@ verify_jwt = false
 [functions.correct-scheduled-match]
 verify_jwt = false
 
+[functions.rule-scheduled-match]
+verify_jwt = false
+
 [functions.delete-scheduled-match]
 verify_jwt = false
 
