@@ -1046,7 +1046,7 @@ describe('lire les notes de patch (ADR 0060)', () => {
             playerId: 'p-1',
             nickname: 'Hauban',
             teamTag: 'PHA',
-            role: 'TOP',
+            dominantRole: 'TOP',
             ratingBefore: 82,
             ratingAfter: 78,
             tierBefore: 'gold',

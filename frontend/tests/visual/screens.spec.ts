@@ -768,6 +768,67 @@ for (const { width, folder } of [
   });
 }
 
+/** Simuler la formule (#118) : les étapes jusqu'à la confirmation, puis les deux cas sans avant/après. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, l’admin simule une formule et prépare sa note de patch`, async ({
+    page,
+    baseURL,
+  }) => {
+    // Six mesures d'accessibilité : une par étape et par cas.
+    test.slow();
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    const openTab = async (drafts = '') => {
+      await openAt(page, baseURL, width, `/admin?drafts=${drafts}`, 'carte');
+      await page.getByRole('tab', { name: 'Simuler la formule' }).click();
+    };
+    const capture = async (name: string) => {
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, `${name} défile horizontalement`).toBeLessThanOrEqual(width);
+      expect.soft(await accessibilityProblems(page), name).toEqual([]);
+      await page.screenshot({
+        path: `screens/${folder}/${name}.png`,
+        fullPage: true,
+        animations: 'disabled',
+      });
+    };
+    const otherFormula = page.getByRole('radio', { name: /^Poids selon le type/ });
+    const prepare = page.getByRole('button', { name: 'Préparer la note de patch' });
+
+    await openTab();
+    await expect(prepare).toHaveCount(0);
+    await capture('admin-formule');
+
+    await otherFormula.check();
+    await expect(page.getByRole('list', { name: 'Avant / après' })).toBeVisible();
+    await capture('admin-formule-simulee');
+
+    await prepare.click();
+    await page.getByLabel('Titre').fill('Les escales comptent moins');
+    await page.getByLabel('Pourquoi ce changement').fill('Une règle inventée, pour les captures.');
+    await page.getByLabel('La règle avant').fill('Escale : poids 2');
+    await page.getByLabel('La règle après').fill('Escale : poids 1');
+    await capture('admin-formule-texte');
+
+    await page.getByRole('button', { name: 'Continuer' }).click();
+    await expect(page.locator('.admin-confirm:focus')).toContainText('Publier cette note de patch');
+    await capture('admin-formule-confirmation');
+
+    await openTab('entre-saisons');
+    await otherFormula.check();
+    await expect(page.getByText(/^Aucune saison n’est ouverte/)).toBeVisible();
+    await capture('admin-formule-entre-saisons');
+
+    await openTab('sans-simulation');
+    await otherFormula.check();
+    await expect(page.getByRole('alert')).toHaveText(/pas encore en ligne/);
+    await capture('admin-formule-panne');
+  });
+}
+
 /** La fiche de match (#125) s'imprime en noir sur blanc, sur une page, sans ce qui l'entoure. */
 test('la fiche de match imprimée tient sur une page, sans barre ni bouton', async ({
   page,

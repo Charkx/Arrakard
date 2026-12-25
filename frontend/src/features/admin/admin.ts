@@ -2,6 +2,7 @@ import {
   editionStatus,
   type EditionStatus,
   type EditionStatusFacts,
+  type RatingRulesName,
 } from '@arrakis/backend/domain';
 import type { SignedInUser } from '../../data/auth-source.ts';
 
@@ -68,8 +69,11 @@ export function timeSince(
   return { value: Math.floor(hours / 24), unit: 'day' };
 }
 
-/** Une formule, par son nom (glossaire, ADR 0060). */
-export type { RatingRulesName } from '@arrakis/backend/domain';
+/** La dernière formule (glossaire, ADR 0060) : son nom, et le numéro que les joueurs voient. */
+export interface LatestRules {
+  readonly rules: RatingRulesName;
+  readonly formulaNumber: number;
+}
 
 /** Ce que les cartes du haut de l'espace admin résument. */
 export interface AdminSummary {

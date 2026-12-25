@@ -10,6 +10,7 @@ export function Confirmation({
   children,
   confirmLabel,
   busy,
+  takesFocus = true,
   onConfirm,
   onCancel,
 }: {
@@ -17,14 +18,17 @@ export function Confirmation({
   readonly children: ReactNode;
   readonly confirmLabel: string;
   readonly busy: boolean;
+  /** Faux quand la question était déjà posée, et que l'admin y revient. */
+  readonly takesFocus?: boolean;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }) {
   const { t } = useI18n();
   const question = useRef<HTMLDivElement>(null);
+  const focusOnOpen = useRef(takesFocus);
 
   useEffect(() => {
-    question.current?.focus();
+    if (focusOnOpen.current) question.current?.focus();
   }, []);
 
   const cancel = () => {

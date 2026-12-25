@@ -84,9 +84,18 @@ describe('la connexion par Supabase Auth', () => {
     await expect(admin.changeEventMvp(crypto.randomUUID(), 1, null)).rejects.toMatchObject({
       reason: 'forbidden',
     });
+    await expect(admin.simulateRules('e1_e2')).rejects.toMatchObject({ reason: 'forbidden' });
+    await expect(
+      admin.publishPatchNote('e1_e2', {
+        title: 'Titre',
+        reason: 'Raison',
+        changeBefore: 'Avant',
+        changeAfter: 'Après',
+      }),
+    ).rejects.toMatchObject({ reason: 'forbidden' });
     // Un joueur archivé reste dans la liste : il peut être le MVP d'une édition qu'il a jouée.
     expect((await admin.editionForm(null)).players.map((p) => p.nickname)).toContain('Épave');
     // La formule en vigueur est publique : la démo garde celle de la v1.
-    expect(await admin.latestRules()).toBe('v1');
+    expect(await admin.latestRules()).toEqual({ rules: 'v1', formulaNumber: 0 });
   });
 });

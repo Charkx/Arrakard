@@ -194,7 +194,7 @@ function record(answers: Readonly<Record<string, () => Response>>) {
       const name = pathname.split('/').at(-1) ?? '';
       const answer = answers[name];
       if (answer === undefined) return others(input, init);
-      sent.push({ path: pathname, body: JSON.parse(init?.body as string) });
+      sent.push({ path: pathname, body: JSON.parse((init?.body ?? 'null') as string) });
       return Promise.resolve(answer());
     }),
   );
@@ -392,9 +392,12 @@ describe('la formule en vigueur, lue par un admin (ADR 0060)', () => {
   }
 
   it('est celle de la dernière note de patch de l’organisation', async () => {
-    const asked = givenPatchNotes(() => Response.json([{ rules: 'e1_e2' }]));
+    const asked = givenPatchNotes(() => Response.json([{ rules: 'e1_e2', formula_number: 3 }]));
 
-    expect(await supabaseSession(CONFIG).admin.latestRules()).toBe('e1_e2');
+    expect(await supabaseSession(CONFIG).admin.latestRules()).toEqual({
+      rules: 'e1_e2',
+      formulaNumber: 3,
+    });
     const query = asked.find((url) => url.pathname.endsWith('/patch_notes_view'))?.searchParams;
     expect(query?.get('organization_id')).toBe('eq.o-1');
     expect(query?.get('order')).toBe('formula_number.desc');
@@ -404,12 +407,18 @@ describe('la formule en vigueur, lue par un admin (ADR 0060)', () => {
   it('est la formule d’origine sans note de patch', async () => {
     givenPatchNotes(() => Response.json([]));
 
-    expect(await supabaseSession(CONFIG).admin.latestRules()).toBe('v1');
+    expect(await supabaseSession(CONFIG).admin.latestRules()).toEqual({
+      rules: 'v1',
+      formulaNumber: 0,
+    });
   });
 
   it('est la formule d’origine quand la base en ligne n’a pas encore la vue', async () => {
     givenPatchNotes(() => Response.json({ code: 'PGRST205', message: 'absente' }, { status: 404 }));
-    expect(await supabaseSession(CONFIG).admin.latestRules()).toBe('v1');
+    expect(await supabaseSession(CONFIG).admin.latestRules()).toEqual({
+      rules: 'v1',
+      formulaNumber: 0,
+    });
   });
 
   it('n’est pas devinée quand la lecture échoue pour une autre raison', async () => {
@@ -417,5 +426,96 @@ describe('la formule en vigueur, lue par un admin (ADR 0060)', () => {
     await expect(supabaseSession(CONFIG).admin.latestRules()).rejects.toMatchObject({
       code: '42501',
     });
+  });
+});
+
+describe('simuler une formule, puis publier sa note de patch', () => {
+  const PROFILES = [
+    { player_id: 'p-1', nickname: 'Hauban', archived: false, team_tag: 'PHA' },
+    { player_id: 'p-2', nickname: 'Épave', archived: true, team_tag: null },
+  ];
+  const aRatingShift = (playerId: string) => ({
+    playerId,
+    dominantRole: 'TOP',
+    ratingBefore: 82,
+    ratingAfter: 78,
+    tierBefore: 'gold',
+    tierAfter: 'silver',
+  });
+  const SIMULATION = {
+    rules: 'e1_e2',
+    previousRules: 'v1',
+    seasonId: 's-3',
+    players: [aRatingShift('p-1'), aRatingShift('p-2')],
+  };
+
+  it('demande la simulation au serveur, et nomme les joueurs que la note de patch montrera', async () => {
+    const sent = record({
+      'simulate-rules': () => Response.json(SIMULATION),
+      player_profile_view: () => Response.json(PROFILES),
+    });
+
+    const simulation = await supabaseSession(CONFIG).admin.simulateRules('e1_e2');
+
+    expect(sent.find(({ path }) => path.endsWith('/simulate-rules'))?.body).toEqual({
+      organizationId: 'o-1',
+      rules: 'e1_e2',
+    });
+    expect(simulation).toEqual({
+      previousRules: 'v1',
+      betweenSeasons: false,
+      shifts: [
+        {
+          playerId: 'p-1',
+          nickname: 'Hauban',
+          teamTag: 'PHA',
+          dominantRole: 'TOP',
+          ratingBefore: 82,
+          ratingAfter: 78,
+          tierBefore: 'gold',
+          tierAfter: 'silver',
+        },
+      ],
+      unlisted: 1,
+    });
+  });
+
+  it('reconnaît une simulation entre deux saisons', async () => {
+    record({
+      'simulate-rules': () => Response.json({ ...SIMULATION, seasonId: null, players: [] }),
+      player_profile_view: () => Response.json(PROFILES),
+    });
+
+    expect(await supabaseSession(CONFIG).admin.simulateRules('e1_e2')).toMatchObject({
+      betweenSeasons: true,
+      shifts: [],
+    });
+  });
+
+  it('échoue sans raison du serveur quand la fonction n’est pas en ligne', async () => {
+    record({
+      'simulate-rules': () =>
+        Response.json({ code: 'NOT_FOUND', message: 'Function not found' }, { status: 404 }),
+      player_profile_view: () => Response.json(PROFILES),
+    });
+
+    await expect(supabaseSession(CONFIG).admin.simulateRules('e1_e2')).rejects.toMatchObject({
+      name: 'CommandFailed',
+      reason: undefined,
+    });
+  });
+
+  it('envoie la formule et le texte de la note de patch', async () => {
+    const sent = record({ 'publish-patch-note': () => Response.json({ patchNoteId: 'n-1' }) });
+    const text = { title: 'Titre', reason: 'Raison', changeBefore: 'Avant', changeAfter: 'Après' };
+
+    await supabaseSession(CONFIG).admin.publishPatchNote('e1_e2', text);
+
+    expect(sent).toEqual([
+      {
+        path: '/functions/v1/publish-patch-note',
+        body: { organizationId: 'o-1', rules: 'e1_e2', ...text },
+      },
+    ]);
   });
 });
