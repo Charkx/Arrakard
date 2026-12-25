@@ -866,6 +866,17 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
     );
   });
 
+  it('mènent chacun à la fiche de match de leur affiche', async () => {
+    openEdition(LEAGUE, { matches: played, scheduledMatches: [aScheduledMatch()] });
+
+    await days();
+    const link = screen.getByRole('link', {
+      name: 'Fiche de match\u00a0: Les Phares contre Marées',
+    });
+    expect(link.getAttribute('href')).toBe('/event/e-1/sheet/t-1/t-2');
+    expect(link.textContent).toBe('Fiche de match');
+  });
+
   it('se voient avant le premier résultat', async () => {
     openEdition(
       { ...LEAGUE, hasPublishedResults: false },
@@ -924,5 +935,6 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
 
     const day = await screen.findByRole('region', { name: 'Day 3 · upcoming' });
     expect(day.querySelector('.ak-matchup-note')?.textContent).toBe('D3 · Fri 18 Dec, 21:00');
+    expect(screen.getByRole('link', { name: 'Match sheet: Les Phares vs Marées' })).toBeDefined();
   });
 });

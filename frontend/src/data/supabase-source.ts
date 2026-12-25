@@ -1161,7 +1161,7 @@ async function loadCommentatorSheet(
     organizationId(client, slug),
     findActiveSeason(client, slug),
   ]);
-  const [[edition], teams, stints, matches, entries] = await Promise.all([
+  const [[edition], teams, stints, matches, entries, scheduled] = await Promise.all([
     rowsOf(client, 'edition_page_view', organization, editionId, (row: EditionPageRow) => row),
     client
       .from('teams')
@@ -1186,6 +1186,7 @@ async function loadCommentatorSheet(
       .overrideTypes<(TeamMatchViewRow & { team_id: string })[], { merge: false }>(),
     // Sans les notes, la page reste entière et dit qu'elles manquent.
     season === null ? [] : loadEntries(client, season.id).catch(() => null),
+    loadScheduledMatches(client, organization, editionId),
   ]);
   if (teams.error) throw teams.error;
   if (stints.error) throw stints.error;
@@ -1250,8 +1251,14 @@ async function loadCommentatorSheet(
   };
   const [a, b] = [toTeam(teamIds[0]), toTeam(teamIds[1])];
   if (a === null || b === null) return null;
+  // Dans l'ordre de l'adresse : le match retour inverse souvent les côtés.
+  const [match, another] = scheduled.filter(({ teams }) =>
+    teams.every(({ id }, side) => id === teamIds[side]),
+  );
   return {
     edition: { editionId: edition.edition_id, name: edition.name },
+    // La même affiche deux fois : l'adresse ne dit pas laquelle, la fiche se tait.
+    matchday: another === undefined ? (match?.matchday ?? null) : null,
     teams: [a, b],
     cardsUnread: entries === null,
     matchesUnread: matches.error !== null,

@@ -217,6 +217,10 @@ describe('la ligue en cours d’une équipe', () => {
     expect(zone.querySelector('.ak-matchup-note')?.textContent).toBe(
       'J3 · ven. 18 déc., 21:00 · Twitch',
     );
+    const link = within(zone).getByRole('link', {
+      name: 'Fiche de match\u00a0: Les Phares contre Marées',
+    });
+    expect(link.getAttribute('href')).toBe('/event/e-1/sheet/t-1/t-2');
   });
 
   it('sans ligue en cours, ni classement ni match à venir', async () => {

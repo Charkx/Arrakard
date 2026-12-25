@@ -271,6 +271,11 @@
     grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
     gap: var(--space-2);
   }
+
+  /* En 320 px, les cinq résultats tiennent juste dans leur colonne. */
+  .cs-results {
+    gap: 2px;
+  }
 }
 
 /* ── Imprimée ── noir sur blanc, sans les barres, le décor ni les boutons. `:has` réserve

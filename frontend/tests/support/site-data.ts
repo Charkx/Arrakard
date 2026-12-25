@@ -208,6 +208,7 @@ export const aCommentatorSheet = ({
   readonly teams?: readonly [Partial<SheetPageTeam>, Partial<SheetPageTeam>];
 } = {}): CommentatorSheetData => ({
   edition: { editionId: 'e-1', name: 'Ligue D2 #4' },
+  matchday: null,
   teams: [
     { team: aPermanentTeam(), starters: [], matches: [], ...a },
     {

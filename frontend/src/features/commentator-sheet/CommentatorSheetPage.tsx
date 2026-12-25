@@ -88,8 +88,9 @@ function Sheet({ data }: { readonly data: CommentatorSheetData }) {
   );
 }
 
-function Header({ data: { edition, teams } }: { readonly data: CommentatorSheetData }) {
+function Header({ data: { edition, matchday, teams } }: { readonly data: CommentatorSheetData }) {
   const { t } = useI18n();
+  const about = [matchday !== null && t('edition.matchday.short', { n: matchday }), edition.name];
   return (
     <header>
       <Trail
@@ -99,7 +100,7 @@ function Header({ data: { edition, teams } }: { readonly data: CommentatorSheetD
       />
       {/* Dans un bloc, contrairement aux autres en-têtes : c'est ce que montre la capture. */}
       <Block>
-        <p className="cs-about">{t('sheet.about', { edition: edition.name })}</p>
+        <p className="cs-about">{t('sheet.about', { match: about.filter(Boolean).join(' · ') })}</p>
         <h1 className="cs-teams">
           <Team team={teams[0].team} /> <span className="cs-versus">{t('sheet.versus')}</span>{' '}
           <Team team={teams[1].team} />

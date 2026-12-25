@@ -399,6 +399,7 @@ const fr = {
   'edition.won': '{team} gagne',
   'matchup.isWinner': '(vainqueur)',
   'matchup.versus': 'VS',
+  'matchup.sheet': 'Fiche de match\u00a0: {a} contre {b}',
   'edition.mvp': 'MVP',
   'edition.mvpNamed': 'MVP {name}',
   'edition.winner': 'Vainqueur',
@@ -965,7 +966,7 @@ const fr = {
 
   'sheet.title': 'Fiche de match',
   'sheet.documentTitle': '{teamA} – {teamB}, fiche de match',
-  'sheet.about': 'Fiche commentateur · {edition}',
+  'sheet.about': 'Fiche commentateur · {match}',
   'sheet.error': 'La fiche de match n’a pas pu être chargée. Vérifie ta connexion, puis réessaie.',
   'sheet.notFound': 'Fiche de match introuvable',
   'sheet.notFound.message':
@@ -1542,6 +1543,7 @@ const en: Record<TextKey, string> = {
   'edition.won': '{team} wins',
   'matchup.isWinner': '(winner)',
   'matchup.versus': 'VS',
+  'matchup.sheet': 'Match sheet: {a} vs {b}',
   'edition.mvp': 'MVP',
   'edition.mvpNamed': 'MVP {name}',
   'edition.winner': 'Winner',
@@ -2093,7 +2095,7 @@ const en: Record<TextKey, string> = {
 
   'sheet.title': 'Match sheet',
   'sheet.documentTitle': '{teamA} – {teamB}, match sheet',
-  'sheet.about': 'Caster sheet · {edition}',
+  'sheet.about': 'Caster sheet · {match}',
   'sheet.error': 'The match sheet could not be loaded. Check your connection, then try again.',
   'sheet.notFound': 'Match sheet not found',
   'sheet.notFound.message':

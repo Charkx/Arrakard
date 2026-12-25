@@ -378,6 +378,7 @@ const SCHEDULED = [
   aDemoScheduled(3, '2026-12-18T20:00:00.000Z', ['PHA', 'VNT']),
   aDemoScheduled(3, '2026-12-18T21:15:00.000Z', ['MAR', 'GGL']),
   aDemoScheduled(4, '2027-01-08T20:00:00.000Z', ['GGL', 'PHA']),
+  aDemoScheduled(4, '2027-01-08T21:15:00.000Z', ['PHA', 'MAR']),
 ];
 
 /** La frise de Lanterne : une hausse, une baisse, puis sa carte d'aujourd'hui. */
@@ -604,6 +605,7 @@ const [MAREES, PHARES, GARDIENS] = LEAGUE_TEAMS;
 /** La fiche des Phares contre les Marées, puis ses cas limites. */
 const SHEET = aCommentatorSheet({
   edition: { editionId: 'e-2', name: 'Ligue des Marées' },
+  matchday: 4,
   teams: [
     { ...(PHARES && { team: PHARES }), starters: sheetStarters('PHA'), matches: PAST_MATCHES },
     {
