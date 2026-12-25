@@ -80,3 +80,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0058](0058-les-recompenses-de-saison.md)                    | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060                              |
 | [0059](0059-le-direct-twitch-par-une-fonction.md)            | Le direct Twitch : une fonction demande, le lecteur attend le clic   | Accepté                                               |
 | [0060](0060-une-formule-par-note-de-patch.md)                | La note de patch met une formule en vigueur                          | Accepté                                               |
+| [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté                                               |

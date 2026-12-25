@@ -19,6 +19,7 @@ import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.t
 import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import type {
+  BadgeWinView,
   TimelineStepView,
   PlayedMatch,
   PlayerPageData,
@@ -219,6 +220,16 @@ export const aStep = (overrides: Partial<TimelineStepView> = {}): TimelineStepVi
   games: 3,
   editionsPlayed: 1,
   topChampions: ['Vi'],
+  ...overrides,
+});
+
+/** Un badge gagné dans une édition : « Bourreau », une fois, par défaut. */
+export const aBadge = (overrides: Partial<BadgeWinView> = {}): BadgeWinView => ({
+  kind: 'executioner',
+  count: 1,
+  editionId: 'e-1',
+  editionName: 'IH #1',
+  editionDate: '2026-11-20',
   ...overrides,
 });
 

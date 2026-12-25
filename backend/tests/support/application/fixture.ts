@@ -25,6 +25,7 @@ export const FIXTURE_ROWS: FactRows = {
       prestige: 'championship',
       event_mvp_player_id: ZEPHYR_ID,
       scoring: null,
+      arrakis_won: null,
     },
     {
       id: OFF_SEASON_ID,
@@ -34,6 +35,7 @@ export const FIXTURE_ROWS: FactRows = {
       prestige: 'normal',
       event_mvp_player_id: null,
       scoring: null,
+      arrakis_won: null,
     },
   ],
   matches: [
@@ -84,4 +86,5 @@ export const FIXTURE_ROWS: FactRows = {
   ],
   publications: [],
   patch_notes: [],
+  edition_participants: [],
 };

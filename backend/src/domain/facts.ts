@@ -39,6 +39,10 @@ export interface EditionFact {
   readonly weightOverride?: { readonly multiplier: number; readonly reason: string };
   readonly eventMvpPlayerId?: string;
   readonly scoring?: ScoringRules;
+  /** Les participants saisis d'un événement externe, qui n'a pas de match. Absent : aucun. */
+  readonly participantIds?: readonly string[];
+  /** La victoire que l'admin déclare pour un événement externe. */
+  readonly arrakisWon?: boolean;
 }
 
 export interface MatchFact {

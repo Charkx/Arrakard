@@ -120,6 +120,21 @@ describe('toFacts', () => {
     ]);
   });
 
+  it('donne à un événement externe ses participants et la victoire déclarée', () => {
+    const { editions } = toFacts({
+      ...FIXTURE_ROWS,
+      editions: FIXTURE_ROWS.editions.map((e) =>
+        e.id === OFF_SEASON_ID ? { ...e, arrakis_won: true } : e,
+      ),
+      edition_participants: [{ edition_id: OFF_SEASON_ID, player_id: ZEPHYR_ID }],
+    });
+
+    expect(editions.map((e) => [e.id, e.participantIds, e.arrakisWon])).toEqual([
+      [LEAGUE_ID, undefined, undefined],
+      [OFF_SEASON_ID, [ZEPHYR_ID], true],
+    ]);
+  });
+
   describe('le barème d’une édition', () => {
     const scoringOf = (scoring: unknown) =>
       toFacts({

@@ -239,6 +239,72 @@
   font-size: 14px;
 }
 
+/* ── Onglet Trophées ── chaque badge, et les éditions d'où il vient. */
+.pp-badges,
+.pp-origins {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-badges > li + li {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.pp-badge-name {
+  margin: 0 0 var(--space-1);
+  font: 700 18px / 24px var(--font-sans);
+}
+
+.pp-badge-count {
+  color: var(--tier-gold-text);
+}
+
+.pp-origins > li {
+  padding-bottom: 0;
+}
+
+.pp-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  cursor: pointer;
+}
+
+.pp-fold > summary::before {
+  content: '+';
+  width: var(--space-4);
+}
+
+.pp-fold[open] > summary::before {
+  content: '−';
+}
+
+.pp-how {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.pp-message + .pp-how {
+  margin-top: var(--space-4);
+}
+
+.pp-how dt {
+  font: 700 15px / 20px var(--font-sans);
+}
+
+.pp-how dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
 @media (max-width: 760px) {
   .pp-timeline {
     grid-template-columns: minmax(0, 1fr);

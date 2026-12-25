@@ -292,6 +292,32 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
       ).rejects.toMatchObject({ reason: 'conflict' });
     });
 
+    it('les badges d’un événement externe suivent ses participants, jusqu’à son archivage', async () => {
+      const { services, seed, badges } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const { editionId } = await executeCommand(services, actor, createEdition, {
+        ...LAN,
+        participantIds: [BRISE_ID],
+      });
+      const fromLan = async () =>
+        (await badges(organizationId))
+          .filter((b) => b.editionId === editionId)
+          .map((b) => [b.playerId, b.kind]);
+      const earnedBy = (playerId: string) =>
+        ['champion', 'lan', 'attendee'].map((kind) => [playerId, kind]);
+      expect(await fromLan()).toEqual(earnedBy(BRISE_ID));
+
+      await executeCommand(services, actor, mergePlayers, {
+        absorbedId: BRISE_ID,
+        keptId: ZEPHYR_ID,
+      });
+      expect(await fromLan()).toEqual(earnedBy(ZEPHYR_ID));
+
+      await executeCommand(services, actor, archiveEdition, { editionId, version: 1 });
+      expect(await fromLan()).toEqual([]);
+    });
+
     it('une édition qui a des matchs ne s’archive pas', async () => {
       const { services, seed, editionRecord } = harness();
       const { organizationId, adminId } = await seed();

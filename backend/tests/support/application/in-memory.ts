@@ -201,7 +201,7 @@ export function inMemoryStore(): InMemoryStore {
   const recomputePorts: RecomputePorts = {
     facts: {
       readFacts: (organizationId) =>
-        Promise.resolve(organizations.get(organizationId)?.facts ?? EMPTY),
+        Promise.resolve(withParticipants(organizations.get(organizationId))),
       readDrafts(organizationId, editionId) {
         const drafts = [...(organizations.get(organizationId)?.drafts.values() ?? [])].filter(
           (d) => d.match.editionId === editionId,
@@ -829,8 +829,8 @@ export function inMemoryStore(): InMemoryStore {
               bannerPattern: null,
               streamed: false,
               capacity: null,
-              arrakisWon: null,
-              participantIds: [],
+              arrakisWon: e.arrakisWon ?? null,
+              participantIds: e.participantIds ?? [],
               archived: false,
             },
           ]),
@@ -1042,6 +1042,25 @@ function setEditionFact(
   organization.facts = {
     ...organization.facts,
     editions: [...others, { ...previous, id: editionId, type, date, seasonId, prestige }],
+  };
+}
+
+/** Ses faits, avec les participants et la victoire saisis ; ceux d'une édition archivée tombent. */
+function withParticipants(organization: StoredOrganization | undefined): Facts {
+  if (!organization) return EMPTY;
+  const { facts, editionRecords } = organization;
+  return {
+    ...facts,
+    editions: facts.editions.map(({ participantIds: _ids, arrakisWon: _won, ...edition }) => {
+      const record = editionRecords.get(edition.id);
+      const arrakisWon = record?.arrakisWon ?? null;
+      const participantIds = record?.archived === false ? record.participantIds : [];
+      return {
+        ...edition,
+        ...(participantIds.length > 0 && { participantIds }),
+        ...(arrakisWon !== null && { arrakisWon }),
+      };
+    }),
   };
 }
 

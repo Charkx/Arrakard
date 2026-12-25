@@ -32,6 +32,7 @@ export const PROJECTION_TABLES = [
   'player_timeline',
   'season_rewards',
   'patch_note_shifts',
+  'player_badges',
 ] as const;
 
 export type FactTable = (typeof FACT_TABLES)[number];

@@ -9,6 +9,7 @@ import type {
   SeasonStatus,
 } from '#application/index.ts';
 import type {
+  BadgeAward,
   Career,
   Division,
   PatchNoteShift,
@@ -125,6 +126,8 @@ export interface CommandHarness {
   readonly eventMvp: (organizationId: string, editionId: string) => Promise<string | null>;
   /** Les récaps des publications, tels que le recalcul les a écrits. */
   readonly recaps: (organizationId: string) => Promise<readonly RecapRecord[]>;
+  /** Les badges de tous les joueurs, tels que le recalcul les a écrits. */
+  readonly badges: (organizationId: string) => Promise<readonly BadgeAward[]>;
   /** L'état d'une saison : ouverte ou clôturée, et sa date de fin. */
   readonly season: (organizationId: string, seasonId: string) => Promise<SeasonRecord | undefined>;
   /** Les notes de la saison, par joueur, telles que le recalcul les a écrites. */

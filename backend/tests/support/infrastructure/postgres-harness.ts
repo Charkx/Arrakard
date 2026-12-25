@@ -5,7 +5,14 @@ import type {
   RosterStatus,
   SeasonStatus,
 } from '#application/index.ts';
-import type { Division, RatingRulesName, RiotAccount, Role, Tier } from '#domain/index.ts';
+import type {
+  BadgeKind,
+  Division,
+  RatingRulesName,
+  RiotAccount,
+  Role,
+  Tier,
+} from '#domain/index.ts';
 import { tierOf, V1_RATING_RULES } from '#domain/index.ts';
 import { postgresUnitOfWork } from '#infrastructure/commands.ts';
 import { readFacts, readProjectionRows } from '#infrastructure/read.ts';
@@ -62,6 +69,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         players: [],
         publications: [],
         patch_notes: [],
+        edition_participants: [],
       });
       const adminId = await createUser(sql, `admin@${names.usersDomain}`);
       const memberId = await createUser(sql, `membre@${names.usersDomain}`);
@@ -413,6 +421,15 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           .map((riser) => String(riser.player_id)),
         tierChangeCount: Number(r.tier_change_count),
         newcomerCount: Number(r.newcomer_count),
+      }));
+    },
+    async badges(organizationId) {
+      const { player_badges } = await readProjectionRows(sql, organizationId);
+      return player_badges.map((b) => ({
+        playerId: String(b.player_id),
+        kind: b.kind as BadgeKind,
+        editionId: String(b.edition_id),
+        count: Number(b.count),
       }));
     },
     async patchNotes(organizationId) {

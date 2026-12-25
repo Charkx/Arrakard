@@ -16,6 +16,7 @@ import {
   nicknamesOf,
   type Played,
 } from './played.ts';
+import { projectBadges, type BadgeAward } from './badges.ts';
 import { projectPatchNoteShifts, type PatchNoteShift } from './patch-notes.ts';
 import { projectRecaps, type Recap } from './recap.ts';
 import { projectTimeline, type TimelineStep } from './timeline.ts';
@@ -50,6 +51,8 @@ export interface Projections {
   readonly seasonRewards: readonly SeasonReward[];
   /** L'avant/après (glossaire) de chaque note de patch. */
   readonly patchNoteShifts: readonly PatchNoteShift[];
+  /** Les badges de tous les joueurs, chacun avec son édition d'origine (ADR 0061). */
+  readonly badges: readonly BadgeAward[];
 }
 
 /**
@@ -64,15 +67,17 @@ export function project(facts: Facts, originRules: RatingRules): Projections {
   const played = chronological(facts, editions, rules);
   const seasonRatings = projectSeasonRatings(played);
   const timeline = projectTimeline(played, facts.publications);
+  const editionStandings = projectEditionStandings(played, editions, facts);
 
   return {
     seasonRatings,
     editionHistory: projectEditionHistory(played, editions),
-    editionStandings: projectEditionStandings(played, editions, facts),
+    editionStandings,
     recaps: projectRecaps(facts, rules),
     timeline,
     seasonRewards: projectSeasonRewards(facts, played, seasonRatings, timeline),
     patchNoteShifts: projectPatchNoteShifts(facts, originRules),
+    badges: projectBadges(editions, played, editionStandings),
   };
 }
 

@@ -43,7 +43,7 @@ export async function createOrganization(
       performances: rows.performances,
       publications: rows.publications,
       patch_notes: rows.patch_notes,
-      edition_participants: [],
+      edition_participants: rows.edition_participants,
       card_customizations: [],
       registrations: [],
     });

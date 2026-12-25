@@ -197,6 +197,28 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     expect(page.customization?.career.seasonRating?.rating).toBe(page.profile.season?.rating);
   });
 
+  it('donne ses badges, ceux que calcule le domaine, avec leur édition', async () => {
+    const lanterneId = rows.players.find((p) => p.nickname === 'Lanterne')?.id ?? '';
+    const expected = projections.badges
+      .filter((badge) => badge.playerId === lanterneId)
+      .map(({ kind, count, editionId }) => {
+        const edition = rows.editions.find((e) => e.id === editionId);
+        return {
+          kind,
+          count,
+          editionId,
+          editionName: edition?.name,
+          editionDate: edition?.date,
+        };
+      });
+
+    const page = asPage(await supabaseSource().loadPlayer(lanterneId));
+
+    expect(expected.length).toBeGreaterThan(0);
+    expect(page.badges).toHaveLength(expected.length);
+    expect(page.badges).toEqual(expect.arrayContaining(expected));
+  });
+
   it('ne trouve aucun joueur derrière un identifiant inconnu', async () => {
     const source = supabaseSource();
 
