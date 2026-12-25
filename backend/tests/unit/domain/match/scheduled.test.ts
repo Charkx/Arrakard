@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forfeitWinner, project, scheduledMatchResults, V1_RATING_RULES } from '#domain/index.ts';
+import { otherTeam, project, scheduledMatchResults, V1_RATING_RULES } from '#domain/index.ts';
 import type { Facts, MatchFact, ScheduledMatchFact, TeamFact } from '#domain/index.ts';
 import { anEdition, facts } from '#support/domain/facts.ts';
 
@@ -231,11 +231,11 @@ describe('les matchs à venir joués', () => {
   });
 });
 
-describe('le vainqueur d’un match perdu par forfait', () => {
+describe('l’adversaire d’une équipe', () => {
   const [ark, sal] = [{ id: 't-ark' }, { id: 't-sal' }];
 
   it('est l’autre équipe, quel que soit son côté', () => {
-    expect(forfeitWinner([ark, sal], 't-sal')).toBe(ark);
-    expect(forfeitWinner([ark, sal], 't-ark')).toBe(sal);
+    expect(otherTeam([ark, sal], 't-sal')).toBe(ark);
+    expect(otherTeam([ark, sal], 't-ark')).toBe(sal);
   });
 });

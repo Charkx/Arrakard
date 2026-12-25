@@ -15,11 +15,11 @@ export const compareScheduledMatches = (
 ): number =>
   compareStrings(a.startsAt, b.startsAt) || a.matchday - b.matchday || compareStrings(a.id, b.id);
 
-/** Le vainqueur d'un match perdu par forfait (glossaire) : l'autre équipe. */
-export const forfeitWinner = <Team extends { readonly id: string }>(
+/** L'adversaire de cette équipe dans une affiche : face à une équipe forfait, c'est lui qui gagne. */
+export const otherTeam = <Team extends { readonly id: string }>(
   [a, b]: readonly [Team, Team],
-  forfeitTeamId: string,
-): Team => (a.id === forfeitTeamId ? b : a);
+  teamId: string,
+): Team => (a.id === teamId ? b : a);
 
 /** Une affiche publiée : un match, ou toutes les manches de la finale (ADR 0047). */
 interface PublishedMatchup {

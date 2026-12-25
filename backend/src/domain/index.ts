@@ -184,11 +184,7 @@ export {
 } from './card/riot-accounts.ts';
 export type { RiotAccount, RiotAccountsProblem } from './card/riot-accounts.ts';
 export { parisInstant, parisTime } from './match/paris-time.ts';
-export {
-  compareScheduledMatches,
-  forfeitWinner,
-  scheduledMatchResults,
-} from './match/scheduled.ts';
+export { compareScheduledMatches, otherTeam, scheduledMatchResults } from './match/scheduled.ts';
 export type { ScheduledMatchResult } from './match/scheduled.ts';
 export { headToHead } from './match/head-to-head.ts';
 export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';

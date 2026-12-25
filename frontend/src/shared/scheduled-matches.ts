@@ -1,6 +1,6 @@
 import {
   compareScheduledMatches,
-  forfeitWinner,
+  otherTeam,
   parisTime,
   type ScheduledMatchRuling,
 } from '@arrakis/backend/domain';
@@ -37,8 +37,8 @@ export function forfeitOf({ teams, ruling }: Pick<ScheduledMatch, 'teams' | 'rul
   readonly winner: ScheduledTeam;
 } | null {
   if (ruling?.kind !== 'forfeit') return null;
-  const winner = forfeitWinner(teams, ruling.teamId);
-  return { winner, loser: forfeitWinner(teams, winner.id) };
+  const winner = otherTeam(teams, ruling.teamId);
+  return { winner, loser: otherTeam(teams, winner.id) };
 }
 
 /** L'ordre du domaine : du plus proche au plus lointain. */
