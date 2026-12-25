@@ -352,9 +352,8 @@ describe('le bilan de saison du joueur connecté', () => {
     expect((await review()).getByText(/^Tu n’as pas encore de bilan/)).toBeDefined();
   });
 
-  it.each([
-    ['un compte dont la carte ne se lit pas', signedIn(() => Promise.reject(new Error('Panne.')))],
-  ])('ne montre rien de plus à %s', async (_, auth) => {
+  it('ne montre rien de plus à un compte dont la carte ne se lit pas', async () => {
+    const auth = signedIn(() => Promise.reject(new Error('Panne.')));
     const { container } = openReview({ auth });
 
     await screen.findByRole('heading', { name: 'Les récompenses' });
