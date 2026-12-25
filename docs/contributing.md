@@ -100,9 +100,10 @@ jamais sur `main`.
 ### L'autonomie, milestone par milestone
 
 Charly peut confier les trois portes à l'agent pour **une milestone**
-([ADR 0066](adr/0066-autonomie-par-milestone.md)). L'accord s'écrit dans la
-description de la milestone, sur GitHub : « Autonomie : oui, le AAAA-MM-JJ ». Sans
-cette ligne, les trois portes restent à Charly. L'accord finit avec la milestone.
+([ADR 0066](adr/0066-autonomie-par-milestone.md)). Il écrit lui-même l'accord dans la
+description de la milestone, sur GitHub : « Autonomie : oui, le AAAA-MM-JJ ». L'agent ne
+l'écrit jamais. Sans cette ligne, les trois portes restent à Charly. L'accord finit avec
+la milestone.
 
 Quand il l'a, l'agent :
 
@@ -113,7 +114,8 @@ Quand il l'a, l'agent :
   Charly relit après ;
 - construit un écran qui suit sa capture (`docs/maquette/screens/`) sans autre accord ;
 - **fait une pause à la fin de la milestone** : il choisit une PR, et Charly explique
-  avec ses mots ce qu'elle fait et pourquoi. La milestone suivante attend cette pause.
+  avec ses mots ce qu'elle fait et pourquoi. Si ça coince, on reprend cette partie du code
+  ensemble. La milestone suivante attend cette pause.
 
 ### Quand l'agent s'arrête
 
@@ -123,35 +125,38 @@ Toujours, même en autonomie, il demande avant de continuer pour :
 - les données réelles, un secret, la production ou un service hébergé (Supabase en
   ligne, Discord, Vercel) ;
 - un écran que la maquette ne montre pas ;
+- un diff qui dépasse nettement la taille annoncée dans le plan ;
 - la suppression de ce que git ne garde pas.
 
-Hors autonomie, il demande aussi pour un choix structurant (donc un ADR), un terme
-absent du glossaire, ou un diff qui dépasse nettement la taille annoncée dans le plan.
+Hors autonomie, il demande aussi pour un choix structurant (donc un ADR) et pour un terme
+absent du glossaire.
 
 ### Deux modes
 
 Chaque ticket porte son mode, fixé au découpage. L'agent écrit dans les deux ; Charly
 doit pouvoir dire ce que fait la PR et pourquoi.
 
-| Mode          | Pour quoi                                 | Comment                | Modèle         |
-| ------------- | ----------------------------------------- | ---------------------- | -------------- |
-| **Délégué**   | Le code du site et du domaine             | En TDD                 | intermédiaire  |
-| **Outillage** | CI, scripts, configuration, documentation | Avec ses propres tests | le plus rapide |
+| Mode          | Pour quoi                                           | Modèle         | Effort  |
+| ------------- | --------------------------------------------------- | -------------- | ------- |
+| **Délégué**   | Le produit : domaine, base, fonctions, site. En TDD | intermédiaire  | courant |
+| **Outillage** | CI, scripts, configuration, documentation           | le plus rapide | courant |
 
-Sans ticket (un `grill`, un `to-tickets`, un ADR à trancher, une exploration), ou quand
-l'agent demande de trancher : le modèle le plus fort, effort élevé. Charly règle le
-modèle et l'effort dans Claude Code, jamais l'agent.
+Sans ticket (un `grill`, un `to-tickets`, un ADR à trancher, une exploration) : le modèle
+le plus fort, effort élevé. Quand l'agent demande de trancher, ou qu'un ticket se révèle
+épineux, monter d'un cran. Charly règle le modèle et l'effort dans Claude Code, jamais
+l'agent.
 
 ### Les rituels
 
 1. **Partir d'un ticket.** Hors petite correction, chaque travail part d'une issue
    GitHub dont la liste « Done when » sert de critères d'acceptation. Chaque ligne se
    vérifie par un test ou une action précise. Les
-   [milestones](https://github.com/Charkx/Arrakard/milestones) sont le seul découpage.
+   [milestones](https://github.com/Charkx/Arrakard/milestones) sont le seul découpage du travail à venir.
 2. **Le plan d'abord.** Pour tout ce qui dépasse une petite correction, l'agent montre
    son plan et attend la validation avant de toucher au dépôt, sauf en autonomie.
 3. **Une revue avant chaque fusion.** L'agent lance `revue` sur chaque PR, joint les deux
-   rapports, « Conventions » et « Demande », et corrige ce qui doit l'être. Un hook
+   rapports, « Conventions » et « Demande », à la description ou en commentaire, et corrige
+   ce qui doit l'être. Un hook
    refuse la fusion s'ils n'y sont pas ([garde-fous](#les-garde-fous)).
 4. **Une maquette avant tout changement visuel.** On valide ce qu'on va voir avant
    d'écrire le code qui l'affiche.

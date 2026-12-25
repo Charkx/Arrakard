@@ -32,10 +32,9 @@ regarder à l'intérieur. Les tests vivent aux frontières, jamais contre les
 rouages internes.
 
 **Ne tester qu'aux frontières convenues.** Avant le premier test, noter les
-frontières visées et les faire confirmer par Charly, avec pour chacune une ligne
-sur ce qu'elle attrape et ce qu'elle laisse passer. On ne peut pas tout tester :
-se mettre d'accord d'abord, c'est placer l'effort sur les chemins critiques et la
-logique complexe.
+frontières visées dans le plan, avec pour chacune une ligne sur ce qu'elle attrape
+et ce qu'elle laisse passer. On ne peut pas tout tester : les choisir d'abord,
+c'est placer l'effort sur les chemins critiques et la logique complexe.
 
 Dans ce dépôt, le domaine se teste par ses fonctions exportées, et la base par ce
 qu'un rôle donné peut lire et écrire (pgTAP).

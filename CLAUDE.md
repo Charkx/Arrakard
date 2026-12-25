@@ -71,4 +71,4 @@ En plus :
 - Expliquer quoi, pourquoi et comment, **en mots simples**, et signaler ce qu'il peut
   faire lui-même (« à toi »).
 - Préférer le code simple et nommer les concepts nouveaux.
-- Chercher d'abord dans les skills du projet ([présentation](.claude/skills/README.md)).
+- Les skills du projet : [présentation](.claude/skills/README.md).
