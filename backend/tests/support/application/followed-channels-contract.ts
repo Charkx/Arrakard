@@ -131,12 +131,12 @@ export function describeFollowedChannelsContract(
       expect(await followed()).toEqual(['un', 'trois', 'quatre']);
     });
 
-    it('une chaîne déjà retirée par un autre admin : la liste a changé, il faut la relire', async () => {
+    it('une chaîne déjà retirée par un autre admin ne se retire pas deux fois', async () => {
       const { follow, unfollow } = await setup();
       await follow('arrakis_esport');
       await unfollow('arrakis_esport');
 
-      await expect(unfollow('arrakis_esport')).rejects.toMatchObject({ reason: 'stale_version' });
+      await expect(unfollow('arrakis_esport')).rejects.toMatchObject({ reason: 'already_done' });
     });
 
     it('un admin change l’ordre des chaînes', async () => {

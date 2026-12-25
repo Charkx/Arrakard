@@ -275,6 +275,23 @@ describe('ne plus suivre une chaîne', () => {
     expect(document.activeElement?.textContent).toBe('Chaînes suivies');
   });
 
+  it('relit la liste quand un autre admin vient de retirer la même chaîne', async () => {
+    const admin = serving(['un']);
+    admin.followedChannels.mockResolvedValueOnce(['un', 'deux']);
+    admin.unfollowChannel.mockRejectedValue(
+      new CommandFailed('La chaîne « deux » n’est plus suivie.', 'already_done'),
+    );
+    open(admin);
+    await list();
+
+    press(button('Retirer deux'));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('n’est plus suivie');
+    await waitFor(async () => {
+      expect(await shown()).toEqual(['un']);
+    });
+  });
+
   it('dit pourquoi le serveur a refusé', async () => {
     const admin = serving();
     admin.unfollowChannel.mockRejectedValue(new CommandFailed('Function not found'));

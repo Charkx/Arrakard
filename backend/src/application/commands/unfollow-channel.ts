@@ -13,7 +13,7 @@ export const unfollowChannel: Command<UnfollowChannelInput, UnfollowChannelOutco
   async run({ followedChannels }, { organizationId }, { login }) {
     const logins = await followedChannels.list(organizationId);
     if (!logins.includes(login)) {
-      throw new CommandRejected('stale_version', `La chaîne « ${login} » n’est plus suivie.`);
+      throw new CommandRejected('already_done', `La chaîne « ${login} » n’est plus suivie.`);
     }
     await followedChannels.replaceAll(
       organizationId,

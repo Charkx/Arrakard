@@ -721,7 +721,8 @@
   }
 }
 
-/* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054). */
+/* Les inscrits d'une édition, par rôle souhaité, à retirer (#120, ADR 0054).
+   Les mêmes classes habillent les chaînes Twitch suivies (#89). */
 .admin-registrations-news {
   color: var(--positive);
 }

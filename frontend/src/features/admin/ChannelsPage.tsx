@@ -73,27 +73,30 @@ function ChannelsPanel({
   const change = (action: () => Promise<void>, done: string, onDone?: () => void) => {
     if (waiting) return;
     setNews(null);
-    send(action, () => {
+    const run = async () => {
+      try {
+        await action();
+      } catch (error) {
+        // Un autre admin vient d'ajouter ou de retirer cette chaîne : la liste relue le montre.
+        if (error instanceof CommandFailed && error.reason === 'already_done') onChanged();
+        throw error;
+      }
+    };
+    send(run, () => {
       setNews(done);
       onDone?.();
     });
   };
 
-  const follow = async () => {
-    try {
-      await admin.followChannel(written);
-    } catch (error) {
-      // Un autre admin vient de l'ajouter : la liste relue le montre.
-      if (error instanceof CommandFailed && error.reason === 'already_done') onChanged();
-      throw error;
-    }
-  };
-
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    change(follow, t('admin.channels.followed'), () => {
-      setWritten('');
-    });
+    change(
+      () => admin.followChannel(written),
+      t('admin.channels.followed'),
+      () => {
+        setWritten('');
+      },
+    );
   };
 
   /** Échange la chaîne avec sa voisine ; au bout de la liste, il n'y en a pas. */

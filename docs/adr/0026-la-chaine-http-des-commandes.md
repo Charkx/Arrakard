@@ -125,5 +125,10 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > **Précision (2026-12-25, #89).** `twitch_unavailable` répond en `503` : Twitch ne
 > répond pas, ou sa clé manque ou est refusée ; rien n'est écrit et `message` dit lequel
 > ([ADR 0059](0059-le-direct-twitch-par-une-fonction.md)). `stale_version` répond aussi
-> quand la liste des chaînes suivies a changé : la commande envoie la liste lue par
-> l'admin, qui tient lieu de version.
+> à un changement d'ordre des chaînes suivies, si leur liste a changé : la commande
+> envoie la liste lue par l'admin, qui tient lieu de version. Ajouter une chaîne déjà
+> suivie, ou en retirer une qui ne l'est plus, répond `already_done`.
+>
+> Twitch est interrogé sous le verrou de l'organisation, comme Discord pour le rôle : les
+> autres commandes peuvent attendre jusqu'à trois secondes. On l'accepte, car un ajout est
+> rare, et les droits et le doublon se vérifient ainsi avant d'appeler Twitch.
