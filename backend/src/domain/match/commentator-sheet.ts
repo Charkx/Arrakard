@@ -62,7 +62,7 @@ export interface CommentatorSheet {
   /** Les titulaires sans poste : sans note, ou derrière un coéquipier de même rôle. */
   readonly unplaced: readonly [readonly SheetPlayer[], readonly SheetPlayer[]];
   /** Le rôle du duel complet aux notes les plus proches ; null si aucun n'est complet. */
-  readonly closestDuel: Role | null;
+  readonly closestDuelRole: Role | null;
   readonly headToHead: HeadToHead;
   /** Deux au plus, dans l'ordre où les dire. */
   readonly anecdotes: readonly Anecdote[];
@@ -86,7 +86,7 @@ export function commentatorSheet(teamA: SheetTeam, teamB: SheetTeam): Commentato
   return {
     duels,
     unplaced: [a.unplaced, b.unplaced],
-    closestDuel: closest?.role ?? null,
+    closestDuelRole: closest?.role ?? null,
     headToHead: headToHead(teamA.matches, teamB.matches),
     anecdotes: anecdotes({
       starters: [teamA.starters, teamB.starters],

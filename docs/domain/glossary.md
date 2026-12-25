@@ -108,9 +108,9 @@ Voir l'[ADR 0012](../adr/0012-publier-les-resultats.md).
 | **KDA**                      | `kda`                 | (kills + assists) / max(deaths, 1), calculé sur les **totaux**, jamais comme moyenne de KDA par match.                                                                                                                 |
 | **Champions les plus joués** | `mostPlayedChampions` | Les champions d'un joueur sur la période considérée, du plus joué au moins joué, puis par ordre alphabétique, chacun avec ses parties, son winrate et son KDA. La carte montre les trois premiers de la saison active. |
 | **Fiche de match**           | `commentatorSheet`    | Ce qu'un commentateur lit avant un match : les cinq duels, les confrontations des deux équipes et deux anecdotes. _À distinguer de la feuille de match (`MatchEntry`), qu'un admin saisit._                            |
-| **Duel**                     | `Duel`                | Dans une fiche de match, les titulaires des deux équipes au même rôle dominant. Un poste sans titulaire reste vide ; un titulaire sans poste est nommé à part (`unplaced`).                                            |
+| **Duel**                     | `Duel`                | Dans une fiche de match, les titulaires des deux équipes au même rôle dominant. Un poste (la place d'un rôle dans une équipe) sans titulaire reste vide ; un titulaire sans poste est nommé à part (`unplaced`).       |
 | **Confrontations**           | `headToHead`          | Les affiches déjà jouées entre deux équipes permanentes, toutes saisons confondues, et combien chacune en a gagné.                                                                                                     |
-| **Anecdote**                 | `Anecdote`            | Un fait chiffré à dire à l'antenne, tiré d'une liste ordonnée de règles : la fiche de match garde les deux premières qui s'appliquent.                                                                                 |
+| **Anecdote**                 | `Anecdote`            | Un fait chiffré à dire à l'antenne, tiré de règles ordonnées : titres de MVP de soirée, hausse, duel le plus serré, KDA, moyennes. La fiche de match garde les deux premières qui s'appliquent.                        |
 
 ## Joueurs et équipes
 

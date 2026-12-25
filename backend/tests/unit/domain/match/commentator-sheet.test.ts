@@ -167,20 +167,20 @@ describe('le duel le plus serré', () => {
     const a = aTeam(aStarter('A1', { role: 'TOP', rating: 71 }), aStarter('A2', { rating: 76 }));
     const b = aTeam(aStarter('B1', { role: 'TOP', rating: 62 }), aStarter('B2', { rating: 77 }));
 
-    expect(commentatorSheet(a, b).closestDuel).toBe('MID');
+    expect(commentatorSheet(a, b).closestDuelRole).toBe('MID');
   });
 
   it('est le premier de TOP à SUP à écart égal', () => {
-    expect(commentatorSheet(fullTeam('A'), fullTeam('B')).closestDuel).toBe('TOP');
+    expect(commentatorSheet(fullTeam('A'), fullTeam('B')).closestDuelRole).toBe('TOP');
   });
 
   it('manque si aucun duel n’est complet', () => {
-    expect(commentatorSheet(fullTeam('A'), NO_TEAM).closestDuel).toBeNull();
+    expect(commentatorSheet(fullTeam('A'), NO_TEAM).closestDuelRole).toBeNull();
   });
 });
 
-describe('l’historique d’une fiche de match', () => {
-  it('est celui des deux équipes, dans l’ordre demandé', () => {
+describe('les confrontations d’une fiche de match', () => {
+  it('sont celles des deux équipes, dans l’ordre demandé', () => {
     const match = {
       matchId: 'm1',
       matchNumber: 1,
