@@ -39,8 +39,8 @@ describe('l’onglet Trophées', () => {
     expect(tab.getByText('Le plus de kills de la soirée.')).toBeDefined();
     const origins = within(tab.getByRole('list', { name: 'D’où vient « Bourreau »' }));
     expect(origins.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Tournoi de Noël · 20 déc. 2026 · ×2',
-      'IH #1 · 20 nov. 2026',
+      'Tournoi de Noël 20 déc. 2026 · ×2',
+      'IH #1 20 nov. 2026',
     ]);
     expect(origins.getByRole('link', { name: 'Tournoi de Noël' }).getAttribute('href')).toBe(
       '/event/e-2',
@@ -87,6 +87,20 @@ describe('l’onglet Trophées', () => {
     const missing = tab.getByText('Les 28 autres badges, et comment les gagner');
     expect(missing.closest('details')?.textContent).toContain('Participer à 10 éditions.');
     expect(missing.closest('details')?.textContent).not.toContain('Bourreau');
+  });
+
+  it('dit une fois par liste d’où viennent les badges « de la soirée »', async () => {
+    const note = /ne se gagnent que dans une In House ou un tournoi/;
+    const own = await openTrophies({ badges: [aBadge()] });
+
+    const [first, second, ...others] = own.getAllByText(note);
+    expect(first?.closest('details')).toBeNull();
+    expect(second?.closest('details')).not.toBeNull();
+    expect(others).toEqual([]);
+
+    cleanup();
+    const none = await openTrophies({ badges: [] });
+    expect(none.getAllByText(note)).toHaveLength(1);
   });
 
   it('sans badge, le dit et explique comment en gagner', async () => {

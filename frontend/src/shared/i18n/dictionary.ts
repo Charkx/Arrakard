@@ -244,6 +244,8 @@ const fr = {
   'trophies.empty': 'Aucun badge pour l’instant',
   'trophies.empty.message':
     'Le premier se gagne en participant à une édition : une In House, une ligue, un tournoi ou une LAN.',
+  'trophies.night':
+    'Les badges « de la soirée » ne se gagnent que dans une In House ou un tournoi.',
   'trophies.all': 'Tous les badges à gagner',
   'trophies.missing.one': 'L’autre badge, et comment le gagner',
   'trophies.missing.other': 'Les {n} autres badges, et comment les gagner',
@@ -254,7 +256,7 @@ const fr = {
   'badge.winner': 'Vainqueur IH',
   'badge.winner.how': 'Finir 1er du classement de la soirée.',
   'badge.champion': 'Champion',
-  'badge.champion.how': 'Remporter une LAN ou un événement externe avec Arrakis.',
+  'badge.champion.how': 'Participer à une LAN externe ou à un événement externe gagné par Arrakis.',
   'badge.backToBack': 'Back-to-Back',
   'badge.backToBack.how': 'Gagner deux In House de suite.',
   'badge.tripleCrown': 'Triple Couronne',
@@ -1249,6 +1251,7 @@ const en: Record<TextKey, string> = {
   'trophies.empty': 'No badge yet',
   'trophies.empty.message':
     'The first one comes with taking part in an event: an In House, a league, a tournament or a LAN.',
+  'trophies.night': 'Badges “of the night” can only be won in an In House or a tournament.',
   'trophies.all': 'All badges to win',
   'trophies.missing.one': 'The other badge, and how to win it',
   'trophies.missing.other': 'The {n} other badges, and how to win them',
@@ -1259,7 +1262,7 @@ const en: Record<TextKey, string> = {
   'badge.winner': 'IH Winner',
   'badge.winner.how': 'Finish 1st in the night ranking.',
   'badge.champion': 'Champion',
-  'badge.champion.how': 'Win a LAN or an external event with Arrakis.',
+  'badge.champion.how': 'Take part in an external LAN or an external event won by Arrakis.',
   'badge.backToBack': 'Back-to-Back',
   'badge.backToBack.how': 'Win two In House nights in a row.',
   'badge.tripleCrown': 'Triple Crown',

@@ -50,6 +50,7 @@ export function TrophiesTab({
   const missing = BADGE_KINDS.filter((kind) => !collected.some((badge) => badge.kind === kind));
   return (
     <div className="pp-panel">
+      <p className="pp-message">{t('trophies.night')}</p>
       {BADGE_RARITIES.map((rarity) => {
         const own = collected.filter(({ kind }) => badgeRarity(kind) === rarity);
         if (own.length === 0) return null;
@@ -125,9 +126,9 @@ function Origins({
     <ul className="pp-origins" aria-label={label}>
       {wins.map((win) => (
         <li key={win.editionId} className="pp-edition-head">
-          <Link to={`/event/${win.editionId}`}>{win.editionName}</Link>
+          <Link to={`/event/${win.editionId}`}>{win.editionName}</Link>{' '}
           <span>
-            {` · ${dates.format(new Date(`${win.editionDate}T00:00:00Z`))}`}
+            {dates.format(new Date(`${win.editionDate}T00:00:00Z`))}
             {win.count > 1 && ` · ×${String(win.count)}`}
           </span>
         </li>
@@ -140,13 +141,16 @@ function Origins({
 function HowToWin({ kinds }: { readonly kinds: readonly BadgeKind[] }) {
   const { t } = useI18n();
   return (
-    <dl className="pp-how">
-      {kinds.map((kind) => (
-        <div key={kind}>
-          <dt>{t(`badge.${kind}`)}</dt>
-          <dd>{t(`badge.${kind}.how`)}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <p className="pp-message">{t('trophies.night')}</p>
+      <dl className="pp-how">
+        {kinds.map((kind) => (
+          <div key={kind}>
+            <dt>{t(`badge.${kind}`)}</dt>
+            <dd>{t(`badge.${kind}.how`)}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }

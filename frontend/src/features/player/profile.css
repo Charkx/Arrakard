@@ -291,6 +291,10 @@
   margin: 0;
 }
 
+.pp-message + .pp-how {
+  margin-top: var(--space-4);
+}
+
 .pp-how dt {
   font: 700 15px / 20px var(--font-sans);
 }
