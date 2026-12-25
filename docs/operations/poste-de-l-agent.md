@@ -43,4 +43,3 @@ copie de travail (`git worktree add`).
 - `gh pr merge` peut être refusé par le contrôle du mode automatique. Finir la CI et
   la revue, puis demander à Charly son accord pour cette PR précise, sans chercher
   un autre chemin.
-- Une PR s'ouvre toujours vers `main`, jamais vers la branche d'une autre PR.

@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Référence de TDD du projet. Ce qu'est un bon test, à quelle frontière tester, les anti-patterns et les règles de la boucle. À consulter avant et pendant tout travail piloté par les tests, y compris en ping-pong.
+description: Référence de TDD du projet. Ce qu'est un bon test, à quelle frontière tester, les anti-patterns et les règles de la boucle. À consulter avant et pendant tout travail piloté par les tests.
 ---
 
 # TDD
@@ -10,8 +10,7 @@ _Dérivé de `tdd`, mattpocock/skills v1.3.2 (licence MIT). Écarts et licence :
 
 Le cycle rouge, vert, refactor et les conventions de test du projet sont dans
 `docs/contributing.md` : les lire d'abord. Ce skill ajoute ce que ce document ne
-dit pas. En mode Ensemble, le travail suit le skill `ping-pong`. En mode Délégué,
-l'agent applique seul cette référence.
+dit pas.
 
 Avant d'écrire un test, lire `docs/domain/glossary.md` : les noms de tests et
 d'interfaces emploient ses termes. Respecter les ADR de la zone touchée.
