@@ -209,21 +209,21 @@ describe('la ligue en cours d’une équipe', () => {
     ]);
   });
 
-  it('ne montre que ses prochains matchs à elle', async () => {
+  it('ne montre que ses matchs à venir à elle', async () => {
     openTeam({ league });
 
-    const zone = await screen.findByRole('region', { name: 'Prochains matchs' });
+    const zone = await screen.findByRole('region', { name: 'Matchs à venir' });
     expect(within(zone).getAllByRole('listitem')).toHaveLength(1);
     expect(zone.querySelector('.ak-matchup-note')?.textContent).toBe(
       'J3 · ven. 18 déc., 21:00 · Twitch',
     );
   });
 
-  it('sans ligue en cours, ni classement ni prochain match', async () => {
+  it('sans ligue en cours, ni classement ni match à venir', async () => {
     openTeam();
 
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
     expect(screen.queryByRole('region', { name: 'Classement de la ligue' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Prochains matchs' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Matchs à venir' })).toBeNull();
   });
 });

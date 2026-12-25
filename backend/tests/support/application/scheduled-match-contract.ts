@@ -104,9 +104,12 @@ export function describeScheduledMatchContract(name: string, harness: () => Comm
         },
       ]);
       expect((await h.edition(organizationId, LEAGUE_ID))?.version).toBe(2);
-      expect((await h.commandLog(organizationId)).at(-1)).toMatchObject({
-        command: 'scheduleMatch',
-      });
+      // Les commandes de `start` sont journalisées à la même heure : l'ordre n'est pas garanti.
+      const logged = (await h.commandLog(organizationId)).filter(
+        ({ command }) => command === 'scheduleMatch',
+      );
+      expect(logged).toHaveLength(1);
+      expect(logged[0]).toMatchObject({ actorUserId: actor.userId, outcome });
     });
 
     it('ne change aucune note', async () => {

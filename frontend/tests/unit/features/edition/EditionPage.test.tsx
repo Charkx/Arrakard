@@ -890,7 +890,7 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
       matches: played,
       teamColors: [aPermanentTeam({ divisions: ['div1'] })],
       scheduledMatches: [
-        // Son heure est passée, son résultat n'est pas publié : ce n'est plus le prochain.
+        // Son jour est passé, son résultat n'est pas publié : ce n'est plus le prochain.
         aScheduledMatch({ scheduledMatchId: 'sm-0', startsAt: '2026-12-14T20:00:00.000Z' }),
         later,
         aScheduledMatch(),

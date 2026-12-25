@@ -155,6 +155,20 @@ describe('les matchs à venir joués', () => {
     ]);
   });
 
+  it('un aller jamais annoncé joue le retour déjà saisi, jusqu’à ce qu’on saisisse l’aller', () => {
+    const played = [{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_1 }] as const;
+    const enteredLater = { ...FIRST_LEG, enteredAt: '2026-12-06T10:00:00.000Z' };
+
+    expect(results(played, [RETURN_LEG])).toEqual(['m1 → retour']);
+    expect(results(played, [RETURN_LEG, enteredLater])).toEqual(['m1 → aller']);
+  });
+
+  it('un match repris de la v1, publié au jour de l’édition, ne joue pas une annonce plus tardive', () => {
+    const editionDay = '2026-11-01T12:00:00.000Z';
+
+    expect(results([{ teams: ['ARK', 'SAL'], publishedAt: editionDay }], [FIRST_LEG])).toEqual([]);
+  });
+
   it('un match joué en avance sur sa date le joue quand même', () => {
     expect(
       results([{ teams: ['ARK', 'SAL'], publishedAt: '2026-12-03T22:00:00.000Z' }], [FIRST_LEG]),

@@ -65,7 +65,7 @@
   border-top: 1px solid var(--line);
 }
 
-/* Ses prochains matchs à gauche du classement de sa ligue, ou au-dessus quand la place manque. */
+/* Ses matchs à venir à gauche du classement de sa ligue, ou au-dessus quand la place manque. */
 .tm-league {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));

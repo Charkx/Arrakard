@@ -866,7 +866,7 @@ const fr = {
     'Le MVP de soirée n’a plus aucun match publié dans cette édition : il perd son titre.',
   'admin.scheduled.title': 'Matchs à venir',
   'admin.scheduled.help':
-    'Publics dès leur saisie, sans effet sur les notes. Un match à venir disparaît du site quand un match publié oppose les deux mêmes équipes, et il lui donne sa journée.',
+    'Publics dès leur saisie, sans effet sur les notes. Un match à venir disparaît du site quand un match publié oppose les deux mêmes équipes, et il lui donne sa journée. Pour un aller-retour, saisissez toujours l’aller, même déjà joué : sinon il prend la place du retour.',
   'admin.scheduled.error': 'Impossible de charger les matchs à venir.',
   'admin.scheduled.new': 'Saisir un match à venir',
   'admin.scheduled.correct': 'Corriger le match à venir',
@@ -927,7 +927,7 @@ const fr = {
   'team.matches': 'Matchs',
   'team.noMatch': 'Aucun match de ligue ou de tournoi.',
   'team.league': 'Classement de la ligue',
-  'team.scheduled': 'Prochains matchs',
+  'team.scheduled': 'Matchs à venir',
   'roster.starter': 'Titulaire',
   'roster.sub': 'Remplaçant',
   'roster.coach': 'Coach',
@@ -1968,7 +1968,7 @@ const en: Record<TextKey, string> = {
     'The night MVP has no published match left in this edition: they lose their title.',
   'admin.scheduled.title': 'Upcoming matches',
   'admin.scheduled.help':
-    'Public as soon as they are entered, with no effect on ratings. An upcoming match leaves the site when a published match opposes the same two teams, and gives it its day.',
+    'Public as soon as they are entered, with no effect on ratings. An upcoming match leaves the site when a published match opposes the same two teams, and gives it its day. When two teams meet twice, always enter the first match, even once played: otherwise it takes the place of the second.',
   'admin.scheduled.error': 'Could not load the upcoming matches.',
   'admin.scheduled.new': 'Enter an upcoming match',
   'admin.scheduled.correct': 'Correct the upcoming match',

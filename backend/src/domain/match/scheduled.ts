@@ -8,6 +8,13 @@ export interface ScheduledMatchResult {
   readonly scheduledMatchId: string;
 }
 
+/** Du plus proche au plus lointain ; à la même heure, par journée, puis par identifiant. */
+export const compareScheduledMatches = (
+  a: Pick<ScheduledMatchFact, 'id' | 'matchday' | 'startsAt'>,
+  b: Pick<ScheduledMatchFact, 'id' | 'matchday' | 'startsAt'>,
+): number =>
+  compareStrings(a.startsAt, b.startsAt) || a.matchday - b.matchday || compareStrings(a.id, b.id);
+
 /** Une affiche publiée : un match, ou toutes les manches de la finale (ADR 0047). */
 interface PublishedMatchup {
   readonly matchIds: readonly string[];
@@ -25,12 +32,7 @@ export function scheduledMatchResults(
   facts: Pick<Facts, 'matches' | 'performances' | 'publications' | 'teams' | 'scheduledMatches'>,
 ): ScheduledMatchResult[] {
   if (facts.scheduledMatches.length === 0) return [];
-  const toPlay = facts.scheduledMatches.toSorted(
-    (a, b) =>
-      compareStrings(a.startsAt, b.startsAt) ||
-      a.matchday - b.matchday ||
-      compareStrings(a.id, b.id),
-  );
+  const toPlay = facts.scheduledMatches.toSorted(compareScheduledMatches);
   const played = new Set<string>();
   return publishedMatchups(facts).flatMap(({ matchIds, key, publishedAt }) => {
     const scheduled = toPlay.find(

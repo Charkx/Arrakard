@@ -265,7 +265,7 @@ describe('l’agenda', () => {
         aScheduledMatch({
           scheduledMatchId: 'passé',
           editionId: 'e-ligue',
-          startsAt: '2026-12-15T20:00:00.000Z',
+          startsAt: '2026-12-14T20:00:00.000Z',
         }),
         aScheduledMatch({ editionId: 'e-ligue' }),
       ],

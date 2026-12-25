@@ -29,6 +29,9 @@ et il est public tout de suite. Il ne change ni les notes, ni le statut de l'éd
 La **journée affichée** est celle du match (v1), sinon celle du match à venir joué. Les vues la
 calculent ; elle n'est jamais recopiée dans `matches`.
 
+Le **prochain match** est le premier match à venir non joué dont le **jour**, à Paris, n'est pas
+passé : il reste affiché pendant qu'il se joue, jusqu'à minuit. La journée en cours est la sienne.
+
 **Quand ça change** : le recalcul suit chaque commande, dans la même transaction.
 
 - Un brouillon ne joue rien : le match à venir reste affiché jusqu'à la publication.
@@ -51,10 +54,15 @@ calculent ; elle n'est jamais recopiée dans `matches`.
 ## Conséquences
 
 - L'admin ne saisit la journée qu'une fois ; elle est la même sur toutes les pages.
-- Un match reporté dont on ne corrige pas la date reste affiché dans sa journée, sans être le
-  « prochain match ».
+- Un match reporté dont on ne corrige pas la date reste affiché dans sa journée, mais n'est plus le
+  « prochain match » dès le lendemain.
 - Si le match retour est publié **avant** l'aller, chacun prend la journée de l'autre : l'admin
   corrige alors les dates.
+- Un aller **jamais annoncé** joue, une fois publié, le retour déjà saisi. Remède : saisir l'aller avec
+  sa date passée ; il est alors pris en premier, et le retour réapparaît.
+- Les publications reprises de la v1 sont datées du jour de l'édition. Un match à venir saisi après
+  coup, pour une date plus tardive, n'est donc pas joué par un match de la v1, qui garde sa propre
+  journée : il suffit de supprimer l'annonce.
 - Une équipe renommée garde ses matchs à venir, mais un match publié sous un nom qu'aucune équipe
   ne porte n'en joue aucun.
 - La base et les fonctions se mettent en ligne dans un ordre précis

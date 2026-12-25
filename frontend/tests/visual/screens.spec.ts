@@ -78,7 +78,7 @@ const PAGES: readonly {
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
-  { name: 'equipe', address: '/team/t-pha', shows: 'Prochains matchs' },
+  { name: 'equipe', address: '/team/t-pha', shows: 'Matchs à venir' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
   { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
   {
@@ -1005,7 +1005,7 @@ test('en 320 px, le choix du MVP de soirée tient et se touche au doigt', async 
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
 });
 
-test('en 320 px, les prochains matchs et le classement de ligue d’une équipe tiennent', async ({
+test('en 320 px, les matchs à venir et le classement de ligue d’une équipe tiennent', async ({
   page,
   baseURL,
 }) => {
