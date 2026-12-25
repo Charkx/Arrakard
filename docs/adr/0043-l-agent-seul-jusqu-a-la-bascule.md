@@ -1,6 +1,6 @@
 # 0043 — L'agent seul jusqu'à la bascule, et le modèle selon le mode
 
-- **Statut** : Accepté, amendé par [0051](0051-autonomie-sur-les-lots-de-la-maquette.md) (les lots de la maquette, une pause toutes les cinq PR)
+- **Statut** : Accepté, amendé par [0051](0051-autonomie-sur-les-lots-de-la-maquette.md) (les lots de la maquette, une pause toutes les cinq PR), puis par [0066](0066-autonomie-par-milestone.md) (l'autonomie par milestone)
 - **Date** : 2026-12-22
 
 ## Contexte
@@ -17,13 +17,13 @@ nouvel ADR.
 ## Décision
 
 Jusqu'à la bascule, l'agent prend les trois portes, dans les limites de
-[« Jusqu'à la bascule »](../contributing.md#jusquà-la-bascule--lagent-seul) :
+[« Jusqu'à la bascule »](../contributing.md#lautonomie-milestone-par-milestone) :
 tous les tickets en mode Délégué, une fusion seulement quand tout est vert, et
 un arrêt obligatoire pour une dépendance, les données réelles, la production ou
 un service hébergé. Après la bascule, les portes reviennent à Charly.
 
 Le modèle et l'effort de l'agent se choisissent selon le mode du ticket, comme
-le décrit [« Quel modèle, quel effort »](../contributing.md#quel-modèle-quel-effort).
+le décrit [« Quel modèle, quel effort »](../contributing.md#deux-modes).
 Charly les règle, jamais l'agent.
 
 ## Options écartées

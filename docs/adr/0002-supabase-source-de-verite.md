@@ -1,6 +1,6 @@
 # 0002 — Supabase comme backend et source de vérité
 
-- **Statut** : Accepté, amendé par [0008](0008-multi-tenant-et-portabilite.md) (rôle admin par organisation) et [0021](0021-staging-jusqu-a-la-bascule.md) (staging jusqu'à la bascule)
+- **Statut** : Accepté, amendé par [0008](0008-multi-tenant-et-portabilite.md) (rôle admin par organisation) et [0021](0021-staging-jusqu-a-la-bascule.md) (staging jusqu'à la bascule), puis par [0065](0065-la-v1-est-arretee-sans-bascule.md) (pas de bascule)
 - **Date** : 2026-10-03
 
 ## Contexte

@@ -7,22 +7,10 @@
 .pch-host {
   display: inline-block;
 }
-.pch-clickable {
-  cursor: pointer;
-}
 .pch-stage {
   perspective: 1500px;
   display: flex;
   justify-content: center;
-}
-
-/* Mode statique (grilles denses / export) : on coupe toute animation CSS pour
-   éviter le coût de compositing quand des dizaines de cartes sont affichées. */
-.pch-static,
-.pch-static *,
-.pch-static *::before,
-.pch-static *::after {
-  animation: none !important;
 }
 
 /* Hors de l'écran : les animations attendent, et reprennent où elles en étaient. */
@@ -46,10 +34,6 @@
   transform-style: preserve-3d;
   filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.7))
     drop-shadow(0 0 26px color-mix(in srgb, var(--card-tier) 40%, transparent));
-}
-/* En export PNG on neutralise le 3D pour un rendu plat fidèle */
-.pch-static {
-  transform: none !important;
 }
 
 /* ── Palette + formes par palier ─────────────────────────────────────────── */
@@ -295,39 +279,6 @@
     transparent 72%,
     rgba(0, 0, 0, 0.32)
   );
-}
-
-/* ── Full-art élite ──────────────────────────────────────────────────────── */
-.pch-artimg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-.pch-scrim {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 0.5s;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 8, 20, 0.55) 0,
-    transparent 26%,
-    transparent 48%,
-    rgba(10, 8, 20, 0.88) 100%
-  );
-}
-.pch-frame[data-full='1'] .pch-artimg,
-.pch-frame[data-full='1'] .pch-scrim {
-  opacity: 1;
-}
-.pch-frame[data-full='1'] .pch-ppwrap,
-.pch-frame[data-full='1'] .pch-halo {
-  opacity: 0;
 }
 
 /* ── Effets ambiants par palier ──────────────────────────────────────────── */
@@ -846,36 +797,11 @@
   color: var(--card-tier-light);
 }
 
-/* Badges : icône Lucide dans un hexagone à contour coloré par rareté (cadre
-   transparent, géré par le composant BadgeIcon) + intitulé dessous. */
-.pch-badges {
-  display: flex;
-  justify-content: center;
-  gap: 9px;
-}
-.pch-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 72px;
-}
-.pch-badge-lb {
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 6.5px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  text-align: center;
-  line-height: 1.18;
-  color: color-mix(in srgb, var(--card-tier-light) 84%, #fff);
-}
-
-/* Bloc central : OVR + PP + rail regroupés avec le titre et les badges,
+/* Bloc central : OVR + PP + rail regroupés avec le titre,
    l'ensemble centré verticalement dans l'espace disponible. */
 /* justify-content:flex-start → la zone PP est ancrée en haut, sa position (et
-   celle de la note/OVR) ne dépend donc PAS de la présence du titre/des badges,
-   qui s'empilent dessous. Les positions PP + note restent fixes d'une carte à
+   celle de la note/OVR) ne dépend donc PAS de la présence du titre,
+   qui se place dessous. Les positions PP + note restent fixes d'une carte à
    l'autre. */
 .pch-mid {
   position: relative;
@@ -908,9 +834,6 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -42%);
-  transition:
-    opacity 0.45s,
-    transform 0.45s;
 }
 .pch-pp {
   width: 168px;
@@ -935,15 +858,6 @@
   clip-path: var(--ppclip);
   background: radial-gradient(120% 120% at 50% 0%, var(--surface), var(--surface-inset));
 }
-.pch-ppimg {
-  position: absolute;
-  inset: 3px;
-  clip-path: var(--ppclip);
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
-  object-fit: cover;
-  object-position: 50% 24%;
-}
 .pch-init {
   position: absolute;
   inset: 3px;
@@ -954,18 +868,6 @@
   font-size: 42px;
   color: var(--card-tier-light);
   background: radial-gradient(120% 120% at 50% 0%, var(--surface), var(--surface-inset));
-}
-.pch-slot {
-  position: absolute;
-  bottom: 14px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: 7px;
-  letter-spacing: 0.2em;
-  color: color-mix(in srgb, var(--card-tier-light) 70%, transparent);
 }
 .pch-halo {
   position: absolute;

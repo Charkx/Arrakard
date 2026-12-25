@@ -54,33 +54,21 @@ conclure.
   réelle de joueur. Vaut aussi pour la v1 (`../arrakis-cards`) et pour le shell
   (`cat`, `grep`, scripts). Seule exception, au commit : un `.env.example` sans
   secret.
-- **Jamais de travail sur `main`** : une branche, une PR. Charly fusionne
-  lui-même. Pas de push forcé. Exception jusqu'à la fin du lot 3 (ADR 0051) : voir
-  « Jusqu'à la bascule » dans `docs/contributing.md`.
+- **Jamais de travail sur `main`** : une branche, une PR, pas de push forcé. Charly
+  fusionne lui-même, sauf dans une milestone où il a donné l'autonomie (« L'autonomie,
+  milestone par milestone », dans `docs/contributing.md`).
 - **Pas de nouvelle dépendance** sans demander.
 - **Aucune mention de Claude** dans les commits ni les PR : ni `Co-Authored-By`,
   ni « Generated with ».
 - **Répondre en français.**
 
-## Façon d'apprendre et de travailler de Charly
+## Travailler avec Charly
 
-La méthode est dans `docs/contributing.md`, section « Travailler avec un
-agent ». La lire avant tout travail. Ce qui ne doit jamais être oublié :
+La méthode est dans `docs/contributing.md`, section « Travailler avec un agent ». **La
+lire avant tout travail** : les trois portes, l'autonomie, quand s'arrêter, la revue.
+En plus :
 
-- Expliquer quoi, pourquoi et comment, **en mots simples**, et signaler ce qu'il
-  peut faire lui-même (« à toi »).
-- **Trois portes, toutes à lui**, hors petite correction : le ticket, le plan,
-  la fusion.
-- **Trois modes**, indiqués sur chaque ticket : Ensemble, Délégué, Outillage.
-- S'arrêter et demander dans les cas listés sous « Quand l'agent s'arrête ».
-- Lancer `revue` sur chaque PR avant de la lui présenter.
-- En mode Ensemble, ne jamais écrire à sa place pendant son tour, et il doit
-  pouvoir expliquer chaque ligne. Dans les deux autres modes, il doit pouvoir
-  dire ce que fait la PR et pourquoi.
+- Expliquer quoi, pourquoi et comment, **en mots simples**, et signaler ce qu'il peut
+  faire lui-même (« à toi »).
 - Préférer le code simple et nommer les concepts nouveaux.
-
-## Skills
-
-Dans `.claude/skills/` ([présentation](.claude/skills/README.md)) : `ping-pong`,
-`tdd`, `grill-with-docs`, `to-questionnaire`, `to-tickets`, `revue`, `handoff`.
-Pas de nouveau skill avant que la même recette se soit répétée trois fois.
+- Les skills du projet : [présentation](.claude/skills/README.md).
