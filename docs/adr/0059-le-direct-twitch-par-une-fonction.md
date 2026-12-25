@@ -107,14 +107,15 @@ appels, soit moins de 1 % des 500 000.
 > - **Un échec** répond `503` sans dire pourquoi ; la raison va au journal de la fonction. Un échec
 >   de Twitch est gardé 30 secondes. Sur l'accueil, il équivaut à « hors direct », sauf pendant un
 >   direct : un échec isolé ne coupe pas la vidéo ouverte, un second de suite (deux minutes plus
->   tard) retire le bloc.
+>   tard) retire le bloc, et la question continue jusqu'à la fin de la panne.
+>   La base a 1,5 seconde pour donner les chaînes, en plus des 3 de Twitch.
 > - **« A lieu ce jour-là »** compare la date de l'édition au jour de Paris. Pour une ligue, les jours
 >   de ses matchs à venir comptent aussi ([ADR 0062](0062-les-matchs-a-venir.md)). Un soir de ligue
 >   sans match annoncé, le direct se voit en ouvrant l'accueil.
 > - **Sous 448 px de large** (400 px, les marges et une barre de défilement), ni image ni lecteur. Un
 >   lecteur ouvert s'arrête si l'écran devient plus étroit, au lieu de jouer caché.
-> - **« Le match »** mène à l'édition diffusée en cours, s'il n'y en a qu'une. La prochaine édition,
->   qui laisse l'en-tête, passe dans l'agenda.
+> - **« Le match »** mène à l'édition diffusée de ce jour-là, s'il n'y en a qu'une ; sinon il manque. La
+>   prochaine édition, qui laisse l'en-tête, passe dans l'agenda.
 >
 > **Reste à vérifier avec la vraie clé** : la réponse de Twitch pour une chaîne en direct et hors
 > ligne, son quota, la durée de vie d'une instance, et le vrai lecteur sur l'adresse du site

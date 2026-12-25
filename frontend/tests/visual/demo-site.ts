@@ -1084,7 +1084,10 @@ export const DEMO_LIVE: Readonly<Record<string, LiveStream>> = {
 /** Les états de l'accueil, choisis par `/?home=`. */
 export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
   inhouse: HOME,
-  'en-direct': HOME,
+  'en-direct': {
+    ...HOME,
+    scheduledMatches: [aDemoScheduled(3, '2026-12-15T20:00:00.000Z', ['PHA', 'MAR']), ...SCHEDULED],
+  },
   'sans-inscription': {
     ...HOME,
     editions: [

@@ -23,3 +23,21 @@ export function liveStatusHandler(
     return live === 'unknown' ? json(503, { error: 'twitch_unavailable' }) : json(200, { live });
   };
 }
+
+/** Au-delà, la base ne répondra pas ; Twitch a ses trois secondes à part. */
+const DATABASE_MS = 1_500;
+
+/** Échoue si la base ne répond pas à temps : sinon, une seule lecture perdue bloquerait la suite. */
+export async function withinDatabaseLimit<T>(reading: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('Les chaînes suivies : la base ne répond pas.'));
+    }, DATABASE_MS);
+  });
+  try {
+    return await Promise.race([reading, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

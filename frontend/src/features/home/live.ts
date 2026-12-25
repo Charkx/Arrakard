@@ -9,48 +9,52 @@ const TWO_MINUTES = 2 * 60 * 1000;
 interface Known {
   readonly live: LiveStream | null;
   readonly failed: boolean;
+  /** Le direct a été retiré par des échecs : il est peut-être encore en cours. */
+  readonly lost: boolean;
 }
 
 /**
  * La chaîne en direct que montre l'accueil ; null hors direct, ou si on n'a pas pu le savoir
  * (ADR 0059). La question part à l'ouverture. Elle est reposée deux minutes après chaque
  * réponse, onglet visible, pendant un direct ou si `streamedToday`. Pendant un direct, un
- * échec isolé ne change rien : la vidéo ouverte continue. Un second de suite le retire.
+ * échec isolé ne change rien : la vidéo ouverte continue. Un second de suite le retire, et la
+ * question continue jusqu'à la fin de la panne.
  */
 export function useLive(streamedToday: boolean): LiveStream | null {
   const source = useDataSource();
   // Un nouvel objet à chaque réponse : c'est lui qui lance l'attente suivante.
   const [known, setKnown] = useState<Known | null>(null);
-  const [question, setQuestion] = useState(0);
+  const [askCount, setAskCount] = useState(0);
 
   useEffect(() => {
     let current = true;
     source.loadLiveStatus().then(
       (live) => {
-        if (current) setKnown({ live, failed: false });
+        if (current) setKnown({ live, failed: false, lost: false });
       },
       () => {
         if (!current) return;
-        setKnown((before) => ({
-          live: before === null || before.failed ? null : before.live,
-          failed: true,
-        }));
+        setKnown((before) => {
+          if (before === null) return { live: null, failed: true, lost: false };
+          if (!before.failed) return { ...before, failed: true };
+          return { live: null, failed: true, lost: before.lost || before.live !== null };
+        });
       },
     );
     return () => {
       current = false;
     };
-  }, [source, question]);
+  }, [source, askCount]);
 
   const live = known?.live ?? null;
-  const repeats = live !== null || streamedToday;
+  const repeats = live !== null || streamedToday || known?.lost === true;
   useEffect(() => {
     if (known === null || !repeats) return;
     let due = false;
     const askIfDue = () => {
       if (!due || document.visibilityState !== 'visible') return;
       due = false;
-      setQuestion((n) => n + 1);
+      setAskCount((n) => n + 1);
     };
     const timer = setTimeout(() => {
       due = true;
@@ -67,14 +71,14 @@ export function useLive(streamedToday: boolean): LiveStream | null {
 }
 
 /**
- * Une édition diffusée a-t-elle lieu au jour `today` (AAAA-MM-JJ) ? Une ligue dure plusieurs
+ * Les éditions diffusées qui ont lieu au jour `today` (AAAA-MM-JJ). Une ligue dure plusieurs
  * semaines : ses jours sont ceux de ses matchs à venir (ADR 0062).
  */
-export const isStreamedToday = (
+export const streamedOn = (
   { editions, scheduledMatches }: Pick<HomeData, 'editions' | 'scheduledMatches'>,
   today: string,
-): boolean =>
-  editions.some(
+): readonly HomeEdition[] =>
+  editions.filter(
     ({ editionId, streamed, date }) =>
       streamed &&
       (date === today ||
@@ -82,14 +86,6 @@ export const isStreamedToday = (
           (match) => match.editionId === editionId && parisTime(match.startsAt).date === today,
         )),
   );
-
-/** L'édition qui est sans doute à l'antenne : la seule diffusée en cours ; null s'il y en a plusieurs. */
-export function editionOnAir(editions: readonly HomeEdition[], today: string): HomeEdition | null {
-  const [first, ...others] = editions.filter(
-    (edition) => edition.streamed && editionStatus(edition, today) === 'ongoing',
-  );
-  return first !== undefined && others.length === 0 ? first : null;
-}
 
 /** L'agenda pendant un direct : la prochaine édition, qui a laissé l'en-tête, passe en tête. */
 export function agendaWithNext(

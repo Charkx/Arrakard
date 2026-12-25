@@ -19,7 +19,7 @@ import { postgresUnitOfWork, systemClock } from './commands.ts';
 import { discordGateway } from './discord.ts';
 import { discordChannel } from './discord-webhook.ts';
 import { commandHandler, requestHandler, type CommandContract } from './http.ts';
-import { liveStatusHandler } from './live-status.ts';
+import { liveStatusHandler, withinDatabaseLimit } from './live-status.ts';
 import { readFollowedChannels } from './read.ts';
 import { supabaseAuthenticator } from './supabase-auth.ts';
 import { twitchChannels, twitchStreams, type TwitchKey } from './twitch.ts';
@@ -81,7 +81,7 @@ export function edgeLiveStatusHandler(env: Env): (request: Request) => Promise<R
   const db = database(env);
   return liveStatusHandler(
     liveStatus({
-      followedBy: (slug) => readFollowedChannels(db, slug),
+      followedBy: (slug) => withinDatabaseLimit(readFollowedChannels(db, slug)),
       twitch: twitchStreams(twitchKey(env)),
       clock: systemClock,
       reportError,

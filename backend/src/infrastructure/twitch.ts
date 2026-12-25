@@ -96,12 +96,8 @@ async function read<T>(response: Response, shape: z.ZodType<T>): Promise<T> {
 }
 
 /** Cherche une chaîne par son nom ; Twitch rend une liste vide s'il ne la connaît pas. */
-export function twitchChannels(
-  key: TwitchKey,
-  fetchFn: typeof fetch = fetch,
-  now: () => number = Date.now,
-): ChannelDirectory {
-  const readTwitch = twitchReader(key, fetchFn, now);
+export function twitchChannels(key: TwitchKey, fetchFn: typeof fetch = fetch): ChannelDirectory {
+  const readTwitch = twitchReader(key, fetchFn, Date.now);
   return {
     async exists(login) {
       const { data } = await readTwitch(

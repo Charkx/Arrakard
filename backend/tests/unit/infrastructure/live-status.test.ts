@@ -1,6 +1,6 @@
 import type { LiveStatus } from '#application/index.ts';
-import { describe, expect, it, vi } from 'vitest';
-import { liveStatusHandler } from '#infrastructure/live-status.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { liveStatusHandler, withinDatabaseLimit } from '#infrastructure/live-status.ts';
 
 const URL_OF_ARRAKIS = 'http://localhost/live-status?organization=arrakis';
 
@@ -68,5 +68,30 @@ describe('la fonction live-status', () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'invalid_input' });
     expect(ask).not.toHaveBeenCalled();
+  });
+});
+
+describe('la limite de temps de la base', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('abandonne une lecture sans réponse après une seconde et demie', async () => {
+    vi.useFakeTimers();
+    const reading = withinDatabaseLimit(new Promise<never>(() => undefined));
+    const failure = expect(reading).rejects.toThrow('la base ne répond pas');
+
+    await vi.advanceTimersByTimeAsync(1_499);
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await failure;
+  });
+
+  it('rend la réponse ou l’échec de la base, sans laisser de minuterie', async () => {
+    vi.useFakeTimers();
+
+    expect(await withinDatabaseLimit(Promise.resolve(['un']))).toEqual(['un']);
+    await expect(withinDatabaseLimit(Promise.reject(new Error('Non')))).rejects.toThrow('Non');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

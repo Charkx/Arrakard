@@ -5,7 +5,10 @@ import type { Clock } from './command.ts';
 export type LiveStatus = LiveStream | null | 'unknown';
 
 export interface LiveStatusServices {
-  /** Les chaînes suivies d'une organisation, dans l'ordre ; aucune si elle est inconnue. */
+  /**
+   * Les chaînes suivies d'une organisation, dans l'ordre ; aucune si elle est inconnue. Répond
+   * ou échoue toujours : toutes les demandes simultanées l'attendent.
+   */
   readonly followedBy: (organizationSlug: string) => Promise<readonly string[]>;
   readonly twitch: {
     /** Celles de ces chaînes qui sont en direct, sans ordre. */

@@ -31,7 +31,7 @@ import {
 } from './home.ts';
 import { HomeModules } from './HomeModules.tsx';
 import { LastRecap } from './LastRecap.tsx';
-import { agendaWithNext, editionOnAir, isStreamedToday, useLive } from './live.ts';
+import { agendaWithNext, streamedOn, useLive } from './live.ts';
 import { LiveNow } from './LiveNow.tsx';
 import './home.css';
 
@@ -42,7 +42,9 @@ export function HomePage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadHome, null);
   // Demandé à part : l'accueil s'affiche sans l'attendre, et ne dit rien d'un échec.
-  const live = useLive(loaded.status === 'ready' && isStreamedToday(loaded.data, todayInParis()));
+  const live = useLive(
+    loaded.status === 'ready' && streamedOn(loaded.data, todayInParis()).length > 0,
+  );
   usePageTitle(t('home.title'));
 
   return (
@@ -76,7 +78,7 @@ function Home({ data, live }: { readonly data: HomeData; readonly live: LiveStre
     <>
       <div className="home-hero">
         {live !== null ? (
-          <LiveNow live={live} edition={editionOnAir(editions, today)} />
+          <LiveNow live={live} editions={streamedOn(data, today)} />
         ) : (
           <>
             {nextEdition === null ? (

@@ -39,6 +39,10 @@ const LEAGUE = aHeader({
   date: '2026-12-04',
   streamed: true,
 });
+const LEAGUE_NIGHT = aScheduledMatch({
+  editionId: LEAGUE.editionId,
+  startsAt: `${TODAY}T20:00:00.000Z`,
+});
 
 /** Laisse arriver les réponses déjà en route. */
 const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
@@ -131,8 +135,8 @@ describe('l’accueil pendant un direct', () => {
     expect(document.querySelector('img[src=x]')).toBeNull();
   });
 
-  it('mène au match quand une seule édition diffusée est en cours', async () => {
-    await openHome(isLive, [LEAGUE, NEXT]);
+  it('mène au match quand une seule édition diffusée a lieu ce jour-là', async () => {
+    await openHome(isLive, [LEAGUE, NEXT], [LEAGUE_NIGHT]);
 
     const link = within(theBlock()).getByRole('link', { name: 'Le match : Ligue des Marées' });
     expect(link.textContent).toBe('Le match');
@@ -140,10 +144,11 @@ describe('l’accueil pendant un direct', () => {
   });
 
   it.each([
-    ['aucune édition diffusée n’est en cours', [NEXT, { ...LEAGUE, streamed: false }]],
-    ['deux éditions diffusées sont en cours', [LEAGUE, STREAMED_TODAY]],
-  ])('ne propose pas « Le match » quand %s', async (_case, editions) => {
-    await openHome(isLive, editions);
+    ['la ligue du soir n’est pas diffusée', [{ ...LEAGUE, streamed: false }], [LEAGUE_NIGHT]],
+    ['la ligue en cours ne joue pas ce soir', [LEAGUE], []],
+    ['deux éditions diffusées ont lieu', [LEAGUE, STREAMED_TODAY], [LEAGUE_NIGHT]],
+  ])('ne propose pas « Le match » quand %s', async (_case, editions, scheduled) => {
+    await openHome(isLive, editions, scheduled);
 
     expect(within(theBlock()).queryByText('Le match')).toBeNull();
   });
@@ -369,6 +374,16 @@ describe('reposer la question', () => {
     expect(block()).toBeNull();
     expect(top3()).not.toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('un direct retiré par deux échecs revient quand la panne se termine', async () => {
+    const answers = [isLive, fails, fails, fails, isLive];
+    await openHome(() => (answers.shift() ?? isLive)());
+
+    await wait(6 * MINUTE);
+    expect(block()).toBeNull();
+    await wait(2 * MINUTE);
+    expect(block()).not.toBeNull();
   });
 
   it('une réponse entre deux échecs remet le compte à zéro', async () => {

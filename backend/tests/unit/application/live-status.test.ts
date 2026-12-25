@@ -115,5 +115,9 @@ describe('savoir qui est en direct', () => {
     expect(await ask('phares')).toBe('unknown');
     expect(liveAmong).not.toHaveBeenCalled();
     expect(reportError).toHaveBeenCalledTimes(1);
+
+    // Cet échec n'est pas gardé : la demande suivante relit la base.
+    followedBy.mockResolvedValue(['deux']);
+    expect(await ask('phares')).toEqual(SHOW);
   });
 });

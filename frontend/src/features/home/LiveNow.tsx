@@ -8,14 +8,15 @@ import './live.css';
 /** Le direct (cas d'usage S4, maquette : `hub-live`), à la place de la prochaine édition et du top 3. */
 export function LiveNow({
   live: { channel, title },
-  edition,
+  editions,
 }: {
   readonly live: LiveStream;
-  /** L'édition à l'antenne, si on la connaît. */
-  readonly edition: HomeEdition | null;
+  /** Les éditions diffusées du jour : « Le match » mène à la seule, ou manque s'il y en a plusieurs. */
+  readonly editions: readonly HomeEdition[];
 }) {
   const { t } = useI18n();
   const fits = usePlayerFits();
+  const edition = editions.length === 1 ? editions[0] : undefined;
   return (
     <>
       <section className="home-live" aria-label={t('home.live')}>
@@ -35,7 +36,7 @@ export function LiveNow({
           >
             {t('home.live.watch')}
           </a>
-          {edition !== null && (
+          {edition && (
             <Link
               className="home-live-match"
               to={`/event/${edition.editionId}`}
