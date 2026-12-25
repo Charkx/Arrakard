@@ -29,6 +29,7 @@ const NO_ROWS = {
   players: [],
   publications: [],
   patch_notes: [],
+  edition_participants: [],
 };
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
 const sync = (body: unknown, token?: string) => callFunction('sync-discord-role', body, token);

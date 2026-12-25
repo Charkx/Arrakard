@@ -24,6 +24,7 @@ import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { TimelineTab } from './TimelineTab.tsx';
+import { TrophiesTab } from './TrophiesTab.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
@@ -246,6 +247,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         profile={profile}
         matches={mostRecentFirst(player.matches)}
         timeline={player.timeline}
+        badges={player.badges}
         look={look}
       />
     </>
@@ -281,24 +283,28 @@ function MainRiotAccount({ customization }: { readonly customization: PlayerCust
   );
 }
 
-const TABS = ['note', 'timeline', 'matches', 'statistics'] as const;
+const TABS = ['note', 'timeline', 'matches', 'statistics', 'trophies'] as const;
 
 /** Les onglets du profil. Celui qui est ouvert vit dans l'adresse, comme sur une édition. */
 function ProfileTabs({
   profile,
   matches,
   timeline,
+  badges,
   look,
 }: {
   readonly profile: PlayerProfile;
   readonly matches: readonly PlayedMatch[];
   readonly timeline: PlayerPageData['timeline'];
+  readonly badges: PlayerPageData['badges'];
   readonly look: CardLook;
 }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   // Frise absente, ou vide pour un joueur noté : la base en ligne n'est pas prête (ADR 0056).
   const hasTimeline = timeline !== undefined && (timeline.length > 0 || profile.season === null);
+  // Qui a joué a au moins « Présent » : sans aucun badge, le recalcul reste à faire (ADR 0061).
+  const hasBadges = badges !== undefined && (badges.length > 0 || matches.length === 0);
   const shown = TABS.filter((id) => id !== 'timeline' || hasTimeline);
   const selected = shown.find((id) => id === params.get('tab')) ?? 'note';
 
@@ -319,6 +325,7 @@ function ProfileTabs({
       {selected === 'statistics' && (
         <StatisticsTab seasonName={profile.seasonName} matches={matches} />
       )}
+      {selected === 'trophies' && <TrophiesTab badges={hasBadges ? badges : undefined} />}
     </Tabs>
   );
 }

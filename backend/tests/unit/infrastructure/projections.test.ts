@@ -172,6 +172,19 @@ describe('toProjectionRows', () => {
     ]);
   });
 
+  it('écrit une ligne par joueur, par badge et par édition', () => {
+    const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
+
+    const { player_badges } = toProjectionRows({
+      ...base,
+      badges: [{ playerId: ZEPHYR_ID, kind: 'flawless', editionId: LEAGUE_ID, count: 2 }],
+    });
+
+    expect(player_badges).toEqual([
+      { player_id: ZEPHYR_ID, kind: 'flawless', edition_id: LEAGUE_ID, count: 2 },
+    ]);
+  });
+
   it('range l’avant/après d’une note de patch, colonne par colonne', () => {
     const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
 

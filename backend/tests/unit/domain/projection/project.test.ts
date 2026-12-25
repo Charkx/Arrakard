@@ -82,6 +82,7 @@ describe('project', () => {
       timeline: [],
       seasonRewards: [],
       patchNoteShifts: [],
+      badges: [],
     });
   });
 
@@ -380,6 +381,7 @@ describe('project', () => {
         timeline: [],
         seasonRewards: [],
         patchNoteShifts: [],
+        badges: [],
       });
     });
 

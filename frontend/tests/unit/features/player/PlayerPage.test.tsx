@@ -497,7 +497,7 @@ describe('les onglets du profil', () => {
     openSite(address, { players: { 'p-lanterne': lanterne } });
   const selectedTab = () => screen.getByRole('tab', { selected: true }).textContent;
 
-  it('sont Note, Matchs et Statistiques ; Note s’ouvre en premier', async () => {
+  it('sont Note, Matchs, Statistiques et Trophées ; Note s’ouvre en premier', async () => {
     open();
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
@@ -505,6 +505,7 @@ describe('les onglets du profil', () => {
       'Note',
       'Matchs',
       'Statistiques',
+      'Trophées',
     ]);
     expect(selectedTab()).toBe('Note');
   });

@@ -103,6 +103,9 @@ export type { EditionHistoryEntry, EditionStandings, Projections } from './proje
 export { compareRisers, topRiser } from './projection/recap.ts';
 export type { Recap, Riser } from './projection/recap.ts';
 export type { TimelineStep } from './projection/timeline.ts';
+export type { BadgeAward } from './projection/badges.ts';
+export { BADGE_KINDS, BADGE_RARITIES, badgeRarity, collectBadges } from './badge/badge.ts';
+export type { BadgeKind, BadgeRarity, CollectedBadge } from './badge/badge.ts';
 export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
 export { compareRules } from './projection/patch-notes.ts';

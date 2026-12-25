@@ -17,6 +17,7 @@ const NO_ROWS = {
   players: [],
   publications: [],
   patch_notes: [],
+  edition_participants: [],
 };
 
 /** Le harnais des suites de contrat des commandes, sur les entrepôts en mémoire. */
@@ -165,6 +166,7 @@ export function inMemoryCommandHarness(): CommandHarness {
     },
     team: (organizationId, teamId) => Promise.resolve(store.teamOf(organizationId, teamId)),
     stints: (organizationId, playerId) => Promise.resolve(store.stintsOf(organizationId, playerId)),
+    badges: (organizationId) => Promise.resolve(store.projectionsOf(organizationId)?.badges ?? []),
     recaps: (organizationId) =>
       Promise.resolve(
         (store.projectionsOf(organizationId)?.recaps ?? []).map((r) => ({

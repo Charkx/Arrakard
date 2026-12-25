@@ -8,7 +8,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { toFacts, type FactRows } from '#application/facts.ts';
 import { recomputeProjections, type RecomputePorts } from '#application/recompute.ts';
-import { FIXTURE_ROWS, ZEPHYR_ID } from './fixture.ts';
+import { FIXTURE_ROWS, OFF_SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
 
 /** Ce qu'une implémentation des ports fournit à la suite de contrat. */
 export interface ContractHarness {
@@ -56,6 +56,26 @@ export function describeRecomputePortsContract(name: string, harness: () => Cont
 
       expect(editions.map((e) => e.scoring)).toEqual(editions.map(() => scoring));
       expect(matches.map((m) => m.mvpPlayerId)).toEqual([ZEPHYR_ID]);
+    });
+
+    it('rend les participants et la victoire déclarée d’un événement externe', async () => {
+      const { ports, seed } = harness();
+      const organizationId = await seed(E1_E2_RATING_RULES, {
+        ...FIXTURE_ROWS,
+        editions: FIXTURE_ROWS.editions.map((e) =>
+          e.id === OFF_SEASON_ID ? { ...e, type: 'external_lan' as const, arrakis_won: true } : e,
+        ),
+        edition_participants: [SIROCCO_ID, ZEPHYR_ID].map((player_id) => ({
+          edition_id: OFF_SEASON_ID,
+          player_id,
+        })),
+      });
+
+      const { editions } = await ports.facts.readFacts(organizationId);
+
+      const external = editions.find((e) => e.id === OFF_SEASON_ID);
+      expect(external?.arrakisWon).toBe(true);
+      expect(external?.participantIds?.toSorted()).toEqual([ZEPHYR_ID, SIROCCO_ID]);
     });
 
     it('ne rend aucun fait pour une organisation qui n’en a pas', async () => {

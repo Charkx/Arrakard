@@ -873,6 +873,61 @@ describe('lire la frise d’un joueur (ADR 0056)', () => {
   });
 });
 
+describe('lire les badges d’un joueur (ADR 0061)', () => {
+  const read = async (badges: readonly Row[] | 'fails') => {
+    const profile = { player_id: EDITION_ID, nickname: 'Zéphyr', season_id: 's-3', rating: null };
+    serveEdition({}, { player_profile_view: [profile], player_badges_view: badges });
+    return supabaseSource().loadPlayer(EDITION_ID);
+  };
+
+  const flawless = {
+    kind: 'flawless',
+    count: 2,
+    edition_id: 'e-1',
+    edition_name: 'IH #1',
+    edition_type: 'inhouse',
+    edition_date: '2026-11-20',
+    closed_at: null,
+    has_published_results: true,
+    has_published_final: false,
+  };
+
+  it('donne chaque badge avec l’édition d’où il vient', async () => {
+    const page = await read([flawless]);
+
+    expect(page).toMatchObject({
+      badges: [
+        {
+          kind: 'flawless',
+          count: 2,
+          editionId: 'e-1',
+          editionName: 'IH #1',
+          editionDate: '2026-11-20',
+        },
+      ],
+    });
+  });
+
+  it('écarte ceux d’une édition à venir, selon la règle du domaine (ADR 0027)', async () => {
+    const later = { ...flawless, edition_date: '2999-12-31', has_published_results: false };
+
+    const page = await read([
+      { ...later, edition_id: 'e-upcoming' },
+      { ...later, edition_id: 'e-closed', closed_at: '2026-12-01T20:00:00.000Z' },
+      { ...later, edition_id: 'e-played', has_published_results: true },
+    ]);
+
+    expect(page).toMatchObject({ badges: [{ editionId: 'e-closed' }, { editionId: 'e-played' }] });
+  });
+
+  it('manquent sans bloquer la page tant que la base en ligne n’a pas la vue', async () => {
+    const page = await read('fails');
+
+    expect(page).toMatchObject({ profile: { nickname: 'Zéphyr' } });
+    expect(page).not.toHaveProperty('badges');
+  });
+});
+
 describe('lire l’album d’une saison (ADR 0058)', () => {
   const seasons = [
     { id: 's-9', name: 'Saison 9', year: 2025, status: 'closed' },
