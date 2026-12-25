@@ -16,6 +16,7 @@ import { describePublishAndAnnounceContract } from '#support/application/publish
 import { describePreviewPublicationContract } from '#support/application/preview-publication-contract.ts';
 import { describeSeasonContract } from '#support/application/season-contract.ts';
 import { describePatchNoteContract } from '#support/application/patch-note-contract.ts';
+import { describeSimulateRulesContract } from '#support/application/simulate-rules-contract.ts';
 import { describeTeamContract } from '#support/application/team-contract.ts';
 import { describePlayerContract } from '#support/application/player-contract.ts';
 import { describeEditionContract } from '#support/application/edition-contract.ts';
@@ -59,6 +60,7 @@ describePublishAndAnnounceContract('Postgres', () => harness);
 describePreviewPublicationContract('Postgres', () => harness);
 describeSeasonContract('Postgres', () => harness);
 describePatchNoteContract('Postgres', () => harness);
+describeSimulateRulesContract('Postgres', () => harness);
 describeTeamContract('Postgres', () => harness);
 describePlayerContract('Postgres', () => harness);
 describeEditionContract('Postgres', () => harness);

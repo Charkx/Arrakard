@@ -15,7 +15,9 @@ import {
   aMatch,
   anEntry,
   aProfile,
+  aCommentatorSheet,
   aSeasonCard,
+  aStarter,
   aStep,
   aTeam,
   aTeamMatch,
@@ -489,8 +491,93 @@ const PATCH_NOTES = [
   aPatchNote({ publishedAt: '2026-08-20T18:00:00.000Z', betweenSeasons: true, shifts: [] }),
 ];
 
+/** Les titulaires d'une équipe de ligue, avec cinq parties chacun dans la saison. */
+const sheetStarters = (tag: string) =>
+  PLAYERS.filter(({ team }) => team === tag).map(({ playerId, nickname, champion, line }) =>
+    aStarter(nickname, entries.find((entry) => entry.playerId === playerId) ?? null, {
+      playerId,
+      performances: [1, 2, 3, 4, 5].map((matchNumber) => ({
+        champion: matchNumber % 2 === 0 ? 'KSante' : champion,
+        editionId: 'e-1',
+        editionDate: '2026-11-21',
+        matchNumber,
+        result: (matchNumber + line) % 3 === 0 ? 'loss' : 'win',
+        kills: 4,
+        deaths: 3,
+        assists: 7,
+      })),
+      eventMvps: nickname === 'Misaine' ? 1 : 0,
+    }),
+  );
+
+/** Un match de ligue joué par les Phares contre les Marées, vu par les Phares. */
+const aPastMatch = (matchNumber: number, won: boolean, isFinal = false) => ({
+  matchId: `m-${String(matchNumber)}`,
+  matchNumber,
+  matchday: isFinal ? null : matchNumber,
+  isFinal,
+  editionId: 'e-finie',
+  editionName: 'Ligue des Gardiens du Grand Large',
+  editionDate: '2026-10-03',
+  won,
+});
+const PAST_MATCHES = [aPastMatch(1, false), aPastMatch(2, true), aPastMatch(3, true, true)];
+
+const [MAREES, PHARES, GARDIENS] = LEAGUE_TEAMS;
+
+/** La fiche des Phares contre les Marées, puis ses cas limites. */
+const SHEET = aCommentatorSheet({
+  edition: { editionId: 'e-2', name: 'Ligue des Marées' },
+  teams: [
+    { ...(PHARES && { team: PHARES }), starters: sheetStarters('PHA'), matches: PAST_MATCHES },
+    {
+      ...(MAREES && { team: MAREES }),
+      starters: sheetStarters('MAR'),
+      matches: PAST_MATCHES.map((match) => ({ ...match, won: !match.won })),
+    },
+  ],
+});
+const withoutCards = (tag: string) =>
+  sheetStarters(tag).map((starter) => ({ ...starter, card: null, performances: [], eventMvps: 0 }));
+
 export const DEMO_SITE: SiteData = {
   patchNotes: PATCH_NOTES,
+  sheets: {
+    'e-2/t-PHA/t-MAR': SHEET,
+    // Les Gardiens : un nom très long, trois titulaires, dont deux au même rôle.
+    'e-2/t-GGL/t-MAR': {
+      ...SHEET,
+      teams: [
+        {
+          team: GARDIENS ?? SHEET.teams[0].team,
+          starters: [
+            aStarter('Balise', { role: 'TOP', rating: 74, kda: 2.5 }),
+            aStarter('Apprentitimonierdugrandlarge', { role: 'JGL', rating: 93, kda: 7.1 }),
+            aStarter('Noroît', { role: 'JGL', rating: 61, kda: 1.4, games: 4 }),
+          ],
+          matches: [],
+        },
+        SHEET.teams[1],
+      ],
+    },
+    // Le début d'une saison : personne n'a encore de note.
+    'e-2/t-PHA/t-GGL': {
+      ...SHEET,
+      teams: [
+        { ...SHEET.teams[0], starters: withoutCards('PHA') },
+        { ...SHEET.teams[1], starters: withoutCards('MAR'), matches: [] },
+      ],
+    },
+    'e-2/t-MAR/t-PHA': {
+      ...SHEET,
+      teams: [
+        { ...SHEET.teams[1], starters: withoutCards('MAR') },
+        { ...SHEET.teams[0], starters: withoutCards('PHA') },
+      ],
+      cardsUnread: true,
+      matchesUnread: true,
+    },
+  },
   teams: {
     't-pha': aTeam({
       roster: [

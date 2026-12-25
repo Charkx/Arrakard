@@ -505,3 +505,6 @@ verify_jwt = false
 
 [functions.publish-patch-note]
 verify_jwt = false
+
+[functions.simulate-rules]
+verify_jwt = false
