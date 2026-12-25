@@ -1,4 +1,4 @@
-import { previewPublication, type PublicationPreview } from '../domain/index.ts';
+import { previewPublication, rulesInForce, type PublicationPreview } from '../domain/index.ts';
 import { CommandRejected, type Actor, type CommandServices } from './command.ts';
 
 export interface ReadPublicationPreviewInput {
@@ -29,11 +29,11 @@ export function readPublicationPreview(
     const edition = await ports.editions.find(organizationId, editionId);
     if (!edition) throw new CommandRejected('not_found', `Édition ${editionId} introuvable.`);
 
-    const rules = await ports.organizations.ratingRules(organizationId);
+    const originRules = await ports.organizations.originRules(organizationId);
     const published = await ports.facts.readFacts(organizationId);
     const drafts = await ports.facts.readDrafts(organizationId, editionId);
     return {
-      ...previewPublication(published, drafts, rules),
+      ...previewPublication(published, drafts, rulesInForce(published, originRules)),
       version: edition.version,
       editionPlayerIds: edition.playerIds,
     };

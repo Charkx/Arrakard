@@ -50,7 +50,7 @@ function serving(rosters: Rosters = ROSTERS) {
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: refused,
-    ratingRules: refused,
+    latestRules: refused,
     activeSeason: refused,
     openSeason: refused,
     closeSeason: refused,
@@ -95,7 +95,7 @@ describe('la page des équipes', () => {
       ...serving(),
       editions: () => Promise.resolve([]),
       activeSeason: () => Promise.resolve(null),
-      ratingRules: () => Promise.resolve('v1' as const),
+      latestRules: () => Promise.resolve('v1' as const),
     };
     openSite('/admin', { auth: authAs(ADMIN), admin });
 

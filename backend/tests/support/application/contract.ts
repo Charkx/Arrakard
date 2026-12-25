@@ -68,15 +68,16 @@ export function describeRecomputePortsContract(name: string, harness: () => Cont
         performances: [],
         players: [],
         publications: [],
+        patchNotes: [],
       });
     });
 
-    it('rend les règles de note de l’organisation, et refuse une organisation inconnue', async () => {
+    it('rend la formule d’origine de l’organisation, et refuse une organisation inconnue', async () => {
       const { ports, seed } = harness();
       const organizationId = await seed(E1_E2_RATING_RULES, FIXTURE_ROWS);
 
-      expect(await ports.organizations.ratingRules(organizationId)).toBe(E1_E2_RATING_RULES);
-      await expect(ports.organizations.ratingRules(UNKNOWN_ORGANIZATION)).rejects.toThrow(
+      expect(await ports.organizations.originRules(organizationId)).toBe(E1_E2_RATING_RULES);
+      await expect(ports.organizations.originRules(UNKNOWN_ORGANIZATION)).rejects.toThrow(
         'introuvable',
       );
     });
@@ -109,5 +110,6 @@ function sorted(facts: Facts): Facts {
     performances: byJson(facts.performances),
     players: byJson(facts.players),
     publications: byJson(facts.publications),
+    patchNotes: byJson(facts.patchNotes),
   };
 }

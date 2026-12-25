@@ -56,8 +56,8 @@ export interface AdminSource {
   removeRegistration(editionId: string, registrationId: string): Promise<void>;
   /** La dernière commande sur l'édition, d'après le journal ; null s'il n'en a aucune. */
   lastEditionChange(editionId: string): Promise<EditionChange | null>;
-  /** Le jeu de règles de note en vigueur dans l'organisation. */
-  ratingRules(): Promise<RatingRulesName>;
+  /** La dernière formule (glossaire, ADR 0060). */
+  latestRules(): Promise<RatingRulesName>;
   /** La saison ouverte, ou null entre deux saisons. */
   activeSeason(): Promise<ActiveSeason | null>;
   /** Ouvre une saison ; refuse (`CommandFailed`) tant qu'une autre est ouverte. */
@@ -142,7 +142,7 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     removeRegistration: async (editionId, registrationId) =>
       (await source()).removeRegistration(editionId, registrationId),
     lastEditionChange: async (editionId) => (await source()).lastEditionChange(editionId),
-    ratingRules: async () => (await source()).ratingRules(),
+    latestRules: async () => (await source()).latestRules(),
     activeSeason: async () => (await source()).activeSeason(),
     openSeason: async (name, year) => (await source()).openSeason(name, year),
     closeSeason: async (seasonId) => (await source()).closeSeason(seasonId),

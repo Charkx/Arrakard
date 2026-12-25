@@ -1,5 +1,6 @@
 import type { MatchResult, Performance } from '../performance.ts';
 import { computeRating } from '../rating/rating.ts';
+import { rulesInForce } from '../rating/in-force.ts';
 import type { RatingRules } from '../rating/rules.ts';
 import {
   computeEventStandings,
@@ -15,6 +16,7 @@ import {
   nicknamesOf,
   type Played,
 } from './played.ts';
+import { projectPatchNoteShifts, type PatchNoteShift } from './patch-notes.ts';
 import { projectRecaps, type Recap } from './recap.ts';
 import { projectTimeline, type TimelineStep } from './timeline.ts';
 import { projectSeasonRewards, type SeasonReward } from './season-rewards.ts';
@@ -46,13 +48,18 @@ export interface Projections {
   readonly timeline: readonly TimelineStep[];
   /** Les récompenses de chaque saison, celle en cours comprise (ADR 0058). */
   readonly seasonRewards: readonly SeasonReward[];
+  /** L'avant/après (glossaire) de chaque note de patch. */
+  readonly patchNoteShifts: readonly PatchNoteShift[];
 }
 
 /**
  * Recalcule toutes les projections à partir des faits. Fonction pure et
- * déterministe : l'ordre de stockage des faits n'a aucune influence.
+ * déterministe : l'ordre de stockage des faits n'a aucune influence. Chaque
+ * édition est notée avec la formule en vigueur ; sans note de patch, c'est
+ * `originRules`, la formule d'origine.
  */
-export function project(facts: Facts, rules: RatingRules): Projections {
+export function project(facts: Facts, originRules: RatingRules): Projections {
+  const rules = rulesInForce(facts, originRules);
   const editions = editionsInOrder(facts);
   const played = chronological(facts, editions, rules);
   const seasonRatings = projectSeasonRatings(played);
@@ -65,6 +72,7 @@ export function project(facts: Facts, rules: RatingRules): Projections {
     recaps: projectRecaps(facts, rules),
     timeline,
     seasonRewards: projectSeasonRewards(facts, played, seasonRatings, timeline),
+    patchNoteShifts: projectPatchNoteShifts(facts, originRules),
   };
 }
 

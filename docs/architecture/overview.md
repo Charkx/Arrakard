@@ -41,9 +41,10 @@ Schéma indicatif, à figer en tranche 1 :
 | `matches`, `performances` (`player_id` obligatoire) | `edition_standings`                                                       |
 | `players`, `player_aliases`                         | `player_badges`                                                           |
 | `teams`, `team_memberships` (datées)                | `publication_recaps`, `recap_risers`, `player_timeline`, `season_rewards` |
-| `card_customizations`, `registrations`              |                                                                           |
+| `card_customizations`, `registrations`              | `patch_note_shifts`                                                       |
 | `edition_participants` (événements externes)        |                                                                           |
 | `publications`                                      |                                                                           |
+| `patch_notes` (formule en vigueur, ADR 0060)        |                                                                           |
 
 Règles :
 
@@ -52,8 +53,8 @@ Règles :
 - Supprimer toutes les projections puis relancer le recalcul doit redonner
   exactement le même état (test automatique).
 - Les instantanés de saison clôturée sont recalculés comme le reste. « Figé »
-  signifie que la saison ne reçoit plus de nouveaux matchs, pas que la valeur
-  est stockée à part.
+  signifie que la saison ne reçoit plus de nouveaux matchs et garde sa formule
+  (ADR 0060), pas que la valeur est stockée à part.
 
 ## Chemin d'écriture : une commande
 

@@ -55,7 +55,7 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
   const [editions, activeSeason, rules] = await Promise.all([
     admin.editions(),
     admin.activeSeason(),
-    admin.ratingRules(),
+    admin.latestRules(),
   ]);
   // Le bandeau n'est qu'un avertissement : sans journal lisible, la page s'affiche quand même.
   // Lu d'avance pour chaque édition : changer d'édition n'attend rien.

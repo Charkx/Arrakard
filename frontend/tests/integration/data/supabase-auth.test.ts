@@ -87,6 +87,6 @@ describe('la connexion par Supabase Auth', () => {
     // Un joueur archivé reste dans la liste : il peut être le MVP d'une édition qu'il a jouée.
     expect((await admin.editionForm(null)).players.map((p) => p.nickname)).toContain('Épave');
     // La formule en vigueur est publique : la démo garde celle de la v1.
-    expect(await admin.ratingRules()).toBe('v1');
+    expect(await admin.latestRules()).toBe('v1');
   });
 });

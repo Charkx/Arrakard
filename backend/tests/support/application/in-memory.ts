@@ -1,11 +1,14 @@
 import {
   matchEntryFacts,
+  RATING_RULES,
   type Career,
   type Facts,
   type MatchFact,
   type PerformanceFact,
   type Projections,
   type RatingRules,
+  type RatingRulesName,
+  type SeasonFact,
 } from '#domain/index.ts';
 import {
   CommandRejected,
@@ -25,6 +28,7 @@ import type {
 import type {
   StoredCustomization,
   EditionRecord,
+  PatchNoteRecord,
   PublicationRecord,
   RecordedMatch,
   EditionSnapshot,
@@ -84,6 +88,8 @@ interface StoredOrganization {
   readonly commandLog: CommandLogEntry[];
   /** Qui a publié : publication → admin. */
   readonly publishers: Map<string, string>;
+  /** Les notes de patch, par ordre de publication. */
+  readonly patchNotes: PatchNoteRecord[];
   projections?: Projections;
 }
 
@@ -159,6 +165,8 @@ export interface InMemoryStore extends RecomputePorts {
   commandLogOf(organizationId: string): readonly CommandLogEntry[];
   /** Les publications de l'organisation. */
   publicationsOf(organizationId: string): readonly PublicationRecord[];
+  /** Les notes de patch de l'organisation. */
+  patchNotesOf(organizationId: string): readonly PatchNoteRecord[];
   /**
    * L'unité de travail, sans verrou ni annulation : les commandes refusent
    * avant d'écrire, et le verrou se teste sur Postgres. La fraîcheur du rôle
@@ -212,7 +220,7 @@ export function inMemoryStore(): InMemoryStore {
           find(organizationId);
           return organizationId;
         }),
-      ratingRules: (organizationId) => Promise.resolve().then(() => find(organizationId).rules),
+      originRules: (organizationId) => Promise.resolve().then(() => find(organizationId).rules),
       discordConfig: (organizationId) =>
         Promise.resolve(organizations.get(organizationId)?.discord),
     },
@@ -472,14 +480,16 @@ export function inMemoryStore(): InMemoryStore {
           endDate: null,
           plannedEndDate,
         });
+        setSeasonFact(find(organizationId), { id: seasonId });
         return Promise.resolve(seasonId);
       },
-      close(organizationId, seasonId, endDate) {
+      close(organizationId, seasonId, endDate, closedAt) {
         return Promise.resolve().then(() => {
           const season = find(organizationId).seasons.get(seasonId);
           if (!season) throw new Error(`Saison ${seasonId} introuvable.`);
           season.status = 'closed';
           season.endDate = endDate;
+          setSeasonFact(find(organizationId), { id: seasonId, closedAt });
         });
       },
       planEnd(organizationId, seasonId, plannedEndDate) {
@@ -488,6 +498,26 @@ export function inMemoryStore(): InMemoryStore {
           if (!season) throw new Error(`Saison ${seasonId} introuvable.`);
           season.plannedEndDate = plannedEndDate;
         });
+      },
+    },
+    patchNotes: {
+      latestRules(organizationId) {
+        return Promise.resolve().then(() => {
+          const { patchNotes, rules } = find(organizationId);
+          const origin = Object.entries(RATING_RULES).find(([, known]) => known === rules)?.[0];
+          return patchNotes.at(-1)?.rules ?? (origin as RatingRulesName);
+        });
+      },
+      publish(organizationId, patchNote) {
+        const organization = find(organizationId);
+        const id = crypto.randomUUID();
+        const { publishedAt, rules, seasonId } = patchNote;
+        organization.patchNotes.push({ ...patchNote, id });
+        organization.facts = {
+          ...organization.facts,
+          patchNotes: [...organization.facts.patchNotes, { id, publishedAt, rules, seasonId }],
+        };
+        return Promise.resolve(id);
       },
     },
     teams: {
@@ -829,6 +859,7 @@ export function inMemoryStore(): InMemoryStore {
         registrations: [],
         commandLog: [],
         publishers: new Map(),
+        patchNotes: [],
       });
     },
     addMember(organizationId, userId, role) {
@@ -846,6 +877,7 @@ export function inMemoryStore(): InMemoryStore {
     addDraftMatch(organizationId, match, performances) {
       find(organizationId).drafts.set(match.id, { match, performances });
     },
+    patchNotesOf: (organizationId) => find(organizationId).patchNotes,
     projectionsOf: (organizationId) => organizations.get(organizationId)?.projections,
     seasonOf: (organizationId, seasonId) =>
       organizations.get(organizationId)?.seasons.get(seasonId),
@@ -993,6 +1025,12 @@ function writeEventMvp(
   };
 }
 
+/** Écrit dans les faits ce que le recalcul lit d'une saison. */
+function setSeasonFact(organization: StoredOrganization, season: SeasonFact): void {
+  const others = organization.facts.seasons.filter((s) => s.id !== season.id);
+  organization.facts = { ...organization.facts, seasons: [...others, season] };
+}
+
 /** Écrit dans les faits ce que le recalcul lit d'une édition. */
 function setEditionFact(
   organization: StoredOrganization,
@@ -1045,4 +1083,5 @@ const EMPTY: Facts = {
   performances: [],
   players: [],
   publications: [],
+  patchNotes: [],
 };

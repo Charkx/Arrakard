@@ -22,12 +22,12 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | ----------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
 | [0001](0001-monorepo-et-domaine-pur.md)                     | Monorepo TypeScript avec un domaine pur                              | Accepté                                             |
 | [0002](0002-supabase-source-de-verite.md)                   | Supabase comme backend et source de vérité                           | Accepté                                             |
-| [0003](0003-faits-et-projections.md)                        | Séparer les faits des projections                                    | Accepté                                             |
+| [0003](0003-faits-et-projections.md)                        | Séparer les faits des projections                                    | Accepté, amendé par 0060                            |
 | [0004](0004-identite-joueur-par-id.md)                      | Identifier les joueurs par un identifiant stable                     | Accepté                                             |
 | [0005](0005-ecritures-par-commandes.md)                     | Écritures par commandes transactionnelles                            | Accepté, amendé par 0054 et 0055                    |
 | [0006](0006-tdd-et-golden-master.md)                        | TDD et golden master avant toute réécriture                          | Accepté                                             |
-| [0007](0007-evolution-de-la-note.md)                        | Faire évoluer la note par étapes isolées                             | Accepté                                             |
-| [0008](0008-multi-tenant-et-portabilite.md)                 | Préparer le multi-tenant et la portabilité                           | Accepté, amendé par 0046                            |
+| [0007](0007-evolution-de-la-note.md)                        | Faire évoluer la note par étapes isolées                             | Accepté, complété par 0060                          |
+| [0008](0008-multi-tenant-et-portabilite.md)                 | Préparer le multi-tenant et la portabilité                           | Accepté, amendé par 0046 et 0060                    |
 | [0009](0009-serialiser-et-journaliser-les-commandes.md)     | Sérialiser et journaliser les commandes                              | Accepté, précisé par 0046, complété par 0055        |
 | [0010](0010-travailler-avec-un-agent.md)                    | Travailler avec un agent : trois portes, trois modes                 | Accepté, amendé par 0043                            |
 | [0011](0011-livrer-par-tranches.md)                         | Livrer par tranches, la lecture d'abord                              | Accepté                                             |
@@ -51,7 +51,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0029](0029-le-site-par-fonctionnalite.md)                  | Le site rangé par fonctionnalité                                     | Accepté                                             |
 | [0030](0030-le-role-admin-vient-de-discord.md)              | Le rôle admin vient de Discord, à chaque connexion                   | Accepté, amendé par 0053                            |
 | [0031](0031-lectures-admin-par-fonctions.md)                | L’espace admin lit par des fonctions réservées                       | Accepté, complété par 0042 et 0053                  |
-| [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)    | Une saison clôturée ne reçoit plus de match                          | Accepté, amendé par 0049                            |
+| [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)    | Une saison clôturée ne reçoit plus de match                          | Accepté, amendé par 0049 et 0060                    |
 | [0033](0033-transferts-dates-du-jour.md)                    | Les transferts sont datés du jour, l'archivage libère les joueurs    | Accepté                                             |
 | [0034](0034-fusionner-deux-profils.md)                      | Fusionner deux profils, lier une carte à Discord                     | Accepté, amendé par 0036, complété par 0053 et 0054 |
 | [0035](0035-editions-saisies-par-l-admin.md)                | Les éditions saisies par l'admin, et leur archivage                  | Accepté                                             |
@@ -76,4 +76,5 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0054](0054-s-inscrire-par-une-commande.md)                 | S'inscrire à une édition par une commande                            | Accepté, complété par 0055                          |
 | [0055](0055-personnaliser-sa-carte-par-une-commande.md)     | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté                                             |
 | [0056](0056-la-frise-est-une-projection-par-publication.md) | La frise d'un joueur est une projection par publication              | Accepté                                             |
-| [0058](0058-les-recompenses-de-saison.md)                   | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté                                             |
+| [0058](0058-les-recompenses-de-saison.md)                   | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060                            |
+| [0060](0060-une-formule-par-note-de-patch.md)               | La note de patch met une formule en vigueur                          | Accepté                                             |

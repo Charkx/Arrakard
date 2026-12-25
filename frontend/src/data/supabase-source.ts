@@ -1016,7 +1016,7 @@ interface RegistrationViewRow {
 }
 
 /** Le code de l'API pour une vue que la base n'a pas. */
-const UNKNOWN_VIEW = 'PGRST205';
+export const UNKNOWN_VIEW = 'PGRST205';
 
 async function loadRegistrations(
   client: PostgrestClient,
