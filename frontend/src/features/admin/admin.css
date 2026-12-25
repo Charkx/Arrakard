@@ -129,6 +129,11 @@
   gap: 12px;
 }
 
+/* Sur la ligne des champs : `.auth-button` se colle sinon en haut, à la hauteur des libellés. */
+.admin-form > .auth-button {
+  align-self: auto;
+}
+
 .admin-form label {
   display: flex;
   flex-direction: column;
