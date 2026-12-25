@@ -1,5 +1,6 @@
 import type { MatchResult, Performance } from '../performance.ts';
 import { computeRating } from '../rating/rating.ts';
+import { rulesInForce } from '../rating/in-force.ts';
 import type { RatingRules } from '../rating/rules.ts';
 import {
   computeEventStandings,
@@ -8,9 +9,17 @@ import {
 } from '../standings/event-standings.ts';
 import { computePlayerStats, type PlayerStats } from '../stats/stats.ts';
 import type { EditionFact, Facts } from '../facts.ts';
-import { chronological, compareStrings, editionsInOrder, type Played } from './played.ts';
+import {
+  chronological,
+  compareStrings,
+  editionsInOrder,
+  nicknamesOf,
+  type Played,
+} from './played.ts';
+import { projectPatchNoteShifts, type PatchNoteShift } from './patch-notes.ts';
 import { projectRecaps, type Recap } from './recap.ts';
 import { projectTimeline, type TimelineStep } from './timeline.ts';
+import { projectSeasonRewards, type SeasonReward } from './season-rewards.ts';
 import { projectSeasonRatings, type SeasonRating } from './season-ratings.ts';
 
 /** Ce qu'un joueur a fait lors d'une édition, et sa note de carrière à l'issue. */
@@ -37,22 +46,33 @@ export interface Projections {
   readonly recaps: readonly Recap[];
   /** La frise de tous les joueurs (glossaire). */
   readonly timeline: readonly TimelineStep[];
+  /** Les récompenses de chaque saison, celle en cours comprise (ADR 0058). */
+  readonly seasonRewards: readonly SeasonReward[];
+  /** L'avant/après (glossaire) de chaque note de patch. */
+  readonly patchNoteShifts: readonly PatchNoteShift[];
 }
 
 /**
  * Recalcule toutes les projections à partir des faits. Fonction pure et
- * déterministe : l'ordre de stockage des faits n'a aucune influence.
+ * déterministe : l'ordre de stockage des faits n'a aucune influence. Chaque
+ * édition est notée avec la formule en vigueur ; sans note de patch, c'est
+ * `originRules`, la formule d'origine.
  */
-export function project(facts: Facts, rules: RatingRules): Projections {
+export function project(facts: Facts, originRules: RatingRules): Projections {
+  const rules = rulesInForce(facts, originRules);
   const editions = editionsInOrder(facts);
   const played = chronological(facts, editions, rules);
+  const seasonRatings = projectSeasonRatings(played);
+  const timeline = projectTimeline(played, facts.publications);
 
   return {
-    seasonRatings: projectSeasonRatings(played),
+    seasonRatings,
     editionHistory: projectEditionHistory(played, editions),
     editionStandings: projectEditionStandings(played, editions, facts),
     recaps: projectRecaps(facts, rules),
-    timeline: projectTimeline(played, facts.publications),
+    timeline,
+    seasonRewards: projectSeasonRewards(facts, played, seasonRatings, timeline),
+    patchNoteShifts: projectPatchNoteShifts(facts, originRules),
   };
 }
 
@@ -91,8 +111,7 @@ function projectEditionStandings(
   editions: readonly EditionFact[],
   facts: Facts,
 ): EditionStandings[] {
-  const nicknames = new Map(facts.players.map((p) => [p.id, p.nickname]));
-  const nicknameOf = (playerId: string) => nicknames.get(playerId) ?? playerId;
+  const nicknameOf = nicknamesOf(facts);
   const byEdition = Map.groupBy(played, (p) => p.edition.id);
 
   return editions.flatMap((edition) => {

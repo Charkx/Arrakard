@@ -1,7 +1,10 @@
 import {
   analyzeImport,
+  importNames,
   normalizeAlias,
   parseNumberedStatsSheet,
+  recordedTeams,
+  teamDecisionOf,
   teamsAreRosters,
   transfersToDecide,
   type EditionType,
@@ -41,11 +44,8 @@ export interface ReadyReview {
   readonly kind: 'ready';
   /** Les matchs du fichier, avec leur affiche, parmi lesquels désigner la finale. */
   readonly matches: readonly MatchToImport[];
-  /** Les pseudos reconnus sans hésitation. */
-  readonly recognized: number;
-  readonly names: readonly NameToDecide[];
   readonly unknownTeams: ImportAnalysis['unknownTeams'];
-  /** L'analyse et son contexte, d'où se déduisent les transferts à trancher. */
+  /** L'analyse et son contexte, d'où se déduisent les pseudos et les transferts à trancher. */
   readonly analysis: ImportAnalysis;
   readonly context: ImportContext;
 }
@@ -73,32 +73,53 @@ export function reviewImport(
     teamsAreRosters: teamsAreRosters(type),
   };
   const analysis = analyzeImport(sheet, context);
-  const names = analysis.names
-    .filter((n) => n.resolution.kind !== 'matched')
-    .map((n) => ({ ...n, key: normalizeAlias(n.nickname) }));
   return {
     kind: 'ready',
     matches: sheet.matches.map(({ matchNumber, lines }) => ({
       matchNumber,
       teams: [lines[0]?.sides[0].team ?? '', lines[0]?.sides[1].team ?? ''],
     })),
-    recognized: analysis.names.length - names.length,
-    names,
     unknownTeams: analysis.unknownTeams,
     analysis,
     context,
   };
 }
 
+/**
+ * Les pseudos à décider, selon ce que l'admin a décidé des équipes (`importNames`). Un pseudo
+ * déjà décidé reste dans la liste : l'admin voit toujours ce qu'il envoie.
+ */
+export const namesOf = (review: ReadyReview, decisions: ImportDecisions): readonly NameToDecide[] =>
+  importNames(review.analysis, decisions, review.context)
+    .map((name) => ({ ...name, key: normalizeAlias(name.nickname) }))
+    .filter(
+      ({ key, resolution }) => resolution.kind !== 'matched' || decisions.names[key] !== undefined,
+    );
+
 /** Les transferts à trancher, selon ce que l'admin a décidé des équipes (`transfersToDecide`). */
 export const transfersOf = (review: ReadyReview, decisions: ImportDecisions) =>
   transfersToDecide(review.analysis, decisions, review.context);
 
+/** Les matchs, chaque équipe sous le nom qui sera enregistré : celle à laquelle l'admin l'a reliée. */
+export function linkedMatches(
+  { matches, analysis, context }: ReadyReview,
+  decisions: ImportDecisions,
+): readonly MatchToImport[] {
+  const linked = recordedTeams(analysis, decisions, context);
+  return matches.map(({ matchNumber, teams: [a, b] }) => ({
+    matchNumber,
+    teams: [linked(a), linked(b)],
+  }));
+}
+
 /** L'admin a-t-il décidé chaque cas de la revue d'import ? */
 export function everythingDecided(review: ReadyReview, decisions: ImportDecisions): boolean {
   return (
-    review.names.every((n) => decisions.names[n.key] !== undefined) &&
-    review.unknownTeams.every((t) => decisions.unknownTeams[t.teamTag] !== undefined) &&
+    namesOf(review, decisions).every((n) => decisions.names[n.key] !== undefined) &&
+    review.unknownTeams.every(
+      ({ teamTag }) =>
+        teamDecisionOf(teamTag, review.analysis, decisions, review.context) !== undefined,
+    ) &&
     transfersOf(review, decisions).every((t) => decisions.transfers[t.playerId] !== undefined)
   );
 }

@@ -13,11 +13,10 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
-import { daysUntil, todayInParis } from '../../shared/today.ts';
+import { daysToSeasonEnd, daysUntil, todayInParis } from '../../shared/today.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
 import {
   announcedEditions,
-  daysToSeasonEnd,
   tierOfMvp,
   topThree,
   type HomeAgenda,
@@ -251,6 +250,7 @@ function Agenda({
               : t(seasonEndsIn === 1 ? 'home.seasonEnd.one' : 'home.seasonEnd.other', {
                   n: seasonEndsIn,
                 })}
+            <Link to="/album">{t('home.seasonEnd.album')}</Link>
           </p>
         )}
       </Block>

@@ -252,11 +252,15 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
    table ou d'une colonne que la migration ajoute.
+
+   **Avant la première note de patch**
+   ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)), renvoie toute
+   cette liste : une ancienne fonction recalculerait avec la formule d'origine.
 
    **Exception : l'inscription**
    ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Pour la migration

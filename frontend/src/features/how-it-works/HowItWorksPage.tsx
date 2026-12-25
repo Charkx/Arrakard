@@ -1,5 +1,6 @@
 import { RATING_FORMULA, TIER_RANGES, type TierRange } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
@@ -54,6 +55,9 @@ export function HowItWorksPage() {
             })}
           </p>
           <p>{t('how.formula.patchNotes')}</p>
+          <Link className="how-link" to="/patch-notes">
+            {t('patch.title')}
+          </Link>
         </Step>
       </ol>
     </div>

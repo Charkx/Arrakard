@@ -320,6 +320,15 @@ describe('lire une édition dans la base locale', () => {
   });
 });
 
+describe('lire les notes de patch dans la base locale', () => {
+  it('n’en donne aucune, et la formule d’origine : la sauvegarde n’en a pas', async () => {
+    const source = supabaseSource();
+
+    expect(await source.loadPatchNotes()).toEqual([]);
+    expect(await source.loadFormulaNumber()).toBe(0);
+  });
+});
+
 describe('lire un récap dans la base locale', () => {
   it('donne le vainqueur, le MVP et qui monte après la dernière journée d’une ligue', async () => {
     const edition = rows.editions.find((e) => e.name === 'Ligue D1 #2');

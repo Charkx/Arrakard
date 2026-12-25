@@ -264,13 +264,69 @@ describe('planImport', () => {
     });
 
     it.each(['create', 'ignore'] as const)(
-      '« %s » laisse aux matchs le nom du fichier',
+      '« %s » laisse aux matchs le tag du fichier',
       (choice) => {
         expect(teamsOf(sheet, { NKR: choice })).toEqual([
           { winnerTeam: 'ARK', teams: ['ARK', 'NKR'] },
         ]);
       },
     );
+
+    /** ION contre ARK, puis IONN, le même tag mal écrit, contre ARK. */
+    const misspelled: StatsSheet = {
+      warnings: [],
+      matches: [
+        ...oneLineSheet(['ION', 'Baited'], ['ARK', 'Meta']).matches,
+        ...oneLineSheet(['IONN', 'Baited'], ['ARK', 'Meta']).matches.map((m) => ({
+          ...m,
+          matchNumber: 2,
+        })),
+      ],
+    };
+
+    it('« relier » accepte une équipe créée par le même import', () => {
+      const unknownTeams = { ION: 'create', IONN: { linkTo: 'ION' } } as const;
+      const result = plan(misspelled, { ...noDecision, names, unknownTeams });
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.newTeams).toEqual(['ION']);
+      expect(teamsOf(misspelled, unknownTeams)).toEqual(
+        [1, 2].map(() => ({ winnerTeam: 'ION', teams: ['ION', 'ARK'] })),
+      );
+    });
+
+    it.each<[string, ImportDecisions['unknownTeams']]>([
+      ['ignorée', { ION: 'ignore', IONN: { linkTo: 'ION' } }],
+      ['elle-même reliée', { ION: { linkTo: 'ARK' }, IONN: { linkTo: 'ION' } }],
+      ['absente du fichier', { ION: 'ignore', IONN: { linkTo: 'XYZ' }, XYZ: 'create' }],
+    ])('« relier » à une équipe %s est refusé', (_, unknownTeams) => {
+      const result = plan(misspelled, { ...noDecision, names, unknownTeams });
+
+      expect(result).toMatchObject({
+        ok: false,
+        errors: [expect.stringMatching(/^L’équipe « (ION|XYZ) » n’existe pas/)],
+      });
+    });
+
+    it('une équipe écrite dans deux casses n’est créée qu’une fois, et ses matchs portent son tag', () => {
+      const [first] = oneLineSheet(['NKR', 'Baited'], ['ark', 'Meta']).matches;
+      const [second] = oneLineSheet(['Nkr', 'Nova'], ['ARK', 'Meta']).matches;
+      if (first === undefined || second === undefined) throw new Error('Deux matchs attendus.');
+      const twoCases = { warnings: [], matches: [first, { ...second, matchNumber: 2 }] };
+
+      const result = plan(twoCases, {
+        ...noDecision,
+        names: { ...names, nova: { kind: 'new' } },
+        unknownTeams: { NKR: 'create' },
+      });
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.newTeams).toEqual(['NKR']);
+      expect(result.plan.newPlayers.map((p) => p.teamTag)).toEqual(['NKR', 'NKR']);
+      expect(
+        result.plan.matches.map((m) => [m.winnerTeam, ...m.performances.map((p) => p.team)]),
+      ).toEqual([1, 2].map(() => ['NKR', 'NKR', 'ARK']));
+    });
 
     it('« relier » à une équipe inconnue est refusé', () => {
       expect(
@@ -306,8 +362,91 @@ describe('planImport', () => {
       ]);
     });
 
+    it('ne sont pas proposés si elle est reliée à une équipe que l’import ne crée pas', () => {
+      expect(decide({ NKR: { linkTo: 'XYZ' } })).toEqual([]);
+    });
+
     it('ne sont plus des transferts si l’équipe est reliée à celle du joueur', () => {
       expect(decide({ NKR: { linkTo: 'ARK' } })).toEqual([]);
+    });
+  });
+
+  describe('équipe principale, une fois les équipes reliées', () => {
+    /** Ce joueur joue un match pour chaque équipe citée, contre Zed, d'ARK. */
+    const matchesFor = (nickname: string, teams: readonly string[]): StatsSheet => ({
+      warnings: [],
+      matches: teams.flatMap((team, i) =>
+        oneLineSheet([team, nickname], ['ARK', 'Zed']).matches.map((m) => ({
+          ...m,
+          matchNumber: i + 1,
+        })),
+      ),
+    });
+    const ctx = {
+      ...context,
+      players: [
+        aPlayer({ playerId: 'meta', teamTag: 'BLB' }),
+        aPlayer({ playerId: 'zed', teamTag: 'ARK' }),
+      ],
+    };
+    // BLB et ION sont à égalité tant qu'IONN n'est pas reliée à ION.
+    const teams = ['BLB', 'BLB', 'ION', 'ION', 'IONN'];
+    const unknownTeams = { ION: 'create', IONN: { linkTo: 'ION' } } as const;
+
+    it('un nouveau joueur rejoint l’équipe de la plupart de ses matchs, tags reliés compris', () => {
+      const result = plan(
+        matchesFor('Nova', teams),
+        { ...noDecision, names: { nova: { kind: 'new' } }, unknownTeams },
+        ctx,
+      );
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.newPlayers).toEqual([{ key: 'nova', nickname: 'Nova', teamTag: 'ION' }]);
+    });
+
+    it('un transfert est à trancher quand les tags reliés changent l’équipe principale', () => {
+      const analysis = analyzeImport(matchesFor('Meta', teams), ctx);
+
+      expect(transfersToDecide(analysis, noDecision, ctx)).toEqual([]);
+      expect(transfersToDecide(analysis, { ...noDecision, unknownTeams }, ctx)).toEqual([
+        { playerId: 'meta', fromTeamTag: 'BLB', toTeamTag: 'ION' },
+      ]);
+    });
+
+    it('deux homonymes sont départagés par l’équipe principale, une fois les équipes reliées', () => {
+      const known = { ...ctx, knownTeamTags: ['ARK', 'BLB', 'ION'] };
+      const homonyms = {
+        ...known,
+        players: [
+          aPlayer({ playerId: 'nova-blb', aliases: ['nova'], teamTag: 'BLB' }),
+          aPlayer({ playerId: 'nova-ion', aliases: ['nova'], teamTag: 'ION' }),
+          aPlayer({ playerId: 'zed', teamTag: 'ARK' }),
+        ],
+      };
+
+      const result = plan(
+        matchesFor('Nova', teams),
+        { ...noDecision, unknownTeams: { IONN: { linkTo: 'ION' } } },
+        homonyms,
+      );
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.transfers).toEqual([]);
+      expect(result.plan.matches[0]?.performances[0]?.player).toEqual({
+        kind: 'existing',
+        playerId: 'nova-ion',
+      });
+    });
+
+    it('un joueur surtout vu dans une équipe ignorée n’en rejoint aucune autre', () => {
+      const result = plan(
+        matchesFor('Nova', ['ION', 'ION', 'BLB']),
+        { ...noDecision, names: { nova: { kind: 'new' } }, unknownTeams: { ION: 'ignore' } },
+        ctx,
+      );
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.newPlayers.map((p) => p.teamTag)).toEqual([null]);
     });
   });
 

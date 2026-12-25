@@ -1,9 +1,9 @@
 # 0057 — L'aperçu de lien d'un récap vient d'une fonction Vercel
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-12-24
 
-> **Amende**, une fois accepté, [0017](0017-outils-du-site.md) (« n'importe quel hébergeur
+> **Amende** [0017](0017-outils-du-site.md) (« n'importe quel hébergeur
 > convient ») et [0020](0020-heberger-le-site-en-lecture.md) (« toutes les adresses servent
 > `index.html` »).
 

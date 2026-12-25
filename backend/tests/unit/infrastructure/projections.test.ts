@@ -126,4 +126,80 @@ describe('toProjectionRows', () => {
       },
     ]);
   });
+
+  it('écrit une ligne par récompense de saison, sans les valeurs des autres', () => {
+    const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
+    const empty = {
+      season_id: SEASON_ID,
+      player_id: ZEPHYR_ID,
+      partner_id: null,
+      games: null,
+      wins: null,
+      rating_before: null,
+      rating_after: null,
+      titles: null,
+    };
+
+    const { season_rewards } = toProjectionRows({
+      ...base,
+      seasonRewards: [
+        { seasonId: SEASON_ID, kind: 'seasonChampion', playerId: ZEPHYR_ID },
+        {
+          seasonId: SEASON_ID,
+          kind: 'mostImproved',
+          playerId: ZEPHYR_ID,
+          ratingBefore: 68,
+          ratingAfter: 82,
+        },
+        { seasonId: SEASON_ID, kind: 'breakthrough', playerId: ZEPHYR_ID },
+        { seasonId: SEASON_ID, kind: 'mostEventMvps', playerId: ZEPHYR_ID, titles: 3 },
+        {
+          seasonId: SEASON_ID,
+          kind: 'bestDuo',
+          playerIds: [ZEPHYR_ID, SIROCCO_ID],
+          games: 6,
+          wins: 5,
+        },
+      ],
+    });
+
+    expect(season_rewards).toEqual([
+      { ...empty, kind: 'seasonChampion' },
+      { ...empty, kind: 'mostImproved', rating_before: 68, rating_after: 82 },
+      { ...empty, kind: 'breakthrough' },
+      { ...empty, kind: 'mostEventMvps', titles: 3 },
+      { ...empty, kind: 'bestDuo', partner_id: SIROCCO_ID, games: 6, wins: 5 },
+    ]);
+  });
+
+  it('range l’avant/après d’une note de patch, colonne par colonne', () => {
+    const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
+
+    const { patch_note_shifts } = toProjectionRows({
+      ...base,
+      patchNoteShifts: [
+        {
+          patchNoteId: 'n1',
+          playerId: ZEPHYR_ID,
+          dominantRole: 'TOP',
+          ratingBefore: 92,
+          ratingAfter: null,
+          tierBefore: 'elite',
+          tierAfter: null,
+        },
+      ],
+    });
+
+    expect(patch_note_shifts).toEqual([
+      {
+        patch_note_id: 'n1',
+        player_id: ZEPHYR_ID,
+        dominant_role: 'TOP',
+        rating_before: 92,
+        rating_after: null,
+        tier_before: 'elite',
+        tier_after: null,
+      },
+    ]);
+  });
 });

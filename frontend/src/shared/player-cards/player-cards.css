@@ -110,7 +110,7 @@
   z-index: 1;
 }
 
-.ak-card-row > li > a {
+.ak-card-link {
   display: grid;
   color: inherit;
   text-decoration: none;

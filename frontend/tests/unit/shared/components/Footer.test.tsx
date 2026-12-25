@@ -20,7 +20,7 @@ function linksOf(navigation: string) {
 }
 
 describe('le pied de page', () => {
-  it('reprend les liens des barres et « Comment ça marche »', () => {
+  it('reprend les liens des barres, puis « Comment ça marche », l’album et les notes de patch', () => {
     openSite('/leaderboard');
 
     expect(linksOf('Pied de page')).toEqual([
@@ -29,6 +29,8 @@ describe('le pied de page', () => {
       ['Joueurs', '/players'],
       ['Classement', '/leaderboard'],
       ['Comment ça marche', '/how-it-works'],
+      ['Album de la saison', '/album'],
+      ['Notes de patch', '/patch-notes'],
     ]);
   });
 
@@ -53,6 +55,8 @@ describe('le pied de page', () => {
       ['Players', '/players'],
       ['Leaderboard', '/leaderboard'],
       ['How it works', '/how-it-works'],
+      ['Season album', '/album'],
+      ['Patch notes', '/patch-notes'],
     ]);
   });
 });

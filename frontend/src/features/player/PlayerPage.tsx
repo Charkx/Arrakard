@@ -20,6 +20,7 @@ import { Bar } from './Bar.tsx';
 import { CardCustomizer } from './CardCustomizer.tsx';
 import { Delta } from './Delta.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
+import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { TimelineTab } from './TimelineTab.tsx';
@@ -343,6 +344,7 @@ function NoteTab({ profile }: { readonly profile: PlayerProfile }) {
           <section aria-label={t('position.title', { name: nickname })}>
             <SectionTitle>{t('position.title', { name: nickname })}</SectionTitle>
             <PlayerPosition playerId={profile.playerId} />
+            <FormulaMention />
           </section>
         </div>
       )}

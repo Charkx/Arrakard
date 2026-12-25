@@ -3,19 +3,20 @@ import {
   type EditionRow,
   type FactRows,
   type MatchRow,
+  type PatchNoteRow,
   type PerformanceRow,
   type PlayerRow,
   type PublicationRow,
   type SeasonRow,
 } from '../application/index.ts';
-import type { Drafts, Facts } from '../domain/index.ts';
+import { SEASON_REWARD_KINDS, type Drafts, type Facts } from '../domain/index.ts';
 import type { ProjectionRows } from './projections.ts';
 import type { Db } from './tables.ts';
 
 /** Les faits publiés d'une organisation, pour `project()` : les brouillons n'y sont pas (ADR 0012). */
 export async function readFacts(db: Db, organizationId: string): Promise<Facts> {
   const seasons = await db<SeasonRow[]>`
-    select id from seasons where organization_id = ${organizationId}`;
+    select id, status, closed_at from seasons where organization_id = ${organizationId}`;
   const editions = await db<EditionRow[]>`
     select id, type, date::text, season_id, prestige, event_mvp_player_id, scoring
     from editions where organization_id = ${organizationId}`;
@@ -25,8 +26,19 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const publications = await db<PublicationRow[]>`
     select id, edition_id, published_at, match_ids, designates_event_mvp
     from publications where organization_id = ${organizationId}`;
+  const patchNotes = await db<PatchNoteRow[]>`
+    select id, published_at, rules, season_id
+    from patch_notes where organization_id = ${organizationId}`;
 
-  return toFacts({ seasons, editions, matches, performances, players, publications });
+  return toFacts({
+    seasons,
+    editions,
+    matches,
+    performances,
+    players,
+    publications,
+    patch_notes: patchNotes,
+  });
 }
 
 /** Les brouillons d'une édition, pour l'aperçu d'une publication (ADR 0012). */
@@ -42,6 +54,7 @@ export async function readDrafts(
     editions: [],
     players: [],
     publications: [],
+    patch_notes: [],
   });
 
   return { editionId, matches, performances };
@@ -108,6 +121,17 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from player_timeline t join publications p on p.id = t.publication_id
     where t.organization_id = ${organizationId}
     order by p.published_at, p.id, t.player_id`;
+  const rewards = await db<ProjectionRows['season_rewards'][number][]>`
+    select season_id, kind, player_id, partner_id, games, wins, rating_before, rating_after, titles
+    from season_rewards
+    where organization_id = ${organizationId}
+    order by season_id, array_position(${[...SEASON_REWARD_KINDS]}::text[], kind)`;
+  const shifts = await db<ProjectionRows['patch_note_shifts'][number][]>`
+    select s.patch_note_id, s.player_id, s.dominant_role, s.rating_before, s.rating_after,
+           s.tier_before, s.tier_after
+    from patch_note_shifts s join patch_notes n on n.id = s.patch_note_id
+    where s.organization_id = ${organizationId}
+    order by n.published_at, n.id, s.player_id`;
 
   return {
     player_season_ratings: [...ratings],
@@ -116,5 +140,7 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     publication_recaps: [...recaps],
     recap_risers: [...risers],
     player_timeline: [...timeline],
+    season_rewards: [...rewards],
+    patch_note_shifts: [...shifts],
   };
 }

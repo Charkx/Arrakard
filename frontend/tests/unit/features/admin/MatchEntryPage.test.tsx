@@ -65,7 +65,7 @@ function serving(form: EditionForm = IH) {
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: () => Promise.resolve(null),
-    ratingRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),
     openSeason: refused,
     closeSeason: refused,

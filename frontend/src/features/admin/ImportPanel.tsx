@@ -1,6 +1,8 @@
 import { useState, type SyntheticEvent } from 'react';
 import {
+  createdTeams,
   NO_DECISION,
+  teamDecisionOf,
   type EditionType,
   type ImportDecisions,
   type NameDecision,
@@ -13,6 +15,8 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { MissingSheet, readStatsSheet } from './excel.ts';
 import {
   everythingDecided,
+  linkedMatches,
+  namesOf,
   reviewImport,
   transfersOf,
   type DirectoryEntry,
@@ -175,17 +179,21 @@ function Decisions({
 }) {
   const { t } = useI18n();
   const nicknameOf = nicknames(directory.players);
+  const names = namesOf(review, decisions);
   const transfers = transfersOf(review, decisions);
 
   return (
     <>
       <p>
-        {t('admin.import.summary', { count: review.matches.length, recognized: review.recognized })}
+        {t('admin.import.summary', {
+          count: review.matches.length,
+          recognized: review.analysis.names.length - names.length,
+        })}
       </p>
-      {review.names.length > 0 && (
+      {names.length > 0 && (
         <fieldset className="admin-import-cases">
-          <legend>{t('admin.import.names', { count: review.names.length })}</legend>
-          {review.names.map((name) => (
+          <legend>{t('admin.import.names', { count: names.length })}</legend>
+          {names.map((name) => (
             <NameChoice
               key={name.key}
               name={name}
@@ -206,7 +214,8 @@ function Decisions({
               key={teamTag}
               label={`${teamTag} · ${names.join(', ')}`}
               knownTags={directory.teamTags}
-              chosen={decisions.unknownTeams[teamTag]}
+              createdTags={createdTeams(review.analysis, decisions).filter((t) => t !== teamTag)}
+              chosen={teamDecisionOf(teamTag, review.analysis, decisions, review.context)}
               onChoose={(decision) => {
                 onChange({
                   ...decisions,
@@ -236,7 +245,7 @@ function Decisions({
         </fieldset>
       )}
       <FinalChoice
-        matches={review.matches}
+        matches={linkedMatches(review, decisions)}
         chosen={decisions.finalMatches ?? []}
         onChoose={(finalMatches) => {
           onChange({ ...decisions, finalMatches });
@@ -345,15 +354,17 @@ function NameChoice({
   );
 }
 
-/** Une équipe inconnue : la créer, l'ignorer, ou la relier à une équipe connue. */
+/** Une équipe inconnue : la créer, l'ignorer, ou la relier à une équipe connue ou créée par cet import. */
 function TeamChoice({
   label,
   knownTags,
+  createdTags,
   chosen,
   onChoose,
 }: {
   readonly label: string;
   readonly knownTags: readonly string[];
+  readonly createdTags: readonly string[];
   readonly chosen: TeamDecision | undefined;
   readonly onChoose: (decision: TeamDecision) => void;
 }) {
@@ -374,6 +385,11 @@ function TeamChoice({
         <option value="">{t('admin.import.choose')}</option>
         <option value="create">{t('admin.import.create')}</option>
         <option value="ignore">{t('admin.import.ignore')}</option>
+        {createdTags.map((tag) => (
+          <option key={tag} value={`team:${tag}`}>
+            {t('admin.import.linkCreated', { name: tag })}
+          </option>
+        ))}
         {knownTags.map((tag) => (
           <option key={tag} value={`team:${tag}`}>
             {t('admin.import.link', { name: tag })}

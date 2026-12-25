@@ -10,6 +10,7 @@ import {
   type FinalMatch,
   type IdentityRepository,
   type MembershipRepository,
+  type PatchNoteRepository,
   type PlayerRepository,
   type PublicationRow,
   type RegistrationRepository,
@@ -24,6 +25,7 @@ import {
   type Career,
   type EditionType,
   type PerformanceFact,
+  type RatingRulesName,
 } from '../domain/index.ts';
 import type { Sql, TransactionSql } from 'postgres';
 import { postgresRecomputePorts } from './ports.ts';
@@ -52,6 +54,7 @@ export function postgresUnitOfWork(sql: Sql): UnitOfWork {
           players: postgresPlayers(tx),
           registrations: postgresRegistrations(tx),
           cards: postgresCards(tx),
+          patchNotes: postgresPatchNotes(tx),
           commandLog: postgresCommandLog(tx),
         });
       })) as Awaited<ReturnType<typeof work>>;
@@ -437,15 +440,40 @@ function postgresSeasons(tx: TransactionSql): SeasonRepository {
       if (!season) throw new Error(`Saison ${name} : écriture impossible.`);
       return season.id;
     },
-    async close(organizationId, seasonId, endDate) {
+    async close(organizationId, seasonId, endDate, closedAt) {
       await tx`
-        update seasons set status = 'closed', end_date = ${endDate}
+        update seasons set status = 'closed', end_date = ${endDate}, closed_at = ${closedAt}
         where organization_id = ${organizationId} and id = ${seasonId}`;
     },
     async planEnd(organizationId, seasonId, plannedEndDate) {
       await tx`
         update seasons set planned_end_date = ${plannedEndDate}
         where organization_id = ${organizationId} and id = ${seasonId}`;
+    },
+  };
+}
+
+function postgresPatchNotes(tx: TransactionSql): PatchNoteRepository {
+  return {
+    async latestRules(organizationId) {
+      const [organization] = await tx<{ rules: RatingRulesName }[]>`
+        select coalesce(
+                 (select n.rules from patch_notes n where n.organization_id = o.id
+                  order by n.published_at desc, n.id desc limit 1),
+                 o.rating_rules) as rules
+        from organizations o where o.id = ${organizationId}`;
+      if (!organization) throw new Error(`Organisation ${organizationId} introuvable.`);
+      return organization.rules;
+    },
+    async publish(organizationId, n) {
+      const [patchNote] = await tx<{ id: string }[]>`
+        insert into patch_notes (organization_id, season_id, rules, title, reason, change_before,
+                                 change_after, published_by, published_at)
+        values (${organizationId}, ${n.seasonId}, ${n.rules}, ${n.title}, ${n.reason},
+                ${n.changeBefore}, ${n.changeAfter}, ${n.publishedBy}, ${n.publishedAt})
+        returning id`;
+      if (!patchNote) throw new Error('Note de patch : écriture impossible.');
+      return patchNote.id;
     },
   };
 }

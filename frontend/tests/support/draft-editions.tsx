@@ -91,7 +91,7 @@ export function servingDrafts(editions: AdminEdition[], changes: Partial<AdminSo
         adminName: `Admin de ${editionId}`,
         changedAt: '2026-12-18T21:00:00Z',
       }),
-    ratingRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve('v1' as const),
     activeSeason: () => Promise.resolve(null),
     editionForm: () => Promise.resolve({ edition: null, seasons: [], players: [] }),
     draftMatches: vi.fn((editionId: string) => Promise.resolve([draftOf(editionId)])),

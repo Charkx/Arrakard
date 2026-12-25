@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { returnPath } from '#src/data/discord-return.ts';
 import type { HomeEdition } from '#src/features/home/home.ts';
+import { withClipboard } from '#support/clipboard.ts';
 import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
 import { aPermanentTeam } from '#support/site-data.ts';
 
@@ -265,6 +266,13 @@ describe('l’agenda', () => {
     expect((await agenda()).textContent).toContain(text);
   });
 
+  it('mène à l’album à côté de la fin de la saison', async () => {
+    openHome({ plannedEndDate: '2026-12-31' });
+
+    const link = within(await agenda()).getByRole('link', { name: 'Voir l’album' });
+    expect(link.getAttribute('href')).toBe('/album');
+  });
+
   it.each([null, '2026-12-14'])('n’annonce rien quand la fin prévue est %s', async (date) => {
     openHome({ plannedEndDate: date });
 
@@ -367,9 +375,6 @@ describe('le récap de la dernière publication', () => {
 
 describe('partager le dernier récap', () => {
   const LINK = `${window.location.origin}/recap/r-1`;
-  const withClipboard = (clipboard: Partial<Clipboard> | undefined) => {
-    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: clipboard } }));
-  };
   const share = async () => {
     openHome({ lastRecap: aHomeRecap() });
     fireEvent.click(await screen.findByRole('button', { name: 'Partager' }));

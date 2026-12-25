@@ -192,7 +192,10 @@ describe('choisir son titre et son fond', () => {
     expect(customizeCard.mock.calls).toEqual([[{ title: 'regular', background: 'desert' }]]);
     expect(cardTitle()).toBe('Habitué');
     expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
-    expect(document.activeElement).toBe(await opener());
+    const button = await opener();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(button);
+    });
   });
 
   it('« Annuler » rend à la carte ses choix enregistrés, et le focus au bouton', async () => {

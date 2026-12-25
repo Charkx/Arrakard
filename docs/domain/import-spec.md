@@ -16,12 +16,31 @@ première touche au fichier.
 Après l'analyse (`analyzeImport`), l'admin doit trancher, sans quoi le plan
 est refusé avec la liste des décisions manquantes :
 
-| Cas                               | Décisions possibles                                                                                                                          |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pseudo inconnu ou homonyme ambigu | Nouveau joueur, ou joueur existant (la graphie devient un alias)                                                                             |
-| Pseudo reconnu automatiquement    | Rien à faire, mais une décision peut corriger le rattachement                                                                                |
-| Équipe inconnue (ligue, tournoi)  | Créer, ignorer ou relier à une équipe connue, que ses matchs nomment alors. Un nouveau joueur n'est rattaché qu'à une équipe connue ou créée |
-| Transfert détecté                 | Appliquer ou ignorer                                                                                                                         |
+| Cas                               | Décisions possibles                                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pseudo inconnu ou homonyme ambigu | Nouveau joueur, ou joueur existant (la graphie devient un alias)                                                                                                         |
+| Pseudo reconnu automatiquement    | Rien à faire, mais une décision peut corriger le rattachement                                                                                                            |
+| Équipe inconnue (ligue, tournoi)  | Créer, ignorer ou relier à une équipe connue ou créée par le même import, que ses matchs nomment alors. Un nouveau joueur n'est rattaché qu'à une équipe connue ou créée |
+| Transfert détecté                 | Appliquer ou ignorer                                                                                                                                                     |
+
+Toute équipe inconnue est proposée, même écrite dans un seul match. **La casse ne
+distingue pas deux équipes** : « blb » désigne BLB si BLB est connue ; « ION » et
+« Ion », inconnues, ne se décident qu'une fois, sous la graphie la plus fréquente du
+fichier. Les matchs et les joueurs portent ce tag. Un import ne crée donc jamais deux
+équipes qui ne diffèrent que par la casse. « Ion » désigne ION même archivée : comme elle ne
+recrute plus, un import qui lui amènerait un joueur est refusé.
+
+Relier à une équipe du fichier n'est possible que si elle est créée. Si l'admin change
+d'avis sur elle, l'équipe reliée est de nouveau à décider.
+
+**L'équipe principale d'un joueur** est celle de la plupart de ses matchs, une fois les
+équipes reliées : les nouveaux joueurs la rejoignent, les transferts se comparent à elle, et
+elle départage deux homonymes. Relier une équipe peut donc changer les pseudos à décider. Si
+elle est ignorée, le joueur ne change pas d'équipe.
+
+**Le préfixe d'un pseudo** (« ION Nova ») est retiré si c'est une équipe connue ou, hors In
+House, écrite dans le fichier. L'équipe de la ligne est aussi reconnue dans une autre casse,
+sauf si le pseudo entier est déjà celui d'un joueur (« Ark Angel »).
 
 En In House, les équipes sont éphémères (régions de Runeterra) : il n'y a ni
 équipe inconnue ni transfert.
@@ -57,4 +76,4 @@ kills, morts, assists, de l'or et de la durée.
 - **Durées** : la v1 transformait les secondes de 01 à 09 en dizaines (33:05 →
   33:50), ce qui faussait le GPM et le « match le plus rapide ». C'est corrigé.
 - **Tags d'équipe** : le préfixe d'un nom n'est retiré que s'il désigne une
-  équipe connue (anomalie A7 de la [spec de note](rating-spec.md)).
+  équipe connue ou du fichier (anomalie A7 de la [spec de note](rating-spec.md)).

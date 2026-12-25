@@ -6,6 +6,8 @@ import type { V2Rows } from './v2.ts';
 export function planFacts(rows: V2Rows): Facts {
   return toFacts({
     ...rows,
+    // La v1 ne disait pas à quelle heure une saison s'est close (ADR 0060).
+    seasons: rows.seasons.map((s) => ({ ...s, closed_at: null })),
     // La v1 n'avait ni barème par édition ni MVP de match.
     editions: rows.editions.map((e) => ({ ...e, scoring: null })),
     matches: rows.matches.map((m) => ({ ...m, mvp_player_id: null })),

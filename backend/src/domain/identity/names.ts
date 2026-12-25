@@ -14,8 +14,8 @@ export function normalizeAlias(name: string): string {
 }
 
 /**
- * Sépare « TAG Pseudo ». Le préfixe n'est retiré que s'il s'agit d'une équipe
- * connue : « KGB Fan » reste un pseudo si KGB n'est pas une équipe (anomalie A7).
+ * Sépare « TAG Pseudo ». Le préfixe n'est retiré que s'il s'agit d'une des équipes
+ * données : « KGB Fan » reste un pseudo si KGB n'est pas une équipe (anomalie A7).
  */
 export function splitTeamTag(
   fullName: string,

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '#src/data/data-source.ts';
 import { adminAuth } from '#support/edition-matches.ts';
 import { announced, down, forever, pageTitle, retryButton } from '#support/page-states.ts';
-import { aHeader, aProfile, aRecap, aTeam, openSite, REFUSED } from '#support/render.tsx';
+import { anAlbum, aHeader, aProfile, aRecap, aTeam, openSite, REFUSED } from '#support/render.tsx';
 
 function givenBrowserLanguage(language: string) {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
@@ -164,10 +164,12 @@ const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown
   ['l’accueil', '/', 'loadHome', 'Accueil', /Aucun événement à venir/, HOME],
   ['le classement', '/leaderboard', 'loadLeaderboard', 'Classement', /La saison commence/, SEASON],
   ['les joueurs', '/players', 'loadGallery', 'Joueurs', /La saison commence/, SEASON],
+  ['l’album', '/album', 'loadAlbum', 'Album de la saison', /Aucune carte/, anAlbum()],
   ['un profil', '/player/p-1', 'loadPlayer', 'Profil', /Les Phares/, PLAYER],
   ['une équipe', '/team/t-1', 'loadTeam', 'Équipe', /Les Phares/, aTeam()],
   ['les événements', '/events', 'loadEditions', 'Événements', /Aucun événement/, []],
   ['une édition', '/event/e-1', 'loadEdition', 'Événement', /ArrakIn House #5/, EDITION],
+  ['les notes de patch', '/patch-notes', 'loadPatchNotes', 'Notes de patch', /v1\.0/, []],
   ['un récap', '/recap/r-1', 'loadRecap', 'Récap', /ArrakIn House #5/, aRecap()],
 ];
 
@@ -299,7 +301,7 @@ describe.each([
       admin: {
         ...REFUSED,
         activeSeason: () => Promise.resolve(null),
-        ratingRules: () => Promise.resolve('v1'),
+        latestRules: () => Promise.resolve('v1'),
         [read]: reading,
       },
     });

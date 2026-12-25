@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type ActiveSeason, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
@@ -84,7 +84,7 @@ function serving(
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
-    ratingRules: () => Promise.resolve('v1' as const),
+    latestRules: () => Promise.resolve('v1' as const),
     activeSeason: vi.fn(() => Promise.resolve(season)),
     openSeason: vi.fn((name: string) => {
       season = { id: 's-new', name: name.trim() };
@@ -254,6 +254,8 @@ describe('l’espace admin', () => {
     expect(within(next).getByText('11 / 20 inscrits')).toBeTruthy();
     const rules = screen.getByRole('region', { name: 'Formule de note' });
     expect(within(rules).getByText('v1')).toBeTruthy();
+    const notes = within(rules).getByRole('link', { name: /Notes de patch/ });
+    expect(notes.getAttribute('href')).toBe('/patch-notes');
   });
 
   it('sans capacité, la prochaine édition ne compte que ses inscrits', async () => {
@@ -345,8 +347,8 @@ describe('l’espace admin', () => {
     ).toBe('true');
     const panel = screen.getByRole('tabpanel');
     expect(await within(panel).findByRole('heading', { name: 'Nouvelle édition' })).toBeTruthy();
-    expect(within(panel).getByRole('button', { name: 'Créer l’édition' })).toBeTruthy();
-    expect(within(panel).getByRole('region', { name: 'Saison 3 · en cours' })).toBeTruthy();
+    expect(await within(panel).findByRole('button', { name: 'Créer l’édition' })).toBeTruthy();
+    expect(await within(panel).findByRole('region', { name: 'Saison 3 · en cours' })).toBeTruthy();
   });
 
   it('liste les matchs en brouillon de l’édition à publier, et mène à la saisie et à l’import', async () => {
@@ -360,7 +362,7 @@ describe('l’espace admin', () => {
       await within(panel).findByRole('heading', { name: /Ligue D1 #4 · 9 novembre 2026/ }),
     ).toBeTruthy();
     expect(admin.draftMatches).toHaveBeenCalledWith('e-ligue');
-    const rows = within(panel).getAllByRole('listitem');
+    const rows = await within(panel).findAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
       'J4ZAUvsNOXVainqueurNOX',
       'FinaleNOXvsFREVainqueurFRE',
@@ -512,7 +514,9 @@ describe('le focus, dans le panneau de la saison', () => {
     press(screen.getByRole('button', { name: 'Oui, clôturer' }));
 
     await screen.findByText(/Aucune saison n’est ouverte/);
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    });
   });
 
   it('va au titre du panneau une fois la saison ouverte', async () => {
@@ -524,6 +528,8 @@ describe('le focus, dans le panneau de la saison', () => {
     press(screen.getByRole('button', { name: 'Ouvrir la saison' }));
 
     await screen.findByText('Saison 4 est la saison active.');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Saison active' }));
+    });
   });
 });

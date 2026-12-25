@@ -1,6 +1,6 @@
 # 0032 — Une saison clôturée ne reçoit plus de match
 
-- **Statut** : Accepté ; amendé par [0049](0049-corriger-et-supprimer-un-match.md)
+- **Statut** : Accepté ; amendé par [0049](0049-corriger-et-supprimer-un-match.md) et [0060](0060-une-formule-par-note-de-patch.md)
 - **Date** : 2026-11-22
 
 ## Contexte
@@ -26,6 +26,9 @@ faire de même, et rattacher une édition à une saison clôturée sera refusé.
 **Changer les règles de note est l'exception assumée** (A13, ADR 0007) : le
 recalcul touche toutes les saisons, clôturées comprises. C'est un acte
 délibéré, annoncé par une note de patch.
+
+> **Amendé par [0060](0060-une-formule-par-note-de-patch.md)** : une saison clôturée garde la formule
+> en vigueur à sa clôture. Changer de formule ne touche plus que la saison active.
 
 ## Options écartées
 

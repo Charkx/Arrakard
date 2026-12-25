@@ -43,21 +43,22 @@ visuelle de la v1.
 
 ## Documentation
 
-| Document                                                | Pour qui / quand                                          |
-| ------------------------------------------------------- | --------------------------------------------------------- |
-| [Vision et périmètre](docs/product/vision.md)           | Comprendre le produit, ses acteurs, ses contraintes       |
-| [Cas d'usage](docs/product/use-cases.md)                | Savoir ce que le système doit faire, par tranche          |
-| [Glossaire](docs/domain/glossary.md)                    | **À lire en premier.** Un mot = une définition, FR ↔ code |
-| [Spécification de la note](docs/domain/rating-spec.md)  | Formule exacte, exemples chiffrés, cas limites            |
-| [Spécification de l'import](docs/domain/import-spec.md) | Format de la feuille Excel et règles de lecture           |
-| [Modèle C4](docs/architecture/c4.md)                    | Contexte, conteneurs, composants, code                    |
-| [Modèle de données](docs/architecture/data-model.md)    | MCD Merise et MLD                                         |
-| [Vue d'architecture](docs/architecture/overview.md)     | Les blocs du système et comment les données circulent     |
-| [Décisions (ADR)](docs/adr/README.md)                   | Pourquoi l'architecture est ce qu'elle est                |
-| [Contribuer](docs/contributing.md)                      | Workflow TDD, conventions, définition de « terminé »      |
-| [Questions ouvertes](docs/open-questions.md)            | Décisions produit en attente                              |
-| [Mise en ligne](docs/operations/mise-en-ligne.md)       | Mettre le site en ligne, le recharger après un événement  |
-| [Poste de l'agent](docs/operations/poste-de-l-agent.md) | Les pièges connus de la machine et du bac à sable         |
+| Document                                                  | Pour qui / quand                                          |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| [Vision et périmètre](docs/product/vision.md)             | Comprendre le produit, ses acteurs, ses contraintes       |
+| [Cas d'usage](docs/product/use-cases.md)                  | Savoir ce que le système doit faire, par tranche          |
+| [Glossaire](docs/domain/glossary.md)                      | **À lire en premier.** Un mot = une définition, FR ↔ code |
+| [Spécification de la note](docs/domain/rating-spec.md)    | Formule exacte, exemples chiffrés, cas limites            |
+| [Évolutions de la note](docs/domain/rating-evolutions.md) | Propositions chiffrées, en attente des admins             |
+| [Spécification de l'import](docs/domain/import-spec.md)   | Format de la feuille Excel et règles de lecture           |
+| [Modèle C4](docs/architecture/c4.md)                      | Contexte, conteneurs, composants, code                    |
+| [Modèle de données](docs/architecture/data-model.md)      | MCD Merise et MLD                                         |
+| [Vue d'architecture](docs/architecture/overview.md)       | Les blocs du système et comment les données circulent     |
+| [Décisions (ADR)](docs/adr/README.md)                     | Pourquoi l'architecture est ce qu'elle est                |
+| [Contribuer](docs/contributing.md)                        | Workflow TDD, conventions, définition de « terminé »      |
+| [Questions ouvertes](docs/open-questions.md)              | Décisions produit en attente                              |
+| [Mise en ligne](docs/operations/mise-en-ligne.md)         | Mettre le site en ligne, le recharger après un événement  |
+| [Poste de l'agent](docs/operations/poste-de-l-agent.md)   | Les pièges connus de la machine et du bac à sable         |
 
 ## Démarrer
 

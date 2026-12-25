@@ -19,8 +19,11 @@ export interface FactsReader {
 export interface OrganizationRepository {
   /** Son nom court, dans les adresses et la configuration. Refuse une organisation inconnue. */
   slug(organizationId: string): Promise<string>;
-  /** Ses règles de note. Refuse une organisation inconnue. */
-  ratingRules(organizationId: string): Promise<RatingRules>;
+  /**
+   * Sa formule d'origine (glossaire). Celle qui note vraiment une édition dépend aussi des
+   * notes de patch : voir `rulesInForce`. Refuse une organisation inconnue.
+   */
+  originRules(organizationId: string): Promise<RatingRules>;
   /** Son serveur Discord et son rôle admin, ou `undefined` s'ils ne sont pas configurés. */
   discordConfig(organizationId: string): Promise<DiscordConfig | undefined>;
 }
@@ -39,13 +42,13 @@ export interface RecomputePorts {
 
 /**
  * Recalcule toutes les projections d'une organisation à partir de ses faits,
- * avec ses règles de note, et les remplace (ADR 0003).
+ * avec la formule en vigueur, et les remplace (ADR 0003, ADR 0060).
  */
 export async function recomputeProjections(
   { facts, organizations, projections }: RecomputePorts,
   organizationId: string,
 ): Promise<void> {
-  const rules = await organizations.ratingRules(organizationId);
+  const originRules = await organizations.originRules(organizationId);
   const currentFacts = await facts.readFacts(organizationId);
-  await projections.replaceAll(organizationId, project(currentFacts, rules));
+  await projections.replaceAll(organizationId, project(currentFacts, originRules));
 }
