@@ -820,6 +820,51 @@ describe('lire la fiche de match de deux équipes', () => {
     expect(await read(views, address).sheet).toBeNull();
   });
 
+  describe('la journée de leur match à venir', () => {
+    const aScheduled = (matchday: number, teamA = PHA, teamB = MAR) => ({
+      scheduled_match_id: `sm-${String(matchday)}`,
+      edition_id: EDITION_ID,
+      matchday,
+      starts_at: '2026-12-18T20:00:00+00:00',
+      team_a_id: teamA,
+      team_b_id: teamB,
+    });
+
+    it('est celle de cette affiche, pas celle du match retour', async () => {
+      const { asked, sheet } = read({
+        scheduled_matches_view: [aScheduled(6, MAR, PHA), aScheduled(3)],
+      });
+
+      expect((await sheet)?.matchday).toBe(3);
+      const filters = asked.get('scheduled_matches_view');
+      expect(filters?.get('edition_id')).toBe(`eq.${EDITION_ID}`);
+      expect(filters?.get('played')).toBe('eq.false');
+    });
+
+    it.each([
+      ['sans match à venir', []],
+      ['si la même affiche se joue deux fois', [aScheduled(3), aScheduled(6)]],
+      ['tant que la base en ligne n’a pas la vue', 'fails' as const],
+    ])('manque %s, et la fiche reste entière', async (_case, rows) => {
+      const sheet = await read({ scheduled_matches_view: rows }).sheet;
+
+      expect(sheet?.matchday).toBeNull();
+      expect(sheet?.teams.map(({ team }) => team.name)).toEqual(['Phares', 'Marées']);
+    });
+  });
+
+  it('se lit pour une équipe archivée, sans titulaire ni match', async () => {
+    const [mar, pha] = VIEWS.teams;
+    const sheet = await read({
+      teams: [{ ...mar, archived_at: '2026-06-01T10:00:00Z' }, { ...pha }],
+      team_memberships: [],
+      team_matches_view: [],
+    }).sheet;
+
+    expect(sheet?.teams.map(({ team }) => team.archived)).toEqual([false, true]);
+    expect(sheet?.teams[1]).toMatchObject({ starters: [], matches: [] });
+  });
+
   it('dit que les notes manquent si elles ne se lisent pas', async () => {
     const sheet = await read({ leaderboard_view: 'fails' }).sheet;
 

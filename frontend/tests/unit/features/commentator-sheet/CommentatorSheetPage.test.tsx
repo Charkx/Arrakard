@@ -75,6 +75,12 @@ describe('la fiche de match', () => {
     ]);
   });
 
+  it('dit la journée du match à venir', async () => {
+    await openSheet(aCommentatorSheet({ matchday: 3 }));
+
+    expect(screen.getByText('Fiche commentateur · J3 · Ligue D2 #4')).toBeDefined();
+  });
+
   it('signale une équipe archivée', async () => {
     const sheet = aCommentatorSheet();
     const [a, b] = sheet.teams;
@@ -333,6 +339,19 @@ describe('les confrontations', () => {
       'Coupe · Finale',
       'Ligue D2 #3 · Journée 2',
     ]);
+  });
+
+  it.each([
+    ['Matchups won: Les Phares 1, Marées 0.', [aFact()]],
+    ['They have never met.', []],
+  ])('se disent aussi en anglais : « %s »', async (sentence, matches) => {
+    speak('en-GB');
+    await openWithMatches(...matches);
+
+    const [note] = screen
+      .getByRole('region', { name: 'Head to head' })
+      .getElementsByClassName('cs-note');
+    expect(note?.textContent).toBe(sentence);
   });
 
   it('disent qu’elles ne se lisent pas, au lieu de les croire absentes', async () => {

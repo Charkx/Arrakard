@@ -872,26 +872,76 @@ for (const { width, folder } of [
   });
 }
 
-/** La fiche de match (#125) s'imprime en noir sur blanc, sur une page, sans ce qui l'entoure. */
-test('la fiche de match imprimée tient sur une page, sans barre ni bouton', async ({
-  page,
-  baseURL,
-}) => {
-  await openAt(page, baseURL, 1320, '/event/e-2/sheet/t-PHA/t-MAR');
+/**
+ * La fiche de match (#125) s'imprime sur une feuille A4, en noir sur blanc et sans ce qui
+ * l'entoure. Les cinq duels tiennent toujours sur la première page.
+ */
+for (const { name, address } of [
+  { name: 'fiche-match', address: '/event/e-2/sheet/t-PHA/t-MAR' },
+  // Un nom d'équipe très long, et un titulaire sans poste.
+  { name: 'fiche-match-incomplete', address: '/event/e-2/sheet/t-GGL/t-MAR' },
+]) {
+  test(`« ${name} » imprimée tient sur une page A4, sans barre ni bouton`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 1320, address);
 
-  // La largeur d'une feuille A4 entre ses marges.
-  await page.setViewportSize({ width: 718, height: 1047 });
-  await page.emulateMedia({ media: 'print' });
+    // Une feuille A4 entre ses marges d'un centimètre.
+    const sheet = { width: 718, height: 1047 };
+    await page.setViewportSize(sheet);
+    await page.emulateMedia({ media: 'print' });
 
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  for (const hidden of ['.navbar', '.site-footer', '.old-site-banner', 'canvas.flux', '.cs-copy']) {
-    await expect(page.locator(hidden)).toBeHidden();
-  }
-  await expect(page.locator('.cs-talk')).toHaveCSS('color', 'rgb(6, 3, 16)');
-  await page.screenshot({ path: 'screens/desktop/fiche-match-imprimee.png', fullPage: true });
-  const pdf = await page.pdf({ format: 'A4', margin: { top: '1cm', bottom: '1cm' } });
-  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
-});
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    for (const hidden of [
+      '.navbar',
+      '.bottom-bar',
+      '.site-footer',
+      '.old-site-banner',
+      'canvas.flux',
+      '.ak-trail',
+      '.cs-copy',
+    ]) {
+      await expect(page.locator(hidden)).toBeHidden();
+    }
+    // Aucun fond : le papier reste blanc, sous un texte presque noir.
+    for (const see of ['html', 'body', '.site', '.main-content', '.cs-page .ak-block']) {
+      const area = page.locator(see).first();
+      await expect(area).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(area).toHaveCSS('background-image', 'none');
+    }
+    for (const text of ['.cs-teams', '.cs-name', '.cs-seat-about', '.cs-talk', '.cs-note']) {
+      await expect(page.locator(text).first()).toHaveCSS('color', 'rgb(6, 3, 16)');
+    }
+    await page.screenshot({ path: `screens/desktop/${name}-imprimee.png`, fullPage: true });
+    const duels = page.locator('.cs-duel');
+    await expect(duels).toHaveCount(5);
+    for (const duel of await duels.all()) {
+      await expect(duel).toHaveCSS('break-inside', 'avoid');
+      const box = await duel.boundingBox();
+      if (box === null) throw new Error('Un duel n’est pas affiché.');
+      expect(box.y + box.height, 'Un duel dépasse la première page').toBeLessThanOrEqual(
+        sheet.height,
+      );
+    }
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La feuille est trop étroite').toBeLessThanOrEqual(sheet.width);
+    const margin = { top: '1cm', right: '1cm', bottom: '1cm', left: '1cm' };
+    const pdf = await page.pdf({ format: 'A4', margin });
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  });
+}
+
+/** À 390 px, chaque fiche a déjà sa capture parmi les `PAGES`. */
+for (const { name, address } of PAGES.filter((page) => page.name.startsWith('fiche-match'))) {
+  test(`en 320 px, la page « ${name} » tient`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, 320, address);
+
+    await page.screenshot({ path: `screens/etroit/${name}.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+  });
+}
 
 /** Partager le récap (#121) : le vrai navigateur accepte, puis refuse la copie. */
 for (const { width, folder } of [
@@ -1026,6 +1076,8 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   const names = page.locator('.tm-standing-name, .tm-league .ak-side-name');
   expect(await names.count()).toBeGreaterThan(0);
   expect(await names.evaluateAll(brokenTexts)).toEqual([]);
+  const toSheet = page.getByRole('link', { name: /^Fiche de match/ }).first();
+  expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
 test('en 320 px, la saisie des matchs à venir tient et se touche au doigt', async ({
