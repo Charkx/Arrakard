@@ -1153,6 +1153,29 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
+for (const address of ['/admin/editions/e-2', '/admin/teams', '/admin/channels']) {
+  test(`en 1320 px, les boutons de « ${address} » sont sur la ligne de leurs champs`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 1320, address, 'carte');
+
+    // Le bas du bouton, comparé au bas du champ juste avant lui, s'ils se suivent sur une ligne.
+    const gaps = await page.locator('.admin-form > .auth-button').evaluateAll((buttons) =>
+      buttons.flatMap((button) => {
+        const field = button.previousElementSibling?.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        return field === undefined || box.top >= field.bottom
+          ? []
+          : [Math.abs(box.bottom - field.bottom)];
+      }),
+    );
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1);
+  });
+}
+
 test('en 320 px, la saisie des matchs à venir tient et se touche au doigt', async ({
   page,
   baseURL,
