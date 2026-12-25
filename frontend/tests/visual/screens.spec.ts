@@ -961,7 +961,6 @@ for (const { name, address } of [
       '.navbar',
       '.bottom-bar',
       '.site-footer',
-      '.old-site-banner',
       'canvas.flux',
       '.ak-trail',
       '.cs-copy',

@@ -289,7 +289,7 @@
     background: none;
   }
 
-  /* Tout ce qui entoure le contenu : fond Flux, barres, bandeau, pied de page. */
+  /* Tout ce qui entoure le contenu : fond Flux, barres, pied de page. */
   .site:has(.cs-page) > :not(.main-content),
   .cs-page .ak-trail,
   .cs-copy,
