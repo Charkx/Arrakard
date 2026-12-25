@@ -1,5 +1,6 @@
 import {
   CommandRejected,
+  rulingOf,
   type CardRepository,
   toPublicationFact,
   type Clock,
@@ -17,6 +18,7 @@ import {
   type RegistrationRepository,
   type ScheduledMatchDetails,
   type ScheduledMatchRepository,
+  type ScheduledMatchRow,
   type SeasonRepository,
   type RosterStatus,
   type SeasonStatus,
@@ -494,13 +496,9 @@ function postgresScheduledMatches(tx: TransactionSql): ScheduledMatchRepository 
   return {
     async find(organizationId, editionId, scheduledMatchId) {
       const [found] = await tx<
-        {
-          team_a_id: string;
-          team_b_id: string;
-          cancelled: boolean;
-          forfeit_team_id: string | null;
-          played: boolean;
-        }[]
+        (Pick<ScheduledMatchRow, 'team_a_id' | 'team_b_id' | 'cancelled' | 'forfeit_team_id'> & {
+          readonly played: boolean;
+        })[]
       >`
         select s.team_a_id, s.team_b_id, s.cancelled, s.forfeit_team_id,
                exists (select 1 from scheduled_match_results r where r.scheduled_match_id = s.id)
@@ -509,15 +507,10 @@ function postgresScheduledMatches(tx: TransactionSql): ScheduledMatchRepository 
         where s.organization_id = ${organizationId} and s.edition_id = ${editionId}
           and s.id = ${scheduledMatchId}`;
       if (!found) return undefined;
-      const { cancelled, forfeit_team_id: forfeitTeamId } = found;
       return {
         played: found.played,
         teamIds: [found.team_a_id, found.team_b_id],
-        ruling: cancelled
-          ? { kind: 'cancelled' }
-          : forfeitTeamId === null
-            ? null
-            : { kind: 'forfeit', teamId: forfeitTeamId },
+        ruling: rulingOf(found),
       };
     },
     async add(organizationId, editionId, match, enteredAt, version) {
