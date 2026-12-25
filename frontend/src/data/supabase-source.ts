@@ -984,7 +984,7 @@ async function loadCommentatorSheet(
     rowsOf(client, 'edition_page_view', organization, editionId, (row: EditionPageRow) => row),
     client
       .from('teams')
-      // Pas de colonnes nommées : la couleur peut manquer à la base en ligne.
+      // Pas de colonnes nommées : une seule absente de la base en ligne ferait échouer la lecture.
       .select('*')
       .eq('organization_id', organization)
       .in('id', teamIds)

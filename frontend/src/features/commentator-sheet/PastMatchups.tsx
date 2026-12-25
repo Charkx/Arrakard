@@ -1,9 +1,9 @@
 import type { HeadToHead } from '@arrakis/backend/domain';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import type { SheetTeams } from './commentator-sheet.ts';
 import { Sentence } from './Sentence.tsx';
 
 /** Les confrontations des deux équipes (glossaire), de la plus récente à la plus ancienne. */
@@ -13,7 +13,7 @@ export function PastMatchups({
   unread,
 }: {
   readonly headToHead: HeadToHead;
-  readonly teams: readonly [TeamWithColor, TeamWithColor];
+  readonly teams: SheetTeams;
   readonly unread: boolean;
 }) {
   const { t } = useI18n();

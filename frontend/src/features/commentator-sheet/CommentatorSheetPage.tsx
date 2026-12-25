@@ -11,7 +11,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
-import type { CommentatorSheetData } from './commentator-sheet.ts';
+import { withChampionNames, type CommentatorSheetData } from './commentator-sheet.ts';
 import { Duels } from './Duels.tsx';
 import { PastMatchups } from './PastMatchups.tsx';
 import { TalkingPoints } from './TalkingPoints.tsx';
@@ -71,7 +71,7 @@ export function CommentatorSheetPage() {
 function Sheet({ data }: { readonly data: CommentatorSheetData }) {
   const [a, b] = data.teams;
   const teams = [a.team, b.team] as const;
-  const sheet = commentatorSheet(a, b);
+  const sheet = commentatorSheet(withChampionNames(a), withChampionNames(b));
   return (
     <>
       <Header data={data} />
@@ -101,7 +101,7 @@ function Header({ data: { edition, teams } }: { readonly data: CommentatorSheetD
       <Block>
         <p className="cs-about">{t('sheet.about', { edition: edition.name })}</p>
         <h1 className="cs-teams">
-          <Team team={teams[0].team} /> <span className="cs-versus">VS</span>{' '}
+          <Team team={teams[0].team} /> <span className="cs-versus">{t('sheet.versus')}</span>{' '}
           <Team team={teams[1].team} />
         </h1>
       </Block>
@@ -109,14 +109,18 @@ function Header({ data: { edition, teams } }: { readonly data: CommentatorSheetD
   );
 }
 
-function Team({ team: { tag, name, color } }: { readonly team: TeamWithColor }) {
+function Team({ team: { tag, name, color, archived } }: { readonly team: TeamWithColor }) {
+  const { t } = useI18n();
   return (
     <span className="cs-team">
       {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
       <span aria-hidden="true">
         <TeamCrest teamTag={tag} color={color ?? undefined} />
       </span>
-      <span className="cs-team-name">{name}</span>
+      <span className="cs-team-name">
+        {name}
+        {archived && <span className="cs-archived">{t('team.archived')}</span>}
+      </span>
     </span>
   );
 }

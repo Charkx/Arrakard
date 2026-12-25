@@ -38,6 +38,12 @@
   overflow-wrap: anywhere;
 }
 
+.cs-archived {
+  display: block;
+  font: 500 13px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
 .cs-versus {
   font: 400 28px / 1 var(--font-display);
   color: var(--ink-3);
@@ -148,7 +154,7 @@
   background: var(--positive);
 }
 .cs-result.loss {
-  background: var(--brand-coral);
+  background: var(--negative);
 }
 
 .cs-role {

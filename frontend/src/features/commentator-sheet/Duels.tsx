@@ -5,10 +5,9 @@ import {
   type SheetPlayer,
 } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
-import { championName } from '../../shared/champions.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { ModuleTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
+import type { SheetTeams } from './commentator-sheet.ts';
 import { kdaText } from './kda-text.ts';
 
 /** Les cinq duels, puis les titulaires qui n'y ont pas de poste. */
@@ -18,7 +17,7 @@ export function Duels({
   cardsUnread,
 }: {
   readonly sheet: CommentatorSheet;
-  readonly teams: readonly [TeamWithColor, TeamWithColor];
+  readonly teams: SheetTeams;
   readonly cardsUnread: boolean;
 }) {
   const { t } = useI18n();
@@ -69,8 +68,7 @@ function Seat({ player }: { readonly player: SheetPlayer | null }) {
   const { playerId, card, topChampions, lastResults } = player;
   const about = [
     card && t('sheet.kda', { kda: kdaText(card.kda, language) }),
-    // Deux graphies d'un même champion ne s'écrivent qu'une fois.
-    [...new Set(topChampions.map(championName))].join(', '),
+    topChampions.join(', '),
   ];
   return (
     <Link to={`/player/${playerId}`} className="cs-seat">

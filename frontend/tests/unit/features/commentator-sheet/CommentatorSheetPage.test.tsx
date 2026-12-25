@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import type { SheetPerformance, SheetStarter, TeamMatchFact } from '@arrakis/backend/domain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommentatorSheetData } from '#src/features/commentator-sheet/commentator-sheet.ts';
+import { withClipboard } from '#support/clipboard.ts';
 import { down, pageTitle, retryButton } from '#support/page-states.ts';
 import { aCommentatorSheet, aStarter, openSite } from '#support/render.tsx';
 
@@ -71,6 +72,14 @@ describe('la fiche de match', () => {
     ]);
   });
 
+  it('signale une équipe archivée', async () => {
+    const sheet = aCommentatorSheet();
+    const [a, b] = sheet.teams;
+    await openSheet({ ...sheet, teams: [a, { ...b, team: { ...b.team, archived: true } }] });
+
+    expect(screen.getAllByText('Équipe archivée')).toHaveLength(1);
+  });
+
   it('dit que la fiche n’existe pas quand l’adresse ne mène à rien', async () => {
     openSite('/event/e-1/sheet/t-1/inconnue');
 
@@ -106,6 +115,16 @@ describe('les duels', () => {
     expect(aurel?.textContent).toContain("KDA 3,32 · K'Sante, Renekton");
     expect(aurel?.textContent).toContain('Derniers résultats\u00a0: victoire, défaite, victoire');
     expect(pip?.textContent).toBe('Pip 62KDA 2,20');
+  });
+
+  it('comptent ensemble les graphies d’un même champion', async () => {
+    const typed = ['Ahri', 'Ahri', 'Ahri', 'Lux', 'Lux', 'Lux', 'KSante', 'KSante'];
+    const performances = [...typed, "K'Sante", "K'Sante"].map((champion, i) =>
+      aPerformance({ champion, matchNumber: i + 1 }),
+    );
+    await openWith([aStarter('Aurel', { role: 'TOP' }, { performances })]);
+
+    expect(duelAt(0).getByRole('link').textContent).toContain("K'Sante, Ahri");
   });
 
   it('surlignent le plus serré, et le disent', async () => {
@@ -197,7 +216,7 @@ describe('à dire à l’antenne', () => {
     ['fr-FR', 'averages', 'Moyenne des notes\u00a0: Les Phares 71 contre Marées 70.'],
     ['en-GB', 'oneTitle', 'Corvo already has 1 event MVP title this season.'],
     ['en-GB', 'titles', 'Corvo already has 3 event MVP titles this season.'],
-    ['en-GB', 'rise', 'Tamsin comes in hot: +9 at the last event.'],
+    ['en-GB', 'rise', 'Tamsin comes in hot: +9 since the last edition.'],
     ['en-GB', 'closestDuel', 'Tightest duel at Support: Corvo (76) vs Rhaz (77).'],
     ['en-GB', 'kda', 'Best KDA on the Rift: Corvo, 3.82.'],
     ['en-GB', 'averages', 'Average ratings: Les Phares 71 vs Marées 70.'],
@@ -223,16 +242,11 @@ describe('à dire à l’antenne', () => {
   it('dit qu’il n’y a pas encore de chiffre à citer, et n’offre rien à copier', async () => {
     await openWith([aStarter('Neuf', null)]);
 
-    expect(
-      region('À dire à l’antenne').getByText('Pas encore de chiffre à citer cette saison.'),
-    ).toBeDefined();
+    expect(region('À dire à l’antenne').getByText('Pas encore de chiffre à citer.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Copier' })).toBeNull();
   });
 
   describe('copier', () => {
-    const withClipboard = (clipboard: Partial<Clipboard> | undefined) => {
-      vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: clipboard } }));
-    };
     const copy = async () => {
       await openWith(
         [aStarter('Corvo', { rating: 76, kda: 3.82 })],

@@ -2,8 +2,8 @@ import type { Anecdote } from '@arrakis/backend/domain';
 import { useEffect, useRef } from 'react';
 import { useCopy } from '../../shared/copy.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import type { SheetTeams } from './commentator-sheet.ts';
 import { kdaText } from './kda-text.ts';
 import { Sentence, withoutMarks } from './Sentence.tsx';
 
@@ -14,7 +14,7 @@ export function TalkingPoints({
   cardsUnread,
 }: {
   readonly anecdotes: readonly Anecdote[];
-  readonly teams: readonly [TeamWithColor, TeamWithColor];
+  readonly teams: SheetTeams;
   readonly cardsUnread: boolean;
 }) {
   const { t } = useI18n();
@@ -65,7 +65,7 @@ export function TalkingPoints({
 }
 
 /** La phrase de chaque sorte d'anecdote, dans la langue affichée. */
-function useAnecdoteText([teamA, teamB]: readonly [TeamWithColor, TeamWithColor]) {
+function useAnecdoteText([teamA, teamB]: SheetTeams) {
   const { t, language } = useI18n();
   const pluralForm = usePluralForm();
   return (anecdote: Anecdote): string => {
