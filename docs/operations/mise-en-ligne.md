@@ -252,7 +252,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules follow-channel unfollow-channel reorder-followed-channels
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -263,6 +263,20 @@ dépôt, ni dans une conversation.
    cette liste : une ancienne fonction recalculerait avec la formule d'origine.
    L'onglet « Simuler la formule » de l'espace admin a besoin de `simulate-rules`
    et de `publish-patch-note` ; sans elles, il le dit et le reste marche.
+
+   **Les matchs à venir** ([ADR 0062](../adr/0062-les-matchs-a-venir.md)), en trois
+   temps : les trois nouvelles fonctions, la migration
+   `20261226100000_scheduled_matches.sql`, puis **toute** la liste ci-dessus. C'est la
+   migration qui fait apparaître le formulaire dans l'espace admin. Ne renvoie pas les
+   autres fonctions avant elle : elles lisent la nouvelle table et échoueraient toutes.
+   Ne les oublie pas après : une ancienne `publish-edition` publierait un match sans
+   retirer le match à venir qu'il a joué.
+
+   ```sh
+   supabase functions deploy schedule-match correct-scheduled-match delete-scheduled-match
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
 
    **Pour le bilan de saison** ([ADR 0063](../adr/0063-le-bilan-de-saison.md)), la base
    d'abord, puis toute cette liste. Les bilans apparaissent après la première

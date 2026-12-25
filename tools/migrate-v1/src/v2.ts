@@ -16,6 +16,8 @@ export interface V2Rows {
   readonly publications: readonly V2Publication[];
   /** Toujours vide : la v1 n'a jamais changé de formule. */
   readonly patch_notes: readonly never[];
+  /** Toujours vide : la v1 n'annonçait pas ses matchs. */
+  readonly scheduled_matches: readonly never[];
   readonly edition_participants: readonly V2EditionParticipant[];
   readonly card_customizations: readonly V2CardCustomization[];
   readonly registrations: readonly V2Registration[];

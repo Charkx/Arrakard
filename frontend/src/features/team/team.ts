@@ -8,6 +8,8 @@ import {
   type RosterStatus,
   type TeamRecord,
 } from '@arrakis/backend/domain';
+import type { LeagueFacts } from '../../shared/league-table.ts';
+import type { ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { toRows, type ListedMatch, type MatchupRow } from '../../shared/matchup/rows.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
@@ -33,7 +35,19 @@ export interface TeamMatch extends ListedMatch {
   readonly won: boolean;
 }
 
+/** La ligue en cours de la division de l'équipe, de quoi la classer, et ce qu'il y reste à jouer. */
+export interface TeamLeague extends LeagueFacts {
+  readonly edition: LeagueFacts['edition'] & {
+    readonly editionId: string;
+    readonly name: string;
+    readonly streamed: boolean;
+  };
+  /** Les matchs à venir de toutes ses équipes ; vide si leur lecture échoue. */
+  readonly scheduledMatches: readonly ScheduledMatch[];
+}
+
 export interface TeamPageData {
+  readonly teamId: string;
   readonly tag: string;
   readonly name: string;
   readonly color: string | null;
@@ -46,6 +60,8 @@ export interface TeamPageData {
   readonly cardsUnread: boolean;
   readonly matches: readonly TeamMatch[];
   readonly teamColors: readonly TeamWithColor[];
+  /** Null sans ligue en cours dans sa division, ou si sa lecture échoue. */
+  readonly league: TeamLeague | null;
 }
 
 /** Une édition jouée par l'équipe, et ses affiches. */

@@ -6,6 +6,7 @@ import type { PatchNoteRepository } from './patch-notes.ts';
 import type { SeasonRepository } from './seasons.ts';
 import type { PlayerRepository } from './players.ts';
 import type { RegistrationRepository } from './registrations.ts';
+import type { ScheduledMatchRepository } from './scheduled-matches.ts';
 import type { TeamRepository } from './teams.ts';
 import { recomputeProjections, type RecomputePorts } from './recompute.ts';
 
@@ -42,6 +43,7 @@ export interface CommandLog {
 export interface Repositories {
   readonly editions: EditionRepository;
   readonly seasons: SeasonRepository;
+  readonly scheduledMatches: ScheduledMatchRepository;
   readonly teams: TeamRepository;
   readonly players: PlayerRepository;
   readonly registrations: RegistrationRepository;

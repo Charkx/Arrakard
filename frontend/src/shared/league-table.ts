@@ -53,3 +53,12 @@ export function leagueTable(
     .map((row) => ({ ...row, permanent: permanentTeam(teamColors, row.team) }))
     .sort((a, b) => a.rank - b.rank || compareNames(nameOf(a), nameOf(b)));
 }
+
+/**
+ * Le leader d'une ligue (glossaire) : la seule équipe au premier rang, si elle a gagné un match.
+ * Null à égalité, ou tant que personne n'a gagné.
+ */
+export function leaderOf(table: readonly LeagueTableRow[]): LeagueTableRow | null {
+  const [first, ...tied] = table.filter(({ rank }) => rank === 1);
+  return first !== undefined && first.wins > 0 && tied.length === 0 ? first : null;
+}

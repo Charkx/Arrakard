@@ -27,6 +27,24 @@ export { correctMatch } from './commands/correct-match.ts';
 export type { CorrectMatchInput, CorrectMatchOutcome } from './commands/correct-match.ts';
 export { deleteMatch } from './commands/delete-match.ts';
 export type { DeleteMatchInput, DeleteMatchOutcome } from './commands/delete-match.ts';
+export { scheduleMatch } from './commands/schedule-match.ts';
+export type { ScheduleMatchInput, ScheduleMatchOutcome } from './commands/schedule-match.ts';
+export { correctScheduledMatch } from './commands/correct-scheduled-match.ts';
+export type {
+  CorrectScheduledMatchInput,
+  CorrectScheduledMatchOutcome,
+} from './commands/correct-scheduled-match.ts';
+export { deleteScheduledMatch } from './commands/delete-scheduled-match.ts';
+export type {
+  DeleteScheduledMatchInput,
+  DeleteScheduledMatchOutcome,
+} from './commands/delete-scheduled-match.ts';
+export type {
+  ScheduledMatchDetails,
+  ScheduledMatchEntry,
+  ScheduledMatchRepository,
+  ScheduledMatchState,
+} from './scheduled-matches.ts';
 export { changeEventMvp } from './commands/change-event-mvp.ts';
 export type { ChangeEventMvpInput, ChangeEventMvpOutcome } from './commands/change-event-mvp.ts';
 export { importEdition } from './commands/import-edition.ts';
@@ -127,7 +145,9 @@ export type {
   PerformanceRow,
   PlayerRow,
   PublicationRow,
+  ScheduledMatchRow,
   SeasonRow,
+  TeamRow,
 } from './facts.ts';
 export { syncDiscordRole } from './sync-discord-role.ts';
 export type {

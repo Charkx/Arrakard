@@ -89,6 +89,8 @@ export function describeRecomputePortsContract(name: string, harness: () => Cont
         players: [],
         publications: [],
         patchNotes: [],
+        teams: [],
+        scheduledMatches: [],
       });
     });
 
@@ -131,5 +133,7 @@ function sorted(facts: Facts): Facts {
     players: byJson(facts.players),
     publications: byJson(facts.publications),
     patchNotes: byJson(facts.patchNotes),
+    teams: byJson(facts.teams),
+    scheduledMatches: byJson(facts.scheduledMatches),
   };
 }

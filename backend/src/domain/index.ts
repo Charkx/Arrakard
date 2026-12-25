@@ -94,7 +94,9 @@ export type {
   PlayerFact,
   Prestige,
   PublicationFact,
+  ScheduledMatchFact,
   SeasonFact,
+  TeamFact,
 } from './facts.ts';
 export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
@@ -154,6 +156,7 @@ export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
+export { permanentTeam } from './team/permanent.ts';
 export { compareRoles } from './performance.ts';
 export { averageRating, teamRecord } from './team/record.ts';
 export type { TeamRecord, TeamResult } from './team/record.ts';
@@ -179,6 +182,9 @@ export {
   sameRiotId,
 } from './card/riot-accounts.ts';
 export type { RiotAccount, RiotAccountsProblem } from './card/riot-accounts.ts';
+export { parisInstant, parisTime } from './match/paris-time.ts';
+export { compareScheduledMatches, scheduledMatchResults } from './match/scheduled.ts';
+export type { ScheduledMatchResult } from './match/scheduled.ts';
 export { headToHead } from './match/head-to-head.ts';
 export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';
 export { commentatorSheet } from './match/commentator-sheet.ts';

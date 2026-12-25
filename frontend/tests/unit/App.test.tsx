@@ -141,6 +141,7 @@ const EDITION = {
   edition: aHeader(),
   standings: [],
   matches: [],
+  scheduledMatches: [],
   participants: [],
   topRiser: null,
   cards: [],

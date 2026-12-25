@@ -67,6 +67,15 @@
   color: var(--tier-gold-text);
 }
 
+/* Un match à venir : « VS » à la place du score, dans une taille plus petite. */
+.ak-versus {
+  font-size: 18px;
+}
+
+.ak-matchup-twitch {
+  color: var(--brand-violet-text);
+}
+
 @media (max-width: 599px) {
   .ak-matchup-teams {
     gap: var(--space-2);

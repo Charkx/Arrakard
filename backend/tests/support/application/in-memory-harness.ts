@@ -17,6 +17,8 @@ const NO_ROWS = {
   players: [],
   publications: [],
   patch_notes: [],
+  teams: [],
+  scheduled_matches: [],
   edition_participants: [],
 };
 
@@ -164,6 +166,10 @@ export function inMemoryCommandHarness(): CommandHarness {
       store.setCustomization(organizationId, playerId, customization);
       return Promise.resolve();
     },
+    scheduledMatches: async (organizationId) =>
+      (await store.facts.readFacts(organizationId)).scheduledMatches,
+    scheduledMatchResults: (organizationId) =>
+      Promise.resolve(store.projectionsOf(organizationId)?.scheduledMatchResults ?? []),
     team: (organizationId, teamId) => Promise.resolve(store.teamOf(organizationId, teamId)),
     stints: (organizationId, playerId) => Promise.resolve(store.stintsOf(organizationId, playerId)),
     badges: (organizationId) => Promise.resolve(store.projectionsOf(organizationId)?.badges ?? []),

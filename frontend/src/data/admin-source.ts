@@ -13,6 +13,7 @@ import type {
   LatestRules,
 } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
+import type { ScheduledEntry, ScheduledForm } from '../features/admin/scheduled.ts';
 import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
 import type { AdminProfile } from '../features/admin/profiles.ts';
@@ -112,6 +113,19 @@ export interface AdminSource {
     version: number,
     eventMvpPlayerId: string | null,
   ): Promise<void>;
+  /** Les matchs à venir d'une ligue, joués ou non ; null si la base n'a pas encore la vue. */
+  scheduledMatches(editionId: string): Promise<ScheduledForm | null>;
+  /** Saisit un match à venir, public tout de suite (ADR 0062). */
+  scheduleMatch(editionId: string, version: number, match: ScheduledEntry): Promise<void>;
+  /** Corrige un match à venir, même déjà joué. */
+  correctScheduledMatch(
+    editionId: string,
+    version: number,
+    scheduledMatchId: string,
+    match: ScheduledEntry,
+  ): Promise<void>;
+  /** Supprime un match à venir qui n'a pas été joué. */
+  deleteScheduledMatch(editionId: string, version: number, scheduledMatchId: string): Promise<void>;
   /** Les joueurs et les équipes connus, pour montrer ce qu'un import devra décider. */
   importDirectory(): Promise<ImportDirectoryView>;
   /** Le nom de l'édition où ces lignes ont déjà été importées, ou null (ADR 0039). */
@@ -187,6 +201,13 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
       (await source()).deleteMatch(editionId, version, matchId),
     changeEventMvp: async (editionId, version, eventMvpPlayerId) =>
       (await source()).changeEventMvp(editionId, version, eventMvpPlayerId),
+    scheduledMatches: async (editionId) => (await source()).scheduledMatches(editionId),
+    scheduleMatch: async (editionId, version, match) =>
+      (await source()).scheduleMatch(editionId, version, match),
+    correctScheduledMatch: async (editionId, version, scheduledMatchId, match) =>
+      (await source()).correctScheduledMatch(editionId, version, scheduledMatchId, match),
+    deleteScheduledMatch: async (editionId, version, scheduledMatchId) =>
+      (await source()).deleteScheduledMatch(editionId, version, scheduledMatchId),
     importDirectory: async () => (await source()).importDirectory(),
     importedIn: async (rows) => (await source()).importedIn(rows),
     importEdition: async (editionId, version, rows, decisions) =>
