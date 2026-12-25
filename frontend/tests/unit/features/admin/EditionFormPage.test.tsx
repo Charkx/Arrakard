@@ -98,6 +98,10 @@ function serving(form: EditionForm = FORM) {
     publishEdition: () => Promise.reject(new Error('Hors sujet.')),
     simulateRules: () => Promise.reject(new Error('Hors sujet.')),
     publishPatchNote: () => Promise.reject(new Error('Hors sujet.')),
+    followedChannels: () => Promise.reject(new Error('Hors sujet.')),
+    followChannel: () => Promise.reject(new Error('Hors sujet.')),
+    unfollowChannel: () => Promise.reject(new Error('Hors sujet.')),
+    reorderFollowedChannels: () => Promise.reject(new Error('Hors sujet.')),
   } satisfies AdminSource;
 }
 

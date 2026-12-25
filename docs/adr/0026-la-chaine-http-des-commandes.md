@@ -121,3 +121,9 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > **Précision (2026-12-24, #110).** `option_locked` répond aussi en `409` :
 > le palier ou le parcours du joueur n'ouvre pas ce titre ou ce fond
 > ([ADR 0055](0055-personnaliser-sa-carte-par-une-commande.md)).
+
+> **Précision (2026-12-25, #89).** `twitch_unavailable` répond en `503` : Twitch ne
+> répond pas, ou sa clé manque ou est refusée ; rien n'est écrit et `message` dit lequel
+> ([ADR 0059](0059-le-direct-twitch-par-une-fonction.md)). `stale_version` répond aussi
+> quand la liste des chaînes suivies a changé : la commande envoie la liste lue par
+> l'admin, qui tient lieu de version.

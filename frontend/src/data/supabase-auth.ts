@@ -694,6 +694,29 @@ export function supabaseSession(
         unlisted: simulation.players.length - shifts.length,
       };
     },
+    async followedChannels() {
+      // Les chaînes suivies sont publiques (ADR 0031) : l'API ordinaire.
+      const db = rest(await accessToken());
+      const rows = await db
+        .from('followed_channels')
+        .select('login')
+        .eq('organization_id', await organizationId(db, organizationSlug))
+        .order('position')
+        .overrideTypes<{ login: string }[], { merge: false }>();
+      // Le site déployé ne doit pas devancer la base (ticket #38).
+      if (rows.error?.code === UNKNOWN_VIEW) return null;
+      if (rows.error) throw rows.error;
+      return rows.data.map((row) => row.login);
+    },
+    followChannel: async (channel) => {
+      await command('follow-channel', { channel });
+    },
+    unfollowChannel: async (login) => {
+      await command('unfollow-channel', { login });
+    },
+    reorderFollowedChannels: async (before, after) => {
+      await command('reorder-followed-channels', { before, after });
+    },
     async publishPatchNote(rules, { title, reason, changeBefore, changeAfter }) {
       await command('publish-patch-note', { rules, title, reason, changeBefore, changeAfter });
     },

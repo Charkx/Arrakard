@@ -93,6 +93,11 @@ describe('la connexion par Supabase Auth', () => {
         changeAfter: 'Après',
       }),
     ).rejects.toMatchObject({ reason: 'forbidden' });
+    // Les chaînes suivies sont publiques, mais seul un admin les change.
+    expect(await admin.followedChannels()).toEqual([]);
+    await expect(admin.followChannel('arrakis_esport')).rejects.toMatchObject({
+      reason: 'forbidden',
+    });
     // Un joueur archivé reste dans la liste : il peut être le MVP d'une édition qu'il a jouée.
     expect((await admin.editionForm(null)).players.map((p) => p.nickname)).toContain('Épave');
     // La formule en vigueur est publique : la démo garde celle de la v1.
