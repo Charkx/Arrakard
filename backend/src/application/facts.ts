@@ -114,6 +114,9 @@ export interface ScheduledMatchRow {
   readonly starts_at: Date;
   /** L'instant de sa première saisie. */
   readonly created_at: Date;
+  readonly cancelled: boolean;
+  /** L'équipe qui le perd par forfait ; jamais en plus de `cancelled`. */
+  readonly forfeit_team_id: string | null;
 }
 
 /** Les lignes vues comme faits du domaine, pour `project()`. */
@@ -183,6 +186,10 @@ export function toFacts(rows: FactRows): Facts {
       teamIds: [s.team_a_id, s.team_b_id],
       startsAt: s.starts_at.toISOString(),
       enteredAt: s.created_at.toISOString(),
+      ...(s.cancelled && { ruling: { kind: 'cancelled' } }),
+      ...(s.forfeit_team_id !== null && {
+        ruling: { kind: 'forfeit', teamId: s.forfeit_team_id },
+      }),
     })),
   };
 }

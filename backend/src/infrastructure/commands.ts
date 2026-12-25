@@ -493,13 +493,32 @@ function postgresScheduledMatches(tx: TransactionSql): ScheduledMatchRepository 
   });
   return {
     async find(organizationId, editionId, scheduledMatchId) {
-      const [found] = await tx<{ played: boolean }[]>`
-        select exists (select 1 from scheduled_match_results r where r.scheduled_match_id = s.id)
+      const [found] = await tx<
+        {
+          team_a_id: string;
+          team_b_id: string;
+          cancelled: boolean;
+          forfeit_team_id: string | null;
+          played: boolean;
+        }[]
+      >`
+        select s.team_a_id, s.team_b_id, s.cancelled, s.forfeit_team_id,
+               exists (select 1 from scheduled_match_results r where r.scheduled_match_id = s.id)
                  as played
         from scheduled_matches s
         where s.organization_id = ${organizationId} and s.edition_id = ${editionId}
           and s.id = ${scheduledMatchId}`;
-      return found && { played: found.played };
+      if (!found) return undefined;
+      const { cancelled, forfeit_team_id: forfeitTeamId } = found;
+      return {
+        played: found.played,
+        teamIds: [found.team_a_id, found.team_b_id],
+        ruling: cancelled
+          ? { kind: 'cancelled' }
+          : forfeitTeamId === null
+            ? null
+            : { kind: 'forfeit', teamId: forfeitTeamId },
+      };
     },
     async add(organizationId, editionId, match, enteredAt, version) {
       const newVersion = await bumpVersion(tx, organizationId, editionId, version);
@@ -518,6 +537,17 @@ function postgresScheduledMatches(tx: TransactionSql): ScheduledMatchRepository 
       const newVersion = await bumpVersion(tx, organizationId, editionId, version);
       await tx`
         update scheduled_matches set ${tx(columns(match))}
+        where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
+      return newVersion;
+    },
+    async rule(organizationId, editionId, scheduledMatchId, ruling, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      const row = {
+        cancelled: ruling?.kind === 'cancelled',
+        forfeit_team_id: ruling?.kind === 'forfeit' ? ruling.teamId : null,
+      };
+      await tx`
+        update scheduled_matches set ${tx(row)}
         where organization_id = ${organizationId} and id = ${scheduledMatchId}`;
       return newVersion;
     },

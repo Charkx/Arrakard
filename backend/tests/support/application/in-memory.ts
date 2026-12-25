@@ -525,13 +525,15 @@ export function inMemoryStore(): InMemoryStore {
     scheduledMatches: {
       find(organizationId, editionId, scheduledMatchId) {
         const { facts, projections } = find(organizationId);
-        const found = facts.scheduledMatches.some(
+        const found = facts.scheduledMatches.find(
           (s) => s.id === scheduledMatchId && s.editionId === editionId,
         );
         const played =
           projections?.scheduledMatchResults.some((r) => r.scheduledMatchId === scheduledMatchId) ??
           false;
-        return Promise.resolve(found ? { played } : undefined);
+        return Promise.resolve(
+          found && { played, teamIds: found.teamIds, ruling: found.ruling ?? null },
+        );
       },
       add(organizationId, editionId, match, enteredAt, version) {
         return Promise.resolve().then(() => {
@@ -551,6 +553,20 @@ export function inMemoryStore(): InMemoryStore {
           const newVersion = bump(organization, editionId, version);
           changeScheduledMatches(organization, (all) =>
             all.map((s) => (s.id === scheduledMatchId ? { ...s, ...match } : s)),
+          );
+          return newVersion;
+        });
+      },
+      rule(organizationId, editionId, scheduledMatchId, ruling, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          changeScheduledMatches(organization, (all) =>
+            all.map((s) => {
+              if (s.id !== scheduledMatchId) return s;
+              const { ruling: _before, ...match } = s;
+              return ruling === null ? match : { ...match, ruling };
+            }),
           );
           return newVersion;
         });

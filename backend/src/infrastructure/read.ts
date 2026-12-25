@@ -47,7 +47,8 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
   const teams = await db<TeamRow[]>`
     select id, tag, name, archived_at from teams where organization_id = ${organizationId}`;
   const scheduledMatches = await db<ScheduledMatchRow[]>`
-    select id, edition_id, matchday, team_a_id, team_b_id, starts_at, created_at
+    select id, edition_id, matchday, team_a_id, team_b_id, starts_at, created_at, cancelled,
+           forfeit_team_id
     from scheduled_matches where organization_id = ${organizationId}`;
 
   // Une édition archivée n'a jamais de match ; sans ses participants, elle ne donne aucun badge.

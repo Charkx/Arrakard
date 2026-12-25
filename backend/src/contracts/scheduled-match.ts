@@ -22,6 +22,17 @@ export const deleteScheduledMatchRequest = editionAtVersion.extend({
   scheduledMatchId: databaseId,
 });
 
+/** L'entrée de « trancher un match à venir » (ADR 0064) : sa décision, ou null pour revenir en arrière. */
+export const ruleScheduledMatchRequest = deleteScheduledMatchRequest.extend({
+  ruling: z
+    .discriminatedUnion('kind', [
+      z.strictObject({ kind: z.literal('cancelled') }),
+      z.strictObject({ kind: z.literal('forfeit'), teamId: databaseId }),
+    ])
+    .nullable(),
+});
+
 export type ScheduleMatchRequest = z.infer<typeof scheduleMatchRequest>;
 export type CorrectScheduledMatchRequest = z.infer<typeof correctScheduledMatchRequest>;
+export type RuleScheduledMatchRequest = z.infer<typeof ruleScheduledMatchRequest>;
 export type DeleteScheduledMatchRequest = z.infer<typeof deleteScheduledMatchRequest>;
