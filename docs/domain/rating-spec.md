@@ -11,6 +11,10 @@
 
 Chaque exemple chiffré de ce document deviendra un test.
 
+> **Et après la v1.** Cette formule s'appelle `v1` dans le code. Une note de patch peut en
+> mettre une autre en vigueur ([ADR 0060](../adr/0060-versionner-la-formule-par-notes-de-patch.md)) ;
+> aucune n'est publiée au 2026-12-25.
+
 ## Entrées
 
 - Les **performances** d'un joueur dans les éditions de la **saison active**.

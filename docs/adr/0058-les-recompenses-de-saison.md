@@ -1,6 +1,6 @@
 # 0058 — Les récompenses de saison : cinq règles, un seul gagnant chacune
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)
+- **Statut** : Accepté, amendé par [0060](0060-versionner-la-formule-par-notes-de-patch.md) ; précise [0003](0003-faits-et-projections.md) et [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)
 - **Date** : 2026-12-24
 
 ## Contexte
@@ -42,6 +42,10 @@ ne départage deux joueurs à égalité. #90 a besoin de règles écrites.
 8. **C'est une projection** : rien n'est enregistré à la clôture. Une correction de match,
    un MVP changé ([0050](0050-changer-le-mvp-sans-publier.md)), une fusion de profils ou une
    nouvelle règle de note peut donc changer le gagnant d'une saison close.
+
+   > **Amendé par [0060](0060-versionner-la-formule-par-notes-de-patch.md)** : une nouvelle formule ne
+   > touche plus une saison close. Les autres causes restent.
+
 9. **La saison en cours montre un aperçu**, avec les mêmes règles, marqué comme tel :
    c'est l'écran de la maquette.
 

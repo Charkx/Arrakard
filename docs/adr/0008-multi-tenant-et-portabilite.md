@@ -1,6 +1,6 @@
 # 0008 — Préparer le multi-tenant et la portabilité
 
-- **Statut** : Accepté, amendé par [0021](0021-staging-jusqu-a-la-bascule.md) (une organisation d'essai) et par [0046](0046-annoncer-apres-la-publication.md) (le webhook Discord est un secret, pas une colonne)
+- **Statut** : Accepté, amendé par [0021](0021-staging-jusqu-a-la-bascule.md) (une organisation d'essai) et par [0046](0046-annoncer-apres-la-publication.md) (le webhook Discord est un secret, pas une colonne) et par [0060](0060-versionner-la-formule-par-notes-de-patch.md) (la colonne ne donne plus que la formule d'origine)
 - **Date** : 2026-10-05
 - **Amende** : [0002](0002-supabase-source-de-verite.md) (le rôle admin n'est plus un claim JWT global)
 
