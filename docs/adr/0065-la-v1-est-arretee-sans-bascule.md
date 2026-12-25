@@ -2,7 +2,7 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-12-25
-- **Amende** : [0011](0011-livrer-par-tranches.md) (la fin de la tranche 2), [0021](0021-staging-jusqu-a-la-bascule.md) (le staging jusqu'à la bascule)
+- **Amende** : [0002](0002-supabase-source-de-verite.md) (un staging dédié après la bascule), [0011](0011-livrer-par-tranches.md) (la fin de la tranche 2), [0020](0020-heberger-le-site-en-lecture.md) (recharger après un événement), [0021](0021-staging-jusqu-a-la-bascule.md) (le staging jusqu'à la bascule), [0040](0040-lots-de-la-maquette-et-tranches.md) (les critères de bascule)
 
 ## Contexte
 
@@ -44,6 +44,9 @@ après chaque événement. Ce rechargement effacerait ce qui a été saisi dans 
   antérieurs gardent leur texte.
 - Une erreur de saisie ne se répare plus en rechargeant la v1 : elle se corrige
   dans l'espace admin (ADR 0049), ou depuis une sauvegarde de la v2.
+- L'autonomie de l'agent « jusqu'à la bascule »
+  ([ADR 0043](0043-l-agent-seul-jusqu-a-la-bascule.md)) ne se règle pas ici : elle a sa
+  propre décision.
 - L'ADR 0021 prévoyait que la v1 coupée libère un projet gratuit pour un staging
   séparé. Rien n'est décidé : une migration de base touche donc toujours
   directement la production, et s'essaie d'abord en local.

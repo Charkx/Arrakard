@@ -138,8 +138,7 @@ La migration est acceptée quand :
 3. les nombres de lignes concordent : 417 matchs, 4 170 performances,
    301 joueurs.
 
-Un écart non expliqué bloque la mise en ligne. Les critères complets sont dans
-les [cas d'usage](../product/use-cases.md#critères-de-mise-en-ligne-de-la-tranche-1).
+Un écart non expliqué bloquait la mise en ligne.
 
 ### Procédure
 

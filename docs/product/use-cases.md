@@ -2,7 +2,8 @@
 
 Ce que le système doit faire. La colonne « Tranche » garde la trace de l'ordre de
 livraison prévu ([ADR 0011](../adr/0011-livrer-par-tranches.md)) : **T1** la lecture,
-**T2** la soirée (saisir et publier), **T3** l'histoire. Ce qui reste à faire se lit dans
+**T2** la soirée (saisir et publier), **T3** l'histoire. « Peut suivre » voulait dire : pas
+indispensable à la fin de la tranche. Ce qui reste à faire se lit dans
 les [milestones](https://github.com/Charkx/Arrakard/milestones).
 
 La v2 ne vise pas la parité avec la v1
@@ -68,7 +69,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | S2  | Attribuer le rôle admin d'après le rôle Discord, et le retirer quand il disparaît                                                          | T2      |
 | S3  | Annoncer chaque publication sur Discord, avec le lien du récap                                                                             | T2      |
 | S4  | Exposer le statut « en direct » des chaînes Twitch                                                                                         | T3      |
-| S5  | Rejouer la migration v1 → v2 de bout en bout, sans intervention manuelle, pour rafraîchir le site en lecture. _Nouveau_                    | T1      |
+| S5  | Rejouer la migration v1 → v2 de bout en bout, sans intervention manuelle. Ne sert plus qu'aux tests (ADR 0065). _Nouveau_                  | T1      |
 
 ## Critères de mise en ligne de la tranche 1
 

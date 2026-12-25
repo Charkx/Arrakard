@@ -21,7 +21,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | #                                                            | Décision                                                             | Statut                                                |
 | ------------------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------- |
 | [0001](0001-monorepo-et-domaine-pur.md)                      | Monorepo TypeScript avec un domaine pur                              | Accepté                                               |
-| [0002](0002-supabase-source-de-verite.md)                    | Supabase comme backend et source de vérité                           | Accepté                                               |
+| [0002](0002-supabase-source-de-verite.md)                    | Supabase comme backend et source de vérité                           | Accepté, amendé par 0065                              |
 | [0003](0003-faits-et-projections.md)                         | Séparer les faits des projections                                    | Accepté, amendé par 0060                              |
 | [0004](0004-identite-joueur-par-id.md)                       | Identifier les joueurs par un identifiant stable                     | Accepté                                               |
 | [0005](0005-ecritures-par-commandes.md)                      | Écritures par commandes transactionnelles                            | Accepté, amendé par 0054 et 0055                      |
@@ -39,7 +39,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0017](0017-outils-du-site.md)                               | Les outils du site : React, Vite et Tailwind                         | Accepté, en partie remplacé par 0041, amendé par 0057 |
 | [0018](0018-deux-langues-dictionnaire-maison.md)             | Deux langues, un dictionnaire maison                                 | Accepté, amendé par 0057                              |
 | [0019](0019-lire-la-base-depuis-le-site.md)                  | Lire la base depuis le site                                          | Accepté                                               |
-| [0020](0020-heberger-le-site-en-lecture.md)                  | Héberger le site en lecture                                          | Accepté, amendé par 0057                              |
+| [0020](0020-heberger-le-site-en-lecture.md)                  | Héberger le site en lecture                                          | Accepté, amendé par 0057 et 0065                      |
 | [0021](0021-staging-jusqu-a-la-bascule.md)                   | Le projet v2 sert de staging jusqu'à la bascule                      | Accepté, amendé par 0065                              |
 | [0022](0022-perimetre-de-la-tranche-2.md)                    | Le périmètre de la tranche 2                                         | Accepté                                               |
 | [0023](0023-ecritures-en-trois-couches.md)                   | Les écritures en trois couches                                       | Accepté, complété par 0042, amendé par 0054           |
@@ -59,7 +59,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0037](0037-saisir-un-match-a-la-main.md)                    | Saisir un match à la main                                            | Accepté, précisé par 0047                             |
 | [0038](0038-importer-un-fichier-excel.md)                    | Importer le fichier Excel d'une édition                              | Accepté, complété par 0039                            |
 | [0039](0039-decider-a-l-import.md)                           | Décider à l'import, et ne jamais importer deux fois                  | Accepté, précisé par 0047, amendé par 0049            |
-| [0040](0040-lots-de-la-maquette-et-tranches.md)              | Les lots de la maquette V2 et les tranches                           | Accepté                                               |
+| [0040](0040-lots-de-la-maquette-et-tranches.md)              | Les lots de la maquette V2 et les tranches                           | Accepté, amendé par 0065                              |
 | [0041](0041-charte-de-la-maquette-v2.md)                     | La charte de la maquette V2                                          | Accepté                                               |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)        | L'aperçu d'une publication se lit par une Edge Function              | Accepté, complété par 0059                            |
 | [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)              | L'agent seul jusqu'à la bascule, et le modèle selon le mode          | Accepté, amendé par 0051                              |

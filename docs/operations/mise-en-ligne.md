@@ -1,9 +1,9 @@
 # Mise en ligne
 
-Les étapes 1 à 8 ont créé le site en ligne, le 2026-11-21
+Les étapes 1 à 7 ont créé le site en ligne, le 2026-11-21
 ([ADR 0020](../adr/0020-heberger-le-site-en-lecture.md)). Elles ne se refont que pour
-repartir de zéro : **sur le site en service, l'étape 4 effacerait ce que les admins ont
-saisi.** Pour envoyer une nouvelle version, aller à
+repartir de zéro. Sur le site en service, l'étape 4 est refusée, et
+[avec `--replace` elle effacerait tout](#ne-plus-recharger-la-v1). Pour envoyer une nouvelle version, aller à
 [Brancher la connexion Discord](#brancher-la-connexion-discord), point 3.
 
 Toutes les commandes se lancent dans **un seul terminal** (zsh), sans le
@@ -201,9 +201,9 @@ corepack pnpm --filter @arrakis/migrate-v1 load "$BACKUP" --organization=arrakis
 
 Les identifiants y sont réécrits : charger l'une ne touche jamais l'autre. Pour
 effacer les essais des admins et repartir de la dernière sauvegarde, relance la
-même commande : `--replace` vide l'organisation d'essai, et elle seule. Écris
-bien `--organization=arrakis-essai`, avec le `=` : sans lui, la commande
-s'arrête sans rien charger.
+même commande : `--replace` vide l'organisation d'essai, et elle seule. **Vérifie que
+`--organization=arrakis-essai` est bien là** : sans cette option, la commande vise la
+production et l'efface. S'il ne manque que le `=`, elle s'arrête sans rien charger.
 
 Charger la sauvegarde ne crée aucun admin : chacun le devient en se connectant
 avec Discord (section suivante).
