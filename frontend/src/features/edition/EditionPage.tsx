@@ -113,8 +113,12 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   const listed = registrationsListed(edition, today);
   const { registered, offered, mine, full, actions } = useRegistrations(edition, { listed, open });
   const league = leagueTable(data, today);
-  // Terminée, une ligue n'a plus de match à venir : un oubli de saisie n'en annonce pas.
-  const scheduled = status === 'completed' ? [] : data.scheduledMatches;
+  // Terminée, une ligue n'a plus de match à venir : un oubli de saisie n'en annonce pas. Ceux
+  // qu'un admin a annulés ou déclarés forfait restent (ADR 0064).
+  const scheduled =
+    status === 'completed'
+      ? data.scheduledMatches.filter(({ ruling }) => ruling !== null)
+      : data.scheduledMatches;
   const hasResults =
     matches.length > 0 || standings.length > 0 || league.length > 0 || scheduled.length > 0;
   const lineup = status === 'completed' ? ratedChampionLineup(data) : null;

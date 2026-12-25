@@ -245,13 +245,26 @@ export function attendance(matches: readonly EditionMatch[]): {
   };
 }
 
-/** Les lignes d'une ligue, groupées par journée dans l'ordre ; null pour les matchs sans journée. */
+/**
+ * Les lignes d'une ligue, groupées par journée dans l'ordre ; null pour les matchs sans journée.
+ * `ruled` sont ses matchs annulés ou perdus par forfait (ADR 0064) : ils suivent, dans leur journée.
+ */
 export function byMatchday(
   rows: readonly MatchRow[],
-): { readonly matchday: number | null; readonly rows: readonly MatchRow[] }[] {
-  return [...Map.groupBy(rows, (row) => row.matchday)]
-    .sort(([x], [y]) => (x ?? Infinity) - (y ?? Infinity))
-    .map(([matchday, grouped]) => ({ matchday, rows: grouped }));
+  ruled: readonly ScheduledMatch[] = [],
+): {
+  readonly matchday: number | null;
+  readonly rows: readonly MatchRow[];
+  readonly ruled: readonly ScheduledMatch[];
+}[] {
+  const matchdays = new Set([...rows, ...ruled].map(({ matchday }) => matchday));
+  return [...matchdays]
+    .sort((x, y) => (x ?? Infinity) - (y ?? Infinity))
+    .map((matchday) => ({
+      matchday,
+      rows: rows.filter((row) => row.matchday === matchday),
+      ruled: ruled.filter((match) => match.matchday === matchday).toSorted(compareScheduled),
+    }));
 }
 
 /** Les matchs à venir, groupés par journée dans l'ordre ; dans une journée, par heure. */

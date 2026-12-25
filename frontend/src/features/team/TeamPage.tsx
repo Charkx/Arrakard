@@ -14,7 +14,7 @@ import { Trail } from '../../shared/layout/Trail.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
 import { ScheduledMatchup } from '../../shared/matchup/ScheduledMatchup.tsx';
-import { compareScheduled } from '../../shared/scheduled-matches.ts';
+import { compareScheduled, leftToPlay } from '../../shared/scheduled-matches.ts';
 import { leagueTable } from '../../shared/league-table.ts';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { todayInParis } from '../../shared/today.ts';
@@ -132,7 +132,8 @@ function Team({ team }: { readonly team: TeamPageData }) {
 function League({ league, teamId }: { readonly league: TeamLeague; readonly teamId: string }) {
   const { t } = useI18n();
   const { edition, scheduledMatches, teamColors } = league;
-  const scheduled = scheduledMatches
+  // Un match annulé ou perdu par forfait se lit sur la page de la ligue.
+  const scheduled = leftToPlay(scheduledMatches)
     .filter(({ teams }) => teams.some(({ id }) => id === teamId))
     .toSorted(compareScheduled);
   return (

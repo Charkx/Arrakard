@@ -364,6 +364,15 @@ describe('reposer la question', () => {
     expect(loadLiveStatus).toHaveBeenCalledTimes(asked);
   });
 
+  it('un match de ce soir annulé n’en fait pas un jour de diffusion', async () => {
+    const cancelled = { ...LEAGUE_NIGHT, ruling: { kind: 'cancelled' } } as const;
+    const { loadLiveStatus } = await openHome(nobody, [LEAGUE], [cancelled]);
+
+    await wait(2 * MINUTE);
+
+    expect(loadLiveStatus).toHaveBeenCalledTimes(1);
+  });
+
   it('se fait aussi après un échec, un jour d’édition diffusée', async () => {
     const { loadLiveStatus } = await openHome(fails, [STREAMED_TODAY]);
 

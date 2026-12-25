@@ -929,6 +929,74 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
     expect(figures()).toEqual([['Journée en cours', '2']]);
   });
 
+  describe('annulés ou perdus par forfait (ADR 0064)', () => {
+    const cancelled = aScheduledMatch({ ruling: { kind: 'cancelled' } });
+    const forfeit = aScheduledMatch({
+      scheduledMatchId: 'sm-forfait',
+      matchday: 2,
+      ruling: { kind: 'forfeit', teamId: 't-1' },
+    });
+    const note = (name: string) =>
+      screen.getByRole('region', { name }).querySelector('.ev-ruled .ak-matchup-note')?.textContent;
+
+    it('se rangent dans leur journée, avec les matchs joués, et le disent', async () => {
+      openEdition(
+        { ...LEAGUE, streamed: true },
+        { matches: played, scheduledMatches: [cancelled, forfeit, later] },
+      );
+
+      expect(await days()).toEqual(['Journée 2', 'Journée 3', 'Journée 4 · à venir']);
+      expect(note('Journée 3')).toBe('J3 · ven. 18 déc., 21:00 · Annulé');
+      expect(note('Journée 2')).toBe(
+        'J2 · ven. 18 déc., 21:00 · Forfait de Les Phares · Victoire de Marées',
+      );
+      expect(screen.getAllByRole('link', { name: /^Fiche de match/ })).toHaveLength(1);
+    });
+
+    it('mettent le vainqueur en avant, sans score', async () => {
+      openEdition(LEAGUE, { matches: played, scheduledMatches: [forfeit] });
+
+      await days();
+      const day = screen.getByRole('region', { name: 'Journée 2' });
+      expect([...day.querySelectorAll('.ak-side.win')].map((side) => side.textContent)).toEqual([
+        expect.stringContaining('Marées'),
+      ]);
+      expect(day.querySelector('.ak-score')?.textContent).toBe('VS');
+      expect(day.querySelector('details')).toBeNull();
+    });
+
+    it('ne sont plus le prochain match ; un forfait compte pour le leader', async () => {
+      openEdition(LEAGUE, { scheduledMatches: [cancelled, forfeit, later] });
+
+      await days();
+      expect(figures()).toEqual([
+        ['Leader', 'MAR1 V · 0 D'],
+        ['Journée en cours', '4'],
+        ['Prochain match', 'PHA vs MARven. 8 janv. 2027, 20:30'],
+      ]);
+    });
+
+    it('restent visibles une fois la ligue terminée, sans la terminer eux-mêmes', async () => {
+      openEdition(
+        { ...LEAGUE, closedAt: '2026-12-14T10:00:00.000Z' },
+        { matches: played, scheduledMatches: [cancelled, later] },
+      );
+
+      expect(await days()).toContain('Journée 3');
+      expect(note('Journée 3')).toContain('Annulé');
+      expect(await days()).not.toContain('Journée 4 · à venir');
+    });
+
+    it('existent aussi en anglais', async () => {
+      localStorage.setItem('arrakis_lang', 'en');
+      openEdition(LEAGUE, { scheduledMatches: [cancelled, forfeit] });
+
+      await screen.findByRole('region', { name: 'Day 3' });
+      expect(note('Day 3')).toBe('D3 · Fri 18 Dec, 21:00 · Cancelled');
+      expect(note('Day 2')).toBe('D2 · Fri 18 Dec, 21:00 · Les Phares forfeited · Marées wins');
+    });
+  });
+
   it('existent aussi en anglais', async () => {
     localStorage.setItem('arrakis_lang', 'en');
     openEdition(LEAGUE, { scheduledMatches: [aScheduledMatch()] });

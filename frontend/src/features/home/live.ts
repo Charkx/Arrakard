@@ -1,6 +1,7 @@
 import { editionStatus, parisTime, type LiveStream } from '@arrakis/backend/domain';
 import { useEffect, useState } from 'react';
 import { useDataSource } from '../../data/DataContext.tsx';
+import { leftToPlay } from '../../shared/scheduled-matches.ts';
 import type { HomeAgenda, HomeData, HomeEdition } from './home.ts';
 
 const TWO_MINUTES = 2 * 60 * 1000;
@@ -72,7 +73,7 @@ export function useLive(streamedToday: boolean): readonly LiveStream[] {
 
 /**
  * Les éditions diffusées qui ont lieu au jour `today` (AAAA-MM-JJ). Une ligue dure plusieurs
- * semaines : ses jours sont ceux de ses matchs à venir (ADR 0062).
+ * semaines : ses jours sont ceux de ses matchs encore à jouer (ADR 0062).
  */
 export const streamedOn = (
   { editions, scheduledMatches }: Pick<HomeData, 'editions' | 'scheduledMatches'>,
@@ -82,7 +83,7 @@ export const streamedOn = (
     ({ editionId, streamed, date }) =>
       streamed &&
       (date === today ||
-        scheduledMatches.some(
+        leftToPlay(scheduledMatches).some(
           (match) => match.editionId === editionId && parisTime(match.startsAt).date === today,
         )),
   );

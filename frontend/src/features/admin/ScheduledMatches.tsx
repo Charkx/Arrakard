@@ -1,9 +1,13 @@
-import { leagueDivision, type EditionType } from '@arrakis/backend/domain';
+import {
+  leagueDivision,
+  type EditionType,
+  type ScheduledMatchRuling,
+} from '@arrakis/backend/domain';
 import { useRef, useState } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { focusArea, useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { compareScheduled, useKickoffText } from '../../shared/scheduled-matches.ts';
+import { compareScheduled, forfeitOf, useKickoffText } from '../../shared/scheduled-matches.ts';
 import { Confirmation } from './Confirmation.tsx';
 import { MatchTeam } from './MatchTeam.tsx';
 import {
@@ -15,12 +19,18 @@ import {
 } from './scheduled.ts';
 import { useCommand } from './useCommand.ts';
 
-/** Saisir, corriger et supprimer les matchs à venir d'une ligue (cas d'usage A15, ADR 0062). */
+/** Ce qu'une question demande de confirmer, sur un match à venir. */
+type Asked = 'cancel' | 'forfeit' | 'undo' | 'delete';
+
+/**
+ * Saisir, corriger et supprimer les matchs à venir d'une ligue (cas d'usage A15, ADR 0062), les
+ * marquer annulés ou perdus par forfait, et revenir en arrière (ADR 0064).
+ */
 export function ScheduledMatches({
   editionId,
   version,
   type,
-  form: { matches, teams },
+  form: { matches, teams, canRule },
   closedSeason,
   onChanged,
   onStale,
@@ -29,7 +39,7 @@ export function ScheduledMatches({
   readonly version: number;
   readonly type: EditionType;
   readonly form: ScheduledForm;
-  /** La saison de l'édition est clôturée : on ne peut plus que supprimer. */
+  /** La saison de l'édition est clôturée : on ne peut plus que supprimer, sauf un forfait. */
   readonly closedSeason: boolean;
   readonly onChanged: () => void;
   readonly onStale: () => void;
@@ -40,7 +50,10 @@ export function ScheduledMatches({
   const [draft, setDraft] = useState<ScheduledDraft>(BLANK_DRAFT);
   /** Le match à venir en correction ; null : la saisie en ajoute un. */
   const [correcting, setCorrecting] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{
+    readonly scheduledMatchId: string;
+    readonly asked: Asked;
+  } | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const entry = useRef<HTMLFormElement>(null);
@@ -94,15 +107,45 @@ export function ScheduledMatches({
       },
     );
   };
-  const remove = ({ scheduledMatchId }: AdminScheduledMatch) => {
-    send(
-      () => admin.deleteScheduledMatch(editionId, version, scheduledMatchId),
-      () => {
-        setConfirming(null);
-        if (correcting === scheduledMatchId) startOver();
-        setDone(t('admin.scheduled.deleted'));
-      },
+  const ask = (scheduledMatchId: string, asked: Asked, button: HTMLButtonElement) => {
+    opener.current = button;
+    clearFailure();
+    setDone(null);
+    setConfirming({ scheduledMatchId, asked });
+  };
+  /** Envoie la commande confirmée. Le match ne se corrige plus : sa correction en cours se ferme. */
+  const confirm = (scheduledMatchId: string, command: () => Promise<void>, message: string) => {
+    send(command, () => {
+      setConfirming(null);
+      if (correcting === scheduledMatchId) startOver();
+      setDone(message);
+    });
+  };
+  const rule = (scheduledMatchId: string, ruling: ScheduledMatchRuling | null) => {
+    confirm(
+      scheduledMatchId,
+      () => admin.ruleScheduledMatch(editionId, version, scheduledMatchId, ruling),
+      t(
+        ruling === null
+          ? 'admin.scheduled.undone'
+          : ruling.kind === 'cancelled'
+            ? 'admin.scheduled.cancelled'
+            : 'admin.scheduled.forfeited',
+      ),
     );
+  };
+  const answer = (scheduledMatchId: string, asked: Asked, forfeitTeamId: string) => {
+    if (asked === 'delete') {
+      confirm(
+        scheduledMatchId,
+        () => admin.deleteScheduledMatch(editionId, version, scheduledMatchId),
+        t('admin.scheduled.deleted'),
+      );
+    } else if (asked === 'forfeit') {
+      rule(scheduledMatchId, { kind: 'forfeit', teamId: forfeitTeamId });
+    } else {
+      rule(scheduledMatchId, asked === 'cancel' ? { kind: 'cancelled' } : null);
+    }
   };
 
   return (
@@ -112,24 +155,38 @@ export function ScheduledMatches({
           {t('admin.scheduled.title')}
         </h2>
         <p>{t('admin.scheduled.help')}</p>
+        {canRule && !closedSeason && <p>{t('admin.scheduled.ruleHelp')}</p>}
         {matches.length > 0 && (
           <ul className="admin-drafts-list" aria-labelledby="admin-scheduled">
             {matches.toSorted(compareScheduled).map((match) => {
-              const { scheduledMatchId, matchday, startsAt, played } = match;
+              const { scheduledMatchId, matchday, startsAt, played, ruling } = match;
               const [a, b] = match.teams;
               const names = { n: matchday, a: a.name, b: b.name };
+              const forfeit = forfeitOf(match);
+              const actions: readonly Asked[] = [
+                ...(closedSeason || played || !canRule
+                  ? []
+                  : ruling === null
+                    ? (['cancel', 'forfeit'] as const)
+                    : (['undo'] as const)),
+                // Un forfait compte au classement d'une saison clôturée : il y reste.
+                ...(played || (closedSeason && forfeit !== null) ? [] : (['delete'] as const)),
+              ];
               return (
                 <li key={scheduledMatchId} className="admin-draft admin-scheduled-row">
                   <span className="admin-draft-phase">
                     {t('edition.matchday.short', { n: matchday })} ·{' '}
                     <time dateTime={startsAt}>{writeKickoff(startsAt)}</time>
                     {played && ` · ${t('admin.scheduled.played')}`}
+                    {ruling?.kind === 'cancelled' && ` · ${t('matchup.cancelled')}`}
+                    {forfeit !== null &&
+                      ` · ${t('admin.scheduled.forfeitOf', { team: forfeit.loser.name })}`}
                   </span>
                   <MatchTeam name={a.name} tag={a.tag} />
                   <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
                   <MatchTeam name={b.name} tag={b.tag} />
                   <span className="admin-match-actions">
-                    {!closedSeason && (
+                    {!closedSeason && ruling === null && (
                       <button
                         type="button"
                         className="auth-button auth-button-secondary"
@@ -141,35 +198,37 @@ export function ScheduledMatches({
                         {t('admin.matches.correct')}
                       </button>
                     )}
-                    {!played && (
+                    {actions.map((asked) => (
                       <button
+                        key={asked}
                         type="button"
                         className="auth-button auth-button-secondary"
-                        aria-label={t('admin.scheduled.deleteLabel', names)}
+                        aria-label={t(`admin.scheduled.${asked}Label`, names)}
                         onClick={(event) => {
-                          opener.current = event.currentTarget;
-                          setDone(null);
-                          setConfirming(scheduledMatchId);
+                          ask(scheduledMatchId, asked, event.currentTarget);
                         }}
                       >
-                        {t('admin.matches.delete')}
+                        {t(
+                          asked === 'delete' ? 'admin.matches.delete' : `admin.scheduled.${asked}`,
+                        )}
                       </button>
-                    )}
+                    ))}
                   </span>
-                  {confirming === scheduledMatchId && (
-                    <Confirmation
-                      confirmLabel={t('admin.matches.deleteYes')}
+                  {confirming?.scheduledMatchId === scheduledMatchId && (
+                    <Question
+                      // Une autre question sur la même ligne repart de zéro, et prend le focus.
+                      key={confirming.asked}
+                      asked={confirming.asked}
+                      match={match}
                       busy={busy}
-                      onConfirm={() => {
-                        remove(match);
+                      onConfirm={(forfeitTeamId) => {
+                        answer(scheduledMatchId, confirming.asked, forfeitTeamId);
                       }}
                       onCancel={() => {
                         setConfirming(null);
                         opener.current?.focus();
                       }}
-                    >
-                      <p>{t('admin.scheduled.confirmDelete', names)}</p>
-                    </Confirmation>
+                    />
                   )}
                 </li>
               );
@@ -273,6 +332,56 @@ export function ScheduledMatches({
   );
 }
 
+const QUESTIONS = {
+  cancel: ['admin.scheduled.confirmCancel', 'admin.scheduled.cancelYes'],
+  forfeit: ['admin.scheduled.confirmForfeit', 'admin.scheduled.forfeitYes'],
+  undo: ['admin.scheduled.confirmUndo', 'admin.scheduled.undoYes'],
+  delete: ['admin.scheduled.confirmDelete', 'admin.matches.deleteYes'],
+} as const;
+
+/** La question d'un geste sur un match à venir ; pour un forfait, quelle équipe est forfait. */
+function Question({
+  asked,
+  match: { matchday, teams },
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  readonly asked: Asked;
+  readonly match: AdminScheduledMatch;
+  readonly busy: boolean;
+  /** L'équipe forfait ; vide pour les autres questions. */
+  readonly onConfirm: (forfeitTeamId: string) => void;
+  readonly onCancel: () => void;
+}) {
+  const { t } = useI18n();
+  const [forfeitTeamId, setForfeitTeamId] = useState('');
+  const [question, yes] = QUESTIONS[asked];
+  return (
+    <Confirmation
+      confirmLabel={t(yes)}
+      busy={busy}
+      incomplete={asked === 'forfeit' && forfeitTeamId === ''}
+      onConfirm={() => {
+        onConfirm(forfeitTeamId);
+      }}
+      onCancel={onCancel}
+    >
+      <p>{t(question, { n: matchday, a: teams[0].name, b: teams[1].name })}</p>
+      {asked === 'forfeit' && (
+        <div className="admin-form">
+          <TeamChoice
+            label={t('admin.scheduled.forfeitTeam')}
+            value={forfeitTeamId}
+            options={teams}
+            onChange={setForfeitTeamId}
+          />
+        </div>
+      )}
+    </Confirmation>
+  );
+}
+
 function TeamChoice({
   label,
   value,
@@ -281,7 +390,7 @@ function TeamChoice({
 }: {
   readonly label: string;
   readonly value: string;
-  readonly options: ScheduledForm['teams'];
+  readonly options: readonly { readonly id: string; readonly name: string }[];
   readonly onChange: (teamId: string) => void;
 }) {
   const { t } = useI18n();

@@ -46,7 +46,7 @@ import type { PlayerShift } from '../shared/rating-shifts/rating-shifts.ts';
 import type { TeamMember, TeamPageData } from '../features/team/team.ts';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
-import type { ScheduledMatch } from '../shared/scheduled-matches.ts';
+import { leftToPlay, type ScheduledMatch } from '../shared/scheduled-matches.ts';
 import { todayInParis } from '../shared/today.ts';
 import type { DataSource } from './data-source.ts';
 import { loadLiveStatus } from './live-status.ts';
@@ -981,6 +981,9 @@ export interface ScheduledMatchRow {
   readonly team_b_tag: string;
   readonly team_b_name: string;
   readonly played: boolean;
+  /** Absentes tant que la base n'a pas la migration 20261227100000 (ADR 0064) : il reste à jouer. */
+  readonly cancelled?: boolean;
+  readonly forfeit_team_id?: string | null;
 }
 
 export const toScheduledMatch = (row: ScheduledMatchRow): ScheduledMatch => ({
@@ -992,12 +995,21 @@ export const toScheduledMatch = (row: ScheduledMatchRow): ScheduledMatch => ({
     { id: row.team_a_id, tag: row.team_a_tag, name: row.team_a_name },
     { id: row.team_b_id, tag: row.team_b_tag, name: row.team_b_name },
   ],
+  ruling: toRuling(row),
 });
 
+function toRuling({
+  cancelled = false,
+  forfeit_team_id: teamId = null,
+}: ScheduledMatchRow): ScheduledMatch['ruling'] {
+  if (cancelled) return { kind: 'cancelled' };
+  return teamId === null ? null : { kind: 'forfeit', teamId };
+}
+
 /**
- * Les matchs à venir qui restent à jouer, d'une édition ou de toutes. Aucun si la lecture
- * échoue : ils complètent la page. C'est aussi ce qui arrive tant que la base en ligne n'a pas
- * la vue (ticket #38).
+ * Les matchs à venir qu'aucun match publié n'a joués, d'une édition ou de toutes. Aucun si la
+ * lecture échoue : ils complètent la page, et le classement de ligue se passe de ses forfaits.
+ * C'est aussi ce qui arrive tant que la base en ligne n'a pas la vue (ticket #38).
  */
 async function loadScheduledMatches(
   client: PostgrestClient,
@@ -1252,7 +1264,7 @@ async function loadCommentatorSheet(
   const [a, b] = [toTeam(teamIds[0]), toTeam(teamIds[1])];
   if (a === null || b === null) return null;
   // Dans l'ordre de l'adresse : le match retour inverse souvent les côtés.
-  const [match, another] = scheduled.filter(({ teams }) =>
+  const [match, another] = leftToPlay(scheduled).filter(({ teams }) =>
     teams.every(({ id }, side) => id === teamIds[side]),
   );
   return {
