@@ -15,7 +15,7 @@ describe('lazyAdminSource', () => {
         deleteMatch: () => Promise.resolve({ eventMvpRemoved: true }),
         changeEventMvp: () => Promise.resolve(),
         lastEditionChange: () => Promise.resolve(null),
-        latestRules: () => Promise.resolve('e1_e2' as const),
+        latestRules: () => Promise.resolve({ rules: 'e1_e2' as const, formulaNumber: 1 }),
         activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
         openSeason: () => Promise.resolve(),
         closeSeason: () => Promise.resolve(),
@@ -45,6 +45,9 @@ describe('lazyAdminSource', () => {
           }),
         publishEdition: () =>
           Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const }),
+        simulateRules: () =>
+          Promise.resolve({ previousRules: 'v1' as const, betweenSeasons: true, shifts: [] }),
+        publishPatchNote: () => Promise.resolve(),
         importEdition: () =>
           Promise.resolve({ matches: 3, createdPlayers: 0, createdTeams: 0, transfers: 0 }),
       }),
@@ -62,7 +65,7 @@ describe('lazyAdminSource', () => {
     });
     expect(await admin.deleteMatch('e-1', 2, 'm-1')).toEqual({ eventMvpRemoved: true });
     await admin.changeEventMvp('e-1', 2, null);
-    expect(await admin.latestRules()).toBe('e1_e2');
+    expect((await admin.latestRules()).rules).toBe('e1_e2');
     expect(await admin.activeSeason()).toEqual({ id: 's-3', name: 'Saison 3' });
     await admin.openSeason('Saison 4', 2027);
     await admin.closeSeason('s-3');
@@ -118,6 +121,13 @@ describe('lazyAdminSource', () => {
     ).toBe(3);
     expect((await admin.publicationPreview('e-1')).version).toBe(3);
     expect((await admin.publishEdition('e-1', 3, null)).publicationId).toBe('pub-1');
+    expect((await admin.simulateRules('e1_e2')).previousRules).toBe('v1');
+    await admin.publishPatchNote('e1_e2', {
+      title: 'Titre',
+      reason: 'Raison',
+      changeBefore: 'Avant',
+      changeAfter: 'Après',
+    });
     await admin.archiveEdition('e-1', 3);
     expect(load).toHaveBeenCalledOnce();
   });

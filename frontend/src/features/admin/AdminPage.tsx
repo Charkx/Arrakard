@@ -22,9 +22,10 @@ import {
   type AdminSeasonSection,
   type DraftMatch,
   type EditionChange,
-  type RatingRulesName,
+  type LatestRules,
 } from './admin.ts';
 import { NewEditionPanel } from './EditionFormPage.tsx';
+import { FormulaTab, PublishedNote, type JustPublishedNote } from './FormulaTab.tsx';
 import { Published, PublishTab, type JustPublished } from './PublishTab.tsx';
 import { SeasonPanel } from './SeasonPanel.tsx';
 import { Summary } from './Summary.tsx';
@@ -40,7 +41,7 @@ type State =
       readonly name: string;
       readonly editions: AdminEdition[];
       readonly activeSeason: ActiveSeason | null;
-      readonly rules: RatingRulesName;
+      readonly latest: LatestRules;
       /** La dernière modification de chaque édition qui a des brouillons, si elle en a une. */
       readonly lastChanges: ReadonlyMap<string, EditionChange | null>;
     };
@@ -52,7 +53,7 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
   // Le garde `isFreshAdmin` ne dit rien d'un refus : son motif se lit avant.
   const expired = user.role === 'admin' && user.adminExpired;
   if (!isFreshAdmin(user)) return { status: 'refused', expired };
-  const [editions, activeSeason, rules] = await Promise.all([
+  const [editions, activeSeason, latest] = await Promise.all([
     admin.editions(),
     admin.activeSeason(),
     admin.latestRules(),
@@ -67,7 +68,7 @@ async function loadAdmin(auth: AuthSource, admin: AdminSource): Promise<State> {
       ),
     ),
   );
-  return { status: 'ready', name: user.name, editions, activeSeason, rules, lastChanges };
+  return { status: 'ready', name: user.name, editions, activeSeason, latest, lastChanges };
 }
 
 const editionsWithDraftsOf = (editions: readonly AdminEdition[]) =>
@@ -83,7 +84,13 @@ const withoutDrafts = (state: State, publishedId: string): State =>
       }
     : state;
 
-type TabId = 'editions' | 'entry' | 'publish';
+/** Sans attendre la relecture : la formule publiée est en vigueur, avec le numéro suivant. */
+const withRules = (state: State, { rules }: JustPublishedNote): State =>
+  state.status === 'ready'
+    ? { ...state, latest: { rules, formulaNumber: state.latest.formulaNumber + 1 } }
+    : state;
+
+type TabId = 'editions' | 'entry' | 'publish' | 'formula';
 
 /** Un autre admin a modifié le brouillon à publier : qui, et depuis quand (#113, maquette `admin-saisie`). */
 function ChangeNotice({ change }: { readonly change: EditionChange }) {
@@ -112,6 +119,7 @@ export function AdminPage() {
   const [version, setVersion] = useState(0);
   const [published, setPublished] = useState<JustPublished | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [publishedNote, setPublishedNote] = useState<JustPublishedNote | null>(null);
   const [params, setParams] = useSearchParams();
   // L'édition affichée, que l'adresse retient pour le retour d'une autre page (#150).
   const [shownId, setShownId] = useState(params.get('edition'));
@@ -171,6 +179,9 @@ export function AdminPage() {
           {(state.status === 'error' || state.status === 'loading') && published !== null && (
             <Published published={published} />
           )}
+          {(state.status === 'error' || state.status === 'loading') && publishedNote !== null && (
+            <PublishedNote published={publishedNote} />
+          )}
         </>
       }
       loading={
@@ -185,7 +196,7 @@ export function AdminPage() {
         <>
           <Summary
             summary={summary}
-            rules={state.rules}
+            latest={state.latest}
             toPublish={toPublish}
             locked={publishing}
             onChoose={(editionId) => {
@@ -210,6 +221,7 @@ export function AdminPage() {
               { id: 'editions', label: t('admin.tab.editions') },
               { id: 'entry', label: t('admin.tab.entry') },
               { id: 'publish', label: t('admin.tab.publish') },
+              { id: 'formula', label: t('admin.tab.formula') },
             ]}
             selected={tab}
             onSelect={(id) => {
@@ -236,6 +248,17 @@ export function AdminPage() {
                   // Sans attendre la relecture : l'édition publiée n'a plus de brouillon.
                   setState((before) => withoutDrafts(before, done.editionId));
                   setShownId(null);
+                }}
+                onReload={reload}
+              />
+            )}
+            {tab === 'formula' && (
+              <FormulaTab
+                latest={state.latest}
+                published={publishedNote}
+                onPublished={(done) => {
+                  setPublishedNote(done);
+                  setState((before) => withRules(before, done));
                 }}
                 onReload={reload}
               />

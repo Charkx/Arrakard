@@ -7,10 +7,12 @@ import type {
   EditionType,
   Prestige,
   PublicationPreview,
+  RatingRulesName,
+  RatingShift,
   RiotAccount,
   Tier,
 } from '@arrakis/backend/domain';
-import type { AdminEdition, RatingRulesName, SeasonStatus } from '../features/admin/admin.ts';
+import type { AdminEdition, SeasonStatus } from '../features/admin/admin.ts';
 import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
 import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { PublicationResult } from '../features/admin/preview.ts';
@@ -26,7 +28,15 @@ import {
 import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
-import { organizationId, toLook, UNKNOWN_VIEW, UUID, type LookRow } from './supabase-source.ts';
+import {
+  loadShiftPlayers,
+  organizationId,
+  toLook,
+  toPlayerShifts,
+  UNKNOWN_VIEW,
+  UUID,
+  type LookRow,
+} from './supabase-source.ts';
 
 /** Le code de Postgres pour une colonne que la base n'a pas. */
 const UNKNOWN_COLUMN = '42703';
@@ -329,14 +339,17 @@ export function supabaseSession(
       if (error) throw error;
       const latest = await db
         .from('patch_notes_view')
-        .select('rules')
+        .select('rules, formula_number')
         .eq('organization_id', data.id)
         .order('formula_number', { ascending: false })
         .limit(1)
-        .overrideTypes<{ rules: RatingRulesName }[], { merge: false }>();
+        .overrideTypes<{ rules: RatingRulesName; formula_number: number }[], { merge: false }>();
       // Le site déployé ne doit pas devancer la base (ticket #38).
       if (latest.error && latest.error.code !== UNKNOWN_VIEW) throw latest.error;
-      return latest.data?.[0]?.rules ?? data.rating_rules;
+      const [last] = latest.data ?? [];
+      return last
+        ? { rules: last.rules, formulaNumber: last.formula_number }
+        : { rules: data.rating_rules, formulaNumber: 0 };
     },
     async activeSeason() {
       const db = rest(await accessToken());
@@ -661,6 +674,26 @@ export function supabaseSession(
         ...(eventMvpPlayerId !== null && { eventMvpPlayerId }),
       })) as PublicationResult;
       return { publicationId, announcement };
+    },
+    async simulateRules(rules) {
+      const db = rest(await accessToken());
+      const [outcome, players] = await Promise.all([
+        command('simulate-rules', { rules }),
+        organizationId(db, organizationSlug).then((id) => loadShiftPlayers(db, id)),
+      ]);
+      const simulation = outcome as {
+        previousRules: RatingRulesName;
+        seasonId: string | null;
+        players: readonly RatingShift[];
+      };
+      return {
+        previousRules: simulation.previousRules,
+        betweenSeasons: simulation.seasonId === null,
+        shifts: toPlayerShifts(simulation.players, players),
+      };
+    },
+    async publishPatchNote(rules, { title, reason, changeBefore, changeAfter }) {
+      await command('publish-patch-note', { rules, title, reason, changeBefore, changeAfter });
     },
     async archiveEdition(editionId, version) {
       await command('archive-edition', { editionId, version });

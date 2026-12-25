@@ -261,6 +261,8 @@ dépôt, ni dans une conversation.
    **Avant la première note de patch**
    ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)), renvoie toute
    cette liste : une ancienne fonction recalculerait avec la formule d'origine.
+   L'onglet « Simuler la formule » de l'espace admin a besoin de `simulate-rules`
+   et de `publish-patch-note` ; sans elles, il le dit et le reste marche.
 
    **Exception : l'inscription**
    ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Pour la migration

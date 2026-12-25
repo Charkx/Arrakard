@@ -437,6 +437,8 @@ export const REFUSED: AdminSource = {
   importEdition: refused,
   publicationPreview: refused,
   publishEdition: refused,
+  simulateRules: refused,
+  publishPatchNote: refused,
 };
 
 /** Une source qui sert des données en mémoire, ou qui échoue. */
