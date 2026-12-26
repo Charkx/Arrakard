@@ -48,7 +48,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | A1  | **Importer une édition** depuis un fichier Excel, en **brouillon**, avec détection des réimports, des joueurs inconnus, des équipes inconnues et des **transferts**               | T2              |
 | A2  | Corriger un match ou une performance, en brouillon ou déjà publié                                                                                                                 | T2              |
 | A3  | Créer, modifier, archiver une édition (y compris événements externes sans matchs) ; la **clôturer** quand les faits ne suffisent pas à la terminer                                | T2              |
-| A4  | Gérer les équipes et les rosters : créer, transférer un joueur, archiver                                                                                                          | T2              |
+| A4  | Gérer les équipes et les rosters : créer, transférer un joueur, archiver, restaurer, changer de division                                                                          | T2              |
 | A5  | **Fusionner** deux profils qui désignent le même joueur                                                                                                                           | T2              |
 | A6  | Lier une carte à un compte Discord                                                                                                                                                | T2              |
 | A7  | Ouvrir et clôturer une **saison** (la clôture fige les notes de la saison)                                                                                                        | T2              |
