@@ -15,9 +15,9 @@ const SEASON_3: AlbumSeason = { ...SEASON_2, seasonId: 's-3', name: 'Saison 3', 
 const LANTERNE = anEntry({ playerId: 'p-1', nickname: 'Lanterne', rating: 91, tier: 'elite' });
 const HAUBAN = anEntry({ playerId: 'p-2', nickname: 'Hauban', rating: 77, editionsPlayed: 5 });
 
-const NAMES = new Map([
-  ['p-1', 'Lanterne'],
-  ['p-2', 'Hauban'],
+const WINNERS = new Map([
+  ['p-1', { nickname: 'Lanterne', archived: false }],
+  ['p-2', { nickname: 'Hauban', archived: false }],
 ]);
 
 const openAlbum = (album: Partial<AlbumData>, address = '/album') =>
@@ -59,10 +59,12 @@ describe('la saison de l’album', () => {
     ).toEqual(['Lanterne', 'Hauban']);
   });
 
-  it('garde la carte d’un joueur archivé depuis', async () => {
+  it('garde la carte d’un joueur archivé depuis, sans lien vers sa page retirée', async () => {
     openAlbum({ players: [{ ...HAUBAN, archived: true }] });
 
-    expect(await screen.findByRole('link', { name: 'Hauban' })).toBeDefined();
+    const cards = await screen.findByRole('list', { name: 'Les cartes figées' });
+    expect(within(cards).getByText('Hauban')).toBeDefined();
+    expect(within(cards).queryByRole('link')).toBeNull();
   });
 
   it('marque la saison en cours comme un aperçu, avec sa fin prévue', async () => {
@@ -143,7 +145,7 @@ describe('la saison de l’album', () => {
 describe('les récompenses de l’album', () => {
   const rewarded = (...rewards: NonNullable<AlbumData['rewards']>) => ({
     players: [LANTERNE, HAUBAN],
-    winnerNames: NAMES,
+    winners: WINNERS,
     rewards,
   });
 
@@ -182,12 +184,27 @@ describe('les récompenses de l’album', () => {
   it('nomme un roi des MVP qui n’a pas de note de saison', async () => {
     openAlbum({
       ...rewarded({ kind: 'mostEventMvps', playerId: 'p-9', titles: 3 }),
-      winnerNames: new Map([['p-9', 'Vigie']]),
+      winners: new Map([['p-9', { nickname: 'Vigie', archived: false }]]),
     });
 
     const king = await reward('Roi des MVP');
     expect(king.getByRole('link', { name: 'Vigie' }).getAttribute('href')).toBe('/player/p-9');
     expect(king.getByText('3 titres de MVP de soirée')).toBeDefined();
+  });
+
+  it.each([
+    ['avec sa carte', 'p-2'],
+    ['sans carte', 'p-9'],
+  ])('nomme un gagnant archivé %s, sans lien vers sa page retirée', async (_case, playerId) => {
+    openAlbum({
+      players: [{ ...HAUBAN, archived: true }],
+      winners: new Map([[playerId, { nickname: 'Hauban', archived: true }]]),
+      rewards: [{ kind: 'mostEventMvps', playerId, titles: 3 }],
+    });
+
+    const king = await reward('Roi des MVP');
+    expect(king.getAllByText('Hauban').length).toBeGreaterThan(0);
+    expect(king.queryByRole('link')).toBeNull();
   });
 
   it('montre les deux joueurs du duo et leur bilan ensemble', async () => {

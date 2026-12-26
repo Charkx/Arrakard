@@ -136,6 +136,7 @@ const HOME = {
   plannedEndDate: null,
   lastRecap: null,
   playedEditions: [],
+  mostEventMvps: null,
   league: null,
   seasonUnread: false,
   leagueUnread: false,
