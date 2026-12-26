@@ -332,7 +332,9 @@ describe('la déconnexion depuis le menu', () => {
 
     const signIn = await bar().findByRole('link', { name: 'Se connecter' });
     expect(auth.signOut).toHaveBeenCalledOnce();
-    expect(document.activeElement).toBe(signIn);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(signIn);
+    });
     expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
   });
 
