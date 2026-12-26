@@ -14,6 +14,7 @@ const ONGOING: LeagueFacts['edition'] = {
   hasPublishedResults: true,
   hasPublishedFinal: false,
   closedAt: null,
+  seasonClosed: false,
 };
 const COMPLETED = { ...ONGOING, closedAt: '2026-12-14T10:00:00.000Z' };
 
@@ -78,5 +79,27 @@ describe('un forfait au classement de ligue (ADR 0064)', () => {
       '1 PHA 1-0',
       '2 MAR 0-1',
     ]);
+  });
+});
+
+describe('une équipe qui change de division (#235)', () => {
+  const matches = [won('PHA', 'MAR')];
+  // Les Phares, qui y ont joué, descendent ; les Brisants, qui n'y ont pas joué, en font partie.
+  const teamColors = TEAMS.map((team) =>
+    team.tag === 'PHA' ? { ...team, divisions: ['div2' as const] } : team,
+  );
+
+  it('ne change pas une ligue terminée', () => {
+    expect(lines({ edition: COMPLETED, matches, teamColors })).toEqual(['1 PHA 1-0', '2 MAR 0-1']);
+  });
+
+  it('ne change pas une ligue d’une saison clôturée, même sans finale', () => {
+    const edition = { ...ONGOING, seasonClosed: true };
+
+    expect(lines({ edition, matches, teamColors })).toEqual(['1 PHA 1-0', '2 MAR 0-1']);
+  });
+
+  it('garde dans la ligue en cours l’équipe partie qui y a joué', () => {
+    expect(lines({ matches, teamColors })).toEqual(['1 PHA 1-0', '2 BRI 0-0', '3 MAR 0-1']);
   });
 });

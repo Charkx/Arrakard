@@ -7,14 +7,17 @@ const teamTag = z
   .toUpperCase()
   .regex(/^[A-Z]{2,4}$/);
 
+/** Les divisions d'une équipe, peut-être aucune. */
+const teamDivisions = z
+  .array(z.enum(['div1', 'div2']))
+  .refine((divisions) => new Set(divisions).size === divisions.length, 'Division en double.');
+
 /** L'entrée de « créer une équipe » : son tag, son nom et ses divisions. */
 export const createTeamRequest = z.strictObject({
   organizationId: z.guid(),
   tag: teamTag,
   name: z.string().trim().min(1).max(80),
-  divisions: z
-    .array(z.enum(['div1', 'div2']))
-    .refine((divisions) => new Set(divisions).size === divisions.length, 'Division en double.'),
+  divisions: teamDivisions,
 });
 
 /** L'entrée de « transférer un joueur » : sa nouvelle place, ou null s'il quitte son équipe. */
@@ -35,8 +38,21 @@ export const changeTeamColorRequest = z.strictObject({
     .nullable(),
 });
 
+/** L'entrée de « changer les divisions d'une équipe » : toutes celles qu'elle a désormais. */
+export const changeTeamDivisionsRequest = z.strictObject({
+  organizationId: z.guid(),
+  teamId: z.guid(),
+  divisions: teamDivisions,
+});
+
 /** L'entrée de « archiver une équipe ». */
 export const archiveTeamRequest = z.strictObject({
+  organizationId: z.guid(),
+  teamId: z.guid(),
+});
+
+/** L'entrée de « restaurer une équipe » archivée. */
+export const restoreTeamRequest = z.strictObject({
   organizationId: z.guid(),
   teamId: z.guid(),
 });
@@ -44,4 +60,6 @@ export const archiveTeamRequest = z.strictObject({
 export type CreateTeamRequest = z.infer<typeof createTeamRequest>;
 export type TransferPlayerRequest = z.infer<typeof transferPlayerRequest>;
 export type ChangeTeamColorRequest = z.infer<typeof changeTeamColorRequest>;
+export type ChangeTeamDivisionsRequest = z.infer<typeof changeTeamDivisionsRequest>;
 export type ArchiveTeamRequest = z.infer<typeof archiveTeamRequest>;
+export type RestoreTeamRequest = z.infer<typeof restoreTeamRequest>;

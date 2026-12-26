@@ -130,8 +130,15 @@ export { transferPlayer } from './commands/transfer-player.ts';
 export type { TransferPlayerInput, TransferPlayerOutcome } from './commands/transfer-player.ts';
 export { changeTeamColor } from './commands/change-team-color.ts';
 export type { ChangeTeamColorInput, ChangeTeamColorOutcome } from './commands/change-team-color.ts';
+export { changeTeamDivisions } from './commands/change-team-divisions.ts';
+export type {
+  ChangeTeamDivisionsInput,
+  ChangeTeamDivisionsOutcome,
+} from './commands/change-team-divisions.ts';
 export { archiveTeam } from './commands/archive-team.ts';
 export type { ArchiveTeamInput, ArchiveTeamOutcome } from './commands/archive-team.ts';
+export { restoreTeam } from './commands/restore-team.ts';
+export type { RestoreTeamInput, RestoreTeamOutcome } from './commands/restore-team.ts';
 export type {
   NewTeam,
   PlayerPlace,

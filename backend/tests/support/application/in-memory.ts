@@ -619,6 +619,14 @@ export function inMemoryStore(): InMemoryStore {
           teams.set(teamId, { ...team, color });
         });
       },
+      changeDivisions(organizationId, teamId, divisions) {
+        return Promise.resolve().then(() => {
+          const { teams } = find(organizationId);
+          const team = teams.get(teamId);
+          if (!team) throw new Error(`Équipe ${teamId} introuvable.`);
+          teams.set(teamId, { ...team, divisions });
+        });
+      },
       archive(organizationId, teamId, archivedAt, on) {
         return Promise.resolve().then(() => {
           const organization = find(organizationId);
@@ -631,6 +639,14 @@ export function inMemoryStore(): InMemoryStore {
               stints[stints.length - 1] = { ...current, leftOn: on };
             }
           }
+        });
+      },
+      restore(organizationId, teamId) {
+        return Promise.resolve().then(() => {
+          const { teams } = find(organizationId);
+          const team = teams.get(teamId);
+          if (!team) throw new Error(`Équipe ${teamId} introuvable.`);
+          teams.set(teamId, { ...team, archivedAt: null });
         });
       },
       playerPlace(organizationId, playerId) {

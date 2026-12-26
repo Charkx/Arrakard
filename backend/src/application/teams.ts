@@ -44,11 +44,19 @@ export interface TeamRepository {
   create(organizationId: string, team: NewTeam): Promise<string>;
   /** Donne sa couleur à l'équipe, ou la retire (null). */
   changeColor(organizationId: string, teamId: string, color: string | null): Promise<void>;
+  /** Remplace ses divisions par celles-ci. */
+  changeDivisions(
+    organizationId: string,
+    teamId: string,
+    divisions: readonly Division[],
+  ): Promise<void>;
   /**
    * L'archive à cet instant ISO, et termine ce jour-là (AAAA-MM-JJ) les
    * passages en cours de ses joueurs.
    */
   archive(organizationId: string, teamId: string, archivedAt: string, on: string): Promise<void>;
+  /** Annule son archivage, sans rouvrir les passages qu'il a terminés. */
+  restore(organizationId: string, teamId: string): Promise<void>;
   /**
    * Le joueur de cette organisation et son passage en cours, ou `undefined`,
    * aussi pour un profil fusionné : il n'est plus un joueur, mais un renvoi.
