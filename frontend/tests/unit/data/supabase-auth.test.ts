@@ -702,6 +702,27 @@ describe('les équipes, lues et envoyées par un admin', () => {
   });
 });
 
+describe('renommer un joueur', () => {
+  it('envoie le pseudo, et si l’admin accepte un homonyme', async () => {
+    const sent = record({ 'rename-player': () => Response.json({}) });
+    const { admin } = supabaseSession(CONFIG);
+
+    await admin.renamePlayer('p-1', 'Mistral', true);
+
+    expect(sent).toMatchObject([
+      {
+        path: '/functions/v1/rename-player',
+        body: {
+          organizationId: 'o-1',
+          playerId: 'p-1',
+          nickname: 'Mistral',
+          homonymAccepted: true,
+        },
+      },
+    ]);
+  });
+});
+
 describe('les chaînes suivies', () => {
   it('se lisent dans l’ordre choisi par les admins', async () => {
     record({ followed_channels: () => Response.json([{ login: 'deux' }, { login: 'un' }]) });

@@ -1,7 +1,7 @@
 import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
-import type { AdminSource } from '../../data/admin-source.ts';
+import { CommandFailed, type AdminSource } from '../../data/admin-source.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -14,7 +14,7 @@ import { useCommand } from './useCommand.ts';
 
 const readProfiles = (admin: AdminSource) => admin.profiles();
 
-/** Les profils : fusionner un double, lier une carte à Discord (cas d'usage A5 et A6, ADR 0034). */
+/** Les profils : renommer un joueur, fusionner un double, lier une carte à Discord (ADR 0004 et 0034). */
 export function ProfilesPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readProfiles);
@@ -40,6 +40,7 @@ export function ProfilesPage() {
     >
       {state.status === 'ready' && (
         <>
+          <RenamePanel profiles={state.data} onChanged={reload} />
           <MergePanel profiles={state.data} onChanged={reload} />
           <DiscordPanel profiles={state.data} onChanged={reload} />
         </>
@@ -76,6 +77,112 @@ function ProfileSelect({
         ))}
       </select>
     </label>
+  );
+}
+
+/** Un renommage que le serveur retient : un autre joueur est connu sous ce pseudo. */
+interface HomonymQuestion {
+  readonly playerId: string;
+  readonly from: string;
+  readonly to: string;
+}
+
+function RenamePanel({
+  profiles,
+  onChanged,
+}: {
+  readonly profiles: readonly AdminProfile[];
+  readonly onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  const admin = useAdminSource();
+  const [chosen, setChosen] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [question, setQuestion] = useState<HomonymQuestion | null>(null);
+  const { ref: renameButton, giveBack } = useFocusReturn();
+  const { busy, failure, send, clearFailure } = useCommand(onChanged);
+  const playerId = listedOr(
+    chosen,
+    profiles.map((p) => p.id),
+  );
+
+  const rename = (event: SyntheticEvent) => {
+    event.preventDefault();
+    const from = profiles.find((p) => p.id === playerId)?.nickname ?? '';
+    send(
+      async () => {
+        try {
+          await admin.renamePlayer(playerId, nickname, false);
+          return null;
+        } catch (error) {
+          // Ce n'est pas un échec : le serveur attend que l'admin accepte l'homonyme.
+          if (error instanceof CommandFailed && error.reason === 'homonym') {
+            return { playerId, from, to: nickname.trim() };
+          }
+          throw error;
+        }
+      },
+      (homonym) => {
+        setQuestion(homonym);
+        if (homonym === null) setNickname('');
+      },
+    );
+  };
+  /** Le formulaire revient, et le focus à son bouton. */
+  const close = () => {
+    giveBack();
+    clearFailure();
+    setQuestion(null);
+  };
+
+  return (
+    <section className="admin-panel" aria-label={t('admin.profiles.rename')}>
+      <h2 className="admin-season-title">{t('admin.profiles.rename')}</h2>
+      <div className="admin-panel-body">
+        {question !== null ? (
+          <Confirmation
+            confirmLabel={t('admin.profiles.homonymYes')}
+            busy={busy}
+            onConfirm={() => {
+              send(
+                () => admin.renamePlayer(question.playerId, question.to, true),
+                () => {
+                  setNickname('');
+                  close();
+                },
+              );
+            }}
+            onCancel={close}
+          >
+            <p>{t('admin.profiles.homonym', { from: question.from, to: question.to })}</p>
+          </Confirmation>
+        ) : (
+          <form className="admin-form" onSubmit={rename}>
+            <ProfileSelect
+              label={t('admin.profiles.renamed')}
+              profiles={profiles}
+              value={playerId}
+              onChange={setChosen}
+            />
+            <label>
+              {t('admin.profiles.newNickname')}
+              <input
+                value={nickname}
+                required
+                onChange={(e) => {
+                  setNickname(e.target.value);
+                }}
+              />
+            </label>
+            <button ref={renameButton} type="submit" className="auth-button" aria-disabled={busy}>
+              {t('admin.profiles.renameButton')}
+            </button>
+          </form>
+        )}
+        {question === null && <p>{t('admin.profiles.renameEffect')}</p>}
+        {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+      </div>
+    </section>
   );
 }
 
