@@ -846,6 +846,8 @@ interface EditionsViewRow {
   readonly name: string;
   readonly type: ListedEdition['type'];
   readonly date: string;
+  // Absente tant que la base en ligne n'a pas la migration de l'heure de début (ticket #227).
+  readonly start_time?: string | null;
   readonly subtitle: string | null;
   readonly location: string | null;
   readonly banner_pattern: BannerPattern | null;
@@ -878,6 +880,7 @@ async function loadEditions(
     name: row.name,
     type: row.type,
     date: row.date,
+    startTime: toStartTime(row.start_time),
     subtitle: row.subtitle,
     location: row.location,
     bannerPattern: row.banner_pattern,
@@ -1452,13 +1455,20 @@ interface EditionPageRow {
   readonly season_status?: 'open' | 'closed' | null;
   // Absente tant que la base n'a pas la migration du barème (ticket #109).
   readonly scoring?: unknown;
+  // Absente tant que la base n'a pas la migration de l'heure de début (ticket #227).
+  readonly start_time?: string | null;
 }
+
+/** L'heure que la base écrit « 20:30:00 », sans ses secondes ; null si elle manque. */
+export const toStartTime = (time: string | null | undefined): string | null =>
+  time?.slice(0, 5) ?? null;
 
 const toHeader = (r: EditionPageRow): EditionHeader => ({
   editionId: r.edition_id,
   name: r.name,
   type: r.type,
   date: r.date,
+  startTime: toStartTime(r.start_time),
   subtitle: r.subtitle ?? null,
   location: r.location,
   description: r.description,

@@ -8,6 +8,7 @@ import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#
 import { aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
+  vi.stubEnv('TZ', 'Europe/Paris');
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T21:40:00Z') });
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
 });
@@ -15,6 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
@@ -106,6 +108,29 @@ describe('le prochain événement', () => {
     expect(linksIn(zone)).toContainEqual(['Voir l’événement', '/event/e-ih']);
     expect(within(zone).queryByRole('button')).toBeNull();
     expect(registrations).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['2026-12-15T17:10:00Z', 'Dans 2 heures'],
+    ['2026-12-15T19:15:00Z', 'Dans 45 minutes'],
+    ['2026-12-15T21:40:00Z', 'Aujourd’hui'],
+  ])('le jour même, compte jusqu’à l’heure de début : à %s, « %s »', async (now, label) => {
+    vi.setSystemTime(new Date(now));
+    openWith({ ...INHOUSE, date: '2026-12-15', startTime: '21:00' });
+
+    const zone = await nextEdition('ArrakIn House #6');
+    expect([...zone.querySelectorAll('p')].map((line) => line.textContent)).toEqual([
+      'mardi 15 décembre à 21:00',
+      label,
+    ]);
+  });
+
+  it('donne l’heure de début après la date, avant le jour même', async () => {
+    openWith({ ...INHOUSE, startTime: '21:00' });
+
+    expect((await nextEdition('ArrakIn House #6')).textContent).toContain(
+      'Prochain événement · dimanche 20 décembre à 21:00',
+    );
   });
 
   it('sans événement à venir, le dit et mène aux événements', async () => {
@@ -247,6 +272,26 @@ describe('l’agenda', () => {
       ['Ligue des Marées', '/event/e-l'],
       ['Calendrier', '/events'],
       ['LAN d’hiver', '/event/e-lan'],
+    ]);
+  });
+
+  it('donne l’heure de début des éditions qui suivent, et la tait une fois le jour passé', async () => {
+    openWith(
+      TOURNAMENT,
+      aHeader({ name: 'LAN d’hiver', type: 'lan', date: '2027-02-13', startTime: '10:00' }),
+      aHeader({
+        editionId: 'e-l',
+        name: 'Ligue des Marées',
+        type: 'league_div2',
+        date: '2026-12-04',
+        startTime: '21:00',
+      }),
+    );
+
+    const rows = within(await agenda()).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Ligue des MaréesLigue · Division 24 déc.',
+      'LAN d’hiver10:00 · LAN13 févr. 2027',
     ]);
   });
 

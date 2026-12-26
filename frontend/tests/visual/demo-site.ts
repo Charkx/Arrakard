@@ -747,6 +747,7 @@ export const DEMO_SITE: SiteData = {
       name: 'Tournoi de Noël',
       type: 'tournament',
       date: '2026-12-20',
+      startTime: '20:00',
       subtitle: 'Édition spéciale fêtes',
       bannerPattern: 'snow',
       streamed: true,
@@ -755,6 +756,7 @@ export const DEMO_SITE: SiteData = {
       name: 'LAN des gardiens de phare et de tous les équipages du grand large',
       type: 'lan',
       date: '2027-02-13',
+      startTime: '10:00',
       location: 'Port-Louis',
       subtitle: 'LAN communautaire, 40 places',
     }),
@@ -967,7 +969,12 @@ export const DEMO_SITE: SiteData = {
     }),
     'e-pleine': anUpcomingInhouse({ editionId: 'e-pleine', capacity: 12 }),
     // Le jour de la soirée : la liste sans le bouton (ADR 0054).
-    'e-soir': anUpcomingInhouse({ editionId: 'e-soir', date: '2026-12-15', capacity: 40 }),
+    'e-soir': anUpcomingInhouse({
+      editionId: 'e-soir',
+      date: '2026-12-15',
+      startTime: '23:30',
+      capacity: 40,
+    }),
     'e-noel': {
       ...NO_RESULT,
       edition: aHeader({
@@ -975,6 +982,7 @@ export const DEMO_SITE: SiteData = {
         name: 'Tournoi de Noël',
         type: 'tournament',
         date: '2026-12-20',
+        startTime: '20:00',
         subtitle: 'Édition spéciale fêtes',
         bannerPattern: 'snow',
         streamed: true,
@@ -1030,7 +1038,13 @@ export const DEMO_SITE: SiteData = {
 /** Les éditions de l'accueil, autour de la prochaine. */
 const HOME_AGENDA = [
   HOME_LEAGUE,
-  aHeader({ editionId: 'e-lan-2', name: 'LAN d’hiver', type: 'lan', date: '2027-02-13' }),
+  aHeader({
+    editionId: 'e-lan-2',
+    name: 'LAN d’hiver',
+    type: 'lan',
+    date: '2027-02-13',
+    startTime: '10:00',
+  }),
   aHeader({
     editionId: 'e-port',
     name: 'Fête du port',
@@ -1042,6 +1056,7 @@ const HOME_INHOUSE = aHeader({
   editionId: 'e-ih',
   name: 'ArrakIn House #6',
   date: '2026-12-20',
+  startTime: '21:00',
   subtitle: 'Nuit des lanternes',
   streamed: true,
   capacity: 40,
@@ -1110,13 +1125,17 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
         name: 'Tournoi de Noël de tous les équipages du grand large',
         type: 'tournament',
         date: '2026-12-20',
+        startTime: '20:00',
         subtitle: 'Édition spéciale fêtes',
         streamed: true,
       }),
       ...HOME_AGENDA,
     ],
   },
-  'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
+  'jour-j': {
+    ...HOME,
+    editions: [{ ...HOME_INHOUSE, date: '2026-12-15', startTime: '23:30' }, ...HOME_AGENDA],
+  },
   'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null, league: null },
   'saison-sans-match': {
     ...HOME,
@@ -1256,6 +1275,7 @@ const anAdminInhouse = (editionId: string): NonNullable<EditionForm['edition']> 
   subtitle: 'Nuit sans lune',
   type: 'inhouse',
   date: ['e-soir', 'e-jouee'].includes(editionId) ? '2026-12-15' : '2026-12-22',
+  startTime: '20:30',
   seasonId: 's-3',
   prestige: 'normal',
   location: null,
@@ -1348,6 +1368,7 @@ export const DEMO_ADMIN: AdminSource = {
     }),
   editionForm: (editionId) =>
     Promise.resolve({
+      knowsStartTime: true,
       edition:
         editionId === null
           ? null

@@ -93,7 +93,8 @@ export function servingDrafts(editions: AdminEdition[], changes: Partial<AdminSo
       }),
     latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     activeSeason: () => Promise.resolve(null),
-    editionForm: () => Promise.resolve({ edition: null, seasons: [], players: [] }),
+    editionForm: () =>
+      Promise.resolve({ edition: null, seasons: [], players: [], knowsStartTime: true }),
     draftMatches: vi.fn((editionId: string) => Promise.resolve([draftOf(editionId)])),
     publicationPreview: vi.fn((editionId: string) => Promise.resolve(previewOf(editionId))),
     publishEdition: vi.fn((editionId: string, _version: number, _mvp: string | null) => {

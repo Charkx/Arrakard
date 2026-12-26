@@ -77,6 +77,28 @@ describe('lire l’en-tête d’une édition', () => {
   });
 });
 
+describe('lire l’heure de début d’une édition', () => {
+  it('garde les heures et les minutes, sur sa page, l’accueil et la liste', async () => {
+    const row = { edition_id: EDITION_ID, start_time: '20:30:00' };
+    serveEdition(row, { editions_view: [{ ...row, final_games: [] }] });
+    const source = supabaseSource();
+
+    expect((await source.loadEdition(EDITION_ID))?.edition.startTime).toBe('20:30');
+    expect((await source.loadHome()).editions[0]?.startTime).toBe('20:30');
+    expect((await source.loadEditions())[0]?.startTime).toBe('20:30');
+  });
+
+  it('n’en donne aucune tant que la base en ligne n’a pas la colonne', async () => {
+    const row = { edition_id: EDITION_ID };
+    serveEdition(row, { editions_view: [{ ...row, final_games: [] }] });
+    const source = supabaseSource();
+
+    expect((await source.loadEdition(EDITION_ID))?.edition.startTime).toBeNull();
+    expect((await source.loadHome()).editions[0]?.startTime).toBeNull();
+    expect((await source.loadEditions())[0]?.startTime).toBeNull();
+  });
+});
+
 describe('lire la plus grosse progression d’une édition', () => {
   const aRiser = (nickname: string, before: number, after: number, playerId = nickname) => ({
     player_id: playerId,
