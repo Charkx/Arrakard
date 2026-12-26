@@ -20,6 +20,14 @@
   animation-play-state: paused !important;
 }
 
+/* Figée, dans une rangée : comme la maquette, rien ne bouge. */
+.pch-static,
+.pch-static *,
+.pch-static *::before,
+.pch-static *::after {
+  animation: none !important;
+}
+
 .pch-frame {
   --rx: 0deg;
   --ry: 0deg;
@@ -657,19 +665,19 @@
   border-left: 0;
   border-top: 0;
 }
-.pch-frame:hover .pch-hud .tl {
+.pch-frame:not(.pch-static):hover .pch-hud .tl {
   top: 10px;
   left: 10px;
 }
-.pch-frame:hover .pch-hud .tr {
+.pch-frame:not(.pch-static):hover .pch-hud .tr {
   top: 10px;
   right: 10px;
 }
-.pch-frame:hover .pch-hud .bl {
+.pch-frame:not(.pch-static):hover .pch-hud .bl {
   bottom: 10px;
   left: 10px;
 }
-.pch-frame:hover .pch-hud .br {
+.pch-frame:not(.pch-static):hover .pch-hud .br {
   bottom: 10px;
   right: 10px;
 }
@@ -702,7 +710,7 @@
   bottom: 20px;
   right: 20px;
 }
-.pch-frame:hover .pch-rivets b {
+.pch-frame:not(.pch-static):hover .pch-rivets b {
   opacity: 1;
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--card-tier-light) 80%, transparent));
 }
@@ -923,6 +931,10 @@
   );
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
 }
+/* La hauteur de trois champions et des deux écarts entre eux. */
+.pch-champs-awaited {
+  height: 124px;
+}
 .pch-champ-img {
   width: 30px;
   height: 30px;
@@ -934,9 +946,6 @@
   font-weight: 700;
   font-size: 8px;
   color: var(--ink);
-}
-.pch-champ-empty {
-  opacity: 0.25;
 }
 .pch-role {
   margin-top: 2px;

@@ -83,3 +83,11 @@ un lien OP.GG sur le profil.
 - Le site se redéploie avant la base. Sans la vue, il ne montre ni choix ni bouton.
   La fonction se met donc en ligne **avant** la migration, comme pour l'ADR 0054
   ([mise en ligne](../operations/mise-en-ligne.md)).
+
+> **Précision (2026-12-26, #223).** L'accueil, le podium, la page d'une équipe et l'équipe
+> championne d'une édition montrent aussi les trois champions, le titre et le fond, sans
+> migration. Une fois la page affichée, le site lit `player_profile_view` et
+> `player_card_view` pour les seuls joueurs dont il montre la carte : les mêmes données et la
+> même règle que le profil. Si une lecture échoue, la carte s'en passe. Même sur une édition
+> d'une saison close, ce sont les champions et les choix **d'aujourd'hui** ; l'album, lui, ne
+> les montre pas (#225).

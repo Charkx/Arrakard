@@ -28,6 +28,7 @@ import {
   REFUSED,
   type SiteData,
 } from '#support/site-data.ts';
+import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { HomeData } from '#src/features/home/home.ts';
 import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
@@ -530,15 +531,16 @@ const REGISTERED: readonly RegisteredPlayer[] = [
 ];
 
 /** Le roster des Phares : quatre titulaires, dont un sans note, un remplaçant et un coach. */
-const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => ({
-  playerId,
-  nickname,
-  status: i < 4 ? ('starter' as const) : ('sub' as const),
-  card:
-    i === 3
-      ? null
-      : { ...aSeasonCard({ playerId, rating: 88 - i * 6 }), tier: tierOf(88 - i * 6), role },
-}));
+const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => {
+  // Les notes du classement : l'allure des cartes dépend du palier.
+  const rating = RATINGS[i] ?? 60;
+  return {
+    playerId,
+    nickname,
+    status: i < 4 ? ('starter' as const) : ('sub' as const),
+    card: i === 3 ? null : { ...aSeasonCard({ playerId, rating, tier: tierOf(rating) }), role },
+  };
+});
 
 /** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
 const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
@@ -628,7 +630,20 @@ const SHEET = aCommentatorSheet({
 const withoutCards = (tag: string) =>
   sheetStarters(tag).map((starter) => ({ ...starter, card: null, performances: [], eventMvps: 0 }));
 
+/** Les cartes des dix joueurs : l'allure que leur palier permet (ADR 0055), ou aucune. */
+const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
+  'p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], title: 'shadowblade', background: 'void' },
+  // Comme sur son profil : trois champions, et aucun choix.
+  'p-lanterne': { champions: LANTERNE.season?.topChampions ?? [] },
+  'p-PHA-2': { champions: ['Ahri', 'Syndra', 'Orianna'], title: 'architect' },
+  'p-PHA-3': { champions: ['Ashe', 'Jinx'], title: 'kingmaker' },
+  // Ni champion ni choix : la carte reste propre.
+  'p-PHA-4': { champions: [] },
+  'p-MAR-0': { champions: ['Gnar', 'Ornn', 'Sett'], title: 'regular' },
+};
+
 export const DEMO_SITE: SiteData = {
+  cardDetails: CARD_DETAILS,
   patchNotes: PATCH_NOTES,
   sheets: {
     'e-2/t-PHA/t-MAR': SHEET,
