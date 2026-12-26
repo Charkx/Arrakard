@@ -598,6 +598,11 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
         update teams set color = ${color}
         where organization_id = ${organizationId} and id = ${teamId}`;
     },
+    async changeDivisions(organizationId, teamId, divisions) {
+      await tx`
+        update teams set divisions = ${divisions as string[]}::text[]
+        where organization_id = ${organizationId} and id = ${teamId}`;
+    },
     async archive(organizationId, teamId, archivedAt, on) {
       await tx`
         update teams set archived_at = ${archivedAt}
@@ -605,6 +610,11 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
       await tx`
         update team_memberships set left_on = ${on}
         where organization_id = ${organizationId} and team_id = ${teamId} and left_on is null`;
+    },
+    async restore(organizationId, teamId) {
+      await tx`
+        update teams set archived_at = null
+        where organization_id = ${organizationId} and id = ${teamId}`;
     },
     async playerPlace(organizationId, playerId) {
       const [player] = await tx<{ team_id: string | null; status: RosterStatus | null }[]>`
