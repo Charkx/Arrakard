@@ -87,3 +87,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0065](0065-la-v1-est-arretee-sans-bascule.md)               | La v1 est arrêtée, sans bascule                                      | Accepté                                               |
 | [0066](0066-autonomie-par-milestone.md)                      | L'autonomie se donne milestone par milestone, sans mode Ensemble     | Accepté                                               |
 | [0067](0067-l-heure-de-debut-est-une-heure-de-paris.md)      | L'heure de début est une heure de Paris, à côté de la date           | Accepté                                               |
+| [0068](0068-renommer-une-equipe.md)                          | Une équipe renommée garde ses anciens noms, et ses matchs avec       | Proposé                                               |
