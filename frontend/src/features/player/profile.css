@@ -1,11 +1,14 @@
 /* Profil d'un joueur (maquette : `joueur-theo`). Jetons de la charte seulement
    (ADR 0041). */
 
-/* ── En-tête ── la carte à gauche ; sur téléphone, sous les chiffres. */
+/* ── En-tête ── la carte à gauche ; sur téléphone, entre l'identité et les chiffres. */
 .pp-header--card {
   display: grid;
-  grid-template: 'card info' / auto minmax(0, 1fr);
-  gap: var(--space-12);
+  grid-template:
+    'card info' auto
+    'card figures' 1fr
+    / auto minmax(0, 1fr);
+  gap: var(--space-5) var(--space-12);
   align-items: start;
 }
 
@@ -14,7 +17,8 @@
   justify-self: center;
 }
 
-.pp-info {
+.pp-info,
+.pp-figures {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -24,6 +28,10 @@
 
 .pp-header--card .pp-info {
   grid-area: info;
+}
+
+.pp-figures {
+  grid-area: figures;
 }
 
 .pp-name {
@@ -585,8 +593,13 @@
 
 @media (max-width: 859px) {
   .pp-header--card {
-    grid-template: 'info' 'card' / minmax(0, 1fr);
+    grid-template: 'info' 'card' 'figures' / minmax(0, 1fr);
     gap: var(--space-6);
+  }
+
+  /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place des chiffres. */
+  header:has(+ .cc) .pp-figures {
+    display: none;
   }
 
   .pp-columns {

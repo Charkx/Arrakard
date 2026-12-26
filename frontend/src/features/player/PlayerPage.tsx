@@ -124,12 +124,16 @@ function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
       <div className={isLoading ? 'pp-header pp-header--card' : 'pp-header'}>
         <div className="pp-info">
           <h1 className="pp-name">{t('profile.title')}</h1>
-          {isLoading && <EmptyBlock />}
         </div>
         {isLoading && (
-          <div className="pp-card">
-            <EmptyBlock size="card" />
-          </div>
+          <>
+            <div className="pp-card">
+              <EmptyBlock size="card" />
+            </div>
+            <div className="pp-figures">
+              <EmptyBlock />
+            </div>
+          </>
         )}
       </div>
     </header>
@@ -192,9 +196,9 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             <h1 className="pp-name">{nickname}</h1>
             <Identity profile={profile} />
             {saved && <MainRiotAccount customization={saved} />}
-            {season && <SeasonFigures season={season} />}
             {!season && customize}
           </div>
+          {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
           {season && (
             <div className="pp-card">
               <PlayerCard
@@ -215,6 +219,11 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                 scale={CARD_SCALE}
               />
               {customize}
+            </div>
+          )}
+          {season && (
+            <div className="pp-figures">
+              <SeasonFigures season={season} />
             </div>
           )}
         </div>
