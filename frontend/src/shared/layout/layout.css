@@ -60,17 +60,34 @@
   white-space: nowrap;
 }
 
-/* ── Titre de page ── et son lien à droite, sur la même ligne si la place le permet. */
+/* ── Titre de page ── et son lien à droite. Jamais de retour à la ligne selon la place : la
+   police de secours, plus large, en ferait un, et la page sauterait à l'arrivée de la vraie. */
 .ak-page-title {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   column-gap: var(--space-4);
 }
 
+.ak-page-title h1 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 359px) {
+  .ak-page-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ak-page-title h1 {
+    flex: none;
+  }
+}
+
 .ak-page-title a {
   display: inline-flex;
+  flex: none;
   align-items: center;
   min-height: var(--size-touch);
   font: 700 14px / 20px var(--font-sans);

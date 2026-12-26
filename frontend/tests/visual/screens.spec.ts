@@ -1779,6 +1779,25 @@ for (const width of [320, 390, 1320]) {
   }
 }
 
+for (const width of [320, 390]) {
+  test(`en ${width} px, le titre du classement garde sa hauteur quand la police arrive`, async ({
+    page,
+    baseURL,
+  }) => {
+    const title = page.locator('.ak-page-title');
+    await openAt(page, baseURL, width, '/leaderboard');
+    const withFont = (await title.boundingBox())?.height;
+
+    // Le titre s'affiche d'abord dans la police de secours, bien plus large.
+    await page.route('**/*.woff2', (route) => route.abort());
+    await page.reload();
+    await expect(title).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    expect((await title.boundingBox())?.height).toBe(withFont);
+  });
+}
+
 /** Chaque élément se voit en entier entre la barre du haut et celle du bas, page non défilée. */
 async function expectAboveBottomBar(page: Page, selector: string) {
   const bar = await page.getByRole('navigation', { name: 'Navigation mobile' }).boundingBox();
