@@ -3,7 +3,7 @@ import { lastDesignatingPublication } from '../edition/event-mvp.ts';
 import type { Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
 import { compareStrings, publicationRank, publicationsInOrder } from './played.ts';
-import { changesTier, isNewcomer, previewPublication, type PreviewRow } from './preview.ts';
+import { changesTier, isNewcomer, previewCurrent, type PreviewRow } from './preview.ts';
 
 /** Un joueur qui monte (glossaire) : sa note de saison augmente avec la publication. */
 export interface Riser {
@@ -75,7 +75,7 @@ function recap(
   published: Pick<Facts, 'matches' | 'performances'>,
   rules: RatingRules,
 ): Recap {
-  const { players, winnerTeam, eventMvpPlayerId } = previewPublication(
+  const { players, winnerTeam, eventMvpPlayerId } = previewCurrent(
     publishedBefore,
     { editionId, ...published },
     rules,
