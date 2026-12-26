@@ -53,6 +53,7 @@ function serving(profiles: AdminProfile[] = PROFILES) {
     changeTeamColor: refused,
     changeTeamDivisions: refused,
     archiveTeam: refused,
+    renameTeam: refused,
     restoreTeam: refused,
     profiles: vi.fn(() => Promise.resolve(profiles)),
     mergePlayers: vi.fn(() => Promise.resolve()),

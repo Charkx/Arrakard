@@ -22,10 +22,10 @@ export interface DirectoryEntry extends ImportPlayer {
   readonly nickname: string;
 }
 
-/** Les joueurs et les tags d'équipes connus, pour analyser un fichier. */
+/** Les joueurs et les équipes connus, pour analyser un fichier. */
 export interface ImportDirectoryView {
   readonly players: readonly DirectoryEntry[];
-  readonly teamTags: readonly string[];
+  readonly teams: ImportContext['teams'];
 }
 
 /** Un pseudo à décider, et sa clé dans les décisions. */
@@ -69,7 +69,7 @@ export function reviewImport(
   if (sheet.warnings.length > 0) return { kind: 'refused', problems: sheet.warnings };
   const context = {
     players: directory.players,
-    knownTeamTags: directory.teamTags,
+    teams: directory.teams,
     teamsAreRosters: teamsAreRosters(type),
   };
   const analysis = analyzeImport(sheet, context);
