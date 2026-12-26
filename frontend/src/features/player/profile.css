@@ -179,6 +179,166 @@
   align-self: center;
 }
 
+/* ── Montée de palier ── l'ancienne carte recouvre la nouvelle, qui la remplace de bas en
+   haut. Les découpes débordent de 80 px : elles gardent la lueur de la carte. */
+.pp-rising {
+  position: relative;
+  width: fit-content;
+}
+
+/* À la souris, une seule des deux cartes s'inclinerait. */
+.pp-rising.is-behind {
+  pointer-events: none;
+}
+
+.pp-rising.is-behind .pp-rising-new {
+  clip-path: inset(100% 0 0);
+}
+
+.pp-rising-old {
+  position: absolute;
+  inset: 0;
+}
+
+.pp-rising-line {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 2px;
+  background: currentColor;
+  opacity: 0;
+}
+
+.is-playing .pp-rising-new {
+  animation: pp-tier-arrives 1.1s 0.5s both;
+}
+
+.is-playing .pp-rising-old {
+  animation: pp-tier-leaves 1.1s 0.5s both;
+}
+
+.is-playing .pp-rising-line {
+  animation: pp-tier-line 1.1s 0.5s both;
+}
+
+/* La carte de 4 à 96 % ; avant et après, sa lueur, en dessous puis au-dessus. */
+@keyframes pp-tier-arrives {
+  from {
+    clip-path: inset(calc(100% + 80px) -80px -80px);
+  }
+  4% {
+    clip-path: inset(100% -80px -80px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  96% {
+    clip-path: inset(0 -80px -80px);
+  }
+  to {
+    clip-path: inset(-80px);
+  }
+}
+
+@keyframes pp-tier-leaves {
+  from {
+    clip-path: inset(-80px);
+  }
+  4% {
+    clip-path: inset(-80px -80px 0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  96% {
+    clip-path: inset(-80px -80px 100%);
+  }
+  to {
+    clip-path: inset(-80px -80px calc(100% + 80px));
+  }
+}
+
+@keyframes pp-tier-line {
+  from,
+  to {
+    opacity: 0;
+  }
+  4% {
+    top: 100%;
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  96% {
+    top: 0;
+    opacity: 1;
+  }
+  to {
+    top: 0;
+  }
+}
+
+/* Le message prend sa place dès le début, et ne se montre qu'à la fin. */
+.pp-rise {
+  grid-area: rise;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: 480px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+.pp-rise p {
+  margin: 0;
+}
+
+.pp-rise .pp-rise-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pp-rise .ak-tier {
+  margin-left: var(--space-1);
+  font-size: inherit;
+}
+
+.pp-rise .reg-button {
+  flex: none;
+  align-self: center;
+}
+
+.pp-rise.is-awaited {
+  border-color: transparent;
+  background: none;
+}
+
+/* La zone d'annonce, elle, reste connue du lecteur d'écran. */
+.pp-rise.is-awaited :is([aria-hidden], button) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pp-rise:not(.is-awaited) {
+    animation: pp-rise-appears 0.25s ease-out;
+  }
+}
+
+@keyframes pp-rise-appears {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.pp-header--card:has(> .pp-rise) {
+  grid-template:
+    'card info' auto
+    'card rise' auto
+    'card figures' 1fr
+    / auto minmax(0, 1fr);
+}
+
 /* ── Onglets Matchs et Statistiques ── des sections l'une sous l'autre. */
 .pp-panel {
   display: flex;
@@ -602,8 +762,12 @@
     gap: var(--space-6);
   }
 
-  /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place des chiffres. */
-  header:has(+ .cc) .pp-figures {
+  .pp-header--card:has(> .pp-rise) {
+    grid-template: 'info' 'card' 'rise' 'figures' / minmax(0, 1fr);
+  }
+
+  /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place du reste. */
+  header:has(+ .cc) :is(.pp-rise, .pp-figures) {
     display: none;
   }
 

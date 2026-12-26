@@ -829,6 +829,7 @@ async function loadPlayer(
       teamName: row.team_name,
       teamId: team?.id ?? null,
       teamColor: team?.color ?? null,
+      seasonId: row.season_id,
       seasonName: row.season_name,
       season:
         row.rating === null || row.dominant_role === null || row.breakdown === null

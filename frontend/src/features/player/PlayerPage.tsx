@@ -3,12 +3,12 @@ import {
   shownCustomization,
   tierProgress,
   type CardLook,
+  type Career,
   type NextTier,
   type StoredLook,
 } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer } from './CardCustomizer.tsx';
 import { Delta } from './Delta.tsx';
@@ -17,10 +17,13 @@ import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { TimelineTab } from './TimelineTab.tsx';
+import { RisingCard, TierRiseMessage } from './TierRise.tsx';
+import { useTierRise, type Ownership, type SeenTier } from './tier-rise.ts';
 import { TrophiesTab } from './TrophiesTab.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { TeamLink } from '../../shared/identity/TeamLink.tsx';
@@ -145,7 +148,11 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const { t } = useI18n();
   const { profile } = player;
   const { nickname, season } = profile;
-  const isMine = useIsMine(profile.playerId);
+  const ownership = useOwnership(profile.playerId);
+  const isMine = ownership === 'mine';
+  const { rise, isClosed, close } = useTierRise(profile, ownership);
+  // Le bouton « Fermer » disparaît avec son message : le focus passe à ce qui le suit.
+  const figures = useLostFocus<HTMLDivElement>(isClosed);
   /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
   const [saved, setSaved] = useState(player.customization);
   /** Les choix en cours, tant que le panneau est ouvert ; null : fermé. */
@@ -157,6 +164,8 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const customizable = isMine && saved !== undefined;
   const isOpen = customizable && draft !== null;
   const look = saved ? shownCustomization((isOpen && draft) || saved.look, saved.career) : NO_LOOK;
+  const oldLook =
+    saved && rise ? shownCustomization(saved.look, careerAt(saved.career, rise.from)) : NO_LOOK;
 
   // Le panneau se ferme avec le bouton cliqué : le focus revient à celui qui l'a ouvert.
   const wasOpen = useRef(false);
@@ -203,26 +212,39 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           {season && (
             <>
               <div className="pp-card">
-                <PlayerCard
-                  nickname={nickname}
-                  initials={initialsOf(nickname)}
-                  rating={season.rating}
-                  tier={season.tier}
-                  teamTag={profile.teamTag}
-                  role={season.role}
-                  impact={season.impact}
-                  consistency={season.consistency}
-                  clutch={season.clutch}
-                  games={season.games}
-                  editionsPlayed={season.editionsPlayed}
-                  champions={season.topChampions}
-                  title={look.title}
-                  background={look.background}
-                  scale={CARD_SCALE}
+                <RisingCard
+                  rise={rise}
+                  oldLook={oldLook}
+                  card={{
+                    nickname,
+                    initials: initialsOf(nickname),
+                    rating: season.rating,
+                    tier: season.tier,
+                    teamTag: profile.teamTag,
+                    role: season.role,
+                    impact: season.impact,
+                    consistency: season.consistency,
+                    clutch: season.clutch,
+                    games: season.games,
+                    editionsPlayed: season.editionsPlayed,
+                    champions: season.topChampions,
+                    title: look.title,
+                    background: look.background,
+                    scale: CARD_SCALE,
+                  }}
                 />
                 {customize}
               </div>
-              <div className="pp-figures">
+              {rise && (
+                <TierRiseMessage
+                  from={rise.from}
+                  tier={season.tier}
+                  rating={season.rating}
+                  isAnnounced={rise.isAnnounced}
+                  onClose={close}
+                />
+              )}
+              <div ref={figures} className="pp-figures">
                 <SeasonFigures season={season} />
               </div>
             </>
@@ -258,16 +280,22 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   );
 }
 
-/** Est-ce la carte de l'utilisateur connecté ? Le serveur le vérifie encore à chaque envoi. */
-function useIsMine(playerId: string): boolean {
+/** Est-ce la page de l'utilisateur connecté ? Le serveur le vérifie encore à chaque envoi. */
+function useOwnership(playerId: string): Ownership {
   const { account } = useAccount();
-  return (
-    account.status === 'signedIn' &&
-    account.user.role !== null &&
-    account.card.status === 'linked' &&
-    account.card.card.playerId === playerId
-  );
+  if (account.status === 'unknown') return account.savedSession ? 'unknown' : 'notMine';
+  if (account.status !== 'signedIn' || account.user.role === null) return 'notMine';
+  if (account.card.status === 'loading') return 'unknown';
+  return account.card.status === 'linked' && account.card.card.playerId === playerId
+    ? 'mine'
+    : 'notMine';
 }
+
+/** Son parcours avec sa note d'alors : ce que son ancien palier permettait sur sa carte. */
+const careerAt = (career: Career, { rating }: SeenTier): Career => ({
+  ...career,
+  seasonRating: career.seasonRating && { ...career.seasonRating, rating },
+});
 
 /** Son compte Riot principal, le seul public, et sa page OP.GG. */
 function MainRiotAccount({ customization }: { readonly customization: PlayerCustomization }) {

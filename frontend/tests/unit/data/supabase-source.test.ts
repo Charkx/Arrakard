@@ -766,6 +766,14 @@ describe('lire la portée de saison des matchs d’un joueur', () => {
     expect(await scopes('s-3', ['s-3', 's-2', null])).toEqual(['active', 'closed', 'offSeason']);
   });
 
+  it('donne la saison du profil, pour savoir de quelle saison est sa note', async () => {
+    serveEdition({}, { player_profile_view: [{ player_id: PLAYER_ID, season_id: 's-3' }] });
+
+    expect(await supabaseSource().loadPlayer(PLAYER_ID)).toMatchObject({
+      profile: { seasonId: 's-3' },
+    });
+  });
+
   it('entre deux saisons, aucun match n’est dans la saison active', async () => {
     expect(await scopes(null, ['s-3', null])).toEqual(['closed', 'offSeason']);
   });
