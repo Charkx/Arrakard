@@ -23,7 +23,10 @@ interface LinkedCard {
   readonly player: { readonly playerId: string; readonly nickname: string; readonly role: Role };
   readonly card: ShownCard;
   readonly teamTag: string | null;
-  /** Ses champions, son titre et son fond d'aujourd'hui ; absents tant qu'ils ne sont pas lus. */
+  /**
+   * Ses champions, son titre et son fond d'aujourd'hui ; dans l'album, ses seuls champions de la
+   * saison. Absents tant qu'ils ne sont pas lus.
+   */
   readonly details?: CardDetails | undefined;
 }
 

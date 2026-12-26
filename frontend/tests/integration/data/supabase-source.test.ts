@@ -256,6 +256,44 @@ describe('lire le profil d’un joueur dans la base locale', () => {
   });
 });
 
+describe('lire les champions des cartes de l’album dans la base locale', () => {
+  const source = supabaseSource();
+  /** Les joueurs notés d'une saison, et leurs champions sur ses seuls matchs. */
+  const championsIn = async (seasonId: string) => {
+    const ids = projections.seasonRatings
+      .filter((r) => r.seasonId === seasonId)
+      .map((r) => r.playerId);
+    return { ids, champions: await source.loadAlbumCardChampions(seasonId, ids) };
+  };
+
+  it('donne ceux de la saison close, pas ceux de la saison en cours', async () => {
+    const closed = rows.seasons.find((s) => s.status === 'closed');
+    const editions = rows.editions.filter((e) => e.season_id === closed?.id).map((e) => e.id);
+    const matches = rows.matches.filter((m) => editions.includes(m.edition_id)).map((m) => m.id);
+
+    const { ids, champions } = await championsIn(closed?.id ?? '');
+
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      const played = rows.performances
+        .filter((p) => p.player_id === id && matches.includes(p.match_id))
+        .map((p) => p.champion);
+      const shown = champions.get(id) ?? [];
+      expect(shown).toHaveLength(Math.min(3, new Set(played).size));
+      expect(played).toEqual(expect.arrayContaining([...shown]));
+    }
+  });
+
+  it('donne pour la saison en cours les mêmes champions que le profil', async () => {
+    const { ids, champions } = await championsIn(activeSeason?.id ?? '');
+
+    const profiles = await source.loadCardDetails(ids);
+
+    expect(ids.length).toBeGreaterThan(0);
+    expect([...champions]).toEqual(ids.map((id) => [id, profiles.get(id)?.champions]));
+  });
+});
+
 describe('lire le bilan de saison dans la base locale', () => {
   it('donne à chaque joueur noté le bilan que calcule le domaine, avec le nom de l’édition', async () => {
     const source = supabaseSource();
