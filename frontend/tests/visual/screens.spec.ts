@@ -524,7 +524,7 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
 });
 
 for (const width of [320, 390]) {
-  test(`en ${width} px, le classement montre l’essentiel sans défiler, et le reste d’un bouton`, async ({
+  test(`en ${width} px, le classement montre l’essentiel sans défiler`, async ({
     page,
     baseURL,
   }) => {
@@ -548,8 +548,16 @@ for (const width of [320, 390]) {
       path: `screens/etroit/classement-essentiel-${width}.png`,
       fullPage: true,
     });
+  });
+
+  test(`en ${width} px, un bouton montre toutes les colonnes du classement`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/leaderboard', 'carte');
 
     await clickOn(page, 'Toutes les colonnes');
+
     await expect(page.getByRole('columnheader')).toHaveCount(8);
     for (const name of ['WR', 'KDA', 'Parties', 'Forme', 'Évol.']) {
       const header = page.getByRole('columnheader', { name });

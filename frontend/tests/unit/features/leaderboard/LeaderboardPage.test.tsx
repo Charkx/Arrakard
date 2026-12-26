@@ -404,6 +404,14 @@ describe('« Toutes les colonnes », sur téléphone', () => {
     expect((await toggle()).getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('se cachent en rendant le tri par note : un tri ne vient jamais d’une colonne cachée', async () => {
+    openSite('/leaderboard?role=TOP&sort=kda', season([anEntry({ role: 'TOP' })]));
+
+    fireEvent.click(await toggle());
+
+    expect(screen.getByTestId('address').textContent).toBe('/leaderboard?role=TOP');
+  });
+
   it('sont déjà montrées quand l’adresse trie par l’une d’elles', async () => {
     openSite('/leaderboard?sort=kda', season([anEntry()]));
 

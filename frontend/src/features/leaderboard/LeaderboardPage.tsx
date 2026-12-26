@@ -250,6 +250,8 @@ function Table({
           aria-pressed={allColumns}
           onClick={() => {
             setAllColumns(!allColumns);
+            // Un tri par une colonne qui se cache ne se comprendrait plus.
+            if (allColumns && sort !== 'rating') onSort('rating');
           }}
         >
           {t('lb.allColumns')}
