@@ -3,8 +3,9 @@ import { explainRating } from '#domain/rating/breakdown.ts';
 import { computeRating } from '#domain/rating/rating.ts';
 import { V1_RATING_RULES, type RatingRules } from '#domain/rating/rules.ts';
 import { computePlayerStats } from '#domain/stats/stats.ts';
-import type { EditionFact, Facts, MatchFact, PerformanceFact } from '#domain/facts.ts';
+import type { EditionFact, EditionType, Facts, MatchFact, PerformanceFact } from '#domain/facts.ts';
 import { project } from '#domain/projection/project.ts';
+import { finalUnderFormerTag, TEAMS_AFTER, TEAMS_BEFORE } from '#support/domain/renamed-team.ts';
 
 // ── Constructeur de faits lisible : éditions → matchs → performances ─────────
 
@@ -413,5 +414,36 @@ describe('project', () => {
 
       expect(editionStandings[0]?.rows[0]).toMatchObject({ matchMvpCount: 1, points: 101 });
     });
+  });
+});
+
+describe('project, après le renommage d’une équipe (ADR 0068)', () => {
+  const projected = (...args: Parameters<typeof finalUnderFormerTag>) =>
+    project(finalUnderFormerTag(...args), V1_RATING_RULES);
+  const teamsIn = (type: EditionType) =>
+    projected(TEAMS_AFTER, type).editionStandings.flatMap(({ rows }) => rows.map((r) => r.team));
+
+  it('ne change que le nom affiché : ni les notes, ni les rangs', () => {
+    const before = projected(TEAMS_BEFORE);
+
+    expect(projected(TEAMS_AFTER)).toEqual({
+      ...before,
+      editionStandings: before.editionStandings.map((standings) => ({
+        ...standings,
+        rows: standings.rows.map((row) => (row.team === 'ARK' ? { ...row, team: 'NOV' } : row)),
+      })),
+      recaps: before.recaps.map((recap) => ({ ...recap, winnerTeam: 'NOV' })),
+    });
+  });
+
+  it('un match écrit sous l’ancien tag joue toujours le match à venir de l’équipe', () => {
+    expect(projected(TEAMS_AFTER).scheduledMatchResults).toEqual([
+      { matchId: 'e1-m1', scheduledMatchId: 'annonce' },
+    ]);
+  });
+
+  it('donne le nouveau nom en ligue, et laisse le sien à une équipe d’un soir', () => {
+    expect(teamsIn('league_div1')).toEqual(['NOV', 'Salusa']);
+    expect(teamsIn('inhouse')).toEqual(['ARK', 'Salusa']);
   });
 });
