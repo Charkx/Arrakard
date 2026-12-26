@@ -38,6 +38,8 @@ export type {
 export { leagueStandings } from './standings/league-standings.ts';
 export type { LeagueMatch, LeagueStandingRow } from './standings/league-standings.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { planRename } from './identity/rename.ts';
+export type { RenamePlanResult, RenameRefusal, RenameRequest } from './identity/rename.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';
 export type { DirectoryPlayer, Resolution } from './identity/resolve.ts';
 export { parseDuration, parseNumberedStatsSheet, parseStatsSheet } from './import/stats-sheet.ts';

@@ -110,6 +110,8 @@ export type {
   LinkDiscordAccountInput,
   LinkDiscordAccountOutcome,
 } from './commands/link-discord-account.ts';
+export { renamePlayer } from './commands/rename-player.ts';
+export type { RenamePlayerInput, RenamePlayerOutcome } from './commands/rename-player.ts';
 export { register } from './commands/register.ts';
 export type { RegisterInput, RegisterOutcome } from './commands/register.ts';
 export { unregister } from './commands/unregister.ts';
