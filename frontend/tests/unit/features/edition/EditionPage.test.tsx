@@ -511,13 +511,14 @@ describe('le statut d’une édition (ADR 0013)', () => {
     });
 
     it('change de statut en même temps que le compte à rebours, si minuit passe page ouverte', async () => {
-      // L'horloge est figée, pas les minuteries : le prochain réveil est dans 300 ms.
+      // L'horloge est figée, pas les minuteries : à ces deux heures, le réveil suivant est dans
+      // 300 ms, même s'il est posé après le changement d'heure.
       vi.setSystemTime(new Date('2026-02-14T22:59:59.700Z'));
       openEdition(TODAY);
-      await screen.findByText('Demain');
-      expect(screen.getByText('À venir')).toBeDefined();
+      await screen.findByText('Inscriptions ouvertes');
+      expect(countdown()).toBe('Demain');
 
-      vi.setSystemTime(new Date('2026-02-14T23:00:00Z'));
+      vi.setSystemTime(new Date('2026-02-14T23:00:59.700Z'));
 
       expect(await screen.findByText('Dans 20 heures')).toBeDefined();
       expect(screen.getByText('En cours')).toBeDefined();
