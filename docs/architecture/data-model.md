@@ -445,7 +445,8 @@ a joué. Elle non plus ne se remplit qu'à la première commande qui recalcule.
 Une vue par besoin de page ([vue d'architecture](overview.md#chemin-de-lecture)).
 Chaque vue lit avec les droits de celui qui l'interroge (`security_invoker`) :
 elle ne montre rien de plus que les tables qu'elle rassemble, et ne s'écrit pas.
-« Cartes » : celles de l'accueil, du podium, d'une équipe et de l'équipe championne.
+« Cartes » : celles de l'accueil, du podium, d'une équipe, de l'équipe championne et des
+participants d'un événement externe.
 
 | Vue                          | Page                                                   | Ce qu'elle rassemble                                                                                                                                                                                                                         |
 | ---------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

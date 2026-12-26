@@ -90,4 +90,4 @@ un lien OP.GG sur le profil.
 > `player_card_view` pour les seuls joueurs dont il montre la carte : les mêmes données et la
 > même règle que le profil. Si une lecture échoue, la carte s'en passe. Même sur une édition
 > d'une saison close, ce sont les champions et les choix **d'aujourd'hui** ; l'album, lui, ne
-> les montre pas (#225).
+> les montre pas (#225). Les participants d'un événement externe suivent la même règle (#224).

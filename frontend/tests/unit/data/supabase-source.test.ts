@@ -286,6 +286,20 @@ describe('lire les cartes des joueurs d’une édition', () => {
     expect(asked.has('leaderboard_view')).toBe(false);
   });
 
+  it.each(['external_lan', 'external_event'])(
+    'les lit pour les participants d’un événement externe (%s), qui n’a jamais de match',
+    async (type) => {
+      serveEdition(
+        { edition_id: EDITION_ID, type, season_id: 's-2', match_count: 0 },
+        { leaderboard_view: [aCard('p-1', { dominant_role: 'MID' })] },
+      );
+
+      const page = await supabaseSource().loadEdition(EDITION_ID);
+
+      expect(page?.cards).toMatchObject([{ playerId: 'p-1', rating: 80, role: 'MID' }]);
+    },
+  );
+
   it('dit qu’elles manquent, sans bloquer la page, si elles ne se lisent pas', async () => {
     serveEdition(
       { edition_id: EDITION_ID, season_id: 's-2', match_count: 1 },

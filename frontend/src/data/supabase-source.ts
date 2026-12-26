@@ -2,6 +2,7 @@ import {
   compareNames,
   compareRisers,
   editionStatus,
+  isExternal,
   leagueDivision,
   OFFICIAL_SCORING,
   parseScoring,
@@ -1407,9 +1408,10 @@ async function loadTeamColors(
  */
 async function loadSeasonCards(
   client: PostgrestClient,
-  { season_id: seasonId, match_count: matchCount }: EditionPageRow,
+  { season_id: seasonId, match_count: matchCount, type }: EditionPageRow,
 ): Promise<readonly SeasonCard[]> {
-  if (seasonId === null || matchCount === 0) return [];
+  // Sans match, personne à montrer, sauf les participants d'un événement externe.
+  if (seasonId === null || (matchCount === 0 && !isExternal(type))) return [];
   const rows = await client
     .from('leaderboard_view')
     .select('*')

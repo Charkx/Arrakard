@@ -382,6 +382,20 @@ describe('lire une édition dans la base locale', () => {
     );
   });
 
+  it('donne aux participants d’un événement externe leur note de la saison', async () => {
+    const lan = rows.editions.find((e) => e.type === 'external_event');
+    expect(lan?.season_id).toBe(activeSeason?.id);
+
+    const edition = await supabaseSource().loadEdition(lan?.id ?? '');
+
+    const ratings = (edition?.participants ?? []).map(({ playerId }) => [
+      domainRatings.get(playerId),
+      edition?.cards?.find((card) => card.playerId === playerId)?.rating,
+    ]);
+    expect(ratings.some(([rating]) => rating !== undefined)).toBe(true);
+    expect(ratings.map(([, shown]) => shown)).toEqual(ratings.map(([rating]) => rating));
+  });
+
   it('donne les inscrits d’une édition, sans leur compte Discord', async () => {
     const [first] = rows.registrations;
     const expected = rows.registrations.filter((r) => r.edition_id === first?.edition_id);
