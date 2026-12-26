@@ -275,6 +275,11 @@ describe('l’agenda', () => {
     expect([...list.querySelectorAll('.home-next-match')].map((line) => line.textContent)).toEqual([
       'J3 · PHA vs MAR · ven. 18 déc., 21:00',
     ]);
+    expect(linksIn(list)).toEqual([
+      ['Ligue D1 #3', '/event/e-ligue'],
+      ['PHA', '/team/t-1'],
+      ['MAR', '/team/t-2'],
+    ]);
   });
 
   it('dit qu’il n’y a rien d’autre de prévu', async () => {

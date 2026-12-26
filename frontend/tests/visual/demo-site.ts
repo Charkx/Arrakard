@@ -667,7 +667,7 @@ export const DEMO_SITE: SiteData = {
     },
   },
   teams: {
-    't-pha': aTeam({
+    't-PHA': aTeam({
       teamId: 't-PHA',
       divisions: ['div2'],
       league: {
@@ -705,7 +705,7 @@ export const DEMO_SITE: SiteData = {
     't-vide': aTeam({ tag: 'NEU', name: 'Neuve', color: null, divisions: [] }),
   },
   registrations: () => Promise.resolve(REGISTERED),
-  leaderboard: { seasonName: 'Saison 3', entries },
+  leaderboard: { seasonName: 'Saison 3', entries, teamColors: LEAGUE_TEAMS },
   album: {
     seasons: [ALBUM_SEASON, { ...ALBUM_SEASON, seasonId: 's-2', name: 'Saison 2', closed: true }],
     season: ALBUM_SEASON,
@@ -730,7 +730,11 @@ export const DEMO_SITE: SiteData = {
       eventMvpTitles: 1,
     },
   },
-  gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
+  gallery: {
+    seasonName: 'Saison 3',
+    players: entries.map((e) => ({ ...e, aliases: [] })),
+    teamColors: LEAGUE_TEAMS,
+  },
   listedEditions: [
     aListedEdition({
       editionId: 'e-2',
@@ -1394,13 +1398,13 @@ export const DEMO_ADMIN: AdminSource = {
   rosters: () =>
     Promise.resolve({
       teams: [
-        { id: 't-pha', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
+        { id: 't-PHA', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
         { id: 't-mar', tag: 'MAR', name: 'Marées', divisions: ['div2'], color: null },
       ],
       players: PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({
         id: playerId,
         nickname,
-        place: { teamId: 't-pha', status: 'starter' as const },
+        place: { teamId: 't-PHA', status: 'starter' as const },
       })),
     }),
   followedChannels: () =>

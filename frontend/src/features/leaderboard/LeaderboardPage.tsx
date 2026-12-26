@@ -12,6 +12,8 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
+import { RoleAndTeam } from '../../shared/identity/RoleAndTeam.tsx';
+import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
@@ -90,7 +92,7 @@ export function LeaderboardPage() {
       }
     >
       {loaded.status === 'ready' && loaded.data.seasonName !== null && (
-        <Leaderboard entries={loaded.data.entries} />
+        <Leaderboard {...loaded.data} />
       )}
     </LoadArea>
   );
@@ -100,7 +102,7 @@ interface RankedEntry extends LeaderboardRow {
   readonly entry: LeaderboardEntry;
 }
 
-function Leaderboard({ entries }: { readonly entries: readonly LeaderboardEntry[] }) {
+function Leaderboard({ entries, teamColors }: LeaderboardData) {
   const { t } = useI18n();
   const { role, sort, set } = useLeaderboardOptions();
 
@@ -145,6 +147,7 @@ function Leaderboard({ entries }: { readonly entries: readonly LeaderboardEntry[
           ) : (
             <Table
               rows={rows}
+              teamColors={teamColors}
               sort={sort}
               onSort={(next) => {
                 set('sort', next === 'rating' ? undefined : next);
@@ -194,10 +197,12 @@ function Podium({ top3 }: { readonly top3: readonly RankedEntry[] }) {
 
 function Table({
   rows,
+  teamColors,
   sort,
   onSort,
 }: {
   readonly rows: readonly RankedEntry[];
+  readonly teamColors: readonly TeamWithColor[];
   readonly sort: LeaderboardSort;
   readonly onSort: (sort: LeaderboardSort) => void;
 }) {
@@ -235,7 +240,7 @@ function Table({
           </thead>
           <tbody>
             {rows.map(({ entry, rank }) => (
-              <Row key={entry.playerId} entry={entry} rank={rank} />
+              <Row key={entry.playerId} entry={entry} rank={rank} teamColors={teamColors} />
             ))}
           </tbody>
         </table>
@@ -246,36 +251,44 @@ function Table({
 
 const FORM_ARROW = { up: '↑', stable: '→', down: '↓' } as const;
 
-function Row({ entry, rank }: { readonly entry: LeaderboardEntry; readonly rank: number }) {
+function Row({
+  entry,
+  rank,
+  teamColors,
+}: {
+  readonly entry: LeaderboardEntry;
+  readonly rank: number;
+  readonly teamColors: readonly TeamWithColor[];
+}) {
   const { t, language } = useI18n();
   const navigate = useNavigate();
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const profile = `/player/${entry.playerId}`;
-  const role = t(`lb.role.${entry.role}`);
   const form = t(`lb.form.${entry.recentForm}`);
 
   return (
     // Toute la ligne s'ouvre à la souris ; au clavier et pour un lecteur
-    // d'écran, c'est le nom du joueur qui est le lien.
+    // d'écran, c'est le nom du joueur qui est le lien. Un lien de la ligne garde le sien.
     <tr
-      onClick={() => {
+      onClick={({ target }) => {
+        if (target instanceof Element && target.closest('a')) return;
         void navigate(profile);
       }}
     >
       <td className="lb-rank">{rank}</td>
       <td>
         <PlayerName nickname={entry.nickname}>
-          <Link
-            className="lb-name"
-            to={profile}
-            onClick={(event) => {
-              event.stopPropagation();
-            }}
-          >
+          <Link className="lb-name" to={profile}>
             {entry.nickname}
           </Link>
         </PlayerName>
-        <div className="lb-sub">{entry.teamTag === null ? role : `${role} · ${entry.teamTag}`}</div>
+        <div className="lb-sub">
+          <RoleAndTeam
+            role={t(`lb.role.${entry.role}`)}
+            teamTag={entry.teamTag}
+            teamColors={teamColors}
+          />
+        </div>
       </td>
       <td className="lb-rating">{entry.rating}</td>
       <td>{new Intl.NumberFormat(locale, { style: 'percent' }).format(entry.winrate / 100)}</td>

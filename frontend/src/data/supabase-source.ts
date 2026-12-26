@@ -134,16 +134,16 @@ async function findActiveSeason(client: PostgrestClient, slug: string) {
   return season.data;
 }
 
-/** La saison active de l'organisation du site ; null s'il n'y en a pas. */
+/** La saison active de l'organisation du site, null s'il n'y en a pas, et ses équipes. */
 async function loadActiveSeason(client: PostgrestClient, slug: string) {
   // La saison est cherchée en même temps que l'organisation : un aller-retour
   // de moins sur mobile. L'organisation reste vérifiée, pour qu'un slug faux
   // soit une erreur et non une page vide.
-  const [season] = await Promise.all([
+  const [season, teamColors] = await Promise.all([
     findActiveSeason(client, slug),
-    organizationId(client, slug),
+    organizationId(client, slug).then((organization) => loadTeamColors(client, organization)),
   ]);
-  return season;
+  return { season, teamColors };
 }
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
@@ -304,9 +304,9 @@ async function loadRoleIn(
 }
 
 async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
-  const season = await loadActiveSeason(client, slug);
-  if (!season) return { seasonName: null, entries: [] };
-  return { seasonName: season.name, entries: await loadEntries(client, season.id) };
+  const { season, teamColors } = await loadActiveSeason(client, slug);
+  if (!season) return { seasonName: null, entries: [], teamColors };
+  return { seasonName: season.name, entries: await loadEntries(client, season.id), teamColors };
 }
 
 /** Les joueurs d'une saison, avec leur note. */
@@ -329,8 +329,8 @@ interface GalleryViewRow extends LeaderboardViewRow {
 }
 
 async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
-  const season = await loadActiveSeason(client, slug);
-  if (!season) return { seasonName: null, players: [] };
+  const { season, teamColors } = await loadActiveSeason(client, slug);
+  if (!season) return { seasonName: null, players: [], teamColors };
 
   const rows = await client
     .from('gallery_view')
@@ -342,6 +342,7 @@ async function loadGallery(client: PostgrestClient, slug: string): Promise<Galle
   return {
     seasonName: season.name,
     players: rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases })),
+    teamColors,
   };
 }
 

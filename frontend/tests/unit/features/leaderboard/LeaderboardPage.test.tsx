@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { anEntry, openSite } from '#support/render.tsx';
+import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
+import { anEntry, aPermanentTeam, goBack, openSite } from '#support/render.tsx';
 
 /** Les noms du tableau, dans l'ordre affiché. */
 async function namesInTable() {
@@ -29,7 +30,10 @@ const namesOnPodium = () =>
     .getAllByRole('listitem')
     .map((place) => place.querySelector('.pch-nm')?.textContent);
 
-const season = (entries: ReturnType<typeof anEntry>[]) => ({ seasonName: 'Saison 3', entries });
+const season = (
+  entries: ReturnType<typeof anEntry>[],
+  teamColors: readonly TeamWithColor[] = [],
+) => ({ seasonName: 'Saison 3', entries, teamColors });
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -317,6 +321,31 @@ describe('les autres états de la page', () => {
     expect(screen.getByTestId('address').textContent).toBe('/player/p-1');
   });
 
+  it('ouvre le profil d’un joueur au clic n’importe où ailleurs sur sa ligne', async () => {
+    openSite('/leaderboard', season([anEntry({ playerId: 'p-1', rating: 84 })]));
+
+    fireEvent.click(within(await screen.findByRole('table')).getByText('84'));
+
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-1');
+  });
+
+  it('ouvre la page de l’équipe, et non le profil, au clic sur l’équipe', async () => {
+    openSite('/leaderboard', season([anEntry({ teamTag: 'PHA' })], [aPermanentTeam()]));
+
+    fireEvent.click(await screen.findByRole('link', { name: 'PHA' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/team/t-1');
+    goBack();
+    expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
+  });
+
+  it('garde l’équipe en texte quand les équipes n’ont pas pu être lues', async () => {
+    openSite('/leaderboard', season([anEntry({ teamTag: 'PHA' })]));
+
+    expect((await cellsOf('Lanterne'))[1]).toBe('LanterneMid · PHA');
+    expect(screen.queryByRole('link', { name: 'PHA' })).toBeNull();
+  });
+
   it('au début d’une saison, un message remplace le tableau et le podium', async () => {
     openSite('/leaderboard', season([]));
 
@@ -334,7 +363,7 @@ describe('les autres états de la page', () => {
   });
 
   it('dit quand aucune saison n’est en cours', async () => {
-    openSite('/leaderboard', { seasonName: null, entries: [] });
+    openSite('/leaderboard', { seasonName: null, entries: [], teamColors: [] });
 
     expect(await screen.findByText('Aucune saison en cours')).toBeDefined();
     expect(screen.queryByText('La saison commence')).toBeNull();

@@ -6,6 +6,7 @@ import {
   type Role,
   type Tier,
 } from '@arrakis/backend/domain';
+import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 
 /** Un joueur de la galerie : sa note de saison, son palier et ses graphies connues. */
 export interface GalleryPlayer extends LeaderboardPlayer {
@@ -18,6 +19,8 @@ export interface GalleryData {
   /** Nom de la saison en cours ; null s'il n'y en a pas. */
   readonly seasonName: string | null;
   readonly players: readonly GalleryPlayer[];
+  /** Les équipes permanentes ; aucune si leur lecture a échoué. */
+  readonly teamColors: readonly TeamWithColor[];
 }
 
 export const GALLERY_SORTS = ['rating', 'nickname'] as const;
