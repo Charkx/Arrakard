@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TIER_RANGES, tierOf, tierProgress } from '#domain/index.ts';
+import { isHigherTier, TIER_RANGES, tierOf, tierProgress } from '#domain/index.ts';
 
 describe('tierOf', () => {
   it.each([
@@ -41,5 +41,21 @@ describe('tierProgress', () => {
 
   it.each([90, 99])('un joueur Élite, à %i, n’a plus de palier à atteindre', (rating) => {
     expect(tierProgress(rating)).toBeNull();
+  });
+});
+
+describe('comparer deux paliers', () => {
+  it.each([
+    ['silver', 'bronze'],
+    ['gold', 'silver'],
+    ['elite', 'gold'],
+    ['elite', 'bronze'],
+  ] as const)('%s est plus haut que %s, et pas l’inverse', (higher, lower) => {
+    expect(isHigherTier(higher, lower)).toBe(true);
+    expect(isHigherTier(lower, higher)).toBe(false);
+  });
+
+  it('un palier n’est pas plus haut que lui-même', () => {
+    expect(isHigherTier('gold', 'gold')).toBe(false);
   });
 });
