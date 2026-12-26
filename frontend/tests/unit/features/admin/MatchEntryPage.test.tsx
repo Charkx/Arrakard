@@ -417,19 +417,24 @@ describe('les équipes et les joueurs, d’un match au suivant', () => {
     expect(admin.recordMatch).not.toHaveBeenCalled();
   });
 
-  it('manquent si le dernier match ne se lit pas : la feuille est vide, le dit, et s’enregistre', async () => {
-    const admin = {
-      ...serving(),
-      editionMatches: () => Promise.reject(new Error('Base injoignable')),
-    };
-    await open(admin);
+  const unreadable = () => ({
+    ...serving(),
+    editionMatches: () => Promise.reject(new Error('Base injoignable')),
+  });
+
+  it('manquent si le dernier match ne se lit pas : la feuille est vide, et le dit', async () => {
+    await open(unreadable());
 
     expect(screen.getByText(/n’ont pas pu être repris/)).toBeTruthy();
     expect(teams()).toEqual(['', '']);
     expect(players()).toEqual(NONE);
+  });
 
+  it('se saisissent à la main si le dernier match ne se lit pas, et restent ensuite', async () => {
+    await open(unreadable());
     fillSheet();
     fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+
     fireEvent.click(button('Enregistrer en brouillon'));
 
     await screen.findByText(/Match 2 enregistré en brouillon/);

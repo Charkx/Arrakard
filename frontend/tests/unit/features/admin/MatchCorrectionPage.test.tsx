@@ -26,8 +26,6 @@ describe('la correction d’un match', () => {
     await screen.findByRole('heading', { level: 1, name: 'Corriger le match 1 · Ligue D2 #1' });
     expect(screen.getByLabelText<HTMLInputElement>('Durée (min:s)').value).toBe('32:10');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Côté B' }).checked).toBe(true);
-    // Une correction ne repart pas de zéro.
-    expect(screen.queryByRole('button', { name: 'Tout vider' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Kills TOP A'), { target: { value: '9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }));
 
@@ -37,6 +35,14 @@ describe('la correction d’un match', () => {
     // Toujours dit : l'oublier retirerait la finale.
     expect(entry).toMatchObject({ durationSeconds: 1930, winner: 'B', isFinal: false });
     expect(entry?.lines[0]?.sides[0]).toMatchObject({ playerId: 'p-0', kills: 9 });
+  });
+
+  it('ne propose pas de tout vider', async () => {
+    openMatch(servingMatches());
+
+    await screen.findByRole('button', { name: 'Enregistrer la correction' });
+
+    expect(screen.queryByRole('button', { name: 'Tout vider' })).toBeNull();
   });
 
   it('prévient qu’un match publié change les notes aussitôt, mais pas un brouillon', async () => {
