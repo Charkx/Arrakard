@@ -166,22 +166,21 @@ describe('la page d’une édition', () => {
   });
 
   it('montre le classement de soirée de la base, avec les points de chaque joueur', async () => {
-    openSite('/event/e-1', {
-      editions: {
-        'e-1': anEdition({
-          standings: [
-            aStanding({
-              playerId: 'a',
-              nickname: 'Lanterne',
-              rank: 1,
-              points: 32,
-              isEventMvp: true,
-            }),
-            aStanding({ playerId: 'b', nickname: 'Boussole', rank: 2, points: 25 }),
-          ],
-        }),
+    openEdition(
+      { type: 'inhouse' },
+      {
+        standings: [
+          aStanding({
+            playerId: 'a',
+            nickname: 'Lanterne',
+            rank: 1,
+            points: 32,
+            isEventMvp: true,
+          }),
+          aStanding({ playerId: 'b', nickname: 'Boussole', rank: 2, points: 25 }),
+        ],
       },
-    });
+    );
 
     fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
     const table = screen.getByRole('table', { name: 'Classement de soirée' });
@@ -199,6 +198,23 @@ describe('la page d’une édition', () => {
     if (!first) throw new Error('Le classement de soirée est vide.');
     expect(within(first).getByText(/MVP/)).toBeDefined();
   });
+
+  it.each([
+    ['league_div2', 'Classement des joueurs', /^Ces points font le classement des joueurs\./],
+    ['inhouse', 'Classement de soirée', /^Ces points font le classement de soirée\./],
+    ['tournament', 'Classement de soirée', /^Ces points font le classement de soirée\./],
+  ] as const)(
+    'nomme le classement individuel selon son type, au Classement comme au Format : %s',
+    async (type, name, intro) => {
+      openEdition({ type }, { standings: [aStanding()] });
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
+      expect(screen.getByRole('region', { name })).toBeDefined();
+      expect(screen.getByRole('table', { name })).toBeDefined();
+      fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+      expect(screen.getByText(intro)).toBeDefined();
+    },
+  );
 
   it('déplie, pour chaque match, ses cinq lignes de rôle, les champions, les K/D/A et la durée', async () => {
     openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1, { mvp: 'Phare MID' })) });
@@ -517,7 +533,7 @@ describe('la page d’une édition', () => {
     expect(screen.getByText('Streamed on Twitch')).toBeDefined();
     expect(screen.getByText('(winner)')).toBeDefined();
     fireEvent.click(screen.getByRole('tab', { name: 'Standings' }));
-    expect(screen.getByRole('table', { name: 'Night standings' })).toBeDefined();
+    expect(screen.getByRole('table', { name: 'Player standings' })).toBeDefined();
   });
 });
 

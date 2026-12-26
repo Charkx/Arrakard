@@ -389,6 +389,7 @@ const fr = {
   'edition.notFound.message': 'Ce lien ne mène à aucune édition.',
   'edition.error': 'L’édition n’a pas pu être chargée. Vérifie ta connexion, puis réessaie.',
   'edition.standings': 'Classement de soirée',
+  'edition.standings.league': 'Classement des joueurs',
   'edition.leagueStandings': 'Classement de ligue',
   'edition.matches': 'Matchs',
   'edition.participants': 'Participants',
@@ -432,6 +433,8 @@ const fr = {
     'En In House, les équipes sont formées pour la soirée : elles n’existent que le temps de l’édition.',
   'edition.format.intro':
     'Ces points font le classement de soirée. Ils ne changent pas la note des cartes.',
+  'edition.format.intro.league':
+    'Ces points font le classement des joueurs. Ils ne changent pas la note des cartes.',
   'edition.format.win': 'Victoire',
   'edition.format.loss': 'Défaite',
   'edition.format.kill': 'Kill',
@@ -991,6 +994,8 @@ const fr = {
     'Un joueur d’un match publié. La page de l’édition et le récap changent aussitôt.',
   'admin.mvp.closedSeason':
     'Sa saison est clôturée : son classement de soirée va bouger, pas les notes.',
+  'admin.mvp.closedSeason.league':
+    'Sa saison est clôturée : son classement des joueurs va bouger, pas les notes.',
   'admin.mvp.save': 'Enregistrer le MVP',
   'admin.mvp.saved': 'MVP de soirée enregistré.',
   'admin.mvp.removed': 'MVP de soirée retiré.',
@@ -1032,7 +1037,7 @@ const fr = {
 
   'sheet.title': 'Fiche de match',
   'sheet.documentTitle': '{teamA} – {teamB}, fiche de match',
-  'sheet.about': 'Fiche commentateur · {match}',
+  'sheet.about': 'Fiche de match · {match}',
   'sheet.error': 'La fiche de match n’a pas pu être chargée. Vérifie ta connexion, puis réessaie.',
   'sheet.notFound': 'Fiche de match introuvable',
   'sheet.notFound.message':
@@ -1599,6 +1604,7 @@ const en: Record<TextKey, string> = {
   'edition.notFound.message': 'This link leads to no edition.',
   'edition.error': 'The edition could not be loaded. Check your connection, then try again.',
   'edition.standings': 'Night standings',
+  'edition.standings.league': 'Player standings',
   'edition.leagueStandings': 'League standings',
   'edition.matches': 'Matches',
   'edition.participants': 'Participants',
@@ -1641,6 +1647,8 @@ const en: Record<TextKey, string> = {
   'edition.teams.night':
     'In an In House, teams are formed for the night: they only exist for the event.',
   'edition.format.intro': 'These points make the night standings. They do not change card ratings.',
+  'edition.format.intro.league':
+    'These points make the player standings. They do not change card ratings.',
   'edition.format.win': 'Win',
   'edition.format.loss': 'Loss',
   'edition.format.kill': 'Kill',
@@ -2188,6 +2196,8 @@ const en: Record<TextKey, string> = {
   'admin.mvp.help':
     'A player from a published match. The edition page and the recap change right away.',
   'admin.mvp.closedSeason': 'Its season is closed: its night standings will move, not the ratings.',
+  'admin.mvp.closedSeason.league':
+    'Its season is closed: its player standings will move, not the ratings.',
   'admin.mvp.save': 'Save the MVP',
   'admin.mvp.saved': 'Night MVP saved.',
   'admin.mvp.removed': 'Night MVP removed.',
@@ -2228,7 +2238,7 @@ const en: Record<TextKey, string> = {
 
   'sheet.title': 'Match sheet',
   'sheet.documentTitle': '{teamA} – {teamB}, match sheet',
-  'sheet.about': 'Caster sheet · {match}',
+  'sheet.about': 'Match sheet · {match}',
   'sheet.error': 'The match sheet could not be loaded. Check your connection, then try again.',
   'sheet.notFound': 'Match sheet not found',
   'sheet.notFound.message':

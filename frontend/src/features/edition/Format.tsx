@@ -1,4 +1,4 @@
-import type { ScoringRules } from '@arrakis/backend/domain';
+import { isLeague, type EditionType, type ScoringRules } from '@arrakis/backend/domain';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 
@@ -6,7 +6,13 @@ import { Block } from '../../shared/layout/Block.tsx';
 const RULES = ['win', 'loss', 'kill', 'assist', 'death', 'mvpEvent', 'mvpMatch'] as const;
 
 /** L'onglet Format : le barème de l'édition (glossaire), une ligne par règle. */
-export function Format({ scoring }: { readonly scoring: ScoringRules }) {
+export function Format({
+  scoring,
+  type,
+}: {
+  readonly scoring: ScoringRules;
+  readonly type: EditionType;
+}) {
   const { t, language } = useI18n();
   const form = usePluralForm();
   const signed = new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
@@ -14,7 +20,9 @@ export function Format({ scoring }: { readonly scoring: ScoringRules }) {
   });
   return (
     <>
-      <p className="ev-note">{t('edition.format.intro')}</p>
+      <p className="ev-note">
+        {t(isLeague(type) ? 'edition.format.intro.league' : 'edition.format.intro')}
+      </p>
       <Block>
         <dl className="ev-scoring">
           {RULES.map((rule) => (

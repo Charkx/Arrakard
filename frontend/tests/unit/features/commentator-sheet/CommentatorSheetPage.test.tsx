@@ -61,7 +61,7 @@ describe('la fiche de match', () => {
     await openSheet();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Les Phares VS Marées' })).toBeDefined();
-    expect(screen.getByText('Fiche commentateur · Ligue D2 #4')).toBeDefined();
+    expect(screen.getByText('Fiche de match · Ligue D2 #4')).toBeDefined();
     // Le titre de l'onglet change juste après l'affichage.
     await waitFor(() => {
       expect(document.title).toBe('Les Phares – Marées, fiche de match · Arrakis');
@@ -88,7 +88,7 @@ describe('la fiche de match', () => {
   it('dit la journée du match à venir', async () => {
     await openSheet(aCommentatorSheet({ matchday: 3 }));
 
-    expect(screen.getByText('Fiche commentateur · J3 · Ligue D2 #4')).toBeDefined();
+    expect(screen.getByText('Fiche de match · J3 · Ligue D2 #4')).toBeDefined();
   });
 
   it('signale une équipe archivée', async () => {

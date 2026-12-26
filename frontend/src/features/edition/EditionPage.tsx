@@ -369,6 +369,10 @@ function Results({
   const { edition, matches, standings } = data;
   const inMatchdays = isLeague(edition.type);
   const isInhouse = edition.type === 'inhouse';
+  // Une ligue dure plusieurs soirées : le même classement y porte un autre nom (glossaire).
+  const standingsName = t(
+    isLeague(edition.type) ? 'edition.standings.league' : 'edition.standings',
+  );
   // Une équipe d'un soir peut porter le nom d'une équipe permanente : sa couleur n'est pas la sienne.
   const colors = teamsAreRosters(edition.type) ? data.teamColors : [];
   // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
@@ -404,10 +408,10 @@ function Results({
                   </Block>
                 )}
                 {standings.length > 0 && (
-                  <section aria-label={t('edition.standings')}>
-                    {league.length > 0 && <SectionTitle>{t('edition.standings')}</SectionTitle>}
+                  <section aria-label={standingsName}>
+                    {league.length > 0 && <SectionTitle>{standingsName}</SectionTitle>}
                     <Block>
-                      <Standings rows={standings} />
+                      <Standings rows={standings} name={standingsName} />
                     </Block>
                   </section>
                 )}
@@ -438,7 +442,7 @@ function Results({
           {
             id: 'format',
             label: t('edition.tab.format'),
-            content: <Format scoring={edition.scoring} />,
+            content: <Format scoring={edition.scoring} type={edition.type} />,
           },
         ]),
   ];
