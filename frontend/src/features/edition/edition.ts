@@ -23,6 +23,8 @@ export interface EditionHeader extends EditionStart {
   readonly subtitle: string | null;
   readonly location: string | null;
   readonly description: string | null;
+  /** Le lien externe tel que l'admin l'a saisi : `externalAddress` dit s'il s'affiche. */
+  readonly url: string | null;
   /** Le motif choisi par l'admin, ou null : `bannerPatternOf` donne celui à afficher. */
   readonly bannerPattern: BannerPattern | null;
   /** Diffusée sur Twitch. */
@@ -115,8 +117,17 @@ export interface EditionPageData {
   /** Les matchs à venir d'une ligue qui restent à jouer ; vide si leur lecture échoue. */
   readonly scheduledMatches: readonly ScheduledMatch[];
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
+  /** Le profil du MVP de soirée ; null s'il n'a pas de page (archivé, fusionné) ou n'est pas lu. */
+  readonly eventMvpProfileId: string | null;
   /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
-  readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
+  readonly topRiser: {
+    /** Null dans les mêmes cas que celui du MVP. */
+    readonly profileId: string | null;
+    readonly nickname: string;
+    readonly gain: number;
+  } | null;
+  /** La publication du dernier récap de l'édition dont il reste un match ; null sans récap. */
+  readonly lastRecapId: string | null;
   /** Les cartes de la saison de l'édition ; vide si elle est hors saison, null si leur lecture échoue. */
   readonly cards: readonly SeasonCard[] | null;
   /** Les équipes de l'organisation, avec leur couleur ; vide si leur lecture échoue. */
@@ -167,6 +178,16 @@ export function toMatches(rows: readonly MatchPlayerRow[]): EditionMatch[] {
 function player(row: MatchPlayerRow): MatchPlayer {
   const { playerId, nickname, champion, result, kills, deaths, assists } = row;
   return { playerId, nickname, champion, result, kills, deaths, assists };
+}
+
+/**
+ * L'adresse web d'un lien externe, ou null si le texte saisi n'en est pas une. Seuls http et https
+ * deviennent un lien : un `javascript:` s'exécuterait au clic.
+ */
+export function externalAddress(url: string | null): URL | null {
+  if (url === null || !URL.canParse(url)) return null;
+  const address = new URL(url);
+  return ['http:', 'https:'].includes(address.protocol) ? address : null;
 }
 
 /** Une ligne de l'onglet Matchs : un match, ou toutes les manches de la finale. */
