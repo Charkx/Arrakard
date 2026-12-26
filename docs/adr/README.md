@@ -23,7 +23,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0001](0001-monorepo-et-domaine-pur.md)                      | Monorepo TypeScript avec un domaine pur                              | Accepté                                               |
 | [0002](0002-supabase-source-de-verite.md)                    | Supabase comme backend et source de vérité                           | Accepté, amendé par 0065                              |
 | [0003](0003-faits-et-projections.md)                         | Séparer les faits des projections                                    | Accepté, amendé par 0060                              |
-| [0004](0004-identite-joueur-par-id.md)                       | Identifier les joueurs par un identifiant stable                     | Accepté                                               |
+| [0004](0004-identite-joueur-par-id.md)                       | Identifier les joueurs par un identifiant stable                     | Accepté, complété par 0068                            |
 | [0005](0005-ecritures-par-commandes.md)                      | Écritures par commandes transactionnelles                            | Accepté, amendé par 0054 et 0055                      |
 | [0006](0006-tdd-et-golden-master.md)                         | TDD et golden master avant toute réécriture                          | Accepté                                               |
 | [0007](0007-evolution-de-la-note.md)                         | Faire évoluer la note par étapes isolées                             | Accepté, complété par 0060                            |

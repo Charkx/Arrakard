@@ -36,9 +36,11 @@ Rien de cela ne touche les notes : leur calcul ne lit jamais le nom d'une équip
    garde ; si c'est l'autre, elle n'en prend aucun.
 5. **L'import reconnaît** le tag, le nom, l'ancien tag et l'ancien nom d'une équipe, et enregistre
    le tag actuel.
-6. **Les équipes d'un soir (In House, LAN) ne sont jamais traduites**, même si l'une porte l'ancien
+6. **Une équipe ne joue pas contre elle-même** : en ligue et en tournoi, une feuille de match saisie,
+   corrigée ou importée qui l'oppose à l'un de ses anciens textes est refusée.
+7. **Les équipes d'un soir (In House, LAN) ne sont jamais traduites**, même si l'une porte l'ancien
    nom d'une équipe permanente.
-7. Une équipe archivée ne se renomme pas : il faut d'abord la restaurer, comme pour ses divisions.
+8. Une équipe archivée ne se renomme pas : il faut d'abord la restaurer, comme pour ses divisions.
 
 ## Options écartées
 
@@ -66,6 +68,10 @@ Rien de cela ne touche les notes : leur calcul ne lit jamais le nom d'une équip
   classements de soirée et les récaps ; les notes sont identiques.
 - La traduction existe deux fois, dans le domaine et en SQL (`current_team_text`), comme
   `permanentTeam` avant elle. Les deux ont les mêmes cas de test.
+- Cette traduction ralentit les vues, sans gêner. Sur 400 matchs et 260 joueurs inventés (base
+  locale, le 2026-12-26), lire toute l'organisation prend 113 ms au plus pour `team_matches_view`
+  (49 sans traduction) et 135 ms pour `player_card_view` (19 sans) ; une seule équipe prend 57 ms,
+  un seul joueur 1 ms.
 - Un ancien tag reste **réservé pour toujours**, même pris par erreur et quitté aussitôt. L'écran
   demande donc une confirmation. Le libérer demanderait une correction en base.
 - Des matchs restés sous un texte qu'aucune équipe ne portait rejoignent l'équipe qui prend ce nom,

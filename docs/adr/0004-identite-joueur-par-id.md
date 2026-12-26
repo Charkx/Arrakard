@@ -1,6 +1,6 @@
 # 0004 — Identifier les joueurs par un identifiant stable
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; complété par [0068](0068-renommer-une-equipe.md) (les anciens noms, pour les équipes)
 - **Date** : 2026-10-03
 
 ## Contexte
