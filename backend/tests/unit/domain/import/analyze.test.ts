@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyzeImport, type ImportContext, type ImportPlayer } from '#domain/import/analyze.ts';
 import { importNames, NO_DECISION, transfersToDecide } from '#domain/import/plan.ts';
 import type { SheetMatch, SheetSide, StatsSheet } from '#domain/import/stats-sheet.ts';
+import { aTeam } from '#support/domain/team-texts.ts';
 
 const side = (team: string, rawName: string): SheetSide => ({
   team,
@@ -50,7 +51,53 @@ describe('analyzeImport', () => {
     aPlayer({ playerId: 'meta', aliases: ['meta'], teamTag: 'ARK' }),
     aPlayer({ playerId: 'zed', aliases: ['zed'], teamTag: 'BLB' }),
   ];
-  const context = { players, knownTeamTags: ['ARK', 'BLB'], teamsAreRosters: true };
+  const context = {
+    players,
+    teams: [
+      aTeam({
+        id: 't-ark',
+        tag: 'ARK',
+        name: 'Arrakeen',
+        formerTags: ['OLD'],
+        formerNames: ['Dune'],
+      }),
+      aTeam({ id: 't-blb', tag: 'BLB', name: 'Bilbo' }),
+    ],
+    teamsAreRosters: true,
+  };
+
+  it.each(['OLD', 'old', 'Dune', 'Arrakeen'])(
+    'reconnaît une équipe à son ancien tag, à son ancien nom ou à son nom : %s',
+    (written) => {
+      const { names, unknownTeams, transfers } = analyze(
+        sheet(aMatch(1, [[written, `${written} Meta`, 'BLB', 'BLB Zed']])),
+        context,
+      );
+
+      expect(unknownTeams).toEqual([]);
+      expect(names[0]).toMatchObject({
+        nickname: 'Meta',
+        teamTag: 'ARK',
+        resolution: { kind: 'matched', playerId: 'meta' },
+      });
+      expect(transfers).toEqual([]);
+    },
+  );
+
+  it('retire l’ancien tag d’un pseudo, même si le joueur joue pour une autre équipe', () => {
+    const { names } = analyze(sheet(aMatch(1, [['BLB', 'OLD Meta', 'ARK', 'Zed']])), context);
+
+    expect(names[0]?.nickname).toBe('Meta');
+  });
+
+  it('ne reconnaît aucune équipe permanente dans une soirée', () => {
+    const { names } = analyze(sheet(aMatch(1, [['Dune', 'Meta', 'BLB', 'Zed']])), {
+      ...context,
+      teamsAreRosters: false,
+    });
+
+    expect(names[0]?.teamTag).toBeNull();
+  });
 
   it('rattache chaque nom au joueur connu, tag d’équipe retiré', () => {
     const analysis = analyze(sheet(aMatch(1, [['ARK', 'ARK Meta', 'BLB', 'BLB Zed']])), context);

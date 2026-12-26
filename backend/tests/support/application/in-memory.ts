@@ -9,6 +9,7 @@ import {
   type RatingRules,
   type RatingRulesName,
   type SeasonFact,
+  type TeamFact,
 } from '#domain/index.ts';
 import {
   CommandRejected,
@@ -597,8 +598,14 @@ export function inMemoryStore(): InMemoryStore {
           team && { archived: team.archivedAt !== null, divisions: team.divisions },
         );
       },
-      tagTaken(organizationId, tag) {
-        return Promise.resolve([...find(organizationId).teams.values()].some((t) => t.tag === tag));
+      all: (organizationId) => Promise.resolve(teamFacts(find(organizationId))),
+      rename(organizationId, teamId, identity) {
+        return Promise.resolve().then(() => {
+          const { teams } = find(organizationId);
+          const team = teams.get(teamId);
+          if (!team) throw new Error(`Équipe ${teamId} introuvable.`);
+          teams.set(teamId, { ...team, ...identity });
+        });
       },
       create(organizationId, { tag, name, divisions }) {
         const teamId = crypto.randomUUID();
@@ -608,6 +615,8 @@ export function inMemoryStore(): InMemoryStore {
           divisions,
           color: null,
           archivedAt: null,
+          formerTags: [],
+          formerNames: [],
         });
         return Promise.resolve(teamId);
       },
@@ -792,11 +801,6 @@ export function inMemoryStore(): InMemoryStore {
                 status: current?.status ?? null,
               };
             }),
-          teams: [...organization.teams].map(([id, t]) => ({
-            id,
-            tag: t.tag,
-            archived: t.archivedAt !== null,
-          })),
         });
       },
       create(organizationId, nickname) {
@@ -958,6 +962,8 @@ export function inMemoryStore(): InMemoryStore {
               divisions: [],
               color: null,
               archivedAt: t.archived ? '2026-01-01T00:00:00.000Z' : null,
+              formerTags: t.formerTags,
+              formerNames: t.formerNames,
             },
           ]),
         ),
@@ -1168,18 +1174,26 @@ function setEditionFact(
   };
 }
 
+/** Ses équipes, comme le recalcul et l'import les lisent. */
+const teamFacts = ({ teams }: StoredOrganization): readonly TeamFact[] =>
+  [...teams]
+    .map(([id, { tag, name, archivedAt, formerTags, formerNames }]) => ({
+      id,
+      tag,
+      name,
+      archived: archivedAt !== null,
+      formerTags,
+      formerNames,
+    }))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+
 /** Ses faits, avec les participants et la victoire saisis ; ceux d'une édition archivée tombent. */
 function withParticipants(organization: StoredOrganization | undefined): Facts {
   if (!organization) return EMPTY;
-  const { facts, editionRecords, teams } = organization;
+  const { facts, editionRecords } = organization;
   return {
     ...facts,
-    teams: [...teams].map(([id, t]) => ({
-      id,
-      tag: t.tag,
-      name: t.name,
-      archived: t.archivedAt !== null,
-    })),
+    teams: teamFacts(organization),
     editions: facts.editions.map(({ participantIds: _ids, arrakisWon: _won, ...edition }) => {
       const record = editionRecords.get(edition.id);
       const arrakisWon = record?.arrakisWon ?? null;

@@ -237,6 +237,8 @@ erDiagram
     text tag UK
     text name
     text[] divisions
+    text[] former_tags
+    text[] former_names
   }
   team_memberships {
     uuid id PK

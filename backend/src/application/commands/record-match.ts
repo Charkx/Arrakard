@@ -23,8 +23,10 @@ export const recordMatch: Command<RecordMatchInput, RecordMatchOutcome> = {
   name: 'recordMatch',
   async run(repositories, { organizationId }, { editionId, version, ...entry }) {
     const edition = await editionTakingMatches(repositories, organizationId, editionId, version);
-    await checkEntries(repositories, organizationId, [{ name: 'La feuille de match', entry }]);
-    checkFinal(edition.finals, [entry]);
+    await checkEntries(repositories, organizationId, edition.type, [
+      { name: 'La feuille de match', entry },
+    ]);
+    await checkFinal(repositories, organizationId, edition, [entry]);
     const recorded = await repositories.editions.recordDraftMatch(
       organizationId,
       editionId,

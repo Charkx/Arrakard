@@ -100,6 +100,7 @@ function serving(
     changeTeamColor: () => Promise.resolve(),
     changeTeamDivisions: () => Promise.resolve(),
     archiveTeam: () => Promise.resolve(),
+    renameTeam: () => Promise.resolve(),
     restoreTeam: () => Promise.resolve(),
     profiles: () => Promise.resolve([]),
     mergePlayers: () => Promise.resolve(),

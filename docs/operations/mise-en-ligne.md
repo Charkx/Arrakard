@@ -224,157 +224,73 @@ dépôt, ni dans une conversation.
    Secret, **Save**. Puis **Authentication** → **URL Configuration** : **Site
    URL** = l'adresse du site sur Vercel ; dans **Redirect URLs**, ajoute cette
    adresse suivie de `/**`.
-3. **Les fonctions en ligne.** Depuis la racine du dépôt :
+3. **La base, puis les fonctions.** C'est la seule suite d'étapes, quel que soit ce qui
+   n'est pas encore en ligne. Le site, lui, est déjà à jour : chaque fusion le redéploie.
 
-   ```sh
-   supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
-   ```
+   Préviens les admins : **personne n'utilise l'espace admin avant la fin**. Puis, depuis la
+   racine du dépôt à jour :
 
-   La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
-   table ou d'une colonne que la migration ajoute.
+   1. **Regarde ce qui manque à la base.** La commande liste les migrations à envoyer, sans
+      rien changer.
+
+      ```sh
+      supabase db push --remote --dry-run
+      ```
+
+   2. **Envoie la base**, toutes les migrations d'un coup.
+
+      ```sh
+      supabase db push --remote
+      ```
+
+   3. **Envoie toutes les fonctions**, d'un coup aussi. Si l'envoi s'arrête en route, relance
+      la même ligne.
+
+      ```sh
+      supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team rename-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
+      ```
+
+   **Jamais une fonction avant la base.** Après chaque écriture, une commande relit les équipes
+   avec leurs anciens noms : sans la migration `20261227130000_team_former_names.sql`, elle
+   échoue. Les anciennes fonctions, elles, marchent avec la nouvelle base, sauf pour
+   enregistrer une édition (ci-dessous).
+
+   **Jamais une partie des fonctions seulement.** Une ancienne fonction recalculerait avec
+   d'anciennes règles : elle garderait affiché un match à venir déjà joué, ferait jouer un
+   match annulé, ou rangerait mal les matchs d'une équipe renommée.
+
+   **Ce qui ne marche pas entre 2 et 3**, le temps de l'envoi : la base fait apparaître des
+   boutons dont la fonction n'est pas encore là. Ils échouent avec un message, sans rien abîmer.
+
+   | Ce qui apparaît ou change                                                                                                                                                                      | Tant que les fonctions ne sont pas envoyées                                                          |
+   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+   | L'heure de début ([ADR 0067](../adr/0067-l-heure-de-debut-est-une-heure-de-paris.md))                                                                                                          | Créer ou modifier une édition échoue : l'ancienne fonction refuse l'heure.                           |
+   | Les matchs à venir ([ADR 0062](../adr/0062-les-matchs-a-venir.md))                                                                                                                             | Leur formulaire échoue.                                                                              |
+   | Match annulé et forfait ([ADR 0064](../adr/0064-match-annule-et-forfait.md))                                                                                                                   | Leurs boutons échouent.                                                                              |
+   | Les chaînes Twitch (#89)                                                                                                                                                                       | Leur liste s'affiche, mais ne se change pas. La clé s'installe [à part](#suivre-des-chaînes-twitch). |
+   | L'inscription ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)), retirer un inscrit (#120), personnaliser sa carte ([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)) | Leurs boutons échouent, si leur fonction n'a jamais été envoyée.                                     |
+   | Le bilan de saison ([ADR 0063](../adr/0063-le-bilan-de-saison.md))                                                                                                                             | L'album dit qu'il n'est pas disponible, jusqu'à la première commande qui recalcule.                  |
+
+   L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
+   puis sa migration. **Ce n'est plus possible** : ces deux fonctions lisent maintenant les
+   anciens noms d'équipe, et échoueraient elles aussi sans la base. Dans les deux ordres,
+   enregistrer une édition attend donc la fin de l'envoi.
+
+   **Sans migration**, seulement une fonction de la liste : changer de division et restaurer une
+   équipe (#235), renommer un joueur (#234), le direct sur l'accueil (#124). Leurs boutons sont
+   sur le site dès la fusion, et échouent avec un message jusqu'à l'envoi ; sans `live-status`,
+   l'accueil reste comme hors direct. **Renommer une équipe** (#236) attend la base et les
+   fonctions : ne renomme personne avant la fin.
+
+   **Sans migration ni fonction** : les cartes complètes (#223) et les champions des cartes de
+   l'album (#225). Fusionner suffit.
 
    **Avant la première note de patch**
-   ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)), renvoie toute
-   cette liste : une ancienne fonction recalculerait avec la formule d'origine.
-   L'onglet « Simuler la formule » de l'espace admin a besoin de `simulate-rules`
-   et de `publish-patch-note` ; sans elles, il le dit et le reste marche.
-
-   **Avant les trois mises en ligne qui suivent** : tant que la liste n'est pas finie, n'enregistre
-   aucune édition. Leur `db push` peut envoyer aussi l'heure de début, que les anciennes
-   fonctions refusent.
-
-   **Les matchs à venir** ([ADR 0062](../adr/0062-les-matchs-a-venir.md)), en trois
-   temps : les trois nouvelles fonctions, la migration
-   `20261226100000_scheduled_matches.sql`, puis **toute** la liste ci-dessus. C'est la
-   migration qui fait apparaître le formulaire dans l'espace admin. Ne renvoie pas les
-   autres fonctions avant elle : elles lisent la nouvelle table et échoueraient toutes.
-   Ne les oublie pas après : une ancienne `publish-edition` publierait un match sans
-   retirer le match à venir qu'il a joué.
-
-   ```sh
-   supabase functions deploy schedule-match correct-scheduled-match delete-scheduled-match
-   supabase db push --remote --dry-run
-   supabase db push --remote
-   ```
-
-   **Match annulé et forfait** ([ADR 0064](../adr/0064-match-annule-et-forfait.md)), en trois
-   temps aussi : la nouvelle fonction, la migration
-   `20261227100000_cancelled_and_forfeited_matches.sql`, puis **toute** la liste ci-dessus.
-
-   - La fonction d'abord : c'est la migration qui fait apparaître les boutons. Avant elle, le
-     site se passe des nouvelles colonnes.
-   - Pas les autres avant la migration : leur nouvelle version lit ces colonnes, et toute
-     commande échouerait. Les versions déjà en ligne, elles, marchent avant et après.
-   - Ne les oublie pas après : une ancienne `publish-edition` ferait jouer un match annulé, et une
-     ancienne `correct-scheduled-match` le corrigerait.
-
-   Si les matchs à venir ne sont pas encore en ligne, fais les deux d'un coup : leurs trois
-   fonctions et celle-ci, les migrations, puis toute la liste.
-
-   ```sh
-   supabase functions deploy rule-scheduled-match
-   supabase db push --remote --dry-run
-   supabase db push --remote
-   ```
-
-   **L'heure de début** ([ADR 0067](../adr/0067-l-heure-de-debut-est-une-heure-de-paris.md)) :
-   `create-edition` et `update-edition` d'abord, puis la migration
-   `20261227110000_edition_start_time.sql`, qui fait apparaître le champ dans l'espace admin.
-   Dans l'ordre inverse, enregistrer une édition échouerait jusqu'au déploiement des deux
-   fonctions.
-
-   Si les matchs à venir ou les forfaits ne sont pas encore en ligne, ne commence pas par ces
-   deux fonctions : suis d'abord les étapes ci-dessus. Leur `db push` envoie aussi cette
-   migration, et « toute la liste » contient les deux fonctions.
-
-   ```sh
-   supabase functions deploy create-edition update-edition
-   supabase db push --remote --dry-run
-   supabase db push --remote
-   ```
-
-   **Pour le bilan de saison** ([ADR 0063](../adr/0063-le-bilan-de-saison.md)), la base
-   d'abord, puis toute cette liste. Les bilans apparaissent après la première
-   commande qui recalcule ; d'ici là, l'album dit qu'ils ne sont pas disponibles.
-
-   **Exception : l'inscription**
-   ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)). Pour la migration
-   `20261224100000_registration.sql`, c'est l'inverse : `register` et `unregister`
-   d'abord, la migration ensuite. Ces fonctions n'ont besoin de rien de nouveau
-   dans la base, et c'est la migration qui fait apparaître le bouton : dans l'ordre
-   habituel, il échouerait jusqu'au déploiement des fonctions.
-
-   ```sh
-   supabase functions deploy register unregister
-   supabase db push --remote --dry-run
-   supabase db push --remote
-   ```
-
-   **Même exception pour retirer un inscrit** (#120) : `remove-registration`
-   d'abord, puis la migration `20261224140000_admin_registrations.sql`, qui fait
-   apparaître la liste et ses boutons dans l'espace admin.
-
-   ```sh
-   supabase functions deploy remove-registration
-   supabase db push --remote --dry-run
-   supabase db push --remote
-   ```
-
-   **Même exception pour personnaliser sa carte**
-   ([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)) :
-   `customize-card` d'abord, puis la migration
-   `20261224150000_card_customization.sql`, qui fait apparaître le bouton
-   « Personnaliser » et cache les comptes Riot secondaires.
-
-   ```sh
-   supabase functions deploy customize-card
-   supabase db push --remote --dry-run
-   supabase db push --remote
-   ```
-
-   **Même exception pour les chaînes Twitch** (#89) : les trois fonctions d'abord, puis
-   la migration `20261226110000_followed_channels.sql`, qui fait apparaître la liste
-   dans l'espace admin. La clé Twitch s'installe à part :
-   [Suivre des chaînes Twitch](#suivre-des-chaînes-twitch).
-
-   ```sh
-   supabase functions deploy follow-channel unfollow-channel reorder-followed-channels
-   supabase db push --remote --dry-run
-   supabase db push --remote
-   ```
-
-   **Le direct sur l'accueil** (#124) n'ajoute pas de migration, seulement la fonction
-   `live-status`. Sans elle, sans les chaînes suivies ou sans clé Twitch, l'accueil reste
-   comme hors direct : l'ordre ne compte pas.
-
-   **Les cartes complètes** (#223) n'ajoutent ni migration ni fonction : elles lisent
-   deux vues que le profil lit déjà. Fusionner suffit.
-
-   **Les champions des cartes de l'album** (#225) non plus : ils se comptent sur les matchs
-   que le profil lit déjà. Fusionner suffit.
-
-   **Changer de division et restaurer une équipe** (#235) n'ajoutent pas de migration,
-   seulement deux fonctions. Envoie-les juste après la fusion : d'ici là, leurs boutons
-   échouent avec un message, et le reste de la page marche. La base doit déjà avoir la
-   migration `20261227100000_cancelled_and_forfeited_matches.sql` : comme toutes les
-   commandes, elles lisent ses colonnes.
-
-   ```sh
-   supabase functions deploy change-team-divisions restore-team
-   ```
-
-   **Renommer un joueur** (#234) n'ajoute pas de migration, seulement une fonction. Envoie-la
-   juste après la fusion : d'ici là, le bouton « Renommer » échoue avec un message, et le reste
-   de la page marche. Comme ci-dessus, la base doit déjà avoir la migration
-   `20261227100000_cancelled_and_forfeited_matches.sql`.
-
-   ```sh
-   supabase functions deploy rename-player
-   ```
+   ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)), toute la liste doit être en
+   ligne : une ancienne fonction recalculerait avec la formule d'origine.
 
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`, 38 au 2026-12-26.
+   dossiers de `supabase/functions/`, 39 au 2026-12-26.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 
@@ -408,7 +324,9 @@ publie sans annoncer. **L'adresse du webhook est un secret** : qui l'a peut
    **Secrets** : ajoute `DISCORD_WEBHOOK_URL_ARRAKIS` avec cette adresse, et
    `SITE_URL` avec l'adresse du site (`https://arrakard.vercel.app`). N'en crée
    pas pour l'organisation d'essai : elle ne doit rien annoncer.
-3. **La fonction.** `supabase functions deploy publish-edition`.
+3. **La fonction.** `publish-edition` doit être en ligne :
+   [la base, puis les fonctions](#brancher-la-connexion-discord), point 3. Si elle l'est déjà, rien
+   à renvoyer : les secrets s'appliquent sans nouvel envoi.
 4. **Vérifier.** À la publication suivante, le message arrive dans le salon, et
    son lien ouvre le récap.
 

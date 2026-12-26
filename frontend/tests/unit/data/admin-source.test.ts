@@ -25,6 +25,7 @@ describe('lazyAdminSource', () => {
         changeTeamColor: () => Promise.resolve(),
         changeTeamDivisions: () => Promise.resolve(),
         archiveTeam: () => Promise.resolve(),
+        renameTeam: () => Promise.resolve(),
         restoreTeam: () => Promise.resolve(),
         profiles: () => Promise.resolve([]),
         mergePlayers: () => Promise.resolve(),
@@ -42,7 +43,7 @@ describe('lazyAdminSource', () => {
         correctScheduledMatch: () => Promise.resolve(),
         ruleScheduledMatch: () => Promise.resolve(),
         deleteScheduledMatch: () => Promise.resolve(),
-        importDirectory: () => Promise.resolve({ players: [], teamTags: [] }),
+        importDirectory: () => Promise.resolve({ players: [], teams: [] }),
         importedIn: () => Promise.resolve(null),
         publicationPreview: () =>
           Promise.resolve({
@@ -103,6 +104,7 @@ describe('lazyAdminSource', () => {
     await admin.transferPlayer('p-1', null);
     await admin.changeTeamDivisions('t-1', ['div2']);
     await admin.archiveTeam('t-1');
+    await admin.renameTeam('t-1', 'NOV', 'Nova');
     await admin.restoreTeam('t-1');
     expect(await admin.profiles()).toEqual([]);
     await admin.mergePlayers('p-1', 'p-2');

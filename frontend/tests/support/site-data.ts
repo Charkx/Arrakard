@@ -1,5 +1,10 @@
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
-import { explainRating, OFFICIAL_SCORING, type SheetStarter } from '@arrakis/backend/domain';
+import {
+  explainRating,
+  OFFICIAL_SCORING,
+  type SheetStarter,
+  type TeamFact,
+} from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { AlbumData, PlayerSeasonReview } from '#src/features/album/album.ts';
@@ -464,6 +469,7 @@ export const REFUSED: AdminSource = {
   changeTeamColor: refused,
   changeTeamDivisions: refused,
   archiveTeam: refused,
+  renameTeam: refused,
   restoreTeam: refused,
   profiles: refused,
   mergePlayers: refused,
@@ -567,3 +573,13 @@ export function inMemorySource({
     ...source,
   };
 }
+
+/** Une équipe connue de l'import, jamais renommée. */
+export const knownTeam = (tag: string, name = `Équipe ${tag}`): TeamFact => ({
+  id: `t-${tag.toLowerCase()}`,
+  tag,
+  name,
+  archived: false,
+  formerTags: [],
+  formerNames: [],
+});

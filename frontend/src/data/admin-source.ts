@@ -83,6 +83,8 @@ export interface AdminSource {
   changeTeamColor(teamId: string, color: string | null): Promise<void>;
   /** Change les divisions d'une équipe : elle a désormais celles-ci, et elles seules. */
   changeTeamDivisions(teamId: string, divisions: readonly Division[]): Promise<void>;
+  /** Change le tag et le nom d'une équipe ; ses matchs restent les siens (ADR 0068). */
+  renameTeam(teamId: string, tag: string, name: string): Promise<void>;
   /** Archive une équipe : ses joueurs la quittent. */
   archiveTeam(teamId: string): Promise<void>;
   /** Restaure une équipe archivée, sans ses anciens joueurs. */
@@ -202,6 +204,7 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     changeTeamColor: async (teamId, color) => (await source()).changeTeamColor(teamId, color),
     changeTeamDivisions: async (teamId, divisions) =>
       (await source()).changeTeamDivisions(teamId, divisions),
+    renameTeam: async (teamId, tag, name) => (await source()).renameTeam(teamId, tag, name),
     archiveTeam: async (teamId) => (await source()).archiveTeam(teamId),
     restoreTeam: async (teamId) => (await source()).restoreTeam(teamId),
     profiles: async () => (await source()).profiles(),

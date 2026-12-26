@@ -1454,6 +1454,8 @@ export const DEMO_ADMIN: AdminSource = {
         place: { teamId: 't-PHA', status: 'starter' as const },
       })),
     }),
+  renameTeam: () =>
+    Promise.reject(new CommandFailed('« MAR » est déjà le tag de l’équipe MAR · Marées.')),
   profiles: () =>
     Promise.resolve([
       ...PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({

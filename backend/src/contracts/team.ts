@@ -7,6 +7,8 @@ const teamTag = z
   .toUpperCase()
   .regex(/^[A-Z]{2,4}$/);
 
+const teamName = z.string().trim().min(1).max(80);
+
 /** Les divisions d'une équipe, peut-être aucune. */
 const teamDivisions = z
   .array(z.enum(['div1', 'div2']))
@@ -16,7 +18,7 @@ const teamDivisions = z
 export const createTeamRequest = z.strictObject({
   organizationId: z.guid(),
   tag: teamTag,
-  name: z.string().trim().min(1).max(80),
+  name: teamName,
   divisions: teamDivisions,
 });
 
@@ -45,6 +47,14 @@ export const changeTeamDivisionsRequest = z.strictObject({
   divisions: teamDivisions,
 });
 
+/** L'entrée de « renommer une équipe » : son nouveau tag, son nouveau nom, ou les deux. */
+export const renameTeamRequest = z.strictObject({
+  organizationId: z.guid(),
+  teamId: z.guid(),
+  tag: teamTag,
+  name: teamName,
+});
+
 /** L'entrée de « archiver une équipe ». */
 export const archiveTeamRequest = z.strictObject({
   organizationId: z.guid(),
@@ -61,5 +71,6 @@ export type CreateTeamRequest = z.infer<typeof createTeamRequest>;
 export type TransferPlayerRequest = z.infer<typeof transferPlayerRequest>;
 export type ChangeTeamColorRequest = z.infer<typeof changeTeamColorRequest>;
 export type ChangeTeamDivisionsRequest = z.infer<typeof changeTeamDivisionsRequest>;
+export type RenameTeamRequest = z.infer<typeof renameTeamRequest>;
 export type ArchiveTeamRequest = z.infer<typeof archiveTeamRequest>;
 export type RestoreTeamRequest = z.infer<typeof restoreTeamRequest>;
