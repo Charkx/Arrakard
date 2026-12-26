@@ -39,7 +39,11 @@ const lanterne = { profile: aProfile(), matches: [aMatch()] };
 describe('le profil d’un joueur', () => {
   it('s’ouvre depuis le classement, à l’adresse de la v1', async () => {
     openSite('/leaderboard', {
-      leaderboard: { seasonName: 'Saison 3', entries: [anEntry({ playerId: 'p-lanterne' })] },
+      leaderboard: {
+        seasonName: 'Saison 3',
+        entries: [anEntry({ playerId: 'p-lanterne' })],
+        teamColors: [],
+      },
       players: { 'p-lanterne': lanterne },
     });
 
@@ -186,7 +190,7 @@ describe('le profil d’un joueur', () => {
 
   it('entre deux saisons, dit qu’aucune saison n’est en cours', async () => {
     openSite('/player/p-vigie', {
-      leaderboard: { seasonName: null, entries: [] },
+      leaderboard: { seasonName: null, entries: [], teamColors: [] },
       players: {
         'p-vigie': { profile: aProfile({ seasonName: null, season: null }), matches: [aMatch()] },
       },
@@ -379,7 +383,7 @@ describe('où se situe le joueur', () => {
   ];
   const open = (playerId: string, nickname: string) =>
     openSite(`/player/${playerId}`, {
-      leaderboard: { seasonName: 'Saison 3', entries },
+      leaderboard: { seasonName: 'Saison 3', entries, teamColors: [] },
       players: { [playerId]: { profile: aProfile({ playerId, nickname }), matches: [] } },
     });
   const rows = () =>
@@ -435,7 +439,7 @@ describe('où se situe le joueur', () => {
   it('« Réessayer » ne relit que le classement', async () => {
     const loadPlayer = vi.fn(() => Promise.resolve(lanterne));
     const loadLeaderboard = vi
-      .fn(() => Promise.resolve({ seasonName: 'Saison 3', entries: [] }))
+      .fn(() => Promise.resolve({ seasonName: 'Saison 3', entries: [], teamColors: [] }))
       .mockRejectedValueOnce(new Error('Base injoignable'));
     openSite('/player/p-lanterne', { source: { loadPlayer, loadLeaderboard } });
 

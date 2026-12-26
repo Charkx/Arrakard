@@ -12,6 +12,7 @@ export type {
   StintRecord,
   TeamRecord,
 } from './command-harness.ts';
+export { describeRenameTeamContract } from './rename-team-contract.ts';
 export { describeTeamContract } from './team-contract.ts';
 export { describePlayerContract } from './player-contract.ts';
 export { describeEditionContract } from './edition-contract.ts';

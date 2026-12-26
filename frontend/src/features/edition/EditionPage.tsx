@@ -1,4 +1,5 @@
 import {
+  awaitsResults,
   bannerPatternOf,
   editionStatus,
   isExternal,
@@ -8,12 +9,16 @@ import {
   teamsAreRosters,
   type EditionStatus,
 } from '@arrakis/backend/domain';
+import type { ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
+import { Countdown } from '../../shared/components/Countdown.tsx';
+import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { KeyFigures, type KeyFigure } from '../../shared/layout/KeyFigures.tsx';
@@ -22,13 +27,15 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
+import { TagMatchup } from '../../shared/matchup/TagMatchup.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
-import { daysUntil, todayInParis } from '../../shared/today.ts';
+import { todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { ChampionLineup } from './ChampionLineup.tsx';
 import {
   attendance,
+  externalAddress,
   finalOf,
   ratedChampionLineup,
   ratedEditionTeams,
@@ -44,6 +51,7 @@ import {
 } from '../../shared/scheduled-matches.ts';
 import { LeagueTable } from './LeagueTable.tsx';
 import { Matches } from './Matches.tsx';
+import { Participants } from './Participants.tsx';
 import { Registered } from './Registered.tsx';
 import { Standings } from './Standings.tsx';
 import { Teams } from './Teams.tsx';
@@ -108,6 +116,11 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const status = editionStatus(edition, today);
+  useEveryMinute(edition.startTime !== null && awaitsResults(edition, today));
+  // Le jour même, seulement avec une heure de début, et jusqu'aux premiers résultats.
+  const countsDown =
+    status === 'upcoming' ||
+    (edition.date === today && edition.startTime !== null && awaitsResults(edition, today));
   const open = registrationsOpen(edition, today);
   // Le jour de la soirée, la liste reste sans le bouton (ADR 0054).
   const listed = registrationsListed(edition, today);
@@ -138,14 +151,15 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           {edition.streamed && <span className="ev-streamed">{t('edition.streamed')}</span>}
         </p>
         <h1 className="ev-title">{edition.name}</h1>
-        <About data={data} status={status} />
+        <About data={data} status={status} today={today} />
         {edition.description && <p className="ev-description">{edition.description}</p>}
-        {status === 'upcoming' && <Countdown days={daysUntil(edition.date, today)} />}
+        {countsDown && <Countdown className="ev-countdown" edition={edition} />}
         {offered && <RegistrationPanel mine={mine} full={full} actions={actions} />}
         {status === 'completed' && <Summary data={data} />}
         {status === 'ongoing' && isLeague(edition.type) && (
           <LeagueSummary league={league} matches={matches} scheduled={scheduled} />
         )}
+        <Links url={edition.url} lastRecapId={data.lastRecapId} />
       </header>
 
       {listed && <Registered registered={registered} capacity={edition.capacity} />}
@@ -161,7 +175,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.
         (participants.length > 0 || status !== 'upcoming') && (
-          <Participants participants={participants} />
+          <Participants participants={participants} cards={data.cards} />
         )
       ) : hasResults ? (
         <Results data={data} league={league} scheduled={scheduled} />
@@ -176,13 +190,15 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   );
 }
 
-/** La date, le lieu, le sous-titre ; une fois l'édition terminée, combien l'ont jouée. */
+/** La date et l'heure de début, le lieu, le sous-titre ; une fois l'édition terminée, combien l'ont jouée. */
 function About({
   data: { edition, matches },
   status,
+  today,
 }: {
   readonly data: EditionPageData;
   readonly status: EditionStatus;
+  readonly today: string;
 }) {
   const { t, language } = useI18n();
   const date = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
@@ -193,12 +209,13 @@ function About({
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${edition.date}T00:00:00Z`));
+  const startTime = useStartTimeText(today)(edition);
   const played = status === 'completed' && matches.length > 0;
 
   return (
     <p className="ev-about">
       {[
-        date,
+        startTime === null ? date : t('edition.dateAndTime', { date, time: startTime }),
         edition.location,
         edition.subtitle,
         played ? t('edition.attendance', { ...attendance(matches) }) : null,
@@ -209,18 +226,12 @@ function About({
   );
 }
 
-/** En jours seulement : une édition n'a pas d'heure. */
-function Countdown({ days }: { readonly days: number }) {
-  const { t } = useI18n();
-  return (
-    <p className="ev-countdown">
-      {t(days === 1 ? 'edition.countdown.one' : 'edition.countdown.other', { n: days })}
-    </p>
-  );
-}
-
 /** Les chiffres clés d'une édition terminée : seulement ceux qu'on connaît. */
-function Summary({ data: { edition, matches, topRiser } }: { readonly data: EditionPageData }) {
+function Summary({
+  data: { edition, matches, eventMvpProfileId, topRiser },
+}: {
+  readonly data: EditionPageData;
+}) {
   const { t } = useI18n();
   const winner = winnerLabel({ ...edition, finalGames: matches }, t('site.name'));
   const final = finalOf(matches);
@@ -232,7 +243,11 @@ function Summary({ data: { edition, matches, topRiser } }: { readonly data: Edit
       : [
           {
             label: t('edition.mvp'),
-            value: <span className="ev-figure-mvp">{edition.eventMvp}</span>,
+            value: (
+              <span className="ev-figure-mvp">
+                <ProfileLink profileId={eventMvpProfileId}>{edition.eventMvp}</ProfileLink>
+              </span>
+            ),
           },
         ]),
     ...(topRiser === null
@@ -242,13 +257,50 @@ function Summary({ data: { edition, matches, topRiser } }: { readonly data: Edit
             label: t('edition.topRiser'),
             value: (
               <>
-                {topRiser.nickname} <span className="ev-figure-gain">+{topRiser.gain}</span>
+                <ProfileLink profileId={topRiser.profileId}>{topRiser.nickname}</ProfileLink>{' '}
+                <span className="ev-figure-gain">+{topRiser.gain}</span>
               </>
             ),
           },
         ]),
   ];
   return <Figures figures={figures} />;
+}
+
+/** Le pseudo d'un joueur, qui mène à son profil ; du texte s'il n'en a pas. */
+function ProfileLink({
+  profileId,
+  children,
+}: {
+  readonly profileId: string | null;
+  readonly children: ReactNode;
+}) {
+  if (profileId === null) return children;
+  return (
+    <Link className="ev-profile-link" to={`/player/${profileId}`}>
+      {children}
+    </Link>
+  );
+}
+
+/** Où aller depuis l'édition : son dernier récap, et le lien saisi par l'admin. */
+function Links({
+  url,
+  lastRecapId,
+}: { readonly url: string | null } & Pick<EditionPageData, 'lastRecapId'>) {
+  const { t } = useI18n();
+  const external = externalAddress(url);
+  if (external === null && lastRecapId === null) return null;
+  return (
+    <p className="ev-links">
+      {lastRecapId !== null && <Link to={`/recap/${lastRecapId}`}>{t('edition.toRecap')}</Link>}
+      {external !== null && (
+        <a href={external.href} target="_blank" rel="noreferrer">
+          {t('edition.externalSite', { site: external.host })}
+        </a>
+      )}
+    </p>
+  );
 }
 
 /** Les chiffres clés d'une ligue en cours : son leader, sa journée en cours, son prochain match. */
@@ -272,7 +324,11 @@ function LeagueSummary({
       : [
           {
             label: t('edition.leader'),
-            value: leader.permanent?.name ?? leader.team,
+            value: (
+              <TeamLink teamId={leader.permanent?.id}>
+                {leader.permanent?.name ?? leader.team}
+              </TeamLink>
+            ),
             detail: t('edition.leader.record', { wins: leader.wins, losses: leader.losses }),
           },
         ]),
@@ -282,7 +338,7 @@ function LeagueSummary({
       : [
           {
             label: t('edition.nextMatch'),
-            value: t('edition.tags.versus', { a: next.teams[0].tag, b: next.teams[1].tag }),
+            value: <TagMatchup teams={next.teams} />,
             detail: writeKickoff(next.startsAt),
           },
         ]),
@@ -296,31 +352,6 @@ function Figures({ figures }: { readonly figures: readonly KeyFigure[] }) {
     <div className="ev-figures">
       <KeyFigures figures={figures} />
     </div>
-  );
-}
-
-/** Un événement externe n'a pas de match : seulement les membres qui y sont allés. */
-function Participants({ participants }: Pick<EditionPageData, 'participants'>) {
-  const { t } = useI18n();
-  return (
-    <section aria-label={t('edition.participants')}>
-      <SectionTitle>{t('edition.participants')}</SectionTitle>
-      <Block>
-        {participants.length === 0 ? (
-          <p className="empty-state">{t('edition.noParticipant')}</p>
-        ) : (
-          <ul className="ev-participants">
-            {participants.map((p) => (
-              <li key={p.playerId}>
-                <Link className="ev-participant" to={`/player/${p.playerId}`}>
-                  {p.nickname}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Block>
-    </section>
   );
 }
 
@@ -338,6 +369,8 @@ function Results({
   const { edition, matches, standings } = data;
   const inMatchdays = isLeague(edition.type);
   const isInhouse = edition.type === 'inhouse';
+  // Une ligue dure plusieurs soirées : le même classement y porte un autre nom (glossaire).
+  const standingsName = t(inMatchdays ? 'edition.standings.league' : 'edition.standings');
   // Une équipe d'un soir peut porter le nom d'une équipe permanente : sa couleur n'est pas la sienne.
   const colors = teamsAreRosters(edition.type) ? data.teamColors : [];
   // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
@@ -373,10 +406,10 @@ function Results({
                   </Block>
                 )}
                 {standings.length > 0 && (
-                  <section aria-label={t('edition.standings')}>
-                    {league.length > 0 && <SectionTitle>{t('edition.standings')}</SectionTitle>}
+                  <section aria-label={standingsName}>
+                    {league.length > 0 && <SectionTitle>{standingsName}</SectionTitle>}
                     <Block>
-                      <Standings rows={standings} />
+                      <Standings rows={standings} name={standingsName} />
                     </Block>
                   </section>
                 )}
@@ -407,7 +440,7 @@ function Results({
           {
             id: 'format',
             label: t('edition.tab.format'),
-            content: <Format scoring={edition.scoring} />,
+            content: <Format scoring={edition.scoring} type={edition.type} />,
           },
         ]),
   ];

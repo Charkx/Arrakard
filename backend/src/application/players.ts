@@ -2,6 +2,7 @@ import type { ImportPlayer, MergeFacts, MergePlan } from '../domain/index.ts';
 
 /** Ce qu'une commande lit d'un profil de joueur non fusionné. */
 export interface PlayerState {
+  readonly nickname: string;
   /** Le compte Discord lié à sa carte, ou null. */
   readonly discordUserId: string | null;
 }
@@ -24,12 +25,13 @@ export interface PlayerRepository {
   /**
    * Ce que l'import doit savoir pour rattacher les pseudos d'un fichier
    * (`analyzeImport`) : les joueurs non fusionnés, avec leur pseudo et leurs
-   * alias, leur équipe et leur statut actuels ; et les tags de toutes les
-   * équipes, archivées comprises.
+   * alias, leur équipe et leur statut actuels.
    */
   importDirectory(organizationId: string): Promise<ImportDirectory>;
   /** Crée un joueur de ce pseudo, sans alias ni équipe, et rend son identifiant. */
   create(organizationId: string, nickname: string): Promise<string>;
+  /** Donne ce pseudo au joueur. */
+  rename(organizationId: string, playerId: string, nickname: string): Promise<void>;
   /** Ajoute cette graphie, déjà normalisée, aux alias du joueur (ADR 0004). */
   addAlias(organizationId: string, playerId: string, alias: string): Promise<void>;
   /** Le profil lié à ce compte Discord, s'il y en a un, fusionné ou non (contrainte d'unicité). */
@@ -42,17 +44,8 @@ export interface PlayerRepository {
   ): Promise<void>;
 }
 
-/** Les joueurs et les équipes connus, tels que l'import les voit. */
+/** Les joueurs connus, tels que l'import les voit. */
 export interface ImportDirectory {
   /** Les joueurs non fusionnés ; leurs alias commencent par leur pseudo. */
   readonly players: readonly ImportPlayer[];
-  /** Toutes les équipes, archivées comprises. */
-  readonly teams: readonly DirectoryTeam[];
-}
-
-/** Une équipe, telle que l'import la voit. */
-export interface DirectoryTeam {
-  readonly id: string;
-  readonly tag: string;
-  readonly archived: boolean;
 }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { linkDiscordAccountRequest, mergePlayersRequest } from '#contracts/player.ts';
+import {
+  linkDiscordAccountRequest,
+  mergePlayersRequest,
+  renamePlayerRequest,
+} from '#contracts/player.ts';
 
 const ORGANIZATION = '00000000-0000-4000-8000-000000000001';
 const ID = '00000000-0000-4000-8000-000000000002';
@@ -46,5 +50,30 @@ describe('linkDiscordAccountRequest', () => {
         discordUserId,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('renamePlayerRequest', () => {
+  const request = (change: object) =>
+    renamePlayerRequest.safeParse({
+      organizationId: ORGANIZATION,
+      playerId: ID,
+      nickname: 'Mistral',
+      homonymAccepted: false,
+      ...change,
+    }).success;
+
+  it('accepte un pseudo, et laisse la commande expliquer pourquoi elle le refuse', () => {
+    expect(request({})).toBe(true);
+    expect(request({ nickname: '' })).toBe(true);
+    expect(request({ nickname: 'a'.repeat(81) })).toBe(true);
+  });
+
+  it.each([
+    ['un joueur qui n’est pas un identifiant', { playerId: 'Zéphyr' }],
+    ['un pseudo démesuré', { nickname: 'a'.repeat(1001) }],
+    ['une réponse absente sur l’homonyme', { homonymAccepted: undefined }],
+  ])('refuse %s', (_case, change) => {
+    expect(request(change)).toBe(false);
   });
 });

@@ -14,6 +14,9 @@ export function planFacts(rows: V2Rows): Facts {
     teams: rows.teams.map((t) => ({
       ...t,
       archived_at: t.archived_at === null ? null : new Date(t.archived_at),
+      // La v1 ne gardait pas l'ancien nom d'une équipe.
+      former_tags: [],
+      former_names: [],
     })),
     publications: rows.publications.map((p) => ({
       ...p,

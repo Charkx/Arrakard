@@ -4,11 +4,18 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { StandingRow } from './edition.ts';
 
 /** Le classement de soirée (glossaire), tel que la base l'a calculé. */
-export function Standings({ rows }: { readonly rows: readonly StandingRow[] }) {
+export function Standings({
+  rows,
+  name,
+}: {
+  readonly rows: readonly StandingRow[];
+  /** Son nom affiché, qui dépend du type de l'édition. */
+  readonly name: string;
+}) {
   const { t } = useI18n();
   return (
     <div className="ev-soiree-scroll">
-      <table className="ev-soiree-table" aria-label={t('edition.standings')}>
+      <table className="ev-soiree-table" aria-label={name}>
         <thead>
           <tr>
             <th scope="col">{t('edition.col.rank')}</th>

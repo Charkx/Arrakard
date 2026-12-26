@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
-import { NOBODY, openSite } from '#support/render.tsx';
+import { anEditionMatch } from '#support/edition-matches.ts';
+import { goTo, NOBODY, openSite } from '#support/render.tsx';
 import { press } from '#support/press.ts';
 
 beforeEach(() => {
@@ -51,7 +52,7 @@ const EDITION: NonNullable<EditionForm['edition']> = {
   eventMvpPlayerId: null,
 };
 
-const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION };
+const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION, knowsStartTime: true };
 
 function serving(form: EditionForm = IH) {
   const refused = () => Promise.reject(new Error('Hors sujet.'));
@@ -73,10 +74,14 @@ function serving(form: EditionForm = IH) {
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamDivisions: refused,
     archiveTeam: refused,
+    renameTeam: refused,
+    restoreTeam: refused,
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: vi.fn(() => Promise.resolve(form)),
     createEdition: refused,
     updateEdition: refused,
@@ -330,6 +335,201 @@ describe('la saisie d’un match', () => {
     });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion' })).toBeTruthy();
+  });
+});
+
+describe('les équipes et les joueurs, d’un match au suivant', () => {
+  const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
+  const teams = () => screen.getAllByLabelText<HTMLInputElement>('Équipe').map((i) => i.value);
+  const players = () =>
+    (['A', 'B'] as const).flatMap((side) => ROLES.map((role) => field(`Joueur ${role} ${side}`)));
+  const button = (name: string) => screen.getByRole('button', { name });
+  const TEN = PLAYERS.map((p) => p.id);
+  const NONE = PLAYERS.map(() => '');
+
+  /** Le match 1 oppose Noxus à Ionia ; le dernier, Demacia à Zaun, côtés échangés. */
+  const LAST = anEditionMatch({
+    matchId: 'm-2',
+    matchNumber: 2,
+    draft: true,
+    isFinal: true,
+    performances: anEditionMatch().performances.map((p) => ({
+      ...p,
+      side: p.side === 'A' ? 'B' : 'A',
+      team: p.side === 'A' ? 'Zaun' : 'Demacia',
+    })),
+  });
+  const LAST_PLAYERS = [...TEN.slice(5), ...TEN.slice(0, 5)];
+
+  const servingLast = () => ({
+    ...serving(),
+    editionMatches: vi.fn(() => Promise.resolve([anEditionMatch(), LAST])),
+  });
+
+  async function open(admin: AdminSource) {
+    openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin });
+    await screen.findByRole('button', { name: 'Enregistrer en brouillon' });
+  }
+
+  function expectResultEmpty() {
+    expect(field('Durée (min:s)')).toBe('');
+    for (const radio of screen.getAllByRole<HTMLInputElement>('radio')) {
+      expect(radio.checked).toBe(false);
+    }
+    expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false);
+    for (const side of ['A', 'B']) {
+      for (const role of ROLES) {
+        expect(field(`Champion ${role} ${side}`)).toBe('');
+        for (const stat of ['Kills', 'Morts', 'Assists', 'Or']) {
+          expect(field(`${stat} ${role} ${side}`)).toBe('0');
+        }
+      }
+    }
+  }
+
+  it('restent après un enregistrement, et le reste se vide', async () => {
+    const admin = serving();
+    await open(admin);
+    fillSheet();
+    for (const stat of ['Kills', 'Morts', 'Assists', 'Or']) {
+      fireEvent.change(screen.getByLabelText(`${stat} TOP A`), { target: { value: '4' } });
+    }
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'C’est la finale' }));
+
+    fireEvent.click(button('Enregistrer en brouillon'));
+
+    await screen.findByText(/Match 2 enregistré en brouillon/);
+    expect(teams()).toEqual(['Noxus', 'Ionia']);
+    expect(players()).toEqual(TEN);
+    expectResultEmpty();
+    expect(admin.recordMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('sont ceux du dernier match quand la saisie se rouvre, sans rien enregistrer', async () => {
+    const admin = { ...servingLast(), recordMatch: vi.fn(() => Promise.resolve(3)) };
+
+    await open(admin);
+
+    expect(teams()).toEqual(['Demacia', 'Zaun']);
+    expect(players()).toEqual(LAST_PLAYERS);
+    expectResultEmpty();
+    expect(admin.recordMatch).not.toHaveBeenCalled();
+  });
+
+  const unreadable = () => ({
+    ...serving(),
+    editionMatches: () => Promise.reject(new Error('Base injoignable')),
+  });
+
+  it('manquent si le dernier match ne se lit pas : la feuille est vide, et le dit', async () => {
+    await open(unreadable());
+
+    expect(screen.getByText(/n’ont pas pu être repris/)).toBeTruthy();
+    expect(teams()).toEqual(['', '']);
+    expect(players()).toEqual(NONE);
+  });
+
+  it('se saisissent à la main si le dernier match ne se lit pas, et restent ensuite', async () => {
+    await open(unreadable());
+    fillSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+
+    fireEvent.click(button('Enregistrer en brouillon'));
+
+    await screen.findByText(/Match 2 enregistré en brouillon/);
+    expect(teams()).toEqual(['Noxus', 'Ionia']);
+    expect(screen.queryByText(/n’ont pas pu être repris/)).toBeNull();
+  });
+
+  it('ne remplacent pas ce que l’admin a tapé quand la page relit l’édition', async () => {
+    const admin = {
+      ...serving(),
+      editionMatches: vi.fn().mockResolvedValueOnce([]).mockResolvedValue([LAST]),
+      recordMatch: () => Promise.reject(new CommandFailed('L’édition a changé.', 'stale_version')),
+    };
+    await open(admin);
+    fillSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+
+    fireEvent.click(button('Enregistrer en brouillon'));
+
+    await screen.findByText(/la page montre maintenant sa version/);
+    expect(teams()).toEqual(['Noxus', 'Ionia']);
+    expect(players()).toEqual(TEN);
+    expect(field('Champion TOP A')).toBe('Ornn');
+  });
+
+  it('ne passent pas d’une édition à l’autre', async () => {
+    const admin = {
+      ...serving(),
+      editionMatches: vi.fn((editionId: string) =>
+        Promise.resolve(editionId === 'e-ih' ? [LAST] : []),
+      ),
+    };
+    await open(admin);
+    expect(teams()).toEqual(['Demacia', 'Zaun']);
+
+    goTo('/admin/editions/e-autre/match');
+
+    await waitFor(() => {
+      expect(teams()).toEqual(['', '']);
+    });
+    expect(players()).toEqual(NONE);
+  });
+
+  describe('« Tout vider »', () => {
+    it('vide aussitôt une feuille que l’admin n’a pas touchée, et rend le focus au titre', async () => {
+      await open(servingLast());
+
+      press(button('Tout vider'));
+
+      expect(teams()).toEqual(['', '']);
+      expect(players()).toEqual(NONE);
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+
+    it('demande avant de perdre une saisie en cours, et la garde si l’admin annule', async () => {
+      await open(servingLast());
+      fireEvent.change(screen.getByLabelText('Durée (min:s)'), { target: { value: '32:10' } });
+
+      press(button('Tout vider'));
+      expect(screen.getByText(/sera perdu/)).toBeTruthy();
+      press(button('Annuler'));
+
+      expect(field('Durée (min:s)')).toBe('32:10');
+      expect(teams()).toEqual(['Demacia', 'Zaun']);
+      expect(document.activeElement).toBe(button('Tout vider'));
+    });
+
+    it('vide la saisie en cours une fois confirmé, sans rien enregistrer', async () => {
+      const admin = servingLast();
+      await open(admin);
+      fillSheet();
+
+      press(button('Tout vider'));
+      press(button('Oui, tout vider'));
+
+      expect(teams()).toEqual(['', '']);
+      expect(players()).toEqual(NONE);
+      expectResultEmpty();
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+      expect(admin.recordMatch).not.toHaveBeenCalled();
+    });
+
+    it('attend la fin d’un envoi', async () => {
+      const admin = { ...serving(), recordMatch: () => new Promise<number>(() => undefined) };
+      await open(admin);
+      fillSheet();
+      fireEvent.click(screen.getByRole('radio', { name: 'Côté B' }));
+      fireEvent.click(button('Enregistrer en brouillon'));
+
+      fireEvent.click(button('Tout vider'));
+
+      expect(button('Tout vider').getAttribute('aria-disabled')).toBe('true');
+      expect(screen.queryByText(/sera perdu/)).toBeNull();
+      expect(teams()).toEqual(['Noxus', 'Ionia']);
+    });
   });
 });
 

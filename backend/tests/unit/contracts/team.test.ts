@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   archiveTeamRequest,
   changeTeamColorRequest,
+  changeTeamDivisionsRequest,
   createTeamRequest,
+  renameTeamRequest,
+  restoreTeamRequest,
   transferPlayerRequest,
 } from '#contracts/team.ts';
 
@@ -73,6 +76,57 @@ describe('changeTeamColorRequest', () => {
     ['une couleur absente', undefined],
   ])('refuse %s', (_case, color) => {
     expect(withColor(color).success).toBe(false);
+  });
+});
+
+describe('changeTeamDivisionsRequest', () => {
+  const withDivisions = (divisions: unknown) =>
+    changeTeamDivisionsRequest.safeParse({ organizationId: ORGANIZATION, teamId: ID, divisions });
+
+  it('accepte une division, les deux, ou aucune', () => {
+    expect(withDivisions(['div1']).data?.divisions).toEqual(['div1']);
+    expect(withDivisions(['div1', 'div2']).data?.divisions).toEqual(['div1', 'div2']);
+    expect(withDivisions([]).data?.divisions).toEqual([]);
+  });
+
+  it.each([
+    ['une division inconnue', ['div3']],
+    ['une division en double', ['div1', 'div1']],
+    ['des divisions absentes', undefined],
+  ])('refuse %s', (_case, divisions) => {
+    expect(withDivisions(divisions).success).toBe(false);
+  });
+});
+
+describe('renameTeamRequest', () => {
+  const rename = (request: object) =>
+    renameTeamRequest.safeParse({ organizationId: ORGANIZATION, teamId: ID, ...request });
+
+  it('accepte un tag et un nom, mis en forme comme à la création', () => {
+    expect(rename({ tag: ' nov ', name: ' Nova ' }).data).toMatchObject({
+      tag: 'NOV',
+      name: 'Nova',
+    });
+  });
+
+  it.each([
+    ['un tag sans nom', { tag: 'NOV' }],
+    ['un nom sans tag', { name: 'Nova' }],
+    ['un tag mal formé', { tag: 'N', name: 'Nova' }],
+    ['un nom vide', { tag: 'NOV', name: '  ' }],
+    ['un nom trop long', { tag: 'NOV', name: 'a'.repeat(81) }],
+  ])('refuse %s', (_case, request) => {
+    expect(rename(request).success).toBe(false);
+  });
+});
+
+describe('restoreTeamRequest', () => {
+  it('refuse une équipe qui n’est pas un identifiant', () => {
+    const withTeam = (teamId: string) =>
+      restoreTeamRequest.safeParse({ organizationId: ORGANIZATION, teamId }).success;
+
+    expect(withTeam(ID)).toBe(true);
+    expect(withTeam('ARK')).toBe(false);
   });
 });
 

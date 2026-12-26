@@ -11,6 +11,7 @@ import {
 } from '#domain/projection/preview.ts';
 import { tierOf } from '#domain/rating/tier.ts';
 import { anEdition, drafts, facts, type PerfSpec } from '#support/domain/facts.ts';
+import { finalUnderFormerTag, RENAMED_GAME, TEAMS_AFTER } from '#support/domain/renamed-team.ts';
 
 const strong: PerfSpec = { playerId: 'zephyr', kills: 12, deaths: 1, assists: 9 };
 const weak: PerfSpec = { playerId: 'zephyr', result: 'loss', kills: 0, deaths: 9, assists: 1 };
@@ -220,5 +221,17 @@ describe('ce qu’une publication change pour un joueur', () => {
 
   it('sans note après, il n’est pas un nouveau', () => {
     expect(isNewcomer(row(null, null))).toBe(false);
+  });
+});
+
+describe('previewPublication, après le renommage d’une équipe (ADR 0068)', () => {
+  it('donne le nom actuel d’une équipe dont les brouillons portent l’ancien', () => {
+    const pending = drafts('e1', [RENAMED_GAME], 1);
+    const final = { ...pending, matches: pending.matches.map((m) => ({ ...m, isFinal: true })) };
+
+    const preview = previewPublication(finalUnderFormerTag(TEAMS_AFTER), final, V1_RATING_RULES);
+
+    expect(preview.winnerTeam).toBe('NOV');
+    expect(preview.players.map(({ team }) => team)).toEqual(['Salusa', 'NOV']);
   });
 });

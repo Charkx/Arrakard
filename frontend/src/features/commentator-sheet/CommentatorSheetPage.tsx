@@ -5,6 +5,7 @@ import type { DataSource } from '../../data/data-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
+import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -110,7 +111,7 @@ function Header({ data: { edition, matchday, teams } }: { readonly data: Comment
   );
 }
 
-function Team({ team: { tag, name, color, archived } }: { readonly team: TeamWithColor }) {
+function Team({ team: { id, tag, name, color, archived } }: { readonly team: TeamWithColor }) {
   const { t } = useI18n();
   return (
     <span className="cs-team">
@@ -119,7 +120,7 @@ function Team({ team: { tag, name, color, archived } }: { readonly team: TeamWit
         <TeamCrest teamTag={tag} color={color ?? undefined} />
       </span>
       <span className="cs-team-name">
-        {name}
+        <TeamLink teamId={id}>{name}</TeamLink>
         {archived && <span className="cs-archived">{t('team.archived')}</span>}
       </span>
     </span>

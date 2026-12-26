@@ -8,6 +8,7 @@ import {
   transfersOf,
   type DirectoryEntry,
 } from '#src/features/admin/import-review.ts';
+import { knownTeam } from '#support/site-data.ts';
 
 const ROLES = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
 
@@ -66,7 +67,7 @@ const DIRECTORY = {
   players: [...NAMES.slice(0, 9).map((n) => known(n)), known('Sirocco2')].map((p) =>
     p.nickname === 'Sirocco' ? { ...p, teamTag: 'VNT', status: 'sub' as const } : p,
   ),
-  teamTags: ['NOX', 'VNT'],
+  teams: [knownTeam('NOX'), knownTeam('VNT')],
 };
 
 describe('reviewImport', () => {

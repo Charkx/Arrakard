@@ -24,6 +24,7 @@ import { projectTimeline, type TimelineStep } from './timeline.ts';
 import { projectSeasonRewards, type SeasonReward } from './season-rewards.ts';
 import { projectSeasonReviews, type SeasonReview } from './season-reviews.ts';
 import { projectSeasonRatings, type SeasonRating } from './season-ratings.ts';
+import { withCurrentTeams } from '../team/rename.ts';
 
 /** Ce qu'un joueur a fait lors d'une édition, et sa note de carrière à l'issue. */
 export interface EditionHistoryEntry {
@@ -67,7 +68,9 @@ export interface Projections {
  * édition est notée avec la formule en vigueur ; sans note de patch, c'est
  * `originRules`, la formule d'origine.
  */
-export function project(facts: Facts, originRules: RatingRules): Projections {
+export function project(recorded: Facts, originRules: RatingRules): Projections {
+  // Un match garde le nom que son équipe portait ; tout ce qui suit lit l'actuel (ADR 0068).
+  const facts = withCurrentTeams(recorded, recorded);
   const rules = rulesInForce(facts, originRules);
   const editions = editionsInOrder(facts);
   const played = chronological(facts, editions, rules);

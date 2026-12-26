@@ -3,17 +3,21 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { useCardDetails } from '../../data/use-card-details.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
+import { Countdown } from '../../shared/components/Countdown.tsx';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
+import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { TagMatchup } from '../../shared/matchup/TagMatchup.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
-import { daysToSeasonEnd, daysUntil, todayInParis } from '../../shared/today.ts';
+import { daysToSeasonEnd, todayInParis } from '../../shared/today.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
 import {
   nextScheduledMatch,
@@ -72,6 +76,7 @@ function Home({ data, live }: { readonly data: HomeData; readonly live: readonly
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const { nextEdition, agenda } = announcedEditions(editions, today);
+  useEveryMinute(nextEdition !== null && nextEdition.startTime !== null);
   const top3 = topThree(players);
 
   return (
@@ -117,26 +122,23 @@ function NextEdition({
   const { t } = useI18n();
   const writeDate = useDateText(today);
   const { editionId, name, subtitle, streamed, date } = edition;
-  const days = daysUntil(date, today);
-  const dateText = writeDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
+  const startTime = useStartTimeText(today)(edition);
+  const day = writeDate(date, { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateText =
+    startTime === null ? day : t('edition.dateAndTime', { date: day, time: startTime });
   const about = [subtitle, streamed ? t('edition.streamed') : null].filter(Boolean).join(' · ');
 
   return (
     <section className="home-next" aria-label={name}>
       <p className="home-next-date">
         {/* Le jour même, elle n'est plus « prochaine » : la date suffit. */}
-        {days === 0 ? dateText : t('home.next', { date: dateText })}
+        {date === today ? dateText : t('home.next', { date: dateText })}
       </p>
       <h2 className="home-next-name">
         <Link to={`/event/${editionId}`}>{name}</Link>
       </h2>
       {about !== '' && <p className="home-next-about">{about}</p>}
-      {/* En jours seulement : une édition n'a pas d'heure. */}
-      <p className="home-next-countdown">
-        {days === 0
-          ? t('edition.countdown.today')
-          : t(days === 1 ? 'edition.countdown.one' : 'edition.countdown.other', { n: days })}
-      </p>
+      <Countdown className="home-next-countdown" edition={edition} />
       <div className="home-actions">
         <Registration edition={edition} today={today} />
         <AllEditions />
@@ -194,6 +196,7 @@ const CARD_SCALES = [0.64, 0.58, 0.58] as const;
 /** Les cartes des trois premiers du classement. Sur téléphone, la première seulement. */
 function TopThree({ players }: { readonly players: readonly HomePlayer[] }) {
   const { t } = useI18n();
+  const details = useCardDetails(players.map((player) => player.playerId));
   return (
     <section className="home-top3" aria-label={t('home.top3')}>
       <ol className="home-cards">
@@ -215,6 +218,7 @@ function TopThree({ players }: { readonly players: readonly HomePlayer[] }) {
                 clutch={player.clutch}
                 games={player.games}
                 editionsPlayed={player.editionsPlayed}
+                {...details.get(player.playerId)}
                 scale={CARD_SCALES[index] ?? CARD_SCALES[2]}
               />
             </Link>
@@ -297,6 +301,7 @@ function AgendaList({
 }) {
   const { t } = useI18n();
   const writeDate = useDateText(today);
+  const writeStartTime = useStartTimeText(today);
   return (
     <div>
       <div className="home-agenda-head">
@@ -307,13 +312,18 @@ function AgendaList({
         <p className="home-agenda-empty">{t('home.agenda.empty')}</p>
       ) : (
         <ul className="home-agenda-list" aria-label={title}>
-          {editions.map(({ editionId, name, type, streamed, date }) => (
+          {editions.map(({ editionId, name, type, streamed, date, startTime }) => (
             <li key={editionId}>
               <div>
                 <Link to={`/event/${editionId}`}>{name}</Link>
                 <span className="home-agenda-detail">
-                  {t(`edition.type.${type}`)}
-                  {streamed && ' · Twitch'}
+                  {[
+                    writeStartTime({ date, startTime }),
+                    t(`edition.type.${type}`),
+                    streamed ? 'Twitch' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
                 <NextMatch matches={scheduled.filter((match) => match.editionId === editionId)} />
               </div>
@@ -338,8 +348,10 @@ function NextMatch({ matches }: { readonly matches: readonly ScheduledMatch[] })
   return (
     <span className="home-agenda-detail home-next-match">
       {t('edition.matchday.short', { n: matchday })} ·{' '}
-      <strong>{t('edition.tags.versus', { a: teams[0].tag, b: teams[1].tag })}</strong> ·{' '}
-      <time dateTime={startsAt}>{writeKickoff(startsAt)}</time>
+      <strong>
+        <TagMatchup teams={teams} />
+      </strong>{' '}
+      · <time dateTime={startsAt}>{writeKickoff(startsAt)}</time>
     </span>
   );
 }

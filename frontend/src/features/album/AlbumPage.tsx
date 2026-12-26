@@ -9,7 +9,7 @@ import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
-import { CardLink } from '../../shared/player-cards/CardTile.tsx';
+import { CardLink, SmallCard } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import { daysToSeasonEnd, todayInParis } from '../../shared/today.ts';
 import {
@@ -20,6 +20,7 @@ import {
   type AlbumSeason,
 } from './album.ts';
 import { MyReview } from './MyReview.tsx';
+import { useAlbumCardChampions, type AlbumCardDetails } from './use-album-card-champions.ts';
 import './album.css';
 
 const loadAlbum = (source: DataSource, seasonId: string | null): Promise<AlbumData> =>
@@ -56,7 +57,7 @@ export function AlbumPage() {
   );
 }
 
-function Album({ seasons, season, players, rewards, winnerNames }: AlbumData) {
+function Album({ seasons, season, players, rewards, winners }: AlbumData) {
   const { t } = useI18n();
   if (seasons.length === 0) {
     return <EmptyState title={t('album.none')}>{t('album.none.message')}</EmptyState>;
@@ -72,12 +73,7 @@ function Album({ seasons, season, players, rewards, winnerNames }: AlbumData) {
       ) : (
         <>
           <MyReview season={season} players={players} />
-          <Rewards
-            rewards={rewards}
-            closed={season.closed}
-            players={players}
-            winnerNames={winnerNames}
-          />
+          <Rewards rewards={rewards} season={season} players={players} winners={winners} />
           <Cards players={players} closed={season.closed} />
         </>
       )}
@@ -147,7 +143,8 @@ function SeasonLinks({
 type SoloReward = Exclude<AlbumReward, { kind: 'bestDuo' }>;
 
 interface Winner {
-  readonly playerId: string;
+  /** Null pour un joueur archivé : il n'a plus de page. */
+  readonly profileId: string | null;
   readonly nickname: string;
   /** Sa carte de la saison ; absente pour un MVP sans match qui compte dans la note. */
   readonly card: AlbumCard | undefined;
@@ -155,17 +152,21 @@ interface Winner {
 
 function Rewards({
   rewards,
-  closed,
+  season: { seasonId, closed },
   players,
-  winnerNames,
-}: Pick<AlbumData, 'players' | 'winnerNames' | 'rewards'> & { readonly closed: boolean }) {
+  winners,
+}: Pick<AlbumData, 'players' | 'winners' | 'rewards'> & { readonly season: AlbumSeason }) {
   const { t } = useI18n();
   const winner = (playerId: string): Winner => {
     const card = players.find((player) => player.playerId === playerId);
-    return { playerId, nickname: winnerNames.get(playerId) ?? card?.nickname ?? '', card };
+    const { nickname, archived } = winners.get(playerId) ??
+      card ?? { nickname: '', archived: true };
+    return { profileId: archived ? null : playerId, nickname, card };
   };
   const solo = (rewards ?? []).filter((reward) => reward.kind !== 'bestDuo');
   const duo = rewards?.find((reward) => reward.kind === 'bestDuo');
+  const withCard = solo.map((reward) => reward.playerId).filter((id) => winner(id).card);
+  const championsOf = useAlbumCardChampions(seasonId, [...new Set(withCard)]);
 
   return (
     <section className="album-section">
@@ -182,7 +183,12 @@ function Rewards({
           {solo.map((reward) => (
             <li key={reward.kind}>
               <Block>
-                <Reward reward={reward} closed={closed} winner={winner(reward.playerId)} />
+                <Reward
+                  reward={reward}
+                  closed={closed}
+                  winner={winner(reward.playerId)}
+                  details={championsOf(reward.playerId)}
+                />
               </Block>
             </li>
           ))}
@@ -200,11 +206,13 @@ function Rewards({
 function Reward({
   reward,
   closed,
-  winner: { playerId, nickname, card },
+  winner: { profileId, nickname, card },
+  details,
 }: {
   readonly reward: SoloReward;
   readonly closed: boolean;
   readonly winner: Winner;
+  readonly details: AlbumCardDetails | undefined;
 }) {
   const { t } = useI18n();
   return (
@@ -212,11 +220,17 @@ function Reward({
       <h3 className="album-label">{t(`album.reward.${reward.kind}`)}</h3>
       {card ? (
         <>
-          <CardLink player={card} card={card} teamTag={card.teamTag} />
+          {profileId === null ? (
+            <SmallCard player={card} card={card} teamTag={card.teamTag} details={details} />
+          ) : (
+            <CardLink player={card} card={card} teamTag={card.teamTag} details={details} />
+          )}
           <strong className="album-winner">{nickname}</strong>
         </>
+      ) : profileId === null ? (
+        <strong className="album-winner">{nickname}</strong>
       ) : (
-        <Link className="album-winner" to={`/player/${playerId}`}>
+        <Link className="album-winner" to={`/player/${profileId}`}>
           {nickname}
         </Link>
       )}
@@ -274,10 +288,10 @@ function Duo({
     <div className="album-duo">
       <h3 className="album-label">{t('album.reward.bestDuo')}</h3>
       <ul className="ak-tiles" aria-label={t('album.reward.bestDuo')}>
-        {partners.map(({ playerId, nickname, card }) => (
+        {partners.map(({ profileId, nickname, card }, i) => (
           <PlayerTile
-            key={playerId}
-            playerId={playerId}
+            key={duo.playerIds[i]}
+            playerId={profileId}
             nickname={nickname}
             detail={card ? describe(card) : ''}
             rating={card?.rating ?? null}
@@ -315,7 +329,7 @@ function Cards({ players, closed }: Pick<AlbumData, 'players'> & { readonly clos
             {albumCards(players).map((entry) => (
               <PlayerTile
                 key={entry.playerId}
-                playerId={entry.playerId}
+                playerId={entry.archived ? null : entry.playerId}
                 nickname={entry.nickname}
                 detail={describe(entry)}
                 rating={entry.rating}

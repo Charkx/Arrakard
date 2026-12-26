@@ -35,6 +35,7 @@ import {
 } from '../domain/index.ts';
 import type { Sql, TransactionSql } from 'postgres';
 import { postgresRecomputePorts } from './ports.ts';
+import { readTeams } from './read.ts';
 
 /** L'heure du serveur. */
 export const systemClock: Clock = { now: () => new Date() };
@@ -371,6 +372,7 @@ function editionColumns(
     subtitle: e.subtitle,
     type: e.type,
     date: e.date,
+    ...(e.startTime !== undefined && { start_time: e.startTime }),
     season_id: e.seasonId,
     prestige: e.prestige,
     location: e.location,
@@ -580,10 +582,13 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
         where organization_id = ${organizationId} and id = ${teamId}`;
       return team && { archived: team.archived, divisions: team.divisions };
     },
-    async tagTaken(organizationId, tag) {
-      const [team] = await tx`
-        select 1 from teams where organization_id = ${organizationId} and tag = ${tag}`;
-      return team !== undefined;
+    all: (organizationId) => readTeams(tx, organizationId),
+    async rename(organizationId, teamId, { tag, name, formerTags, formerNames }) {
+      await tx`
+        update teams
+        set tag = ${tag}, name = ${name}, former_tags = ${[...formerTags]}::text[],
+            former_names = ${[...formerNames]}::text[]
+        where organization_id = ${organizationId} and id = ${teamId}`;
     },
     async create(organizationId, { tag, name, divisions }) {
       const [team] = await tx<{ id: string }[]>`
@@ -598,6 +603,11 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
         update teams set color = ${color}
         where organization_id = ${organizationId} and id = ${teamId}`;
     },
+    async changeDivisions(organizationId, teamId, divisions) {
+      await tx`
+        update teams set divisions = ${divisions as string[]}::text[]
+        where organization_id = ${organizationId} and id = ${teamId}`;
+    },
     async archive(organizationId, teamId, archivedAt, on) {
       await tx`
         update teams set archived_at = ${archivedAt}
@@ -605,6 +615,11 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
       await tx`
         update team_memberships set left_on = ${on}
         where organization_id = ${organizationId} and team_id = ${teamId} and left_on is null`;
+    },
+    async restore(organizationId, teamId) {
+      await tx`
+        update teams set archived_at = null
+        where organization_id = ${organizationId} and id = ${teamId}`;
     },
     async playerPlace(organizationId, playerId) {
       const [player] = await tx<{ team_id: string | null; status: RosterStatus | null }[]>`
@@ -630,10 +645,10 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
 function postgresPlayers(tx: TransactionSql): PlayerRepository {
   return {
     async find(organizationId, playerId) {
-      const [player] = await tx<{ discord_user_id: string | null }[]>`
-        select discord_user_id from players
+      const [player] = await tx<{ nickname: string; discord_user_id: string | null }[]>`
+        select nickname, discord_user_id from players
         where organization_id = ${organizationId} and id = ${playerId} and merged_into is null`;
-      return player && { discordUserId: player.discord_user_id };
+      return player && { nickname: player.nickname, discordUserId: player.discord_user_id };
     },
     async mergeFacts(organizationId, absorbedId, keptId) {
       const ids = [absorbedId, keptId];
@@ -768,9 +783,6 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
       >`
         select player_id, archived, aliases, team_tag, status
         from import_directory where organization_id = ${organizationId}`;
-      const teams = await tx<{ id: string; tag: string; archived: boolean }[]>`
-        select id, tag, archived_at is not null as archived
-        from teams where organization_id = ${organizationId}`;
       return {
         players: players.map((p) => ({
           playerId: p.player_id,
@@ -779,7 +791,6 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
           archived: p.archived,
           status: p.status,
         })),
-        teams,
       };
     },
     async create(organizationId, nickname) {
@@ -789,6 +800,11 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
         returning id`;
       if (!created) throw new Error(`Joueur ${nickname} : écriture impossible.`);
       return created.id;
+    },
+    async rename(organizationId, playerId, nickname) {
+      await tx`
+        update players set nickname = ${nickname}
+        where organization_id = ${organizationId} and id = ${playerId}`;
     },
     async addAlias(organizationId, playerId, alias) {
       await tx`

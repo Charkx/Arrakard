@@ -12,6 +12,7 @@ import {
   DRAFT_CLOSED,
   DRAFT_INHOUSE,
   DRAFT_LEAGUE,
+  draftOf,
   editionList,
   later,
   openTab,
@@ -87,6 +88,9 @@ const PREVIEW: NamedPreview = {
   ],
 };
 
+/** Trois brouillons : un de plus que `IH.draftCount`, lu avant qu'un autre admin en saisisse un. */
+const DRAFTS = [1, 2, 3].map((matchNumber) => ({ ...draftOf('e-ih'), matchNumber }));
+
 /** Une source où « IH #6 » attend d'être publiée ; une fois publiée, plus rien n'attend. */
 function serving(changes: Partial<AdminSource> = {}) {
   let published = false;
@@ -96,8 +100,10 @@ function serving(changes: Partial<AdminSource> = {}) {
     lastEditionChange: () => Promise.resolve(null),
     latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     activeSeason: () => Promise.resolve(null),
-    editionForm: () => Promise.resolve({ edition: null, seasons: [], players: [] }),
+    editionForm: () =>
+      Promise.resolve({ edition: null, seasons: [], players: [], knowsStartTime: true }),
     publicationPreview: vi.fn(() => Promise.resolve(PREVIEW)),
+    draftMatches: vi.fn(() => Promise.resolve(DRAFTS)),
     publishEdition: vi.fn((_editionId: string, _version: number, _mvp: string | null) => {
       published = true;
       return Promise.resolve({ publicationId: 'pub-1', announcement: 'sent' as const });
@@ -111,8 +117,18 @@ async function openPreview(admin: AdminSource) {
   fireEvent.click(await screen.findByRole('tab', { name: '2. Ce qui va changer' }));
 }
 
+const askToPublish = async () => {
+  press(await screen.findByRole('button', { name: 'Publier les résultats' }));
+};
+const chooseCora = async () => {
+  fireEvent.change(await screen.findByLabelText('MVP de soirée'), { target: { value: 'p-Cora' } });
+};
+const confirm = () => {
+  press(screen.getByRole('button', { name: 'Oui, publier' }));
+};
 const publish = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Publier les résultats' }));
+  await askToPublish();
+  confirm();
 };
 
 describe('l’onglet « 2. Ce qui va changer »', () => {
@@ -303,7 +319,7 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
       'Le serveur a refusé : La base ne répond pas.',
     );
     expect(screen.getByRole('list', { name: 'Notes après publication' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Publier les résultats' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Oui, publier' })).toBeTruthy();
   });
 
   it('si un autre admin a publié entre-temps, le dit, relit la page et ne publie plus rien', async () => {
@@ -363,6 +379,179 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     await openPreview(serving({ editions: () => Promise.resolve([{ ...IH, draftCount: 0 }]) }));
 
     expect(await screen.findByText('Aucun match n’attend d’être publié.')).toBeTruthy();
+  });
+});
+
+describe('la confirmation avant de publier', () => {
+  const question = async () => {
+    const text = await screen.findByText('Publier les résultats de « IH #6 » ?');
+    return text.parentElement?.textContent ?? '';
+  };
+
+  it('résume ce qui part, et ne publie rien avant le oui', async () => {
+    const admin = serving();
+    await openPreview(admin);
+
+    await askToPublish();
+
+    const text = await question();
+    expect(text).toContain('3 matchs. 2 joueurs bougent. Pas de nouveau MVP (Sable le reste).');
+    expect(text).toContain('L’annonce part aussi sur Discord, si un salon y est réglé.');
+    expect(admin.publishEdition).not.toHaveBeenCalled();
+  });
+
+  it('nomme le MVP choisi', async () => {
+    await openPreview(serving());
+    await chooseCora();
+
+    await askToPublish();
+
+    expect(await question()).toContain('3 matchs. 2 joueurs bougent. MVP : Cora.');
+  });
+
+  it('dit l’absence de MVP, et accorde un seul match', async () => {
+    await openPreview(
+      serving({
+        publicationPreview: () => Promise.resolve({ ...PREVIEW, eventMvpNickname: null }),
+        draftMatches: () => Promise.resolve([draftOf('e-ih')]),
+      }),
+    );
+
+    await askToPublish();
+
+    expect(await question()).toContain('1 match. 2 joueurs bougent. Pas de MVP.');
+  });
+
+  it('annulée, ne publie rien, garde le MVP choisi et rend le focus au bouton', async () => {
+    const admin = serving();
+    await openPreview(admin);
+    await chooseCora();
+    await askToPublish();
+
+    press(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('button', { name: 'Oui, publier' })).toBeNull();
+    expect(admin.publishEdition).not.toHaveBeenCalled();
+    expect(screen.getByLabelText<HTMLSelectElement>('MVP de soirée').value).toBe('p-Cora');
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Publier les résultats' }),
+    );
+  });
+
+  it('prend le focus à l’ouverture', async () => {
+    await openPreview(serving());
+
+    await askToPublish();
+
+    expect(document.activeElement?.textContent).toContain('Publier les résultats de « IH #6 » ?');
+  });
+
+  it('se ferme avec Échap, sans rien publier', async () => {
+    const admin = serving();
+    await openPreview(admin);
+    await askToPublish();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(admin.publishEdition).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Publier les résultats' }),
+    );
+  });
+
+  it('ne prend pas pour un oui le second clic d’un double clic sur « Publier les résultats »', async () => {
+    const admin = serving();
+    await openPreview(admin);
+    await askToPublish();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, publier' }), { detail: 2 });
+
+    expect(admin.publishEdition).not.toHaveBeenCalled();
+    expect(await question()).toContain('3 matchs.');
+  });
+
+  it('ne publie qu’une fois sur un double clic', async () => {
+    const sent = later<PublicationResult>();
+    const admin = serving({ publishEdition: vi.fn(() => sent.promise) });
+    await openPreview(admin);
+    await askToPublish();
+
+    confirm();
+    confirm();
+
+    expect(admin.publishEdition).toHaveBeenCalledOnce();
+    await act(async () => {
+      sent.answer({ publicationId: 'pub-1', announcement: 'sent' });
+      await sent.promise;
+    });
+  });
+
+  it('se ferme si l’édition a changé, pour que l’admin relise le nouvel aperçu', async () => {
+    const admin = serving({
+      draftMatches: vi
+        .fn()
+        .mockResolvedValueOnce(DRAFTS)
+        .mockResolvedValue([draftOf('e-ih')]),
+      publishEdition: vi.fn(() =>
+        Promise.reject(new CommandFailed('L’édition a changé.', 'stale_version')),
+      ),
+    });
+    await openPreview(admin);
+    await publish();
+    await screen.findByText(/^Un autre admin a modifié cette édition entre-temps/);
+
+    await askToPublish();
+
+    expect(await question()).toContain('1 match. ');
+    expect(admin.publishEdition).toHaveBeenCalledOnce();
+  });
+
+  it('compte les matchs après avoir lu l’aperçu, jamais avant', async () => {
+    const preview = later<NamedPreview>();
+    const admin = serving({ publicationPreview: () => preview.promise });
+    await openPreview(admin);
+    expect(admin.draftMatches).not.toHaveBeenCalled();
+
+    await act(async () => {
+      preview.answer(PREVIEW);
+      await preview.promise;
+    });
+
+    expect(admin.draftMatches).toHaveBeenCalledExactlyOnceWith('e-ih');
+  });
+
+  const refusing = () =>
+    serving({
+      publishEdition: () =>
+        Promise.reject(new CommandFailed('Seul un admin de l’organisation peut le faire.')),
+    });
+
+  it('refusée par le serveur, reste ouverte avec le motif', async () => {
+    await openPreview(refusing());
+
+    await publish();
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Le serveur a refusé : Seul un admin de l’organisation peut le faire.',
+    );
+    expect(await question()).toContain('3 matchs.');
+  });
+
+  it('annulée après un refus, efface le motif', async () => {
+    await openPreview(refusing());
+    await publish();
+    await screen.findByRole('alert');
+
+    press(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('ne se propose pas si les matchs n’ont pas pu être comptés', async () => {
+    await openPreview(serving({ draftMatches: () => Promise.reject(new Error('hors ligne')) }));
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
   });
 });
 
@@ -565,14 +754,10 @@ describe('publier quand plusieurs éditions attendent', () => {
 });
 
 describe('le focus, à la publication', () => {
-  const pressPublish = async () => {
-    press(await screen.findByRole('button', { name: 'Publier les résultats' }));
-  };
-
   it('va à l’annonce du résultat, qui remplace l’aperçu', async () => {
     await openPreview(serving());
 
-    await pressPublish();
+    await publish();
 
     const link = await screen.findByRole('link', { name: 'Voir le récap →' });
     await vi.waitFor(() => {
@@ -586,12 +771,10 @@ describe('le focus, à la publication', () => {
       serving({ publishEdition: () => Promise.reject(new CommandFailed('Refusé.')) }),
     );
 
-    await pressPublish();
+    await publish();
 
     await screen.findByText(/Le serveur a refusé : Refusé/);
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Publier les résultats' }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Oui, publier' }));
   });
 
   it('va au message quand un autre admin a modifié l’édition', async () => {
@@ -601,7 +784,7 @@ describe('le focus, à la publication', () => {
       }),
     );
 
-    await pressPublish();
+    await publish();
 
     const message = await screen.findByText(/Un autre admin a modifié/);
     await vi.waitFor(() => {

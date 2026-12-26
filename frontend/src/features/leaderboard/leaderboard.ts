@@ -1,4 +1,5 @@
 import type { LeaderboardPlayer, RecentForm, Tier } from '@arrakis/backend/domain';
+import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { ratingDelta } from '../../shared/rating-delta.ts';
 
 /**
@@ -19,6 +20,8 @@ export interface LeaderboardData {
   /** Nom de la saison en cours ; null s'il n'y en a pas. */
   readonly seasonName: string | null;
   readonly entries: readonly LeaderboardEntry[];
+  /** Les équipes permanentes ; aucune si leur lecture a échoué. */
+  readonly teamColors: readonly TeamWithColor[];
 }
 
 /** Les trois joueurs dont la note a le plus monté ; à égalité, l'ordre reçu (celui du classement). */

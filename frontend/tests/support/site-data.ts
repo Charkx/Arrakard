@@ -1,5 +1,10 @@
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
-import { explainRating, OFFICIAL_SCORING, type SheetStarter } from '@arrakis/backend/domain';
+import {
+  explainRating,
+  OFFICIAL_SCORING,
+  type SheetStarter,
+  type TeamFact,
+} from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
 import type { AlbumData, PlayerSeasonReview } from '#src/features/album/album.ts';
@@ -11,6 +16,7 @@ import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
+import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
@@ -64,11 +70,13 @@ export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEd
     name: 'ArrakIn House #5',
     type: 'inhouse',
     date: '2026-11-21',
+    startTime: null,
     subtitle: null,
     location: null,
     bannerPattern: null,
     streamed: false,
     closedAt: null,
+    seasonClosed: false,
     hasPublishedResults: false,
     hasPublishedFinal: false,
     finalGames: [],
@@ -85,9 +93,11 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
   name: 'ArrakIn House #5',
   type: 'inhouse',
   date: '2026-11-21',
+  startTime: null,
   subtitle: null,
   location: null,
   description: null,
+  url: null,
   bannerPattern: null,
   streamed: false,
   capacity: null,
@@ -104,6 +114,7 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
 /** La carte d'un joueur dans la saison d'une édition. */
 export const aSeasonCard = (overrides: Partial<SeasonCard> = {}): SeasonCard => ({
   playerId: 'p-lanterne',
+  role: 'TOP',
   rating: 75,
   tier: 'silver',
   teamTag: 'PHA',
@@ -122,7 +133,9 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   matches: [],
   scheduledMatches: [],
   participants: [],
+  eventMvpProfileId: null,
   topRiser: null,
+  lastRecapId: null,
   cards: [],
   teamColors: [],
 });
@@ -261,6 +274,7 @@ export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile 
     teamName: 'Les Phares',
     teamId: null,
     teamColor: null,
+    seasonId: 's-3',
     seasonName: 'Saison 3',
     // L'exemple A de la spécification de la note : 5 parties, 4 victoires, 19 / 8 / 44.
     season: {
@@ -382,6 +396,8 @@ export interface SiteData {
   readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
   readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
+  /** Ce que montre la carte d'un joueur au-delà de sa note, par identifiant ; par défaut, rien. */
+  readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
   /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
@@ -396,6 +412,8 @@ export interface SiteData {
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
+  /** Les champions des cartes de l'album, par `saison/joueur`. */
+  readonly albumCardChampions?: Readonly<Record<string, readonly string[]>> | 'fails';
   /** Les bilans de saison, par `saison/joueur`. */
   readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
   /** Les notes de patch, de la plus récente à la plus ancienne ; par défaut, aucune. */
@@ -413,7 +431,7 @@ const NO_ALBUM: AlbumData = {
   season: null,
   players: [],
   rewards: [],
-  winnerNames: new Map(),
+  winners: new Map(),
 };
 
 /** L'album de la saison 2, close, sans carte ni récompense. */
@@ -454,10 +472,14 @@ export const REFUSED: AdminSource = {
   createTeam: refused,
   transferPlayer: refused,
   changeTeamColor: refused,
+  changeTeamDivisions: refused,
   archiveTeam: refused,
+  renameTeam: refused,
+  restoreTeam: refused,
   profiles: refused,
   mergePlayers: refused,
   linkDiscordAccount: refused,
+  renamePlayer: refused,
   editionForm: refused,
   createEdition: refused,
   updateEdition: refused,
@@ -485,10 +507,11 @@ export const REFUSED: AdminSource = {
 /** Une source qui sert des données en mémoire, ou qui échoue. */
 export function inMemorySource({
   home = {},
-  leaderboard = { seasonName: 'Saison 3', entries: [] },
-  gallery = { seasonName: 'Saison 3', players: [] },
+  leaderboard = { seasonName: 'Saison 3', entries: [], teamColors: [] },
+  gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
   listedEditions = [],
   players = {},
+  cardDetails = {},
   merged = {},
   editions = {},
   teams = {},
@@ -496,6 +519,7 @@ export function inMemorySource({
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
+  albumCardChampions = {},
   reviews = {},
   patchNotes = [],
   source = {},
@@ -511,6 +535,7 @@ export function inMemorySource({
             plannedEndDate: null,
             lastRecap: null,
             playedEditions: [],
+            mostEventMvps: null,
             league: null,
             scheduledMatches: [],
             seasonUnread: false,
@@ -521,6 +546,12 @@ export function inMemorySource({
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
+    loadAlbumCardChampions: (seasonId, ids) =>
+      albumCardChampions === 'fails'
+        ? fails()
+        : Promise.resolve(
+            new Map(ids.map((id) => [id, albumCardChampions[`${seasonId}/${id}`] ?? []])),
+          ),
     loadSeasonReview: (...ids) =>
       reviews === 'fails' ? fails() : Promise.resolve(reviews[ids.join('/')] ?? null),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
@@ -529,6 +560,12 @@ export function inMemorySource({
       const into = merged[id];
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
+    loadCardDetails: (ids) =>
+      cardDetails === 'fails'
+        ? fails()
+        : Promise.resolve(
+            new Map(Object.entries(cardDetails).filter(([playerId]) => ids.includes(playerId))),
+          ),
     loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
     loadCommentatorSheet: (...ids) =>
       sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),
@@ -541,3 +578,13 @@ export function inMemorySource({
     ...source,
   };
 }
+
+/** Une équipe connue de l'import, jamais renommée. */
+export const knownTeam = (tag: string, name = `Équipe ${tag}`): TeamFact => ({
+  id: `t-${tag.toLowerCase()}`,
+  tag,
+  name,
+  archived: false,
+  formerTags: [],
+  formerNames: [],
+});

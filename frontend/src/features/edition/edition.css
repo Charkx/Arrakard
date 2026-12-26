@@ -80,6 +80,33 @@
   color: var(--positive);
 }
 
+.ev-profile-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.ev-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin: var(--space-3) 0 0;
+}
+
+.ev-links a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--brand-violet-text);
+}
+
+.ev-links a:hover {
+  text-decoration: underline;
+}
+
 /* ── Onglet Matchs ── une ligne par affiche, qui se déplie. */
 .ev-matchdays {
   display: flex;
@@ -104,27 +131,41 @@
   padding: var(--space-3) 0;
 }
 
-.ev-match summary {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  cursor: pointer;
-  list-style: none;
+.ev-match-head {
+  position: relative;
   transition: background 0.15s var(--ease-out);
 }
 
-.ev-match summary::-webkit-details-marker {
-  display: none;
+.ev-match-line {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
 }
 
-.ev-match summary:hover {
+/* Le bouton couvre toute la ligne ; seules les équipes passent devant. */
+.ev-match-toggle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ev-match-line a {
+  position: relative;
+  z-index: 2;
+}
+
+.ev-match-head:hover {
   background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
 }
 
 /* Le survol éclaircit la ligne : `--ink-3` y passerait sous 4,5:1. */
-.ev-match summary:hover .ak-side:not(.win),
-.ev-match summary:hover .ak-score,
-.ev-match summary:hover .ak-matchup-note {
+.ev-match-head:hover .ak-side:not(.win),
+.ev-match-head:hover .ak-score,
+.ev-match-head:hover .ak-matchup-note {
   color: var(--ink-2);
 }
 
@@ -140,7 +181,7 @@
   transform: translateY(-3px) rotate(45deg);
 }
 
-.ev-match[open] .ak-matchup-note::after {
+.ev-match-toggle[aria-expanded='true'] + .ev-match-line .ak-matchup-note::after {
   transform: rotate(225deg);
 }
 
@@ -418,33 +459,6 @@
   border: 1px solid var(--line);
 }
 
-/* ── Pastilles des participants ─────────────────────────────────────────── */
-.ev-participants {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.ev-participant {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-touch);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  font: 700 15px / 20px var(--font-sans);
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-  text-decoration: none;
-  transition: background 0.12s;
-}
-.ev-participant:hover {
-  color: var(--ink);
-  background: var(--surface-raised);
-}
-
 @media (max-width: 599px) {
   .ev-figures .ak-key-figure-value {
     font-size: 16px;
@@ -499,8 +513,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ev-match summary,
-  .ev-participant {
+  .ev-match-head {
     transition: none;
   }
 }

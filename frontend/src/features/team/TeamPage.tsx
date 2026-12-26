@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
+import { useCardDetails } from '../../data/use-card-details.ts';
 import type { DataSource } from '../../data/data-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
@@ -215,6 +216,9 @@ function Starters({
   readonly teamTag: string;
 }) {
   const isRated = starters.some((member) => member.card !== null);
+  const details = useCardDetails(
+    starters.filter((member) => member.card !== null).map((member) => member.playerId),
+  );
   return (
     <ul className={isRated ? 'ak-card-row' : 'ak-tiles'}>
       {starters.map((member) =>
@@ -226,6 +230,7 @@ function Starters({
             player={{ ...member, role: member.card.role }}
             card={member.card}
             teamTag={teamTag}
+            details={details.get(member.playerId)}
           />
         ),
       )}

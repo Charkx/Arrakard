@@ -5,6 +5,7 @@ import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import type { DirectoryEntry } from '#src/features/admin/import-review.ts';
 import { NOBODY, openSite } from '#support/render.tsx';
 import { aMatchWorkbook, aWorkbook } from '#support/workbook.ts';
+import { knownTeam } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -47,7 +48,7 @@ const DAY: NonNullable<EditionForm['edition']> = {
   closedAt: null,
   eventMvpPlayerId: null,
 };
-const FORM: EditionForm = { edition: DAY, seasons: [], players: [] };
+const FORM: EditionForm = { edition: DAY, seasons: [], players: [], knowsStartTime: true };
 
 /** Des pseudos inventés : les neuf premiers sont connus, « Zephir » ne l'est pas. */
 const NAMES = [
@@ -73,7 +74,7 @@ const known = (nickname: string, teamTag: string | null): DirectoryEntry => ({
 /** Sirocco est à VNT mais joue pour NOX ; ION est une équipe inconnue. */
 const DIRECTORY = {
   players: NAMES.slice(0, 9).map((n) => known(n, n === 'Sirocco' ? 'VNT' : null)),
-  teamTags: ['NOX', 'VNT'],
+  teams: [knownTeam('NOX'), knownTeam('VNT')],
 };
 
 const DONE = { matches: 1, createdPlayers: 0, createdTeams: 1, transfers: 1 };
@@ -101,10 +102,14 @@ function serving(
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamDivisions: refused,
     archiveTeam: refused,
+    renameTeam: refused,
+    restoreTeam: refused,
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: vi.fn(() => Promise.resolve(FORM)),
     createEdition: refused,
     updateEdition: refused,
@@ -238,7 +243,7 @@ describe('l’import du fichier Excel d’une édition', () => {
 
   /** Le fichier choisi, avec deux équipes inconnues : NOX et ION. */
   async function twoUnknownTeams() {
-    const directory = { players: DIRECTORY.players, teamTags: ['VNT'] };
+    const directory = { players: DIRECTORY.players, teams: [knownTeam('VNT')] };
     const admin = { ...serving(), importDirectory: () => Promise.resolve(directory) };
     openSite('/admin/editions/e-j3', { auth: ADMIN, admin });
     await choose(aMatchWorkbook(NAMES));

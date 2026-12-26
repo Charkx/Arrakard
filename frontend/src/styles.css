@@ -158,9 +158,9 @@ button {
   color-scheme: dark;
 }
 
-/* Sur l'icône d'un champ de date, dans Chrome, le champ n'est plus que `:focus-within`. */
+/* Sur l'icône d'un champ de date ou d'heure, dans Chrome, le champ n'est plus que `:focus-within`. */
 :focus-visible,
-input[type='date']:focus-within {
+input:is([type='date'], [type='time']):focus-within {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

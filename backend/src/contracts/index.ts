@@ -13,17 +13,27 @@ export type { CloseSeasonRequest, OpenSeasonRequest, PlanSeasonEndRequest } from
 export {
   archiveTeamRequest,
   changeTeamColorRequest,
+  changeTeamDivisionsRequest,
   createTeamRequest,
+  renameTeamRequest,
+  restoreTeamRequest,
   transferPlayerRequest,
 } from './team.ts';
 export type {
   ArchiveTeamRequest,
   ChangeTeamColorRequest,
+  ChangeTeamDivisionsRequest,
   CreateTeamRequest,
+  RenameTeamRequest,
+  RestoreTeamRequest,
   TransferPlayerRequest,
 } from './team.ts';
-export { linkDiscordAccountRequest, mergePlayersRequest } from './player.ts';
-export type { LinkDiscordAccountRequest, MergePlayersRequest } from './player.ts';
+export { linkDiscordAccountRequest, mergePlayersRequest, renamePlayerRequest } from './player.ts';
+export type {
+  LinkDiscordAccountRequest,
+  MergePlayersRequest,
+  RenamePlayerRequest,
+} from './player.ts';
 export {
   archiveEditionRequest,
   createEditionRequest,

@@ -106,4 +106,52 @@ describe('les fonctions des équipes', () => {
     expect(stints).toHaveLength(1);
     expect(stints[0]?.left_on).not.toBeNull();
   });
+
+  it('laissent l’admin changer les divisions d’une équipe, et la restaurer après l’avoir archivée', async () => {
+    const created = await callFunction(
+      'create-team',
+      { organizationId, tag: 'VNT', name: 'Vent du Sud', divisions: ['div2'] },
+      admin.token,
+    );
+    const { teamId } = (await created.json()) as { teamId: string };
+    const changeDivisions = (divisions: readonly string[]) =>
+      callFunction('change-team-divisions', { organizationId, teamId, divisions }, admin.token);
+    const restore = () => callFunction('restore-team', { organizationId, teamId }, admin.token);
+
+    expect((await changeDivisions(['div1'])).status).toBe(200);
+    expect((await changeDivisions(['div3'])).status).toBe(400);
+    expect((await restore()).status).toBe(409);
+    await callFunction('archive-team', { organizationId, teamId }, admin.token);
+    expect((await changeDivisions(['div2'])).status).toBe(409);
+    expect((await restore()).status).toBe(200);
+
+    const [team] = await sql<{ divisions: string[]; archived: boolean }[]>`
+      select divisions, archived_at is not null as archived from teams where id = ${teamId}`;
+    expect(team).toEqual({ divisions: ['div1'], archived: false });
+  });
+
+  it('laissent l’admin renommer une équipe, sauf avec le tag d’une autre', async () => {
+    const create = async (tag: string, name: string) => {
+      const response = await callFunction(
+        'create-team',
+        { organizationId, tag, name, divisions: [] },
+        admin.token,
+      );
+      return ((await response.json()) as { teamId: string }).teamId;
+    };
+    const teamId = await create('NOX', 'Noxus');
+    await create('ION', 'Ionia');
+    const rename = (request: object) =>
+      callFunction('rename-team', { organizationId, teamId, ...request }, admin.token);
+
+    expect((await rename({ tag: 'nov', name: 'Nova' })).status).toBe(200);
+    expect((await rename({})).status).toBe(400);
+    const taken = await rename({ tag: 'ION', name: 'Nova' });
+    expect(taken.status).toBe(409);
+    expect(await taken.text()).toContain('« ION » est déjà le tag de l’équipe ION · Ionia.');
+
+    const [team] = await sql<{ tag: string; name: string; former_tags: string[] }[]>`
+      select tag, name, former_tags from teams where id = ${teamId}`;
+    expect(team).toEqual({ tag: 'NOV', name: 'Nova', former_tags: ['NOX'] });
+  });
 });

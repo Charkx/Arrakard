@@ -8,6 +8,7 @@ import {
   type Role,
   type ScoringRules,
 } from '@arrakis/backend/domain';
+import type { EditionStart } from '../../shared/edition-start.ts';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
@@ -15,22 +16,22 @@ import { compareScheduled, type ScheduledMatch } from '../../shared/scheduled-ma
 import type { MatchupRow } from '../../shared/matchup/rows.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
-export interface EditionHeader {
+export interface EditionHeader extends EditionStart {
   readonly editionId: string;
   readonly name: string;
   readonly type: EditionType;
-  /** Date ISO (AAAA-MM-JJ). */
-  readonly date: string;
   readonly subtitle: string | null;
   readonly location: string | null;
   readonly description: string | null;
+  /** Le lien externe tel que l'admin l'a saisi : `externalAddress` dit s'il s'affiche. */
+  readonly url: string | null;
   /** Le motif choisi par l'admin, ou null : `bannerPatternOf` donne celui à afficher. */
   readonly bannerPattern: BannerPattern | null;
   /** Diffusée sur Twitch. */
   readonly streamed: boolean;
   /** Le nombre maximal d'inscrits, ou null. */
   readonly capacity: number | null;
-  /** Sa saison est close : elle ne reçoit plus d'inscription. */
+  /** Sa saison est clôturée : elle est terminée (ADR 0069). */
   readonly seasonClosed: boolean;
   /** Pour un événement externe : la victoire déclarée par l'admin. */
   readonly arrakisWon: boolean | null;
@@ -116,8 +117,17 @@ export interface EditionPageData {
   /** Les matchs à venir d'une ligue qui restent à jouer ; vide si leur lecture échoue. */
   readonly scheduledMatches: readonly ScheduledMatch[];
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
+  /** Le profil du MVP de soirée ; null s'il n'a pas de page (archivé, fusionné) ou n'est pas lu. */
+  readonly eventMvpProfileId: string | null;
   /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
-  readonly topRiser: { readonly nickname: string; readonly gain: number } | null;
+  readonly topRiser: {
+    /** Null dans les mêmes cas que celui du MVP. */
+    readonly profileId: string | null;
+    readonly nickname: string;
+    readonly gain: number;
+  } | null;
+  /** La publication du dernier récap de l'édition dont il reste un match ; null sans récap. */
+  readonly lastRecapId: string | null;
   /** Les cartes de la saison de l'édition ; vide si elle est hors saison, null si leur lecture échoue. */
   readonly cards: readonly SeasonCard[] | null;
   /** Les équipes de l'organisation, avec leur couleur ; vide si leur lecture échoue. */
@@ -127,6 +137,8 @@ export interface EditionPageData {
 /** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */
 export interface SeasonCard extends ShownCard {
   readonly playerId: string;
+  /** Son rôle dominant dans la saison. */
+  readonly role: Role;
   /** Le tag de son équipe actuelle, même pour une saison clôturée. */
   readonly teamTag: string | null;
 }
@@ -166,6 +178,20 @@ export function toMatches(rows: readonly MatchPlayerRow[]): EditionMatch[] {
 function player(row: MatchPlayerRow): MatchPlayer {
   const { playerId, nickname, champion, result, kills, deaths, assists } = row;
   return { playerId, nickname, champion, result, kills, deaths, assists };
+}
+
+/**
+ * L'adresse web d'un lien externe, ou null si le texte saisi n'en est pas une. Seuls http et https
+ * deviennent un lien : un `javascript:` s'exécuterait au clic.
+ */
+export function externalAddress(url: string | null): URL | null {
+  // Pas `URL.canParse` : les navigateurs d'avant 2023 ne l'ont pas.
+  try {
+    const address = new URL(url ?? '');
+    return ['http:', 'https:'].includes(address.protocol) ? address : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Une ligne de l'onglet Matchs : un match, ou toutes les manches de la finale. */

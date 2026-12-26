@@ -106,6 +106,7 @@ export interface Command<Input, Outcome> {
  * saison (celle de l'édition, ou la saison visée) est clôturée (ADR 0014) ;
  * `edition_full` : l'édition a atteint sa capacité (ADR 0054) ;
  * `option_locked` : la carte du joueur n'ouvre pas cette option (ADR 0055) ;
+ * `homonym` : un autre joueur est connu sous ce pseudo, l'admin doit l'accepter ;
  * `twitch_unavailable` : Twitch ne répond pas, ou sa clé manque ou est refusée (ADR 0059).
  */
 export type RejectionReason =
@@ -118,6 +119,7 @@ export type RejectionReason =
   | 'season_closed'
   | 'edition_full'
   | 'option_locked'
+  | 'homonym'
   | 'twitch_unavailable';
 
 /** Une commande refusée pour une raison métier. Rien n'est écrit. */

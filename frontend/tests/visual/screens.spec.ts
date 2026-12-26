@@ -18,7 +18,7 @@ const PAGES: readonly {
     address: '/?home=sans-inscription',
     shows: 'Tournoi de Noël',
   },
-  { name: 'accueil-jour-j', address: '/?home=jour-j', shows: 'Aujourd’hui' },
+  { name: 'accueil-jour-j', address: '/?home=jour-j', shows: 'Dans 50 minutes' },
   { name: 'accueil-aucun-evenement', address: '/?home=aucun-evenement', shows: 'Aucun événement' },
   { name: 'accueil-saison-sans-match', address: '/?home=saison-sans-match', shows: 'Ensuite' },
   { name: 'accueil-deux-classes', address: '/?home=deux-classes', shows: 'Ensuite' },
@@ -31,6 +31,7 @@ const PAGES: readonly {
   },
   { name: 'accueil-en-direct', address: '/?home=en-direct', shows: 'Regarder sur Twitch' },
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
+  { name: 'classement-connecte', address: '/leaderboard', shows: 'Ma place', account: 'carte' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
   { name: 'album', address: '/album', shows: 'Connecte-toi pour voir ton bilan' },
@@ -85,7 +86,7 @@ const PAGES: readonly {
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
-  { name: 'equipe', address: '/team/t-pha', shows: 'Matchs à venir' },
+  { name: 'equipe', address: '/team/t-PHA', shows: 'Matchs à venir' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
   { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
   {
@@ -191,12 +192,24 @@ const PAGES: readonly {
     account: 'carte',
   },
   {
+    name: 'admin-saisie-match',
+    address: '/admin/editions/e-ligue/match',
+    shows: 'Tout vider',
+    account: 'carte',
+  },
+  {
     name: 'admin-matchs-a-venir',
     address: '/admin/editions/e-2',
     shows: 'Publics dès leur saisie',
     account: 'carte',
   },
   { name: 'admin-equipes', address: '/admin/teams', shows: 'Couleur de l’écu', account: 'carte' },
+  {
+    name: 'admin-profils',
+    address: '/admin/profiles',
+    shows: 'Renommer un joueur',
+    account: 'carte',
+  },
   { name: 'admin-chaines', address: '/admin/channels', shows: 'phares_tv', account: 'carte' },
   {
     name: 'admin-chaines-aucune',
@@ -206,6 +219,7 @@ const PAGES: readonly {
   },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
   { name: 'connexion-visiteur', address: '/login', shows: 'Se connecter avec Discord' },
+  { name: 'page-introuvable', address: '/une-page-de-la-v1', shows: 'Page introuvable' },
 ];
 
 /** L'adresse d'une page du site de démonstration. */
@@ -481,6 +495,7 @@ test('en 390 px, le classement garde rang, joueur et note quand le reste défile
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(demoUrl('/leaderboard'));
+  await clickOn(page, 'Toutes les colonnes');
   const lastColumn = page.getByRole('columnheader', { name: 'Évol.' });
   await expect(lastColumn).not.toBeInViewport({ ratio: 1 });
 
@@ -499,6 +514,7 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(demoUrl('/leaderboard'));
+  await clickOn(page, 'Toutes les colonnes');
   await page.getByRole('button', { name: 'Parties' }).focus();
   await page.getByRole('columnheader', { name: 'Évol.' }).scrollIntoViewIfNeeded();
 
@@ -514,6 +530,78 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
   }
 });
 
+for (const width of [320, 390]) {
+  test(`en ${width} px, le classement montre l’essentiel sans défiler`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    // Le pire cas : un pseudo sans espace, sur la ligne qui porte aussi « Toi ».
+    await page.locator('.lb-mine .lb-name').evaluate((name) => {
+      name.textContent = 'Apprentitimonierdugrandlarge';
+    });
+    const table = page.locator('.lb-scroll');
+    const hidden = () => table.evaluate((box) => box.scrollWidth - box.clientWidth);
+
+    expect(await hidden(), 'Le tableau défile sur le côté').toBeLessThanOrEqual(0);
+    await expect(page.getByRole('columnheader')).toHaveText(['#', 'Joueur', 'Note', 'Évol.']);
+    const cut = await page
+      .locator('.lb-table :is(.ak-player-name, .lb-sub, td)')
+      .evaluateAll((all) =>
+        all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+      );
+    expect(cut, 'Un texte est coupé').toEqual([]);
+    await page.screenshot({
+      path: `screens/etroit/classement-essentiel-${width}.png`,
+      fullPage: true,
+    });
+  });
+
+  test(`en ${width} px, un bouton montre toutes les colonnes du classement`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+
+    await clickOn(page, 'Toutes les colonnes');
+
+    await expect(page.getByRole('columnheader')).toHaveCount(8);
+    for (const name of ['WR', 'KDA', 'Parties', 'Forme', 'Évol.']) {
+      const header = page.getByRole('columnheader', { name });
+      await header.scrollIntoViewIfNeeded();
+      await expect(header).toBeInViewport({ ratio: 1 });
+      const onTop = await header.evaluate((cell) => {
+        const { x, y, width: size, height } = cell.getBoundingClientRect();
+        return cell.contains(document.elementFromPoint(x + size / 2, y + height / 2));
+      });
+      expect(onTop, `${name} est sous une colonne fixe`).toBe(true);
+    }
+    await page.screenshot({
+      path: `screens/etroit/classement-colonnes-${width}.png`,
+      fullPage: true,
+    });
+  });
+}
+
+for (const { name, width } of VIEWPORTS) {
+  test(`en ${width} px, « Ma place » amène au clavier à une ligne qu’aucune barre ne cache`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    // Une fenêtre basse : la ligne est hors de l'écran au départ.
+    await page.setViewportSize({ width, height: 420 });
+    const link = page.getByRole('link', { name: 'Ma place' });
+    await link.focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.lb-mine .lb-name')).toBeFocused();
+    expect(await page.evaluate(focusedStop)).toBeNull();
+    await page.screenshot({ path: `screens/${name}/classement-ma-place.png` });
+  });
+}
+
 for (const { name, width, height } of VIEWPORTS) {
   test(`en ${width} px, une finale se déplie au clavier et montre ses manches`, async ({
     page,
@@ -521,19 +609,19 @@ for (const { name, width, height } of VIEWPORTS) {
   }) => {
     await openAt(page, baseURL, width, '/event/e-1');
     const final = page.locator('.ev-match').last();
-    const summary = final.locator('summary');
+    const toggle = final.getByRole('button');
     // Depuis l'onglet : son contenu, puis la première ligne.
     await page.getByRole('tab', { name: 'Matchs' }).focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
-    await expect(page.locator('.ev-match summary').first()).toBeFocused();
-    await summary.focus();
+    await expect(page.locator('.ev-match-toggle').first()).toBeFocused();
+    await toggle.focus();
 
     await page.keyboard.press('Enter');
 
     await expect(final.locator('.ev-game')).toHaveCount(3);
     await expect(final.getByRole('link', { name: 'Hauban' }).first()).toBeVisible();
-    await expect(summary).toBeFocused();
+    await expect(toggle).toBeFocused();
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth).toBeLessThanOrEqual(width);
     // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas la finale.
@@ -546,6 +634,45 @@ for (const { name, width, height } of VIEWPORTS) {
       fullPage: true,
       animations: 'disabled',
     });
+  });
+}
+
+for (const { width } of VIEWPORTS) {
+  test(`en ${width} px, une équipe s’ouvre d’un clic sans gêner la ligne ou la carte autour`, async ({
+    page,
+    baseURL,
+  }) => {
+    const main = page.getByRole('main');
+    const opens = async (address: string, click: () => Promise<void>, title: string) => {
+      await openAt(page, baseURL, width, address);
+      await click();
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    };
+    const team = main.getByRole('link', { name: 'PHA', exact: true }).first();
+
+    // Un match de ligue : son score déplie la ligne, une équipe ouvre sa page.
+    await openAt(page, baseURL, width, '/event/e-2');
+    const match = main.locator('.ev-match').first();
+    const score = await match.locator('.ak-score').boundingBox();
+    if (score === null) throw new Error('Le score n’est pas affiché.');
+    await page.mouse.click(score.x + score.width / 2, score.y + score.height / 2);
+    await expect(match.locator('.ev-game')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(match.locator('.ev-game')).toBeHidden();
+    await page.keyboard.press('Tab');
+    await expect(match.getByRole('link', { name: 'PHA', exact: true })).toBeFocused();
+    await opens('/event/e-2', () => team.click(), 'Les Phares');
+
+    await opens('/leaderboard', () => team.click(), 'Les Phares');
+    await opens('/players', () => team.click(), 'Les Phares');
+    // La note est dans la carte, hors du lien du pseudo : elle ouvre quand même le profil.
+    const rating = async () => {
+      const card = main.locator('.gallery-card', { hasText: 'Lanterne' });
+      const box = await card.locator('.gallery-card-rating').boundingBox();
+      if (box === null) throw new Error('La note n’est pas affichée.');
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    await opens('/players', rating, 'Lanterne');
   });
 }
 
@@ -571,22 +698,22 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
 }) => {
   await openAt(page, baseURL, 320, '/event/e-1');
   await page.screenshot({ path: 'screens/etroit/edition.png', fullPage: true });
-  expect(await page.locator('.ak-side-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ak-side-name .ak-team-link').evaluateAll(brokenTexts)).toEqual([]);
 
-  await page.locator('.ev-match summary').last().click();
+  await page.locator('.ev-match-toggle').last().click();
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
 
   await page.screenshot({ path: 'screens/etroit/edition-deplie.png', fullPage: true });
-  expect(await page.locator('[open] .ev-perf-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ev-perf-name:visible').evaluateAll(brokenTexts)).toEqual([]);
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth).toBeLessThanOrEqual(320);
 
   // Une ligue, avec un nom d'équipe très long : il passe à la ligne entre deux mots.
   await openAt(page, baseURL, 320, '/event/e-2');
   await page.screenshot({ path: 'screens/etroit/edition-ligue.png', fullPage: true });
-  expect(await page.locator('.ak-side-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ak-side-name .ak-team-link').evaluateAll(brokenTexts)).toEqual([]);
 });
 
 for (const { name, address, account } of PAGES.filter((page) => page.name.startsWith('accueil'))) {
@@ -875,6 +1002,50 @@ for (const { width, folder } of [
   });
 }
 
+/** Confirmer avant de publier (#258) : au clavier, sans puis avec un MVP, puis au double clic. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, publier se confirme au clavier`, async ({ page, baseURL }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin?drafts=plusieurs', 'carte');
+    await page.getByRole('tab', { name: '2. Ce qui va changer' }).click();
+    const publish = page.getByRole('button', { name: 'Publier les résultats' });
+    const question = page.locator('.admin-confirm:focus');
+    const capture = async (name: string) => {
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, `${name} défile horizontalement`).toBeLessThanOrEqual(width);
+      expect.soft(await accessibilityProblems(page), name).toEqual([]);
+      await page.screenshot({ path: `screens/${folder}/${name}.png`, fullPage: true });
+    };
+
+    await publish.press('Enter');
+    await expect(question).toContainText('Pas de MVP.');
+    await capture('admin-publier-sans-mvp');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Oui, publier' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(publish).toBeFocused();
+
+    const mvp = page.getByLabel('MVP de soirée');
+    await mvp.selectOption({ index: 1 });
+    await publish.press('Enter');
+    await expect(question).toContainText('MVP : ');
+    await capture('admin-publier-avec-mvp');
+    await page.keyboard.press('Escape');
+    await expect(publish).toBeFocused();
+
+    // Le second clic tombe là où était le bouton : il ne doit pas répondre « oui ».
+    // La source de démonstration refuse toute publication : un envoi se verrait.
+    await publish.dblclick();
+    await expect(page.getByRole('button', { name: 'Oui, publier' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+}
+
 /** Simuler la formule (#118) : les étapes jusqu'à la confirmation, puis les deux cas sans avant/après. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
@@ -1068,6 +1239,86 @@ test('la copie acceptée met le lien du récap dans le presse-papiers et le dit'
   await page.screenshot({ path: 'screens/desktop/accueil-recap-copie.png', fullPage: true });
 });
 
+/** Restaurer une équipe archivée (#235) : ce que dit la confirmation. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, restaurer une équipe se confirme au clavier`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/admin/teams', 'carte');
+    const restore = page.getByRole('button', { name: 'Restaurer EMB' });
+    await restore.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.admin-confirm:focus')).toContainText('sans ses anciens joueurs');
+    await page.screenshot({
+      path: `screens/${folder}/admin-equipes-restaurer.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(restore).toBeFocused();
+  });
+}
+
+/** Renommer un joueur (#234) : ce que dit la question de l'homonyme. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, un pseudo déjà pris se confirme au clavier`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/admin/profiles', 'carte');
+    await page
+      .getByRole('combobox', { name: 'Joueur à renommer' })
+      .selectOption('Apprentitimonierdugrandlarge');
+    await page.getByRole('textbox', { name: 'Nouveau pseudo' }).fill('Capitaine-au-long-cours');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.admin-confirm:focus')).toContainText('Les homonymes sont permis');
+    await page.screenshot({
+      path: `screens/${folder}/admin-profils-homonyme.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Renommer' })).toBeFocused();
+  });
+}
+
+/** Renommer une équipe (#236) : la question posée avant d'envoyer, puis un tag déjà pris. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, renommer une équipe se confirme au clavier`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/admin/teams', 'carte');
+    await page.screenshot({ path: `screens/${folder}/admin-equipes.png`, fullPage: true });
+    await page.getByRole('textbox', { name: 'Nouveau nom' }).fill('Gardiens du Grand Large');
+    await page.getByRole('textbox', { name: 'Nouveau tag' }).fill('mar');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.admin-confirm:focus')).toContainText(
+      'Renommer PHA · Phares en MAR · Gardiens du Grand Large ?',
+    );
+    await page.getByRole('button', { name: 'Oui, renommer' }).press('Enter');
+    await expect(page.getByRole('alert')).toContainText('déjà le tag');
+    await page.screenshot({
+      path: `screens/${folder}/admin-equipes-renommer.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Renommer' })).toBeFocused();
+  });
+}
+
 /** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
@@ -1140,19 +1391,24 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   baseURL,
 }) => {
   await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
-  await openAt(page, baseURL, 320, '/team/t-pha');
+  await openAt(page, baseURL, 320, '/team/t-PHA');
 
   await page.screenshot({ path: 'screens/etroit/equipe.png', fullPage: true });
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
-  const names = page.locator('.tm-standing-name, .tm-league .ak-side-name');
+  const names = page.locator('.tm-standing-name, .tm-league .ak-team-link');
   expect(await names.count()).toBeGreaterThan(0);
   expect(await names.evaluateAll(brokenTexts)).toEqual([]);
   const toSheet = page.getByRole('link', { name: /^Fiche de match/ }).first();
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
-for (const address of ['/admin/editions/e-2', '/admin/teams', '/admin/channels']) {
+for (const address of [
+  '/admin/editions/e-2',
+  '/admin/teams',
+  '/admin/profiles',
+  '/admin/channels',
+]) {
   test(`en 1320 px, les boutons de « ${address} » sont sur la ligne de leurs champs`, async ({
     page,
     baseURL,
@@ -1343,6 +1599,389 @@ for (const { name, address, account } of PAGES) {
   });
 }
 
+/** L'essentiel d'une page dans le premier écran d'un téléphone (#229), sans défiler. */
+for (const [name, home, account] of [
+  ['visiteur', 'inhouse', undefined],
+  ['non-inscrit', 'inhouse', 'carte'],
+  ['inscrit', 'inhouse', 'inscrit'],
+  ['sans-carte', 'inhouse', 'sans-carte'],
+  ['hors-discord', 'inhouse', 'hors-discord'],
+  ['sans-inscription', 'sans-inscription', undefined],
+  ['aucun-evenement', 'aucun-evenement', undefined],
+  ['en-direct', 'en-direct', undefined],
+] as const) {
+  test(`en 390 px, l’inscription et le début du récap se voient sans défiler (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 390, `/?home=${home}`, account);
+    await expect(page.locator('.reg-panel[aria-busy]')).toHaveCount(0);
+
+    await page.screenshot({ path: `screens/mobile/premier-ecran-accueil-${name}.png` });
+    await expectAboveBottomBar(page, '.home-actions :is(a, button), .home-live a');
+    await expectAboveBottomBar(page, '.home-recap-head .recap-label, .home-recap-head h2');
+  });
+}
+
+for (const [name, address, account] of [
+  ['joueur', '/player/p-lanterne', undefined],
+  ['avec-compte-riot', '/player/p-fanal', undefined],
+  ['sa-carte', '/player/p-fanal', 'fanal'],
+  ['pseudo-long-sans-equipe', '/player/p-apprenti', undefined],
+] as const) {
+  test(`en 390 px, la carte d’un profil se voit en entier sans défiler (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 390, address, account);
+
+    await page.screenshot({ path: `screens/mobile/premier-ecran-profil-${name}.png` });
+    await expectAboveBottomBar(page, '.pp-card > *');
+  });
+}
+
+for (const [name, address, blocks] of [
+  ['accueil', '/', '.home-next, .home-top3, .home-recap, .home-agenda'],
+  ['profil', '/player/p-lanterne', '.pp-name, .pp-card, .pp-figures, .ak-tablist'],
+] as const) {
+  test(`en 390 px, le clavier et le lecteur d’écran suivent l’ordre affiché (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 390, address);
+
+    await expectReadInShownOrder(page, blocks);
+  });
+}
+
+test('en 390 px, la carte d’un profil ne saute pas quand il finit de charger', async ({
+  page,
+  baseURL,
+}) => {
+  const cardTop = async () => {
+    const card = await page.locator('.pp-card').boundingBox();
+    if (card === null) throw new Error('La place de la carte manque.');
+    return card.y;
+  };
+  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  const ready = await cardTop();
+
+  await page.goto(`${demoUrl('/player/p-lanterne')}&data=attente`);
+  await expect(page.locator('.ak-loading')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(30);
+});
+
+test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/player/p-fanal', 'fanal');
+  const opener = page.getByRole('button', { name: 'Personnaliser' });
+
+  await opener.click();
+
+  const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+  const [button, opened] = [await opener.boundingBox(), await panel.boundingBox()];
+  if (button === null || opened === null) throw new Error('Le bouton ou le panneau manque.');
+  expect(opened.y - (button.y + button.height)).toBeLessThanOrEqual(100);
+});
+
+/** Fanal ouvre sa page : il était Or à 88 à sa dernière visite, il est Élite à 93. */
+async function openTierRise(page: Page, site: string | undefined, width: number) {
+  if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  const problems = await isolate(page, site);
+  await page.addInitScript(() => {
+    const seen = { seasonId: 's-3', tier: 'gold', rating: 88 };
+    localStorage.setItem('arrakis_seen_tier:p-fanal', JSON.stringify(seen));
+  });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(demoUrl('/player/p-fanal', 'fanal'));
+  await expect(page.locator('.pp-rise')).toBeVisible();
+  await expect(page.locator('.ak-loading')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  return problems;
+}
+
+/** Ce que l'animation cache encore de la nouvelle carte ; `none` : on la voit en entier. */
+const cardClip = (page: Page) =>
+  page.locator('.pp-rising-new').evaluate((card) => getComputedStyle(card).clipPath);
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, une montée de palier se joue sans rien déplacer, puis se dit`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Le temps du site n'avance que sur demande : le message attend qu'on ait vu l'animation.
+    await page.clock.install({ time: '2026-12-15T21:40:00.000Z' });
+    await page.clock.pauseAt('2026-12-15T21:41:00.000Z');
+    const problems = await openTierRise(page, baseURL, width);
+    await expect(page.locator('.pp-rising.is-playing')).toBeVisible();
+    const places = () =>
+      page
+        .locator('.pp-rising, .pp-rise, .pp-customize, .pp-figures')
+        .evaluateAll((all) =>
+          all.map((element) => Math.round(element.getBoundingClientRect().top)),
+        );
+    /** Arrête l'animation à cet instant, l'attente de 0,5 s comprise. */
+    const stopAt = (time: number) =>
+      page.evaluate((currentTime) => {
+        for (const animation of document.getAnimations()) {
+          if (!(animation instanceof CSSAnimation)) continue;
+          if (!animation.animationName.startsWith('pp-tier-')) continue;
+          animation.pause();
+          animation.currentTime = currentTime;
+        }
+      }, time);
+    const picture = (moment: string) =>
+      page.screenshot({ path: `screens/${folder}/montee-de-palier-${moment}.png` });
+
+    await stopAt(0);
+    await picture('avant');
+    await stopAt(1000);
+    await picture('pendant');
+    const before = await places();
+    await page.clock.runFor(2000);
+
+    const message = page.getByRole('status');
+    await expect(message).toContainText('Ta note passe de 88 à 93.');
+    await expect(page.locator('.pch-frame')).toHaveCount(1);
+    expect(await cardClip(page), 'La nouvelle carte est coupée').toBe('none');
+    // Le message glisse de 6 px en apparaissant : on compare une fois qu'il est posé.
+    await expect.poll(places, 'La page saute quand le message arrive').toEqual(before);
+    await picture('apres');
+    await page.screenshot({
+      path: `screens/${folder}/montee-de-palier-page.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  test(`en ${width} px, avec les animations réduites, une montée de palier se dit sans mouvement`, async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = await openTierRise(page, baseURL, width);
+
+    await expect(page.locator('.pch-frame')).toHaveCount(1);
+    expect(await cardClip(page), 'La nouvelle carte est coupée').toBe('none');
+    await expect(page.getByRole('status')).toContainText('Ta note passe de 88 à 93.');
+    await page.screenshot({ path: `screens/${folder}/montee-de-palier-reduite.png` });
+    if (width < 860) {
+      await expectAboveBottomBar(page, '.pp-rising, .pp-rise, .pp-rise button');
+      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-customize, .pp-figures');
+    }
+
+    // La carte ne bouge pas à la fermeture ; sur grand écran, le bouton non plus.
+    const still = page.locator(width < 860 ? '.pch-host' : '.pch-host, .pp-customize button');
+    const places = () =>
+      still.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
+    const before = await places();
+    await page.getByRole('button', { name: 'Fermer' }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.pp-rise')).toHaveCount(0);
+    expect(await places()).toEqual(before);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Personnaliser' })).toBeFocused();
+    expect(problems).toEqual([]);
+  });
+}
+
+/** Le fondu des onglets, en px (`--fade` dans layout.css). */
+const TAB_FADE = 32;
+
+/** L'onglet choisi se voit en entier dans sa barre, hors des fondus. */
+async function expectSelectedTabShown(page: Page) {
+  const list = page.getByRole('tablist').first();
+  const gaps = () =>
+    list.evaluate((bar, fade) => {
+      const tab = bar.querySelector('[aria-selected="true"]');
+      if (tab === null) throw new Error('Aucun onglet choisi.');
+      const [outer, inner] = [bar.getBoundingClientRect(), tab.getBoundingClientRect()];
+      const before = bar.classList.contains('ak-tablist--more-before') ? fade : 0;
+      const after = bar.classList.contains('ak-tablist--more-after') ? fade : 0;
+      return Math.min(inner.left - outer.left - before, outer.right - inner.right - after);
+    }, TAB_FADE);
+  await expect.poll(gaps, 'L’onglet choisi est coupé').toBeGreaterThanOrEqual(-1);
+}
+
+for (const width of [320, 390]) {
+  for (const address of [
+    '/player/p-lanterne',
+    '/player/p-lanterne?tab=matches',
+    '/player/p-lanterne?tab=statistics',
+    '/player/p-lanterne?tab=trophies',
+    '/event/e-1?tab=format',
+  ]) {
+    test(`en ${width} px, un lien direct montre l’onglet choisi en entier (${address})`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, address);
+
+      await expectSelectedTabShown(page);
+    });
+  }
+}
+
+test('en 390 px, l’onglet choisi au clavier se montre en entier', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  await page.getByRole('tab', { selected: true }).focus();
+
+  for (const key of ['End', 'ArrowLeft', 'ArrowLeft', 'Home']) {
+    await page.keyboard.press(key);
+
+    await expect(page.getByRole('tab', { selected: true })).toBeFocused();
+    await expectSelectedTabShown(page);
+  }
+});
+
+test('en 390 px, un fondu ne marque que le côté où il reste des onglets', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  const list = page.getByRole('tablist');
+  const scrollTo = (share: number) =>
+    list.evaluate((bar, to) => {
+      bar.scrollLeft = (bar.scrollWidth - bar.clientWidth) * to;
+    }, share);
+
+  await expect(list).toHaveClass('ak-tablist ak-tablist--more-after');
+  await list.screenshot({ path: 'screens/mobile/onglets-debut.png' });
+
+  await scrollTo(0.5);
+  await expect(list).toHaveClass('ak-tablist ak-tablist--more-before ak-tablist--more-after');
+
+  await scrollTo(1);
+  await expect(list).toHaveClass('ak-tablist ak-tablist--more-before');
+  await list.screenshot({ path: 'screens/mobile/onglets-fin.png' });
+});
+
+test('en 1320 px, les onglets tiennent sans fondu', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 1320, '/player/p-lanterne');
+
+  await expect(page.getByRole('tablist')).toHaveClass('ak-tablist');
+});
+
+for (const width of [320, 390]) {
+  test(`en ${width} px, la galerie montre la recherche et replie ses filtres`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/players?role=MID&tier=gold&q=a');
+    const toggle = page.getByRole('button', { name: 'Filtres · 2 actifs' });
+    const role = page.getByRole('combobox', { name: 'Rôle' });
+
+    await expect(page.getByRole('searchbox')).toBeInViewport({ ratio: 1 });
+    await expect(role).toBeHidden();
+    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(role).toBeFocused();
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `screens/mobile/joueurs-filtres-ouverts-${width}.png` });
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+}
+
+test('en 390 px, le premier joueur de la galerie arrive dans la première moitié de l’écran', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/players');
+
+  const first = await page.locator('.gallery-card').first().boundingBox();
+  expect(first?.y).toBeLessThan(420);
+});
+
+test('en 600 px, les filtres de la galerie restent affichés, sans bouton', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 600, '/players');
+
+  await expect(page.getByRole('combobox', { name: 'Rôle' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filtres' })).toBeHidden();
+});
+
+for (const width of [320, 390, 1320]) {
+  for (const address of ['/players', '/leaderboard']) {
+    test(`en ${width} px, l’album s’ouvre depuis le haut de « ${address} »`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, address);
+      const link = page.getByRole('main').getByRole('link', { name: 'Album de la saison' });
+
+      await expect(link).toBeInViewport({ ratio: 1 });
+      const box = await link.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.y).toBeLessThan(200);
+    });
+  }
+}
+
+for (const width of [320, 390]) {
+  test(`en ${width} px, le titre du classement garde sa hauteur quand la police arrive`, async ({
+    page,
+    baseURL,
+  }) => {
+    const title = page.locator('.ak-page-title');
+    await openAt(page, baseURL, width, '/leaderboard');
+    const withFont = (await title.boundingBox())?.height;
+
+    // Le titre s'affiche d'abord dans la police de secours, bien plus large.
+    await page.route('**/*.woff2', (route) => route.abort());
+    await page.reload();
+    await expect(title).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    expect((await title.boundingBox())?.height).toBe(withFont);
+  });
+}
+
+/** Chaque élément se voit en entier entre la barre du haut et celle du bas, page non défilée. */
+async function expectAboveBottomBar(page: Page, selector: string) {
+  const bar = await page.getByRole('navigation', { name: 'Navigation mobile' }).boundingBox();
+  if (bar === null) throw new Error('La barre du bas n’est pas affichée.');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const elements = await page.locator(selector).all();
+  expect(elements.length, selector).toBeGreaterThan(0);
+  for (const element of elements) {
+    const box = await element.boundingBox();
+    if (box === null) throw new Error(`Pas affiché : ${selector}`);
+    expect.soft(box.y, selector).toBeGreaterThanOrEqual(64);
+    expect.soft(box.y + box.height, selector).toBeLessThanOrEqual(bar.y);
+  }
+}
+
+/** Le clavier et le lecteur d'écran suivent le document : il est dans l'ordre affiché. */
+async function expectReadInShownOrder(page: Page, selector: string) {
+  const tops = await page
+    .locator(selector)
+    .evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
+  expect(tops.length).toBeGreaterThan(1);
+  expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+}
+
 for (const { width, shown, hidden } of [
   { width: 820, shown: 'Navigation principale', hidden: 'Navigation mobile' },
   { width: 599, shown: 'Navigation mobile', hidden: 'Navigation principale' },
@@ -1520,11 +2159,15 @@ for (const { width, height } of VIEWPORTS) {
   for (const [name, address, account] of [
     ['accueil', '/', undefined],
     ['classement', '/leaderboard', undefined],
+    ['classement connecté', '/leaderboard', 'carte'],
     ['joueurs', '/players', undefined],
     ['album', '/album', undefined],
     ['notes de patch', '/patch-notes', undefined],
     ['profil', '/player/p-lanterne', undefined],
     ['édition', '/event/e-1', undefined],
+    ['ligue', '/event/e-2', undefined],
+    ['équipe', '/team/t-PHA', undefined],
+    ['fiche de match', '/event/e-2/sheet/t-PHA/t-MAR', undefined],
     ['inscription', '/event/e-ih', 'inscrit'],
     ['admin', '/admin', 'carte'],
     ['admin d’une édition', '/admin/editions/e-ih', 'carte'],
@@ -1593,8 +2236,8 @@ test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ 
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
 
-  // Le premier lien du contenu : la carte du premier du classement.
-  await expect(page.locator('main :focus')).toHaveAttribute('href', /^\/player\//);
+  // Le premier lien du contenu : l'album, à côté du titre.
+  await expect(page.locator('main :focus')).toHaveAttribute('href', '/album');
 });
 
 for (const [name, address, account] of [

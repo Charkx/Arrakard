@@ -5,7 +5,7 @@ export type RosterStatus = 'starter' | 'sub' | 'coach';
 
 export const ROSTER_STATUSES: readonly RosterStatus[] = ['starter', 'sub', 'coach'];
 
-/** Une équipe non archivée. */
+/** Une équipe permanente, telle que l'admin la gère. */
 export interface AdminTeam {
   readonly id: string;
   readonly tag: string;
@@ -30,7 +30,9 @@ export interface RosterPlayer {
 
 /** Ce que la page des équipes lit : les équipes et tous les joueurs. */
 export interface Rosters {
+  /** Les équipes non archivées. */
   readonly teams: readonly AdminTeam[];
+  readonly archivedTeams: readonly AdminTeam[];
   readonly players: readonly RosterPlayer[];
 }
 

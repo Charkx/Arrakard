@@ -19,6 +19,9 @@ archivage d'édition.
 remplace tout ce que l'admin saisit, et les notes sont refaites par la chaîne
 commune (ADR 0023).
 
+> **Amendé par [0067](0067-l-heure-de-debut-est-une-heure-de-paris.md).** Une
+> modification qui ne parle pas de l'heure de début la laisse comme elle est.
+
 **Elles respectent l'ADR 0032** : on ne crée pas d'édition dans une saison
 clôturée, on n'y en déplace pas, et une édition d'une saison clôturée ne se
 modifie plus (`season_closed`).

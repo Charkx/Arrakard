@@ -10,6 +10,7 @@ import {
   type ImportPlan,
   type NumberedRow,
   type NewPlayerIds,
+  type TeamFact,
 } from '../../domain/index.ts';
 import { CommandRejected, type Command, type Repositories } from '../command.ts';
 import { checkEntries, checkFinal, editionTakingMatches } from '../match-recording.ts';
@@ -76,9 +77,10 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
     if (sheet.warnings.length > 0) throw refuse(sheet.warnings);
 
     const directory = await repositories.players.importDirectory(organizationId);
+    const teams = await repositories.teams.all(organizationId);
     const analysisContext = {
       players: directory.players,
-      knownTeamTags: directory.teams.map((t) => t.tag),
+      teams,
       teamsAreRosters: teamsAreRosters(edition.type),
     };
     const planned = planImport(
@@ -92,7 +94,7 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
 
     const created = await writeIdentities(repositories, organizationId, plan);
     const transferredPlayerIds: string[] = [];
-    for (const { playerId, place, transfer } of placesOf(plan, directory, created)) {
+    for (const { playerId, place, transfer } of placesOf(plan, directory, teams, created)) {
       await repositories.teams.transfer(organizationId, playerId, place, dayInParis(context.now));
       if (transfer) transferredPlayerIds.push(playerId);
     }
@@ -102,13 +104,16 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
     await checkEntries(
       repositories,
       organizationId,
+      edition.type,
       converted.entries.map(({ matchNumber, entry }) => ({
         name: `La feuille du match ${String(matchNumber)}`,
         entry,
       })),
     );
-    checkFinal(
-      edition.finals,
+    await checkFinal(
+      repositories,
+      organizationId,
+      edition,
       converted.entries.map(({ entry }) => entry),
     );
     const matchIds: string[] = [];
@@ -169,10 +174,11 @@ async function writeIdentities(
 function placesOf(
   plan: ImportPlan,
   directory: ImportDirectory,
+  teams: readonly TeamFact[],
   created: Created,
 ): { playerId: string; place: RosterPlace; transfer: boolean }[] {
   return rosterMoves(plan, directory.players).map(({ player, to }) => {
-    const known = directory.teams.find((t) => t.tag === to.teamTag);
+    const known = teams.find((t) => t.tag === to.teamTag);
     if (known?.archived) {
       throw refuse([`L’équipe « ${to.teamTag} » est archivée : elle ne recrute plus.`]);
     }

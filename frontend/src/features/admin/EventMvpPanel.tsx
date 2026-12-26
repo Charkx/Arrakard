@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isLeague, type EditionType } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { ListedPlayer } from './edition-form.ts';
@@ -17,6 +18,7 @@ interface MvpChoice {
 export function EventMvpPanel({
   editionId,
   version,
+  type,
   eventMvpPlayerId,
   candidates,
   closedSeason,
@@ -25,6 +27,7 @@ export function EventMvpPanel({
 }: {
   readonly editionId: string;
   readonly version: number;
+  readonly type: EditionType;
   /** Le MVP actuel, ou null. */
   readonly eventMvpPlayerId: string | null;
   /** Les joueurs à proposer, par pseudo : `eventMvpCandidates`. */
@@ -68,7 +71,9 @@ export function EventMvpPanel({
           {t('admin.publish.mvpChoice')}
         </h2>
         <p>{t('admin.mvp.help')}</p>
-        {closedSeason && <p>{t('admin.mvp.closedSeason')}</p>}
+        {closedSeason && (
+          <p>{t(isLeague(type) ? 'admin.mvp.closedSeason.league' : 'admin.mvp.closedSeason')}</p>
+        )}
         <div className="admin-form">
           <select
             aria-labelledby="admin-event-mvp"

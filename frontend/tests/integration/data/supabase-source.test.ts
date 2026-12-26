@@ -2,6 +2,7 @@ import {
   OFFICIAL_SCORING,
   project,
   rankLeaderboard,
+  shownCustomization,
   topRiser,
   V1_RATING_RULES,
 } from '@arrakis/backend/domain';
@@ -203,6 +204,28 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     expect(page.customization?.career.seasonRating?.rating).toBe(page.profile.season?.rating);
   });
 
+  it('donne aux cartes des autres pages les champions et l’allure du profil (ADR 0055)', async () => {
+    const source = supabaseSource();
+    const { entries } = await source.loadLeaderboard();
+    const ids = entries.filter((e) => !e.archived).map((e) => e.playerId);
+
+    const details = await source.loadCardDetails(ids);
+
+    const profiles = await Promise.all(ids.map(async (id) => asPage(await source.loadPlayer(id))));
+    const expected = profiles.map(({ profile, customization }) => {
+      if (!customization) throw new Error('La vue des cartes manque dans la base locale.');
+      return [
+        profile.playerId,
+        {
+          champions: profile.season?.topChampions,
+          ...shownCustomization(customization.look, customization.career),
+        },
+      ] as const;
+    });
+    expect(details).toEqual(new Map(expected));
+    expect([...details.values()].every((card) => card.champions?.length)).toBe(true);
+  });
+
   it('donne ses badges, ceux que calcule le domaine, avec leur édition', async () => {
     const lanterneId = rows.players.find((p) => p.nickname === 'Lanterne')?.id ?? '';
     const expected = projections.badges
@@ -230,6 +253,44 @@ describe('lire le profil d’un joueur dans la base locale', () => {
 
     expect(await source.loadPlayer('00000000-0000-4000-8000-000000000000')).toBeNull();
     expect(await source.loadPlayer('pas-un-identifiant')).toBeNull();
+  });
+});
+
+describe('lire les champions des cartes de l’album dans la base locale', () => {
+  const source = supabaseSource();
+  /** Les joueurs notés d'une saison, et leurs champions sur ses seuls matchs. */
+  const championsIn = async (seasonId: string) => {
+    const ids = projections.seasonRatings
+      .filter((r) => r.seasonId === seasonId)
+      .map((r) => r.playerId);
+    return { ids, champions: await source.loadAlbumCardChampions(seasonId, ids) };
+  };
+
+  it('donne ceux de la saison close, pas ceux de la saison en cours', async () => {
+    const closed = rows.seasons.find((s) => s.status === 'closed');
+    const editions = rows.editions.filter((e) => e.season_id === closed?.id).map((e) => e.id);
+    const matches = rows.matches.filter((m) => editions.includes(m.edition_id)).map((m) => m.id);
+
+    const { ids, champions } = await championsIn(closed?.id ?? '');
+
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      const played = rows.performances
+        .filter((p) => p.player_id === id && matches.includes(p.match_id))
+        .map((p) => p.champion);
+      const shown = champions.get(id) ?? [];
+      expect(shown).toHaveLength(Math.min(3, new Set(played).size));
+      expect(played).toEqual(expect.arrayContaining([...shown]));
+    }
+  });
+
+  it('donne pour la saison en cours les mêmes champions que le profil', async () => {
+    const { ids, champions } = await championsIn(activeSeason?.id ?? '');
+
+    const profiles = await source.loadCardDetails(ids);
+
+    expect(ids.length).toBeGreaterThan(0);
+    expect([...champions]).toEqual(ids.map((id) => [id, profiles.get(id)?.champions]));
   });
 });
 
@@ -277,6 +338,20 @@ describe('lire la liste des événements dans la base locale', () => {
     });
   });
 
+  it('dit quelles éditions sont d’une saison clôturée', async () => {
+    const editions = await supabaseSource().loadEditions();
+
+    const closed = rows.seasons.filter((s) => s.status === 'closed').map((s) => s.id);
+    const expected = rows.editions.filter((e) => closed.includes(e.season_id ?? ''));
+    expect(expected.length).toBeGreaterThan(0);
+    expect(
+      editions
+        .filter((e) => e.seasonClosed)
+        .map((e) => e.name)
+        .sort(),
+    ).toEqual(expected.map((e) => e.name).sort());
+  });
+
   it('donne la victoire déclarée d’un événement externe, qui n’a pas de match', async () => {
     const editions = await supabaseSource().loadEditions();
 
@@ -319,9 +394,24 @@ describe('lire une édition dans la base locale', () => {
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
     expect(edition?.topRiser).toEqual({
+      profileId: top.riser.playerId,
       nickname: rows.players.find((p) => p.id === top.riser.playerId)?.nickname,
       gain: top.gain,
     });
+  });
+
+  it('donne le profil de son MVP et son dernier récap', async () => {
+    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
+    // Le domaine range les récaps du plus ancien au plus récent.
+    const last = projections.recaps.filter((recap) => recap.editionId === league?.id).at(-1);
+    if (!last) throw new Error('La démonstration n’a pas de récap pour cette ligue.');
+
+    const edition = await supabaseSource().loadEdition(league?.id ?? '');
+
+    expect(edition?.eventMvpProfileId).toBe(
+      rows.players.find((p) => p.nickname === 'Boussole')?.id,
+    );
+    expect(edition?.lastRecapId).toBe(last.publicationId);
   });
 
   it('donne les cartes de la saison de l’édition, même close, et son barème', async () => {
@@ -357,6 +447,20 @@ describe('lire une édition dans la base locale', () => {
         .map((p) => rows.players.find((x) => x.id === p.player_id)?.nickname)
         .sort(),
     );
+  });
+
+  it('donne aux participants d’un événement externe leur note de la saison', async () => {
+    const lan = rows.editions.find((e) => e.type === 'external_event');
+    expect(lan?.season_id).toBe(activeSeason?.id);
+
+    const edition = await supabaseSource().loadEdition(lan?.id ?? '');
+
+    const ratings = (edition?.participants ?? []).map(({ playerId }) => [
+      domainRatings.get(playerId),
+      edition?.cards?.find((card) => card.playerId === playerId)?.rating,
+    ]);
+    expect(ratings.some(([rating]) => rating !== undefined)).toBe(true);
+    expect(ratings.map(([, shown]) => shown)).toEqual(ratings.map(([rating]) => rating));
   });
 
   it('donne les inscrits d’une édition, sans leur compte Discord', async () => {

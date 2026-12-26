@@ -8,6 +8,7 @@ import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#
 import { aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
+  vi.stubEnv('TZ', 'Europe/Paris');
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T21:40:00Z') });
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
 });
@@ -15,6 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
@@ -106,6 +108,29 @@ describe('le prochain événement', () => {
     expect(linksIn(zone)).toContainEqual(['Voir l’événement', '/event/e-ih']);
     expect(within(zone).queryByRole('button')).toBeNull();
     expect(registrations).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['2026-12-15T17:10:00Z', 'Dans 2 heures'],
+    ['2026-12-15T19:15:00Z', 'Dans 45 minutes'],
+    ['2026-12-15T21:40:00Z', 'Aujourd’hui'],
+  ])('le jour même, compte jusqu’à l’heure de début : à %s, « %s »', async (now, label) => {
+    vi.setSystemTime(new Date(now));
+    openWith({ ...INHOUSE, date: '2026-12-15', startTime: '21:00' });
+
+    const zone = await nextEdition('ArrakIn House #6');
+    expect([...zone.querySelectorAll('p')].map((line) => line.textContent)).toEqual([
+      'mardi 15 décembre à 21:00',
+      label,
+    ]);
+  });
+
+  it('donne l’heure de début après la date, avant le jour même', async () => {
+    openWith({ ...INHOUSE, startTime: '21:00' });
+
+    expect((await nextEdition('ArrakIn House #6')).textContent).toContain(
+      'Prochain événement · dimanche 20 décembre à 21:00',
+    );
   });
 
   it('sans événement à venir, le dit et mène aux événements', async () => {
@@ -250,6 +275,26 @@ describe('l’agenda', () => {
     ]);
   });
 
+  it('donne l’heure de début des éditions qui suivent, et la tait une fois le jour passé', async () => {
+    openWith(
+      TOURNAMENT,
+      aHeader({ name: 'LAN d’hiver', type: 'lan', date: '2027-02-13', startTime: '10:00' }),
+      aHeader({
+        editionId: 'e-l',
+        name: 'Ligue des Marées',
+        type: 'league_div2',
+        date: '2026-12-04',
+        startTime: '21:00',
+      }),
+    );
+
+    const rows = within(await agenda()).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Ligue des MaréesLigue · Division 24 déc.',
+      'LAN d’hiver10:00 · LAN13 févr. 2027',
+    ]);
+  });
+
   it('donne le prochain match d’une ligue en cours, et lui seul', async () => {
     const league = aHeader({
       editionId: 'e-ligue',
@@ -274,6 +319,11 @@ describe('l’agenda', () => {
     const list = within(await agenda()).getByRole('list', { name: 'En cours' });
     expect([...list.querySelectorAll('.home-next-match')].map((line) => line.textContent)).toEqual([
       'J3 · PHA vs MAR · ven. 18 déc., 21:00',
+    ]);
+    expect(linksIn(list)).toEqual([
+      ['Ligue D1 #3', '/event/e-ligue'],
+      ['PHA', '/team/t-1'],
+      ['MAR', '/team/t-2'],
     ]);
   });
 
@@ -487,7 +537,7 @@ describe('les modules de l’accueil', () => {
           games: 9,
         }),
       ],
-      playedEditions: [{ matchCount: 7, eventMvpPlayerId: 'p-1' }],
+      mostEventMvps: { playerId: 'p-1', nickname: 'Lanterne', archived: false, titles: 1 },
     });
     const records = await moduleOf('Records de la saison');
 
@@ -498,6 +548,16 @@ describe('les modules de l’accueil', () => {
       'Plus grosse hausse à la dernière éditionLanterne+14',
     ]);
     expect(records.getAllByRole('link')[0]?.getAttribute('href')).toBe('/player/p-1');
+  });
+
+  it('nomme un roi des MVP archivé, sans lien vers sa page retirée', async () => {
+    openHome({
+      mostEventMvps: { playerId: 'p-9', nickname: 'Vigie', archived: true, titles: 3 },
+    });
+    const records = await moduleOf('Records de la saison');
+
+    expect(records.getByText('Vigie')).toBeDefined();
+    expect(records.queryByRole('link')).toBeNull();
   });
 
   it('montre les quatre premières équipes de la ligue en cours, et y mène', async () => {
@@ -554,10 +614,7 @@ describe('les modules de l’accueil', () => {
   it('compte la communauté, au singulier comme au pluriel', async () => {
     openHome({
       players: [anEntry({ playerId: 'p-1', tier: 'gold' })],
-      playedEditions: [
-        { matchCount: 7, eventMvpPlayerId: null },
-        { matchCount: 5, eventMvpPlayerId: null },
-      ],
+      playedEditions: [{ matchCount: 7 }, { matchCount: 5 }],
     });
     const community = await moduleOf('La communauté');
 

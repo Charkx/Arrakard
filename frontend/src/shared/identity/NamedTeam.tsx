@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
 import { crestTagOf } from './crest-tag.ts';
 import { TeamCrest } from './TeamCrest.tsx';
+import { TeamLink } from './TeamLink.tsx';
 import type { TeamWithColor } from './team-colors.ts';
 
 /** L'écu et le nom d'une équipe nommée par un match ; un lien si c'est une équipe permanente. */
@@ -23,13 +23,9 @@ export function NamedTeam({
           color={permanent?.color ?? undefined}
         />
       </span>
-      {permanent ? (
-        <Link className={className} to={`/team/${permanent.id}`}>
-          {permanent.name}
-        </Link>
-      ) : (
-        <span className={className}>{team}</span>
-      )}
+      <TeamLink teamId={permanent?.id} className={className}>
+        {permanent?.name ?? team}
+      </TeamLink>
     </>
   );
 }

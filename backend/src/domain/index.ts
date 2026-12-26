@@ -2,14 +2,14 @@
 export { ROLES } from './performance.ts';
 export type { MatchResult, Performance, Role } from './performance.ts';
 export { computeRating } from './rating/rating.ts';
-export { TIER_RANGES, tierOf, tierProgress } from './rating/tier.ts';
+export { isHigherTier, TIER_RANGES, tierOf, tierProgress } from './rating/tier.ts';
 export { explainRating, RATING_FORMULA } from './rating/breakdown.ts';
 export type { RatingBreakdown, RatingSteps, RoleBaseline, StatSteps } from './rating/breakdown.ts';
 export type { NextTier, Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
 export { computePlayerStats, computeTotals } from './stats/stats.ts';
 export type { PlayerStats, RecentForm, StatPerformance, Totals } from './stats/stats.ts';
-export { mostPlayedChampions } from './stats/champions.ts';
+export { cardChampions, mostPlayedChampions } from './stats/champions.ts';
 export type { ChampionTotals } from './stats/champions.ts';
 export { seasonScope } from './season/scope.ts';
 export type { SeasonScope } from './season/scope.ts';
@@ -37,9 +37,9 @@ export type {
 } from './standings/event-standings.ts';
 export { leagueStandings } from './standings/league-standings.ts';
 export type { LeagueMatch, LeagueStandingRow } from './standings/league-standings.ts';
-export { rankSeasonMvps } from './standings/season-mvp.ts';
-export type { SeasonMvpEvent, SeasonMvpRow } from './standings/season-mvp.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { planRename } from './identity/rename.ts';
+export type { RenamePlanResult, RenameRefusal, RenameRequest } from './identity/rename.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';
 export type { DirectoryPlayer, Resolution } from './identity/resolve.ts';
 export { parseDuration, parseNumberedStatsSheet, parseStatsSheet } from './import/stats-sheet.ts';
@@ -148,7 +148,7 @@ export {
   registrationsOpen,
   registrationsRemovable,
 } from './edition/registration.ts';
-export type { DesiredRole, RegistrationFacts } from './edition/registration.ts';
+export type { DesiredRole } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { lastDesignatingPublication, publicationToDesignate } from './edition/event-mvp.ts';
@@ -158,6 +158,14 @@ export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export { permanentTeam } from './team/permanent.ts';
+export {
+  currentTeamText,
+  isSameTeam,
+  planTeamRename,
+  teamKnownAs,
+  withCurrentTeams,
+} from './team/rename.ts';
+export type { KnownAs, KnownTeam, TeamIdentity, TeamRenamePlan } from './team/rename.ts';
 export { compareRoles } from './performance.ts';
 export { averageRating, teamRecord } from './team/record.ts';
 export type { TeamRecord, TeamResult } from './team/record.ts';

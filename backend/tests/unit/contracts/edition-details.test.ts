@@ -40,6 +40,9 @@ describe('createEditionRequest', () => {
   it.each([
     ['un nom vide', { name: ' ' }],
     ['une date qui n’en est pas une', { date: '27/11/2026' }],
+    ['une heure sans minutes', { startTime: '20' }],
+    ['une heure qui n’existe pas', { startTime: '24:00' }],
+    ['une heure de début vide', { startTime: '' }],
     ['un type inconnu', { type: 'scrim' }],
     ['une adresse qui n’est pas un lien web', { url: 'javascript:alert(1)' }],
     ['un participant en double', { participantIds: [ID, ID] }],
@@ -48,6 +51,17 @@ describe('createEditionRequest', () => {
     ['une capacité qui n’est pas entière', { capacity: 12.5 }],
   ])('refuse %s', (_case, change) => {
     expect(createEditionRequest.safeParse({ ...IH, ...change }).success).toBe(false);
+  });
+
+  it.each([
+    ['saisie', { startTime: '20:30' }],
+    ['retirée', { startTime: null }],
+    // Une page ouverte avant la mise en ligne n'envoie pas l'heure (ADR 0067).
+    ['absente', {}],
+  ])('accepte une heure de début %s, et la rend telle quelle', (_case, change) => {
+    const { startTime } = createEditionRequest.parse({ ...IH, ...change });
+
+    expect({ startTime }).toEqual(change);
   });
 
   it('accepte exactement les motifs du domaine', () => {

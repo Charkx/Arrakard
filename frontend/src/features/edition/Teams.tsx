@@ -3,6 +3,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
+import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { RatedEditionTeam } from './edition.ts';
@@ -47,7 +48,9 @@ function TeamBlock({
     <section aria-label={team}>
       <Block>
         <div className="ev-team-head">
-          <h2>{permanent ? <Link to={`/team/${permanent.id}`}>{team}</Link> : team}</h2>
+          <h2>
+            <TeamLink teamId={permanent?.id}>{team}</TeamLink>
+          </h2>
           {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
           <span aria-hidden="true">
             <TeamCrest teamTag={crestTagOf(team)} color={permanent?.color ?? undefined} />

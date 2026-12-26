@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { otherTeam, project, scheduledMatchResults, V1_RATING_RULES } from '#domain/index.ts';
 import type { Facts, MatchFact, ScheduledMatchFact, TeamFact } from '#domain/index.ts';
 import { anEdition, facts } from '#support/domain/facts.ts';
+import { aTeam } from '#support/domain/team-texts.ts';
 
 const TEAMS: readonly TeamFact[] = [
-  { id: 't-ark', tag: 'ARK', name: 'Arrakeen', archived: false },
-  { id: 't-sal', tag: 'SAL', name: 'Salusa', archived: false },
-  { id: 't-cal', tag: 'CAL', name: 'Caladan Crew', archived: false },
+  aTeam({ id: 't-ark', tag: 'ARK', name: 'Arrakeen' }),
+  aTeam({ id: 't-sal', tag: 'SAL', name: 'Salusa' }),
+  aTeam({ id: 't-cal', tag: 'CAL', name: 'Caladan Crew' }),
 ];
 
 /** Le calendrier saisi avant le premier match : ARK reçoit SAL le 4, puis se déplace le 18. */

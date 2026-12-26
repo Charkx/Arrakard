@@ -213,7 +213,7 @@ function Decisions({
             <TeamChoice
               key={teamTag}
               label={`${teamTag} · ${names.join(', ')}`}
-              knownTags={directory.teamTags}
+              knownTags={directory.teams.map(({ tag }) => tag)}
               createdTags={createdTeams(review.analysis, decisions).filter((t) => t !== teamTag)}
               chosen={teamDecisionOf(teamTag, review.analysis, decisions, review.context)}
               onChoose={(decision) => {

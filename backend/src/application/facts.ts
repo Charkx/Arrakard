@@ -7,6 +7,7 @@ import {
   type RatingRulesName,
   type Role,
   type ScheduledMatchRuling,
+  type TeamFact,
 } from '../domain/index.ts';
 import type { SeasonStatus } from './seasons.ts';
 
@@ -104,6 +105,8 @@ export interface TeamRow {
   readonly tag: string;
   readonly name: string;
   readonly archived_at: Date | null;
+  readonly former_tags: readonly string[];
+  readonly former_names: readonly string[];
 }
 
 export interface ScheduledMatchRow {
@@ -183,12 +186,7 @@ export function toFacts(rows: FactRows): Facts {
       rules: n.rules,
       seasonId: n.season_id,
     })),
-    teams: rows.teams.map((t) => ({
-      id: t.id,
-      tag: t.tag,
-      name: t.name,
-      archived: t.archived_at !== null,
-    })),
+    teams: rows.teams.map(toTeamFact),
     scheduledMatches: rows.scheduled_matches.map((s) => {
       const ruling = rulingOf(s);
       return {
@@ -203,6 +201,16 @@ export function toFacts(rows: FactRows): Facts {
     }),
   };
 }
+
+/** Une ligne de `teams` vue comme fait du domaine. */
+export const toTeamFact = (t: TeamRow): TeamFact => ({
+  id: t.id,
+  tag: t.tag,
+  name: t.name,
+  archived: t.archived_at !== null,
+  formerTags: t.former_tags,
+  formerNames: t.former_names,
+});
 
 /** Une ligne de `publications` vue comme fait du domaine. */
 export const toPublicationFact = (p: PublicationRow): PublicationFact => ({

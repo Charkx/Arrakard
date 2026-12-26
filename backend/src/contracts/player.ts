@@ -20,5 +20,17 @@ export const linkDiscordAccountRequest = z.strictObject({
   discordUserId: discordUserId.nullable(),
 });
 
+/**
+ * L'entrée de « renommer un joueur ». La borne n'arrête qu'un texte démesuré : un pseudo vide ou
+ * trop long est refusé par la commande, qui dit pourquoi.
+ */
+export const renamePlayerRequest = z.strictObject({
+  organizationId: z.guid(),
+  playerId: z.guid(),
+  nickname: z.string().max(1000),
+  homonymAccepted: z.boolean(),
+});
+
 export type MergePlayersRequest = z.infer<typeof mergePlayersRequest>;
 export type LinkDiscordAccountRequest = z.infer<typeof linkDiscordAccountRequest>;
+export type RenamePlayerRequest = z.infer<typeof renamePlayerRequest>;

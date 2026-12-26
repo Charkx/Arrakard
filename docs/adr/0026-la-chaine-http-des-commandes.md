@@ -132,3 +132,7 @@ pour que `pnpm test:db` essaie la fonction de bout en bout.
 > Twitch est interrogé sous le verrou de l'organisation, comme Discord pour le rôle : les
 > autres commandes peuvent attendre jusqu'à trois secondes. On l'accepte, car un ajout est
 > rare, et les droits et le doublon se vérifient ainsi avant d'appeler Twitch.
+
+> **Précision (2026-12-26, #234).** `homonym` répond aussi en `409` : un autre joueur est connu
+> sous ce pseudo ([ADR 0004](0004-identite-joueur-par-id.md)). Le refus n'est pas définitif : le
+> site pose la question, puis renvoie la commande avec l'accord de l'admin.

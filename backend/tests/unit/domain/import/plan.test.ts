@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyzeImport, type ImportContext, type ImportPlayer } from '#domain/import/analyze.ts';
 import { planImport, transfersToDecide, type ImportDecisions } from '#domain/import/plan.ts';
 import type { SheetSide, StatsSheet } from '#domain/import/stats-sheet.ts';
+import { aTeam } from '#support/domain/team-texts.ts';
 
 const side = (team: string, rawName: string, result: 'win' | 'loss'): SheetSide => ({
   team,
@@ -35,12 +36,15 @@ const aPlayer = (overrides: Partial<ImportPlayer> & { playerId: string }): Impor
   ...overrides,
 });
 
+const ARK = aTeam({ id: 't-ark', tag: 'ARK', name: 'Arrakeen', formerTags: ['OLD'] });
+const BLB = aTeam({ id: 't-blb', tag: 'BLB', name: 'Bilbo' });
+
 const context: ImportContext = {
   players: [
     aPlayer({ playerId: 'meta', aliases: ['meta'], teamTag: 'ARK' }),
     aPlayer({ playerId: 'zed', aliases: ['zed'], teamTag: 'BLB' }),
   ],
-  knownTeamTags: ['ARK', 'BLB'],
+  teams: [ARK, BLB],
   teamsAreRosters: true,
 };
 
@@ -51,6 +55,14 @@ function plan(sheet: StatsSheet, decisions: ImportDecisions = noDecision, ctx = 
 }
 
 describe('planImport', () => {
+  it('un match écrit avec l’ancien tag d’une équipe s’enregistre sous l’actuel', () => {
+    const result = plan(oneLineSheet(['OLD', 'OLD Meta'], ['BLB', 'BLB Zed']));
+
+    if (!result.ok) throw new Error(result.errors.join());
+    expect(result.plan.newTeams).toEqual([]);
+    expect(result.plan.matches[0]?.performances.map((p) => p.team)).toEqual(['ARK', 'BLB']);
+  });
+
   it('tout est reconnu : chaque performance référence un joueur existant', () => {
     const result = plan(oneLineSheet(['ARK', 'ARK Meta'], ['BLB', 'BLB Zed']));
 
@@ -414,7 +426,10 @@ describe('planImport', () => {
     });
 
     it('deux homonymes sont départagés par l’équipe principale, une fois les équipes reliées', () => {
-      const known = { ...ctx, knownTeamTags: ['ARK', 'BLB', 'ION'] };
+      const known = {
+        ...ctx,
+        teams: [ARK, BLB, aTeam({ id: 't-ion', tag: 'ION', name: 'Ionia' })],
+      };
       const homonyms = {
         ...known,
         players: [

@@ -44,6 +44,7 @@ const filterBy = async (name: string) => {
 const address = () => screen.getByTestId('address').textContent;
 
 beforeEach(() => {
+  vi.stubEnv('TZ', 'Europe/Paris');
   vi.useFakeTimers({ now: new Date('2026-12-15T21:40:00.000Z'), toFake: ['Date'] });
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
 });
@@ -51,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   localStorage.clear();
 });
@@ -89,6 +91,22 @@ describe('la page Événements', () => {
     expect((await rowOf('LAN B'))?.textContent).toBe('20déc.LAN BPort-LouisLAN');
   });
 
+  it('montre l’heure de début en premier, jusqu’à la fin de son jour', async () => {
+    openSite('/events', {
+      listedEditions: [
+        { ...CHRISTMAS, startTime: '20:00' },
+        aListedEdition({ name: 'Ce soir', date: '2026-12-15', startTime: '21:00' }),
+        { ...LEAGUE, startTime: '21:00' },
+      ],
+    });
+
+    expect((await rowOf('Tournoi de Noël'))?.textContent).toContain(
+      '20:00 · Édition spéciale fêtes',
+    );
+    expect((await rowOf('Ce soir'))?.textContent).toContain('21:00');
+    expect((await rowOf('Ligue des Phares'))?.textContent).not.toContain('21:00');
+  });
+
   it('montre le vainqueur et le MVP d’une édition terminée', async () => {
     openSite('/events', THREE_EDITIONS);
 
@@ -107,10 +125,23 @@ describe('la page Événements', () => {
 
   it('n’invente ni vainqueur ni MVP quand une édition terminée n’en a pas', async () => {
     openSite('/events', {
-      listedEditions: [aListedEdition({ name: 'Clôturée', closedAt: '2026-11-22T10:00:00.000Z' })],
+      listedEditions: [
+        aListedEdition({ name: 'Clôturée', closedAt: '2026-11-22T10:00:00.000Z' }),
+        aListedEdition({
+          name: 'Ligue d’une saison close',
+          type: 'league_div1',
+          date: '2026-03-10',
+          hasPublishedResults: true,
+          lastMatchday: 5,
+          seasonClosed: true,
+        }),
+      ],
     });
 
-    expect(await rowsOf('Terminées')).toEqual(['21nov.ClôturéeIn House']);
+    expect(await rowsOf('Terminées')).toEqual([
+      '21nov.ClôturéeIn House',
+      '10marsLigue d’une saison closeLigue · Division 1',
+    ]);
   });
 
   it('montre la dernière journée publiée d’une ligue en cours', async () => {

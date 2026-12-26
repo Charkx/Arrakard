@@ -1,5 +1,6 @@
 import {
   toFacts,
+  toTeamFact,
   type EditionParticipantRow,
   type EditionRow,
   type FactRows,
@@ -12,7 +13,13 @@ import {
   type SeasonRow,
   type TeamRow,
 } from '../application/index.ts';
-import { BADGE_KINDS, SEASON_REWARD_KINDS, type Drafts, type Facts } from '../domain/index.ts';
+import {
+  BADGE_KINDS,
+  SEASON_REWARD_KINDS,
+  type Drafts,
+  type Facts,
+  type TeamFact,
+} from '../domain/index.ts';
 import type { ProjectionRows } from './projections.ts';
 import type { Db } from './tables.ts';
 
@@ -44,8 +51,7 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     select id, published_at, rules, season_id
     from patch_notes where organization_id = ${organizationId}`;
 
-  const teams = await db<TeamRow[]>`
-    select id, tag, name, archived_at from teams where organization_id = ${organizationId}`;
+  const teams = await readTeamRows(db, organizationId);
   const scheduledMatches = await db<ScheduledMatchRow[]>`
     select id, edition_id, matchday, team_a_id, team_b_id, starts_at, created_at, cancelled,
            forfeit_team_id
@@ -70,6 +76,15 @@ export async function readFacts(db: Db, organizationId: string): Promise<Facts> 
     scheduled_matches: scheduledMatches,
   });
 }
+
+const readTeamRows = (db: Db, organizationId: string): Promise<TeamRow[]> =>
+  db<TeamRow[]>`
+    select id, tag, name, archived_at, former_tags, former_names
+    from teams where organization_id = ${organizationId} order by id`;
+
+/** Toutes les équipes, archivées comprises, avec leurs anciens noms. */
+export const readTeams = async (db: Db, organizationId: string): Promise<readonly TeamFact[]> =>
+  (await readTeamRows(db, organizationId)).map(toTeamFact);
 
 /** Les brouillons d'une édition, pour l'aperçu d'une publication (ADR 0012). */
 export async function readDrafts(

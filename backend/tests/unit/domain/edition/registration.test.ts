@@ -4,13 +4,13 @@ import {
   registrationsListed,
   registrationsOpen,
   registrationsRemovable,
-  type RegistrationFacts,
 } from '#domain/edition/registration.ts';
+import type { EditionStatusFacts } from '#domain/edition/status.ts';
 
 const TODAY = '2026-12-24';
 
 /** Une In House à venir, d'une saison ouverte : on change un fait à la fois. */
-const inhouse = (facts: Partial<RegistrationFacts> = {}): RegistrationFacts => ({
+const inhouse = (facts: Partial<EditionStatusFacts> = {}): EditionStatusFacts => ({
   type: 'inhouse',
   date: '2026-12-30',
   closedAt: null,
@@ -58,7 +58,7 @@ describe('registrationsListed (ADR 0054)', () => {
     expect(registrationsListed(inhouse({ date }), TODAY)).toBe(true);
   });
 
-  it.each<[string, Partial<RegistrationFacts>]>([
+  it.each<[string, Partial<EditionStatusFacts>]>([
     ['dès les premiers résultats publiés', { date: TODAY, hasPublishedResults: true }],
     ['quand un admin a clôturé l’édition', { date: TODAY, closedAt: '2026-12-24T22:00:00Z' }],
     ['quand la saison est clôturée', { date: TODAY, seasonClosed: true }],
@@ -69,7 +69,7 @@ describe('registrationsListed (ADR 0054)', () => {
 });
 
 describe('registrationsRemovable (ADR 0054)', () => {
-  it.each<[string, Partial<RegistrationFacts>]>([
+  it.each<[string, Partial<EditionStatusFacts>]>([
     ['à venir', {}],
     ['le jour de la soirée', { date: TODAY }],
     // Un admin a changé son type après coup : ses inscrits restent à retirer.
@@ -78,7 +78,7 @@ describe('registrationsRemovable (ADR 0054)', () => {
     expect(registrationsRemovable(inhouse(facts), TODAY)).toBe(true);
   });
 
-  it.each<[string, Partial<RegistrationFacts>]>([
+  it.each<[string, Partial<EditionStatusFacts>]>([
     ['dès les premiers résultats publiés', { date: TODAY, hasPublishedResults: true }],
     ['quand un admin a clôturé l’édition', { closedAt: '2026-12-20T20:00:00Z' }],
     ['quand la saison est clôturée', { seasonClosed: true }],

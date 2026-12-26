@@ -31,6 +31,19 @@ describe('les groupes de la page Événements', () => {
     ]);
   });
 
+  it('rangent parmi les terminées une ligue sans finale dont la saison est clôturée', () => {
+    const league = { type: 'league_div1', date: '2025-03-10', hasPublishedResults: true } as const;
+    const editions = [
+      aListedEdition({ ...league, name: 'Saison close', seasonClosed: true }),
+      aListedEdition({ ...league, name: 'Saison active ou hors saison' }),
+    ];
+
+    expect(shown(editions)).toEqual([
+      ['ongoing', ['Saison active ou hors saison']],
+      ['completed', ['Saison close']],
+    ]);
+  });
+
   it('disparaissent quand ils sont vides', () => {
     expect(shown([aListedEdition({ name: 'Noël', date: '2026-12-20' })])).toEqual([
       ['upcoming', ['Noël']],

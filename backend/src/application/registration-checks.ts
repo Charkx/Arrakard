@@ -1,7 +1,7 @@
 import {
   registrationsRemovable,
   registrationsOpen,
-  type RegistrationFacts,
+  type EditionStatusFacts,
 } from '../domain/index.ts';
 import { CommandRejected, type CommandContext, type Repositories } from './command.ts';
 import type { EditionState } from './editions.ts';
@@ -13,7 +13,7 @@ async function editionWithFacts(
   { editions }: Repositories,
   organizationId: string,
   editionId: string,
-): Promise<{ readonly edition: EditionState; readonly facts: RegistrationFacts }> {
+): Promise<{ readonly edition: EditionState; readonly facts: EditionStatusFacts }> {
   const edition = await editions.find(organizationId, editionId);
   if (!edition || edition.archived) {
     throw new CommandRejected('not_found', `Édition ${editionId} introuvable.`);

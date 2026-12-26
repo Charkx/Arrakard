@@ -61,7 +61,7 @@ describe('la fiche de match', () => {
     await openSheet();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Les Phares VS Marées' })).toBeDefined();
-    expect(screen.getByText('Fiche commentateur · Ligue D2 #4')).toBeDefined();
+    expect(screen.getByText('Fiche de match · Ligue D2 #4')).toBeDefined();
     // Le titre de l'onglet change juste après l'affichage.
     await waitFor(() => {
       expect(document.title).toBe('Les Phares – Marées, fiche de match · Arrakis');
@@ -75,10 +75,20 @@ describe('la fiche de match', () => {
     ]);
   });
 
+  it('mène à la page de chaque équipe', async () => {
+    await openSheet();
+
+    const title = within(screen.getByRole('heading', { level: 1 }));
+    expect(title.getByRole('link', { name: 'Marées' }).getAttribute('href')).toBe('/team/t-2');
+    fireEvent.click(title.getByRole('link', { name: 'Les Phares' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/team/t-1');
+  });
+
   it('dit la journée du match à venir', async () => {
     await openSheet(aCommentatorSheet({ matchday: 3 }));
 
-    expect(screen.getByText('Fiche commentateur · J3 · Ligue D2 #4')).toBeDefined();
+    expect(screen.getByText('Fiche de match · J3 · Ligue D2 #4')).toBeDefined();
   });
 
   it('signale une équipe archivée', async () => {
@@ -338,6 +348,16 @@ describe('les confrontations', () => {
     expect(rows.map((row) => row.querySelector('.ak-matchup-note')?.textContent)).toEqual([
       'Coupe · Finale',
       'Ligue D2 #3 · Journée 2',
+    ]);
+  });
+
+  it('mènent à la page des deux équipes', async () => {
+    await openWithMatches(aFact());
+
+    const links = region('Confrontations').getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Les Phares', '/team/t-1'],
+      ['Marées', '/team/t-2'],
     ]);
   });
 

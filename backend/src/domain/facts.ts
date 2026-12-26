@@ -102,6 +102,9 @@ export interface PlayerFact {
 /** Une équipe permanente, telle qu'un match peut la nommer. */
 export interface TeamFact extends NamedPermanentTeam {
   readonly id: string;
+  /** Les tags et les noms qu'elle a portés : ses anciens matchs les écrivent (ADR 0068). */
+  readonly formerTags: readonly string[];
+  readonly formerNames: readonly string[];
 }
 
 /**

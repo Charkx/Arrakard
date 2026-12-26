@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lazyAuthSource, type AuthSource, type MyCard } from '#src/data/auth-source.ts';
 import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '#src/features/album/album.ts';
@@ -15,9 +15,9 @@ const SEASON_3: AlbumSeason = { ...SEASON_2, seasonId: 's-3', name: 'Saison 3', 
 const LANTERNE = anEntry({ playerId: 'p-1', nickname: 'Lanterne', rating: 91, tier: 'elite' });
 const HAUBAN = anEntry({ playerId: 'p-2', nickname: 'Hauban', rating: 77, editionsPlayed: 5 });
 
-const NAMES = new Map([
-  ['p-1', 'Lanterne'],
-  ['p-2', 'Hauban'],
+const WINNERS = new Map([
+  ['p-1', { nickname: 'Lanterne', archived: false }],
+  ['p-2', { nickname: 'Hauban', archived: false }],
 ]);
 
 const openAlbum = (album: Partial<AlbumData>, address = '/album') =>
@@ -59,10 +59,12 @@ describe('la saison de l’album', () => {
     ).toEqual(['Lanterne', 'Hauban']);
   });
 
-  it('garde la carte d’un joueur archivé depuis', async () => {
+  it('garde la carte d’un joueur archivé depuis, sans lien vers sa page retirée', async () => {
     openAlbum({ players: [{ ...HAUBAN, archived: true }] });
 
-    expect(await screen.findByRole('link', { name: 'Hauban' })).toBeDefined();
+    const cards = await screen.findByRole('list', { name: 'Les cartes figées' });
+    expect(within(cards).getByText('Hauban')).toBeDefined();
+    expect(within(cards).queryByRole('link')).toBeNull();
   });
 
   it('marque la saison en cours comme un aperçu, avec sa fin prévue', async () => {
@@ -143,7 +145,7 @@ describe('la saison de l’album', () => {
 describe('les récompenses de l’album', () => {
   const rewarded = (...rewards: NonNullable<AlbumData['rewards']>) => ({
     players: [LANTERNE, HAUBAN],
-    winnerNames: NAMES,
+    winners: WINNERS,
     rewards,
   });
 
@@ -182,12 +184,27 @@ describe('les récompenses de l’album', () => {
   it('nomme un roi des MVP qui n’a pas de note de saison', async () => {
     openAlbum({
       ...rewarded({ kind: 'mostEventMvps', playerId: 'p-9', titles: 3 }),
-      winnerNames: new Map([['p-9', 'Vigie']]),
+      winners: new Map([['p-9', { nickname: 'Vigie', archived: false }]]),
     });
 
     const king = await reward('Roi des MVP');
     expect(king.getByRole('link', { name: 'Vigie' }).getAttribute('href')).toBe('/player/p-9');
     expect(king.getByText('3 titres de MVP de soirée')).toBeDefined();
+  });
+
+  it.each([
+    ['avec sa carte', 'p-2'],
+    ['sans carte', 'p-9'],
+  ])('nomme un gagnant archivé %s, sans lien vers sa page retirée', async (_case, playerId) => {
+    openAlbum({
+      players: [{ ...HAUBAN, archived: true }],
+      winners: new Map([[playerId, { nickname: 'Hauban', archived: true }]]),
+      rewards: [{ kind: 'mostEventMvps', playerId, titles: 3 }],
+    });
+
+    const king = await reward('Roi des MVP');
+    expect(king.getAllByText('Hauban').length).toBeGreaterThan(0);
+    expect(king.queryByRole('link')).toBeNull();
   });
 
   it('montre les deux joueurs du duo et leur bilan ensemble', async () => {
@@ -224,6 +241,88 @@ describe('les récompenses de l’album', () => {
       screen.getByText('Les récompenses ne sont pas disponibles pour l’instant.'),
     ).toBeDefined();
     expect(screen.queryByText(/Aucune récompense/)).toBeNull();
+  });
+});
+
+/** Les champions que montrent les cartes de cette partie de la page. */
+const championsIn = (part: Element) =>
+  [...part.querySelectorAll('.pch-champ-img')].map((icon) => icon.getAttribute('alt'));
+
+/** Laisse finir ce que la page lit encore. */
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+
+describe('les champions des cartes de l’album', () => {
+  // Hauban a gagné deux récompenses : la même carte, deux fois.
+  const album = anAlbum({
+    players: [LANTERNE, HAUBAN],
+    rewards: [
+      { kind: 'seasonChampion', playerId: 'p-1' },
+      { kind: 'mostImproved', playerId: 'p-2', ratingBefore: 59, ratingAfter: 77 },
+      { kind: 'breakthrough', playerId: 'p-2' },
+    ],
+    winners: WINNERS,
+  });
+  const cardOf = async (name: string) => {
+    const heading = await screen.findByRole('heading', { level: 3, name });
+    const card = heading.closest('li')?.querySelector('.pch-frame');
+    if (!card) throw new Error(`« ${name} » ne montre pas de carte.`);
+    return card;
+  };
+
+  it('sont ceux de la saison close, pas ceux d’aujourd’hui', async () => {
+    openSite('/album', {
+      album,
+      albumCardChampions: {
+        's-2/p-1': ['Ornn', 'Gnar', 'Ashe'],
+        's-2/p-2': ['Lux'],
+        's-3/p-1': ['Zyra'],
+      },
+    });
+
+    const card = await cardOf('Champion de la saison');
+    await waitFor(() => {
+      expect(championsIn(card)).toEqual(['Ornn', 'Gnar', 'Ashe']);
+    });
+    expect(championsIn(await cardOf('Meilleure progression'))).toEqual(['Lux']);
+    expect(championsIn(await cardOf('Révélation'))).toEqual(['Lux']);
+  });
+
+  it('viennent sans le titre ni le fond que le joueur a choisis aujourd’hui', async () => {
+    openSite('/album', {
+      album,
+      albumCardChampions: { 's-2/p-1': ['Ornn'] },
+      cardDetails: { 'p-1': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
+    });
+
+    const card = await cardOf('Champion de la saison');
+    await waitFor(() => {
+      expect(championsIn(card)).toEqual(['Ornn']);
+    });
+
+    expect(card.querySelector('.pch-title')).toBeNull();
+    expect(card.hasAttribute('data-background')).toBe(false);
+  });
+
+  it('ne laissent ni icône ni place vide sur la carte d’un joueur sans champion', async () => {
+    openSite('/album', { album });
+
+    const card = await cardOf('Champion de la saison');
+    await waitFor(() => {
+      expect(card.querySelector('.pch-champs-awaited')).toBeNull();
+    });
+
+    expect(championsIn(card)).toEqual([]);
+  });
+
+  it('manquent sans bruit quand leur lecture échoue', async () => {
+    openSite('/album', { album, albumCardChampions: 'fails' });
+
+    const card = await cardOf('Champion de la saison');
+    await settled();
+
+    expect(card.textContent).toContain('Lanterne');
+    expect(championsIn(card)).toEqual([]);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -280,6 +379,30 @@ describe('le bilan de saison du joueur connecté', () => {
       ),
     ).toBeDefined();
     expect(block.queryByText(/Aperçu/)).toBeNull();
+  });
+
+  it('montre sur sa carte les champions de la saison, sans titre ni fond', async () => {
+    openReview({
+      albumCardChampions: { 's-2/p-9': ['Ornn', 'Gnar'], 's-3/p-9': ['Zyra'] },
+      cardDetails: { 'p-9': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
+    });
+
+    const card = (await review()).getByRole('link', { name: /Théo/ });
+    await waitFor(() => {
+      expect(championsIn(card)).toEqual(['Ornn', 'Gnar']);
+    });
+    expect(card.querySelector('.pch-title, [data-background]')).toBeNull();
+  });
+
+  it('garde sa carte et son bilan quand les champions ne se lisent pas', async () => {
+    openReview({ albumCardChampions: 'fails' });
+
+    const block = await review();
+    await settled();
+
+    expect(block.getByText('70 → 83')).toBeDefined();
+    expect(championsIn(block.getByRole('link', { name: /Théo/ }))).toEqual([]);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('est marqué comme un aperçu pendant la saison', async () => {

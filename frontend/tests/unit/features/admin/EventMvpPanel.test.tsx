@@ -129,6 +129,19 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
 
     await mvpSelect();
 
+    expect(screen.getByText(/classement des joueurs va bouger, pas les notes/)).toBeTruthy();
+  });
+
+  it('avertit pour une In House en parlant du classement de soirée', async () => {
+    const form = league('s-2');
+    const inhouse = {
+      ...form,
+      edition: form.edition && { ...form.edition, type: 'inhouse' as const },
+    };
+    openEdition(servingMatches(undefined, inhouse));
+
+    await mvpSelect();
+
     expect(screen.getByText(/classement de soirée va bouger, pas les notes/)).toBeTruthy();
   });
 
@@ -137,7 +150,7 @@ describe('le MVP de soirée d’une édition publiée, dans l’espace admin', (
 
     await mvpSelect();
 
-    expect(screen.queryByText(/classement de soirée va bouger/)).toBeNull();
+    expect(screen.queryByText(/va bouger, pas les notes/)).toBeNull();
   });
 
   it('n’apparaît pas tant que rien n’est publié', async () => {

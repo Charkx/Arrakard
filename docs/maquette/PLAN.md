@@ -39,7 +39,7 @@ dans P04), E4, E5, E6 (formule v1 à l'écran, le reste au spike P35), E10
 dans les cas d'usage et la vision), E12, E13, E14, E16, E19, E15 (pas
 planifiés), E17 (capacité, pleine = refus, glossaire), E18 (fin prévue
 affichée seulement, glossaire, issue P57), E9 (spike P34, admins d'ici là),
-E20, E21, E22. **Tous les écarts sont tranchés.**
+E20, E21, E22. E23 à E26 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
 
 ### Organisation du travail
 
@@ -182,6 +182,29 @@ d'usage du **visiteur**. _Reco :_ une page publique, liée depuis le match à ve
 visiteur du hub, ce que l'ADR 0017 a voulu éviter (polices), et pèse sur le
 JavaScript initial (< 250 kB). _Reco :_ spike P48 ; par défaut, une vignette
 « En direct » qui ne charge le lecteur qu'au clic.
+
+**E23 — La carte d'abord, sur téléphone** (tranché par #229, le 2026-12-26). La maquette mobile du
+profil montre les chiffres, puis la carte, sous le premier écran. Le ticket demande la carte
+entière sans défiler : elle passe avant les chiffres sous 860 px. Sur l'accueil, la carte du
+premier est plus petite que sur la maquette, pour laisser voir le début du récap.
+
+**E24 — Filtres repliés et album en haut** (tranché par #231, le 2026-12-26). La maquette mobile de
+la page Joueurs montre le rôle, le palier et le tri dépliés, qui repoussent le premier joueur. Le
+ticket demande de les replier derrière un bouton sur téléphone (sous 600 px). Il ajoute aussi, à
+toutes les largeurs, un lien vers l'album à côté du titre des pages Joueurs et Classement.
+
+**E25 — La montée de palier** (#233, le 2026-12-26). La maquette ne montre ni l'animation ni son
+message. Charly a validé un aperçu avant le code : l'ancien palier reste 0,5 s sur la carte, le
+nouveau la remplace de bas en haut en 1,1 s, sous un trait fin, puis un message apparaît en
+glissant de 6 px et reste jusqu'à « Fermer ». Aucun autre effet. Sous 860 px, le message est
+entre la carte et « Personnaliser » : carte et message se voient sans défiler (E23), et le bouton
+descend jusqu'à « Fermer ».
+
+**E26 — La feuille de match déjà à moitié remplie** (tranché par #256, le 2026-12-26). La maquette
+de la saisie ne montre qu'un vainqueur à choisir (E7) ; le site garde la feuille complète, environ 64
+champs. Le ticket demande qu'elle reprenne les équipes, les joueurs et leurs rôles du match
+précédent, et ajoute un bouton « Tout vider », en bouton secondaire à côté d'« Enregistrer en
+brouillon ».
 
 ### Décisions ouvertes du HANDOFF (§9), à toi, sans effet sur le plan
 

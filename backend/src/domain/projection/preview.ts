@@ -4,6 +4,7 @@ import { countBy, mostFrequent } from '../counting.ts';
 import type { Role } from '../performance.ts';
 import { tierOf, type Tier } from '../rating/tier.ts';
 import type { RatingRules } from '../rating/rules.ts';
+import { withCurrentTeams } from '../team/rename.ts';
 import { chronological, editionsInOrder } from './played.ts';
 import { projectSeasonRatings } from './season-ratings.ts';
 
@@ -65,6 +66,19 @@ export interface PublicationPreview {
  * des autres, cette liste serait à revoir.
  */
 export function previewPublication(
+  published: Facts,
+  drafts: Drafts,
+  rules: RatingRules,
+): PublicationPreview {
+  return previewCurrent(
+    withCurrentTeams(published, published),
+    withCurrentTeams(drafts, published),
+    rules,
+  );
+}
+
+/** Le même aperçu, pour des faits qui portent déjà le nom actuel des équipes (ADR 0068). */
+export function previewCurrent(
   published: Facts,
   drafts: Drafts,
   rules: RatingRules,

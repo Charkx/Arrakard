@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { formatDuration } from '../../shared/duration.ts';
@@ -101,7 +102,11 @@ function Rows({
   );
 }
 
-/** Une affiche et son score ; dépliée, le détail de chacune de ses manches. */
+/**
+ * Une affiche et son score ; dépliée, le détail de chacune de ses manches. Le bouton couvre la
+ * ligne sans la contenir, et les équipes passent devant : un lien dans un bouton, ou dans un
+ * `<summary>`, n'est pas toujours annoncé ni atteint.
+ */
 function Match({
   row,
   colors,
@@ -111,17 +116,35 @@ function Match({
 }) {
   const { t } = useI18n();
   const { score, isFinal, games } = row;
+  const [isOpen, setIsOpen] = useState(false);
+  const id = useId();
+  const lineId = `${id}-line`;
+  const gamesId = `${id}-games`;
 
   return (
-    <details className="ev-match">
-      <summary>
-        <MatchupTeams score={score} colors={colors} />
-        <MatchupNote about={isFinal ? t('edition.final') : null} games={games} />
-      </summary>
-      {games.map((game) => (
-        <Game key={game.matchId} game={game} />
-      ))}
-    </details>
+    <div className="ev-match">
+      <div className="ev-match-head">
+        <button
+          type="button"
+          className="ev-match-toggle"
+          aria-labelledby={lineId}
+          aria-expanded={isOpen}
+          aria-controls={gamesId}
+          onClick={() => {
+            setIsOpen(!isOpen);
+          }}
+        />
+        <div id={lineId} className="ev-match-line">
+          <MatchupTeams score={score} colors={colors} />
+          <MatchupNote about={isFinal ? t('edition.final') : null} games={games} />
+        </div>
+      </div>
+      <div id={gamesId} hidden={!isOpen}>
+        {games.map((game) => (
+          <Game key={game.matchId} game={game} />
+        ))}
+      </div>
+    </div>
   );
 }
 

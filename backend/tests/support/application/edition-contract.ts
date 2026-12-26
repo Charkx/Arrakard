@@ -15,6 +15,7 @@ const IH: EditionDetails = {
   name: 'IH #10',
   type: 'inhouse',
   date: '2026-11-27',
+  startTime: null,
   seasonId: SEASON_ID,
   prestige: 'normal',
   location: null,
@@ -153,6 +154,7 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
         name: 'IH #9 bis',
         subtitle: 'Nuit de Bilgewater',
         date: '2026-03-02',
+        startTime: '20:30',
         prestige: 'premium',
         bannerPattern: 'waves',
         streamed: true,
@@ -178,6 +180,7 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
       const { organizationId, adminId } = await seed();
       const actor = { userId: adminId, organizationId };
       const shown = {
+        startTime: '21:00',
         subtitle: 'Halloween',
         bannerPattern: 'moon',
         streamed: true,
@@ -200,6 +203,46 @@ export function describeEditionContract(name: string, harness: () => CommandHarn
         ...IH,
         archived: false,
       });
+    });
+
+    it('une modification qui ne parle pas de l’heure de début la laisse comme elle est', async () => {
+      const { services, seed, editionRecord } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await executeCommand(services, actor, updateEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 1,
+        ...IH,
+        startTime: '20:30',
+      });
+      const { startTime: _unsaid, ...withoutStartTime } = IH;
+
+      await executeCommand(services, actor, updateEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 2,
+        ...withoutStartTime,
+        name: 'IH #11',
+      });
+
+      expect(await editionRecord(organizationId, OFF_SEASON_ID)).toMatchObject({
+        name: 'IH #11',
+        startTime: '20:30',
+      });
+    });
+
+    it('un simple membre ne change pas l’heure de début', async () => {
+      const { services, seed, editionRecord } = harness();
+      const { organizationId, memberId } = await seed();
+
+      await expect(
+        executeCommand(services, { userId: memberId, organizationId }, updateEdition, {
+          editionId: OFF_SEASON_ID,
+          version: 1,
+          ...IH,
+          startTime: '03:00',
+        }),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
+      expect((await editionRecord(organizationId, OFF_SEASON_ID))?.startTime).toBeNull();
     });
 
     it('une modification sur une version périmée est refusée comme périmée', async () => {

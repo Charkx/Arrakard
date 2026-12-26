@@ -31,6 +31,7 @@ export function ScheduledMatchup({
   const [a, b] = teams;
   const forfeit = forfeitOf(match);
   const sideOf = ({ id, tag, name }: ScheduledTeam) => ({
+    teamId: id,
     team: name,
     tag,
     color: colors.find((team) => team.id === id)?.color,

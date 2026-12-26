@@ -136,3 +136,8 @@
 .ak-player-name a:hover {
   text-decoration: underline;
 }
+
+/* ── Nom d'équipe ── du texte comme un autre ; le survol dit qu'il mène à sa page. */
+a.ak-team-link:hover {
+  text-decoration: underline;
+}

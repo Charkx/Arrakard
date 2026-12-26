@@ -25,6 +25,7 @@ import { GalleryPage } from './features/gallery/GalleryPage.tsx';
 import { HomePage } from './features/home/HomePage.tsx';
 import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
 import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
+import { NotFoundPage } from './features/not-found/NotFoundPage.tsx';
 import { PatchNotesPage } from './features/patch-notes/PatchNotesPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
 import { RecapPage } from './features/recap/RecapPage.tsx';
@@ -90,7 +91,9 @@ export function App() {
               path="/admin/editions/:editionId/match/:matchId"
               element={<MatchCorrectionPage />}
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Le fichier du site, servi tel quel par l'hébergeur : c'est l'accueil. */}
+            <Route path="/index.html" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ErrorBoundary>
       </main>

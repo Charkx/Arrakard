@@ -1,6 +1,6 @@
 # 0004 — Identifier les joueurs par un identifiant stable
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; complété par [0068](0068-renommer-une-equipe.md) (les anciens noms, pour les équipes)
 - **Date** : 2026-10-03
 
 ## Contexte
@@ -28,6 +28,13 @@ pseudo (retrait du tag, minuscules, accents). Conséquences :
   le joueur absorbé en alias de celui-ci.
 - L'identifiant est un UUID. L'URL publique utilise un _slug_ dérivé du pseudo,
   qui peut changer (avec redirection depuis les anciens slugs).
+
+> **Précision (2026-12-26, #234).** Un admin renomme un joueur par `renamePlayer`. L'ancien
+> pseudo devient un alias (une ligne de plus que prévu plus bas), et le reste même si le joueur
+> le reprend. Le nouveau n'a pas à
+> l'être : l'import et la recherche lisent déjà le pseudo. Un pseudo sous lequel un autre
+> joueur est connu demande une confirmation, que le serveur exige ; ensuite, l'import départage
+> les homonymes ou demande à l'admin.
 
 ## Options écartées
 

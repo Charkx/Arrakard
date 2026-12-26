@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { databaseId, editionAtVersion } from './edition.ts';
+import { databaseId, editionAtVersion, timeOfDay } from './edition.ts';
 
 /**
  * L'entrée de « saisir un match à venir » (ADR 0062). La date et l'heure sont celles de
@@ -9,7 +9,7 @@ export const scheduleMatchRequest = editionAtVersion.extend({
   matchday: z.int().min(1).max(99),
   teamIds: z.tuple([databaseId, databaseId]),
   date: z.iso.date(),
-  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  time: timeOfDay,
 });
 
 /** L'entrée de « corriger un match à venir » : lequel, et sa saisie entière. */

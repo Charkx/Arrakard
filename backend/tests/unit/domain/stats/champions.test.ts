@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aPerformance } from '#support/domain/builders.ts';
-import { mostPlayedChampions } from '#domain/stats/champions.ts';
+import { cardChampions, mostPlayedChampions } from '#domain/stats/champions.ts';
 
 /** Une performance avec ce champion. */
 const playing = (champion: string, overrides: Parameters<typeof aPerformance>[0] = {}) => ({
@@ -36,5 +36,21 @@ describe('mostPlayedChampions', () => {
     const [ornn] = mostPlayedChampions(played);
 
     expect(ornn).toMatchObject({ wins: 1, losses: 1, winrate: 50, kda: 2.5 });
+  });
+});
+
+describe('cardChampions', () => {
+  it('une carte montre les trois champions les plus joués, dans leur ordre', () => {
+    const played = ['Zyra', 'Ornn', 'Gnar', 'Ornn', 'Ashe'].map((champion) => playing(champion));
+
+    expect(cardChampions(played)).toEqual(['Ornn', 'Ashe', 'Gnar']);
+  });
+
+  it('en montre moins quand le joueur en a joué moins', () => {
+    expect(cardChampions([playing('Ornn')])).toEqual(['Ornn']);
+  });
+
+  it('n’en montre aucun sans partie', () => {
+    expect(cardChampions([])).toEqual([]);
   });
 });

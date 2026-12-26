@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { editionAtVersion } from './edition.ts';
+import { editionAtVersion, timeOfDay } from './edition.ts';
 
 const optionalText = (max: number) =>
   z
@@ -24,6 +24,8 @@ export const editionDetails = {
     'external_event',
   ]),
   date: z.iso.date(),
+  // Absente, elle ne change pas : une page ouverte avant sa mise en ligne ne l'envoie pas (ADR 0067).
+  startTime: timeOfDay.nullable().optional(),
   seasonId: z.guid().nullable(),
   prestige: z.enum(['normal', 'premium', 'championship']),
   location: optionalText(120),

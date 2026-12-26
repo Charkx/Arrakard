@@ -2,7 +2,13 @@ import { mostFrequent } from '../counting.ts';
 import { normalizeAlias } from '../identity/names.ts';
 import { resolvePlayer, type Resolution } from '../identity/resolve.ts';
 import type { MatchResult, Role } from '../performance.ts';
-import { nameOf, teamTagOf, type ImportAnalysis, type ImportContext } from './analyze.ts';
+import {
+  isTeamTag,
+  nameOf,
+  teamTagOf,
+  type ImportAnalysis,
+  type ImportContext,
+} from './analyze.ts';
 import type { StatsSheet } from './stats-sheet.ts';
 
 export type NameDecision =
@@ -46,8 +52,9 @@ export function teamDecisionOf(
   if (!analysis.unknownTeams.some((t) => t.teamTag === teamTag)) return undefined;
   const decision = decisions.unknownTeams[teamTag];
   if (typeof decision !== 'object') return decision;
-  const linkable = [...context.knownTeamTags, ...createdTeams(analysis, decisions)];
-  return linkable.includes(decision.linkTo) ? decision : undefined;
+  const { linkTo } = decision;
+  const linkable = isTeamTag(context, linkTo) || createdTeams(analysis, decisions).includes(linkTo);
+  return linkable ? decision : undefined;
 }
 
 /**
@@ -61,7 +68,7 @@ function destinationOf(
   decisions: ImportDecisions,
   context: ImportContext,
 ): string | null {
-  if (teamTag === null || context.knownTeamTags.includes(teamTag)) return teamTag;
+  if (teamTag === null || isTeamTag(context, teamTag)) return teamTag;
   const decision = teamDecisionOf(teamTag, analysis, decisions, context);
   if (decision === 'create') return teamTag;
   if (decision === undefined || decision === 'ignore') return null;

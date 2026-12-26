@@ -131,6 +131,7 @@ export function EditionFormPage() {
                 key={editionId}
                 editionId={editionId}
                 version={state.data.form.edition.version}
+                type={state.data.form.edition.type}
                 eventMvpPlayerId={state.data.form.edition.eventMvpPlayerId}
                 candidates={candidates}
                 closedSeason={inClosedSeason(state.data.form)}
@@ -304,6 +305,18 @@ function EditionFields({
               }}
             />
           </label>
+          {details.startTime !== undefined && (
+            <label>
+              {t('admin.edition.startTime')}
+              <input
+                type="time"
+                value={details.startTime ?? ''}
+                onChange={(e) => {
+                  set({ startTime: text(e.target.value) });
+                }}
+              />
+            </label>
+          )}
           <label>
             {t('admin.edition.season')}
             <select

@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamMember, TeamPageData } from '#src/features/team/team.ts';
 import { aSeasonCard, aTeam, aTeamMatch, openSite } from '#support/render.tsx';
@@ -123,6 +123,25 @@ describe('la page d’une équipe', () => {
     expect(sides).toEqual(['Les Phares', 'Marées (vainqueur)']);
   });
 
+  it('mène à la page de l’adversaire, pas à celle où l’on est déjà', async () => {
+    openTeam({
+      teamColors: [
+        aPermanentTeam({ id: 't-1', tag: 'PHA', name: 'Les Phares' }),
+        aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' }),
+      ],
+      matches: [aTeamMatch()],
+    });
+
+    const matches = within(await screen.findByRole('region', { name: 'Matchs' }));
+    expect(matches.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Ligue des Phares',
+      'Marées',
+    ]);
+    fireEvent.click(matches.getByRole('link', { name: 'Marées' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/team/t-2');
+  });
+
   it('dit que les notes manquent quand elles n’ont pas pu être lues', async () => {
     openTeam({ cardsUnread: true, roster: [aMember('Vigie')] });
 
@@ -187,6 +206,19 @@ describe('la ligue en cours d’une équipe', () => {
       }),
     ],
   };
+
+  it('mène à la page des autres équipes, dans ses matchs à venir et son classement', async () => {
+    openTeam({ league });
+
+    await screen.findByRole('region', { name: 'Classement de la ligue' });
+    const teamLinks = (region: string) =>
+      within(screen.getByRole('region', { name: region }))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+        .filter((address) => address?.startsWith('/team/'));
+    expect(teamLinks('Matchs à venir')).toEqual(['/team/t-2']);
+    expect(teamLinks('Classement de la ligue')).toEqual(['/team/t-2', '/team/t-3']);
+  });
 
   it('donne son classement, où l’équipe est mise en avant', async () => {
     openTeam({ league });

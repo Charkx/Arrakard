@@ -28,6 +28,7 @@ import {
   REFUSED,
   type SiteData,
 } from '#support/site-data.ts';
+import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { HomeData } from '#src/features/home/home.ts';
 import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
@@ -475,7 +476,9 @@ const NO_RESULT = {
   matches: [],
   scheduledMatches: [],
   participants: [],
+  eventMvpProfileId: null,
   topRiser: null,
+  lastRecapId: null,
   cards: [],
   teamColors: [],
 };
@@ -530,15 +533,16 @@ const REGISTERED: readonly RegisteredPlayer[] = [
 ];
 
 /** Le roster des Phares : quatre titulaires, dont un sans note, un remplaçant et un coach. */
-const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => ({
-  playerId,
-  nickname,
-  status: i < 4 ? ('starter' as const) : ('sub' as const),
-  card:
-    i === 3
-      ? null
-      : { ...aSeasonCard({ playerId, rating: 88 - i * 6 }), tier: tierOf(88 - i * 6), role },
-}));
+const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => {
+  // Les notes du classement : l'allure des cartes dépend du palier.
+  const rating = RATINGS[i] ?? 60;
+  return {
+    playerId,
+    nickname,
+    status: i < 4 ? ('starter' as const) : ('sub' as const),
+    card: i === 3 ? null : { ...aSeasonCard({ playerId, rating, tier: tierOf(rating) }), role },
+  };
+});
 
 /** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
 const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
@@ -628,7 +632,20 @@ const SHEET = aCommentatorSheet({
 const withoutCards = (tag: string) =>
   sheetStarters(tag).map((starter) => ({ ...starter, card: null, performances: [], eventMvps: 0 }));
 
+/** Les cartes des dix joueurs : l'allure que leur palier permet (ADR 0055), ou aucune. */
+const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
+  'p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], title: 'shadowblade', background: 'void' },
+  // Comme sur son profil : trois champions, et aucun choix.
+  'p-lanterne': { champions: LANTERNE.season?.topChampions ?? [] },
+  'p-PHA-2': { champions: ['Ahri', 'Syndra', 'Orianna'], title: 'architect' },
+  'p-PHA-3': { champions: ['Ashe', 'Jinx'], title: 'kingmaker' },
+  // Ni champion ni choix : la carte reste propre.
+  'p-PHA-4': { champions: [] },
+  'p-MAR-0': { champions: ['Gnar', 'Ornn', 'Sett'], title: 'regular' },
+};
+
 export const DEMO_SITE: SiteData = {
+  cardDetails: CARD_DETAILS,
   patchNotes: PATCH_NOTES,
   sheets: {
     'e-2/t-PHA/t-MAR': SHEET,
@@ -667,7 +684,7 @@ export const DEMO_SITE: SiteData = {
     },
   },
   teams: {
-    't-pha': aTeam({
+    't-PHA': aTeam({
       teamId: 't-PHA',
       divisions: ['div2'],
       league: {
@@ -705,7 +722,7 @@ export const DEMO_SITE: SiteData = {
     't-vide': aTeam({ tag: 'NEU', name: 'Neuve', color: null, divisions: [] }),
   },
   registrations: () => Promise.resolve(REGISTERED),
-  leaderboard: { seasonName: 'Saison 3', entries },
+  leaderboard: { seasonName: 'Saison 3', entries, teamColors: LEAGUE_TEAMS },
   album: {
     seasons: [ALBUM_SEASON, { ...ALBUM_SEASON, seasonId: 's-2', name: 'Saison 2', closed: true }],
     season: ALBUM_SEASON,
@@ -717,10 +734,15 @@ export const DEMO_SITE: SiteData = {
       { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
       { kind: 'bestDuo', playerIds: ['p-PHA-0', 'p-lanterne'], games: 6, wins: 5 },
     ],
-    winnerNames: new Map([
-      ...entries.map((e) => [e.playerId, e.nickname] as const),
-      ['p-epave', 'Épave'],
+    winners: new Map([
+      ...entries.map((e) => [e.playerId, { nickname: e.nickname, archived: false }] as const),
+      ['p-epave', { nickname: 'Épave', archived: false }],
     ]),
+  },
+  // La révélation n'en a aucun : sa carte reste propre.
+  albumCardChampions: {
+    's-3/p-PHA-0': ['Ornn', 'Garen', 'Gnar'],
+    's-3/p-lanterne': ['Thresh', 'Leona'],
   },
   reviews: {
     's-3/p-lanterne': {
@@ -730,7 +752,11 @@ export const DEMO_SITE: SiteData = {
       eventMvpTitles: 1,
     },
   },
-  gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
+  gallery: {
+    seasonName: 'Saison 3',
+    players: entries.map((e) => ({ ...e, aliases: [] })),
+    teamColors: LEAGUE_TEAMS,
+  },
   listedEditions: [
     aListedEdition({
       editionId: 'e-2',
@@ -747,6 +773,7 @@ export const DEMO_SITE: SiteData = {
       name: 'Tournoi de Noël',
       type: 'tournament',
       date: '2026-12-20',
+      startTime: '20:00',
       subtitle: 'Édition spéciale fêtes',
       bannerPattern: 'snow',
       streamed: true,
@@ -755,6 +782,7 @@ export const DEMO_SITE: SiteData = {
       name: 'LAN des gardiens de phare et de tous les équipages du grand large',
       type: 'lan',
       date: '2027-02-13',
+      startTime: '10:00',
       location: 'Port-Louis',
       subtitle: 'LAN communautaire, 40 places',
     }),
@@ -788,6 +816,15 @@ export const DEMO_SITE: SiteData = {
       location: 'Port-Louis',
       subtitle: 'Déplacement Arrakis',
       arrakisWon: true,
+    }),
+    // Sans finale, mais sa saison est clôturée : terminée, sans vainqueur.
+    aListedEdition({
+      name: 'Ligue des Embruns',
+      type: 'league_div1',
+      date: '2025-03-10',
+      seasonClosed: true,
+      hasPublishedResults: true,
+      lastMatchday: 5,
     }),
     // Ni finale, ni MVP : la ligne ne montre pas de résultat.
     aListedEdition({
@@ -838,6 +875,7 @@ export const DEMO_SITE: SiteData = {
         subtitle: 'Nuit des lanternes',
         location: 'En ligne',
         description: 'Une soirée inventée, pour les captures.',
+        url: 'https://soirees.example/arrakin-house-5',
         streamed: true,
         eventMvp: 'Hauban',
         closedAt: '2026-11-21T22:30:00.000Z',
@@ -848,7 +886,9 @@ export const DEMO_SITE: SiteData = {
       matches: INHOUSE_MATCHES,
       scheduledMatches: [],
       participants: [],
-      topRiser: { nickname: 'Misaine', gain: 14 },
+      eventMvpProfileId: 'p-PHA-0',
+      topRiser: { profileId: 'p-PHA-2', nickname: 'Misaine', gain: 14 },
+      lastRecapId: 'r-1',
       cards: CARDS,
       teamColors: TEAM_COLORS,
     },
@@ -868,7 +908,10 @@ export const DEMO_SITE: SiteData = {
       matches: FINISHED_LEAGUE_MATCHES,
       scheduledMatches: [],
       participants: [],
-      topRiser: { nickname: 'Misaine', gain: 14 },
+      // Le profil du MVP n'a pas pu être lu : son nom reste du texte.
+      eventMvpProfileId: null,
+      topRiser: { profileId: 'p-PHA-2', nickname: 'Misaine', gain: 14 },
+      lastRecapId: null,
       cards: CARDS,
       teamColors: TEAM_COLORS,
     },
@@ -967,7 +1010,12 @@ export const DEMO_SITE: SiteData = {
     }),
     'e-pleine': anUpcomingInhouse({ editionId: 'e-pleine', capacity: 12 }),
     // Le jour de la soirée : la liste sans le bouton (ADR 0054).
-    'e-soir': anUpcomingInhouse({ editionId: 'e-soir', date: '2026-12-15', capacity: 40 }),
+    'e-soir': anUpcomingInhouse({
+      editionId: 'e-soir',
+      date: '2026-12-15',
+      startTime: '23:30',
+      capacity: 40,
+    }),
     'e-noel': {
       ...NO_RESULT,
       edition: aHeader({
@@ -975,6 +1023,7 @@ export const DEMO_SITE: SiteData = {
         name: 'Tournoi de Noël',
         type: 'tournament',
         date: '2026-12-20',
+        startTime: '20:00',
         subtitle: 'Édition spéciale fêtes',
         bannerPattern: 'snow',
         streamed: true,
@@ -989,9 +1038,15 @@ export const DEMO_SITE: SiteData = {
         date: '2026-07-11',
         location: 'Port-Louis',
         subtitle: 'Déplacement Arrakis',
+        url: 'https://inscriptions.lan-des-gardiens-de-phare.example/2026',
         arrakisWon: true,
       }),
-      participants: LIGHTHOUSES.map((nickname) => ({ playerId: playerIdOf(nickname), nickname })),
+      // Grappin n'a pas de note dans la saison : une tuile à son nom.
+      participants: [...LIGHTHOUSES, 'Grappin'].map((nickname) => ({
+        playerId: playerIdOf(nickname),
+        nickname,
+      })),
+      cards: CARDS,
     },
   },
   recaps: {
@@ -1030,7 +1085,22 @@ export const DEMO_SITE: SiteData = {
 /** Les éditions de l'accueil, autour de la prochaine. */
 const HOME_AGENDA = [
   HOME_LEAGUE,
-  aHeader({ editionId: 'e-lan-2', name: 'LAN d’hiver', type: 'lan', date: '2027-02-13' }),
+  // Sans finale, d'une saison clôturée : l'accueil n'en parle pas.
+  aHeader({
+    editionId: 'e-embruns',
+    name: 'Ligue des Embruns',
+    type: 'league_div1',
+    date: '2025-03-10',
+    seasonClosed: true,
+    hasPublishedResults: true,
+  }),
+  aHeader({
+    editionId: 'e-lan-2',
+    name: 'LAN d’hiver',
+    type: 'lan',
+    date: '2027-02-13',
+    startTime: '10:00',
+  }),
   aHeader({
     editionId: 'e-port',
     name: 'Fête du port',
@@ -1042,6 +1112,7 @@ const HOME_INHOUSE = aHeader({
   editionId: 'e-ih',
   name: 'ArrakIn House #6',
   date: '2026-12-20',
+  startTime: '21:00',
   subtitle: 'Nuit des lanternes',
   streamed: true,
   capacity: 40,
@@ -1074,11 +1145,8 @@ const HOME: HomeData = {
   players: entries,
   plannedEndDate: '2026-12-31',
   lastRecap: HOME_RECAP,
-  playedEditions: [
-    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
-    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
-    { matchCount: 12, eventMvpPlayerId: null },
-  ],
+  playedEditions: [{ matchCount: 7 }, { matchCount: 7 }, { matchCount: 12 }],
+  mostEventMvps: { playerId: 'p-epave', nickname: 'Épave', archived: false, titles: 2 },
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
   scheduledMatches: SCHEDULED,
   seasonUnread: false,
@@ -1110,19 +1178,24 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
         name: 'Tournoi de Noël de tous les équipages du grand large',
         type: 'tournament',
         date: '2026-12-20',
+        startTime: '20:00',
         subtitle: 'Édition spéciale fêtes',
         streamed: true,
       }),
       ...HOME_AGENDA,
     ],
   },
-  'jour-j': { ...HOME, editions: [{ ...HOME_INHOUSE, date: '2026-12-15' }, ...HOME_AGENDA] },
+  'jour-j': {
+    ...HOME,
+    editions: [{ ...HOME_INHOUSE, date: '2026-12-15', startTime: '23:30' }, ...HOME_AGENDA],
+  },
   'aucun-evenement': { ...HOME, editions: [], plannedEndDate: null, league: null },
   'saison-sans-match': {
     ...HOME,
     editions: HOME.editions.filter((edition) => edition !== HOME_LEAGUE),
     players: [],
     playedEditions: [],
+    mostEventMvps: null,
     league: null,
   },
   'sans-recap': { ...HOME, lastRecap: null },
@@ -1256,6 +1329,7 @@ const anAdminInhouse = (editionId: string): NonNullable<EditionForm['edition']> 
   subtitle: 'Nuit sans lune',
   type: 'inhouse',
   date: ['e-soir', 'e-jouee'].includes(editionId) ? '2026-12-15' : '2026-12-22',
+  startTime: '20:30',
   seasonId: 's-3',
   prestige: 'normal',
   location: null,
@@ -1348,6 +1422,7 @@ export const DEMO_ADMIN: AdminSource = {
     }),
   editionForm: (editionId) =>
     Promise.resolve({
+      knowsStartTime: true,
       edition:
         editionId === null
           ? null
@@ -1394,15 +1469,34 @@ export const DEMO_ADMIN: AdminSource = {
   rosters: () =>
     Promise.resolve({
       teams: [
-        { id: 't-pha', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
+        { id: 't-PHA', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
         { id: 't-mar', tag: 'MAR', name: 'Marées', divisions: ['div2'], color: null },
+      ],
+      archivedTeams: [
+        { id: 't-emb', tag: 'EMB', name: 'Embruns', divisions: ['div2'], color: null },
       ],
       players: PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({
         id: playerId,
         nickname,
-        place: { teamId: 't-pha', status: 'starter' as const },
+        place: { teamId: 't-PHA', status: 'starter' as const },
       })),
     }),
+  renameTeam: () =>
+    Promise.reject(new CommandFailed('« MAR » est déjà le tag de l’équipe MAR · Marées.')),
+  profiles: () =>
+    Promise.resolve([
+      ...PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({
+        id: playerId,
+        nickname,
+        discordUserId: null,
+      })),
+      { id: 'p-apprenti', nickname: 'Apprentitimonierdugrandlarge', discordUserId: null },
+    ]),
+  // Tout pseudo a déjà servi à un autre joueur : la question de l'homonyme se voit.
+  renamePlayer: (_playerId, _nickname, homonymAccepted) =>
+    homonymAccepted
+      ? Promise.resolve()
+      : Promise.reject(new CommandFailed('Un autre joueur porte ce pseudo.', 'homonym')),
   followedChannels: () =>
     Promise.resolve(['phares_tv', 'marees_esport', 'gardiens_du_grand_large_1']),
   lastEditionChange: () =>

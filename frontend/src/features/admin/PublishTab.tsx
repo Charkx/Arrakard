@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { CommandFailed } from '../../data/admin-source.ts';
 import { useLostFocus } from '../../shared/focus.ts';
-import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { useI18n, usePluralForm, type Translate } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
@@ -13,6 +13,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { recapPath, recapUrl } from '../../shared/recap/recap.ts';
 import { closedSeasonOf, type AdminEdition } from './admin.ts';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { useEditionLabel } from './edition-label.ts';
 import {
   byRatingChange,
@@ -124,7 +125,7 @@ export function Published({ published }: { readonly published: JustPublished }) 
 type PreviewState =
   | { readonly status: 'loading' }
   | { readonly status: 'error' }
-  | { readonly status: 'ready'; readonly preview: NamedPreview };
+  | { readonly status: 'ready'; readonly preview: NamedPreview; readonly matchCount: number };
 
 function EditionPreview({
   edition,
@@ -152,13 +153,17 @@ function EditionPreview({
   const [state, setState] = useState<PreviewState>({ status: 'loading' });
   const [reading, setReading] = useState(0);
   const [mvpId, setMvpId] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const { ref: publishButton, giveBack } = useFocusReturn();
   const readAgain = () => {
     setState({ status: 'loading' });
     setReading((n) => n + 1);
   };
-  const { busy, failure, send } = useCommand(
+  const { busy, failure, send, clearFailure } = useCommand(
     () => undefined,
     () => {
+      // Le résumé confirmé n'est plus vrai : l'admin relit l'aperçu, puis confirme de nouveau.
+      setConfirming(false);
       readAgain();
       onStale();
     },
@@ -166,9 +171,16 @@ function EditionPreview({
 
   useEffect(() => {
     let current = true;
-    admin.publicationPreview(editionId).then(
-      (preview) => {
-        if (current) setState({ status: 'ready', preview });
+    // Les matchs se comptent après l'aperçu, pas en même temps : si un autre admin en ajoute
+    // un entre les deux, la version de l'aperçu est périmée et le serveur refuse de publier.
+    const read = async () => {
+      const preview = await admin.publicationPreview(editionId);
+      const matches = await admin.draftMatches(editionId);
+      return { preview, matchCount: matches.length };
+    };
+    read().then(
+      (ready) => {
+        if (current) setState({ status: 'ready', ...ready });
       },
       () => {
         if (current) setState({ status: 'error' });
@@ -201,6 +213,7 @@ function EditionPreview({
   };
 
   const preview = state.status === 'ready' ? state.preview : null;
+  const matchCount = state.status === 'ready' ? state.matchCount : 0;
   // Relue après la modification d'un autre admin, l'édition peut ne plus avoir le joueur choisi.
   const mvp = preview?.editionPlayers.find((p) => p.playerId === mvpId);
 
@@ -222,6 +235,27 @@ function EditionPreview({
                 <p ref={closedText} className="admin-lead">
                   {t('admin.publish.seasonClosed', { season: closedSeason.name })}
                 </p>
+              ) : confirming ? (
+                <Confirmation
+                  confirmLabel={t('admin.publish.confirmYes')}
+                  busy={busy}
+                  onConfirm={() => {
+                    publish(preview.version, mvp);
+                  }}
+                  onCancel={() => {
+                    clearFailure();
+                    giveBack();
+                    setConfirming(false);
+                  }}
+                >
+                  <p>{t('admin.publish.confirm', { edition: label })}</p>
+                  <PublicationSummary
+                    preview={preview}
+                    matchCount={matchCount}
+                    mvpNickname={mvp?.nickname ?? null}
+                  />
+                  <p>{t('admin.publish.confirm.announcement')}</p>
+                </Confirmation>
               ) : (
                 <>
                   <p className="admin-lead">{t('admin.publish.help')}</p>
@@ -234,11 +268,7 @@ function EditionPreview({
                           setMvpId(e.target.value);
                         }}
                       >
-                        <option value="">
-                          {preview.eventMvpNickname === null
-                            ? t('admin.publish.noMvp')
-                            : t('admin.publish.keepMvp', { name: preview.eventMvpNickname })}
-                        </option>
+                        <option value="">{noNewMvp(t, preview)}</option>
                         {preview.editionPlayers.map(({ playerId, nickname }) => (
                           <option key={playerId} value={playerId}>
                             {nickname}
@@ -248,25 +278,60 @@ function EditionPreview({
                     </label>
                   </div>
                   <button
+                    ref={publishButton}
                     type="button"
                     className="auth-button"
-                    aria-disabled={busy}
                     onClick={() => {
-                      publish(preview.version, mvp);
+                      setConfirming(true);
                     }}
                   >
                     {t('admin.publish.send')}
                   </button>
-                  {failure !== null && (
-                    <p role="alert">{t('admin.failed', { message: failure })}</p>
-                  )}
                 </>
+              )}
+              {closedSeason === null && failure !== null && (
+                <p role="alert">{t('admin.failed', { message: failure })}</p>
               )}
             </Block>
           </div>
         </div>
       )}
     </LoadArea>
+  );
+}
+
+/** Ce que dit le choix « aucun MVP » : l'édition n'en a pas, ou elle garde le sien (ADR 0048). */
+const noNewMvp = (t: Translate, { eventMvpNickname }: NamedPreview) =>
+  eventMvpNickname === null
+    ? t('admin.publish.noMvp')
+    : t('admin.publish.keepMvp', { name: eventMvpNickname });
+
+const movingCount = (players: readonly NamedPreviewRow[]) =>
+  players.filter((row) => (ratingChange(row) ?? 0) !== 0).length;
+
+/** « 3 matchs. 20 joueurs bougent. MVP : Sable. » : ce qu'il faut relire avant de confirmer. */
+function PublicationSummary({
+  preview,
+  matchCount,
+  mvpNickname,
+}: {
+  readonly preview: NamedPreview;
+  readonly matchCount: number;
+  readonly mvpNickname: string | null;
+}) {
+  const { t } = useI18n();
+  const form = usePluralForm();
+  const moving = movingCount(preview.players);
+  return (
+    <p>
+      {[
+        t(`admin.publish.confirm.matches.${form(matchCount)}`, { n: matchCount }),
+        t(`admin.publish.moving.${form(moving)}`, { n: moving }),
+        mvpNickname === null
+          ? `${noNewMvp(t, preview)}.`
+          : t('admin.publish.mvp', { name: mvpNickname }),
+      ].join(' ')}
+    </p>
   );
 }
 
@@ -297,7 +362,7 @@ function Ratings({
 function useSummary({ players, winnerTeam }: NamedPreview, mvpNickname: string | null): string {
   const { t } = useI18n();
   const form = usePluralForm();
-  const moving = players.filter((row) => (ratingChange(row) ?? 0) !== 0).length;
+  const moving = movingCount(players);
   const tierChanges = tierChangesOf(players).length;
   const newcomers = players.filter(isNewcomer).length;
   return [

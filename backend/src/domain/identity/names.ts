@@ -13,6 +13,9 @@ export function normalizeAlias(name: string): string {
     .trim();
 }
 
+/** Un nom tel qu'on l'enregistre : sans espace autour, et un seul entre deux mots. */
+export const tidyName = (name: string): string => name.replace(/\s+/g, ' ').trim();
+
 /**
  * Sépare « TAG Pseudo ». Le préfixe n'est retiré que s'il s'agit d'une des équipes
  * données : « KGB Fan » reste un pseudo si KGB n'est pas une équipe (anomalie A7).
@@ -21,7 +24,7 @@ export function splitTeamTag(
   fullName: string,
   knownTags: ReadonlySet<string>,
 ): { teamTag: string | null; nickname: string } {
-  const trimmed = fullName.replace(/\s+/g, ' ').trim();
+  const trimmed = tidyName(fullName);
   const space = trimmed.indexOf(' ');
   const prefix = trimmed.slice(0, space);
   if (space > 0 && knownTags.has(prefix)) {
