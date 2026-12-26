@@ -263,7 +263,7 @@ describe('lire les champions des cartes de l’album dans la base locale', () =>
     const ids = projections.seasonRatings
       .filter((r) => r.seasonId === seasonId)
       .map((r) => r.playerId);
-    return { ids, champions: await source.loadSeasonChampions(seasonId, ids) };
+    return { ids, champions: await source.loadAlbumCardChampions(seasonId, ids) };
   };
 
   it('donne ceux de la saison close, pas ceux de la saison en cours', async () => {

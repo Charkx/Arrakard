@@ -738,7 +738,7 @@ export const DEMO_SITE: SiteData = {
     ]),
   },
   // La révélation n'en a aucun : sa carte reste propre.
-  seasonChampions: {
+  albumCardChampions: {
     's-3/p-PHA-0': ['Ornn', 'Garen', 'Gnar'],
     's-3/p-lanterne': ['Thresh', 'Leona'],
   },

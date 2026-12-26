@@ -10,7 +10,7 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { CardLink } from '../../shared/player-cards/CardTile.tsx';
 import '../../shared/registration/registration.css';
 import type { AlbumCard, AlbumSeason, PlayerSeasonReview } from './album.ts';
-import { useSeasonChampions } from './use-season-champions.ts';
+import { useAlbumCardChampions } from './use-album-card-champions.ts';
 
 /** L'adresse du bilan tient en un seul texte : `useLoaded` relit quand il change. */
 const loadReview = (source: DataSource, address: string): Promise<PlayerSeasonReview | null> => {
@@ -71,7 +71,7 @@ function LinkedReview({
   const { t } = useI18n();
   const loaded = useLoaded(loadReview, `${seasonId}/${card.playerId}`);
   const describe = useReviewText(card, closed);
-  const championsOf = useSeasonChampions(seasonId, [card.playerId]);
+  const championsOf = useAlbumCardChampions(seasonId, [card.playerId]);
 
   if (loaded.status === 'loading') return <WaitingReview />;
   // Un échec, une table absente ou un recalcul pas encore passé : la carte dit déjà l'essentiel.

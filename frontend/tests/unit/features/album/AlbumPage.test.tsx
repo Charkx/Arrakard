@@ -244,7 +244,7 @@ describe('les récompenses de l’album', () => {
   });
 });
 
-/** Les cartes de cette partie de la page, une fois ses champions lus. */
+/** Les champions que montrent les cartes de cette partie de la page. */
 const championsIn = (part: Element) =>
   [...part.querySelectorAll('.pch-champ-img')].map((icon) => icon.getAttribute('alt'));
 
@@ -269,15 +269,14 @@ describe('les champions des cartes de l’album', () => {
     return card;
   };
 
-  it('sont ceux de la saison close, sans rien d’aujourd’hui : ni champion, ni titre, ni fond', async () => {
+  it('sont ceux de la saison close, pas ceux d’aujourd’hui', async () => {
     openSite('/album', {
       album,
-      seasonChampions: {
+      albumCardChampions: {
         's-2/p-1': ['Ornn', 'Gnar', 'Ashe'],
         's-2/p-2': ['Lux'],
         's-3/p-1': ['Zyra'],
       },
-      cardDetails: { 'p-1': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
     });
 
     const card = await cardOf('Champion de la saison');
@@ -286,6 +285,20 @@ describe('les champions des cartes de l’album', () => {
     });
     expect(championsIn(await cardOf('Meilleure progression'))).toEqual(['Lux']);
     expect(championsIn(await cardOf('Révélation'))).toEqual(['Lux']);
+  });
+
+  it('viennent sans le titre ni le fond que le joueur a choisis aujourd’hui', async () => {
+    openSite('/album', {
+      album,
+      albumCardChampions: { 's-2/p-1': ['Ornn'] },
+      cardDetails: { 'p-1': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
+    });
+
+    const card = await cardOf('Champion de la saison');
+    await waitFor(() => {
+      expect(championsIn(card)).toEqual(['Ornn']);
+    });
+
     expect(card.querySelector('.pch-title')).toBeNull();
     expect(card.hasAttribute('data-background')).toBe(false);
   });
@@ -302,7 +315,7 @@ describe('les champions des cartes de l’album', () => {
   });
 
   it('manquent sans bruit quand leur lecture échoue', async () => {
-    openSite('/album', { album, seasonChampions: 'fails' });
+    openSite('/album', { album, albumCardChampions: 'fails' });
 
     const card = await cardOf('Champion de la saison');
     await settled();
@@ -370,7 +383,7 @@ describe('le bilan de saison du joueur connecté', () => {
 
   it('montre sur sa carte les champions de la saison, sans titre ni fond', async () => {
     openReview({
-      seasonChampions: { 's-2/p-9': ['Ornn', 'Gnar'], 's-3/p-9': ['Zyra'] },
+      albumCardChampions: { 's-2/p-9': ['Ornn', 'Gnar'], 's-3/p-9': ['Zyra'] },
       cardDetails: { 'p-9': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
     });
 
@@ -382,7 +395,7 @@ describe('le bilan de saison du joueur connecté', () => {
   });
 
   it('garde sa carte et son bilan quand les champions ne se lisent pas', async () => {
-    openReview({ seasonChampions: 'fails' });
+    openReview({ albumCardChampions: 'fails' });
 
     const block = await review();
     await settled();

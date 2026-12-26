@@ -1199,7 +1199,7 @@ describe('lire les champions d’une saison pour les cartes de l’album', () =>
   });
   const read = (rows: readonly Row[] | 'fails', ids: readonly string[] = ['p-1', 'p-2']) => {
     const asked = serveEdition({}, { player_matches_view: rows });
-    return { asked, champions: supabaseSource().loadSeasonChampions('s-2', ids) };
+    return { asked, champions: supabaseSource().loadAlbumCardChampions('s-2', ids) };
   };
 
   it('donne à chaque joueur ses trois plus joués, sur les seuls matchs de cette saison', async () => {

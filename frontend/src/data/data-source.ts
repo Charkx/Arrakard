@@ -25,7 +25,7 @@ export interface DataSource {
   /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
   loadAlbum(seasonId: string | null): Promise<AlbumData>;
   /** Les champions que montrent les cartes de ces joueurs dans l'album de cette saison. */
-  loadSeasonChampions(
+  loadAlbumCardChampions(
     seasonId: string,
     playerIds: readonly string[],
   ): Promise<ReadonlyMap<string, readonly string[]>>;

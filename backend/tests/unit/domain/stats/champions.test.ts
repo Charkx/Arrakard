@@ -46,8 +46,11 @@ describe('cardChampions', () => {
     expect(cardChampions(played)).toEqual(['Ornn', 'Ashe', 'Gnar']);
   });
 
-  it('en montre moins quand le joueur en a joué moins, et aucun sans partie', () => {
+  it('en montre moins quand le joueur en a joué moins', () => {
     expect(cardChampions([playing('Ornn')])).toEqual(['Ornn']);
+  });
+
+  it('n’en montre aucun sans partie', () => {
     expect(cardChampions([])).toEqual([]);
   });
 });

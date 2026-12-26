@@ -100,7 +100,8 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
     loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
-    loadSeasonChampions: (seasonId, playerIds) => loadSeasonChampions(client, seasonId, playerIds),
+    loadAlbumCardChampions: (seasonId, playerIds) =>
+      loadAlbumCardChampions(client, seasonId, playerIds),
     loadSeasonReview: (seasonId, playerId) => loadSeasonReview(client, seasonId, playerId),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadCardDetails: (playerIds) => loadCardDetails(client, playerIds),
@@ -509,7 +510,7 @@ function toReward(row: SeasonRewardRow): AlbumReward {
  * Les champions les plus joués de ces joueurs dans une saison, close ou non : comptés à chaque
  * lecture sur ses matchs publiés, donc à jour après une correction.
  */
-async function loadSeasonChampions(
+async function loadAlbumCardChampions(
   client: PostgrestClient,
   seasonId: string,
   playerIds: readonly string[],
