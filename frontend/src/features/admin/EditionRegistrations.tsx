@@ -2,7 +2,7 @@ import {
   registrationsListed,
   registrationsOpen,
   registrationsRemovable,
-  type RegistrationFacts,
+  type EditionStatusFacts,
 } from '@arrakis/backend/domain';
 import { useEffect, useRef, useState } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
@@ -50,7 +50,7 @@ export function EditionRegistrations({
   readonly editionId: string;
   readonly capacity: number | null;
   /** Null si les matchs de l'édition n'ont pas pu être lus : on ne retire alors personne. */
-  readonly facts: RegistrationFacts | null;
+  readonly facts: EditionStatusFacts | null;
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();

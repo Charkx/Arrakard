@@ -16,10 +16,7 @@ import { forfeitOf, type ScheduledMatch } from './scheduled-matches.ts';
  * ses matchs à venir, dont les forfaits comptent (ADR 0064).
  */
 export interface LeagueFacts {
-  readonly edition: EditionStatusFacts & {
-    /** Sa saison est clôturée : elle ne reçoit plus de match (ADR 0032). */
-    readonly seasonClosed: boolean;
-  };
+  readonly edition: EditionStatusFacts;
   readonly matches: readonly ScoredMatch[];
   readonly teamColors: readonly TeamWithColor[];
   /** Vide si leur lecture échoue. */
@@ -37,7 +34,7 @@ const nameOf = ({ permanent, team }: LeagueTableRow): string => permanent?.name 
 /**
  * Le classement de ligue d'une édition, au jour `today` ; vide si ce n'est pas une ligue.
  * Tant qu'elle n'est pas terminée, les équipes actuelles de sa division y sont toutes, à zéro
- * sans match. Terminée, ou sa saison clôturée, elle ne montre que celles qui ont joué ou qui
+ * sans match. Terminée, elle ne montre que celles qui ont joué ou qui
  * ont un forfait, s'il y en a : la division a pu changer.
  */
 export function leagueTable(
@@ -61,8 +58,7 @@ export function leagueTable(
       return [{ teams: [winner.tag, loser.tag], winnerTeam: winner.tag, isFinal: false }];
     }),
   ];
-  const isOver =
-    (edition.seasonClosed || editionStatus(edition, today) === 'completed') && results.length > 0;
+  const isOver = editionStatus(edition, today) === 'completed' && results.length > 0;
   const engaged = isOver
     ? []
     : teamColors.filter((team) => !team.archived && team.divisions.includes(division));

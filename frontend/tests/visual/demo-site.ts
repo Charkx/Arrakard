@@ -842,6 +842,15 @@ export const DEMO_SITE: SiteData = {
       subtitle: 'Déplacement Arrakis',
       arrakisWon: true,
     }),
+    // Sans finale, mais sa saison est clôturée : terminée, sans vainqueur.
+    aListedEdition({
+      name: 'Ligue des Embruns',
+      type: 'league_div1',
+      date: '2025-03-10',
+      seasonClosed: true,
+      hasPublishedResults: true,
+      lastMatchday: 5,
+    }),
     // Ni finale, ni MVP : la ligne ne montre pas de résultat.
     aListedEdition({
       name: 'ArrakIn House #1',
@@ -1103,6 +1112,15 @@ export const DEMO_SITE: SiteData = {
 /** Les éditions de l'accueil, autour de la prochaine. */
 const HOME_AGENDA = [
   HOME_LEAGUE,
+  // Sans finale, d'une saison clôturée : l'accueil n'en parle pas.
+  aHeader({
+    editionId: 'e-embruns',
+    name: 'Ligue des Embruns',
+    type: 'league_div1',
+    date: '2025-03-10',
+    seasonClosed: true,
+    hasPublishedResults: true,
+  }),
   aHeader({
     editionId: 'e-lan-2',
     name: 'LAN d’hiver',

@@ -1002,6 +1002,50 @@ for (const { width, folder } of [
   });
 }
 
+/** Confirmer avant de publier (#258) : au clavier, sans puis avec un MVP, puis au double clic. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, publier se confirme au clavier`, async ({ page, baseURL }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin?drafts=plusieurs', 'carte');
+    await page.getByRole('tab', { name: '2. Ce qui va changer' }).click();
+    const publish = page.getByRole('button', { name: 'Publier les résultats' });
+    const question = page.locator('.admin-confirm:focus');
+    const capture = async (name: string) => {
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, `${name} défile horizontalement`).toBeLessThanOrEqual(width);
+      expect.soft(await accessibilityProblems(page), name).toEqual([]);
+      await page.screenshot({ path: `screens/${folder}/${name}.png`, fullPage: true });
+    };
+
+    await publish.press('Enter');
+    await expect(question).toContainText('Pas de MVP.');
+    await capture('admin-publier-sans-mvp');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Oui, publier' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(publish).toBeFocused();
+
+    const mvp = page.getByLabel('MVP de soirée');
+    await mvp.selectOption({ index: 1 });
+    await publish.press('Enter');
+    await expect(question).toContainText('MVP : ');
+    await capture('admin-publier-avec-mvp');
+    await page.keyboard.press('Escape');
+    await expect(publish).toBeFocused();
+
+    // Le second clic tombe là où était le bouton : il ne doit pas répondre « oui ».
+    // La source de démonstration refuse toute publication : un envoi se verrait.
+    await publish.dblclick();
+    await expect(page.getByRole('button', { name: 'Oui, publier' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+}
+
 /** Simuler la formule (#118) : les étapes jusqu'à la confirmation, puis les deux cas sans avant/après. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },

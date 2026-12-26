@@ -50,6 +50,24 @@ describe('bySeason', () => {
     expect(sections.map((s) => s.season?.name)).toEqual(['Saison 3', 'Saison 2', 'Saison 1']);
   });
 
+  it('dit terminée une ligue sans finale d’une saison clôturée, et elle seule', () => {
+    const league = { type: 'league_div1', date: '2025-03-10' } as const;
+    const sections = bySeason(
+      [
+        anEdition({ ...league, season: { id: 's-1', name: 'Saison 1', status: 'closed' } }),
+        anEdition(league),
+        anEdition({ ...league, season: null }),
+      ],
+      '2026-11-22',
+    );
+
+    expect(sections.map((s) => [s.season?.name, s.editions[0]?.status])).toEqual([
+      ['Saison 3', 'ongoing'],
+      ['Saison 1', 'completed'],
+      [undefined, 'ongoing'],
+    ]);
+  });
+
   it('met les éditions hors saison à la fin', () => {
     const sections = bySeason(
       [
@@ -124,6 +142,19 @@ describe('adminSummary', () => {
     );
 
     expect(next).toMatchObject({ editionId: 'proche', capacity: 20, registrationCount: 11 });
+  });
+
+  it('n’annonce pas une édition terminée d’avance : clôturée, ou d’une saison clôturée', () => {
+    const later = { date: '2026-12-26', hasPublishedResults: false };
+    const { next } = adminSummary(
+      [
+        anEdition({ ...later, closedAt: '2026-12-20T20:00:00.000Z' }),
+        anEdition({ ...later, season: { id: 's-2', name: 'Saison 2', status: 'closed' } }),
+      ],
+      '2026-12-22',
+    );
+
+    expect(next).toBeNull();
   });
 
   it('compte une édition du jour comme la prochaine', () => {

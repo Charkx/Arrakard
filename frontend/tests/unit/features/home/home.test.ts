@@ -46,6 +46,13 @@ describe('l’agenda de l’accueil', () => {
       aHeader({ name: 'Soirée de ce soir', date: TODAY, hasPublishedResults: true }),
       aHeader({ name: 'Soirée passée', date: '2026-11-21', hasPublishedResults: true }),
       aHeader({ name: 'Ligue close', type: 'league_div1', closedAt: '2026-12-01T20:00:00Z' }),
+      aHeader({
+        name: 'Ligue d’une saison close',
+        type: 'league_div1',
+        date: '2025-03-10',
+        hasPublishedResults: true,
+        seasonClosed: true,
+      }),
     ];
 
     expect(agendaOf(editions)).toEqual({
