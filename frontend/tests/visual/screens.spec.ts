@@ -31,6 +31,7 @@ const PAGES: readonly {
   },
   { name: 'accueil-en-direct', address: '/?home=en-direct', shows: 'Regarder sur Twitch' },
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
+  { name: 'classement-connecte', address: '/leaderboard', shows: 'Ma place', account: 'carte' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
   { name: 'album', address: '/album', shows: 'Connecte-toi pour voir ton bilan' },
@@ -487,6 +488,7 @@ test('en 390 px, le classement garde rang, joueur et note quand le reste défile
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(demoUrl('/leaderboard'));
+  await clickOn(page, 'Toutes les colonnes');
   const lastColumn = page.getByRole('columnheader', { name: 'Évol.' });
   await expect(lastColumn).not.toBeInViewport({ ratio: 1 });
 
@@ -505,6 +507,7 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(demoUrl('/leaderboard'));
+  await clickOn(page, 'Toutes les colonnes');
   await page.getByRole('button', { name: 'Parties' }).focus();
   await page.getByRole('columnheader', { name: 'Évol.' }).scrollIntoViewIfNeeded();
 
@@ -519,6 +522,78 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
     expect(box.x, `${name} est caché`).toBeGreaterThanOrEqual(fixed.x + fixed.width);
   }
 });
+
+for (const width of [320, 390]) {
+  test(`en ${width} px, le classement montre l’essentiel sans défiler`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    // Le pire cas : un pseudo sans espace, sur la ligne qui porte aussi « Toi ».
+    await page.locator('.lb-mine .lb-name').evaluate((name) => {
+      name.textContent = 'Apprentitimonierdugrandlarge';
+    });
+    const table = page.locator('.lb-scroll');
+    const hidden = () => table.evaluate((box) => box.scrollWidth - box.clientWidth);
+
+    expect(await hidden(), 'Le tableau défile sur le côté').toBeLessThanOrEqual(0);
+    await expect(page.getByRole('columnheader')).toHaveText(['#', 'Joueur', 'Note', 'Évol.']);
+    const cut = await page
+      .locator('.lb-table :is(.ak-player-name, .lb-sub, td)')
+      .evaluateAll((all) =>
+        all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+      );
+    expect(cut, 'Un texte est coupé').toEqual([]);
+    await page.screenshot({
+      path: `screens/etroit/classement-essentiel-${width}.png`,
+      fullPage: true,
+    });
+  });
+
+  test(`en ${width} px, un bouton montre toutes les colonnes du classement`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+
+    await clickOn(page, 'Toutes les colonnes');
+
+    await expect(page.getByRole('columnheader')).toHaveCount(8);
+    for (const name of ['WR', 'KDA', 'Parties', 'Forme', 'Évol.']) {
+      const header = page.getByRole('columnheader', { name });
+      await header.scrollIntoViewIfNeeded();
+      await expect(header).toBeInViewport({ ratio: 1 });
+      const onTop = await header.evaluate((cell) => {
+        const { x, y, width: size, height } = cell.getBoundingClientRect();
+        return cell.contains(document.elementFromPoint(x + size / 2, y + height / 2));
+      });
+      expect(onTop, `${name} est sous une colonne fixe`).toBe(true);
+    }
+    await page.screenshot({
+      path: `screens/etroit/classement-colonnes-${width}.png`,
+      fullPage: true,
+    });
+  });
+}
+
+for (const { name, width } of VIEWPORTS) {
+  test(`en ${width} px, « Ma place » amène au clavier à une ligne qu’aucune barre ne cache`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    // Une fenêtre basse : la ligne est hors de l'écran au départ.
+    await page.setViewportSize({ width, height: 420 });
+    const link = page.getByRole('link', { name: 'Ma place' });
+    await link.focus();
+
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.lb-mine .lb-name')).toBeFocused();
+    expect(await page.evaluate(focusedStop)).toBeNull();
+    await page.screenshot({ path: `screens/${name}/classement-ma-place.png` });
+  });
+}
 
 for (const { name, width, height } of VIEWPORTS) {
   test(`en ${width} px, une finale se déplie au clavier et montre ses manches`, async ({
@@ -1163,6 +1238,36 @@ for (const { width, folder } of [
   });
 }
 
+/** Renommer une équipe (#236) : la question posée avant d'envoyer, puis un tag déjà pris. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, renommer une équipe se confirme au clavier`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/admin/teams', 'carte');
+    await page.screenshot({ path: `screens/${folder}/admin-equipes.png`, fullPage: true });
+    await page.getByRole('textbox', { name: 'Nouveau nom' }).fill('Gardiens du Grand Large');
+    await page.getByRole('textbox', { name: 'Nouveau tag' }).fill('mar');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.admin-confirm:focus')).toContainText(
+      'Renommer PHA · Phares en MAR · Gardiens du Grand Large ?',
+    );
+    await page.getByRole('button', { name: 'Oui, renommer' }).press('Enter');
+    await expect(page.getByRole('alert')).toContainText('déjà le tag');
+    await page.screenshot({
+      path: `screens/${folder}/admin-equipes-renommer.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Renommer' })).toBeFocused();
+  });
+}
+
 /** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
@@ -1620,6 +1725,7 @@ for (const { width, height } of VIEWPORTS) {
   for (const [name, address, account] of [
     ['accueil', '/', undefined],
     ['classement', '/leaderboard', undefined],
+    ['classement connecté', '/leaderboard', 'carte'],
     ['joueurs', '/players', undefined],
     ['album', '/album', undefined],
     ['notes de patch', '/patch-notes', undefined],

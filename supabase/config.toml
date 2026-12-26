@@ -467,6 +467,9 @@ verify_jwt = false
 [functions.restore-team]
 verify_jwt = false
 
+[functions.rename-team]
+verify_jwt = false
+
 [functions.merge-players]
 verify_jwt = false
 

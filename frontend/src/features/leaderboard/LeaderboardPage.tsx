@@ -5,10 +5,11 @@ import {
   type LeaderboardRow,
   type LeaderboardSort,
 } from '@arrakis/backend/domain';
+import { useRef, useState, type RefObject } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Delta } from './Delta.tsx';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
-import { useLoaded } from '../../data/DataContext.tsx';
+import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import { useCardDetails } from '../../data/use-card-details.ts';
 import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
@@ -36,6 +37,8 @@ const SORTABLE: readonly { readonly sort: LeaderboardSort; readonly label: TextK
 ];
 /** La taille des cartes du podium, du premier au troisième (celle de la maquette). */
 const PODIUM_SCALES = [0.56, 0.48, 0.48] as const;
+/** L'ancre de la ligne du joueur connecté. */
+const MY_ROW_ID = 'my-place';
 
 const loadLeaderboard = (source: DataSource): Promise<LeaderboardData> => source.loadLeaderboard();
 
@@ -58,6 +61,14 @@ function useLeaderboardOptions() {
   };
 
   return { role, sort, set };
+}
+
+/** Le joueur de « Ma carte » (glossaire) ; `undefined` tant qu'on ne sait pas, ou sans carte liée. */
+function useMyPlayerId(): string | undefined {
+  const { account } = useAccount();
+  return account.status === 'signedIn' && account.card.status === 'linked'
+    ? account.card.card.playerId
+    : undefined;
 }
 
 /** Classement de la saison en cours (cas d'usage V1), au design de la maquette V2. */
@@ -210,45 +221,87 @@ function Table({
   readonly onSort: (sort: LeaderboardSort) => void;
 }) {
   const { t } = useI18n();
+  const myPlayerId = useMyPlayerId();
+  const myLink = useRef<HTMLAnchorElement>(null);
+  // Sur téléphone, la page s'ouvre sur l'essentiel, sauf si le tri vient d'une colonne cachée.
+  const [allColumns, setAllColumns] = useState(sort !== 'rating');
+
   return (
-    <Block>
-      <div className="lb-scroll">
-        <table className="lb-table" aria-label={t('lb.title')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('lb.col.rank')}</th>
-              <th scope="col">{t('lb.col.player')}</th>
-              {SORTABLE.map((column) => (
-                <th
-                  key={column.sort}
-                  scope="col"
-                  aria-sort={sort === column.sort ? 'descending' : 'none'}
-                >
-                  <button
-                    type="button"
-                    title={t('lb.sortBy', { column: t(column.label) })}
-                    onClick={() => {
-                      onSort(column.sort);
-                    }}
-                  >
-                    {t(column.label)}
-                  </button>
-                </th>
-              ))}
-              <th scope="col">{t('lb.col.form')}</th>
-              <th scope="col" title={t('lb.col.evolution.title')}>
-                {t('lb.col.evolution')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ entry, rank }) => (
-              <Row key={entry.playerId} entry={entry} rank={rank} teamColors={teamColors} />
-            ))}
-          </tbody>
-        </table>
+    <>
+      <div className="lb-tools">
+        {rows.some(({ entry }) => entry.playerId === myPlayerId) && (
+          <a
+            className="lb-my-place"
+            href={`#${MY_ROW_ID}`}
+            onClick={(event) => {
+              // Sans changer l'adresse : elle sert au routeur, et se partage.
+              event.preventDefault();
+              // Au centre, la ligne n'est sous aucune des deux barres du site.
+              myLink.current?.focus({ preventScroll: true });
+              myLink.current?.scrollIntoView({ block: 'center' });
+            }}
+          >
+            {t('lb.myPlace')}
+          </a>
+        )}
+        <button
+          type="button"
+          className="ak-tab lb-all-columns"
+          aria-pressed={allColumns}
+          onClick={() => {
+            setAllColumns(!allColumns);
+            // Un tri par une colonne qui se cache ne se comprendrait plus.
+            if (allColumns && sort !== 'rating') onSort('rating');
+          }}
+        >
+          {t('lb.allColumns')}
+        </button>
       </div>
-    </Block>
+      <Block>
+        <div className={allColumns ? 'lb-scroll' : 'lb-scroll lb-essentials'}>
+          <table className="lb-table" aria-label={t('lb.title')}>
+            <thead>
+              <tr>
+                <th scope="col">{t('lb.col.rank')}</th>
+                <th scope="col">{t('lb.col.player')}</th>
+                {SORTABLE.map((column) => (
+                  <th
+                    key={column.sort}
+                    scope="col"
+                    aria-sort={sort === column.sort ? 'descending' : 'none'}
+                  >
+                    <button
+                      type="button"
+                      title={t('lb.sortBy', { column: t(column.label) })}
+                      onClick={() => {
+                        onSort(column.sort);
+                      }}
+                    >
+                      {t(column.label)}
+                    </button>
+                  </th>
+                ))}
+                <th scope="col">{t('lb.col.form')}</th>
+                <th scope="col" title={t('lb.col.evolution.title')}>
+                  {t('lb.col.evolution')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ entry, rank }) => (
+                <Row
+                  key={entry.playerId}
+                  entry={entry}
+                  rank={rank}
+                  teamColors={teamColors}
+                  myLink={entry.playerId === myPlayerId ? myLink : undefined}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Block>
+    </>
   );
 }
 
@@ -258,21 +311,27 @@ function Row({
   entry,
   rank,
   teamColors,
+  myLink,
 }: {
   readonly entry: LeaderboardEntry;
   readonly rank: number;
   readonly teamColors: readonly TeamWithColor[];
+  /** Sur la ligne du joueur connecté seulement : le lien que « Ma place » atteint. */
+  readonly myLink: RefObject<HTMLAnchorElement | null> | undefined;
 }) {
   const { t, language } = useI18n();
   const navigate = useNavigate();
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const profile = `/player/${entry.playerId}`;
+  const isMine = myLink !== undefined;
   const form = t(`lb.form.${entry.recentForm}`);
 
   return (
     // Toute la ligne s'ouvre à la souris ; au clavier et pour un lecteur
     // d'écran, c'est le nom du joueur qui est le lien. Un lien de la ligne garde le sien.
     <tr
+      id={isMine ? MY_ROW_ID : undefined}
+      className={isMine ? 'lb-mine' : undefined}
       onClick={({ target }) => {
         if (target instanceof Element && target.closest('a')) return;
         void navigate(profile);
@@ -281,11 +340,17 @@ function Row({
       <td className="lb-rank">{rank}</td>
       <td>
         <PlayerName nickname={entry.nickname}>
-          <Link className="lb-name" to={profile}>
+          <Link ref={myLink} className="lb-name" to={profile}>
             {entry.nickname}
           </Link>
         </PlayerName>
         <div className="lb-sub">
+          {isMine && (
+            <>
+              <strong>{t('lb.you')}</strong>
+              {' · '}
+            </>
+          )}
           <RoleAndTeam
             role={t(`lb.role.${entry.role}`)}
             teamTag={entry.teamTag}

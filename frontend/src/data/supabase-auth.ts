@@ -448,6 +448,9 @@ export function supabaseSession(
     changeTeamDivisions: async (teamId, divisions) => {
       await command('change-team-divisions', { teamId, divisions });
     },
+    renameTeam: async (teamId, tag, name) => {
+      await command('rename-team', { teamId, tag, name });
+    },
     archiveTeam: async (teamId) => {
       await command('archive-team', { teamId });
     },
@@ -649,9 +652,22 @@ export function supabaseSession(
           >(),
         db
           .from('teams')
-          .select('tag')
+          // Pas de colonnes nommées : tant que la base en ligne n'a pas les anciens noms
+          // (ADR 0068), l'import marche, sans les reconnaître.
+          .select('*')
           .eq('organization_id', organization)
-          .overrideTypes<{ tag: string }[], { merge: false }>(),
+          .order('id')
+          .overrideTypes<
+            {
+              id: string;
+              tag: string;
+              name: string;
+              archived_at: string | null;
+              former_tags?: string[];
+              former_names?: string[];
+            }[],
+            { merge: false }
+          >(),
       ]);
       if (players.error) throw players.error;
       if (teams.error) throw teams.error;
@@ -664,7 +680,14 @@ export function supabaseSession(
           archived: p.archived,
           status: p.status,
         })),
-        teamTags: teams.data.map((t) => t.tag),
+        teams: teams.data.map((t) => ({
+          id: t.id,
+          tag: t.tag,
+          name: t.name,
+          archived: t.archived_at !== null,
+          formerTags: t.former_tags ?? [],
+          formerNames: t.former_names ?? [],
+        })),
       };
     },
     async importedIn(rows) {

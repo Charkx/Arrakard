@@ -47,6 +47,8 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
         divisions: ['div1'],
         color: null,
         archivedAt: null,
+        formerTags: [],
+        formerNames: [],
       });
     });
 
@@ -433,6 +435,8 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
         divisions: ['div1'],
         color: null,
         archivedAt: null,
+        formerTags: [],
+        formerNames: [],
       });
       expect(await stints(organizationId, ZEPHYR_ID)).toEqual([
         { teamId: ark, status: 'starter', joinedOn: TODAY, leftOn: TODAY },

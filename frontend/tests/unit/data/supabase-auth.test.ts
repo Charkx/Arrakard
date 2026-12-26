@@ -684,6 +684,39 @@ describe('les équipes, lues et envoyées par un admin', () => {
     ]);
   });
 
+  it('se renomment par la commande du serveur', async () => {
+    const sent = record({ 'rename-team': () => Response.json({ teamId: 't-1' }) });
+
+    await supabaseSession(CONFIG).admin.renameTeam('t-1', 'NOV', 'Nova');
+
+    expect(sent).toMatchObject([
+      {
+        path: '/functions/v1/rename-team',
+        body: { organizationId: 'o-1', teamId: 't-1', tag: 'NOV', name: 'Nova' },
+      },
+    ]);
+  });
+
+  it('se lisent pour l’import avec leurs anciens noms, ou sans si la base ne les a pas encore', async () => {
+    const row = { id: 't-1', tag: 'NOV', name: 'Nova', archived_at: null };
+    record({
+      import_directory: () => Response.json([]),
+      teams: () =>
+        Response.json([
+          { ...row, former_tags: ['NOX'], former_names: ['Noxus'] },
+          { ...row, id: 't-2', archived_at: '2026-12-01T10:00:00Z' },
+        ]),
+    });
+
+    const { teams } = await supabaseSession(CONFIG).admin.importDirectory();
+
+    const team = { id: 't-1', tag: 'NOV', name: 'Nova', archived: false };
+    expect(teams).toEqual([
+      { ...team, formerTags: ['NOX'], formerNames: ['Noxus'] },
+      { ...team, id: 't-2', archived: true, formerTags: [], formerNames: [] },
+    ]);
+  });
+
   it('changent de division et se restaurent par les commandes du serveur', async () => {
     const ok = () => Response.json({ teamId: 't-1' });
     const sent = record({ 'change-team-divisions': ok, 'restore-team': ok });

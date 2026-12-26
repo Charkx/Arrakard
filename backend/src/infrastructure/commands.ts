@@ -35,6 +35,7 @@ import {
 } from '../domain/index.ts';
 import type { Sql, TransactionSql } from 'postgres';
 import { postgresRecomputePorts } from './ports.ts';
+import { readTeams } from './read.ts';
 
 /** L'heure du serveur. */
 export const systemClock: Clock = { now: () => new Date() };
@@ -581,10 +582,13 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
         where organization_id = ${organizationId} and id = ${teamId}`;
       return team && { archived: team.archived, divisions: team.divisions };
     },
-    async tagTaken(organizationId, tag) {
-      const [team] = await tx`
-        select 1 from teams where organization_id = ${organizationId} and tag = ${tag}`;
-      return team !== undefined;
+    all: (organizationId) => readTeams(tx, organizationId),
+    async rename(organizationId, teamId, { tag, name, formerTags, formerNames }) {
+      await tx`
+        update teams
+        set tag = ${tag}, name = ${name}, former_tags = ${[...formerTags]}::text[],
+            former_names = ${[...formerNames]}::text[]
+        where organization_id = ${organizationId} and id = ${teamId}`;
     },
     async create(organizationId, { tag, name, divisions }) {
       const [team] = await tx<{ id: string }[]>`
@@ -779,9 +783,6 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
       >`
         select player_id, archived, aliases, team_tag, status
         from import_directory where organization_id = ${organizationId}`;
-      const teams = await tx<{ id: string; tag: string; archived: boolean }[]>`
-        select id, tag, archived_at is not null as archived
-        from teams where organization_id = ${organizationId}`;
       return {
         players: players.map((p) => ({
           playerId: p.player_id,
@@ -790,7 +791,6 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
           archived: p.archived,
           status: p.status,
         })),
-        teams,
       };
     },
     async create(organizationId, nickname) {

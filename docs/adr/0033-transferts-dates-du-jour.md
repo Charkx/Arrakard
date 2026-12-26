@@ -1,6 +1,6 @@
 # 0033 — Les transferts sont datés du jour, l'archivage libère les joueurs
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; précisé par [0068](0068-renommer-une-equipe.md) (ni tag ni nom repris, même anciens)
 - **Date** : 2026-11-22
 
 ## Contexte

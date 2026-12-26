@@ -158,6 +158,14 @@ export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export { permanentTeam } from './team/permanent.ts';
+export {
+  currentTeamText,
+  isSameTeam,
+  planTeamRename,
+  teamKnownAs,
+  withCurrentTeams,
+} from './team/rename.ts';
+export type { KnownAs, KnownTeam, TeamIdentity, TeamRenamePlan } from './team/rename.ts';
 export { compareRoles } from './performance.ts';
 export { averageRating, teamRecord } from './team/record.ts';
 export type { TeamRecord, TeamResult } from './team/record.ts';
