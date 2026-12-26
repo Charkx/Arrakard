@@ -9,7 +9,7 @@ export type { NextTier, Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
 export { computePlayerStats, computeTotals } from './stats/stats.ts';
 export type { PlayerStats, RecentForm, StatPerformance, Totals } from './stats/stats.ts';
-export { mostPlayedChampions } from './stats/champions.ts';
+export { cardChampions, mostPlayedChampions } from './stats/champions.ts';
 export type { ChampionTotals } from './stats/champions.ts';
 export { seasonScope } from './season/scope.ts';
 export type { SeasonScope } from './season/scope.ts';
@@ -38,6 +38,8 @@ export type {
 export { leagueStandings } from './standings/league-standings.ts';
 export type { LeagueMatch, LeagueStandingRow } from './standings/league-standings.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { planRename } from './identity/rename.ts';
+export type { RenamePlanResult, RenameRefusal, RenameRequest } from './identity/rename.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';
 export type { DirectoryPlayer, Resolution } from './identity/resolve.ts';
 export { parseDuration, parseNumberedStatsSheet, parseStatsSheet } from './import/stats-sheet.ts';
