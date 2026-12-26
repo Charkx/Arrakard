@@ -124,6 +124,7 @@ function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
       <div className={isLoading ? 'pp-header pp-header--card' : 'pp-header'}>
         <div className="pp-info">
           <h1 className="pp-name">{t('profile.title')}</h1>
+          {isLoading && <div className="pp-identity pp-identity--waiting" aria-hidden="true" />}
         </div>
         {isLoading && (
           <>
@@ -200,31 +201,31 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           </div>
           {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
           {season && (
-            <div className="pp-card">
-              <PlayerCard
-                nickname={nickname}
-                initials={initialsOf(nickname)}
-                rating={season.rating}
-                tier={season.tier}
-                teamTag={profile.teamTag}
-                role={season.role}
-                impact={season.impact}
-                consistency={season.consistency}
-                clutch={season.clutch}
-                games={season.games}
-                editionsPlayed={season.editionsPlayed}
-                champions={season.topChampions}
-                title={look.title}
-                background={look.background}
-                scale={CARD_SCALE}
-              />
-              {customize}
-            </div>
-          )}
-          {season && (
-            <div className="pp-figures">
-              <SeasonFigures season={season} />
-            </div>
+            <>
+              <div className="pp-card">
+                <PlayerCard
+                  nickname={nickname}
+                  initials={initialsOf(nickname)}
+                  rating={season.rating}
+                  tier={season.tier}
+                  teamTag={profile.teamTag}
+                  role={season.role}
+                  impact={season.impact}
+                  consistency={season.consistency}
+                  clutch={season.clutch}
+                  games={season.games}
+                  editionsPlayed={season.editionsPlayed}
+                  champions={season.topChampions}
+                  title={look.title}
+                  background={look.background}
+                  scale={CARD_SCALE}
+                />
+                {customize}
+              </div>
+              <div className="pp-figures">
+                <SeasonFigures season={season} />
+              </div>
+            </>
           )}
         </div>
       </header>

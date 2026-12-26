@@ -1465,7 +1465,6 @@ for (const [name, home, account] of [
     await page.screenshot({ path: `screens/mobile/premier-ecran-accueil-${name}.png` });
     await expectAboveBottomBar(page, '.home-actions :is(a, button), .home-live a');
     await expectAboveBottomBar(page, '.home-recap-head .recap-label, .home-recap-head h2');
-    await expectReadInShownOrder(page, '.home-next, .home-top3, .home-recap, .home-agenda');
   });
 }
 
@@ -1483,9 +1482,41 @@ for (const [name, address, account] of [
 
     await page.screenshot({ path: `screens/mobile/premier-ecran-profil-${name}.png` });
     await expectAboveBottomBar(page, '.pp-card > *');
-    await expectReadInShownOrder(page, '.pp-name, .pp-card, .pp-figures, .ak-tablist');
   });
 }
+
+for (const [name, address, blocks] of [
+  ['accueil', '/', '.home-next, .home-top3, .home-recap, .home-agenda'],
+  ['profil', '/player/p-lanterne', '.pp-name, .pp-card, .pp-figures, .ak-tablist'],
+] as const) {
+  test(`en 390 px, le clavier et le lecteur d’écran suivent l’ordre affiché (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 390, address);
+
+    await expectReadInShownOrder(page, blocks);
+  });
+}
+
+test('en 390 px, la carte d’un profil ne saute pas quand il finit de charger', async ({
+  page,
+  baseURL,
+}) => {
+  const cardTop = async () => {
+    const card = await page.locator('.pp-card').boundingBox();
+    if (card === null) throw new Error('La place de la carte manque.');
+    return card.y;
+  };
+  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  const ready = await cardTop();
+
+  await page.goto(`${demoUrl('/player/p-lanterne')}&data=attente`);
+  await expect(page.locator('.ak-loading')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(30);
+});
 
 test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton', async ({
   page,

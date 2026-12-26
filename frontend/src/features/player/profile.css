@@ -54,6 +54,11 @@
   color: var(--ink-2);
 }
 
+/* La place du palier et de l'équipe : la carte ne saute pas quand ils arrivent. */
+.pp-identity--waiting {
+  min-height: 34px;
+}
+
 .pp-team {
   min-width: 0;
   overflow-wrap: anywhere;

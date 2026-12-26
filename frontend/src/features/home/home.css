@@ -602,6 +602,7 @@ a.home-module-name:hover,
     display: none;
   }
 
+  /* 0,64 (`CARD_SCALES`) réduit à 0,48. */
   .home-card-1 .pch-host {
     display: block;
     zoom: 0.75;
