@@ -438,11 +438,18 @@ describe('la confirmation avant de publier', () => {
     );
   });
 
-  it('prend le focus à l’ouverture, et se ferme avec Échap', async () => {
+  it('prend le focus à l’ouverture', async () => {
+    await openPreview(serving());
+
+    await askToPublish();
+
+    expect(document.activeElement?.textContent).toContain('Publier les résultats de « IH #6 » ?');
+  });
+
+  it('se ferme avec Échap, sans rien publier', async () => {
     const admin = serving();
     await openPreview(admin);
     await askToPublish();
-    expect(document.activeElement?.textContent).toContain('Publier les résultats de « IH #6 » ?');
 
     fireEvent.keyDown(document, { key: 'Escape' });
 
@@ -513,22 +520,38 @@ describe('la confirmation avant de publier', () => {
     expect(admin.draftMatches).toHaveBeenCalledExactlyOnceWith('e-ih');
   });
 
-  it('refusée par le serveur, reste ouverte avec le motif, qu’annuler efface', async () => {
-    await openPreview(
-      serving({
-        publishEdition: () =>
-          Promise.reject(new CommandFailed('Seul un admin de l’organisation peut le faire.')),
-      }),
-    );
+  const refusing = () =>
+    serving({
+      publishEdition: () =>
+        Promise.reject(new CommandFailed('Seul un admin de l’organisation peut le faire.')),
+    });
+
+  it('refusée par le serveur, reste ouverte avec le motif', async () => {
+    await openPreview(refusing());
+
     await publish();
+
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Le serveur a refusé : Seul un admin de l’organisation peut le faire.',
     );
     expect(await question()).toContain('3 matchs.');
+  });
+
+  it('annulée après un refus, efface le motif', async () => {
+    await openPreview(refusing());
+    await publish();
+    await screen.findByRole('alert');
 
     press(screen.getByRole('button', { name: 'Annuler' }));
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('ne se propose pas si les matchs n’ont pas pu être comptés', async () => {
+    await openPreview(serving({ draftMatches: () => Promise.reject(new Error('hors ligne')) }));
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publier les résultats' })).toBeNull();
   });
 });
 
