@@ -228,7 +228,7 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase db push --remote
-   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color archive-team merge-players link-discord-account create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
+   supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
    ```
 
    La base d'abord, les fonctions ensuite : une fonction peut avoir besoin d'une
@@ -239,6 +239,10 @@ dépôt, ni dans une conversation.
    cette liste : une ancienne fonction recalculerait avec la formule d'origine.
    L'onglet « Simuler la formule » de l'espace admin a besoin de `simulate-rules`
    et de `publish-patch-note` ; sans elles, il le dit et le reste marche.
+
+   **Avant les trois mises en ligne qui suivent** : tant que la liste n'est pas finie, n'enregistre
+   aucune édition. Leur `db push` peut envoyer aussi l'heure de début, que les anciennes
+   fonctions refusent.
 
    **Les matchs à venir** ([ADR 0062](../adr/0062-les-matchs-a-venir.md)), en trois
    temps : les trois nouvelles fonctions, la migration
@@ -270,6 +274,22 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase functions deploy rule-scheduled-match
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **L'heure de début** ([ADR 0067](../adr/0067-l-heure-de-debut-est-une-heure-de-paris.md)) :
+   `create-edition` et `update-edition` d'abord, puis la migration
+   `20261227110000_edition_start_time.sql`, qui fait apparaître le champ dans l'espace admin.
+   Dans l'ordre inverse, enregistrer une édition échouerait jusqu'au déploiement des deux
+   fonctions.
+
+   Si les matchs à venir ou les forfaits ne sont pas encore en ligne, ne commence pas par ces
+   deux fonctions : suis d'abord les étapes ci-dessus. Leur `db push` envoie aussi cette
+   migration, et « toute la liste » contient les deux fonctions.
+
+   ```sh
+   supabase functions deploy create-edition update-edition
    supabase db push --remote --dry-run
    supabase db push --remote
    ```
@@ -328,8 +348,30 @@ dépôt, ni dans une conversation.
    `live-status`. Sans elle, sans les chaînes suivies ou sans clé Twitch, l'accueil reste
    comme hors direct : l'ordre ne compte pas.
 
+   **Les cartes complètes** (#223) n'ajoutent ni migration ni fonction : elles lisent
+   deux vues que le profil lit déjà. Fusionner suffit.
+
+   **Changer de division et restaurer une équipe** (#235) n'ajoutent pas de migration,
+   seulement deux fonctions. Envoie-les juste après la fusion : d'ici là, leurs boutons
+   échouent avec un message, et le reste de la page marche. La base doit déjà avoir la
+   migration `20261227100000_cancelled_and_forfeited_matches.sql` : comme toutes les
+   commandes, elles lisent ses colonnes.
+
+   ```sh
+   supabase functions deploy change-team-divisions restore-team
+   ```
+
+   **Renommer un joueur** (#234) n'ajoute pas de migration, seulement une fonction. Envoie-la
+   juste après la fusion : d'ici là, le bouton « Renommer » échoue avec un message, et le reste
+   de la page marche. Comme ci-dessus, la base doit déjà avoir la migration
+   `20261227100000_cancelled_and_forfeited_matches.sql`.
+
+   ```sh
+   supabase functions deploy rename-player
+   ```
+
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`, 35 au 2026-12-25.
+   dossiers de `supabase/functions/`, 38 au 2026-12-26.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 

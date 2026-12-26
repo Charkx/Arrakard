@@ -14,7 +14,15 @@ const SHOWN_TEAMS = 4;
 
 /** La ligne de modules sous le récap : records, ligue et communauté. */
 export function HomeModules({
-  data: { players, playedEditions, league, scheduledMatches, seasonUnread, leagueUnread },
+  data: {
+    players,
+    playedEditions,
+    mostEventMvps,
+    league,
+    scheduledMatches,
+    seasonUnread,
+    leagueUnread,
+  },
   today,
 }: {
   readonly data: HomeData;
@@ -23,7 +31,7 @@ export function HomeModules({
   if (seasonUnread && leagueUnread) return null;
   return (
     <div className="home-modules">
-      {!seasonUnread && <Records records={seasonRecords(players, playedEditions)} />}
+      {!seasonUnread && <Records records={seasonRecords(players, mostEventMvps)} />}
       {!leagueUnread && <League league={league} scheduled={scheduledMatches} today={today} />}
       {!seasonUnread && <Community {...communityFigures(players, playedEditions)} />}
     </div>
@@ -67,7 +75,11 @@ function Records({ records }: { readonly records: readonly SeasonRecord[] }) {
             <li key={record.kind}>
               <div className="home-module-name">
                 <span className="home-module-note">{t(`home.records.${record.kind}`)}</span>
-                <Link to={`/player/${record.playerId}`}>{record.nickname}</Link>
+                {record.playerId === null ? (
+                  <strong>{record.nickname}</strong>
+                ) : (
+                  <Link to={`/player/${record.playerId}`}>{record.nickname}</Link>
+                )}
               </div>
               <span className="home-module-figure">{write(record)}</span>
             </li>

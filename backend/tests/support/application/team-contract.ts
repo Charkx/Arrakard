@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   archiveTeam,
   changeTeamColor,
+  changeTeamDivisions,
   createTeam,
   executeCommand,
+  restoreTeam,
   transferPlayer,
   type Actor,
   type CommandServices,
@@ -27,8 +29,8 @@ async function create(
 }
 
 /**
- * Créer une équipe, transférer un joueur, archiver une équipe (cas d'usage
- * A4, ADR 0033), contre chaque implémentation des ports. Le jeu d'essai n'a
+ * Créer une équipe, transférer un joueur, archiver et restaurer une équipe (cas
+ * d'usage A4, ADR 0033), contre chaque implémentation des ports. Le jeu d'essai n'a
  * pas d'équipe : Zéphyr et Sirocco sont sans équipe au départ.
  */
 export function describeTeamContract(name: string, harness: () => CommandHarness): void {
@@ -344,6 +346,62 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
       ).rejects.toMatchObject({ reason: 'not_found' });
     });
 
+    it('un admin change les divisions d’une équipe, et d’elle seule', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      const vnt = await create(services, actor, VNT);
+
+      await executeCommand(services, actor, changeTeamDivisions, {
+        teamId: vnt,
+        divisions: ['div1', 'div2'],
+      });
+      await executeCommand(services, actor, changeTeamDivisions, { teamId: ark, divisions: [] });
+
+      expect((await team(organizationId, vnt))?.divisions).toEqual(['div1', 'div2']);
+      expect((await team(organizationId, ark))?.divisions).toEqual([]);
+    });
+
+    it('une équipe archivée ne change pas de division', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      await executeCommand(services, actor, archiveTeam, { teamId: ark });
+
+      await expect(
+        executeCommand(services, actor, changeTeamDivisions, { teamId: ark, divisions: ['div2'] }),
+      ).rejects.toMatchObject({ reason: 'conflict' });
+      expect((await team(organizationId, ark))?.divisions).toEqual(['div1']);
+    });
+
+    it('l’équipe d’une autre organisation est introuvable pour qui veut changer ses divisions', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId, otherOrganizationId, otherAdminId } = await seed();
+      const ark = await create(services, { userId: adminId, organizationId }, ARK);
+      const other = { userId: otherAdminId, organizationId: otherOrganizationId };
+
+      await expect(
+        executeCommand(services, other, changeTeamDivisions, { teamId: ark, divisions: ['div2'] }),
+      ).rejects.toMatchObject({ reason: 'not_found' });
+      expect((await team(organizationId, ark))?.divisions).toEqual(['div1']);
+    });
+
+    it('un simple membre ne change pas les divisions d’une équipe', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId, memberId } = await seed();
+      const ark = await create(services, { userId: adminId, organizationId }, ARK);
+
+      await expect(
+        executeCommand(services, { userId: memberId, organizationId }, changeTeamDivisions, {
+          teamId: ark,
+          divisions: ['div2'],
+        }),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
+      expect((await team(organizationId, ark))?.divisions).toEqual(['div1']);
+    });
+
     it('une équipe ne s’archive pas deux fois', async () => {
       const { services, seed } = harness();
       const { organizationId, adminId } = await seed();
@@ -354,6 +412,80 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
       await expect(
         executeCommand(services, actor, archiveTeam, { teamId: ark }),
       ).rejects.toMatchObject({ reason: 'already_done' });
+    });
+
+    it('une équipe restaurée revient telle quelle, avec son historique et sans ses anciens joueurs', async () => {
+      const { services, seed, team, stints } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      await executeCommand(services, actor, transferPlayer, {
+        playerId: ZEPHYR_ID,
+        to: { teamId: ark, status: 'starter' },
+      });
+      await executeCommand(services, actor, archiveTeam, { teamId: ark });
+
+      await executeCommand(services, actor, restoreTeam, { teamId: ark });
+
+      expect(await team(organizationId, ark)).toEqual({
+        tag: 'ARK',
+        name: 'Arrakis',
+        divisions: ['div1'],
+        color: null,
+        archivedAt: null,
+      });
+      expect(await stints(organizationId, ZEPHYR_ID)).toEqual([
+        { teamId: ark, status: 'starter', joinedOn: TODAY, leftOn: TODAY },
+      ]);
+    });
+
+    it('une équipe qui n’est pas archivée ne se restaure pas', async () => {
+      const { services, seed } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+
+      await expect(
+        executeCommand(services, actor, restoreTeam, { teamId: ark }),
+      ).rejects.toMatchObject({ reason: 'already_done' });
+    });
+
+    it('un simple membre, ou l’admin d’une autre organisation, ne restaure pas une équipe', async () => {
+      const { services, seed, team } = harness();
+      const { organizationId, adminId, memberId, otherOrganizationId, otherAdminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      await executeCommand(services, actor, archiveTeam, { teamId: ark });
+      const member = { userId: memberId, organizationId };
+      const other = { userId: otherAdminId, organizationId: otherOrganizationId };
+
+      await expect(
+        executeCommand(services, member, restoreTeam, { teamId: ark }),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
+      await expect(
+        executeCommand(services, other, restoreTeam, { teamId: ark }),
+      ).rejects.toMatchObject({ reason: 'not_found' });
+      expect((await team(organizationId, ark))?.archivedAt).not.toBeNull();
+    });
+
+    it('le changement de division et la restauration sont écrits au journal', async () => {
+      const { services, seed, commandLog } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      const ark = await create(services, actor, ARK);
+      await executeCommand(services, actor, changeTeamDivisions, {
+        teamId: ark,
+        divisions: ['div2'],
+      });
+      await executeCommand(services, actor, archiveTeam, { teamId: ark });
+      await executeCommand(services, actor, restoreTeam, { teamId: ark });
+
+      expect((await commandLog(organizationId)).map((entry) => entry.command).sort()).toEqual([
+        'archiveTeam',
+        'changeTeamDivisions',
+        'createTeam',
+        'restoreTeam',
+      ]);
     });
 
     it('le transfert est écrit au journal', async () => {

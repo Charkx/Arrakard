@@ -47,7 +47,7 @@ const DAY: NonNullable<EditionForm['edition']> = {
   closedAt: null,
   eventMvpPlayerId: null,
 };
-const FORM: EditionForm = { edition: DAY, seasons: [], players: [] };
+const FORM: EditionForm = { edition: DAY, seasons: [], players: [], knowsStartTime: true };
 
 /** Des pseudos inventés : les neuf premiers sont connus, « Zephir » ne l'est pas. */
 const NAMES = [
@@ -101,10 +101,13 @@ function serving(
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamDivisions: refused,
     archiveTeam: refused,
+    restoreTeam: refused,
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: vi.fn(() => Promise.resolve(FORM)),
     createEdition: refused,
     updateEdition: refused,

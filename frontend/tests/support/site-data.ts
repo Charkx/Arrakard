@@ -11,6 +11,7 @@ import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
+import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
@@ -64,6 +65,7 @@ export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEd
     name: 'ArrakIn House #5',
     type: 'inhouse',
     date: '2026-11-21',
+    startTime: null,
     subtitle: null,
     location: null,
     bannerPattern: null,
@@ -85,6 +87,7 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
   name: 'ArrakIn House #5',
   type: 'inhouse',
   date: '2026-11-21',
+  startTime: null,
   subtitle: null,
   location: null,
   description: null,
@@ -382,6 +385,8 @@ export interface SiteData {
   readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
   readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
+  /** Ce que montre la carte d'un joueur au-delà de sa note, par identifiant ; par défaut, rien. */
+  readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
   /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
@@ -413,7 +418,7 @@ const NO_ALBUM: AlbumData = {
   season: null,
   players: [],
   rewards: [],
-  winnerNames: new Map(),
+  winners: new Map(),
 };
 
 /** L'album de la saison 2, close, sans carte ni récompense. */
@@ -454,10 +459,13 @@ export const REFUSED: AdminSource = {
   createTeam: refused,
   transferPlayer: refused,
   changeTeamColor: refused,
+  changeTeamDivisions: refused,
   archiveTeam: refused,
+  restoreTeam: refused,
   profiles: refused,
   mergePlayers: refused,
   linkDiscordAccount: refused,
+  renamePlayer: refused,
   editionForm: refused,
   createEdition: refused,
   updateEdition: refused,
@@ -485,10 +493,11 @@ export const REFUSED: AdminSource = {
 /** Une source qui sert des données en mémoire, ou qui échoue. */
 export function inMemorySource({
   home = {},
-  leaderboard = { seasonName: 'Saison 3', entries: [] },
-  gallery = { seasonName: 'Saison 3', players: [] },
+  leaderboard = { seasonName: 'Saison 3', entries: [], teamColors: [] },
+  gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
   listedEditions = [],
   players = {},
+  cardDetails = {},
   merged = {},
   editions = {},
   teams = {},
@@ -511,6 +520,7 @@ export function inMemorySource({
             plannedEndDate: null,
             lastRecap: null,
             playedEditions: [],
+            mostEventMvps: null,
             league: null,
             scheduledMatches: [],
             seasonUnread: false,
@@ -529,6 +539,12 @@ export function inMemorySource({
       const into = merged[id];
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
+    loadCardDetails: (ids) =>
+      cardDetails === 'fails'
+        ? fails()
+        : Promise.resolve(
+            new Map(Object.entries(cardDetails).filter(([playerId]) => ids.includes(playerId))),
+          ),
     loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
     loadCommentatorSheet: (...ids) =>
       sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),

@@ -104,27 +104,41 @@
   padding: var(--space-3) 0;
 }
 
-.ev-match summary {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  cursor: pointer;
-  list-style: none;
+.ev-match-head {
+  position: relative;
   transition: background 0.15s var(--ease-out);
 }
 
-.ev-match summary::-webkit-details-marker {
-  display: none;
+.ev-match-line {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
 }
 
-.ev-match summary:hover {
+/* Le bouton couvre toute la ligne ; seules les équipes passent devant. */
+.ev-match-toggle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ev-match-line a {
+  position: relative;
+  z-index: 2;
+}
+
+.ev-match-head:hover {
   background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
 }
 
 /* Le survol éclaircit la ligne : `--ink-3` y passerait sous 4,5:1. */
-.ev-match summary:hover .ak-side:not(.win),
-.ev-match summary:hover .ak-score,
-.ev-match summary:hover .ak-matchup-note {
+.ev-match-head:hover .ak-side:not(.win),
+.ev-match-head:hover .ak-score,
+.ev-match-head:hover .ak-matchup-note {
   color: var(--ink-2);
 }
 
@@ -140,7 +154,7 @@
   transform: translateY(-3px) rotate(45deg);
 }
 
-.ev-match[open] .ak-matchup-note::after {
+.ev-match-toggle[aria-expanded='true'] + .ev-match-line .ak-matchup-note::after {
   transform: rotate(225deg);
 }
 
@@ -499,7 +513,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ev-match summary,
+  .ev-match-head,
   .ev-participant {
     transition: none;
   }

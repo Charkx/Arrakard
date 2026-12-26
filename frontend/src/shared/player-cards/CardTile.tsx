@@ -1,6 +1,6 @@
 import type { Role, Tier } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
-import { PlayerCard } from '../components/PlayerCard.tsx';
+import { PlayerCard, type CardDetails } from '../components/PlayerCard.tsx';
 import { useI18n } from '../i18n/i18n.tsx';
 import { initialsOf } from '../identity/initials.ts';
 import './player-cards.css';
@@ -23,6 +23,8 @@ interface LinkedCard {
   readonly player: { readonly playerId: string; readonly nickname: string; readonly role: Role };
   readonly card: ShownCard;
   readonly teamTag: string | null;
+  /** Ses champions, son titre et son fond d'aujourd'hui ; absents tant qu'ils ne sont pas lus. */
+  readonly details?: CardDetails | undefined;
 }
 
 /** La carte d'un joueur dans une rangée : elle mène à son profil. */
@@ -35,32 +37,42 @@ export function CardTile(props: LinkedCard) {
 }
 
 /** La carte d'un joueur en petit : elle mène à son profil. */
-export function CardLink({ player: { playerId, nickname, role }, card, teamTag }: LinkedCard) {
+export function CardLink({ player, card, teamTag, details }: LinkedCard) {
   const { t } = useI18n();
   return (
     <Link
       className="ak-card-link"
-      to={`/player/${playerId}`}
-      aria-label={t('lb.openProfile', { name: nickname })}
+      to={`/player/${player.playerId}`}
+      aria-label={t('lb.openProfile', { name: player.nickname })}
       // Au clavier, le navigateur laisse coupée une carte à demi visible.
       onFocus={({ currentTarget }) => {
         currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }}
     >
-      <PlayerCard
-        nickname={nickname}
-        initials={initialsOf(nickname)}
-        rating={card.rating}
-        tier={card.tier}
-        teamTag={teamTag}
-        role={role}
-        impact={card.impact}
-        consistency={card.consistency}
-        clutch={card.clutch}
-        games={card.games}
-        editionsPlayed={card.editionsPlayed}
-        scale={CARD_SCALE}
-      />
+      <SmallCard player={player} card={card} teamTag={teamTag} details={details} />
     </Link>
+  );
+}
+
+/** La même, sans lien : celle d'un joueur archivé, qui n'a plus de page. */
+export function SmallCard({ player: { nickname, role }, card, teamTag, details }: LinkedCard) {
+  return (
+    <PlayerCard
+      nickname={nickname}
+      initials={initialsOf(nickname)}
+      rating={card.rating}
+      tier={card.tier}
+      teamTag={teamTag}
+      role={role}
+      impact={card.impact}
+      consistency={card.consistency}
+      clutch={card.clutch}
+      games={card.games}
+      editionsPlayed={card.editionsPlayed}
+      {...details}
+      // Dans une rangée, une carte est figée, comme sur la maquette.
+      animated={false}
+      scale={CARD_SCALE}
+    />
   );
 }

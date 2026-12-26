@@ -129,13 +129,14 @@ const EDITION = {
   cards: [],
   teamColors: [],
 };
-const SEASON = { seasonName: 'Saison 3', entries: [], players: [] };
+const SEASON = { seasonName: 'Saison 3', entries: [], players: [], teamColors: [] };
 const HOME = {
   editions: [],
   players: [],
   plannedEndDate: null,
   lastRecap: null,
   playedEditions: [],
+  mostEventMvps: null,
   league: null,
   seasonUnread: false,
   leagueUnread: false,

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
+import { useStartTimeText } from '../../shared/edition-start.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
@@ -116,7 +117,8 @@ function EditionRow({
   const { t } = useI18n();
   const { editionId, name, type, date, location, subtitle, streamed } = edition;
   const writeDate = useDateText(today);
-  const about = [location, subtitle].filter((text) => text !== null).join(' · ');
+  const startTime = useStartTimeText(today)(edition);
+  const about = [startTime, location, subtitle].filter((text) => text !== null).join(' · ');
 
   return (
     <Link className="editions-row" to={`/event/${editionId}`}>

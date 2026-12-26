@@ -242,6 +242,12 @@
   align-self: flex-start;
 }
 
+/* La question de confirmation passe sous le nom de l'équipe. */
+.admin-archived-team {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 .admin-links {
   display: flex;
   flex-wrap: wrap;

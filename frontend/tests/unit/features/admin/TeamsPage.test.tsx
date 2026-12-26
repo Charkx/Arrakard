@@ -30,6 +30,7 @@ const ROSTERS: Rosters = {
     { id: 't-ark', tag: 'ARK', name: 'Arrakis', divisions: ['div1'], color: '#3fb8c9' },
     { id: 't-vnt', tag: 'VNT', name: 'Vent du Sud', divisions: [], color: null },
   ],
+  archivedTeams: [{ id: 't-nox', tag: 'NOX', name: 'Noxiens', divisions: ['div2'], color: null }],
   players: [
     { id: 'p-sirocco', nickname: 'Sirocco', place: { teamId: 't-ark', status: 'sub' } },
     { id: 'p-zephyr', nickname: 'Zéphyr', place: { teamId: 't-ark', status: 'starter' } },
@@ -58,10 +59,13 @@ function serving(rosters: Rosters = ROSTERS) {
     createTeam: vi.fn(() => Promise.resolve()),
     transferPlayer: vi.fn(() => Promise.resolve()),
     changeTeamColor: vi.fn(() => Promise.resolve()),
+    changeTeamDivisions: vi.fn(() => Promise.resolve()),
     archiveTeam: vi.fn(() => Promise.resolve()),
+    restoreTeam: vi.fn(() => Promise.resolve()),
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: () => Promise.reject(new Error('Hors sujet.')),
     createEdition: () => Promise.reject(new Error('Hors sujet.')),
     updateEdition: () => Promise.reject(new Error('Hors sujet.')),
@@ -134,7 +138,10 @@ describe('la page des équipes', () => {
   });
 
   it('dit qu’il n’y a encore aucune équipe', async () => {
-    openSite('/admin/teams', { auth: authAs(ADMIN), admin: serving({ teams: [], players: [] }) });
+    openSite('/admin/teams', {
+      auth: authAs(ADMIN),
+      admin: serving({ teams: [], archivedTeams: [], players: [] }),
+    });
 
     expect(await screen.findByText('Aucune équipe pour l’instant.')).toBeTruthy();
   });
@@ -147,7 +154,8 @@ describe('la page des équipes', () => {
       target: { value: 'blb' },
     });
     fireEvent.change(screen.getByLabelText('Nom de l’équipe'), { target: { value: 'Les Blés' } });
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Div 2' }));
+    const creation = within(screen.getByRole('region', { name: 'Créer une équipe' }));
+    fireEvent.click(creation.getByRole('checkbox', { name: 'Div 2' }));
     fireEvent.click(screen.getByRole('button', { name: 'Créer l’équipe' }));
 
     expect(admin.createTeam).toHaveBeenCalledWith('BLB', 'Les Blés', ['div2']);
@@ -206,6 +214,59 @@ describe('la page des équipes', () => {
     await vi.waitFor(() => {
       expect(document.activeElement?.textContent).toBe('Couleur de l’écu');
     });
+  });
+
+  it('change les divisions d’une équipe, puis recharge', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+    expect(ark.getByRole<HTMLInputElement>('checkbox', { name: 'Div 1' }).checked).toBe(true);
+
+    fireEvent.click(ark.getByRole('checkbox', { name: 'Div 1' }));
+    fireEvent.click(ark.getByRole('checkbox', { name: 'Div 2' }));
+    fireEvent.click(ark.getByRole('button', { name: 'Enregistrer les divisions' }));
+
+    expect(admin.changeTeamDivisions).toHaveBeenCalledWith('t-ark', ['div2']);
+    await vi.waitFor(() => {
+      expect(admin.rosters).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('n’envoie pas des divisions inchangées', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+    const div1 = ark.getByRole('checkbox', { name: 'Div 1' });
+
+    fireEvent.click(div1);
+    fireEvent.click(div1);
+    fireEvent.click(ark.getByRole('button', { name: 'Enregistrer les divisions' }));
+
+    expect(admin.changeTeamDivisions).not.toHaveBeenCalled();
+  });
+
+  it('range les divisions toujours dans le même ordre', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+    const div1 = ark.getByRole('checkbox', { name: 'Div 1' });
+
+    fireEvent.click(div1);
+    fireEvent.click(ark.getByRole('checkbox', { name: 'Div 2' }));
+    fireEvent.click(div1);
+    fireEvent.click(ark.getByRole('button', { name: 'Enregistrer les divisions' }));
+
+    expect(admin.changeTeamDivisions).toHaveBeenCalledWith('t-ark', ['div1', 'div2']);
+  });
+
+  it('prévient, avant d’enregistrer des divisions, de l’effet sur une ligue non terminée', async () => {
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin: serving() });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+    expect(ark.queryByText(/ligue non terminée/)).toBeNull();
+
+    fireEvent.click(ark.getByRole('checkbox', { name: 'Div 2' }));
+
+    expect(ark.getByText(/ligue non terminée/)).toBeDefined();
   });
 
   it('transfère un joueur vers une équipe, avec son statut', async () => {
@@ -308,6 +369,42 @@ describe('la page des équipes', () => {
     expect(within(ark).getByRole('button', { name: 'Archiver' })).toBeTruthy();
     expect(admin.archiveTeam).not.toHaveBeenCalled();
   });
+
+  it('montre les équipes archivées, sans rien d’autre à y faire que les restaurer', async () => {
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin: serving() });
+
+    const archived = within(await screen.findByRole('region', { name: 'Équipes archivées' }));
+    expect(archived.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'NOX · NoxiensRestaurer',
+    ]);
+    expect(archived.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'NOX · Noxiens' })).toBeNull();
+  });
+
+  it('ne parle pas d’équipes archivées quand il n’y en a pas', async () => {
+    const admin = serving({ ...ROSTERS, archivedTeams: [] });
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+
+    await screen.findByRole('region', { name: 'ARK · Arrakis' });
+    expect(screen.queryByRole('region', { name: 'Équipes archivées' })).toBeNull();
+  });
+
+  it('restaure une équipe après avoir dit que ses anciens joueurs ne reviennent pas', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Restaurer NOX' }));
+    expect(
+      screen.getByText(/Restaurer NOX \? .*son historique, mais sans ses anciens joueurs/),
+    ).toBeTruthy();
+    expect(admin.restoreTeam).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, restaurer' }));
+
+    expect(admin.restoreTeam).toHaveBeenCalledWith('t-nox');
+    await vi.waitFor(() => {
+      expect(admin.rosters).toHaveBeenCalledTimes(2);
+    });
+  });
 });
 
 describe('le focus, sur la page des équipes', () => {
@@ -321,6 +418,37 @@ describe('le focus, sur la page des équipes', () => {
     press(ark.getByRole('button', { name: 'Annuler' }));
 
     expect(document.activeElement).toBe(ark.getByRole('button', { name: 'Archiver' }));
+  });
+
+  it('revient à « Restaurer » quand on annule', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    await card();
+
+    press(screen.getByRole('button', { name: 'Restaurer NOX' }));
+    press(screen.getByRole('button', { name: 'Annuler' }));
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Restaurer NOX' }));
+    expect(admin.restoreTeam).not.toHaveBeenCalled();
+  });
+
+  it('va à la liste des équipes quand une équipe est restaurée', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    await card();
+    admin.rosters.mockResolvedValue({
+      ...ROSTERS,
+      teams: [...ROSTERS.teams, ...ROSTERS.archivedTeams],
+      archivedTeams: [],
+    });
+
+    press(screen.getByRole('button', { name: 'Restaurer NOX' }));
+    press(screen.getByRole('button', { name: 'Oui, restaurer' }));
+
+    await vi.waitFor(() => {
+      expect(screen.getByRole('region', { name: 'NOX · Noxiens' })).toBeTruthy();
+      expect(document.activeElement).toBe(document.querySelector('.admin-teams'));
+    });
   });
 
   it('va à la liste quand la dernière équipe est archivée', async () => {

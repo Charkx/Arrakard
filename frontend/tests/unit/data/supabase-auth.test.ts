@@ -29,6 +29,7 @@ function givenOldSession() {
       if (pathname.endsWith('/organization_members')) {
         return Promise.resolve(Response.json([{ role: 'member' }]));
       }
+      if (pathname.endsWith('/editions')) return Promise.resolve(Response.json([]));
       return Promise.resolve(Response.json({ id: 'o-1' }));
     }),
   );
@@ -60,6 +61,51 @@ describe('une adresse d’édition mal formée, dans l’espace admin', () => {
       .mocked(fetch)
       .mock.calls.map(([input]) => (input instanceof Request ? input.url : input.toString()));
     expect(asked.filter((url) => url.includes('pas-un-identifiant'))).toEqual([]);
+  });
+});
+
+describe('l’heure de début, dans le formulaire d’une édition', () => {
+  const EDITION_ID = '20000000-0000-4000-8000-000000000001';
+
+  /** L'API reconnaît la session ; `editions` rend cette ligne, les autres tables sont vides. */
+  function givenEdition(row: Readonly<Record<string, unknown>>) {
+    givenOldSession();
+    const others = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      if (pathname.endsWith('/editions')) return Promise.resolve(Response.json([row]));
+      return /\/(seasons|players|edition_participants)$/.test(pathname)
+        ? Promise.resolve(Response.json([]))
+        : others(input, init);
+    });
+    return supabaseSession(CONFIG).admin;
+  }
+
+  it.each([
+    ['saisie', '20:30:00', '20:30'],
+    ['vide', null, null],
+  ])('est lue quand elle est %s', async (_case, start_time, startTime) => {
+    const form = await givenEdition({ name: 'IH', start_time }).editionForm(EDITION_ID);
+
+    expect(form.knowsStartTime).toBe(true);
+    expect(form.edition).toMatchObject({ name: 'IH', startTime });
+  });
+
+  it('manque tant que la base en ligne n’a pas la colonne, sans bloquer le formulaire', async () => {
+    const form = await givenEdition({ name: 'IH' }).editionForm(EDITION_ID);
+
+    expect(form.knowsStartTime).toBe(false);
+    expect(form.edition?.name).toBe('IH');
+    expect(Object.keys(form.edition ?? {})).not.toContain('startTime');
+  });
+
+  it.each([
+    ['la connaît', { start_time: null }, true],
+    ['ne la connaît pas', {}, false],
+  ])('à la création, on sait si la base %s', async (_case, row, known) => {
+    const form = await givenEdition(row).editionForm(null);
+
+    expect(form).toMatchObject({ edition: null, knowsStartTime: known });
   });
 });
 
@@ -613,6 +659,70 @@ describe('les matchs à venir, lus et envoyés par un admin (ADR 0062)', () => {
     ]);
   });
 });
+describe('les équipes, lues et envoyées par un admin', () => {
+  it('se lisent avec les équipes archivées à part', async () => {
+    const aRow = (id: string, tag: string, archived_at: string | null) => ({
+      id,
+      tag,
+      name: `Équipe ${tag}`,
+      divisions: ['div2'],
+      color: null,
+      archived_at,
+    });
+    record({
+      teams: () =>
+        Response.json([aRow('t-1', 'MAR', '2026-12-01T10:00:00Z'), aRow('t-2', 'PHA', null)]),
+      players: () => Response.json([]),
+      team_memberships: () => Response.json([]),
+    });
+
+    const { teams, archivedTeams } = await supabaseSession(CONFIG).admin.rosters();
+
+    expect(teams.map(({ tag }) => tag)).toEqual(['PHA']);
+    expect(archivedTeams).toEqual([
+      { id: 't-1', tag: 'MAR', name: 'Équipe MAR', divisions: ['div2'], color: null },
+    ]);
+  });
+
+  it('changent de division et se restaurent par les commandes du serveur', async () => {
+    const ok = () => Response.json({ teamId: 't-1' });
+    const sent = record({ 'change-team-divisions': ok, 'restore-team': ok });
+    const { admin } = supabaseSession(CONFIG);
+
+    await admin.changeTeamDivisions('t-1', ['div1']);
+    await admin.restoreTeam('t-1');
+
+    expect(sent).toMatchObject([
+      {
+        path: '/functions/v1/change-team-divisions',
+        body: { organizationId: 'o-1', teamId: 't-1', divisions: ['div1'] },
+      },
+      { path: '/functions/v1/restore-team', body: { organizationId: 'o-1', teamId: 't-1' } },
+    ]);
+  });
+});
+
+describe('renommer un joueur', () => {
+  it('envoie le pseudo, et si l’admin accepte un homonyme', async () => {
+    const sent = record({ 'rename-player': () => Response.json({}) });
+    const { admin } = supabaseSession(CONFIG);
+
+    await admin.renamePlayer('p-1', 'Mistral', true);
+
+    expect(sent).toMatchObject([
+      {
+        path: '/functions/v1/rename-player',
+        body: {
+          organizationId: 'o-1',
+          playerId: 'p-1',
+          nickname: 'Mistral',
+          homonymAccepted: true,
+        },
+      },
+    ]);
+  });
+});
+
 describe('les chaînes suivies', () => {
   it('se lisent dans l’ordre choisi par les admins', async () => {
     record({ followed_channels: () => Response.json([{ login: 'deux' }, { login: 'un' }]) });

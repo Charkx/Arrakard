@@ -34,8 +34,8 @@
   /* Une carte atteinte au clavier s'arrête sous les filtres aussi, pas derrière :
      133 px quand ils passent sur deux lignes, plus un peu d'air. La barre du site
      est déjà comptée par `scroll-padding`. */
-  .gallery-card {
-    scroll-margin-top: 148px;
+  .gallery-card a {
+    scroll-margin-top: 160px;
   }
 }
 
@@ -125,6 +125,7 @@
 }
 
 .gallery-card {
+  position: relative;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
@@ -139,7 +140,6 @@
     color-mix(in srgb, var(--surface-inset) 55%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 12%, transparent);
   color: var(--ink);
-  text-decoration: none;
   transition:
     transform 0.15s var(--ease-out),
     box-shadow 0.15s var(--ease-out);
@@ -191,11 +191,30 @@
   line-height: 20px;
 }
 
-/* Toute la carte est le lien : au clavier, c'est elle qui déplie un long pseudo. */
-.gallery-card:focus-visible .ak-player-name {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
+/* Le lien du pseudo s'étend sur toute la carte, et son contour l'entoure. Au clavier, la
+   page défile jusqu'à montrer aussi le bas de la carte. */
+.gallery-card a {
+  scroll-margin-bottom: 40px;
+}
+
+.gallery-card .ak-player-name a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.gallery-card .ak-player-name a:focus-visible {
+  outline-color: transparent;
+}
+
+.gallery-card .ak-player-name a:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.gallery-card-role a {
+  position: relative;
+  z-index: 1;
 }
 
 .gallery-card-role {
@@ -204,6 +223,11 @@
   white-space: nowrap;
   font: 500 13px / 18px var(--font-sans);
   color: var(--ink-3);
+}
+
+/* Sans quoi la coupe cacherait le contour du lien de l'équipe. */
+.gallery-card-role:focus-within {
+  overflow: visible;
 }
 
 .gallery-card-rating {

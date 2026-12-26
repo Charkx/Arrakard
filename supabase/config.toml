@@ -458,13 +458,22 @@ verify_jwt = false
 [functions.change-team-color]
 verify_jwt = false
 
+[functions.change-team-divisions]
+verify_jwt = false
+
 [functions.archive-team]
+verify_jwt = false
+
+[functions.restore-team]
 verify_jwt = false
 
 [functions.merge-players]
 verify_jwt = false
 
 [functions.link-discord-account]
+verify_jwt = false
+
+[functions.rename-player]
 verify_jwt = false
 
 [functions.create-edition]

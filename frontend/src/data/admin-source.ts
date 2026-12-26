@@ -73,7 +73,7 @@ export interface AdminSource {
   openSeason(name: string, year: number): Promise<void>;
   /** Clôture une saison : ses notes sont figées. */
   closeSeason(seasonId: string): Promise<void>;
-  /** Les équipes non archivées, et tous les joueurs avec leur passage en cours. */
+  /** Les équipes, les archivées à part, et tous les joueurs avec leur passage en cours. */
   rosters(): Promise<Rosters>;
   /** Crée une équipe ; refuse un tag déjà pris. */
   createTeam(tag: string, name: string, divisions: readonly Division[]): Promise<void>;
@@ -81,14 +81,23 @@ export interface AdminSource {
   transferPlayer(playerId: string, to: RosterPlace | null): Promise<void>;
   /** Donne sa couleur (#rrggbb) à l'écu d'une équipe, ou la retire (null). */
   changeTeamColor(teamId: string, color: string | null): Promise<void>;
+  /** Change les divisions d'une équipe : elle a désormais celles-ci, et elles seules. */
+  changeTeamDivisions(teamId: string, divisions: readonly Division[]): Promise<void>;
   /** Archive une équipe : ses joueurs la quittent. */
   archiveTeam(teamId: string): Promise<void>;
+  /** Restaure une équipe archivée, sans ses anciens joueurs. */
+  restoreTeam(teamId: string): Promise<void>;
   /** Les profils non fusionnés, par pseudo, avec leur compte Discord. */
   profiles(): Promise<AdminProfile[]>;
   /** Fusionne le profil en double dans celui qui reste. */
   mergePlayers(absorbedId: string, keptId: string): Promise<void>;
   /** Lie la carte à ce compte Discord, ou la délie (null). */
   linkDiscordAccount(playerId: string, discordUserId: string | null): Promise<void>;
+  /**
+   * Renomme un joueur : son ancien pseudo devient un alias. Refuse avec la raison `homonym` si un
+   * autre joueur est connu sous ce pseudo, sauf si l'admin l'accepte.
+   */
+  renamePlayer(playerId: string, nickname: string, homonymAccepted: boolean): Promise<void>;
   /** Le formulaire d'une édition : elle (ou null pour en créer une), les saisons, les joueurs. */
   editionForm(editionId: string | null): Promise<EditionForm>;
   /** Crée une édition et rend son identifiant. */
@@ -191,11 +200,16 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     createTeam: async (tag, name, divisions) => (await source()).createTeam(tag, name, divisions),
     transferPlayer: async (playerId, to) => (await source()).transferPlayer(playerId, to),
     changeTeamColor: async (teamId, color) => (await source()).changeTeamColor(teamId, color),
+    changeTeamDivisions: async (teamId, divisions) =>
+      (await source()).changeTeamDivisions(teamId, divisions),
     archiveTeam: async (teamId) => (await source()).archiveTeam(teamId),
+    restoreTeam: async (teamId) => (await source()).restoreTeam(teamId),
     profiles: async () => (await source()).profiles(),
     mergePlayers: async (absorbedId, keptId) => (await source()).mergePlayers(absorbedId, keptId),
     linkDiscordAccount: async (playerId, discordUserId) =>
       (await source()).linkDiscordAccount(playerId, discordUserId),
+    renamePlayer: async (playerId, nickname, homonymAccepted) =>
+      (await source()).renamePlayer(playerId, nickname, homonymAccepted),
     editionForm: async (editionId) => (await source()).editionForm(editionId),
     createEdition: async (details) => (await source()).createEdition(details),
     updateEdition: async (editionId, version, details) =>

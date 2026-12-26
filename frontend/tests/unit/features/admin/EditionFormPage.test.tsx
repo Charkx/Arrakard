@@ -30,6 +30,7 @@ function authAs(user: SignedInUser | null): AuthSource {
 
 const FORM: EditionForm = {
   edition: null,
+  knowsStartTime: true,
   seasons: [
     { id: 's-3', name: 'Saison 3', status: 'open' },
     { id: 's-2', name: 'Saison 2', status: 'closed' },
@@ -45,6 +46,7 @@ const LAN: NonNullable<EditionForm['edition']> = {
   subtitle: null,
   type: 'external_lan',
   date: '2026-11-28',
+  startTime: null,
   seasonId: null,
   prestige: 'normal',
   location: 'Poitiers',
@@ -81,10 +83,13 @@ function serving(form: EditionForm = FORM) {
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamDivisions: refused,
     archiveTeam: refused,
+    restoreTeam: refused,
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: vi.fn(() => Promise.resolve(form)),
     createEdition: vi.fn(() => Promise.resolve('e-new')),
     updateEdition: vi.fn(() => Promise.resolve()),
@@ -141,6 +146,7 @@ describe('le formulaire d’édition', () => {
       subtitle: null,
       type: 'inhouse',
       date: '2026-11-23',
+      startTime: null,
       seasonId: 's-3',
       prestige: 'normal',
       location: null,
@@ -174,6 +180,53 @@ describe('le formulaire d’édition', () => {
         streamed: true,
         capacity: 20,
       }),
+    );
+  });
+
+  it('saisit l’heure de début à la création', async () => {
+    const admin = serving();
+    openSite('/admin/editions/new', { auth: authAs(ADMIN), admin });
+
+    fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'IH #10' } });
+    fireEvent.change(screen.getByLabelText('Heure de début (Paris)'), {
+      target: { value: '20:30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer l’édition' }));
+
+    expect(admin.createEdition).toHaveBeenCalledWith(
+      expect.objectContaining({ startTime: '20:30' }),
+    );
+  });
+
+  it.each([
+    ['corrige', '21:00', '21:00'],
+    ['retire', '', null],
+  ])('%s l’heure de début d’une édition', async (_case, typed, sent) => {
+    const admin = serving({ ...FORM, edition: { ...LAN, startTime: '20:30' } });
+    openSite('/admin/editions/e-lan', { auth: authAs(ADMIN), admin });
+
+    const field = await screen.findByLabelText<HTMLInputElement>('Heure de début (Paris)');
+    expect(field.value).toBe('20:30');
+    fireEvent.change(field, { target: { value: typed } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    expect(admin.updateEdition).toHaveBeenCalledWith(
+      'e-lan',
+      4,
+      expect.objectContaining({ startTime: sent }),
+    );
+  });
+
+  it('ne propose ni n’envoie l’heure tant que la base en ligne ne la connaît pas', async () => {
+    const admin = serving({ ...FORM, knowsStartTime: false });
+    openSite('/admin/editions/new', { auth: authAs(ADMIN), admin });
+
+    fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'IH #10' } });
+    expect(screen.queryByLabelText('Heure de début (Paris)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Créer l’édition' }));
+
+    expect(admin.createEdition).toHaveBeenCalledWith(
+      expect.not.objectContaining({ startTime: null }),
     );
   });
 

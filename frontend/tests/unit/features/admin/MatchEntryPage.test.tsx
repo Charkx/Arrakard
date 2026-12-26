@@ -51,7 +51,7 @@ const EDITION: NonNullable<EditionForm['edition']> = {
   eventMvpPlayerId: null,
 };
 
-const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION };
+const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION, knowsStartTime: true };
 
 function serving(form: EditionForm = IH) {
   const refused = () => Promise.reject(new Error('Hors sujet.'));
@@ -73,10 +73,13 @@ function serving(form: EditionForm = IH) {
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamDivisions: refused,
     archiveTeam: refused,
+    restoreTeam: refused,
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: vi.fn(() => Promise.resolve(form)),
     createEdition: refused,
     updateEdition: refused,

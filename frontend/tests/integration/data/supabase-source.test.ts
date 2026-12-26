@@ -2,6 +2,7 @@ import {
   OFFICIAL_SCORING,
   project,
   rankLeaderboard,
+  shownCustomization,
   topRiser,
   V1_RATING_RULES,
 } from '@arrakis/backend/domain';
@@ -201,6 +202,28 @@ describe('lire le profil d’un joueur dans la base locale', () => {
       kills: played.reduce((total, p) => total + p.kills, 0),
     });
     expect(page.customization?.career.seasonRating?.rating).toBe(page.profile.season?.rating);
+  });
+
+  it('donne aux cartes des autres pages les champions et l’allure du profil (ADR 0055)', async () => {
+    const source = supabaseSource();
+    const { entries } = await source.loadLeaderboard();
+    const ids = entries.filter((e) => !e.archived).map((e) => e.playerId);
+
+    const details = await source.loadCardDetails(ids);
+
+    const profiles = await Promise.all(ids.map(async (id) => asPage(await source.loadPlayer(id))));
+    const expected = profiles.map(({ profile, customization }) => {
+      if (!customization) throw new Error('La vue des cartes manque dans la base locale.');
+      return [
+        profile.playerId,
+        {
+          champions: profile.season?.topChampions,
+          ...shownCustomization(customization.look, customization.career),
+        },
+      ] as const;
+    });
+    expect(details).toEqual(new Map(expected));
+    expect([...details.values()].every((card) => card.champions?.length)).toBe(true);
   });
 
   it('donne ses badges, ceux que calcule le domaine, avec leur édition', async () => {

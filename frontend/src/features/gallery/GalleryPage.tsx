@@ -6,6 +6,8 @@ import type { DataSource } from '../../data/data-source.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
+import { RoleAndTeam } from '../../shared/identity/RoleAndTeam.tsx';
+import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
@@ -83,17 +85,17 @@ export function GalleryPage() {
   );
 }
 
-function Season({ seasonName, players }: GalleryData) {
+function Season({ seasonName, players, teamColors }: GalleryData) {
   const { t } = useI18n();
   if (seasonName === null) return <p className="empty-state">{t('lb.season.none')}</p>;
   // Une saison dont tous les joueurs sont archivés n'a pas de carte non plus.
   if (galleryGroups(players).length === 0) {
     return <EmptyState title={t('lb.empty.start')}>{t('gallery.start.message')}</EmptyState>;
   }
-  return <Gallery players={players} />;
+  return <Gallery players={players} teamColors={teamColors} />;
 }
 
-function Gallery({ players }: { readonly players: readonly GalleryPlayer[] }) {
+function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamColors'>) {
   const { t } = useI18n();
   const { search, role, tier, sort, set } = useGalleryOptions();
   // Le routeur change l'adresse dans une transition, donc un peu après la
@@ -194,7 +196,7 @@ function Gallery({ players }: { readonly players: readonly GalleryPlayer[] }) {
           <ul className="gallery-cards" aria-label={t(`tier.${group.tier}`)}>
             {group.players.map((player) => (
               <li key={player.playerId}>
-                <MiniCard player={player} />
+                <MiniCard player={player} teamColors={teamColors} />
               </li>
             ))}
           </ul>
@@ -210,21 +212,35 @@ function PlayerCount({ count }: { readonly count: number }) {
   return <span>{t(`gallery.count.${form(count)}`, { n: count })}</span>;
 }
 
-/** La carte d'un joueur en petit : son palier, son pseudo, son rôle, son équipe, sa note. */
-function MiniCard({ player }: { readonly player: GalleryPlayer }) {
+/**
+ * La carte d'un joueur en petit : son palier, son pseudo, son rôle, son équipe, sa note. Toute la
+ * carte mène au profil : le lien du pseudo s'étend sur elle, et celui de l'équipe passe devant.
+ */
+function MiniCard({
+  player,
+  teamColors,
+}: {
+  readonly player: GalleryPlayer;
+  readonly teamColors: readonly TeamWithColor[];
+}) {
   const { t } = useI18n();
   const { playerId, nickname, tier, teamTag, rating } = player;
-  const role = t(`lb.role.${player.role}`);
   return (
-    <Link className={`gallery-card gallery-card--${tier}`} to={`/player/${playerId}`}>
+    <div className={`gallery-card gallery-card--${tier}`}>
       <PlayerAvatar nickname={nickname} tier={tier} />
       <span className="gallery-card-player">
-        <PlayerName nickname={nickname} />
+        <PlayerName nickname={nickname}>
+          <Link to={`/player/${playerId}`}>{nickname}</Link>
+        </PlayerName>
         <span className="gallery-card-role">
-          {teamTag === null ? role : `${role} · ${teamTag}`}
+          <RoleAndTeam
+            role={t(`lb.role.${player.role}`)}
+            teamTag={teamTag}
+            teamColors={teamColors}
+          />
         </span>
       </span>
       <span className="gallery-card-rating">{rating}</span>
-    </Link>
+    </div>
   );
 }

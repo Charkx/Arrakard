@@ -51,10 +51,15 @@ function serving(profiles: AdminProfile[] = PROFILES) {
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamDivisions: refused,
     archiveTeam: refused,
+    restoreTeam: refused,
     profiles: vi.fn(() => Promise.resolve(profiles)),
     mergePlayers: vi.fn(() => Promise.resolve()),
     linkDiscordAccount: vi.fn(() => Promise.resolve()),
+    renamePlayer: vi.fn((_playerId: string, _nickname: string, _homonymAccepted: boolean) =>
+      Promise.resolve(),
+    ),
     editionForm: () => Promise.reject(new Error('Hors sujet.')),
     createEdition: () => Promise.reject(new Error('Hors sujet.')),
     updateEdition: () => Promise.reject(new Error('Hors sujet.')),
@@ -204,6 +209,114 @@ describe('la page des profils', () => {
   });
 });
 
+describe('renommer un joueur', () => {
+  /** Demande de renommer Zéphyr. */
+  const askToRename = async (nickname: string) => {
+    const panel = within(await screen.findByRole('region', { name: 'Renommer un joueur' }));
+    fireEvent.change(panel.getByLabelText('Joueur à renommer'), { target: { value: 'p-zephyr' } });
+    fireEvent.change(panel.getByLabelText('Nouveau pseudo'), { target: { value: nickname } });
+    press(panel.getByRole('button', { name: 'Renommer' }));
+    return panel;
+  };
+
+  /** Le serveur connaît un autre joueur sous ce pseudo : il attend la réponse de l'admin. */
+  const withHomonym = () => {
+    const admin = serving();
+    admin.renamePlayer.mockImplementation((_playerId, _nickname, homonymAccepted) =>
+      homonymAccepted
+        ? Promise.resolve()
+        : Promise.reject(new CommandFailed('Un autre joueur porte ce pseudo.', 'homonym')),
+    );
+    return admin;
+  };
+
+  it('envoie le nouveau pseudo, puis montre le joueur renommé et un champ vide', async () => {
+    const admin = serving();
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+    admin.renamePlayer.mockImplementation(() => {
+      admin.profiles.mockResolvedValue(
+        PROFILES.map((p) => (p.id === 'p-zephyr' ? { ...p, nickname: 'Mistral' } : p)),
+      );
+      return Promise.resolve();
+    });
+
+    const panel = await askToRename('Mistral');
+
+    expect(await panel.findByRole('option', { name: 'Mistral' })).toBeTruthy();
+    expect(admin.renamePlayer.mock.calls).toEqual([['p-zephyr', 'Mistral', false]]);
+    expect(panel.getByLabelText<HTMLInputElement>('Nouveau pseudo').value).toBe('');
+  });
+
+  it('garde le joueur choisi d’office, même si son nouveau pseudo le déplace dans la liste', async () => {
+    const admin = serving();
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+    const panel = within(await screen.findByRole('region', { name: 'Renommer un joueur' }));
+    const select = panel.getByLabelText<HTMLSelectElement>('Joueur à renommer');
+    const first = select.value;
+    admin.renamePlayer.mockImplementation(() => {
+      const renamed = PROFILES.map((p) => (p.id === first ? { ...p, nickname: 'Zzz' } : p));
+      admin.profiles.mockResolvedValue([
+        ...renamed.filter((p) => p.id !== first),
+        ...renamed.filter((p) => p.id === first),
+      ]);
+      return Promise.resolve();
+    });
+
+    fireEvent.change(panel.getByLabelText('Nouveau pseudo'), { target: { value: 'Zzz' } });
+    press(panel.getByRole('button', { name: 'Renommer' }));
+
+    await panel.findByRole('option', { name: 'Zzz' });
+    expect(select.value).toBe(first);
+  });
+
+  it('dit pourquoi le serveur refuse un pseudo, et garde la saisie', async () => {
+    const admin = serving();
+    admin.renamePlayer.mockRejectedValue(
+      new CommandFailed('Le joueur porte déjà ce pseudo.', 'already_done'),
+    );
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+
+    const panel = await askToRename('Zéphyr');
+
+    expect(
+      await panel.findByText('Le serveur a refusé : Le joueur porte déjà ce pseudo.'),
+    ).toBeTruthy();
+    expect(panel.getByLabelText<HTMLInputElement>('Nouveau pseudo').value).toBe('Zéphyr');
+  });
+
+  it('prévient d’un homonyme, et ne renomme qu’après confirmation', async () => {
+    const admin = withHomonym();
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+
+    const panel = await askToRename('Brise');
+    const question = await panel.findByText(/Renommer Zéphyr en « Brise » \?/);
+    expect(document.activeElement?.contains(question)).toBe(true);
+    expect(panel.queryByRole('alert')).toBeNull();
+    press(panel.getByRole('button', { name: 'Oui, renommer' }));
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(panel.getByRole('button', { name: 'Renommer' }));
+    });
+    expect(admin.renamePlayer.mock.calls).toEqual([
+      ['p-zephyr', 'Brise', false],
+      ['p-zephyr', 'Brise', true],
+    ]);
+    expect(panel.getByLabelText<HTMLInputElement>('Nouveau pseudo').value).toBe('');
+  });
+
+  it('annule un homonyme : rien n’est renommé, le focus et la saisie reviennent', async () => {
+    const admin = withHomonym();
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+
+    const panel = await askToRename('Brise');
+    press(await panel.findByRole('button', { name: 'Annuler' }));
+
+    expect(document.activeElement).toBe(panel.getByRole('button', { name: 'Renommer' }));
+    expect(panel.getByLabelText<HTMLInputElement>('Nouveau pseudo').value).toBe('Brise');
+    expect(admin.renamePlayer).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('le focus, sur la page des profils', () => {
   /** Ouvre la question « Fusionner Brise dans Zéphyr ? ». */
   const askToMerge = async () => {
@@ -247,7 +360,9 @@ describe('le focus, sur la page des profils', () => {
     press(unlink);
 
     await vi.waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByRole('textbox'));
+      expect(document.activeElement).toBe(
+        screen.getByRole('textbox', { name: 'Identifiant Discord (17 à 20 chiffres)' }),
+      );
     });
   });
 });

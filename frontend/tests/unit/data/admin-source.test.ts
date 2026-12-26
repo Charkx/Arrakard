@@ -19,15 +19,19 @@ describe('lazyAdminSource', () => {
         activeSeason: () => Promise.resolve({ id: 's-3', name: 'Saison 3' }),
         openSeason: () => Promise.resolve(),
         closeSeason: () => Promise.resolve(),
-        rosters: () => Promise.resolve({ teams: [], players: [] }),
+        rosters: () => Promise.resolve({ teams: [], archivedTeams: [], players: [] }),
         createTeam: () => Promise.resolve(),
         transferPlayer: () => Promise.resolve(),
         changeTeamColor: () => Promise.resolve(),
+        changeTeamDivisions: () => Promise.resolve(),
         archiveTeam: () => Promise.resolve(),
+        restoreTeam: () => Promise.resolve(),
         profiles: () => Promise.resolve([]),
         mergePlayers: () => Promise.resolve(),
         linkDiscordAccount: () => Promise.resolve(),
-        editionForm: () => Promise.resolve({ edition: null, seasons: [], players: [] }),
+        renamePlayer: () => Promise.resolve(),
+        editionForm: () =>
+          Promise.resolve({ edition: null, seasons: [], players: [], knowsStartTime: true }),
         createEdition: () => Promise.resolve('e-new'),
         updateEdition: () => Promise.resolve(),
         archiveEdition: () => Promise.resolve(),
@@ -94,13 +98,16 @@ describe('lazyAdminSource', () => {
     expect(await admin.activeSeason()).toEqual({ id: 's-3', name: 'Saison 3' });
     await admin.openSeason('Saison 4', 2027);
     await admin.closeSeason('s-3');
-    expect(await admin.rosters()).toEqual({ teams: [], players: [] });
+    expect(await admin.rosters()).toEqual({ teams: [], archivedTeams: [], players: [] });
     await admin.createTeam('ARK', 'Arrakis', ['div1']);
     await admin.transferPlayer('p-1', null);
+    await admin.changeTeamDivisions('t-1', ['div2']);
     await admin.archiveTeam('t-1');
+    await admin.restoreTeam('t-1');
     expect(await admin.profiles()).toEqual([]);
     await admin.mergePlayers('p-1', 'p-2');
     await admin.linkDiscordAccount('p-1', null);
+    await admin.renamePlayer('p-1', 'Mistral', false);
     expect((await admin.editionForm(null)).edition).toBeNull();
     expect(
       await admin.createEdition({
