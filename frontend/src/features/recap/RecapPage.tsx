@@ -6,7 +6,7 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import type { RecapData } from '../../shared/recap/recap.ts';
-import { RecapResults, RecapRisers } from '../../shared/recap/RecapParts.tsx';
+import { RecapPlayers, RecapResults } from '../../shared/recap/RecapParts.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import './recap.css';
 
@@ -83,7 +83,7 @@ function Recap({ recap }: { readonly recap: RecapData }) {
         ) : (
           <div className="recap-columns">
             <RecapResults recap={recap} />
-            <RecapRisers risers={recap.risers} />
+            <RecapPlayers recap={recap} />
           </div>
         )}
       </Block>

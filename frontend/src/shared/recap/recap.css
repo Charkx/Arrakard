@@ -35,7 +35,7 @@
 }
 
 .recap-mvp a,
-.recap-risers a {
+.recap-list a {
   color: var(--ink);
 }
 
@@ -54,13 +54,19 @@
   color: var(--ink-3);
 }
 
-.recap-risers {
+.recap-players {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.recap-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.recap-risers li {
+.recap-list li {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -68,11 +74,11 @@
   border-bottom: 1px solid var(--line);
 }
 
-.recap-risers li:last-child {
+.recap-list li:last-child {
   border-bottom: 0;
 }
 
-.recap-risers .ak-player-name {
+.recap-list .ak-player-name {
   flex: 1;
 }
 
@@ -87,12 +93,40 @@
   color: var(--ink-3);
 }
 
-.recap-gain {
+.recap-gain,
+.recap-rating {
   min-width: 3ch;
   text-align: right;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.recap-gain {
   color: var(--positive);
+}
+
+.recap-rating {
+  color: var(--ink);
+}
+
+/* Les nouveaux de trop sur l'accueil, à déplier. */
+.recap-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  cursor: pointer;
+}
+
+.recap-fold > summary::before {
+  /* Un décor : le texte vide après la barre le tait aux lecteurs d'écran. */
+  content: '+' / '';
+  width: var(--space-4);
+}
+
+.recap-fold[open] > summary::before {
+  content: '−' / '';
 }
 
 .recap-none {

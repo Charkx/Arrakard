@@ -100,7 +100,7 @@ describe('projectRecaps', () => {
     const recap = recapOf(published(facts(e1, e2), aPublication('p1', 'e2', 1, EIGHT)), 'p1');
 
     expect(recap.risers.map((r) => r.playerId)).toEqual(['zephyr']);
-    expect(recap.newcomerCount).toBe(0);
+    expect(recap.newcomers).toEqual([]);
   });
 
   it('range ceux qui montent de la plus grosse hausse à la plus petite, sans ceux qui baissent', () => {
@@ -149,7 +149,48 @@ describe('projectRecaps', () => {
 
     const recap = recapOf(published(facts(e1), aPublication('p1', 'e1', 1, [1, 2, 3, 4])), 'p1');
 
-    expect(recap).toMatchObject({ risers: [], tierChangeCount: 0, newcomerCount: 1 });
+    expect(recap).toMatchObject({
+      risers: [],
+      tierChangeCount: 0,
+      newcomers: [{ playerId: 'zephyr' }],
+    });
+  });
+
+  it('nomme les nouveaux avec leur note et leur palier, de la meilleure note à la plus basse', () => {
+    const e1 = anEdition('e1', {}, times(4, [weak('sirocco'), strong('zephyr'), weak('mistral')]));
+    const drafts = { editionId: 'e1', ...matchesOf('e1', times(4, [strong('zephyr')]), 0) };
+    const [zephyr] = previewPublication(
+      facts(anEdition('e1', {}, [])),
+      drafts,
+      V1_RATING_RULES,
+    ).players;
+
+    const recap = recapOf(published(facts(e1), aPublication('p1', 'e1', 1, [1, 2, 3, 4])), 'p1');
+
+    // À note égale, par identifiant. 60 est la note plancher.
+    expect(recap.newcomers).toEqual([
+      { playerId: 'zephyr', rating: zephyr?.ratingAfter, tier: zephyr?.tierAfter },
+      { playerId: 'mistral', rating: 60, tier: 'bronze' },
+      { playerId: 'sirocco', rating: 60, tier: 'bronze' },
+    ]);
+  });
+
+  /** Zéphyr reçoit sa première note avec p1, puis baisse avec p2. */
+  const newThenDown = () =>
+    published(
+      facts(anEdition('e1', {}, [...times(4, [strong('zephyr')]), ...times(8, [weak('zephyr')])])),
+      aPublication('p1', 'e1', 1, [1, 2, 3, 4]),
+      aPublication('p2', 'e1', 2, [5, 6, 7, 8, 9, 10, 11, 12]),
+    );
+
+  it('un nouveau ne l’est qu’une fois par saison', () => {
+    const all = newThenDown();
+
+    expect(['p1', 'p2'].map((id) => recapOf(all, id).newcomers.length)).toEqual([1, 0]);
+  });
+
+  it('un nouveau qui baisse ensuite n’est pas nommé dans le récap de sa baisse', () => {
+    expect(JSON.stringify(recapOf(newThenDown(), 'p2'))).not.toContain('zephyr');
   });
 
   it('une édition hors saison ne change aucune note : le récap reste lisible', () => {
@@ -164,7 +205,7 @@ describe('projectRecaps', () => {
       eventMvpPlayerId: null,
       risers: [],
       tierChangeCount: 0,
-      newcomerCount: 0,
+      newcomers: [],
     });
   });
 
@@ -176,6 +217,18 @@ describe('projectRecaps', () => {
 
     expect(recapOf(published(facts(e1, e2), publication), 'p1').risers).toHaveLength(1);
     expect(recapOf(published(facts(e1, corrected), publication), 'p1').risers).toEqual([]);
+  });
+
+  it('corriger un match publié met à jour les nouveaux : leur note, et qui en est un', () => {
+    const publication = aPublication('p1', 'e1', 1, [1, 2, 3, 4]);
+    const newcomers = (...perfs: PerfSpec[]) =>
+      recapOf(published(facts(anEdition('e1', {}, times(4, perfs))), publication), 'p1').newcomers;
+
+    const [entered] = newcomers(strong('zephyr'));
+
+    expect(entered?.rating).toBeGreaterThan(60);
+    expect(newcomers(weak('zephyr'))).toEqual([{ playerId: 'zephyr', rating: 60, tier: 'bronze' }]);
+    expect(newcomers(weak('mistral')).map((n) => n.playerId)).toEqual(['mistral']);
   });
 
   describe('le MVP de soirée (ADR 0048)', () => {

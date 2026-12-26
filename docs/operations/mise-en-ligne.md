@@ -270,6 +270,7 @@ dépôt, ni dans une conversation.
    | Les chaînes Twitch (#89)                                                                                                                                                                       | Leur liste s'affiche, mais ne se change pas. La clé s'installe [à part](#suivre-des-chaînes-twitch). |
    | L'inscription ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)), retirer un inscrit (#120), personnaliser sa carte ([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)) | Leurs boutons échouent, si leur fonction n'a jamais été envoyée.                                     |
    | Le bilan de saison ([ADR 0063](../adr/0063-le-bilan-de-saison.md))                                                                                                                             | L'album dit qu'il n'est pas disponible, jusqu'à la première commande qui recalcule.                  |
+   | Les nouveaux nommés dans les récaps ([ADR 0070](../adr/0070-le-recap-nomme-les-nouveaux.md))                                                                                                   | Les récaps disent combien ils sont, sans leurs noms, jusqu'à la première commande qui recalcule.     |
 
    L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
    puis sa migration. **Ce n'est plus possible** : ces deux fonctions lisent maintenant les

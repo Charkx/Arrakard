@@ -16,9 +16,18 @@ export interface Riser {
   readonly tierUp: boolean;
 }
 
+/** Un nouveau (glossaire) : la publication lui donne sa première note de la saison. */
+export interface Newcomer {
+  readonly playerId: string;
+  /** Cette première note, et son palier. */
+  readonly rating: number;
+  readonly tier: Tier;
+}
+
 /**
  * Récap (glossaire) : ce qu'une publication a changé, montré à tous. Il est
- * public, donc il ne nomme pas les joueurs qui baissent : il les compte.
+ * public, donc il ne nomme pas les joueurs qui baissent : il les compte. Il
+ * nomme ceux qui montent et les nouveaux (ADR 0070).
  */
 export interface Recap {
   readonly publicationId: string;
@@ -31,8 +40,8 @@ export interface Recap {
   readonly risers: readonly Riser[];
   /** Les joueurs qui changent de palier, à la hausse ou à la baisse. */
   readonly tierChangeCount: number;
-  /** Les joueurs qui reçoivent leur première note de la saison : ni hausse, ni changement de palier. */
-  readonly newcomerCount: number;
+  /** Ni hausse, ni changement de palier ; de la meilleure note à la plus basse. */
+  readonly newcomers: readonly Newcomer[];
 }
 
 /** Un joueur qui avait déjà une note dans la saison : il peut monter, baisser, changer de palier. */
@@ -98,7 +107,14 @@ function recap(
         tierUp: tierAfter !== tierBefore,
       })),
     tierChangeCount: players.filter(changesTier).length,
-    newcomerCount: players.filter(isNewcomer).length,
+    newcomers: players
+      .filter(isNewcomer)
+      .map(({ playerId, ratingAfter, tierAfter }) => ({
+        playerId,
+        rating: ratingAfter,
+        tier: tierAfter,
+      }))
+      .sort((a, b) => b.rating - a.rating || compareStrings(a.playerId, b.playerId)),
   };
 }
 

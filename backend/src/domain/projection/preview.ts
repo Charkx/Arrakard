@@ -42,8 +42,10 @@ export const changesTier = (row: BeforeAfter): boolean =>
   ratingChange(row) !== null && row.tierBefore !== row.tierAfter;
 
 /** Reçoit-il sa première note de la saison ? */
-export const isNewcomer = ({ ratingBefore, ratingAfter }: BeforeAfter): boolean =>
-  ratingBefore === null && ratingAfter !== null;
+export const isNewcomer = <T extends BeforeAfter>(
+  row: T,
+): row is T & { readonly ratingAfter: number; readonly tierAfter: Tier } =>
+  row.ratingBefore === null && row.ratingAfter !== null;
 
 /** Aperçu (glossaire) : ce que publier les brouillons d'une édition changera. */
 export interface PublicationPreview {

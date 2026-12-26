@@ -320,6 +320,8 @@ erDiagram
   publications ||--o| publication_recaps : "récap"
   publication_recaps ||--o{ recap_risers : "qui monte"
   players ||--o{ recap_risers : ""
+  publication_recaps ||--o{ recap_newcomers : "nouveaux"
+  players ||--o{ recap_newcomers : ""
   publications ||--o{ player_timeline : "frise"
   players ||--o{ player_timeline : ""
   seasons ||--o{ season_rewards : "récompenses"
@@ -373,6 +375,12 @@ erDiagram
     int rating_after
     text tier
     bool tier_up
+  }
+  recap_newcomers {
+    uuid publication_id PK,FK
+    uuid player_id PK,FK
+    int rating
+    text tier
   }
   player_timeline {
     uuid publication_id PK,FK
@@ -468,6 +476,7 @@ sa saison (`player_matches_view`).
 | `player_card_view`           | Profil, cartes                                         | Ses choix affichables (titre, fond, compte Riot principal) et son parcours, qui débloque les titres (ADR 0055)                                                                                                                                              |
 | `recap_view`                 | Récap, Accueil, Édition                                | Une ligne par publication : sa date, son édition, le vainqueur, le MVP, les comptes de paliers et de nouveaux, et si tous ses matchs ont été supprimés ([ADR 0044](../adr/0044-le-recap-est-une-projection-publique.md)).                                   |
 | `recap_risers_view`          | Récap, Accueil, Édition                                | Une ligne par joueur qui monte : son pseudo, sa note avant et après, son palier.                                                                                                                                                                            |
+| `recap_newcomers_view`       | Récap, Accueil                                         | Une ligne par nouveau : son pseudo, sa première note de la saison, son palier ([ADR 0070](../adr/0070-le-recap-nomme-les-nouveaux.md)).                                                                                                                     |
 | `player_timeline_view`       | Profil                                                 | Une ligne par joueur et par publication où il a joué : l'édition, sa note avant et après, ce que sa carte montrait ([ADR 0056](../adr/0056-la-frise-est-une-projection-par-publication.md)).                                                                |
 | `player_badges_view`         | Profil                                                 | Une ligne par joueur, par badge et par édition : combien de fois, l'édition et les faits de son statut ([ADR 0061](../adr/0061-les-badges-sont-une-projection-par-edition.md)).                                                                             |
 | `patch_notes_view`           | Notes de patch, Profil, Espace admin                   | Une ligne par note de patch, avec son numéro de formule ; jamais son auteur (ADR 0060). La page des notes de patch lit l'avant/après dans la table `patch_note_shifts`, et le pseudo dans `player_profile_view`.                                            |

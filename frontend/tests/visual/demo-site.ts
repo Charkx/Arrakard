@@ -263,6 +263,31 @@ const ROSTERS: Readonly<Record<string, readonly string[]>> = {
 const playerIdOf = (nickname: string) =>
   PLAYERS.find((player) => player.nickname === nickname)?.playerId ?? `p-${nickname}`;
 
+/** Les nouveaux d'un récap, de la meilleure première note à la plus basse. */
+const demoNewcomers = (...newcomers: readonly (readonly [string, number])[]) =>
+  newcomers.map(([nickname, rating]) => ({
+    playerId: playerIdOf(nickname),
+    nickname,
+    rating,
+    tier: tierOf(rating),
+  }));
+
+/** La première soirée d'une saison : personne ne monte, tous les joueurs sont nouveaux. */
+const FIRST_NIGHT_RECAP = aHomeRecap({
+  publicationId: 'r-premiere',
+  risers: [],
+  tierChangeCount: 0,
+  newcomerCount: 24,
+  newcomers: demoNewcomers(
+    ['Hauban', 91],
+    ['Apprentitimonierdugrandlarge', 86],
+    ['Lanterne', 84],
+    ['Capitaine-au-long-cours', 79],
+    ['Misaine', 77],
+    ...Array.from({ length: 19 }, (_, i) => [`Matelot-${String(i + 1)}`, 76 - i] as const),
+  ),
+});
+
 /** Un match entre deux équipes ; le MVP est un joueur de l'équipe gagnante. */
 function aDemoMatch(
   matchNumber: number,
@@ -1077,8 +1102,10 @@ export const DEMO_SITE: SiteData = {
       ],
       tierChangeCount: 3,
       newcomerCount: 1,
+      newcomers: demoNewcomers(['Grappin', 68]),
       emptied: false,
     },
+    'r-premiere': FIRST_NIGHT_RECAP,
   },
 };
 
@@ -1122,6 +1149,7 @@ const HOME_RECAP = aHomeRecap({
   eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
   tierChangeCount: 9,
   newcomerCount: 1,
+  newcomers: demoNewcomers(['Grappin', 68]),
   risers: (
     [
       ['Misaine', 72, 86],
@@ -1211,9 +1239,11 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
       eventMvpRole: null,
       tierChangeCount: 1,
       newcomerCount: 0,
+      newcomers: [],
       risers: HOME_RECAP.risers.slice(0, 2),
     },
   },
+  'premiere-soiree': { ...HOME, lastRecap: FIRST_NIGHT_RECAP },
   // Un nom d'équipe et un pseudo très longs ; personne ne monte.
   'recap-noms-longs': {
     ...HOME,
@@ -1223,6 +1253,8 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
       final: { winner: 'Les Gardiens du Grand Large', loser: 'Targon', wins: 1, losses: 0 },
       eventMvp: { playerId: 'p-apprenti', nickname: 'Apprentitimonierdugrandlarge' },
       risers: [],
+      // Une base sans la vue des nouveaux : leur nombre, sans leurs noms (ADR 0070).
+      newcomers: [],
     },
   },
   'deux-classes': { ...HOME, players: entries.slice(0, 2) },

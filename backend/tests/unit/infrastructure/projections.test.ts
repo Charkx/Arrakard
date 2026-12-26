@@ -49,7 +49,7 @@ describe('toProjectionRows', () => {
     expect(rows.edition_standings[0]).toMatchObject({ team: 'ARK', champion: 'Ornn', wins: 1 });
   });
 
-  it('écrit un récap par publication, et une ligne par joueur qui monte', () => {
+  it('écrit un récap par publication, une ligne par joueur qui monte et une par nouveau', () => {
     const base = project(toFacts(FIXTURE_ROWS), V1_RATING_RULES);
     const riser = {
       playerId: ZEPHYR_ID,
@@ -65,10 +65,13 @@ describe('toProjectionRows', () => {
       eventMvpPlayerId: ZEPHYR_ID,
       risers: [riser],
       tierChangeCount: 2,
-      newcomerCount: 1,
-    };
+      newcomers: [{ playerId: SIROCCO_ID, rating: 64, tier: 'bronze' }],
+    } as const;
 
-    const { publication_recaps, recap_risers } = toProjectionRows({ ...base, recaps: [recap] });
+    const { publication_recaps, recap_risers, recap_newcomers } = toProjectionRows({
+      ...base,
+      recaps: [recap],
+    });
 
     expect(publication_recaps).toEqual([
       {
@@ -89,6 +92,9 @@ describe('toProjectionRows', () => {
         tier: 'gold',
         tier_up: true,
       },
+    ]);
+    expect(recap_newcomers).toEqual([
+      { publication_id: 'p1', player_id: SIROCCO_ID, rating: 64, tier: 'bronze' },
     ]);
   });
 

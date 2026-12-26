@@ -104,7 +104,7 @@ export { changesTier, isNewcomer, previewPublication, ratingChange } from './pro
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
 export { compareRisers, topRiser } from './projection/recap.ts';
-export type { Recap, Riser } from './projection/recap.ts';
+export type { Newcomer, Recap, Riser } from './projection/recap.ts';
 export type { TimelineStep } from './projection/timeline.ts';
 export type { BadgeAward } from './projection/badges.ts';
 export { BADGE_KINDS, BADGE_RARITIES, badgeRarity, collectBadges } from './badge/badge.ts';
