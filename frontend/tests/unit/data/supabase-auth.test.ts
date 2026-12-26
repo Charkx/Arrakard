@@ -613,6 +613,49 @@ describe('les matchs à venir, lus et envoyés par un admin (ADR 0062)', () => {
     ]);
   });
 });
+describe('les équipes, lues et envoyées par un admin', () => {
+  it('se lisent avec les équipes archivées à part', async () => {
+    const aRow = (id: string, tag: string, archived_at: string | null) => ({
+      id,
+      tag,
+      name: `Équipe ${tag}`,
+      divisions: ['div2'],
+      color: null,
+      archived_at,
+    });
+    record({
+      teams: () =>
+        Response.json([aRow('t-1', 'MAR', '2026-12-01T10:00:00Z'), aRow('t-2', 'PHA', null)]),
+      players: () => Response.json([]),
+      team_memberships: () => Response.json([]),
+    });
+
+    const { teams, archivedTeams } = await supabaseSession(CONFIG).admin.rosters();
+
+    expect(teams.map(({ tag }) => tag)).toEqual(['PHA']);
+    expect(archivedTeams).toEqual([
+      { id: 't-1', tag: 'MAR', name: 'Équipe MAR', divisions: ['div2'], color: null },
+    ]);
+  });
+
+  it('changent de division et se restaurent par les commandes du serveur', async () => {
+    const ok = () => Response.json({ teamId: 't-1' });
+    const sent = record({ 'change-team-divisions': ok, 'restore-team': ok });
+    const { admin } = supabaseSession(CONFIG);
+
+    await admin.changeTeamDivisions('t-1', ['div1']);
+    await admin.restoreTeam('t-1');
+
+    expect(sent).toMatchObject([
+      {
+        path: '/functions/v1/change-team-divisions',
+        body: { organizationId: 'o-1', teamId: 't-1', divisions: ['div1'] },
+      },
+      { path: '/functions/v1/restore-team', body: { organizationId: 'o-1', teamId: 't-1' } },
+    ]);
+  });
+});
+
 describe('les chaînes suivies', () => {
   it('se lisent dans l’ordre choisi par les admins', async () => {
     record({ followed_channels: () => Response.json([{ login: 'deux' }, { login: 'un' }]) });

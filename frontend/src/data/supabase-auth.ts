@@ -377,12 +377,17 @@ export function supabaseSession(
       const [teams, players, stints, colors] = await Promise.all([
         db
           .from('teams')
-          .select('id, tag, name, divisions')
+          .select('id, tag, name, divisions, archived_at')
           .eq('organization_id', organization)
-          .is('archived_at', null)
           .order('tag')
           .overrideTypes<
-            { id: string; tag: string; name: string; divisions: Division[] }[],
+            {
+              id: string;
+              tag: string;
+              name: string;
+              divisions: Division[];
+              archived_at: string | null;
+            }[],
             { merge: false }
           >(),
         db
@@ -417,8 +422,16 @@ export function supabaseSession(
       );
       if (colors.error && colors.error.code !== UNKNOWN_COLUMN) throw colors.error;
       const colorOfTeam = new Map(colors.data?.map((team) => [team.id, team.color]));
+      const teamsWhere = (archived: boolean) =>
+        teams.data
+          .filter((team) => (team.archived_at !== null) === archived)
+          .map(({ archived_at: _archivedAt, ...team }) => ({
+            ...team,
+            color: colorOfTeam.get(team.id) ?? null,
+          }));
       return {
-        teams: teams.data.map((team) => ({ ...team, color: colorOfTeam.get(team.id) ?? null })),
+        teams: teamsWhere(false),
+        archivedTeams: teamsWhere(true),
         players: players.data.map((p) => ({ ...p, place: places.get(p.id) ?? null })),
       };
     },
@@ -431,8 +444,14 @@ export function supabaseSession(
     changeTeamColor: async (teamId, color) => {
       await command('change-team-color', { teamId, color });
     },
+    changeTeamDivisions: async (teamId, divisions) => {
+      await command('change-team-divisions', { teamId, divisions });
+    },
     archiveTeam: async (teamId) => {
       await command('archive-team', { teamId });
+    },
+    restoreTeam: async (teamId) => {
+      await command('restore-team', { teamId });
     },
     async profiles() {
       // Le compte Discord n'est pas public : une fonction réservée aux admins (ADR 0034).

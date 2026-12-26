@@ -94,11 +94,13 @@ function serving(
       season = null;
       return Promise.resolve();
     }),
-    rosters: () => Promise.resolve({ teams: [], players: [] }),
+    rosters: () => Promise.resolve({ teams: [], archivedTeams: [], players: [] }),
     createTeam: () => Promise.resolve(),
     transferPlayer: () => Promise.resolve(),
     changeTeamColor: () => Promise.resolve(),
+    changeTeamDivisions: () => Promise.resolve(),
     archiveTeam: () => Promise.resolve(),
+    restoreTeam: () => Promise.resolve(),
     profiles: () => Promise.resolve([]),
     mergePlayers: () => Promise.resolve(),
     linkDiscordAccount: () => Promise.resolve(),

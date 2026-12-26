@@ -735,6 +735,13 @@ const fr = {
   'admin.teams.confirm':
     'Archiver {team} ? Ses joueurs la quittent aujourd’hui ; son historique reste.',
   'admin.teams.confirmYes': 'Oui, archiver',
+  'admin.teams.divisionsSave': 'Enregistrer les divisions',
+  'admin.teams.archived': 'Équipes archivées',
+  'admin.teams.restore': 'Restaurer',
+  'admin.teams.restoreLabel': 'Restaurer {team}',
+  'admin.teams.restoreConfirm':
+    'Restaurer {team} ? Elle revient avec son historique, mais sans ses anciens joueurs : il faudra les y transférer.',
+  'admin.teams.restoreYes': 'Oui, restaurer',
   'admin.profiles.nav': 'Profils et Discord →',
   'admin.profiles.title': 'Profils et Discord',
   'admin.profiles.error': 'Impossible de charger les profils.',
@@ -1894,6 +1901,13 @@ const en: Record<TextKey, string> = {
   'admin.teams.archive': 'Archive',
   'admin.teams.confirm': 'Archive {team}? Its players leave it today; its history stays.',
   'admin.teams.confirmYes': 'Yes, archive it',
+  'admin.teams.divisionsSave': 'Save the divisions',
+  'admin.teams.archived': 'Archived teams',
+  'admin.teams.restore': 'Restore',
+  'admin.teams.restoreLabel': 'Restore {team}',
+  'admin.teams.restoreConfirm':
+    'Restore {team}? It comes back with its history, but without its former players: you will have to transfer them back.',
+  'admin.teams.restoreYes': 'Yes, restore it',
   'admin.profiles.nav': 'Profiles and Discord →',
   'admin.profiles.title': 'Profiles and Discord',
   'admin.profiles.error': 'Could not load the profiles.',

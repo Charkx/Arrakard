@@ -1068,6 +1068,30 @@ test('la copie acceptée met le lien du récap dans le presse-papiers et le dit'
   await page.screenshot({ path: 'screens/desktop/accueil-recap-copie.png', fullPage: true });
 });
 
+/** Restaurer une équipe archivée (#235) : ce que dit la confirmation. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, restaurer une équipe se confirme au clavier`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/admin/teams', 'carte');
+    const restore = page.getByRole('button', { name: 'Restaurer EMB' });
+    await restore.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.admin-confirm:focus')).toContainText('sans ses anciens joueurs');
+    await page.screenshot({
+      path: `screens/${folder}/admin-equipes-restaurer.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(restore).toBeFocused();
+  });
+}
+
 /** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
