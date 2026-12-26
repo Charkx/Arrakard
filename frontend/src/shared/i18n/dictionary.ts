@@ -927,6 +927,11 @@ const fr = {
   'admin.match.problem.missingChampion': 'Aucun champion au {role} du côté {side}.',
   'admin.match.problem.samePlayerTwice': '{player} est saisi deux fois.',
   'admin.match.save': 'Enregistrer en brouillon',
+  'admin.match.clear': 'Tout vider',
+  'admin.match.confirmClear': 'Tout vider ? Ce que tu as saisi pour ce match sera perdu.',
+  'admin.match.clearYes': 'Oui, tout vider',
+  'admin.match.lastMatchUnread':
+    'Les équipes et les joueurs du dernier match n’ont pas pu être repris : saisis-les à la main.',
   'admin.match.saved': 'Match {n} enregistré en brouillon : il sera visible après la publication.',
   'admin.matches.title': 'Matchs',
   'admin.matches.draft': 'Brouillon',
@@ -2143,6 +2148,11 @@ const en: Record<TextKey, string> = {
   'admin.match.problem.missingChampion': 'No champion at {role} on side {side}.',
   'admin.match.problem.samePlayerTwice': '{player} is entered twice.',
   'admin.match.save': 'Save as draft',
+  'admin.match.clear': 'Clear all',
+  'admin.match.confirmClear': 'Clear all? What you entered for this match will be lost.',
+  'admin.match.clearYes': 'Yes, clear all',
+  'admin.match.lastMatchUnread':
+    'The teams and players of the last match could not be loaded: enter them by hand.',
   'admin.match.saved': 'Match {n} saved as a draft: it will show once published.',
   'admin.matches.title': 'Matches',
   'admin.matches.draft': 'Draft',

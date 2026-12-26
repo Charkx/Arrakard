@@ -37,6 +37,14 @@ describe('la correction d’un match', () => {
     expect(entry?.lines[0]?.sides[0]).toMatchObject({ playerId: 'p-0', kills: 9 });
   });
 
+  it('ne propose pas de tout vider', async () => {
+    openMatch(servingMatches());
+
+    await screen.findByRole('button', { name: 'Enregistrer la correction' });
+
+    expect(screen.queryByRole('button', { name: 'Tout vider' })).toBeNull();
+  });
+
   it('prévient qu’un match publié change les notes aussitôt, mais pas un brouillon', async () => {
     openMatch(servingMatches());
     expect(await screen.findByText(/Ce match est publié/)).toBeTruthy();

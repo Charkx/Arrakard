@@ -7,6 +7,7 @@ import {
   type Side,
 } from '@arrakis/backend/domain';
 import { useI18n, type Translate } from '../../shared/i18n/i18n.tsx';
+import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import type { EditionForm } from './edition-form.ts';
 import type { StartingSheet } from './edition-matches.ts';
 import { parseClock } from './match-entry.ts';
@@ -27,6 +28,7 @@ export function MatchSheet<T>({
   save,
   onSaved,
   onStale,
+  onClear,
 }: {
   readonly players: EditionForm['players'];
   readonly start: StartingSheet;
@@ -36,14 +38,20 @@ export function MatchSheet<T>({
   readonly save: (match: MatchEntry) => Promise<T>;
   readonly onSaved: (result: T) => void;
   readonly onStale: () => void;
+  /** Repartir d'une feuille vide ; sans lui, pas de bouton « Tout vider ». */
+  readonly onClear?: () => void;
 }) {
   const { t } = useI18n();
-  const [match, setMatch] = useState<MatchEntry>(start.match);
-  const [clock, setClock] = useState(start.clock);
-  const [winner, setWinner] = useState<Side | null>(start.winner);
+  // Ce que la feuille montrait à l'ouverture : la page peut changer `start` ensuite.
+  const [opened] = useState(start);
+  const [match, setMatch] = useState(opened.match);
+  const [clock, setClock] = useState(opened.clock);
+  const [winner, setWinner] = useState(opened.winner);
   const [tried, setTried] = useState(false);
   // Enregistrée, la feuille attend que la page la recharge à la nouvelle version.
   const [sent, setSent] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const { ref: clearButton, giveBack } = useFocusReturn();
   const { busy, failure, send } = useCommand(() => undefined, onStale);
   const durationSeconds = parseClock(clock);
   const problems = matchEntryProblems(match);
@@ -67,6 +75,8 @@ export function MatchSheet<T>({
   };
 
   const ready = durationSeconds !== null && winner !== null && problems.length === 0;
+
+  const touched = match !== opened.match || clock !== opened.clock || winner !== opened.winner;
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -223,9 +233,41 @@ export function MatchSheet<T>({
             ))}
           </ul>
         )}
-        <button type="submit" className="auth-button" aria-disabled={busy || sent}>
-          {submitLabel}
-        </button>
+        <div className="auth-actions">
+          <button type="submit" className="auth-button" aria-disabled={busy || sent}>
+            {submitLabel}
+          </button>
+          {onClear !== undefined && !confirmingClear && (
+            <button
+              ref={clearButton}
+              type="button"
+              className="auth-button auth-button-secondary"
+              aria-disabled={busy}
+              onClick={() => {
+                if (busy) return;
+                if (touched) setConfirmingClear(true);
+                else onClear();
+              }}
+            >
+              {t('admin.match.clear')}
+            </button>
+          )}
+          {onClear !== undefined && confirmingClear && (
+            <Confirmation
+              confirmLabel={t('admin.match.clearYes')}
+              busy={busy}
+              onConfirm={() => {
+                if (!busy) onClear();
+              }}
+              onCancel={() => {
+                giveBack();
+                setConfirmingClear(false);
+              }}
+            >
+              <p>{t('admin.match.confirmClear')}</p>
+            </Confirmation>
+          )}
+        </div>
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
     </form>
