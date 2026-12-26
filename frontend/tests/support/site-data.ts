@@ -76,6 +76,7 @@ export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEd
     bannerPattern: null,
     streamed: false,
     closedAt: null,
+    seasonClosed: false,
     hasPublishedResults: false,
     hasPublishedFinal: false,
     finalGames: [],

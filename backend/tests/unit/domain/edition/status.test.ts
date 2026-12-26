@@ -15,6 +15,7 @@ const league = (facts: Partial<EditionStatusFacts> = {}): EditionStatusFacts => 
   type: 'league_div1',
   date: TODAY,
   closedAt: null,
+  seasonClosed: false,
   hasPublishedResults: false,
   hasPublishedFinal: false,
   ...facts,
@@ -89,6 +90,18 @@ describe('editionStatus (ADR 0013)', () => {
     expect(editionStatus(league({ closedAt, date: '2026-12-01' }), TODAY)).toBe('completed');
     expect(editionStatus(league({ closedAt, date: '2026-09-01' }), TODAY)).toBe('completed');
   });
+
+  // Elle ne reçoit plus de match (ADR 0032) : ni finale, ni premiers résultats ne viendront.
+  it.each<[string, Partial<EditionStatusFacts>]>([
+    ['une ligue jouée sans finale', { date: '2026-03-10', hasPublishedResults: true }],
+    ['une ligue sans aucun match', { date: '2026-03-10' }],
+    ['une In House passée dont rien n’est publié', { type: 'inhouse', date: '2026-03-10' }],
+    ['une édition du jour', {}],
+    ['une édition à la date encore future', { type: 'tournament', date: '2026-12-01' }],
+    ['un événement externe à la date future', { type: 'external_lan', date: '2026-12-01' }],
+  ])('est terminée quand sa saison est clôturée : %s', (_case, facts) => {
+    expect(editionStatus(league({ ...facts, seasonClosed: true }), TODAY)).toBe('completed');
+  });
 });
 
 describe('awaitsResults', () => {
@@ -98,6 +111,7 @@ describe('awaitsResults', () => {
     ['commencée, sans résultat', { date: '2026-09-01' }, true],
     ['dès les premiers résultats publiés', { date: TODAY, hasPublishedResults: true }, false],
     ['clôturée sans résultat', { date: TODAY, closedAt: '2026-11-20T20:00:00.000Z' }, false],
+    ['d’une saison clôturée, sans résultat', { date: '2026-12-01', seasonClosed: true }, false],
   ] as const)('une ligue %s : %s', (_when, facts, awaits) => {
     expect(awaitsResults(league(facts), TODAY)).toBe(awaits);
   });
