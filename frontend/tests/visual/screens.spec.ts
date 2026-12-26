@@ -1163,6 +1163,36 @@ for (const { width, folder } of [
   });
 }
 
+/** Renommer une équipe (#236) : la question posée avant d'envoyer, puis un tag déjà pris. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, renommer une équipe se confirme au clavier`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/admin/teams', 'carte');
+    await page.screenshot({ path: `screens/${folder}/admin-equipes.png`, fullPage: true });
+    await page.getByRole('textbox', { name: 'Nouveau nom' }).fill('Gardiens du Grand Large');
+    await page.getByRole('textbox', { name: 'Nouveau tag' }).fill('mar');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.admin-confirm:focus')).toContainText(
+      'Renommer PHA · Phares en MAR · Gardiens du Grand Large ?',
+    );
+    await page.getByRole('button', { name: 'Oui, renommer' }).press('Enter');
+    await expect(page.getByRole('alert')).toContainText('déjà le tag');
+    await page.screenshot({
+      path: `screens/${folder}/admin-equipes-renommer.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Renommer' })).toBeFocused();
+  });
+}
+
 /** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },

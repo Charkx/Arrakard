@@ -25,7 +25,7 @@ import { useCommand } from './useCommand.ts';
 
 const readRosters = (admin: AdminSource) => admin.rosters();
 
-/** Les équipes et leurs rosters : créer, modifier, transférer, archiver, restaurer (cas d'usage A4, ADR 0033). */
+/** Les équipes et leurs rosters : créer, renommer, modifier, transférer, archiver, restaurer (cas d'usage A4, ADR 0033 et 0068). */
 export function TeamsPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readRosters);
@@ -56,6 +56,9 @@ export function TeamsPage() {
       {state.status === 'ready' && (
         <>
           <CreateTeamPanel onChanged={reload} />
+          {state.data.teams.length > 0 && (
+            <RenameTeamPanel teams={state.data.teams} onChanged={reload} />
+          )}
           <TransferPanel rosters={state.data} onChanged={reload} />
           <div ref={list} className="admin-teams">
             {state.data.teams.length === 0 ? (
@@ -133,6 +136,145 @@ function CreateTeamPanel({ onChanged }: { readonly onChanged: () => void }) {
             {t('admin.teams.createButton')}
           </button>
         </form>
+        {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+      </div>
+    </section>
+  );
+}
+
+/** Le renommage que l'admin relit avant de l'envoyer. */
+interface RenameQuestion {
+  readonly teamId: string;
+  readonly from: string;
+  readonly tag: string;
+  readonly name: string;
+}
+
+function RenameTeamPanel({
+  teams,
+  onChanged,
+}: {
+  readonly teams: readonly AdminTeam[];
+  readonly onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  const admin = useAdminSource();
+  const [chosen, setChosen] = useState('');
+  /** Ce que l'admin a tapé ; `null` laisse voir la valeur actuelle de l'équipe. */
+  const [typedTag, setTag] = useState<string | null>(null);
+  const [typedName, setName] = useState<string | null>(null);
+  const [question, setQuestion] = useState<RenameQuestion | null>(null);
+  const { ref: renameButton, giveBack } = useFocusReturn();
+  const { busy, failure, send, clearFailure } = useCommand(onChanged);
+  const teamId = listedOr(
+    chosen,
+    teams.map((team) => team.id),
+  );
+  const team = teams.find(({ id }) => id === teamId);
+  const tag = typedTag ?? team?.tag ?? '';
+  const name = typedName ?? team?.name ?? '';
+  const changed = tag !== team?.tag || name.trim() !== team.name;
+
+  const choose = (id: string) => {
+    setChosen(id);
+    setTag(null);
+    setName(null);
+  };
+  const ask = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (team === undefined || !changed) return;
+    // Renommée, elle change de place dans la liste : sans ce choix, le menu passerait à la nouvelle première.
+    setChosen(team.id);
+    setQuestion({
+      teamId: team.id,
+      from: `${team.tag} · ${team.name}`,
+      tag,
+      name: name.trim(),
+    });
+  };
+  /** Le formulaire revient, et le focus à son bouton. */
+  const close = () => {
+    giveBack();
+    clearFailure();
+    setQuestion(null);
+  };
+
+  return (
+    <section className="admin-panel" aria-label={t('admin.teams.rename')}>
+      <h2 className="admin-season-title">{t('admin.teams.rename')}</h2>
+      <div className="admin-panel-body">
+        {question !== null ? (
+          <Confirmation
+            confirmLabel={t('admin.teams.renameYes')}
+            busy={busy}
+            onConfirm={() => {
+              send(
+                () => admin.renameTeam(question.teamId, question.tag, question.name),
+                () => {
+                  choose(question.teamId);
+                  close();
+                },
+              );
+            }}
+            onCancel={close}
+          >
+            <p>
+              {t('admin.teams.renameConfirm', {
+                from: question.from,
+                to: `${question.tag} · ${question.name}`,
+              })}
+            </p>
+          </Confirmation>
+        ) : (
+          <form className="admin-form" onSubmit={ask}>
+            <label>
+              {t('admin.teams.renamed')}
+              <select
+                value={teamId}
+                onChange={(e) => {
+                  choose(e.target.value);
+                }}
+              >
+                {teams.map(({ id, tag, name }) => (
+                  <option key={id} value={id}>
+                    {`${tag} · ${name}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('admin.teams.newName')}
+              <input
+                value={name}
+                required
+                maxLength={80}
+                onChange={(e) => {
+                  setName(e.target.value);
+                }}
+              />
+            </label>
+            <label>
+              {t('admin.teams.newTag')}
+              <input
+                value={tag}
+                required
+                pattern="[A-Za-z]{2,4}"
+                maxLength={4}
+                onChange={(e) => {
+                  setTag(e.target.value.toUpperCase());
+                }}
+              />
+            </label>
+            <button
+              ref={renameButton}
+              type="submit"
+              className="auth-button"
+              aria-disabled={!changed}
+            >
+              {t('admin.teams.renameButton')}
+            </button>
+          </form>
+        )}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
     </section>
