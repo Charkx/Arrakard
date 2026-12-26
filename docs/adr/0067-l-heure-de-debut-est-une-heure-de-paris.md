@@ -2,6 +2,7 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-12-26
+- **Amende** : [0035](0035-editions-saisies-par-l-admin.md) (une modification remplace tout ce que l'admin saisit)
 
 ## Contexte
 
