@@ -9,7 +9,7 @@ import {
   teamsAreRosters,
   type EditionStatus,
 } from '@arrakis/backend/domain';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
@@ -49,6 +49,7 @@ import {
 } from '../../shared/scheduled-matches.ts';
 import { LeagueTable } from './LeagueTable.tsx';
 import { Matches } from './Matches.tsx';
+import { Participants } from './Participants.tsx';
 import { Registered } from './Registered.tsx';
 import { Standings } from './Standings.tsx';
 import { Teams } from './Teams.tsx';
@@ -171,7 +172,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.
         (participants.length > 0 || status !== 'upcoming') && (
-          <Participants participants={participants} />
+          <Participants participants={participants} cards={data.cards} />
         )
       ) : hasResults ? (
         <Results data={data} league={league} scheduled={scheduled} />
@@ -303,31 +304,6 @@ function Figures({ figures }: { readonly figures: readonly KeyFigure[] }) {
     <div className="ev-figures">
       <KeyFigures figures={figures} />
     </div>
-  );
-}
-
-/** Un événement externe n'a pas de match : seulement les membres qui y sont allés. */
-function Participants({ participants }: Pick<EditionPageData, 'participants'>) {
-  const { t } = useI18n();
-  return (
-    <section aria-label={t('edition.participants')}>
-      <SectionTitle>{t('edition.participants')}</SectionTitle>
-      <Block>
-        {participants.length === 0 ? (
-          <p className="empty-state">{t('edition.noParticipant')}</p>
-        ) : (
-          <ul className="ev-participants">
-            {participants.map((p) => (
-              <li key={p.playerId}>
-                <Link className="ev-participant" to={`/player/${p.playerId}`}>
-                  {p.nickname}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Block>
-    </section>
   );
 }
 

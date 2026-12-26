@@ -15,7 +15,8 @@ export function PlayerTile({
   /** Null pour un inscrit sans carte ou un joueur archivé : son nom ne mène nulle part. */
   readonly playerId: string | null;
   readonly nickname: string;
-  readonly detail: string;
+  /** Absente quand on ne sait que son nom. */
+  readonly detail?: string;
   readonly rating: number | null;
   readonly tier: Tier | null;
 }) {
@@ -28,9 +29,11 @@ export function PlayerTile({
             {playerId === null ? nickname : <Link to={`/player/${playerId}`}>{nickname}</Link>}
           </PlayerName>
         </span>
-        <span data-part="role" className="ak-tile-detail">
-          {detail}
-        </span>
+        {detail !== undefined && (
+          <span data-part="role" className="ak-tile-detail">
+            {detail}
+          </span>
+        )}
       </div>
       {rating !== null && (
         <span data-part="rating" className="ak-tile-rating">
