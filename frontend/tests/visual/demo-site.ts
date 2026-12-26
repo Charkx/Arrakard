@@ -1449,6 +1449,20 @@ export const DEMO_ADMIN: AdminSource = {
         place: { teamId: 't-PHA', status: 'starter' as const },
       })),
     }),
+  profiles: () =>
+    Promise.resolve([
+      ...PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({
+        id: playerId,
+        nickname,
+        discordUserId: null,
+      })),
+      { id: 'p-apprenti', nickname: 'Apprentitimonierdugrandlarge', discordUserId: null },
+    ]),
+  // Tout pseudo a déjà servi à un autre joueur : la question de l'homonyme se voit.
+  renamePlayer: (_playerId, _nickname, homonymAccepted) =>
+    homonymAccepted
+      ? Promise.resolve()
+      : Promise.reject(new CommandFailed('Un autre joueur porte ce pseudo.', 'homonym')),
   followedChannels: () =>
     Promise.resolve(['phares_tv', 'marees_esport', 'gardiens_du_grand_large_1']),
   lastEditionChange: () =>

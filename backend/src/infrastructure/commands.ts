@@ -641,10 +641,10 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
 function postgresPlayers(tx: TransactionSql): PlayerRepository {
   return {
     async find(organizationId, playerId) {
-      const [player] = await tx<{ discord_user_id: string | null }[]>`
-        select discord_user_id from players
+      const [player] = await tx<{ nickname: string; discord_user_id: string | null }[]>`
+        select nickname, discord_user_id from players
         where organization_id = ${organizationId} and id = ${playerId} and merged_into is null`;
-      return player && { discordUserId: player.discord_user_id };
+      return player && { nickname: player.nickname, discordUserId: player.discord_user_id };
     },
     async mergeFacts(organizationId, absorbedId, keptId) {
       const ids = [absorbedId, keptId];
@@ -800,6 +800,11 @@ function postgresPlayers(tx: TransactionSql): PlayerRepository {
         returning id`;
       if (!created) throw new Error(`Joueur ${nickname} : écriture impossible.`);
       return created.id;
+    },
+    async rename(organizationId, playerId, nickname) {
+      await tx`
+        update players set nickname = ${nickname}
+        where organization_id = ${organizationId} and id = ${playerId}`;
     },
     async addAlias(organizationId, playerId, alias) {
       await tx`

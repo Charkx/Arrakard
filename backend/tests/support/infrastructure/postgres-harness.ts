@@ -243,14 +243,20 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
     },
     async profile(organizationId, playerId) {
       const [player] = await sql<
-        { merged_into: string | null; discord_user_id: string | null; aliases: string[] }[]
+        {
+          nickname: string;
+          merged_into: string | null;
+          discord_user_id: string | null;
+          aliases: string[];
+        }[]
       >`
-        select merged_into, discord_user_id,
+        select nickname, merged_into, discord_user_id,
                array(select alias from player_aliases a
                      where a.player_id = p.id order by alias) as aliases
         from players p where organization_id = ${organizationId} and id = ${playerId}`;
       return (
         player && {
+          nickname: player.nickname,
           mergedInto: player.merged_into,
           discordUserId: player.discord_user_id,
           aliases: player.aliases,

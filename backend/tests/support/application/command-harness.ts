@@ -87,7 +87,7 @@ export interface CommandHarness {
     editionId: string,
     playerId: string,
   ) => Promise<string>;
-  /** Un profil tel qu'écrit : son renvoi, son compte Discord, ses alias triés. */
+  /** Un profil tel qu'écrit : son pseudo, son renvoi, son compte Discord, ses alias triés. */
   readonly profile: (
     organizationId: string,
     playerId: string,
@@ -214,6 +214,7 @@ export interface StoredCustomization {
 
 /** Un profil de joueur tel qu'une commande le laisse. */
 export interface ProfileRecord {
+  readonly nickname: string;
   readonly mergedInto: string | null;
   readonly discordUserId: string | null;
   readonly aliases: readonly string[];

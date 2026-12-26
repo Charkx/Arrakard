@@ -99,4 +99,44 @@ describe('les fonctions des profils', () => {
       { id: ZEPHYR_ID, merged_into: null, discord_user_id: '123456789012345678' },
     ]);
   });
+
+  const rename = (playerId: string, nickname: string) =>
+    callFunction(
+      'rename-player',
+      { organizationId, playerId, nickname, homonymAccepted: false },
+      admin.token,
+    );
+
+  it('refusent un renommage en disant pourquoi', async () => {
+    // Le test d'avant a fusionné Brise dans Zéphyr.
+    expect((await rename(BRISE_ID, 'Mistral')).status).toBe(404);
+    const empty = await rename(ZEPHYR_ID, ' ');
+    expect(empty.status).toBe(409);
+    expect(await empty.json()).toEqual({
+      error: 'conflict',
+      message: 'Le pseudo est vide ou illisible.',
+    });
+    const homonym = await rename(ZEPHYR_ID, 'sirocco');
+    expect(homonym.status).toBe(409);
+    expect(await homonym.json()).toMatchObject({ error: 'homonym' });
+  });
+
+  it('laissent l’admin renommer un joueur, et son nouveau pseudo s’affiche partout', async () => {
+    expect((await rename(ZEPHYR_ID, 'Mistral')).status).toBe(200);
+
+    const [card] = await sql<{ nickname: string; aliases: string[] }[]>`
+      select nickname, aliases from gallery_view
+      where organization_id = ${organizationId} and player_id = ${ZEPHYR_ID}`;
+    expect(card).toEqual({ nickname: 'Mistral', aliases: ['brise', 'zephyr'] });
+    // Aucune table ni vue ne garde une copie de l'ancien pseudo, sauf le journal.
+    const relations = await sql<{ name: string }[]>`
+      select table_name as name from information_schema.columns
+      where table_schema = 'public' and column_name = 'organization_id'
+        and table_name <> 'command_log'`;
+    expect(relations.map((r) => r.name)).toContain('editions_view');
+    for (const { name } of relations) {
+      const rows = await sql`select * from ${sql(name)} where organization_id = ${organizationId}`;
+      expect(JSON.stringify(rows), name).not.toContain('Zéphyr');
+    }
+  });
 });

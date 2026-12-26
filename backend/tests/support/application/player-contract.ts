@@ -4,8 +4,10 @@ import {
   closeSeason,
   createEdition,
   executeCommand,
+  importEdition,
   linkDiscordAccount,
   mergePlayers,
+  renamePlayer,
   transferPlayer,
   createTeam,
 } from '#application/index.ts';
@@ -19,13 +21,14 @@ import {
   SIROCCO_ID,
   ZEPHYR_ID,
 } from './fixture.ts';
+import { sheetMatch } from './sheet-rows.ts';
 
 const DISCORD = '123456789012345678';
 const OTHER_DISCORD = '876543210987654321';
 
 /**
- * Fusionner deux profils, lier une carte à Discord (cas d'usage A5 et A6,
- * ADR 0034), contre chaque implémentation des ports. Brise n'a joué aucun
+ * Fusionner deux profils, lier une carte à Discord, renommer un joueur (cas
+ * d'usage A5, A6 et A16, ADR 0034 et 0004), contre chaque implémentation des ports. Brise n'a joué aucun
  * match du jeu d'essai : c'est le double possible de Zéphyr. Zéphyr et
  * Sirocco ont joué le même match : ce sont deux joueurs.
  */
@@ -49,6 +52,7 @@ export function describePlayerContract(name: string, harness: () => CommandHarne
         [MATCH_ID, published].sort(),
       );
       expect(await profile(organizationId, BRISE_ID)).toEqual({
+        nickname: 'Brise',
         mergedInto: ZEPHYR_ID,
         discordUserId: null,
         aliases: [],
@@ -339,6 +343,180 @@ export function describePlayerContract(name: string, harness: () => CommandHarne
           { playerId: ZEPHYR_ID, discordUserId: DISCORD },
         ),
       ).rejects.toMatchObject({ reason: 'not_found' });
+    });
+  });
+
+  describe(`renommer un joueur : ${name}`, () => {
+    const renameTo = (nickname: string, homonymAccepted = false) => ({
+      playerId: ZEPHYR_ID,
+      nickname,
+      homonymAccepted,
+    });
+
+    it('le joueur porte son nouveau pseudo, et l’ancien devient un alias', async () => {
+      const { services, seed, profile } = harness();
+      const { organizationId, adminId } = await seed();
+
+      const outcome = await executeCommand(
+        services,
+        { userId: adminId, organizationId },
+        renamePlayer,
+        renameTo(' Mistral '),
+      );
+
+      expect(outcome).toEqual({
+        playerId: ZEPHYR_ID,
+        previousNickname: 'Zéphyr',
+        nickname: 'Mistral',
+      });
+      expect(await profile(organizationId, ZEPHYR_ID)).toMatchObject({
+        nickname: 'Mistral',
+        aliases: ['zephyr'],
+      });
+    });
+
+    it('un import reconnaît le joueur sous son ancien pseudo comme sous le nouveau', async () => {
+      const { services, seed, addPlayers, recordedMatch } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await addPlayers(organizationId, 10);
+      await executeCommand(services, actor, renamePlayer, renameTo('Mistral'));
+
+      const { matchIds, createdPlayerIds } = await executeCommand(services, actor, importEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 1,
+        rows: ['Zéphyr', 'Mistral'].flatMap((written, i) =>
+          sheetMatch(i + 1, { names: (n) => (n === 1 ? written : `Joueur ${String(n)}`) }),
+        ),
+      });
+
+      expect(createdPlayerIds).toEqual([]);
+      for (const matchId of matchIds) {
+        const match = await recordedMatch(organizationId, matchId);
+        expect(match?.performances.map((p) => p.playerId)).toContain(ZEPHYR_ID);
+      }
+      expect(matchIds).toHaveLength(2);
+    });
+
+    it('ni les matchs ni les notes ne changent', async () => {
+      const { services, seed, recordedMatch, performanceMatchIds, seasonRatings } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      // Une première commande recalcule : la saison a ses notes.
+      await executeCommand(services, actor, closeEdition, { editionId: OFF_SEASON_ID, version: 1 });
+      const read = async () => ({
+        ratings: await seasonRatings(organizationId, SEASON_ID),
+        match: await recordedMatch(organizationId, MATCH_ID),
+        played: await performanceMatchIds(organizationId, ZEPHYR_ID),
+      });
+      const before = await read();
+      expect(before.ratings.has(ZEPHYR_ID)).toBe(true);
+
+      await executeCommand(services, actor, renamePlayer, renameTo('Mistral'));
+
+      expect(await read()).toEqual(before);
+    });
+
+    it.each([
+      ['vide', '  ', 'conflict', 'Le pseudo est vide ou illisible.'],
+      ['de plus de 80 caractères', 'a'.repeat(81), 'conflict', 'Le pseudo dépasse 80 caractères.'],
+      ['identique', 'Zéphyr', 'already_done', 'Le joueur porte déjà ce pseudo.'],
+    ])('un pseudo %s est refusé, et le dit', async (_case, nickname, reason, message) => {
+      const { services, seed, profile } = harness();
+      const { organizationId, adminId } = await seed();
+
+      await expect(
+        executeCommand(
+          services,
+          { userId: adminId, organizationId },
+          renamePlayer,
+          renameTo(nickname),
+        ),
+      ).rejects.toMatchObject({ reason, message });
+      expect(await profile(organizationId, ZEPHYR_ID)).toMatchObject({
+        nickname: 'Zéphyr',
+        aliases: [],
+      });
+    });
+
+    it('le pseudo d’un autre joueur attend que l’admin accepte l’homonyme', async () => {
+      const { services, seed, profile } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+
+      await expect(
+        executeCommand(services, actor, renamePlayer, renameTo('Brise')),
+      ).rejects.toMatchObject({ reason: 'homonym' });
+      expect((await profile(organizationId, ZEPHYR_ID))?.nickname).toBe('Zéphyr');
+      await executeCommand(services, actor, renamePlayer, renameTo('Brise', true));
+
+      expect((await profile(organizationId, ZEPHYR_ID))?.nickname).toBe('Brise');
+      expect((await profile(organizationId, BRISE_ID))?.nickname).toBe('Brise');
+    });
+
+    it('un joueur revient à son ancien pseudo', async () => {
+      const { services, seed, profile } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      await executeCommand(services, actor, renamePlayer, renameTo('Mistral'));
+
+      await executeCommand(services, actor, renamePlayer, renameTo('Zéphyr'));
+
+      expect(await profile(organizationId, ZEPHYR_ID)).toMatchObject({
+        nickname: 'Zéphyr',
+        aliases: ['mistral', 'zephyr'],
+      });
+    });
+
+    it('un profil fusionné ne se renomme pas', async () => {
+      const { services, seed, markMerged, profile } = harness();
+      const { organizationId, adminId } = await seed();
+      await markMerged(organizationId, ZEPHYR_ID, BRISE_ID);
+
+      await expect(
+        executeCommand(
+          services,
+          { userId: adminId, organizationId },
+          renamePlayer,
+          renameTo('Mistral'),
+        ),
+      ).rejects.toMatchObject({ reason: 'not_found' });
+      expect((await profile(organizationId, ZEPHYR_ID))?.nickname).toBe('Zéphyr');
+    });
+
+    it('un simple membre, ou l’admin d’une autre organisation, ne renomme pas un joueur', async () => {
+      const { services, seed, profile } = harness();
+      const { organizationId, memberId, otherOrganizationId, otherAdminId } = await seed();
+      const member = { userId: memberId, organizationId };
+      const other = { userId: otherAdminId, organizationId: otherOrganizationId };
+
+      await expect(
+        executeCommand(services, member, renamePlayer, renameTo('Mistral')),
+      ).rejects.toMatchObject({ reason: 'forbidden' });
+      await expect(
+        executeCommand(services, other, renamePlayer, renameTo('Mistral')),
+      ).rejects.toMatchObject({ reason: 'not_found' });
+      expect((await profile(organizationId, ZEPHYR_ID))?.nickname).toBe('Zéphyr');
+    });
+
+    it('le renommage est écrit au journal, avec l’ancien pseudo et le nouveau', async () => {
+      const { services, seed, commandLog } = harness();
+      const { organizationId, adminId } = await seed();
+
+      await executeCommand(
+        services,
+        { userId: adminId, organizationId },
+        renamePlayer,
+        renameTo('Mistral'),
+      );
+
+      expect(await commandLog(organizationId)).toMatchObject([
+        {
+          command: 'renamePlayer',
+          actorUserId: adminId,
+          outcome: { playerId: ZEPHYR_ID, previousNickname: 'Zéphyr', nickname: 'Mistral' },
+        },
+      ]);
     });
   });
 }

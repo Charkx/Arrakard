@@ -467,6 +467,7 @@ export const REFUSED: AdminSource = {
   profiles: refused,
   mergePlayers: refused,
   linkDiscordAccount: refused,
+  renamePlayer: refused,
   editionForm: refused,
   createEdition: refused,
   updateEdition: refused,
