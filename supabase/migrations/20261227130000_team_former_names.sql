@@ -146,7 +146,37 @@ left join lateral (
   where x.organization_id = e.organization_id and x.edition_id = e.id
 ) m on true;
 
--- Une équipe renommée ne compte qu'une fois parmi celles d'un joueur (titre « Nomade »).
+create or replace view player_matches_view with (security_invoker = true) as
+select
+  f.organization_id,
+  f.player_id,
+  p.nickname,
+  e.id as edition_id,
+  e.name as edition_name,
+  e.type as edition_type,
+  e.date as edition_date,
+  e.season_id,
+  m.id as match_id,
+  m.match_number,
+  coalesce(m.matchday, s.matchday) as matchday,
+  m.duration_seconds,
+  current_team_text(f.organization_id, e.type, f.team) as team,
+  f.role,
+  f.champion,
+  f.result,
+  f.kills,
+  f.deaths,
+  f.assists,
+  f.gold
+from performances f
+join players p on p.id = f.player_id
+join matches m on m.id = f.match_id
+join editions e on e.id = m.edition_id
+left join scheduled_match_results r on r.match_id = m.id
+left join scheduled_matches s on s.id = r.scheduled_match_id;
+
+-- Les équipes d'un joueur (titre « Nomade ») : l'ancien et le nouveau tag d'une équipe n'en font
+-- qu'une, comme l'ancien et le nouveau nom. Son tag et son nom restent deux textes, comme avant.
 create or replace view player_card_view with (security_invoker = true) as
 select
   p.organization_id,

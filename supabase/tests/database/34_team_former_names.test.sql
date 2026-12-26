@@ -1,7 +1,7 @@
 -- Une équipe renommée garde ses matchs (ticket #236, ADR 0068). La règle elle-même,
 -- `current_team_text`, se vérifie avec les cas du domaine (`team-texts.test.ts`) ; ici, les vues.
 begin;
-select plan(9);
+select plan(10);
 
 insert into organizations (id, slug, name) values ('00000000-0000-0000-0000-00000000000a', 'essai-arrakis', 'Arrakis');
 -- ARK « Arrakis » est devenue NOV « Nova ».
@@ -61,6 +61,11 @@ select results_eq(
   $$ select teams from player_card_view where player_id = '30000000-0000-0000-0000-000000000001' $$,
   $$ values (array['ARK', 'NOV', 'Nova']) $$,
   'le parcours d''un joueur ne compte pas l''ancien nom en plus de l''actuel');
+select results_eq(
+  $$ select edition_type, match_number, team from player_matches_view
+     where player_id = '30000000-0000-0000-0000-000000000001' order by edition_type, match_number $$,
+  $$ values ('inhouse'::text, 1, 'ARK'::text), ('league_div1', 1, 'NOV'), ('league_div1', 2, 'Nova'), ('league_div1', 3, 'NOV') $$,
+  'les matchs d''un joueur portent le nom actuel de son équipe, sauf un soir d''In House');
 select results_eq(
   $$ select former_tags, former_names from teams where tag = 'NOV' $$,
   $$ values ('{ARK}'::text[], '{Arrakis}'::text[]) $$,
