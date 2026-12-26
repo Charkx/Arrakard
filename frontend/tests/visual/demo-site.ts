@@ -737,6 +737,11 @@ export const DEMO_SITE: SiteData = {
       ['p-epave', { nickname: 'Épave', archived: false }],
     ]),
   },
+  // La révélation n'en a aucun : sa carte reste propre.
+  seasonChampions: {
+    's-3/p-PHA-0': ['Ornn', 'Garen', 'Gnar'],
+    's-3/p-lanterne': ['Thresh', 'Leona'],
+  },
   reviews: {
     's-3/p-lanterne': {
       startRating: 61,

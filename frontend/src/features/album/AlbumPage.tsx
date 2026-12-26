@@ -20,6 +20,7 @@ import {
   type AlbumSeason,
 } from './album.ts';
 import { MyReview } from './MyReview.tsx';
+import { useSeasonChampions, type AlbumCardDetails } from './use-season-champions.ts';
 import './album.css';
 
 const loadAlbum = (source: DataSource, seasonId: string | null): Promise<AlbumData> =>
@@ -72,7 +73,7 @@ function Album({ seasons, season, players, rewards, winners }: AlbumData) {
       ) : (
         <>
           <MyReview season={season} players={players} />
-          <Rewards rewards={rewards} closed={season.closed} players={players} winners={winners} />
+          <Rewards rewards={rewards} season={season} players={players} winners={winners} />
           <Cards players={players} closed={season.closed} />
         </>
       )}
@@ -151,10 +152,10 @@ interface Winner {
 
 function Rewards({
   rewards,
-  closed,
+  season: { seasonId, closed },
   players,
   winners,
-}: Pick<AlbumData, 'players' | 'winners' | 'rewards'> & { readonly closed: boolean }) {
+}: Pick<AlbumData, 'players' | 'winners' | 'rewards'> & { readonly season: AlbumSeason }) {
   const { t } = useI18n();
   const winner = (playerId: string): Winner => {
     const card = players.find((player) => player.playerId === playerId);
@@ -164,6 +165,8 @@ function Rewards({
   };
   const solo = (rewards ?? []).filter((reward) => reward.kind !== 'bestDuo');
   const duo = rewards?.find((reward) => reward.kind === 'bestDuo');
+  const withCard = solo.map((reward) => reward.playerId).filter((id) => winner(id).card);
+  const championsOf = useSeasonChampions(seasonId, [...new Set(withCard)]);
 
   return (
     <section className="album-section">
@@ -180,7 +183,12 @@ function Rewards({
           {solo.map((reward) => (
             <li key={reward.kind}>
               <Block>
-                <Reward reward={reward} closed={closed} winner={winner(reward.playerId)} />
+                <Reward
+                  reward={reward}
+                  closed={closed}
+                  winner={winner(reward.playerId)}
+                  details={championsOf(reward.playerId)}
+                />
               </Block>
             </li>
           ))}
@@ -199,10 +207,12 @@ function Reward({
   reward,
   closed,
   winner: { profileId, nickname, card },
+  details,
 }: {
   readonly reward: SoloReward;
   readonly closed: boolean;
   readonly winner: Winner;
+  readonly details: AlbumCardDetails | undefined;
 }) {
   const { t } = useI18n();
   return (
@@ -211,9 +221,9 @@ function Reward({
       {card ? (
         <>
           {profileId === null ? (
-            <SmallCard player={card} card={card} teamTag={card.teamTag} />
+            <SmallCard player={card} card={card} teamTag={card.teamTag} details={details} />
           ) : (
-            <CardLink player={card} card={card} teamTag={card.teamTag} />
+            <CardLink player={card} card={card} teamTag={card.teamTag} details={details} />
           )}
           <strong className="album-winner">{nickname}</strong>
         </>

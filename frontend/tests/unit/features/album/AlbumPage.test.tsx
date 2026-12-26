@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lazyAuthSource, type AuthSource, type MyCard } from '#src/data/auth-source.ts';
 import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '#src/features/album/album.ts';
@@ -244,6 +244,75 @@ describe('les récompenses de l’album', () => {
   });
 });
 
+/** Les cartes de cette partie de la page, une fois ses champions lus. */
+const championsIn = (part: Element) =>
+  [...part.querySelectorAll('.pch-champ-img')].map((icon) => icon.getAttribute('alt'));
+
+/** Laisse finir ce que la page lit encore. */
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+
+describe('les champions des cartes de l’album', () => {
+  // Hauban a gagné deux récompenses : la même carte, deux fois.
+  const album = anAlbum({
+    players: [LANTERNE, HAUBAN],
+    rewards: [
+      { kind: 'seasonChampion', playerId: 'p-1' },
+      { kind: 'mostImproved', playerId: 'p-2', ratingBefore: 59, ratingAfter: 77 },
+      { kind: 'breakthrough', playerId: 'p-2' },
+    ],
+    winners: WINNERS,
+  });
+  const cardOf = async (name: string) => {
+    const heading = await screen.findByRole('heading', { level: 3, name });
+    const card = heading.closest('li')?.querySelector('.pch-frame');
+    if (!card) throw new Error(`« ${name} » ne montre pas de carte.`);
+    return card;
+  };
+
+  it('sont ceux de la saison close, sans rien d’aujourd’hui : ni champion, ni titre, ni fond', async () => {
+    openSite('/album', {
+      album,
+      seasonChampions: {
+        's-2/p-1': ['Ornn', 'Gnar', 'Ashe'],
+        's-2/p-2': ['Lux'],
+        's-3/p-1': ['Zyra'],
+      },
+      cardDetails: { 'p-1': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
+    });
+
+    const card = await cardOf('Champion de la saison');
+    await waitFor(() => {
+      expect(championsIn(card)).toEqual(['Ornn', 'Gnar', 'Ashe']);
+    });
+    expect(championsIn(await cardOf('Meilleure progression'))).toEqual(['Lux']);
+    expect(championsIn(await cardOf('Révélation'))).toEqual(['Lux']);
+    expect(card.querySelector('.pch-title')).toBeNull();
+    expect(card.hasAttribute('data-background')).toBe(false);
+  });
+
+  it('ne laissent ni icône ni place vide sur la carte d’un joueur sans champion', async () => {
+    openSite('/album', { album });
+
+    const card = await cardOf('Champion de la saison');
+    await waitFor(() => {
+      expect(card.querySelector('.pch-champs-awaited')).toBeNull();
+    });
+
+    expect(championsIn(card)).toEqual([]);
+  });
+
+  it('manquent sans bruit quand leur lecture échoue', async () => {
+    openSite('/album', { album, seasonChampions: 'fails' });
+
+    const card = await cardOf('Champion de la saison');
+    await settled();
+
+    expect(card.textContent).toContain('Lanterne');
+    expect(championsIn(card)).toEqual([]);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('le bilan de saison du joueur connecté', () => {
   const THEO = anEntry({
     playerId: 'p-9',
@@ -297,6 +366,30 @@ describe('le bilan de saison du joueur connecté', () => {
       ),
     ).toBeDefined();
     expect(block.queryByText(/Aperçu/)).toBeNull();
+  });
+
+  it('montre sur sa carte les champions de la saison, sans titre ni fond', async () => {
+    openReview({
+      seasonChampions: { 's-2/p-9': ['Ornn', 'Gnar'], 's-3/p-9': ['Zyra'] },
+      cardDetails: { 'p-9': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
+    });
+
+    const card = (await review()).getByRole('link', { name: /Théo/ });
+    await waitFor(() => {
+      expect(championsIn(card)).toEqual(['Ornn', 'Gnar']);
+    });
+    expect(card.querySelector('.pch-title, [data-background]')).toBeNull();
+  });
+
+  it('garde sa carte et son bilan quand les champions ne se lisent pas', async () => {
+    openReview({ seasonChampions: 'fails' });
+
+    const block = await review();
+    await settled();
+
+    expect(block.getByText('70 → 83')).toBeDefined();
+    expect(championsIn(block.getByRole('link', { name: /Théo/ }))).toEqual([]);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('est marqué comme un aperçu pendant la saison', async () => {

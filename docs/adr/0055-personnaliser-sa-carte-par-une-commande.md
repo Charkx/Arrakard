@@ -91,3 +91,9 @@ un lien OP.GG sur le profil.
 > même règle que le profil. Si une lecture échoue, la carte s'en passe. Même sur une édition
 > d'une saison close, ce sont les champions et les choix **d'aujourd'hui** ; l'album, lui, ne
 > les montre pas (#225).
+
+> **Précision (2026-12-26, #225).** Les cartes de l'album, bilan compris, montrent les champions
+> les plus joués **de la saison de l'album**, sans titre ni fond. Le site les compte à la lecture
+> sur les matchs publiés de cette saison (`player_matches_view`), avec la règle du domaine
+> (`cardChampions`) que la frise suit aussi : rien n'est stocké, donc une correction se voit
+> aussitôt. Si la lecture échoue, la carte s'en passe.
