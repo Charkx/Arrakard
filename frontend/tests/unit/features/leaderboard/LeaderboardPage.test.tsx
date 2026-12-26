@@ -47,6 +47,14 @@ afterEach(() => {
 });
 
 describe('la page Classement', () => {
+  it('son haut mène à l’album', async () => {
+    openSite('/leaderboard', season([anEntry()]));
+
+    fireEvent.click(within(await screen.findByRole('main')).getByRole('link', { name: /Album/ }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/album');
+  });
+
   it('range les joueurs comme le domaine : note, puis victoires pour départager', async () => {
     openSite(
       '/leaderboard',

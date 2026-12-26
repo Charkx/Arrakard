@@ -145,17 +145,22 @@ for (const viewport of VIEWPORTS) {
       expect(await height(page)).toBe(40);
     });
 
-    test('changer d’onglet ne fait pas sauter la page', async ({ page, baseURL }) => {
-      await openSite(page, baseURL, '/player/p-lanterne');
-      await profileReady(page);
-      await wheelTo(page, 200);
+    for (const [name, id] of [
+      ['Matchs', 'matches'],
+      ['Trophées', 'trophies'],
+    ] as const) {
+      test(`choisir l’onglet « ${name} » ne fait pas sauter la page`, async ({ page, baseURL }) => {
+        await openSite(page, baseURL, '/player/p-lanterne');
+        await profileReady(page);
+        await wheelTo(page, 200);
 
-      await clickInPlace(page.getByRole('tab', { name: 'Matchs' }));
-      await expect(page).toHaveURL(/tab=matches/);
-      await settled(page);
+        await clickInPlace(page.getByRole('tab', { name }));
+        await expect(page).toHaveURL(new RegExp(`tab=${id}`));
+        await settled(page);
 
-      expect(await height(page)).toBe(200);
-    });
+        expect(await height(page)).toBe(200);
+      });
+    }
 
     test('Retour retrouve la hauteur même si la page suivante a été rechargée', async ({
       page,

@@ -8,7 +8,7 @@
 }
 
 /* ── Recherche, filtres et tri ── collés sous la barre du site quand la place
-   le permet ; sur téléphone, ils prendraient la moitié de l'écran. */
+   le permet ; sur téléphone, seule la recherche reste, le reste se déplie. */
 .gallery-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -40,7 +40,8 @@
 }
 
 .gallery-toolbar input,
-.gallery-toolbar select {
+.gallery-toolbar select,
+.gallery-filters-toggle {
   min-height: var(--size-touch);
   padding: 0 var(--space-3);
   border: 0;
@@ -55,6 +56,50 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 280px;
+}
+
+/* Au-delà du téléphone, ni bouton ni repli : les réglages suivent la recherche sur sa rangée. */
+.gallery-filters {
+  display: contents;
+}
+
+.gallery-filters-toggle {
+  display: none;
+  cursor: pointer;
+}
+
+.gallery-filters-toggle[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+@media (max-width: 599px) {
+  .gallery-toolbar {
+    column-gap: var(--space-3);
+    padding-inline: var(--space-3);
+  }
+
+  /* Le bouton passe à la ligne plutôt que de couper « Rechercher un joueur ». */
+  .gallery-toolbar input {
+    flex: 1 1 170px;
+    width: auto;
+    max-width: none;
+  }
+
+  .gallery-filters-toggle {
+    display: block;
+  }
+
+  .gallery-filters {
+    display: none;
+  }
+
+  .gallery-filters--open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    width: 100%;
+  }
 }
 
 .gallery-toolbar input::placeholder {

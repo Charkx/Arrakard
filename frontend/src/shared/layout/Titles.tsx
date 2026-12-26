@@ -1,6 +1,22 @@
 import type { ReactNode } from 'react';
 import './layout.css';
 
+/** Titre de page, avec un lien à droite. */
+export function PageTitle({
+  children,
+  action,
+}: {
+  readonly children: ReactNode;
+  readonly action: ReactNode;
+}) {
+  return (
+    <div className="ak-page-title">
+      <h1 className="page-title">{children}</h1>
+      {action}
+    </div>
+  );
+}
+
 /** Titre de section : grand, trait lavande à gauche, lien éventuel à droite. */
 export function SectionTitle({
   children,
