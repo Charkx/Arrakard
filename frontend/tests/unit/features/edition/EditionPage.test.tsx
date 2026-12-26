@@ -427,6 +427,70 @@ describe('la page d’une édition', () => {
     expect(screen.queryByText(/Aucun match/)).toBeNull();
   });
 
+  describe('les participants d’un événement externe', () => {
+    const PARTICIPANTS = [
+      { playerId: 'a', nickname: 'Amarre' },
+      { playerId: 's', nickname: 'Sextant' },
+    ];
+    const open = async (data: Partial<EditionPageData>) => {
+      openEdition({ type: 'external_lan' }, { participants: PARTICIPANTS, ...data });
+      return screen.findByRole('region', { name: 'Participants' });
+    };
+    const linksOf = (region: HTMLElement) =>
+      within(region)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+
+    it('s’affichent en cartes, avec leur note et leur rôle, qui mènent à leur profil', async () => {
+      const region = await open({
+        cards: [
+          aSeasonCard({ playerId: 's', rating: 91, tier: 'elite', role: 'SUP' }),
+          aSeasonCard({ playerId: 'a', rating: 82, tier: 'gold', role: 'MID' }),
+          aSeasonCard({ playerId: 'absent', rating: 70 }),
+        ],
+      });
+
+      const cards = [...region.querySelectorAll('.pch-frame')].map((card) => card.textContent);
+      expect(cards).toHaveLength(2);
+      expect(cards[0]).toMatch(/82.*MID/);
+      expect(cards[1]).toMatch(/91.*SUP/);
+      expect(linksOf(region)).toEqual(['/player/a', '/player/s']);
+    });
+
+    it('gardent une tuile à leur nom, qui mène à leur profil, s’ils n’ont pas de note', async () => {
+      const region = await open({ cards: [aSeasonCard({ playerId: 'a' })] });
+
+      expect(region.querySelectorAll('.pch-frame')).toHaveLength(1);
+      expect(region.querySelectorAll('.ak-tile')).toHaveLength(1);
+      expect(within(region).getByRole('link', { name: 'Sextant' }).getAttribute('href')).toBe(
+        '/player/s',
+      );
+    });
+
+    it('sont tous en tuiles, sans parler d’un échec, si l’événement est hors saison', async () => {
+      const region = await open({ cards: [] });
+
+      expect(region.querySelectorAll('.ak-tile')).toHaveLength(2);
+      expect(region.textContent).not.toContain('Les notes');
+      expect(linksOf(region)).toEqual(['/player/a', '/player/s']);
+    });
+
+    it('sont tous en tuiles si les notes n’ont pas pu être lues, et la page le dit', async () => {
+      const region = await open({ cards: null });
+
+      expect(region.textContent).toContain('Les notes n’ont pas pu être chargées.');
+      expect(region.querySelectorAll('.ak-tile')).toHaveLength(2);
+      expect(linksOf(region)).toEqual(['/player/a', '/player/s']);
+    });
+
+    it('ne parlent pas des notes quand il n’y a personne', async () => {
+      const region = await open({ participants: [], cards: null });
+
+      expect(region.textContent).toContain('Aucun participant enregistré pour cet événement.');
+      expect(region.textContent).not.toContain('Les notes');
+    });
+  });
+
   it('dit qu’un lien ne mène à aucune édition', async () => {
     openSite('/event/inconnue', { editions: {} });
 

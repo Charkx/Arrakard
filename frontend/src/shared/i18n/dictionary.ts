@@ -122,6 +122,9 @@ const fr = {
   'lb.empty.minGames': 'Il faut {n} parties pour apparaître au classement.',
   'lb.error': 'Le classement n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
   'lb.openProfile': 'Voir le profil de {name}',
+  'lb.you': 'Toi',
+  'lb.myPlace': 'Ma place',
+  'lb.allColumns': 'Toutes les colonnes',
 
   'card.game': '{n} partie',
   'card.games': '{n} parties',
@@ -1328,6 +1331,9 @@ const en: Record<TextKey, string> = {
   'lb.empty.minGames': 'It takes {n} games to appear on the leaderboard.',
   'lb.error': 'The leaderboard could not be loaded. Check your connection, then try again.',
   'lb.openProfile': 'Open {name}’s profile',
+  'lb.you': 'You',
+  'lb.myPlace': 'My place',
+  'lb.allColumns': 'All columns',
 
   'card.game': '{n} game',
   'card.games': '{n} games',

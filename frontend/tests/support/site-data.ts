@@ -112,6 +112,7 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
 /** La carte d'un joueur dans la saison d'une édition. */
 export const aSeasonCard = (overrides: Partial<SeasonCard> = {}): SeasonCard => ({
   playerId: 'p-lanterne',
+  role: 'TOP',
   rating: 75,
   tier: 'silver',
   teamTag: 'PHA',
