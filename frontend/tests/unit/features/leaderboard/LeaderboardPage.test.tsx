@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthSource } from '#src/data/auth-source.ts';
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
-import { anEntry, aPermanentTeam, goBack, openSite } from '#support/render.tsx';
+import { anEntry, aPermanentTeam, goBack, NOBODY, openSite } from '#support/render.tsx';
 
 /** Les noms du tableau, dans l'ordre affiché. */
 async function namesInTable() {
@@ -309,6 +310,104 @@ describe('les filtres et le tri du classement', () => {
     fireEvent.click(screen.getByRole('button', { name: /KDA/ }));
 
     expect(screen.getByTestId('address').textContent).toBe('/leaderboard?sort=kda');
+  });
+});
+
+describe('la ligne du joueur connecté', () => {
+  const players = season([
+    anEntry({ playerId: 'a', nickname: 'Amarre', role: 'TOP', rating: 90 }),
+    anEntry({ playerId: 'b', nickname: 'Boussole', role: 'MID', rating: 80 }),
+    anEntry({ playerId: 'v', nickname: 'Vigie', games: 4 }),
+  ]);
+  const signedIn = (myCard: AuthSource['myCard']): AuthSource => ({
+    ...NOBODY,
+    hasSavedSession: () => true,
+    currentUser: () =>
+      Promise.resolve({ accountId: 'u-1', name: 'Théo', role: 'member', adminExpired: false }),
+    myCard,
+  });
+  const withCard = (playerId: string) =>
+    signedIn(() => Promise.resolve({ playerId, nickname: 'Peu importe', seasonRating: null }));
+  const openAs = (auth: AuthSource, address = '/leaderboard') =>
+    openSite(address, { leaderboard: players, auth });
+  /** Le compte est lu en entier : la barre du site le montre. */
+  const accountShown = () => screen.findByRole('button', { name: 'Menu du compte' });
+  const myPlace = () => screen.queryByRole('link', { name: 'Ma place' });
+
+  it('se repère au mot « Toi », et elle seule', async () => {
+    openAs(withCard('b'));
+
+    expect(await screen.findByText('Toi')).toBeDefined();
+    expect((await cellsOf('Boussole'))[1]).toBe('BoussoleToi · Mid · PHA');
+    expect((await cellsOf('Amarre'))[1]).toBe('AmarreTop · PHA');
+  });
+
+  it('« Ma place » y mène, et le focus suit, sans changer l’adresse', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    openAs(withCard('b'), '/leaderboard?sort=kda');
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Ma place' }));
+
+    expect(document.activeElement).toBe(
+      within(screen.getByRole('table')).getByRole('link', { name: 'Boussole' }),
+    );
+    expect(scrolled).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('address').textContent).toBe('/leaderboard?sort=kda');
+  });
+
+  it('« Ma place » disparaît quand le filtre la cache, et revient avec elle', async () => {
+    openAs(withCard('b'));
+    await screen.findByRole('link', { name: 'Ma place' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+    expect(myPlace()).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mid' }));
+    expect(myPlace()).not.toBeNull();
+  });
+
+  it.each([
+    ['n’est pas classé', withCard('v')],
+    ['n’a pas de carte', signedIn(() => Promise.resolve(null))],
+    ['a une carte qui n’a pas pu être lue', signedIn(() => Promise.reject(new Error('Panne.')))],
+  ])('ni repère ni lien quand le compte %s', async (_case, auth) => {
+    openAs(auth);
+    await screen.findByRole('table');
+    await accountShown();
+
+    expect(myPlace()).toBeNull();
+    expect(screen.queryByText('Toi')).toBeNull();
+  });
+
+  it('déconnecté, ni repère ni lien', async () => {
+    openAs(NOBODY);
+    await screen.findByRole('table');
+
+    expect(myPlace()).toBeNull();
+    expect(screen.queryByText('Toi')).toBeNull();
+  });
+});
+
+/** Le style les cache sur téléphone (`screens.spec.ts`) ; ici, l'état du bouton. */
+describe('« Toutes les colonnes », sur téléphone', () => {
+  const toggle = () => screen.findByRole('button', { name: 'Toutes les colonnes' });
+
+  it('se montrent et se cachent d’un bouton', async () => {
+    openSite('/leaderboard', season([anEntry()]));
+    expect((await toggle()).getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(await toggle());
+    expect((await toggle()).getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(await toggle());
+    expect((await toggle()).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('sont déjà montrées quand l’adresse trie par l’une d’elles', async () => {
+    openSite('/leaderboard?sort=kda', season([anEntry()]));
+
+    expect((await toggle()).getAttribute('aria-pressed')).toBe('true');
   });
 });
 

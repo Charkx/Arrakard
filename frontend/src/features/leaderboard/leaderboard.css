@@ -80,6 +80,7 @@
 }
 
 .lb-main {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
@@ -89,6 +90,33 @@
 
 .lb-columns aside {
   flex: 0 0 280px;
+}
+
+/* « Ma place » se pose au bout de la ligne des filtres : le tableau ne bouge pas quand le
+   compte finit de se lire. */
+.lb-tools {
+  display: contents;
+}
+
+.lb-my-place {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  text-decoration: none;
+}
+
+.lb-my-place:hover {
+  text-decoration: underline;
+}
+
+/* Le tableau tient en entier : rien à montrer de plus. */
+.lb-all-columns {
+  display: none;
 }
 
 .lb-scroll {
@@ -181,6 +209,19 @@
   font: 400 22px / 1 var(--font-display);
 }
 
+/* La ligne du joueur connecté : le mot « Toi », un trait à gauche et un fond plus clair. */
+.lb-table .lb-mine td {
+  background: var(--surface-raised);
+}
+
+.lb-table .lb-mine td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.lb-mine .lb-sub strong {
+  color: var(--accent);
+}
+
 /* Le lien du pseudo monte un peu au-dessus du texte, pour la même raison que l'équipe dessous. */
 .lb-table .ak-player-name {
   margin-top: -6px;
@@ -267,12 +308,39 @@
   }
 }
 
-/* Sur téléphone, le podium se réduit à la première carte, comme la maquette ;
-   rang, joueur et note restent en place, les autres colonnes défilent derrière. */
+/* Sur téléphone, le podium se réduit à la première carte et le tableau à rang, joueur,
+   note et évolution, comme la maquette. « Toutes les colonnes » montre le reste : rang,
+   joueur et note restent alors en place, les autres colonnes défilent derrière. */
 @media (max-width: 599px) {
   .lb-place-2,
   .lb-place-3 {
     display: none;
+  }
+
+  .lb-tools {
+    display: flex;
+    align-items: center;
+  }
+
+  .lb-my-place {
+    position: static;
+  }
+
+  .lb-all-columns {
+    display: block;
+    margin-left: auto;
+  }
+
+  /* Au doigt, rien ne déplie un pseudo coupé : il passe à la ligne. */
+  .lb-table .ak-player-name,
+  .lb-sub {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Une ligne remplie jusqu'au bord : ses liens ne touchent pas ceux de la suivante. */
+  .lb-table td:nth-child(2) {
+    padding-block: var(--space-2);
   }
 
   /* Un en-tête atteint au clavier s'arrête à droite des colonnes fixes, pas dessous. */
@@ -306,9 +374,12 @@
     padding-left: var(--space-1);
   }
 
-  .lb-table :is(th, td):nth-child(-n + 3) {
+  .lb-scroll:not(.lb-essentials) :is(th, td):nth-child(-n + 3) {
     position: sticky;
     z-index: 1;
+  }
+
+  .lb-scroll:not(.lb-essentials) tr:not(.lb-mine) > :nth-child(-n + 3) {
     background: var(--surface);
   }
 
@@ -325,5 +396,29 @@
   }
   .lb-table :is(th, td):nth-child(3) {
     left: calc(var(--rank-width) + var(--player-width));
+  }
+
+  /* L'essentiel : les colonnes du WR à la forme se cachent, le pseudo prend leur place. */
+  .lb-essentials .lb-table {
+    min-width: 0;
+  }
+
+  .lb-essentials :is(th, td):nth-child(n + 4):not(:last-child) {
+    display: none;
+  }
+
+  .lb-essentials th:nth-child(2) {
+    width: auto;
+  }
+}
+
+/* Plus étroit, trois colonnes fixes ne laissent plus voir les autres : la note défile aussi. */
+@media (max-width: 389px) {
+  .lb-scroll {
+    scroll-padding-left: calc(var(--rank-width) + var(--player-width));
+  }
+
+  .lb-scroll:not(.lb-essentials) :is(th, td):nth-child(3) {
+    position: static;
   }
 }
