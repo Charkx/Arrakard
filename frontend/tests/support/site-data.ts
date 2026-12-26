@@ -4,6 +4,7 @@ import {
   OFFICIAL_SCORING,
   type SheetStarter,
   type TeamFact,
+  tierOf,
 } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
@@ -347,9 +348,19 @@ export const aRecap = (overrides: Partial<RecapData> = {}): RecapData => ({
   ],
   tierChangeCount: 3,
   newcomerCount: 0,
+  newcomers: [],
   emptied: false,
   ...overrides,
 });
+
+/** De nouveaux joueurs dans un récap, de la meilleure première note à la plus basse. */
+export const newcomersNamed = (...nicknames: readonly string[]): RecapData['newcomers'] =>
+  nicknames.map((nickname, i) => ({
+    playerId: `p-${nickname.toLowerCase()}`,
+    nickname,
+    rating: 74 - i,
+    tier: tierOf(74 - i),
+  }));
 
 /** Le même sur l'accueil, avec le score de la finale et le rôle du MVP. */
 export const aHomeRecap = (overrides: Partial<HomeRecap> = {}): HomeRecap => ({

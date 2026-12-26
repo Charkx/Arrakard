@@ -29,6 +29,11 @@ const PAGES: readonly {
     address: '/?home=recap-noms-longs',
     shows: 'Aucune note ne monte',
   },
+  {
+    name: 'accueil-premiere-soiree',
+    address: '/?home=premiere-soiree',
+    shows: '19 autres joueurs',
+  },
   { name: 'accueil-en-direct', address: '/?home=en-direct', shows: 'Regarder sur Twitch' },
   { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
   { name: 'classement-connecte', address: '/leaderboard', shows: 'Ma place', account: 'carte' },
@@ -165,6 +170,7 @@ const PAGES: readonly {
   { name: 'inscription-jour-j', address: '/event/e-soir', shows: 'Inscrits · 12 / 40' },
   { name: 'edition-externe', address: '/event/e-lan', shows: 'Misaine' },
   { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
+  { name: 'recap-premiere-soiree', address: '/recap/r-premiere', shows: 'Matelot-19' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps', account: 'carte' },
   {
@@ -1549,6 +1555,39 @@ for (const { name, address, account } of PAGES) {
   });
 }
 
+/** Le récap nomme chaque nouveau, sans s'étirer sur l'accueil (ADR 0070, #253). */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, 24 nouveaux d’un coup tiennent sur l’accueil et sur leur récap`, async ({
+    page,
+    baseURL,
+  }) => {
+    const capture = async (name: string) => {
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+      // Avant le contrôle d'accessibilité, qui referme ce qui est déplié.
+      await page.screenshot({ path: `screens/${folder}/${name}.png`, fullPage: true });
+      expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
+    };
+    const names = page.locator('.recap-list a:visible');
+
+    await openAt(page, baseURL, width, '/?home=premiere-soiree');
+    await expect(names).toHaveCount(5);
+    await capture('nouveaux-accueil');
+
+    await page.getByText('19 autres joueurs').click();
+    await expect(names).toHaveCount(24);
+    await capture('nouveaux-accueil-deplies');
+
+    await openAt(page, baseURL, width, '/recap/r-premiere');
+    await expect(names).toHaveCount(24);
+    await capture('nouveaux-recap');
+  });
+}
+
 /** L'essentiel d'une page dans le premier écran d'un téléphone (#229), sans défiler. */
 for (const [name, home, account] of [
   ['visiteur', 'inhouse', undefined],
@@ -1559,6 +1598,7 @@ for (const [name, home, account] of [
   ['sans-inscription', 'sans-inscription', undefined],
   ['aucun-evenement', 'aucun-evenement', undefined],
   ['en-direct', 'en-direct', undefined],
+  ['premiere-soiree', 'premiere-soiree', undefined],
 ] as const) {
   test(`en 390 px, l’inscription et le début du récap se voient sans défiler (${name})`, async ({
     page,

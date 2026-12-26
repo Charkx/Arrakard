@@ -495,6 +495,18 @@ describe('lire un récap dans la base locale', () => {
     );
   });
 
+  it('nomme les nouveaux de la première publication, comme le domaine', async () => {
+    const expected = projections.recaps.find((r) => r.newcomers.length > 0);
+    if (!expected) throw new Error('La démonstration n’a pas de nouveau.');
+
+    const recap = await supabaseSource().loadRecap(expected.publicationId);
+
+    expect(recap?.newcomers.map(({ nickname: _nickname, ...newcomer }) => newcomer)).toEqual(
+      expected.newcomers,
+    );
+    expect(recap?.newcomerCount).toBe(expected.newcomers.length);
+  });
+
   it('donne à l’accueil le récap de la publication la plus récente', async () => {
     const last = projections.recaps.at(-1);
     const mvp = projections.editionStandings

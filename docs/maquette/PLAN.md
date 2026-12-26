@@ -39,7 +39,7 @@ dans P04), E4, E5, E6 (formule v1 à l'écran, le reste au spike P35), E10
 dans les cas d'usage et la vision), E12, E13, E14, E16, E19, E15 (pas
 planifiés), E17 (capacité, pleine = refus, glossaire), E18 (fin prévue
 affichée seulement, glossaire, issue P57), E9 (spike P34, admins d'ici là),
-E20, E21, E22. E23 et E24 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
+E20, E21, E22. E23, E24 et E27 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
 
 ### Organisation du travail
 
@@ -192,6 +192,11 @@ premier est plus petite que sur la maquette, pour laisser voir le début du réc
 la page Joueurs montre le rôle, le palier et le tri dépliés, qui repoussent le premier joueur. Le
 ticket demande de les replier derrière un bouton sur téléphone (sous 600 px). Il ajoute aussi, à
 toutes les largeurs, un lien vers l'album à côté du titre des pages Joueurs et Classement.
+
+**E27 — Les nouveaux nommés dans le récap** (tranché par #253, le 2026-12-26). La maquette ne montre
+que « Qui monte ». Le ticket demande de nommer aussi les nouveaux : une seconde liste, à la même
+présentation, avec leur première note à la place de la hausse. L'accueil en montre cinq et déplie les
+autres.
 
 ### Décisions ouvertes du HANDOFF (§9), à toi, sans effet sur le plan
 

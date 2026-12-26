@@ -11,6 +11,7 @@ export interface ProjectionRows {
   readonly edition_standings: readonly Record<string, string | number | boolean | null>[];
   readonly publication_recaps: readonly Record<string, string | number | null>[];
   readonly recap_risers: readonly Record<string, string | number | boolean>[];
+  readonly recap_newcomers: readonly Record<string, string | number>[];
   readonly player_timeline: readonly Record<string, string | number | null | readonly string[]>[];
   readonly season_rewards: readonly Record<string, string | number | null>[];
   readonly season_reviews: readonly Record<string, string | number | null>[];
@@ -84,7 +85,7 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       winner_team: r.winnerTeam,
       event_mvp_player_id: r.eventMvpPlayerId,
       tier_change_count: r.tierChangeCount,
-      newcomer_count: r.newcomerCount,
+      newcomer_count: r.newcomers.length,
     })),
     recap_risers: projections.recaps.flatMap((r) =>
       r.risers.map((riser) => ({
@@ -94,6 +95,14 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
         rating_after: riser.ratingAfter,
         tier: riser.tier,
         tier_up: riser.tierUp,
+      })),
+    ),
+    recap_newcomers: projections.recaps.flatMap((r) =>
+      r.newcomers.map((newcomer) => ({
+        publication_id: r.publicationId,
+        player_id: newcomer.playerId,
+        rating: newcomer.rating,
+        tier: newcomer.tier,
       })),
     ),
     player_timeline: projections.timeline.map((step) => ({

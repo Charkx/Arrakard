@@ -188,7 +188,8 @@ export interface RecapRecord {
   readonly eventMvpPlayerId: string | null;
   readonly riserIds: readonly string[];
   readonly tierChangeCount: number;
-  readonly newcomerCount: number;
+  /** De la meilleure première note à la plus basse. */
+  readonly newcomerIds: readonly string[];
 }
 
 /** Un match tel qu'une commande le laisse. */

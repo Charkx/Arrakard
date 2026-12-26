@@ -163,6 +163,11 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     from recap_risers r join publications p on p.id = r.publication_id
     where r.organization_id = ${organizationId}
     order by p.published_at, p.id, r.rating_after - r.rating_before desc, r.player_id`;
+  const newcomers = await db<ProjectionRows['recap_newcomers'][number][]>`
+    select n.publication_id, n.player_id, n.rating, n.tier
+    from recap_newcomers n join publications p on p.id = n.publication_id
+    where n.organization_id = ${organizationId}
+    order by p.published_at, p.id, n.rating desc, n.player_id`;
   const timeline = await db<ProjectionRows['player_timeline'][number][]>`
     select t.publication_id, t.player_id, t.season_id, t.rating_before, t.rating, t.impact, t.consistency,
            t.clutch, t.tier, t.dominant_role, t.games, t.editions_played, t.top_champions
@@ -205,6 +210,7 @@ export async function readProjectionRows(db: Db, organizationId: string): Promis
     edition_standings: [...standings],
     publication_recaps: [...recaps],
     recap_risers: [...risers],
+    recap_newcomers: [...newcomers],
     player_timeline: [...timeline],
     season_rewards: [...rewards],
     season_reviews: [...reviews],

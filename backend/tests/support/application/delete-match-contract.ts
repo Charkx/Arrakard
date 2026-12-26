@@ -140,7 +140,7 @@ export function describeDeleteMatchContract(name: string, harness: () => Command
 
       expect(await h.publications(organizationId)).toMatchObject([{ matchIds: [matchId] }]);
       expect(await h.recaps(organizationId)).toMatchObject([
-        { winnerTeam: null, eventMvpPlayerId: null, riserIds: [], newcomerCount: 0 },
+        { winnerTeam: null, eventMvpPlayerId: null, riserIds: [], newcomerIds: [] },
       ]);
     });
 

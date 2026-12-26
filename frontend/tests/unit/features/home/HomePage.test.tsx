@@ -5,7 +5,7 @@ import { returnPath } from '#src/data/discord-return.ts';
 import type { HomeEdition } from '#src/features/home/home.ts';
 import { withClipboard } from '#support/clipboard.ts';
 import { aHeader, aHomeRecap, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
-import { aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
+import { aPermanentTeam, aScheduledMatch, newcomersNamed } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.stubEnv('TZ', 'Europe/Paris');
@@ -403,6 +403,35 @@ describe('le récap de la dernière publication', () => {
         .map((item) => item.querySelector('a')?.textContent),
     ).toEqual(['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
     expect(list.textContent).toContain('Or+19');
+  });
+
+  it('nomme les nouveaux : les cinq premiers, puis les autres à déplier', async () => {
+    const nicknames = [1, 2, 3, 4, 5, 6, 7].map((n) => `Mousse-${String(n)}`);
+    openHome({
+      lastRecap: aHomeRecap({ newcomerCount: 7, newcomers: newcomersNamed(...nicknames) }),
+    });
+
+    const zone = await block();
+    const heading = within(zone).getByRole('heading', { name: 'Première note de la saison' });
+    expect(heading.tagName).toBe('H3');
+    const fold = within(zone).getByText('2 autres joueurs').closest('details');
+    expect(fold?.open).toBe(false);
+    const inFold = (link: Element) => fold?.contains(link) === true;
+    const links = [...zone.querySelectorAll('a[href^="/player/p-mousse"]')];
+    expect(links.filter((l) => !inFold(l)).map((l) => l.textContent)).toEqual(
+      nicknames.slice(0, 5),
+    );
+    expect(links.filter(inFold).map((l) => l.textContent)).toEqual(nicknames.slice(5));
+  });
+
+  it('cinq nouveaux ou moins se lisent sans rien déplier', async () => {
+    openHome({
+      lastRecap: aHomeRecap({ newcomerCount: 1, newcomers: newcomersNamed('Vigie') }),
+    });
+
+    const zone = await block();
+    expect(within(zone).getByRole('link', { name: 'Vigie' })).toBeDefined();
+    expect(zone.querySelector('details')).toBeNull();
   });
 
   it('ne dit rien de ce qu’il ne connaît pas', async () => {

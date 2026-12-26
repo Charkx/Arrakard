@@ -49,7 +49,7 @@ import { finalScore } from '../shared/final-score.ts';
 import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
 import type { PlayerShift } from '../shared/rating-shifts/rating-shifts.ts';
 import type { TeamMember, TeamPageData } from '../features/team/team.ts';
-import type { RecapData } from '../shared/recap/recap.ts';
+import type { NamedNewcomer, RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 import { leftToPlay, type ScheduledMatch } from '../shared/scheduled-matches.ts';
 import { todayInParis } from '../shared/today.ts';
@@ -283,8 +283,9 @@ async function loadLastRecap(
   if (!last.data) return null;
 
   const row = last.data;
-  const [risers, final, eventMvpRole] = await Promise.all([
+  const [risers, newcomers, final, eventMvpRole] = await Promise.all([
     loadRisers(client, organization, row.publication_id),
+    loadNewcomers(client, organization, row.publication_id),
     // Le score et le rôle précisent le récap : sans eux, il s'affiche quand même.
     row.winner_team === null
       ? null
@@ -293,7 +294,7 @@ async function loadLastRecap(
       ? null
       : loadRoleIn(client, organization, row.edition_id, row.event_mvp_player_id).catch(() => null),
   ]);
-  return { ...toRecap(row, risers), final, eventMvpRole };
+  return { ...toRecap(row, risers, newcomers), final, eventMvpRole };
 }
 
 /** Le score de la finale d'une édition ; null s'il ne se compte pas. */
@@ -1793,6 +1794,40 @@ async function loadRisers(client: PostgrestClient, organization: string, publica
   return risers.data.map(toRiser).sort(compareRisers);
 }
 
+/** Une ligne de la vue `recap_newcomers_view` (migration 20261228000000_recap_newcomers.sql). */
+interface RecapNewcomerViewRow {
+  readonly player_id: string;
+  readonly nickname: string;
+  readonly rating: number;
+  readonly tier: Tier;
+}
+
+/**
+ * Les nouveaux d'une publication, dans l'ordre du récap. Aucun si la base n'a pas encore la
+ * vue, ou ne répond pas : le récap s'affiche quand même, avec leur nombre.
+ */
+async function loadNewcomers(
+  client: PostgrestClient,
+  organization: string,
+  publicationId: string,
+): Promise<readonly NamedNewcomer[]> {
+  const newcomers = await client
+    .from('recap_newcomers_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('publication_id', publicationId)
+    .order('rating', { ascending: false })
+    .order('player_id')
+    .overrideTypes<RecapNewcomerViewRow[], { merge: false }>();
+  if (newcomers.error) return [];
+  return newcomers.data.map(({ player_id, nickname, rating, tier }) => ({
+    playerId: player_id,
+    nickname,
+    rating,
+    tier,
+  }));
+}
+
 async function loadRecap(
   client: PostgrestClient,
   slug: string,
@@ -1800,7 +1835,7 @@ async function loadRecap(
 ): Promise<RecapData | null> {
   if (!UUID.test(publicationId)) return null;
   const organization = await organizationId(client, slug);
-  const [recap, risers] = await Promise.all([
+  const [recap, risers, newcomers] = await Promise.all([
     client
       .from('recap_view')
       .select('*')
@@ -1808,12 +1843,17 @@ async function loadRecap(
       .eq('publication_id', publicationId)
       .maybeSingle<RecapViewRow>(),
     loadRisers(client, organization, publicationId),
+    loadNewcomers(client, organization, publicationId),
   ]);
   if (recap.error) throw recap.error;
-  return recap.data && toRecap(recap.data, risers);
+  return recap.data && toRecap(recap.data, risers, newcomers);
 }
 
-const toRecap = (row: RecapViewRow, risers: RecapData['risers']): RecapData => ({
+const toRecap = (
+  row: RecapViewRow,
+  risers: RecapData['risers'],
+  newcomers: RecapData['newcomers'],
+): RecapData => ({
   publicationId: row.publication_id,
   publishedAt: row.published_at,
   editionId: row.edition_id,
@@ -1826,6 +1866,7 @@ const toRecap = (row: RecapViewRow, risers: RecapData['risers']): RecapData => (
   risers,
   tierChangeCount: row.tier_change_count,
   newcomerCount: row.newcomer_count,
+  newcomers,
   emptied: row.emptied === true,
 });
 

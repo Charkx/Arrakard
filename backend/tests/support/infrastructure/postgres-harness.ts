@@ -443,7 +443,9 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           .filter((riser) => riser.publication_id === r.publication_id)
           .map((riser) => String(riser.player_id)),
         tierChangeCount: Number(r.tier_change_count),
-        newcomerCount: Number(r.newcomer_count),
+        newcomerIds: rows.recap_newcomers
+          .filter((newcomer) => newcomer.publication_id === r.publication_id)
+          .map((newcomer) => String(newcomer.player_id)),
       }));
     },
     async badges(organizationId) {

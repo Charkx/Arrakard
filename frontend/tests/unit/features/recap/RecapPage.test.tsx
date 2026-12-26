@@ -2,6 +2,7 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecapData } from '#src/shared/recap/recap.ts';
 import { aRecap, openSite } from '#support/render.tsx';
+import { newcomersNamed } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -61,6 +62,29 @@ describe('la page d’un récap', () => {
 
     expect(await screen.findByText('1 joueur change de palier.')).toBeTruthy();
     expect(screen.getByText('4 joueurs reçoivent leur première note de la saison.')).toBeTruthy();
+  });
+
+  it('nomme chaque nouveau, avec son palier, sa première note et un lien vers sa fiche', async () => {
+    const nicknames = Array.from({ length: 24 }, (_, i) => `Mousse-${String(i + 1)}`);
+    open(aRecap({ newcomerCount: 24, newcomers: newcomersNamed(...nicknames) }));
+
+    const list = await screen.findByRole('list', { name: 'Première note de la saison' });
+    const links = within(list).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(nicknames);
+    expect(links[0]?.getAttribute('href')).toBe('/player/p-mousse-1');
+    const [first] = within(list).getAllByRole('listitem');
+    expect(first?.textContent).toContain('Argent');
+    expect(first?.textContent).toContain('74');
+    expect(first?.textContent).not.toContain('+');
+    expect(screen.queryByText(/reçoivent leur première note/)).toBeNull();
+  });
+
+  it('sans nouveau, n’a ni titre ni liste pour eux', async () => {
+    open(aRecap({ newcomerCount: 0, newcomers: [] }));
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByText('Première note de la saison')).toBeNull();
+    expect(screen.getAllByRole('list', { name: /./ })).toHaveLength(1);
   });
 
   it('sans vainqueur ni MVP, n’en parle pas', async () => {

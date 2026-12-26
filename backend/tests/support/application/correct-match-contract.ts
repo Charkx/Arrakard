@@ -193,6 +193,30 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
       );
     });
 
+    it('corriger la feuille d’un match publié met à jour les nouveaux du récap', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+      const { matchId } = await executeCommand(h.services, actor, recordMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...matchEntry(ids),
+      });
+      await executeCommand(h.services, actor, publishEdition, { editionId: LEAGUE_ID, version: 2 });
+      const newcomers = async () =>
+        (await h.recaps(organizationId)).flatMap((recap) => recap.newcomerIds).toSorted();
+      expect(await newcomers()).toEqual(ids.toSorted());
+
+      // Zéphyr, déjà noté, avait joué à la place du premier.
+      await executeCommand(h.services, actor, correctMatch, {
+        editionId: LEAGUE_ID,
+        version: 3,
+        matchId,
+        ...matchEntry([ZEPHYR_ID, ...ids.slice(1)]),
+      });
+
+      expect(await newcomers()).toEqual(ids.slice(1).toSorted());
+    });
+
     it('cocher la finale oubliée d’un match publié donne son vainqueur à l’édition', async () => {
       const h = harness();
       const { organizationId, actor, ids } = await startWithPlayers(h);

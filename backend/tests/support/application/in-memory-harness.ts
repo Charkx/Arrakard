@@ -182,7 +182,7 @@ export function inMemoryCommandHarness(): CommandHarness {
           eventMvpPlayerId: r.eventMvpPlayerId,
           riserIds: r.risers.map((riser) => riser.playerId),
           tierChangeCount: r.tierChangeCount,
-          newcomerCount: r.newcomerCount,
+          newcomerIds: r.newcomers.map((newcomer) => newcomer.playerId),
         })),
       ),
     seasonRatings: (organizationId, seasonId) =>
