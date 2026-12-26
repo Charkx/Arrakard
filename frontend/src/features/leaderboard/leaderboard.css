@@ -181,6 +181,16 @@
   font: 400 22px / 1 var(--font-display);
 }
 
+/* Le lien du pseudo monte un peu au-dessus du texte, pour la même raison que l'équipe dessous. */
+.lb-table .ak-player-name {
+  margin-top: -6px;
+  padding-top: 6px;
+}
+
+.lb-table .lb-name {
+  padding-top: 6px;
+}
+
 /* Le lien de l'équipe descend sous le texte, assez grand pour le doigt et loin du pseudo. */
 .lb-sub {
   margin-bottom: -8px;
