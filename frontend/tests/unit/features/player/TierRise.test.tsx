@@ -185,7 +185,7 @@ describe('une montée de palier, sur sa propre page', () => {
 });
 
 describe('le message d’une montée de palier', () => {
-  it('ne prend pas le focus, et le bouton « Fermer » le rend à ce qui suit', async () => {
+  it('ne prend pas le focus, et le bouton « Fermer » le rend à la carte', async () => {
     await visit(78, 'silver');
     await visit(80, 'gold');
     await celebrationEnds();
@@ -196,7 +196,7 @@ describe('le message d’une montée de palier', () => {
     fireEvent.click(button);
 
     expect(screen.queryByText('Tu passes')).toBeNull();
-    expect(document.activeElement?.className).toBe('pp-figures');
+    expect(document.activeElement?.className).toBe('pp-card');
   });
 });
 

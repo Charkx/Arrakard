@@ -151,8 +151,8 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const ownership = useOwnership(profile.playerId);
   const isMine = ownership === 'mine';
   const { rise, isClosed, close } = useTierRise(profile, ownership);
-  // Le bouton « Fermer » disparaît avec son message : le focus passe à ce qui le suit.
-  const figures = useLostFocus<HTMLDivElement>(isClosed);
+  // « Fermer » disparaît avec son message : le focus passe à la carte, juste avant « Personnaliser ».
+  const cardArea = useLostFocus<HTMLDivElement>(isClosed);
   /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
   const [saved, setSaved] = useState(player.customization);
   /** Les choix en cours, tant que le panneau est ouvert ; null : fermé. */
@@ -211,7 +211,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
           {season && (
             <>
-              <div className="pp-card">
+              <div ref={cardArea} className="pp-card">
                 <RisingCard
                   rise={rise}
                   oldLook={oldLook}
@@ -233,18 +233,18 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                     scale: CARD_SCALE,
                   }}
                 />
+                {rise && (
+                  <TierRiseMessage
+                    from={rise.from}
+                    tier={season.tier}
+                    rating={season.rating}
+                    isAnnounced={rise.isAnnounced}
+                    onClose={close}
+                  />
+                )}
                 {customize}
               </div>
-              {rise && (
-                <TierRiseMessage
-                  from={rise.from}
-                  tier={season.tier}
-                  rating={season.rating}
-                  isAnnounced={rise.isAnnounced}
-                  onClose={close}
-                />
-              )}
-              <div ref={figures} className="pp-figures">
+              <div className="pp-figures">
                 <SeasonFigures season={season} />
               </div>
             </>

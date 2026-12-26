@@ -173,6 +173,8 @@
 
 .pp-card .pp-customize {
   margin-top: var(--space-6);
+  /* La règle des animations réduites (styles.css) lui ferait garder une image l'ancienne marge. */
+  transition: none;
 }
 
 .pp-card .pp-customize .reg-button {
@@ -331,12 +333,31 @@
   }
 }
 
-.pp-header--card:has(> .pp-rise) {
+/* Le temps du message, la carte, lui et « Personnaliser » se placent un par un : à côté de
+   la carte sur grand écran, sous elle sur téléphone, sans changer l'ordre du document. */
+.pp-header--card:has(.pp-rise) {
   grid-template:
     'card info' auto
     'card rise' auto
-    'card figures' 1fr
+    'card figures' auto
+    'customize figures' 1fr
     / auto minmax(0, 1fr);
+}
+
+.pp-card:has(> .pp-rise) {
+  display: contents;
+}
+
+.pp-card:has(> .pp-rise) .pp-rising {
+  grid-area: card;
+  justify-self: center;
+}
+
+/* L'écart de la grille compte déjà pour une part des 24 px habituels. */
+.pp-card:has(> .pp-rise) .pp-customize {
+  grid-area: customize;
+  justify-self: center;
+  margin-top: calc(var(--space-6) - var(--space-5));
 }
 
 /* ── Onglets Matchs et Statistiques ── des sections l'une sous l'autre. */
@@ -762,8 +783,17 @@
     gap: var(--space-6);
   }
 
-  .pp-header--card:has(> .pp-rise) {
-    grid-template: 'info' 'card' 'rise' 'figures' / minmax(0, 1fr);
+  .pp-header--card:has(.pp-rise) {
+    grid-template: 'info' 'card' 'rise' 'customize' 'figures' / minmax(0, 1fr);
+  }
+
+  /* Plus près de la carte : il reste au-dessus de la barre du bas, même si son texte s'allonge. */
+  .pp-rise {
+    margin-top: calc(-1 * var(--space-3));
+  }
+
+  .pp-card:has(> .pp-rise) .pp-customize {
+    margin-top: 0;
   }
 
   /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place du reste. */

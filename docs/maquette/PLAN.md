@@ -196,7 +196,8 @@ toutes les largeurs, un lien vers l'album à côté du titre des pages Joueurs e
 **E25 — La montée de palier** (#233, le 2026-12-26). La maquette ne montre ni l'animation ni son
 message. Charly a validé un aperçu avant le code : l'ancien palier reste 0,5 s sur la carte, le
 nouveau la remplace de bas en haut en 1,1 s, puis un message le dit jusqu'à « Fermer ». Aucun
-autre effet. Sur téléphone, le message est sous la carte, pour qu'elle reste entière (E23).
+autre effet. Sous 860 px, le message est entre la carte et « Personnaliser » : carte et message se
+voient sans défiler (E23), et le bouton descend jusqu'à « Fermer ».
 
 ### Décisions ouvertes du HANDOFF (§9), à toi, sans effet sur le plan
 

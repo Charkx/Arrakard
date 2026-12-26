@@ -1676,7 +1676,7 @@ for (const { width, folder } of [
     await expect(page.locator('.pp-rising.is-playing')).toBeVisible();
     const places = () =>
       page
-        .locator('.pp-card, .pp-rise, .pp-figures')
+        .locator('.pp-rising, .pp-rise, .pp-customize, .pp-figures')
         .evaluateAll((all) =>
           all.map((element) => Math.round(element.getBoundingClientRect().top)),
         );
@@ -1728,6 +1728,23 @@ for (const { width, folder } of [
     expect(await cardClip(page), 'La nouvelle carte est coupée').toBe('none');
     await expect(page.getByRole('status')).toContainText('Ta note passe de 88 à 93.');
     await page.screenshot({ path: `screens/${folder}/montee-de-palier-reduite.png` });
+    if (width < 860) {
+      await expectAboveBottomBar(page, '.pp-rising, .pp-rise, .pp-rise button');
+      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-customize, .pp-figures');
+    }
+
+    // La carte ne bouge pas à la fermeture ; sur grand écran, le bouton non plus.
+    const still = page.locator(width < 860 ? '.pch-host' : '.pch-host, .pp-customize button');
+    const places = () =>
+      still.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
+    const before = await places();
+    await page.getByRole('button', { name: 'Fermer' }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.pp-rise')).toHaveCount(0);
+    expect(await places()).toEqual(before);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Personnaliser' })).toBeFocused();
     expect(problems).toEqual([]);
   });
 }
