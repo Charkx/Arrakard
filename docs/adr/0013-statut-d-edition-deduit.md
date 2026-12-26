@@ -1,6 +1,6 @@
 # 0013 — Déduire le statut d'une édition
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; amendé le 2026-12-26 (saison clôturée)
 - **Date** : 2026-11-11
 
 ## Contexte
@@ -69,3 +69,21 @@ La règle exacte s'écrit en tests dans le domaine.
 > **Complété par [0027](0027-statut-calcule-a-l-affichage.md).** Le statut se
 > calcule à l'affichage, au jour de Paris, par la fonction du domaine ; il
 > n'est pas stocké.
+
+> **Amendé le 2026-12-26 : une saison clôturée termine ses éditions.** Une ligue sans finale
+> restait « en cours » des mois après la fin de sa saison, tant qu'un admin ne la clôturait pas.
+> Or une saison clôturée ne reçoit plus de match ([ADR 0032](0032-une-saison-close-ne-recoit-plus-de-match.md)).
+> Un cas de plus rend donc une édition **terminée** : **sa saison est clôturée**.
+>
+> - **Sans exception**, comme la clôture d'édition : avec ou sans match, même à une date future,
+>   et même un événement externe. Une édition d'une saison clôturée ne change plus ni de date
+>   ni de saison : ce qui doit encore se jouer se rattache ailleurs avant la clôture.
+> - **Rien n'est écrit** : l'édition ne reçoit pas de date de clôture, et une édition sans finale
+>   n'a pas de vainqueur.
+> - **La saison active et le hors-saison** gardent la règle ci-dessus.
+> - **Les badges ne changent pas.** Seule une édition à venir n'en donne pas encore
+>   ([ADR 0061](0061-les-badges-sont-une-projection-par-edition.md)). Celle d'une saison clôturée,
+>   à la date future, est terminée, mais ses badges attendent toujours le jour dit : personne n'y
+>   est encore venu.
+> - Écarté : **clôturer les éditions en même temps que la saison**. Ce serait écrire ce qui se
+>   déduit, et les saisons déjà clôturées demanderaient une reprise.

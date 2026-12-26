@@ -745,6 +745,9 @@ const isAlreadyWon = (row: PlayerBadgeViewRow): boolean =>
       type: row.edition_type,
       date: row.edition_date,
       closedAt: row.closed_at,
+      // La vue ne dit pas la saison. Seule une édition à la date future y change de statut, et
+      // personne n'y est encore venu : ses badges attendent le jour dit (ADR 0013).
+      seasonClosed: false,
       hasPublishedResults: row.has_published_results,
       hasPublishedFinal: row.has_published_final,
     },
@@ -947,15 +950,36 @@ interface EditionsViewRow {
   readonly last_matchday: number | null;
 }
 
+/**
+ * Les éditions des saisons clôturées, que `editions_view` ne distingue pas ; aucune si la lecture
+ * échoue : la liste s'affiche quand même, et une ligue sans finale y paraît « en cours ».
+ */
+async function loadEditionsOfClosedSeasons(
+  client: PostgrestClient,
+  organization: string,
+): Promise<ReadonlySet<string>> {
+  const rows = await client
+    .from('edition_page_view')
+    .select('edition_id')
+    .eq('organization_id', organization)
+    .eq('season_status', 'closed')
+    .overrideTypes<Pick<EditionPageRow, 'edition_id'>[], { merge: false }>();
+  return new Set(rows.data?.map((row) => row.edition_id));
+}
+
 async function loadEditions(
   client: PostgrestClient,
   slug: string,
 ): Promise<readonly ListedEdition[]> {
-  const rows = await client
-    .from('editions_view')
-    .select('*')
-    .eq('organization_id', await organizationId(client, slug))
-    .overrideTypes<EditionsViewRow[], { merge: false }>();
+  const organization = await organizationId(client, slug);
+  const [rows, inClosedSeasons] = await Promise.all([
+    client
+      .from('editions_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .overrideTypes<EditionsViewRow[], { merge: false }>(),
+    loadEditionsOfClosedSeasons(client, organization),
+  ]);
   if (rows.error) throw rows.error;
 
   return rows.data.map((row) => ({
@@ -969,6 +993,7 @@ async function loadEditions(
     bannerPattern: row.banner_pattern,
     streamed: row.streamed,
     closedAt: row.closed_at,
+    seasonClosed: inClosedSeasons.has(row.edition_id),
     hasPublishedResults: row.has_published_results,
     hasPublishedFinal: row.has_published_final,
     finalGames: row.final_games.map((game) => ({

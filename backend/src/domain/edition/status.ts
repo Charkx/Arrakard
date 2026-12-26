@@ -11,6 +11,8 @@ export interface EditionStatusFacts {
   readonly date: string;
   /** Date de la clôture par un admin, ou null. */
   readonly closedAt: string | null;
+  /** Sa saison est clôturée : elle ne reçoit plus de match (ADR 0032). Faux hors saison. */
+  readonly seasonClosed: boolean;
   /** Au moins un match publié. */
   readonly hasPublishedResults: boolean;
   /** Son match final (`isFinal`) est publié. */
@@ -43,6 +45,7 @@ export function editionStatus(edition: EditionStatusFacts, today: string): Editi
   const isPast = edition.date < today;
   if (
     edition.closedAt !== null ||
+    edition.seasonClosed ||
     edition.hasPublishedFinal ||
     (edition.type === 'inhouse' && edition.hasPublishedResults && isPast) ||
     (isExternal(edition.type) && isPast)

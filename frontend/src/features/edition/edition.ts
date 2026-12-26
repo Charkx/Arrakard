@@ -31,7 +31,7 @@ export interface EditionHeader extends EditionStart {
   readonly streamed: boolean;
   /** Le nombre maximal d'inscrits, ou null. */
   readonly capacity: number | null;
-  /** Sa saison est close : elle ne reçoit plus d'inscription. */
+  /** Sa saison est clôturée : elle est terminée (ADR 0013). */
   readonly seasonClosed: boolean;
   /** Pour un événement externe : la victoire déclarée par l'admin. */
   readonly arrakisWon: boolean | null;
