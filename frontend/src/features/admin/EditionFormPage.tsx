@@ -304,6 +304,18 @@ function EditionFields({
               }}
             />
           </label>
+          {details.startTime !== undefined && (
+            <label>
+              {t('admin.edition.startTime')}
+              <input
+                type="time"
+                value={details.startTime ?? ''}
+                onChange={(e) => {
+                  set({ startTime: text(e.target.value) });
+                }}
+              />
+            </label>
+          )}
           <label>
             {t('admin.edition.season')}
             <select

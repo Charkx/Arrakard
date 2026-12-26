@@ -11,6 +11,7 @@ import {
   type Tier,
 } from '@arrakis/backend/domain';
 import { compareEditions, compareLatestFirst } from '../../shared/edition-order.ts';
+import type { EditionStart } from '../../shared/edition-start.ts';
 import type { FinalScore } from '../../shared/final-score.ts';
 import type { RecapData } from '../../shared/recap/recap.ts';
 import type { LeagueFacts } from '../../shared/league-table.ts';
@@ -18,7 +19,7 @@ import type { ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import { ratingDelta } from '../../shared/rating-delta.ts';
 
 /** Une édition de l'accueil : ce qu'il en affiche, et les faits de son statut et de ses inscriptions. */
-export interface HomeEdition extends RegistrationFacts {
+export interface HomeEdition extends RegistrationFacts, EditionStart {
   readonly editionId: string;
   readonly name: string;
   readonly subtitle: string | null;

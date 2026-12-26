@@ -403,7 +403,8 @@ export function inMemoryStore(): InMemoryStore {
         return Promise.resolve().then(() => {
           const organization = find(organizationId);
           const newVersion = bump(organization, editionId, version);
-          organization.editionRecords.set(editionId, { ...edition, archived: false });
+          const { startTime = organization.editionRecords.get(editionId)?.startTime } = edition;
+          organization.editionRecords.set(editionId, { ...edition, startTime, archived: false });
           setEditionFact(organization, editionId, edition);
           return newVersion;
         });
@@ -891,6 +892,7 @@ export function inMemoryStore(): InMemoryStore {
               name: `Édition d’essai ${String(i + 1)}`,
               type: e.type,
               date: e.date,
+              startTime: null,
               seasonId: e.seasonId,
               prestige: e.prestige,
               location: null,

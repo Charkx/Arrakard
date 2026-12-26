@@ -43,6 +43,7 @@ export const adminAuth: AuthSource = {
 
 const BLANK: EditionForm = {
   edition: null,
+  knowsStartTime: true,
   seasons: [
     { id: 's-3', name: 'Saison 3', status: 'open' },
     { id: 's-2', name: 'Saison 2', status: 'closed' },

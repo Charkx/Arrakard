@@ -44,6 +44,7 @@ const filterBy = async (name: string) => {
 const address = () => screen.getByTestId('address').textContent;
 
 beforeEach(() => {
+  vi.stubEnv('TZ', 'Europe/Paris');
   vi.useFakeTimers({ now: new Date('2026-12-15T21:40:00.000Z'), toFake: ['Date'] });
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
 });
@@ -51,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   localStorage.clear();
 });
@@ -87,6 +89,22 @@ describe('la page Événements', () => {
 
     expect((await rowOf('LAN A'))?.textContent).toContain('Port-Louis · 40 places');
     expect((await rowOf('LAN B'))?.textContent).toBe('20déc.LAN BPort-LouisLAN');
+  });
+
+  it('montre l’heure de début en premier, jusqu’à la fin de son jour', async () => {
+    openSite('/events', {
+      listedEditions: [
+        { ...CHRISTMAS, startTime: '20:00' },
+        aListedEdition({ name: 'Ce soir', date: '2026-12-15', startTime: '21:00' }),
+        { ...LEAGUE, startTime: '21:00' },
+      ],
+    });
+
+    expect((await rowOf('Tournoi de Noël'))?.textContent).toContain(
+      '20:00 · Édition spéciale fêtes',
+    );
+    expect((await rowOf('Ce soir'))?.textContent).toContain('21:00');
+    expect((await rowOf('Ligue des Phares'))?.textContent).not.toContain('21:00');
   });
 
   it('montre le vainqueur et le MVP d’une édition terminée', async () => {

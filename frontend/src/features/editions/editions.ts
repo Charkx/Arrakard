@@ -6,10 +6,11 @@ import {
   type EditionType,
 } from '@arrakis/backend/domain';
 import { compareEditions, compareLatestFirst } from '../../shared/edition-order.ts';
+import type { EditionStart } from '../../shared/edition-start.ts';
 import type { WinnerFacts } from '../../shared/winner-label.ts';
 
 /** Une édition de la page Événements : ce que sa ligne affiche, et les faits de son statut. */
-export interface ListedEdition extends EditionStatusFacts, WinnerFacts {
+export interface ListedEdition extends EditionStatusFacts, EditionStart, WinnerFacts {
   readonly editionId: string;
   readonly name: string;
   readonly subtitle: string | null;

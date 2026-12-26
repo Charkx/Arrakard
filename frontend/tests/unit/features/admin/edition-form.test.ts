@@ -3,6 +3,7 @@ import { blankEdition, toSend, type EditionForm } from '#src/features/admin/edit
 
 const FORM: EditionForm = {
   edition: null,
+  knowsStartTime: true,
   seasons: [
     { id: 's-2', name: 'Saison 2', status: 'closed' },
     { id: 's-3', name: 'Saison 3', status: 'open' },

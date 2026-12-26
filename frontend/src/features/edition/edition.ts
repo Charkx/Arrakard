@@ -8,6 +8,7 @@ import {
   type Role,
   type ScoringRules,
 } from '@arrakis/backend/domain';
+import type { EditionStart } from '../../shared/edition-start.ts';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
@@ -15,12 +16,10 @@ import { compareScheduled, type ScheduledMatch } from '../../shared/scheduled-ma
 import type { MatchupRow } from '../../shared/matchup/rows.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
-export interface EditionHeader {
+export interface EditionHeader extends EditionStart {
   readonly editionId: string;
   readonly name: string;
   readonly type: EditionType;
-  /** Date ISO (AAAA-MM-JJ). */
-  readonly date: string;
   readonly subtitle: string | null;
   readonly location: string | null;
   readonly description: string | null;

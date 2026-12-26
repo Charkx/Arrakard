@@ -84,6 +84,7 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
       name: 'Ligue D1 #2',
       type: 'league_div1',
       date: '2026-02-09',
+      startTime: null,
       subtitle: null,
       streamed: false,
       capacity: null,
@@ -511,6 +512,77 @@ describe('le statut d’une édition (ADR 0013)', () => {
     openEdition({ date: '2026-02-17' });
 
     expect(await screen.findByText('Demain')).toBeDefined();
+  });
+
+  describe('avec une heure de début', () => {
+    beforeEach(() => {
+      vi.stubEnv('TZ', 'Europe/Paris');
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+    const TODAY = { type: 'inhouse', date: '2026-02-15', startTime: '20:30' } as const;
+    const about = () => document.querySelector('.ev-about')?.textContent;
+    const countdown = () => document.querySelector('.ev-countdown')?.textContent;
+
+    it('l’écrit après la date, et compte encore les jours avant le jour même', async () => {
+      openEdition({ date: '2026-02-20', startTime: '20:30', subtitle: 'Nuit des lanternes' });
+
+      await screen.findByText('Dans 5 jours');
+      expect(about()).toBe('vendredi 20 février 2026 à 20:30 · Nuit des lanternes');
+    });
+
+    it('dit à un visiteur d’un autre fuseau que c’est l’heure de Paris', async () => {
+      vi.stubEnv('TZ', 'America/Montreal');
+      openEdition({ date: '2026-02-20', startTime: '20:30' });
+
+      await screen.findByText('Dans 5 jours');
+      expect(about()).toBe('vendredi 20 février 2026 à 20:30 (heure de Paris)');
+    });
+
+    it.each([
+      ['compte les heures', '2026-02-15T16:30:00Z', 'Dans 3 heures'],
+      ['puis les minutes', '2026-02-15T19:18:00Z', 'Dans 12 minutes'],
+      ['et dit « Aujourd’hui » une fois l’heure passée', '2026-02-15T19:30:00Z', 'Aujourd’hui'],
+    ])('le jour même, %s, sans changer de statut', async (_case, now, label) => {
+      vi.setSystemTime(new Date(now));
+      openEdition(TODAY);
+
+      expect(await screen.findByText(label)).toBeDefined();
+      expect(countdown()).toBe(label);
+      expect(screen.getByText('En cours')).toBeDefined();
+      expect(about()).toBe('15 février 2026 à 20:30');
+    });
+
+    it('change de statut en même temps que le compte à rebours, si minuit passe page ouverte', async () => {
+      // L'horloge est figée, pas les minuteries : à ces deux heures, le réveil suivant est dans
+      // 300 ms, même s'il est posé après le changement d'heure.
+      vi.setSystemTime(new Date('2026-02-14T22:59:59.700Z'));
+      openEdition(TODAY);
+      await screen.findByText('Inscriptions ouvertes');
+      expect(countdown()).toBe('Demain');
+
+      vi.setSystemTime(new Date('2026-02-14T23:00:59.700Z'));
+
+      expect(await screen.findByText('Dans 20 heures')).toBeDefined();
+      expect(screen.getByText('En cours')).toBeDefined();
+    });
+
+    it('n’a plus de compte à rebours dès ses premiers résultats', async () => {
+      openEdition({ ...TODAY, hasPublishedResults: true });
+
+      await screen.findByText('En cours');
+      expect(countdown()).toBeUndefined();
+    });
+
+    it('ne la montre plus le lendemain', async () => {
+      vi.setSystemTime(new Date('2026-02-16T09:00:00Z'));
+      openEdition(TODAY);
+
+      await screen.findByText('En cours');
+      expect(about()).toBe('15 février 2026');
+      expect(countdown()).toBeUndefined();
+    });
   });
 
   it('n’a ni onglet ni message avant ses matchs, quand elle est à venir', async () => {

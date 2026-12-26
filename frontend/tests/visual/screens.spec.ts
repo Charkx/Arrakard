@@ -18,7 +18,7 @@ const PAGES: readonly {
     address: '/?home=sans-inscription',
     shows: 'Tournoi de Noël',
   },
-  { name: 'accueil-jour-j', address: '/?home=jour-j', shows: 'Aujourd’hui' },
+  { name: 'accueil-jour-j', address: '/?home=jour-j', shows: 'Dans 50 minutes' },
   { name: 'accueil-aucun-evenement', address: '/?home=aucun-evenement', shows: 'Aucun événement' },
   { name: 'accueil-saison-sans-match', address: '/?home=saison-sans-match', shows: 'Ensuite' },
   { name: 'accueil-deux-classes', address: '/?home=deux-classes', shows: 'Ensuite' },

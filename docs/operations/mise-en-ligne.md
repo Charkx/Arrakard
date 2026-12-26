@@ -240,6 +240,10 @@ dépôt, ni dans une conversation.
    L'onglet « Simuler la formule » de l'espace admin a besoin de `simulate-rules`
    et de `publish-patch-note` ; sans elles, il le dit et le reste marche.
 
+   **Avant les trois mises en ligne qui suivent** : tant que la liste n'est pas finie, n'enregistre
+   aucune édition. Leur `db push` peut envoyer aussi l'heure de début, que les anciennes
+   fonctions refusent.
+
    **Les matchs à venir** ([ADR 0062](../adr/0062-les-matchs-a-venir.md)), en trois
    temps : les trois nouvelles fonctions, la migration
    `20261226100000_scheduled_matches.sql`, puis **toute** la liste ci-dessus. C'est la
@@ -270,6 +274,22 @@ dépôt, ni dans une conversation.
 
    ```sh
    supabase functions deploy rule-scheduled-match
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
+   **L'heure de début** ([ADR 0067](../adr/0067-l-heure-de-debut-est-une-heure-de-paris.md)) :
+   `create-edition` et `update-edition` d'abord, puis la migration
+   `20261227110000_edition_start_time.sql`, qui fait apparaître le champ dans l'espace admin.
+   Dans l'ordre inverse, enregistrer une édition échouerait jusqu'au déploiement des deux
+   fonctions.
+
+   Si les matchs à venir ou les forfaits ne sont pas encore en ligne, ne commence pas par ces
+   deux fonctions : suis d'abord les étapes ci-dessus. Leur `db push` envoie aussi cette
+   migration, et « toute la liste » contient les deux fonctions.
+
+   ```sh
+   supabase functions deploy create-edition update-edition
    supabase db push --remote --dry-run
    supabase db push --remote
    ```
