@@ -130,6 +130,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           subtitle: string | null;
           type: EditionDetails['type'];
           date: string;
+          start_time: string | null;
           season_id: string | null;
           prestige: EditionDetails['prestige'];
           location: string | null;
@@ -143,7 +144,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           archived: boolean;
         }[]
       >`
-        select name, subtitle, type, date::text, season_id, prestige, location, url, description,
+        select name, subtitle, type, date::text, to_char(start_time, 'HH24:MI') as start_time, season_id, prestige, location, url, description,
                banner_pattern, streamed, capacity, arrakis_won, archived_at is not null as archived,
                array(select player_id from edition_participants p
                      where p.edition_id = e.id order by player_id) as participant_ids
@@ -154,6 +155,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           subtitle: e.subtitle,
           type: e.type,
           date: e.date,
+          startTime: e.start_time,
           seasonId: e.season_id,
           prestige: e.prestige,
           location: e.location,

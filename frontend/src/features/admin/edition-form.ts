@@ -24,6 +24,8 @@ export interface EditionDetails {
   readonly subtitle: string | null;
   readonly type: EditionType;
   readonly date: string;
+  /** À Paris (HH:MM), ou null. Absente tant que la base en ligne ne la connaît pas (ADR 0067). */
+  readonly startTime?: string | null;
   readonly seasonId: string | null;
   readonly prestige: Prestige;
   readonly location: string | null;
@@ -59,6 +61,8 @@ export interface EditionForm {
     readonly name: string;
     readonly status: SeasonStatus;
   }[];
+  /** La base sait enregistrer une heure de début ; vrai sans aucune édition. */
+  readonly knowsStartTime: boolean;
   /** Les joueurs non fusionnés, par pseudo. */
   readonly players: readonly ListedPlayer[];
 }
@@ -74,6 +78,7 @@ export function blankEdition(today: string, form: EditionForm): EditionDetails {
     subtitle: null,
     type: 'inhouse',
     date: today,
+    ...(form.knowsStartTime && { startTime: null }),
     seasonId: form.seasons.find((s) => s.status === 'open')?.id ?? null,
     prestige: 'normal',
     location: null,

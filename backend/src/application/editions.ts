@@ -69,6 +69,10 @@ export interface EditionDetails {
   readonly type: EditionType;
   /** Date ISO (AAAA-MM-JJ). */
   readonly date: string;
+  /**
+   * Son heure de début à Paris (HH:MM), ou null. Absente, elle reste ce qu'elle est (ADR 0067).
+   */
+  readonly startTime?: string | null | undefined;
   /** Sa saison, ou null pour une édition hors saison. */
   readonly seasonId: string | null;
   readonly prestige: Prestige;

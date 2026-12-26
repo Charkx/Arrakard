@@ -34,6 +34,7 @@ import {
   toLook,
   toPlayerShifts,
   toScheduledMatch,
+  toStartTime,
   UNKNOWN_VIEW,
   type ScheduledMatchRow,
   UUID,
@@ -480,7 +481,8 @@ export function supabaseSession(
       // Les éditions, les saisons et les joueurs sont publics (ADR 0031).
       const db = rest(await accessToken());
       const organization = await organizationId(db, organizationSlug);
-      const [seasons, players, edition, participants] = await Promise.all([
+      const editions = db.from('editions').select('*').eq('organization_id', organization);
+      const [seasons, players, found, participants] = await Promise.all([
         db
           .from('seasons')
           .select('id, name, status')
@@ -494,16 +496,11 @@ export function supabaseSession(
           .is('merged_into', null)
           .order('nickname')
           .overrideTypes<{ id: string; nickname: string }[], { merge: false }>(),
-        editionId === null
-          ? Promise.resolve({ data: null, error: null })
-          : db
-              .from('editions')
-              .select(
-                'name, subtitle, type, date, season_id, prestige, location, url, description, banner_pattern, streamed, capacity, arrakis_won, version, closed_at, event_mvp_player_id',
-              )
-              .eq('organization_id', organization)
-              .eq('id', editionId)
-              .maybeSingle<EditionRow>(),
+        // À la création, une édition quelconque : elle dit quelles colonnes la base connaît.
+        (editionId === null ? editions.limit(1) : editions.eq('id', editionId)).overrideTypes<
+          EditionRow[],
+          { merge: false }
+        >(),
         editionId === null
           ? Promise.resolve({ data: [], error: null })
           : db
@@ -512,21 +509,25 @@ export function supabaseSession(
               .eq('edition_id', editionId)
               .overrideTypes<{ player_id: string }[], { merge: false }>(),
       ]);
-      for (const result of [seasons, players, edition, participants]) {
+      for (const result of [seasons, players, found, participants]) {
         if (result.error) throw result.error;
       }
-      const e = edition.data;
+      const rows = found.data ?? [];
+      const e = editionId === null ? undefined : rows[0];
       return {
+        // Le site déployé ne doit pas devancer la base (ticket #38).
+        knowsStartTime: rows.every((row) => row.start_time !== undefined),
         seasons: seasons.data ?? [],
         players: players.data ?? [],
         edition:
-          e === null
+          e === undefined
             ? null
             : {
                 name: e.name,
                 subtitle: e.subtitle,
                 type: e.type,
                 date: e.date,
+                ...(e.start_time !== undefined && { startTime: toStartTime(e.start_time) }),
                 seasonId: e.season_id,
                 prestige: e.prestige,
                 location: e.location,
@@ -828,6 +829,7 @@ interface EditionRow {
   readonly subtitle: string | null;
   readonly type: EditionType;
   readonly date: string;
+  readonly start_time?: string | null;
   readonly season_id: string | null;
   readonly prestige: Prestige;
   readonly location: string | null;

@@ -64,6 +64,7 @@ export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEd
     name: 'ArrakIn House #5',
     type: 'inhouse',
     date: '2026-11-21',
+    startTime: null,
     subtitle: null,
     location: null,
     bannerPattern: null,
@@ -85,6 +86,7 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
   name: 'ArrakIn House #5',
   type: 'inhouse',
   date: '2026-11-21',
+  startTime: null,
   subtitle: null,
   location: null,
   description: null,
@@ -413,7 +415,7 @@ const NO_ALBUM: AlbumData = {
   season: null,
   players: [],
   rewards: [],
-  winnerNames: new Map(),
+  winners: new Map(),
 };
 
 /** L'album de la saison 2, close, sans carte ni récompense. */
@@ -487,8 +489,8 @@ export const REFUSED: AdminSource = {
 /** Une source qui sert des données en mémoire, ou qui échoue. */
 export function inMemorySource({
   home = {},
-  leaderboard = { seasonName: 'Saison 3', entries: [] },
-  gallery = { seasonName: 'Saison 3', players: [] },
+  leaderboard = { seasonName: 'Saison 3', entries: [], teamColors: [] },
+  gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
   listedEditions = [],
   players = {},
   merged = {},
@@ -513,6 +515,7 @@ export function inMemorySource({
             plannedEndDate: null,
             lastRecap: null,
             playedEditions: [],
+            mostEventMvps: null,
             league: null,
             scheduledMatches: [],
             seasonUnread: false,

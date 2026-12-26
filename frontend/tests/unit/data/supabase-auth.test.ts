@@ -29,6 +29,7 @@ function givenOldSession() {
       if (pathname.endsWith('/organization_members')) {
         return Promise.resolve(Response.json([{ role: 'member' }]));
       }
+      if (pathname.endsWith('/editions')) return Promise.resolve(Response.json([]));
       return Promise.resolve(Response.json({ id: 'o-1' }));
     }),
   );
@@ -60,6 +61,51 @@ describe('une adresse d’édition mal formée, dans l’espace admin', () => {
       .mocked(fetch)
       .mock.calls.map(([input]) => (input instanceof Request ? input.url : input.toString()));
     expect(asked.filter((url) => url.includes('pas-un-identifiant'))).toEqual([]);
+  });
+});
+
+describe('l’heure de début, dans le formulaire d’une édition', () => {
+  const EDITION_ID = '20000000-0000-4000-8000-000000000001';
+
+  /** L'API reconnaît la session ; `editions` rend cette ligne, les autres tables sont vides. */
+  function givenEdition(row: Readonly<Record<string, unknown>>) {
+    givenOldSession();
+    const others = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      if (pathname.endsWith('/editions')) return Promise.resolve(Response.json([row]));
+      return /\/(seasons|players|edition_participants)$/.test(pathname)
+        ? Promise.resolve(Response.json([]))
+        : others(input, init);
+    });
+    return supabaseSession(CONFIG).admin;
+  }
+
+  it.each([
+    ['saisie', '20:30:00', '20:30'],
+    ['vide', null, null],
+  ])('est lue quand elle est %s', async (_case, start_time, startTime) => {
+    const form = await givenEdition({ name: 'IH', start_time }).editionForm(EDITION_ID);
+
+    expect(form.knowsStartTime).toBe(true);
+    expect(form.edition).toMatchObject({ name: 'IH', startTime });
+  });
+
+  it('manque tant que la base en ligne n’a pas la colonne, sans bloquer le formulaire', async () => {
+    const form = await givenEdition({ name: 'IH' }).editionForm(EDITION_ID);
+
+    expect(form.knowsStartTime).toBe(false);
+    expect(form.edition?.name).toBe('IH');
+    expect(Object.keys(form.edition ?? {})).not.toContain('startTime');
+  });
+
+  it.each([
+    ['la connaît', { start_time: null }, true],
+    ['ne la connaît pas', {}, false],
+  ])('à la création, on sait si la base %s', async (_case, row, known) => {
+    const form = await givenEdition(row).editionForm(null);
+
+    expect(form).toMatchObject({ edition: null, knowsStartTime: known });
   });
 });
 

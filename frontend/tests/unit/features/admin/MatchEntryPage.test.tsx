@@ -51,7 +51,7 @@ const EDITION: NonNullable<EditionForm['edition']> = {
   eventMvpPlayerId: null,
 };
 
-const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION };
+const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION, knowsStartTime: true };
 
 function serving(form: EditionForm = IH) {
   const refused = () => Promise.reject(new Error('Hors sujet.'));

@@ -29,7 +29,8 @@ describe('lazyAdminSource', () => {
         profiles: () => Promise.resolve([]),
         mergePlayers: () => Promise.resolve(),
         linkDiscordAccount: () => Promise.resolve(),
-        editionForm: () => Promise.resolve({ edition: null, seasons: [], players: [] }),
+        editionForm: () =>
+          Promise.resolve({ edition: null, seasons: [], players: [], knowsStartTime: true }),
         createEdition: () => Promise.resolve('e-new'),
         updateEdition: () => Promise.resolve(),
         archiveEdition: () => Promise.resolve(),

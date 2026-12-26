@@ -107,6 +107,7 @@ function serving(
     editionForm: () =>
       Promise.resolve({
         edition: null,
+        knowsStartTime: true,
         seasons: [{ id: 's-3', name: 'Saison 3', status: 'open' as const }],
         players: [],
       }),

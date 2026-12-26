@@ -47,7 +47,7 @@ const DAY: NonNullable<EditionForm['edition']> = {
   closedAt: null,
   eventMvpPlayerId: null,
 };
-const FORM: EditionForm = { edition: DAY, seasons: [], players: [] };
+const FORM: EditionForm = { edition: DAY, seasons: [], players: [], knowsStartTime: true };
 
 /** Des pseudos inventés : les neuf premiers sont connus, « Zephir » ne l'est pas. */
 const NAMES = [

@@ -1,4 +1,5 @@
 import {
+  awaitsResults,
   bannerPatternOf,
   editionStatus,
   isExternal,
@@ -13,7 +14,10 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
+import { Countdown } from '../../shared/components/Countdown.tsx';
+import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { KeyFigures, type KeyFigure } from '../../shared/layout/KeyFigures.tsx';
@@ -22,8 +26,9 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
+import { TagMatchup } from '../../shared/matchup/TagMatchup.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
-import { daysUntil, todayInParis } from '../../shared/today.ts';
+import { todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { ChampionLineup } from './ChampionLineup.tsx';
@@ -108,6 +113,11 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const status = editionStatus(edition, today);
+  useEveryMinute(edition.startTime !== null && awaitsResults(edition, today));
+  // Le jour même, seulement avec une heure de début, et jusqu'aux premiers résultats.
+  const countsDown =
+    status === 'upcoming' ||
+    (edition.date === today && edition.startTime !== null && awaitsResults(edition, today));
   const open = registrationsOpen(edition, today);
   // Le jour de la soirée, la liste reste sans le bouton (ADR 0054).
   const listed = registrationsListed(edition, today);
@@ -138,9 +148,9 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           {edition.streamed && <span className="ev-streamed">{t('edition.streamed')}</span>}
         </p>
         <h1 className="ev-title">{edition.name}</h1>
-        <About data={data} status={status} />
+        <About data={data} status={status} today={today} />
         {edition.description && <p className="ev-description">{edition.description}</p>}
-        {status === 'upcoming' && <Countdown days={daysUntil(edition.date, today)} />}
+        {countsDown && <Countdown className="ev-countdown" edition={edition} />}
         {offered && <RegistrationPanel mine={mine} full={full} actions={actions} />}
         {status === 'completed' && <Summary data={data} />}
         {status === 'ongoing' && isLeague(edition.type) && (
@@ -176,13 +186,15 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   );
 }
 
-/** La date, le lieu, le sous-titre ; une fois l'édition terminée, combien l'ont jouée. */
+/** La date et l'heure de début, le lieu, le sous-titre ; une fois l'édition terminée, combien l'ont jouée. */
 function About({
   data: { edition, matches },
   status,
+  today,
 }: {
   readonly data: EditionPageData;
   readonly status: EditionStatus;
+  readonly today: string;
 }) {
   const { t, language } = useI18n();
   const date = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
@@ -193,28 +205,19 @@ function About({
     year: 'numeric',
     timeZone: 'UTC',
   }).format(new Date(`${edition.date}T00:00:00Z`));
+  const startTime = useStartTimeText(today)(edition);
   const played = status === 'completed' && matches.length > 0;
 
   return (
     <p className="ev-about">
       {[
-        date,
+        startTime === null ? date : t('edition.dateAndTime', { date, time: startTime }),
         edition.location,
         edition.subtitle,
         played ? t('edition.attendance', { ...attendance(matches) }) : null,
       ]
         .filter(Boolean)
         .join(' · ')}
-    </p>
-  );
-}
-
-/** En jours seulement : une édition n'a pas d'heure. */
-function Countdown({ days }: { readonly days: number }) {
-  const { t } = useI18n();
-  return (
-    <p className="ev-countdown">
-      {t(days === 1 ? 'edition.countdown.one' : 'edition.countdown.other', { n: days })}
     </p>
   );
 }
@@ -272,7 +275,11 @@ function LeagueSummary({
       : [
           {
             label: t('edition.leader'),
-            value: leader.permanent?.name ?? leader.team,
+            value: (
+              <TeamLink teamId={leader.permanent?.id}>
+                {leader.permanent?.name ?? leader.team}
+              </TeamLink>
+            ),
             detail: t('edition.leader.record', { wins: leader.wins, losses: leader.losses }),
           },
         ]),
@@ -282,7 +289,7 @@ function LeagueSummary({
       : [
           {
             label: t('edition.nextMatch'),
-            value: t('edition.tags.versus', { a: next.teams[0].tag, b: next.teams[1].tag }),
+            value: <TagMatchup teams={next.teams} />,
             detail: writeKickoff(next.startsAt),
           },
         ]),

@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GalleryPlayer } from '#src/features/gallery/gallery.ts';
-import { aGalleryPlayer, openSite } from '#support/render.tsx';
+import { aGalleryPlayer, aPermanentTeam, goBack, openSite } from '#support/render.tsx';
 
 const gallery = (...players: GalleryPlayer[]) => ({
-  gallery: { seasonName: 'Saison 3', players },
+  gallery: { seasonName: 'Saison 3', players, teamColors: [aPermanentTeam()] },
 });
 
 /** Une petite galerie : deux cartes Or, une Argent. */
@@ -17,7 +17,7 @@ const THREE_PLAYERS = gallery(
 /** Les cartes d'un palier : le texte de chacune, dans l'ordre. */
 const cardsOf = async (tier: string) =>
   within(await screen.findByRole('list', { name: tier }))
-    .getAllByRole('link')
+    .getAllByRole('listitem')
     .map((card) => card.textContent);
 
 /** Les pseudos affichés, tous paliers confondus. */
@@ -55,6 +55,18 @@ describe('la page Joueurs', () => {
     fireEvent.click(await screen.findByRole('link', { name: /Amarre/ }));
 
     expect(address()).toBe('/player/p-1');
+  });
+
+  it('l’équipe d’une carte ouvre sa page, par un lien à part', async () => {
+    openSite('/players', gallery(aGalleryPlayer({ nickname: 'Amarre', teamTag: 'PHA' })));
+
+    fireEvent.click(await screen.findByRole('link', { name: 'PHA' }));
+
+    expect(address()).toBe('/team/t-1');
+    goBack();
+    expect(address()).toBe('/players');
+    await screen.findByRole('link', { name: 'Amarre' });
+    expect(document.querySelector('a a')).toBeNull();
   });
 
   it('compte les joueurs affichés, au total et par palier', async () => {
@@ -150,7 +162,7 @@ describe('la page Joueurs', () => {
   });
 
   it('dit quand aucune saison n’est en cours', async () => {
-    openSite('/players', { gallery: { seasonName: null, players: [] } });
+    openSite('/players', { gallery: { seasonName: null, players: [], teamColors: [] } });
 
     expect(await screen.findByText('Aucune saison en cours')).toBeDefined();
     expect(screen.queryByText('La saison commence')).toBeNull();
