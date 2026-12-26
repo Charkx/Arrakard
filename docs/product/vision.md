@@ -17,8 +17,8 @@ Les identifiants renvoient aux [cas d'usage](use-cases.md).
 **Pour les joueurs**
 
 - **Le récap**, cœur du site : après chaque publication de résultats, qui
-  monte, combien changent de palier, le MVP, les badges gagnés (V11). Un lien à
-  poster sur Discord (S3). L'accueil montre la dernière édition et la
+  monte, les nouveaux, combien changent de palier, le MVP, les badges gagnés
+  (V11). Un lien à poster sur Discord (S3). L'accueil montre la dernière édition et la
   prochaine (V7) ; le joueur connecté retrouve sa carte depuis la barre du haut
   (J5).
 - **Une carte qui a une histoire** : on remonte le temps pour revoir sa

@@ -138,8 +138,8 @@ function RecapNewcomers({
   const form = usePluralForm();
   const Heading = `h${level}` as const;
   const others = newcomers.slice(shown);
-  const list = (players: readonly NamedNewcomer[]) => (
-    <ul className="recap-list" aria-labelledby="recap-newcomers">
+  const list = (players: readonly NamedNewcomer[], labelId?: string) => (
+    <ul className="recap-list" aria-labelledby={labelId}>
       {players.map((newcomer) => (
         <RecapPlayer key={newcomer.playerId} player={newcomer}>
           <span className="recap-rating">{newcomer.rating}</span>
@@ -152,7 +152,7 @@ function RecapNewcomers({
       <Heading className="recap-label" id="recap-newcomers">
         {t('recap.newcomers')}
       </Heading>
-      {list(newcomers.slice(0, shown))}
+      {list(newcomers.slice(0, shown), 'recap-newcomers')}
       {others.length > 0 && (
         <details className="recap-fold">
           <summary>{t(`recap.moreNewcomers.${form(others.length)}`, { n: others.length })}</summary>

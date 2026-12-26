@@ -120,12 +120,13 @@
 }
 
 .recap-fold > summary::before {
-  content: '+';
+  /* Un décor : le texte vide après la barre le tait aux lecteurs d'écran. */
+  content: '+' / '';
   width: var(--space-4);
 }
 
 .recap-fold[open] > summary::before {
-  content: '−';
+  content: '−' / '';
 }
 
 .recap-none {

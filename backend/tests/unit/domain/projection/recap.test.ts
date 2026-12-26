@@ -175,19 +175,22 @@ describe('projectRecaps', () => {
     ]);
   });
 
-  it('un nouveau ne l’est qu’une fois par saison, et sa baisse suivante ne le nomme pas', () => {
-    const e1 = anEdition('e1', {}, [
-      ...times(4, [strong('zephyr')]),
-      ...times(8, [weak('zephyr')]),
-    ]);
-    const all = published(
-      facts(e1),
+  /** Zéphyr reçoit sa première note avec p1, puis baisse avec p2. */
+  const newThenDown = () =>
+    published(
+      facts(anEdition('e1', {}, [...times(4, [strong('zephyr')]), ...times(8, [weak('zephyr')])])),
       aPublication('p1', 'e1', 1, [1, 2, 3, 4]),
       aPublication('p2', 'e1', 2, [5, 6, 7, 8, 9, 10, 11, 12]),
     );
 
-    expect(recapOf(all, 'p1').newcomers.map((n) => n.playerId)).toEqual(['zephyr']);
-    expect(JSON.stringify(recapOf(all, 'p2'))).not.toContain('zephyr');
+  it('un nouveau ne l’est qu’une fois par saison', () => {
+    const all = newThenDown();
+
+    expect(['p1', 'p2'].map((id) => recapOf(all, id).newcomers.length)).toEqual([1, 0]);
+  });
+
+  it('un nouveau qui baisse ensuite n’est pas nommé dans le récap de sa baisse', () => {
+    expect(JSON.stringify(recapOf(newThenDown(), 'p2'))).not.toContain('zephyr');
   });
 
   it('une édition hors saison ne change aucune note : le récap reste lisible', () => {

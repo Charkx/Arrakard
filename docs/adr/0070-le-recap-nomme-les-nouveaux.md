@@ -1,6 +1,6 @@
 # 0070 — Le récap nomme les nouveaux
 
-- **Statut** : Accepté ; complète [0044](0044-le-recap-est-une-projection-publique.md)
+- **Statut** : Accepté ; amende [0044](0044-le-recap-est-une-projection-publique.md) (point 3)
 - **Date** : 2026-12-26
 
 ## Contexte
@@ -41,4 +41,6 @@ leur nom (#253). La première soirée d'une saison peut en compter plus de vingt
   égale ou plus basse. Cela n'apprend rien de neuf : la frise de son profil, publique
   ([ADR 0056](0056-la-frise-est-une-projection-par-publication.md)), donne déjà sa note avant et
   après. Le récap évite d'annoncer une baisse, il ne la cache pas (ADR 0044).
+- La migration part **avant** les fonctions : sans sa table, tout recalcul échouerait, donc toute
+  commande qui en lance un.
 - L'annonce Discord ne change pas.

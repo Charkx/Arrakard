@@ -63,7 +63,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0041](0041-charte-de-la-maquette-v2.md)                     | La charte de la maquette V2                                          | Accepté                                               |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)        | L'aperçu d'une publication se lit par une Edge Function              | Accepté, complété par 0059                            |
 | [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)              | L'agent seul jusqu'à la bascule, et le modèle selon le mode          | Accepté, amendé par 0051 et 0066                      |
-| [0044](0044-le-recap-est-une-projection-publique.md)         | Le récap d'une publication est une projection publique               | Accepté, complété par 0047, 0048 et 0070              |
+| [0044](0044-le-recap-est-une-projection-publique.md)         | Le récap d'une publication est une projection publique               | Accepté, complété par 0047 et 0048, amendé par 0070   |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)       | Les publications des éditions de la v1                               | Accepté, complété par 0048                            |
 | [0046](0046-annoncer-apres-la-publication.md)                | L'annonce Discord part après la publication, par un webhook          | Accepté                                               |
 | [0047](0047-la-finale-se-marque-a-la-saisie.md)              | La finale se marque à la saisie                                      | Accepté, précisé par 0068                             |
