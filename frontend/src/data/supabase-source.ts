@@ -1,4 +1,5 @@
 import {
+  cardChampions,
   compareNames,
   compareRisers,
   editionStatus,
@@ -99,6 +100,8 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
     loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
+    loadAlbumCardChampions: (seasonId, playerIds) =>
+      loadAlbumCardChampions(client, seasonId, playerIds),
     loadSeasonReview: (seasonId, playerId) => loadSeasonReview(client, seasonId, playerId),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadCardDetails: (playerIds) => loadCardDetails(client, playerIds),
@@ -501,6 +504,32 @@ function toReward(row: SeasonRewardRow): AlbumReward {
         wins: row.wins,
       };
   }
+}
+
+/**
+ * Les champions les plus joués de ces joueurs dans une saison, close ou non : comptés à chaque
+ * lecture sur ses matchs publiés, donc à jour après une correction.
+ */
+async function loadAlbumCardChampions(
+  client: PostgrestClient,
+  seasonId: string,
+  playerIds: readonly string[],
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  if (playerIds.length === 0) return new Map();
+  const played = await client
+    .from('player_matches_view')
+    .select('player_id, champion, result, kills, deaths, assists')
+    .eq('season_id', seasonId)
+    .in('player_id', playerIds)
+    .overrideTypes<
+      (Pick<PlayerMatchViewRow, 'champion' | 'result' | 'kills' | 'deaths' | 'assists'> & {
+        player_id: string;
+      })[],
+      { merge: false }
+    >();
+  if (played.error) throw played.error;
+  const byPlayer = Map.groupBy(played.data, (row) => row.player_id);
+  return new Map(playerIds.map((id) => [id, cardChampions(byPlayer.get(id) ?? [])]));
 }
 
 /** Une ligne de la table `season_reviews` (migration 20261226120000_season_reviews.sql). */

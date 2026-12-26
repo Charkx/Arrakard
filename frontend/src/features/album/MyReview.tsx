@@ -10,6 +10,7 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { CardLink } from '../../shared/player-cards/CardTile.tsx';
 import '../../shared/registration/registration.css';
 import type { AlbumCard, AlbumSeason, PlayerSeasonReview } from './album.ts';
+import { useAlbumCardChampions } from './use-album-card-champions.ts';
 
 /** L'adresse du bilan tient en un seul texte : `useLoaded` relit quand il change. */
 const loadReview = (source: DataSource, address: string): Promise<PlayerSeasonReview | null> => {
@@ -70,13 +71,23 @@ function LinkedReview({
   const { t } = useI18n();
   const loaded = useLoaded(loadReview, `${seasonId}/${card.playerId}`);
   const describe = useReviewText(card, closed);
+  const championsOf = useAlbumCardChampions(seasonId, [card.playerId]);
 
   if (loaded.status === 'loading') return <WaitingReview />;
   // Un échec, une table absente ou un recalcul pas encore passé : la carte dit déjà l'essentiel.
   const review = loaded.status === 'ready' ? loaded.data : null;
   const start = review?.startRating ?? card.rating;
   return (
-    <ReviewSection card={<CardLink player={card} card={card} teamTag={card.teamTag} />}>
+    <ReviewSection
+      card={
+        <CardLink
+          player={card}
+          card={card}
+          teamTag={card.teamTag}
+          details={championsOf(card.playerId)}
+        />
+      }
+    >
       <p className="album-review-rating">
         {start === card.rating ? String(card.rating) : `${String(start)} → ${String(card.rating)}`}
       </p>
