@@ -36,6 +36,12 @@ export const TIER_RANGES: readonly TierRange[] = [
   { tier: 'bronze' as const, from: null, below: THRESHOLDS.at(-1)?.from ?? null },
 ].reverse();
 
+/** Le premier palier est-il plus haut que le second ? */
+export function isHigherTier(tier: Tier, other: Tier): boolean {
+  const rank = (t: Tier) => TIER_RANGES.findIndex((range) => range.tier === t);
+  return rank(tier) > rank(other);
+}
+
 /** Palier d'une note : Élite ≥ 90 · Or ≥ 80 · Argent ≥ 70 · Bronze sinon. */
 export function tierOf(rating: number): Tier {
   return THRESHOLDS.find((t) => rating >= t.from)?.tier ?? 'bronze';

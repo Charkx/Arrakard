@@ -198,6 +198,12 @@ const PAGES: readonly {
     account: 'carte',
   },
   {
+    name: 'admin-saisie-match',
+    address: '/admin/editions/e-ligue/match',
+    shows: 'Tout vider',
+    account: 'carte',
+  },
+  {
     name: 'admin-matchs-a-venir',
     address: '/admin/editions/e-2',
     shows: 'Publics dès leur saisie',
@@ -1722,6 +1728,116 @@ test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton'
   if (button === null || opened === null) throw new Error('Le bouton ou le panneau manque.');
   expect(opened.y - (button.y + button.height)).toBeLessThanOrEqual(100);
 });
+
+/** Fanal ouvre sa page : il était Or à 88 à sa dernière visite, il est Élite à 93. */
+async function openTierRise(page: Page, site: string | undefined, width: number) {
+  if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  const problems = await isolate(page, site);
+  await page.addInitScript(() => {
+    const seen = { seasonId: 's-3', tier: 'gold', rating: 88 };
+    localStorage.setItem('arrakis_seen_tier:p-fanal', JSON.stringify(seen));
+  });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(demoUrl('/player/p-fanal', 'fanal'));
+  await expect(page.locator('.pp-rise')).toBeVisible();
+  await expect(page.locator('.ak-loading')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  return problems;
+}
+
+/** Ce que l'animation cache encore de la nouvelle carte ; `none` : on la voit en entier. */
+const cardClip = (page: Page) =>
+  page.locator('.pp-rising-new').evaluate((card) => getComputedStyle(card).clipPath);
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, une montée de palier se joue sans rien déplacer, puis se dit`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Le temps du site n'avance que sur demande : le message attend qu'on ait vu l'animation.
+    await page.clock.install({ time: '2026-12-15T21:40:00.000Z' });
+    await page.clock.pauseAt('2026-12-15T21:41:00.000Z');
+    const problems = await openTierRise(page, baseURL, width);
+    await expect(page.locator('.pp-rising.is-playing')).toBeVisible();
+    const places = () =>
+      page
+        .locator('.pp-rising, .pp-rise, .pp-customize, .pp-figures')
+        .evaluateAll((all) =>
+          all.map((element) => Math.round(element.getBoundingClientRect().top)),
+        );
+    /** Arrête l'animation à cet instant, l'attente de 0,5 s comprise. */
+    const stopAt = (time: number) =>
+      page.evaluate((currentTime) => {
+        for (const animation of document.getAnimations()) {
+          if (!(animation instanceof CSSAnimation)) continue;
+          if (!animation.animationName.startsWith('pp-tier-')) continue;
+          animation.pause();
+          animation.currentTime = currentTime;
+        }
+      }, time);
+    const picture = (moment: string) =>
+      page.screenshot({ path: `screens/${folder}/montee-de-palier-${moment}.png` });
+
+    await stopAt(0);
+    await picture('avant');
+    await stopAt(1000);
+    await picture('pendant');
+    const before = await places();
+    await page.clock.runFor(2000);
+
+    const message = page.getByRole('status');
+    await expect(message).toContainText('Ta note passe de 88 à 93.');
+    await expect(page.locator('.pch-frame')).toHaveCount(1);
+    expect(await cardClip(page), 'La nouvelle carte est coupée').toBe('none');
+    // Le message glisse de 6 px en apparaissant : on compare une fois qu'il est posé.
+    await expect.poll(places, 'La page saute quand le message arrive').toEqual(before);
+    await picture('apres');
+    await page.screenshot({
+      path: `screens/${folder}/montee-de-palier-page.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  test(`en ${width} px, avec les animations réduites, une montée de palier se dit sans mouvement`, async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = await openTierRise(page, baseURL, width);
+
+    await expect(page.locator('.pch-frame')).toHaveCount(1);
+    expect(await cardClip(page), 'La nouvelle carte est coupée').toBe('none');
+    await expect(page.getByRole('status')).toContainText('Ta note passe de 88 à 93.');
+    await page.screenshot({ path: `screens/${folder}/montee-de-palier-reduite.png` });
+    if (width < 860) {
+      await expectAboveBottomBar(page, '.pp-rising, .pp-rise, .pp-rise button');
+      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-customize, .pp-figures');
+    }
+
+    // La carte ne bouge pas à la fermeture ; sur grand écran, le bouton non plus.
+    const still = page.locator(width < 860 ? '.pch-host' : '.pch-host, .pp-customize button');
+    const places = () =>
+      still.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
+    const before = await places();
+    await page.getByRole('button', { name: 'Fermer' }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.pp-rise')).toHaveCount(0);
+    expect(await places()).toEqual(before);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Personnaliser' })).toBeFocused();
+    expect(problems).toEqual([]);
+  });
+}
 
 /** Le fondu des onglets, en px (`--fade` dans layout.css). */
 const TAB_FADE = 32;

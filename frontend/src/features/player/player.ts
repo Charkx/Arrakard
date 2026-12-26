@@ -19,6 +19,8 @@ export interface PlayerProfile {
   readonly teamId: string | null;
   /** La couleur de son équipe, ou null. */
   readonly teamColor: string | null;
+  /** La saison en cours ; null entre deux saisons. */
+  readonly seasonId: string | null;
   readonly seasonName: string | null;
   /** La note de la saison en cours ; null si le joueur n'y a pas encore joué. */
   readonly season: SeasonRatingView | null;

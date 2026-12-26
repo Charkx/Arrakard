@@ -1,4 +1,4 @@
-import { TIER_RANGES, tierOf, type Tier } from '../rating/tier.ts';
+import { isHigherTier, tierOf, type Tier } from '../rating/tier.ts';
 import { unlockedTitles, type Career, type CardTitle } from './titles.ts';
 
 /** Les fonds de carte (glossaire). Sans choix, la carte garde celui de son palier. */
@@ -23,8 +23,7 @@ export interface StoredLook {
 
 /** Ce palier ouvre-t-il cette option ? Sans note de saison (null), aucune. */
 export function tierAllows(tier: Tier | null, option: keyof typeof CUSTOMIZATION_TIERS): boolean {
-  const rank = (t: Tier) => TIER_RANGES.findIndex((range) => range.tier === t);
-  return tier !== null && rank(tier) >= rank(CUSTOMIZATION_TIERS[option]);
+  return tier !== null && !isHigherTier(CUSTOMIZATION_TIERS[option], tier);
 }
 
 /** Le palier de la carte d'un joueur dans la saison active ; null s'il n'y a pas de note. */
