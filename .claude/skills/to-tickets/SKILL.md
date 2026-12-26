@@ -40,8 +40,7 @@ Donner à chaque ticket ses **blocages** : les tickets qui doivent être termin�
 avant qu'il commence. Un ticket sans blocage peut démarrer tout de suite.
 
 Donner aussi à chaque ticket son **mode**, défini dans `docs/contributing.md`
-(« Trois modes ») : Ensemble, Délégué ou Outillage. Un ticket Délégué est bloqué
-par le ticket Ensemble de sa famille.
+(« Deux modes ») : Délégué ou Outillage.
 
 **Exception : le changement mécanique large.** Renommer une colonne ou retyper un
 symbole partagé casse tout d'un coup, et aucune tranche verticale ne peut rester
@@ -55,15 +54,13 @@ ticket bloqué par tous les lots.
 Présenter une liste numérotée. Pour chaque ticket :
 
 - **Titre** : court et descriptif.
-- **Mode** : Ensemble, Délégué ou Outillage.
+- **Mode** : Délégué ou Outillage.
 - **Bloqué par** : les tickets à terminer avant.
 - **Ce qu'il livre** : le comportement de bout en bout que ce ticket fait
   marcher.
 
 Demander :
 
-- Les modes sont-ils justes : y a-t-il une famille que Charly veut écrire en
-  entier lui-même ? Une famille ne se délègue qu'après son exemple Ensemble.
 - Le grain est-il bon : trop gros, trop fin ?
 - Les blocages sont-ils justes : chaque ticket ne dépend-il que de ce qui le
   conditionne vraiment ?
@@ -74,8 +71,9 @@ Itérer jusqu'à ce que Charly approuve. **Ne rien publier avant son accord.**
 ## 5. Publier en issues GitHub
 
 Créer une issue par ticket avec `gh issue create`, dans l'ordre des dépendances
-(les bloquants d'abord), pour que « Bloqué par » cite de vrais numéros. Ne fermer
-ni modifier l'issue d'origine.
+(les bloquants d'abord), pour que « Bloqué par » cite de vrais numéros. Ranger
+chaque issue dans une milestone, le seul découpage du projet. Ne fermer ni modifier
+l'issue d'origine.
 
 ```markdown
 ## Origine
@@ -94,7 +92,7 @@ sert. Pas une liste de tâches par couche.
 
 ## Mode
 
-Ensemble, Délégué ou Outillage.
+Délégué ou Outillage.
 
 ## Bloqué par
 

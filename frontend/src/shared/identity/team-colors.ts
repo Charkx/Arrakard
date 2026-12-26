@@ -14,7 +14,3 @@ export interface TeamWithColor {
 
 /** La couleur proposée à une équipe qui n'en a pas : celle de `--brand-violet-text`. */
 export const SUGGESTED_TEAM_COLOR = '#a09aea';
-
-/** Sa couleur ; absente si elle n'en a pas, et son écu reste neutre. */
-export const teamColorOf = (teams: readonly TeamWithColor[], team: string): string | undefined =>
-  permanentTeam(teams, team)?.color ?? undefined;

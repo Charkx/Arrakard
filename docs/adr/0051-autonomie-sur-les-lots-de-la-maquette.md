@@ -1,6 +1,6 @@
 # 0051 — L'autonomie couvre les lots de la maquette, avec une pause
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0066](0066-autonomie-par-milestone.md) (l'autonomie et la pause par milestone)
 - **Date** : 2026-12-23
 
 ## Contexte

@@ -15,21 +15,6 @@ Choisir le prochain test : du cas le plus simple vers le plus riche (aucune
 partie → une partie → plusieurs → cas limites). Les exemples chiffrés de la
 [spec de note](domain/rating-spec.md) sont des tests tout prêts.
 
-## En binôme : le ping-pong
-
-C'était le mode de travail de la phase 2.
-
-1. **A** écrit un test qui échoue.
-2. **B** le fait passer, puis écrit le test suivant qui échoue.
-3. **A** le fait passer, et ainsi de suite. Celui qui vient de passer au vert
-   propose le refactor.
-
-Règle : celui qui fait passer le test n'a pas le droit d'écrire plus de code
-que le test n'en exige. S'il en faut plus, c'est qu'il manque un test.
-
-Seul avec un agent, le ping-pong sert au premier exemplaire de chaque famille de
-code : voir [Travailler avec un agent](#travailler-avec-un-agent).
-
 ## Écrire un bon test
 
 - Le nom décrit un **comportement**, en français :
@@ -107,150 +92,99 @@ l'[ADR 0010](adr/0010-travailler-avec-un-agent.md).
 
 ### Trois portes
 
-L'agent va vite. Ce qui garde le contrôle, ce sont trois décisions qui
-reviennent toujours à Charly, hors petite correction. Les rituels plus bas en
-donnent le détail.
+L'agent va vite. Ce qui garde le contrôle, ce sont trois décisions qui reviennent
+à Charly, hors petite correction :
 
 1. **Le ticket** : quoi construire.
 2. **Le plan** : comment le construire.
 3. **La fusion** : oui ou non, sur une PR dont la CI est verte.
 
-Entre deux portes, le travail avance sans nouvelle validation, sur une branche
-et jamais sur `main` : à deux en mode Ensemble, l'agent seul dans les autres
-modes.
+Entre deux portes, l'agent avance sans nouvelle validation, sur une branche et
+jamais sur `main`.
 
-### Jusqu'à la bascule : l'agent seul
+### L'autonomie, milestone par milestone
 
-Décision de Charly du 2026-11-22
-([ADR 0043](adr/0043-l-agent-seul-jusqu-a-la-bascule.md)) : pour amener la v2 à la bascule (les tickets
-de la tranche 2), l'agent travaille seul, et les trois portes passent à
-l'agent, avec ces limites :
+Charly peut confier les trois portes à l'agent pour **une milestone**
+([ADR 0066](adr/0066-autonomie-par-milestone.md)). Il écrit lui-même l'accord dans la
+description de la milestone, sur GitHub : « Autonomie : oui, le AAAA-MM-JJ ». L'agent ne
+l'écrit jamais. Sans cette ligne, les trois portes restent à Charly. L'accord finit avec
+la milestone.
 
-- il prend les tickets dans l'ordre de leurs blocages, tous en mode Délégué, le
-  ping-pong compris ;
-- il fusionne une PR lui-même, seulement quand `pnpm check`, `pnpm test:db`, la
-  CI et les deux rapports de `revue` sont verts. Chaque PR garde sa description
-  en mots simples, avec les fichiers modèles à relire en premier ;
-- il tranche les choix structurants dans un ADR et les termes dans le
-  glossaire, que Charly relit après ;
-- il s'arrête et demande toujours pour une nouvelle dépendance, les données
-  réelles, la production, ou un service hébergé (Supabase en ligne, Discord,
-  Vercel).
+Quand il l'a, l'agent :
 
-Depuis le 2026-12-21, ce mode couvre aussi les lots 1 à 3 de la maquette V2
-([ADR 0051](adr/0051-autonomie-sur-les-lots-de-la-maquette.md)) :
-
-- un écran qui suit sa capture (`docs/maquette/screens/`) ne demande pas d'autre
-  accord ; un écran que la maquette ne montre pas en demande un ;
-- **une pause toutes les cinq PR fusionnées** : l'agent s'arrête et en choisit une,
-  que Charly explique avec ses mots, ce qu'elle fait et pourquoi. Si ça coince, sa
-  famille repasse en mode Ensemble.
-
-À la fin du lot 3, donc après la bascule, les trois portes reviennent à Charly. Il
-retire alors `Bash(gh pr merge *)` des commandes autorisées dans
-`.claude/settings.json`.
-
-### Trois modes
-
-Chaque ticket porte son mode, fixé au découpage.
-
-| Mode          | Pour quoi                                   | Qui écrit                                        |
-| ------------- | ------------------------------------------- | ------------------------------------------------ |
-| **Ensemble**  | Le premier exemplaire d'une famille de code | À deux, en [ping-pong](#en-binôme--le-ping-pong) |
-| **Délégué**   | Les suivants de la même famille             | L'agent seul, en TDD                             |
-| **Outillage** | CI, scripts, configuration, documentation   | L'agent seul                                     |
-
-Une famille de code est un modèle qui se répète : une commande, une vue SQL, une
-règle d'accès, un module du domaine. Un ticket ne passe en Délégué que si un
-exemple de sa famille a déjà été écrit Ensemble. Un code métier qui ne ressemble
-à aucun exemple existant est donc le premier de sa famille, et s'écrit Ensemble.
-
-En ping-pong, l'agent tient le rôle de B, et le skill `ping-pong` fixe le
-détail. Si une PR déléguée n'est pas comprise, sa famille repasse en Ensemble.
-
-### Quel modèle, quel effort
-
-Le [mode](#trois-modes) d'un ticket dit déjà si son code est inédit ou s'il
-recopie une famille connue. Il suffit donc à choisir au démarrage de la session.
-
-| Mode du ticket | Modèle         | Effort  |
-| -------------- | -------------- | ------- |
-| **Outillage**  | le plus rapide | courant |
-| **Délégué**    | intermédiaire  | courant |
-| **Ensemble**   | le plus fort   | élevé   |
-
-Sans ticket — un `grill`, un `to-tickets`, un ADR à trancher, une exploration —
-on est dans le cas Ensemble.
-
-Exception : quand l'agent s'arrête pour demander de **trancher** quelque chose,
-monter d'un cran avant de lui répondre. S'il est déjà au plus haut, il n'y a
-rien à faire.
-
-Charly règle les deux dans Claude Code : l'agent ne décide ni de son modèle ni
-de son effort. Ils se changent aussi en cours de session, dès qu'un ticket se
-révèle plus épineux que son mode ne le laissait croire.
-
-Jusqu'à la bascule, tous les tickets sont en Délégué
-([plus haut](#jusquà-la-bascule--lagent-seul)) : c'est donc la ligne du milieu
-qui s'applique presque toujours.
-
-_Décision de Charly du 2026-12-21
-([ADR 0043](adr/0043-l-agent-seul-jusqu-a-la-bascule.md))._
-
-### Les rituels
-
-1. **Partir d'un ticket.** Hors petite correction, chaque travail part d'un
-   ticket : une issue GitHub dont la liste « Done when » sert de critères
-   d'acceptation. Chaque ligne se vérifie par un test ou une action précise.
-2. **Le plan d'abord.** Pour tout ce qui dépasse une petite correction, l'agent
-   montre son plan et attend la validation avant de toucher au dépôt.
-3. **Une revue avant chaque fusion.** Seul, il n'y a pas de relecteur : l'agent
-   lance `revue` sur chaque PR avant de la présenter, joint les deux rapports,
-   « Conventions » et « Demande », à la description ou en commentaire, et corrige
-   ce qui doit l'être. Un hook refuse la fusion
-   s'ils n'y sont pas ([garde-fous](#les-garde-fous)). Avant de fusionner, on vérifie qu'on comprend :
-   chaque ligne en mode Ensemble, ce que fait la PR et pourquoi dans les deux
-   autres modes.
-4. **Une maquette avant tout changement visuel.** On valide ce qu'on va voir
-   avant d'écrire le code qui l'affiche.
-5. **Un handoff avant une longue pause**, ou quand la session approche de sa limite. `handoff` note l'état, les
-   décisions et la prochaine étape dans `.handoff/`, ignoré par git.
-6. **Un debrief à la fin de chaque tranche.** Court : ce qui a marché, ce qui
-   a gêné, ce qu'on change. Ses conclusions vont dans le dépôt
-   (`docs/debriefs/tranche-N.md`), pas seulement dans la mémoire locale de
-   l'agent. Les tranches ont remplacé les phases
-   ([ADR 0011](adr/0011-livrer-par-tranches.md)).
-
-### Une PR écrite par l'agent seul
-
-En mode Délégué comme en mode Outillage, pour que la fusion se décide vite et
-sans risque, l'agent livre :
-
-- une PR petite : un ticket, une branche ;
-- une description en mots simples : ce que ça fait, le « Done when » coché avec
-  sa preuve, où regarder en priorité, ce qui n'a pas pu être vérifié ;
-- `pnpm check` et `pnpm test:db` (droits d'accès en pgTAP, tests
-  d'écriture, puis lecture par le site) verts en local, et la CI verte ;
-- les deux rapports de `revue`, corrections faites ;
-- l'explication de n'importe quelle ligne, sur demande.
+- prend les tickets de la milestone dans l'ordre de leurs blocages ;
+- fusionne une PR lui-même, seulement quand `pnpm check`, `pnpm test:db`, la CI et les
+  deux rapports de `revue` sont verts ;
+- tranche les choix structurants dans un ADR et les termes dans le glossaire, que
+  Charly relit après ;
+- construit un écran qui suit sa capture (`docs/maquette/screens/`) sans autre accord ;
+- **fait une pause à la fin de la milestone** : il choisit une PR, et Charly explique
+  avec ses mots ce qu'elle fait et pourquoi. Si ça coince, on reprend cette partie du code
+  ensemble. La milestone suivante attend cette pause.
 
 ### Quand l'agent s'arrête
 
-Il demande avant de continuer quand :
+Toujours, même en autonomie, il demande avant de continuer pour :
 
-- aucun exemple de cette famille de code n'a été écrit Ensemble ;
-- un choix structurant se présente (donc un ADR), une nouvelle dépendance, ou un
-  terme absent du glossaire ;
-- le diff dépasse nettement la taille annoncée dans le plan ;
-- le travail touche aux données réelles, à un environnement hébergé ou à la
-  production.
+- une nouvelle dépendance ;
+- les données réelles, un secret, la production ou un service hébergé (Supabase en
+  ligne, Discord, Vercel) ;
+- un écran que la maquette ne montre pas ;
+- un diff qui dépasse nettement la taille annoncée dans le plan ;
+- la suppression de ce que git ne garde pas.
+
+Hors autonomie, il demande aussi pour un choix structurant (donc un ADR) et pour un terme
+absent du glossaire.
+
+### Deux modes
+
+Chaque ticket porte son mode, fixé au découpage. L'agent écrit dans les deux ; Charly
+doit pouvoir dire ce que fait la PR et pourquoi.
+
+| Mode          | Pour quoi                                           | Modèle         | Effort  |
+| ------------- | --------------------------------------------------- | -------------- | ------- |
+| **Délégué**   | Le produit : domaine, base, fonctions, site. En TDD | intermédiaire  | courant |
+| **Outillage** | CI, scripts, configuration, documentation           | le plus rapide | courant |
+
+Sans ticket (un `grill`, un `to-tickets`, un ADR à trancher, une exploration) : le modèle
+le plus fort, effort élevé. Quand l'agent demande de trancher, ou qu'un ticket se révèle
+épineux, monter d'un cran. Charly règle le modèle et l'effort dans Claude Code, jamais
+l'agent.
+
+### Les rituels
+
+1. **Partir d'un ticket.** Hors petite correction, chaque travail part d'une issue
+   GitHub dont la liste « Done when » sert de critères d'acceptation. Chaque ligne se
+   vérifie par un test ou une action précise. Les
+   [milestones](https://github.com/Charkx/Arrakard/milestones) sont le seul découpage du travail à venir.
+2. **Le plan d'abord.** Pour tout ce qui dépasse une petite correction, l'agent montre
+   son plan et attend la validation avant de toucher au dépôt, sauf en autonomie.
+3. **Une revue avant chaque fusion.** L'agent lance `revue` sur chaque PR, joint les deux
+   rapports, « Conventions » et « Demande », à la description ou en commentaire, et corrige
+   ce qui doit l'être. Un hook
+   refuse la fusion s'ils n'y sont pas ([garde-fous](#les-garde-fous)).
+4. **Une maquette avant tout changement visuel.** On valide ce qu'on va voir avant
+   d'écrire le code qui l'affiche.
+5. **Dire ce qui attend Charly.** Une issue ou une PR qui a besoin de lui porte
+   l'étiquette `attend-charly`. Elle s'enlève quand il a répondu.
+6. **Un handoff avant une longue pause**, ou quand la session approche de sa limite.
+   `handoff` note l'état et la prochaine étape dans `.handoff/`, ignoré par git.
+
+### Une PR écrite par l'agent
+
+Pour que la fusion se décide vite et sans risque, l'agent livre :
+
+- une PR petite : un ticket, une branche, ouverte vers `main` ;
+- une description en mots simples : ce que ça fait, le « Done when » coché avec sa
+  preuve, où regarder en priorité, ce qui n'a pas pu être vérifié ;
+- `pnpm check` et `pnpm test:db` verts en local, et la CI verte ;
+- les deux rapports de `revue`, corrections faites ;
+- l'explication de n'importe quelle ligne, sur demande.
 
 ### Les skills
 
-Les skills du projet sont dans [`.claude/skills/`](../.claude/skills/README.md) :
-`ping-pong`, `tdd`, `grill-with-docs`, `to-questionnaire`, `to-tickets`, `revue`
-et `handoff`. On n'en écrit pas de nouveau à l'avance : seulement quand la même
-recette s'est répétée trois fois.
+Les skills du projet et leur règle de création sont dans
+[`.claude/skills/`](../.claude/skills/README.md).
 
 ### Les garde-fous
 

@@ -1,18 +1,18 @@
 # Skills du projet
 
-Sept skills en français, adaptés aux chemins et aux rituels de ce dépôt. Les
+Des skills en français, adaptés aux chemins et aux rituels de ce dépôt. Les
 rituels eux-mêmes sont dans
 [`docs/contributing.md`](../../docs/contributing.md#travailler-avec-un-agent).
 
 | Skill              | Sert à                                                          | Origine                                 |
 | ------------------ | --------------------------------------------------------------- | --------------------------------------- |
-| `ping-pong`        | TDD en alternance entre Charly et l'agent                       | Projet, d'après `docs/contributing.md`  |
 | `tdd`              | Référence : bon test, frontières, anti-patterns                 | Dérivé de `tdd`                         |
 | `grill-with-docs`  | Éprouver une décision et tenir à jour glossaire, ADR, questions | Dérivé de `grilling`, `domain-modeling` |
 | `to-questionnaire` | Préparer un questionnaire pour quelqu'un d'autre                | Dérivé de `to-questionnaire`            |
 | `to-tickets`       | Découper un travail en issues GitHub avec leur « Done when »    | Dérivé de `to-tickets`                  |
 | `revue`            | Relire une branche : conventions du dépôt et demande de l'issue | Dérivé de `code-review`                 |
 | `handoff`          | Passer le relais à la session suivante                          | Dérivé de `handoff`                     |
+| `lot`              | Mener plusieurs tickets jusqu'à leur fusion                     | Projet, d'après neuf prompts de lot     |
 
 ## Règle de trois
 
@@ -39,7 +39,7 @@ Ce qui a changé par rapport à l'origine :
   conditions d'origine.
 - **`to-tickets`** : GitHub seulement, critères titrés « Done when », pas de
   label de triage, rien n'est publié avant validation. Chaque ticket porte son
-  mode (Ensemble, Délégué ou Outillage).
+  mode (Délégué ou Outillage).
 - **`to-questionnaire`** : écrit dans `docs/questionnaires/`, sans donnée réelle
   de joueur.
 - **`revue`** : renommé pour ne pas se confondre avec la commande intégrée

@@ -68,24 +68,6 @@ describe('le site', () => {
     expect(pageTitle()).toBe('Leaderboard');
   });
 
-  it('prévient que les résultats se saisissent encore sur l’ancien site, sur chaque page', () => {
-    givenBrowserLanguage('fr-FR');
-
-    openSite('/player/inconnu');
-
-    expect(screen.getByRole('note').textContent).toBe(
-      'Les résultats se saisissent encore sur l’ancien site.',
-    );
-  });
-
-  it('prévient en anglais aussi', () => {
-    givenBrowserLanguage('de-DE');
-
-    openSite('/leaderboard');
-
-    expect(screen.getByRole('note').textContent).toBe('Results are still entered on the old site.');
-  });
-
   it('déclare sa langue dès le premier affichage', () => {
     givenBrowserLanguage('de-DE');
 

@@ -62,10 +62,6 @@ export function App() {
         {t('nav.skip')}
       </a>
       <Navbar account={<AccountArea />} />
-      {/* Tranche 1 : la v2 se lit, la v1 reste l'outil des admins (ADR 0011). */}
-      <p role="note" className="old-site-banner">
-        {t('banner.oldSite')}
-      </p>
       <main ref={main} id="content" className="main-content">
         <ErrorBoundary resetKey={pathname}>
           <Routes>

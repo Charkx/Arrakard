@@ -1,8 +1,6 @@
 # Questions ouvertes
 
-Décisions **produit** en attente. Elles ne bloquent pas la
-tranche 1 : la v2 reproduit d'abord les notes de la v1 telles quelles. Chaque
-réponse donne lieu à un ADR et à des tests.
+Décisions **produit** en attente. Chaque réponse donne lieu à un ADR et à des tests.
 
 ## Tranchées
 
