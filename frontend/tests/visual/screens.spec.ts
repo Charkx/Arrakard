@@ -1639,6 +1639,146 @@ test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton'
   expect(opened.y - (button.y + button.height)).toBeLessThanOrEqual(100);
 });
 
+/** Le fondu des onglets, en px (`--fade` dans layout.css). */
+const TAB_FADE = 32;
+
+/** L'onglet choisi se voit en entier dans sa barre, hors des fondus. */
+async function expectSelectedTabShown(page: Page) {
+  const list = page.getByRole('tablist').first();
+  const gaps = () =>
+    list.evaluate((bar, fade) => {
+      const tab = bar.querySelector('[aria-selected="true"]');
+      if (tab === null) throw new Error('Aucun onglet choisi.');
+      const [outer, inner] = [bar.getBoundingClientRect(), tab.getBoundingClientRect()];
+      const before = bar.classList.contains('ak-tablist--more-before') ? fade : 0;
+      const after = bar.classList.contains('ak-tablist--more-after') ? fade : 0;
+      return Math.min(inner.left - outer.left - before, outer.right - inner.right - after);
+    }, TAB_FADE);
+  await expect.poll(gaps, 'L’onglet choisi est coupé').toBeGreaterThanOrEqual(-1);
+}
+
+for (const width of [320, 390]) {
+  for (const address of [
+    '/player/p-lanterne',
+    '/player/p-lanterne?tab=matches',
+    '/player/p-lanterne?tab=statistics',
+    '/player/p-lanterne?tab=trophies',
+    '/event/e-1?tab=format',
+  ]) {
+    test(`en ${width} px, un lien direct montre l’onglet choisi en entier (${address})`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, address);
+
+      await expectSelectedTabShown(page);
+    });
+  }
+}
+
+test('en 390 px, l’onglet choisi au clavier se montre en entier', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  await page.getByRole('tab', { selected: true }).focus();
+
+  for (const key of ['End', 'ArrowLeft', 'ArrowLeft', 'Home']) {
+    await page.keyboard.press(key);
+
+    await expect(page.getByRole('tab', { selected: true })).toBeFocused();
+    await expectSelectedTabShown(page);
+  }
+});
+
+test('en 390 px, un fondu ne marque que le côté où il reste des onglets', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  const list = page.getByRole('tablist');
+  const scrollTo = (share: number) =>
+    list.evaluate((bar, to) => {
+      bar.scrollLeft = (bar.scrollWidth - bar.clientWidth) * to;
+    }, share);
+
+  await expect(list).toHaveClass('ak-tablist ak-tablist--more-after');
+  await list.screenshot({ path: 'screens/mobile/onglets-debut.png' });
+
+  await scrollTo(0.5);
+  await expect(list).toHaveClass('ak-tablist ak-tablist--more-before ak-tablist--more-after');
+
+  await scrollTo(1);
+  await expect(list).toHaveClass('ak-tablist ak-tablist--more-before');
+  await list.screenshot({ path: 'screens/mobile/onglets-fin.png' });
+});
+
+test('en 1320 px, les onglets tiennent sans fondu', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 1320, '/player/p-lanterne');
+
+  await expect(page.getByRole('tablist')).toHaveClass('ak-tablist');
+});
+
+for (const width of [320, 390]) {
+  test(`en ${width} px, la galerie montre la recherche et replie ses filtres`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/players?role=MID&tier=gold&q=a');
+    const toggle = page.getByRole('button', { name: 'Filtres · 2 actifs' });
+    const role = page.getByRole('combobox', { name: 'Rôle' });
+
+    await expect(page.getByRole('searchbox')).toBeInViewport({ ratio: 1 });
+    await expect(role).toBeHidden();
+    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(role).toBeFocused();
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    await page.screenshot({ path: `screens/mobile/joueurs-filtres-ouverts-${width}.png` });
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+}
+
+test('en 390 px, le premier joueur de la galerie arrive dans la première moitié de l’écran', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/players');
+
+  const first = await page.locator('.gallery-card').first().boundingBox();
+  expect(first?.y).toBeLessThan(420);
+});
+
+test('en 600 px, les filtres de la galerie restent affichés, sans bouton', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 600, '/players');
+
+  await expect(page.getByRole('combobox', { name: 'Rôle' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Filtres' })).toBeHidden();
+});
+
+for (const width of [320, 390, 1320]) {
+  for (const address of ['/players', '/leaderboard']) {
+    test(`en ${width} px, l’album s’ouvre depuis le haut de « ${address} »`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, address);
+      const link = page.getByRole('main').getByRole('link', { name: 'Album de la saison' });
+
+      await expect(link).toBeInViewport({ ratio: 1 });
+      const box = await link.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.y).toBeLessThan(200);
+    });
+  }
+}
+
 /** Chaque élément se voit en entier entre la barre du haut et celle du bas, page non défilée. */
 async function expectAboveBottomBar(page: Page, selector: string) {
   const bar = await page.getByRole('navigation', { name: 'Navigation mobile' }).boundingBox();
@@ -1917,8 +2057,8 @@ test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ 
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
 
-  // Le premier lien du contenu : la carte du premier du classement.
-  await expect(page.locator('main :focus')).toHaveAttribute('href', /^\/player\//);
+  // Le premier lien du contenu : l'album, à côté du titre.
+  await expect(page.locator('main :focus')).toHaveAttribute('href', '/album');
 });
 
 for (const [name, address, account] of [

@@ -60,6 +60,28 @@
   white-space: nowrap;
 }
 
+/* ── Titre de page ── et son lien à droite, sur la même ligne si la place le permet. */
+.ak-page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+}
+
+.ak-page-title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  text-decoration: none;
+}
+
+.ak-page-title a:hover {
+  text-decoration: underline;
+}
+
 /* ── Titres ── deux niveaux, chacun avec un trait lavande à gauche. */
 .ak-section-title {
   display: flex;
@@ -196,6 +218,30 @@
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
   scrollbar-width: none;
+}
+
+/* Des onglets restent hors de vue de ce côté : le bord s'y estompe. Un masque suit le fond
+   animé du site et laisse passer le doigt. */
+.ak-tablist--more-before,
+.ak-tablist--more-after {
+  --fade: var(--space-8);
+  --fade-before: 0px;
+  --fade-after: 0px;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--ink) var(--fade-before),
+    var(--ink) calc(100% - var(--fade-after)),
+    transparent
+  );
+}
+
+.ak-tablist--more-before {
+  --fade-before: var(--fade);
+}
+
+.ak-tablist--more-after {
+  --fade-after: var(--fade);
 }
 
 .ak-filters {
