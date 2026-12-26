@@ -185,11 +185,19 @@ describe('une montée de palier, sur sa propre page', () => {
 });
 
 describe('le message d’une montée de palier', () => {
-  it('ne prend pas le focus, et le bouton « Fermer » le rend à la carte', async () => {
+  it('ne prend pas le focus en arrivant', async () => {
+    await visit(78, 'silver');
+    await visit(80, 'gold');
+
+    await celebrationEnds();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('se ferme avec « Fermer », qui rend le focus à la carte', async () => {
     await visit(78, 'silver');
     await visit(80, 'gold');
     await celebrationEnds();
-    expect(document.activeElement).toBe(document.body);
     const button = screen.getByRole('button', { name: 'Fermer' });
 
     button.focus();

@@ -84,7 +84,7 @@ function tierRisenFrom({ playerId, seasonId, season }: PlayerProfile): SeenTier 
 
 type Memory = SeenTier & { readonly seasonId: string };
 
-const storageKey = (playerId: string) => `seen-tier:${playerId}`;
+const storageKey = (playerId: string) => `arrakis_seen_tier:${playerId}`;
 
 /** Ce que le navigateur a retenu ; null s'il ne garde rien, ou rien de lisible. */
 function readSeen(playerId: string): Memory | null {

@@ -1645,7 +1645,7 @@ async function openTierRise(page: Page, site: string | undefined, width: number)
   const problems = await isolate(page, site);
   await page.addInitScript(() => {
     const seen = { seasonId: 's-3', tier: 'gold', rating: 88 };
-    localStorage.setItem('seen-tier:p-fanal', JSON.stringify(seen));
+    localStorage.setItem('arrakis_seen_tier:p-fanal', JSON.stringify(seen));
   });
   await page.setViewportSize({ width, height: 844 });
   await page.goto(demoUrl('/player/p-fanal', 'fanal'));
