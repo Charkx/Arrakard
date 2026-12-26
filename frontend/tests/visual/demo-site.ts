@@ -531,15 +531,16 @@ const REGISTERED: readonly RegisteredPlayer[] = [
 ];
 
 /** Le roster des Phares : quatre titulaires, dont un sans note, un remplaçant et un coach. */
-const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => ({
-  playerId,
-  nickname,
-  status: i < 4 ? ('starter' as const) : ('sub' as const),
-  card:
-    i === 3
-      ? null
-      : { ...aSeasonCard({ playerId, rating: 88 - i * 6 }), tier: tierOf(88 - i * 6), role },
-}));
+const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => {
+  // Les notes du classement : l'allure des cartes dépend du palier.
+  const rating = RATINGS[i] ?? 60;
+  return {
+    playerId,
+    nickname,
+    status: i < 4 ? ('starter' as const) : ('sub' as const),
+    card: i === 3 ? null : { ...aSeasonCard({ playerId, rating, tier: tierOf(rating) }), role },
+  };
+});
 
 /** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
 const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
