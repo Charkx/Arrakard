@@ -386,6 +386,7 @@ function TeamDivisionsForm({
           {t('admin.teams.divisionsSave')}
         </button>
       </form>
+      {changed && <p className="admin-lead">{t('admin.teams.divisionsEffect')}</p>}
       {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
     </>
   );

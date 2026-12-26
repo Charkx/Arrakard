@@ -231,24 +231,41 @@ describe('la page des équipes', () => {
     });
   });
 
-  it('n’envoie pas des divisions inchangées, et les range toujours dans le même ordre', async () => {
+  it('n’envoie pas des divisions inchangées', async () => {
     const admin = serving();
     openSite('/admin/teams', { auth: authAs(ADMIN), admin });
     const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
-    const [div1, div2] = ark.getAllByRole('checkbox');
-    if (!div1 || !div2) throw new Error('Deux divisions sont attendues.');
-    const save = ark.getByRole('button', { name: 'Enregistrer les divisions' });
+    const div1 = ark.getByRole('checkbox', { name: 'Div 1' });
 
     fireEvent.click(div1);
     fireEvent.click(div1);
-    fireEvent.click(save);
+    fireEvent.click(ark.getByRole('button', { name: 'Enregistrer les divisions' }));
+
     expect(admin.changeTeamDivisions).not.toHaveBeenCalled();
+  });
+
+  it('range les divisions toujours dans le même ordre', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+    const div1 = ark.getByRole('checkbox', { name: 'Div 1' });
 
     fireEvent.click(div1);
-    fireEvent.click(div2);
+    fireEvent.click(ark.getByRole('checkbox', { name: 'Div 2' }));
     fireEvent.click(div1);
-    fireEvent.click(save);
+    fireEvent.click(ark.getByRole('button', { name: 'Enregistrer les divisions' }));
+
     expect(admin.changeTeamDivisions).toHaveBeenCalledWith('t-ark', ['div1', 'div2']);
+  });
+
+  it('prévient, avant d’enregistrer des divisions, de l’effet sur une ligue non terminée', async () => {
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin: serving() });
+    const ark = within(await screen.findByRole('region', { name: 'ARK · Arrakis' }));
+    expect(ark.queryByText(/ligue non terminée/)).toBeNull();
+
+    fireEvent.click(ark.getByRole('checkbox', { name: 'Div 2' }));
+
+    expect(ark.getByText(/ligue non terminée/)).toBeDefined();
   });
 
   it('transfère un joueur vers une équipe, avec son statut', async () => {

@@ -37,8 +37,8 @@ const nameOf = ({ permanent, team }: LeagueTableRow): string => permanent?.name 
 /**
  * Le classement de ligue d'une édition, au jour `today` ; vide si ce n'est pas une ligue.
  * Tant qu'elle n'est pas terminée, les équipes actuelles de sa division y sont toutes, à zéro
- * sans match. Terminée, ou sa saison clôturée, elle ne montre que celles qui ont joué ou qui ont un forfait, s'il y en a :
- * la division a pu changer.
+ * sans match. Terminée, ou sa saison clôturée, elle ne montre que celles qui ont joué ou qui
+ * ont un forfait, s'il y en a : la division a pu changer.
  */
 export function leagueTable(
   { edition, matches, teamColors, scheduledMatches }: LeagueFacts,

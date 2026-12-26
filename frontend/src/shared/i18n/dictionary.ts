@@ -736,6 +736,8 @@ const fr = {
     'Archiver {team} ? Ses joueurs la quittent aujourd’hui ; son historique reste.',
   'admin.teams.confirmYes': 'Oui, archiver',
   'admin.teams.divisionsSave': 'Enregistrer les divisions',
+  'admin.teams.divisionsEffect':
+    'Une ligue non terminée suit ce changement : l’équipe y apparaît, ou en disparaît si elle n’y a pas joué.',
   'admin.teams.archived': 'Équipes archivées',
   'admin.teams.restore': 'Restaurer',
   'admin.teams.restoreLabel': 'Restaurer {team}',
@@ -1902,6 +1904,8 @@ const en: Record<TextKey, string> = {
   'admin.teams.confirm': 'Archive {team}? Its players leave it today; its history stays.',
   'admin.teams.confirmYes': 'Yes, archive it',
   'admin.teams.divisionsSave': 'Save the divisions',
+  'admin.teams.divisionsEffect':
+    'An unfinished league follows this change: the team appears in it, or disappears if it has not played there.',
   'admin.teams.archived': 'Archived teams',
   'admin.teams.restore': 'Restore',
   'admin.teams.restoreLabel': 'Restore {team}',
