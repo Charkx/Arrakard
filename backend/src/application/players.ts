@@ -2,6 +2,7 @@ import type { ImportPlayer, MergeFacts, MergePlan } from '../domain/index.ts';
 
 /** Ce qu'une commande lit d'un profil de joueur non fusionné. */
 export interface PlayerState {
+  readonly nickname: string;
   /** Le compte Discord lié à sa carte, ou null. */
   readonly discordUserId: string | null;
 }
@@ -30,6 +31,8 @@ export interface PlayerRepository {
   importDirectory(organizationId: string): Promise<ImportDirectory>;
   /** Crée un joueur de ce pseudo, sans alias ni équipe, et rend son identifiant. */
   create(organizationId: string, nickname: string): Promise<string>;
+  /** Donne ce pseudo au joueur. */
+  rename(organizationId: string, playerId: string, nickname: string): Promise<void>;
   /** Ajoute cette graphie, déjà normalisée, aux alias du joueur (ADR 0004). */
   addAlias(organizationId: string, playerId: string, alias: string): Promise<void>;
   /** Le profil lié à ce compte Discord, s'il y en a un, fusionné ou non (contrainte d'unicité). */

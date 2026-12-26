@@ -107,6 +107,7 @@ function serving(
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: vi.fn(() => Promise.resolve(FORM)),
     createEdition: refused,
     updateEdition: refused,

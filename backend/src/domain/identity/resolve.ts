@@ -20,6 +20,15 @@ export type Resolution =
 /** Au-delà, une graphie proche est proposée comme correspondance possible. */
 export const SUGGESTION_THRESHOLD = 0.8;
 
+/** Les joueurs connus sous ce pseudo, actuel ou ancien, quelle que soit la graphie. */
+export function playersKnownAs(
+  nickname: string,
+  directory: readonly DirectoryPlayer[],
+): readonly DirectoryPlayer[] {
+  const alias = normalizeAlias(nickname);
+  return directory.filter((p) => p.aliases.some((a) => normalizeAlias(a) === alias));
+}
+
 /**
  * Rattache un pseudo d'import à un joueur connu (ADR 0004). Les homonymes sont
  * départagés par le tag d'équipe de la ligne, puis par le statut actif ; sinon
@@ -30,8 +39,7 @@ export function resolvePlayer(
   context: { readonly teamTag: string | null },
   directory: readonly DirectoryPlayer[],
 ): Resolution {
-  const alias = normalizeAlias(nickname);
-  const candidates = directory.filter((p) => p.aliases.some((a) => normalizeAlias(a) === alias));
+  const candidates = playersKnownAs(nickname, directory);
 
   if (candidates.length === 0) {
     return { kind: 'unknown', suggestions: suggest(nickname, directory) };

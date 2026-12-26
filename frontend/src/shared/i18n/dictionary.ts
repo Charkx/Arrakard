@@ -753,6 +753,15 @@ const fr = {
   'admin.profiles.nav': 'Profils et Discord →',
   'admin.profiles.title': 'Profils et Discord',
   'admin.profiles.error': 'Impossible de charger les profils.',
+  'admin.profiles.rename': 'Renommer un joueur',
+  'admin.profiles.renamed': 'Joueur à renommer',
+  'admin.profiles.newNickname': 'Nouveau pseudo',
+  'admin.profiles.renameButton': 'Renommer',
+  'admin.profiles.renameEffect':
+    'L’ancien pseudo reste reconnu dans la recherche des joueurs et à l’import. Les matchs et les notes ne changent pas.',
+  'admin.profiles.homonym':
+    'Un autre joueur porte ce pseudo, ou l’a porté. Renommer {from} en « {to} » ? Les homonymes sont permis, mais un import pourra te demander lequel des deux a joué.',
+  'admin.profiles.homonymYes': 'Oui, renommer',
   'admin.profiles.merge': 'Fusionner deux profils',
   'admin.profiles.absorbed': 'Profil en double',
   'admin.profiles.kept': 'Profil conservé',
@@ -1928,6 +1937,15 @@ const en: Record<TextKey, string> = {
   'admin.profiles.nav': 'Profiles and Discord →',
   'admin.profiles.title': 'Profiles and Discord',
   'admin.profiles.error': 'Could not load the profiles.',
+  'admin.profiles.rename': 'Rename a player',
+  'admin.profiles.renamed': 'Player to rename',
+  'admin.profiles.newNickname': 'New nickname',
+  'admin.profiles.renameButton': 'Rename',
+  'admin.profiles.renameEffect':
+    'The old nickname is still recognized in the player search and by imports. Matches and ratings do not change.',
+  'admin.profiles.homonym':
+    'Another player has this nickname, or used to. Rename {from} to “{to}”? Two players may share a nickname, but an import may ask you which one played.',
+  'admin.profiles.homonymYes': 'Yes, rename',
   'admin.profiles.merge': 'Merge two profiles',
   'admin.profiles.absorbed': 'Duplicate profile',
   'admin.profiles.kept': 'Profile to keep',

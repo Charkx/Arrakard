@@ -104,6 +104,7 @@ function serving(
     profiles: () => Promise.resolve([]),
     mergePlayers: () => Promise.resolve(),
     linkDiscordAccount: () => Promise.resolve(),
+    renamePlayer: () => Promise.resolve(),
     editionForm: () =>
       Promise.resolve({
         edition: null,

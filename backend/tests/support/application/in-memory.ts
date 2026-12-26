@@ -675,13 +675,14 @@ export function inMemoryStore(): InMemoryStore {
     players: {
       find(organizationId, playerId) {
         const organization = organizations.get(organizationId);
-        if (
-          !organization?.facts.players.some((p) => p.id === playerId) ||
-          organization.mergedInto.has(playerId)
-        ) {
+        const player = organization?.facts.players.find((p) => p.id === playerId);
+        if (!organization || !player || organization.mergedInto.has(playerId)) {
           return Promise.resolve(undefined);
         }
-        return Promise.resolve({ discordUserId: organization.discordLinks.get(playerId) ?? null });
+        return Promise.resolve({
+          nickname: player.nickname,
+          discordUserId: organization.discordLinks.get(playerId) ?? null,
+        });
       },
       mergeFacts(organizationId, absorbedId, keptId) {
         const organization = find(organizationId);
@@ -806,6 +807,16 @@ export function inMemoryStore(): InMemoryStore {
           players: [...organization.facts.players, { id, nickname }],
         };
         return Promise.resolve(id);
+      },
+      rename(organizationId, playerId, nickname) {
+        const organization = find(organizationId);
+        organization.facts = {
+          ...organization.facts,
+          players: organization.facts.players.map((p) =>
+            p.id === playerId ? { ...p, nickname } : p,
+          ),
+        };
+        return Promise.resolve();
       },
       addAlias(organizationId, playerId, alias) {
         const { aliases } = find(organizationId);
@@ -1001,8 +1012,10 @@ export function inMemoryStore(): InMemoryStore {
     },
     profileOf(organizationId, playerId) {
       const organization = organizations.get(organizationId);
-      if (!organization?.facts.players.some((p) => p.id === playerId)) return undefined;
+      const player = organization?.facts.players.find((p) => p.id === playerId);
+      if (!organization || !player) return undefined;
       return {
+        nickname: player.nickname,
         mergedInto: organization.mergedInto.get(playerId) ?? null,
         discordUserId: organization.discordLinks.get(playerId) ?? null,
         aliases: [...(organization.aliases.get(playerId) ?? [])].sort(),

@@ -197,6 +197,12 @@ const PAGES: readonly {
     account: 'carte',
   },
   { name: 'admin-equipes', address: '/admin/teams', shows: 'Couleur de l’écu', account: 'carte' },
+  {
+    name: 'admin-profils',
+    address: '/admin/profiles',
+    shows: 'Renommer un joueur',
+    account: 'carte',
+  },
   { name: 'admin-chaines', address: '/admin/channels', shows: 'phares_tv', account: 'carte' },
   {
     name: 'admin-chaines-aucune',
@@ -1131,6 +1137,32 @@ for (const { width, folder } of [
   });
 }
 
+/** Renommer un joueur (#234) : ce que dit la question de l'homonyme. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, un pseudo déjà pris se confirme au clavier`, async ({ page, baseURL }) => {
+    await openAt(page, baseURL, width, '/admin/profiles', 'carte');
+    await page
+      .getByRole('combobox', { name: 'Joueur à renommer' })
+      .selectOption('Apprentitimonierdugrandlarge');
+    await page.getByRole('textbox', { name: 'Nouveau pseudo' }).fill('Capitaine-au-long-cours');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.admin-confirm:focus')).toContainText('Les homonymes sont permis');
+    await page.screenshot({
+      path: `screens/${folder}/admin-profils-homonyme.png`,
+      fullPage: true,
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Renommer' })).toBeFocused();
+  });
+}
+
 /** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
@@ -1215,7 +1247,12 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
-for (const address of ['/admin/editions/e-2', '/admin/teams', '/admin/channels']) {
+for (const address of [
+  '/admin/editions/e-2',
+  '/admin/teams',
+  '/admin/profiles',
+  '/admin/channels',
+]) {
   test(`en 1320 px, les boutons de « ${address} » sont sur la ligne de leurs champs`, async ({
     page,
     baseURL,

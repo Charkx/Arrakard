@@ -475,6 +475,9 @@ export function supabaseSession(
     linkDiscordAccount: async (playerId, discordUserId) => {
       await command('link-discord-account', { playerId, discordUserId });
     },
+    renamePlayer: async (playerId, nickname, homonymAccepted) => {
+      await command('rename-player', { playerId, nickname, homonymAccepted });
+    },
     async editionForm(asked) {
       // Une adresse mal formée est une édition introuvable, pas une panne.
       const editionId = asked !== null && UUID.test(asked) ? asked : null;

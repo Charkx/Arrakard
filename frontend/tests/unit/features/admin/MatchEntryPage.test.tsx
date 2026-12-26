@@ -79,6 +79,7 @@ function serving(form: EditionForm = IH) {
     profiles: refused,
     mergePlayers: refused,
     linkDiscordAccount: refused,
+    renamePlayer: refused,
     editionForm: vi.fn(() => Promise.resolve(form)),
     createEdition: refused,
     updateEdition: refused,

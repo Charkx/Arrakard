@@ -29,6 +29,7 @@ describe('lazyAdminSource', () => {
         profiles: () => Promise.resolve([]),
         mergePlayers: () => Promise.resolve(),
         linkDiscordAccount: () => Promise.resolve(),
+        renamePlayer: () => Promise.resolve(),
         editionForm: () =>
           Promise.resolve({ edition: null, seasons: [], players: [], knowsStartTime: true }),
         createEdition: () => Promise.resolve('e-new'),
@@ -106,6 +107,7 @@ describe('lazyAdminSource', () => {
     expect(await admin.profiles()).toEqual([]);
     await admin.mergePlayers('p-1', 'p-2');
     await admin.linkDiscordAccount('p-1', null);
+    await admin.renamePlayer('p-1', 'Mistral', false);
     expect((await admin.editionForm(null)).edition).toBeNull();
     expect(
       await admin.createEdition({
