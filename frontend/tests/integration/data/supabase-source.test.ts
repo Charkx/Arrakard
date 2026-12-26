@@ -223,7 +223,7 @@ describe('lire le profil d’un joueur dans la base locale', () => {
       ] as const;
     });
     expect(details).toEqual(new Map(expected));
-    expect([...details.values()].some((card) => card.title != null)).toBe(true);
+    expect([...details.values()].every((card) => card.champions?.length)).toBe(true);
   });
 
   it('donne ses badges, ceux que calcule le domaine, avec leur édition', async () => {
