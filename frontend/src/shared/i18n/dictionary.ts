@@ -26,6 +26,9 @@ const fr = {
   'common.rereadFailed':
     'La page n’a pas pu être relue : elle montre encore l’ancienne version. Réessaie avant d’enregistrer.',
   'common.trail': 'Fil d’Ariane',
+  'notFound.title': 'Page introuvable',
+  'notFound.message': 'Cette adresse ne mène à aucune page du site.',
+  'notFound.toHome': '← Aller à l’accueil',
 
   'crash.title': 'Page indisponible',
   'crash.message':
@@ -1238,6 +1241,9 @@ const en: Record<TextKey, string> = {
   'common.rereadFailed':
     'The page could not be read again: it still shows the old version. Try again before saving.',
   'common.trail': 'Breadcrumb',
+  'notFound.title': 'Page not found',
+  'notFound.message': 'This address leads to no page of the site.',
+  'notFound.toHome': '← Go to the home page',
 
   'crash.title': 'Page unavailable',
   'crash.message': 'This page could not be displayed. Reload it: the site may just have changed.',

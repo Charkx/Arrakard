@@ -3,7 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '#src/data/data-source.ts';
 import { adminAuth } from '#support/edition-matches.ts';
 import { announced, down, forever, pageTitle, retryButton } from '#support/page-states.ts';
-import { anAlbum, aHeader, aProfile, aRecap, aTeam, openSite, REFUSED } from '#support/render.tsx';
+import {
+  anAlbum,
+  aHeader,
+  aProfile,
+  aRecap,
+  aTeam,
+  goBack,
+  openSite,
+  REFUSED,
+} from '#support/render.tsx';
 
 function givenBrowserLanguage(language: string) {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
@@ -29,8 +38,38 @@ afterEach(() => {
 });
 
 describe('le site', () => {
-  it('ramène une adresse inconnue à l’accueil', () => {
+  it('dit qu’une adresse inconnue ne mène à rien, sans la changer', () => {
+    givenBrowserLanguage('fr-FR');
+
     openSite('/une-page-de-la-v1');
+
+    expect(pageTitle()).toBe('Page introuvable');
+    expect(document.title).toBe('Page introuvable · Arrakis');
+    expect(screen.getByTestId('address').textContent).toBe('/une-page-de-la-v1');
+  });
+
+  it('ramène à l’accueil depuis une adresse inconnue, et Retour y revient', () => {
+    givenBrowserLanguage('fr-FR');
+    openSite('/une-page-de-la-v1');
+
+    fireEvent.click(screen.getByRole('link', { name: '← Aller à l’accueil' }));
+    expect(screen.getByTestId('address').textContent).toBe('/');
+
+    goBack();
+    expect(pageTitle()).toBe('Page introuvable');
+  });
+
+  it('garde ses barres et son pied de page à une adresse inconnue', () => {
+    givenBrowserLanguage('fr-FR');
+
+    openSite('/une-page-de-la-v1');
+
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeDefined();
+    expect(screen.getByRole('contentinfo')).toBeDefined();
+  });
+
+  it('ouvre l’accueil à l’adresse du fichier, /index.html', () => {
+    openSite('/index.html');
 
     expect(screen.getByTestId('address').textContent).toBe('/');
   });
