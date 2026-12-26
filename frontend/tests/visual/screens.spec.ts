@@ -1548,6 +1548,120 @@ for (const { name, address, account } of PAGES) {
   });
 }
 
+/** L'essentiel d'une page dans le premier écran d'un téléphone (#229), sans défiler. */
+for (const [name, home, account] of [
+  ['visiteur', 'inhouse', undefined],
+  ['non-inscrit', 'inhouse', 'carte'],
+  ['inscrit', 'inhouse', 'inscrit'],
+  ['sans-carte', 'inhouse', 'sans-carte'],
+  ['hors-discord', 'inhouse', 'hors-discord'],
+  ['sans-inscription', 'sans-inscription', undefined],
+  ['aucun-evenement', 'aucun-evenement', undefined],
+  ['en-direct', 'en-direct', undefined],
+] as const) {
+  test(`en 390 px, l’inscription et le début du récap se voient sans défiler (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, 390, `/?home=${home}`, account);
+    await expect(page.locator('.reg-panel[aria-busy]')).toHaveCount(0);
+
+    await page.screenshot({ path: `screens/mobile/premier-ecran-accueil-${name}.png` });
+    await expectAboveBottomBar(page, '.home-actions :is(a, button), .home-live a');
+    await expectAboveBottomBar(page, '.home-recap-head .recap-label, .home-recap-head h2');
+  });
+}
+
+for (const [name, address, account] of [
+  ['joueur', '/player/p-lanterne', undefined],
+  ['avec-compte-riot', '/player/p-fanal', undefined],
+  ['sa-carte', '/player/p-fanal', 'fanal'],
+  ['pseudo-long-sans-equipe', '/player/p-apprenti', undefined],
+] as const) {
+  test(`en 390 px, la carte d’un profil se voit en entier sans défiler (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 390, address, account);
+
+    await page.screenshot({ path: `screens/mobile/premier-ecran-profil-${name}.png` });
+    await expectAboveBottomBar(page, '.pp-card > *');
+  });
+}
+
+for (const [name, address, blocks] of [
+  ['accueil', '/', '.home-next, .home-top3, .home-recap, .home-agenda'],
+  ['profil', '/player/p-lanterne', '.pp-name, .pp-card, .pp-figures, .ak-tablist'],
+] as const) {
+  test(`en 390 px, le clavier et le lecteur d’écran suivent l’ordre affiché (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, 390, address);
+
+    await expectReadInShownOrder(page, blocks);
+  });
+}
+
+test('en 390 px, la carte d’un profil ne saute pas quand il finit de charger', async ({
+  page,
+  baseURL,
+}) => {
+  const cardTop = async () => {
+    const card = await page.locator('.pp-card').boundingBox();
+    if (card === null) throw new Error('La place de la carte manque.');
+    return card.y;
+  };
+  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  const ready = await cardTop();
+
+  await page.goto(`${demoUrl('/player/p-lanterne')}&data=attente`);
+  await expect(page.locator('.ak-loading')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(30);
+});
+
+test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 390, '/player/p-fanal', 'fanal');
+  const opener = page.getByRole('button', { name: 'Personnaliser' });
+
+  await opener.click();
+
+  const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+  const [button, opened] = [await opener.boundingBox(), await panel.boundingBox()];
+  if (button === null || opened === null) throw new Error('Le bouton ou le panneau manque.');
+  expect(opened.y - (button.y + button.height)).toBeLessThanOrEqual(100);
+});
+
+/** Chaque élément se voit en entier entre la barre du haut et celle du bas, page non défilée. */
+async function expectAboveBottomBar(page: Page, selector: string) {
+  const bar = await page.getByRole('navigation', { name: 'Navigation mobile' }).boundingBox();
+  if (bar === null) throw new Error('La barre du bas n’est pas affichée.');
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const elements = await page.locator(selector).all();
+  expect(elements.length, selector).toBeGreaterThan(0);
+  for (const element of elements) {
+    const box = await element.boundingBox();
+    if (box === null) throw new Error(`Pas affiché : ${selector}`);
+    expect.soft(box.y, selector).toBeGreaterThanOrEqual(64);
+    expect.soft(box.y + box.height, selector).toBeLessThanOrEqual(bar.y);
+  }
+}
+
+/** Le clavier et le lecteur d'écran suivent le document : il est dans l'ordre affiché. */
+async function expectReadInShownOrder(page: Page, selector: string) {
+  const tops = await page
+    .locator(selector)
+    .evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
+  expect(tops.length).toBeGreaterThan(1);
+  expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+}
+
 for (const { width, shown, hidden } of [
   { width: 820, shown: 'Navigation principale', hidden: 'Navigation mobile' },
   { width: 599, shown: 'Navigation mobile', hidden: 'Navigation principale' },
