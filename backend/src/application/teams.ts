@@ -1,4 +1,5 @@
-import type { Division } from '../domain/index.ts';
+import type { Division, KnownAs, KnownTeam, TeamFact, TeamIdentity } from '../domain/index.ts';
+import { CommandRejected } from './command.ts';
 
 /** Titulaire, remplaçant ou coach. */
 export type RosterStatus = 'starter' | 'sub' | 'coach';
@@ -38,10 +39,12 @@ export interface PlayerPlace {
 export interface TeamRepository {
   /** L'équipe de cette organisation, ou `undefined` si elle n'y est pas. */
   find(organizationId: string, teamId: string): Promise<TeamState | undefined>;
-  /** Une équipe de ce tag existe-t-elle déjà, archivée ou non ? */
-  tagTaken(organizationId: string, tag: string): Promise<boolean>;
+  /** Toutes les équipes, archivées comprises, avec leurs anciens noms ; par identifiant. */
+  all(organizationId: string): Promise<readonly TeamFact[]>;
   /** Crée l'équipe et rend son identifiant. */
   create(organizationId: string, team: NewTeam): Promise<string>;
+  /** Donne à l'équipe ce tag et ce nom, et retient ces anciens (ADR 0068). */
+  rename(organizationId: string, teamId: string, identity: TeamIdentity): Promise<void>;
   /** Donne sa couleur à l'équipe, ou la retire (null). */
   changeColor(organizationId: string, teamId: string, color: string | null): Promise<void>;
   /** Remplace ses divisions par celles-ci. */
@@ -73,3 +76,17 @@ export interface TeamRepository {
     on: string,
   ): Promise<void>;
 }
+
+const KNOWN_AS: Readonly<Record<KnownAs, string>> = {
+  tag: 'le tag',
+  name: 'le nom',
+  formerTag: 'un ancien tag',
+  formerName: 'un ancien nom',
+};
+
+/** Le refus d'un texte qui désigne déjà une autre équipe (ADR 0068) : il dit laquelle. */
+export const teamTextTaken = (text: string, { team, as }: KnownTeam): CommandRejected =>
+  new CommandRejected(
+    'conflict',
+    `« ${text} » est déjà ${KNOWN_AS[as]} de l’équipe ${team.tag} · ${team.name}${team.archived ? ' (archivée)' : ''}.`,
+  );

@@ -231,6 +231,8 @@ export interface TeamRecord {
   readonly color: string | null;
   /** Instant ISO de son archivage, ou null. */
   readonly archivedAt: string | null;
+  readonly formerTags: readonly string[];
+  readonly formerNames: readonly string[];
 }
 
 /** Un passage d'un joueur dans une équipe : dates ISO (AAAA-MM-JJ), départ null s'il est en cours. */

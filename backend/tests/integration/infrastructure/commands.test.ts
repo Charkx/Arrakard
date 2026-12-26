@@ -20,6 +20,7 @@ import { describeSeasonContract } from '#support/application/season-contract.ts'
 import { describeFollowedChannelsContract } from '#support/application/followed-channels-contract.ts';
 import { describePatchNoteContract } from '#support/application/patch-note-contract.ts';
 import { describeSimulateRulesContract } from '#support/application/simulate-rules-contract.ts';
+import { describeRenameTeamContract } from '#support/application/rename-team-contract.ts';
 import { describeTeamContract } from '#support/application/team-contract.ts';
 import { describePlayerContract } from '#support/application/player-contract.ts';
 import { describeEditionContract } from '#support/application/edition-contract.ts';
@@ -67,6 +68,7 @@ describePatchNoteContract('Postgres', () => harness);
 describeFollowedChannelsContract('Postgres', () => harness);
 describeSimulateRulesContract('Postgres', () => harness);
 describeTeamContract('Postgres', () => harness);
+describeRenameTeamContract('Postgres', () => harness);
 describePlayerContract('Postgres', () => harness);
 describeEditionContract('Postgres', () => harness);
 describeRecordMatchContract('Postgres', () => harness);

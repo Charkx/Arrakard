@@ -15,6 +15,7 @@ export {
   changeTeamColorRequest,
   changeTeamDivisionsRequest,
   createTeamRequest,
+  renameTeamRequest,
   restoreTeamRequest,
   transferPlayerRequest,
 } from './team.ts';
@@ -23,6 +24,7 @@ export type {
   ChangeTeamColorRequest,
   ChangeTeamDivisionsRequest,
   CreateTeamRequest,
+  RenameTeamRequest,
   RestoreTeamRequest,
   TransferPlayerRequest,
 } from './team.ts';
