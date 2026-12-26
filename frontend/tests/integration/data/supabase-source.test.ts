@@ -338,6 +338,20 @@ describe('lire la liste des événements dans la base locale', () => {
     });
   });
 
+  it('dit quelles éditions sont d’une saison clôturée', async () => {
+    const editions = await supabaseSource().loadEditions();
+
+    const closed = rows.seasons.filter((s) => s.status === 'closed').map((s) => s.id);
+    const expected = rows.editions.filter((e) => closed.includes(e.season_id ?? ''));
+    expect(expected.length).toBeGreaterThan(0);
+    expect(
+      editions
+        .filter((e) => e.seasonClosed)
+        .map((e) => e.name)
+        .sort(),
+    ).toEqual(expected.map((e) => e.name).sort());
+  });
+
   it('donne la victoire déclarée d’un événement externe, qui n’a pas de match', async () => {
     const editions = await supabaseSource().loadEditions();
 

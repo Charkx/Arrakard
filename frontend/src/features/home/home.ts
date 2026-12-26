@@ -6,7 +6,7 @@ import {
   rankLeaderboard,
   type EditionStatus,
   type LeaderboardPlayer,
-  type RegistrationFacts,
+  type EditionStatusFacts,
   type Role,
   type Tier,
 } from '@arrakis/backend/domain';
@@ -19,7 +19,7 @@ import type { ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import { ratingDelta } from '../../shared/rating-delta.ts';
 
 /** Une édition de l'accueil : ce qu'il en affiche, et les faits de son statut et de ses inscriptions. */
-export interface HomeEdition extends RegistrationFacts, EditionStart {
+export interface HomeEdition extends EditionStatusFacts, EditionStart {
   readonly editionId: string;
   readonly name: string;
   readonly subtitle: string | null;

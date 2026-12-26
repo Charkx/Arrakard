@@ -1,6 +1,6 @@
 # 0013 — Déduire le statut d'une édition
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; amendé par [0069](0069-une-saison-cloturee-termine-ses-editions.md)
 - **Date** : 2026-11-11
 
 ## Contexte

@@ -1,4 +1,5 @@
 import {
+  awaitsResults,
   editionStatus,
   type EditionStatus,
   type EditionStatusFacts,
@@ -22,7 +23,7 @@ export interface AdminSeason {
 }
 
 /** Une édition telle que l'espace admin la liste (`admin_editions`). */
-export interface AdminEdition extends EditionStatusFacts {
+export interface AdminEdition extends Omit<EditionStatusFacts, 'seasonClosed'> {
   readonly editionId: string;
   readonly name: string;
   /** Sa saison, ou null pour une édition hors saison. */
@@ -79,7 +80,7 @@ export interface LatestRules {
 export interface AdminSummary {
   /** Les éditions qui ont des matchs en brouillon, la plus récente d'abord. */
   readonly editionsWithDrafts: readonly AdminEdition[];
-  /** L'édition sans résultat publié la plus proche, aujourd'hui compris : une soirée du jour, encore « en cours » pour l'ADR 0013, reste la prochaine à préparer. */
+  /** L'édition pas terminée et sans résultat publié la plus proche, aujourd'hui compris : une soirée du jour, encore « en cours » pour l'ADR 0013, reste la prochaine à préparer. */
   readonly next: AdminEdition | null;
 }
 
@@ -89,7 +90,7 @@ export function adminSummary(editions: readonly AdminEdition[], today: string): 
     .filter((e) => e.draftCount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
   const next = editions
-    .filter((e) => e.date >= today && !e.hasPublishedResults)
+    .filter((e) => e.date >= today && awaitsResults(statusFacts(e), today))
     .reduce<AdminEdition | null>(
       (best, e) => (best === null || e.date < best.date ? e : best),
       null,
@@ -100,6 +101,12 @@ export function adminSummary(editions: readonly AdminEdition[], today: string): 
 /** La saison d'une édition si elle est clôturée : le serveur refuse alors de la publier (ADR 0032). */
 export const closedSeasonOf = ({ season }: AdminEdition): AdminSeason | null =>
   season?.status === 'closed' ? season : null;
+
+/** Les faits dont le domaine déduit son statut. */
+const statusFacts = (edition: AdminEdition): EditionStatusFacts => ({
+  ...edition,
+  seasonClosed: closedSeasonOf(edition) !== null,
+});
 
 /**
  * L'édition à saisir et à publier, parmi celles qui ont des brouillons (la plus
@@ -147,6 +154,6 @@ export function bySeason(editions: readonly AdminEdition[], today: string): Admi
       season,
       editions: [...list]
         .sort((a, b) => b.date.localeCompare(a.date))
-        .map((e) => ({ ...e, status: editionStatus(e, today) })),
+        .map((e) => ({ ...e, status: editionStatus(statusFacts(e), today) })),
     }));
 }

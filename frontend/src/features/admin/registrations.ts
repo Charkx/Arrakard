@@ -1,4 +1,4 @@
-import { DESIRED_ROLES, type DesiredRole, type RegistrationFacts } from '@arrakis/backend/domain';
+import { DESIRED_ROLES, type DesiredRole, type EditionStatusFacts } from '@arrakis/backend/domain';
 import { sortRegistered, type RegisteredPlayer } from '../../shared/registration/registration.ts';
 import type { EditionForm } from './edition-form.ts';
 import type { EditionMatch } from './edition-matches.ts';
@@ -42,7 +42,7 @@ export const registrationFacts = (
   { type, date, closedAt }: NonNullable<EditionForm['edition']>,
   seasonClosed: boolean,
   matches: readonly EditionMatch[],
-): RegistrationFacts => ({
+): EditionStatusFacts => ({
   type,
   date,
   closedAt,
