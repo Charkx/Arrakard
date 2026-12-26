@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useTabBar } from './use-tab-bar.ts';
 import './layout.css';
 
 export interface Tab {
@@ -33,6 +34,7 @@ export function Tabs({
   readonly children: ReactNode;
 }) {
   const prefix = useId();
+  const { bar, hidden } = useTabBar(selected, tabs.length);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const tabId = (id: string) => `${prefix}-tab-${id}`;
   const panelId = `${prefix}-panel`;
@@ -48,9 +50,15 @@ export function Tabs({
     buttons.current[next]?.focus();
   }
 
+  const barClass = [
+    'ak-tablist',
+    ...(hidden.before ? ['ak-tablist--more-before'] : []),
+    ...(hidden.after ? ['ak-tablist--more-after'] : []),
+  ].join(' ');
+
   return (
     <div className="ak-tabs">
-      <div className="ak-tablist" role="tablist" aria-label={label}>
+      <div ref={bar} className={barClass} role="tablist" aria-label={label}>
         {tabs.map((tab, index) => {
           const active = tab.id === selected;
           return (

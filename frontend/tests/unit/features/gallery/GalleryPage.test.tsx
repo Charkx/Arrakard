@@ -174,4 +174,39 @@ describe('la page Joueurs', () => {
     expect(screen.getByText('Chargement…')).toBeDefined();
     expect((await screen.findByRole('alert')).textContent).toContain('n’ont pas pu être chargés');
   });
+
+  it('le bouton des filtres les déplie, le dit, puis les replie', async () => {
+    openSite('/players', THREE_PLAYERS);
+    const toggle = await screen.findByRole('button', { name: 'Filtres' });
+    const filters = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(filters?.contains(screen.getByLabelText('Rôle'))).toBe(true);
+    expect(filters?.contains(await searchBox())).toBe(false);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it.each([
+    ['?q=a&sort=nickname', 'Filtres'],
+    ['?role=MID', 'Filtres · 1 actif'],
+    ['?q=a&role=MID&tier=gold', 'Filtres · 2 actifs'],
+    ['?role=inconnu', 'Filtres'],
+  ])('avec « %s », le bouton des filtres annonce « %s »', async (query, name) => {
+    openSite(`/players${query}`, THREE_PLAYERS);
+
+    expect(await screen.findByRole('button', { name })).toBeDefined();
+  });
+
+  it('le haut de la page mène à l’album', () => {
+    openSite('/players', THREE_PLAYERS);
+
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: /Album/ }));
+
+    expect(address()).toBe('/album');
+  });
 });

@@ -39,7 +39,7 @@ dans P04), E4, E5, E6 (formule v1 à l'écran, le reste au spike P35), E10
 dans les cas d'usage et la vision), E12, E13, E14, E16, E19, E15 (pas
 planifiés), E17 (capacité, pleine = refus, glossaire), E18 (fin prévue
 affichée seulement, glossaire, issue P57), E9 (spike P34, admins d'ici là),
-E20, E21, E22. E23 est venu après (2026-12-26). **Tous les écarts sont tranchés.**
+E20, E21, E22. E23 et E24 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
 
 ### Organisation du travail
 
@@ -187,6 +187,11 @@ JavaScript initial (< 250 kB). _Reco :_ spike P48 ; par défaut, une vignette
 profil montre les chiffres, puis la carte, sous le premier écran. Le ticket demande la carte
 entière sans défiler : elle passe avant les chiffres sous 860 px. Sur l'accueil, la carte du
 premier est plus petite que sur la maquette, pour laisser voir le début du récap.
+
+**E24 — Filtres repliés et album en haut** (tranché par #231, le 2026-12-26). La maquette mobile de
+la page Joueurs montre le rôle, le palier et le tri dépliés, qui repoussent le premier joueur. Le
+ticket demande de les replier derrière un bouton sur téléphone (sous 600 px). Il ajoute aussi, à
+toutes les largeurs, un lien vers l'album à côté du titre des pages Joueurs et Classement.
 
 ### Décisions ouvertes du HANDOFF (§9), à toi, sans effet sur le plan
 
