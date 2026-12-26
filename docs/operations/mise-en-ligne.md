@@ -274,6 +274,23 @@ dépôt, ni dans une conversation.
    supabase db push --remote
    ```
 
+   **L'heure de début** ([ADR 0067](../adr/0067-l-heure-de-debut-est-une-heure-de-paris.md)) :
+   `create-edition` et `update-edition` d'abord, puis la migration
+   `20261227110000_edition_start_time.sql`, qui fait apparaître le champ dans l'espace admin.
+   Dans l'ordre inverse, enregistrer une édition échouerait jusqu'au déploiement des deux
+   fonctions.
+
+   Si les matchs à venir ou les forfaits ne sont pas encore en ligne, ne commence pas par ces
+   deux fonctions : suis d'abord les étapes ci-dessus. Leur `db push` envoie aussi cette
+   migration, et « toute la liste » contient les deux fonctions. Entre les deux, n'enregistre
+   pas d'édition.
+
+   ```sh
+   supabase functions deploy create-edition update-edition
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   ```
+
    **Pour le bilan de saison** ([ADR 0063](../adr/0063-le-bilan-de-saison.md)), la base
    d'abord, puis toute cette liste. Les bilans apparaissent après la première
    commande qui recalcule ; d'ici là, l'album dit qu'ils ne sont pas disponibles.
