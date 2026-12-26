@@ -1,12 +1,9 @@
 import type { Facts } from '../facts.ts';
 import type { Role } from '../performance.ts';
 import type { RatingResult } from '../rating/rating.ts';
-import { mostPlayedChampions } from '../stats/champions.ts';
+import { cardChampions } from '../stats/champions.ts';
 import { compareStrings, publicationRank, publicationsInOrder, type Played } from './played.ts';
 import { projectSeasonRatings } from './season-ratings.ts';
-
-/** Combien de champions une carte montre. */
-const SHOWN_CHAMPIONS = 3;
 
 /**
  * Une étape de la frise (glossaire) : la note de saison d'un joueur après une publication
@@ -74,8 +71,6 @@ function stepAfter(
     dominantRole: after.dominantRole,
     games: after.stats.games,
     editionsPlayed: new Set(sofar.map((p) => p.edition.id)).size,
-    topChampions: mostPlayedChampions(sofar.map((p) => p.fact))
-      .slice(0, SHOWN_CHAMPIONS)
-      .map(({ champion }) => champion),
+    topChampions: cardChampions(sofar.map((p) => p.fact)),
   }));
 }

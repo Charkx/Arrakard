@@ -58,6 +58,30 @@ const leaderboardReady = (page: Page) =>
 /** Le profil de Lanterne est affiché. */
 const profileReady = (page: Page) => expect(page.getByText('Les Phares').first()).toBeVisible();
 
+/** Du bas du classement au bas d'un profil : Retour puis Avancer y ramènent. */
+async function expectHeightsFoundAgain(page: Page, baseURL: string | undefined, address: string) {
+  await openSite(page, baseURL, address);
+  await leaderboardReady(page);
+  const onLeaderboard = await nearBottom(page);
+  await wheelTo(page, onLeaderboard);
+  await follow(page, 'Lanterne');
+  await profileReady(page);
+  const onProfile = await nearBottom(page);
+  await wheelTo(page, onProfile);
+
+  await page.goBack();
+  await leaderboardReady(page);
+  await settled(page);
+
+  expect(await height(page)).toBe(onLeaderboard);
+
+  await page.goForward();
+  await profileReady(page);
+  await settled(page);
+
+  expect(await height(page)).toBe(onProfile);
+}
+
 for (const viewport of VIEWPORTS) {
   test.describe(`en ${viewport.width} px`, () => {
     test.use({ viewport });
@@ -82,26 +106,25 @@ for (const viewport of VIEWPORTS) {
         page,
         baseURL,
       }) => {
-        await openSite(page, baseURL, `/leaderboard${data}`);
-        await leaderboardReady(page);
-        const onLeaderboard = await nearBottom(page);
-        await wheelTo(page, onLeaderboard);
-        await follow(page, 'Lanterne');
-        await profileReady(page);
-        const onProfile = await nearBottom(page);
-        await wheelTo(page, onProfile);
-
-        await page.goBack();
-        await leaderboardReady(page);
-        await settled(page);
-        expect(await height(page)).toBe(onLeaderboard);
-
-        await page.goForward();
-        await profileReady(page);
-        await settled(page);
-        expect(await height(page)).toBe(onProfile);
+        await expectHeightsFoundAgain(page, baseURL, `/leaderboard${data}`);
       });
     }
+
+    test('Retour et Avancer retrouvent la hauteur, page mesurée pendant qu’elle se remplit', async ({
+      page,
+      baseURL,
+    }) => {
+      // Le navigateur mesure la page quand il veut, par exemple si la souris bouge. Ici, à
+      // chaque ajout : il décale alors le défilement avant que le site ne se replace.
+      await page.addInitScript(() => {
+        new MutationObserver(() => document.documentElement.scrollHeight).observe(document, {
+          childList: true,
+          subtree: true,
+        });
+      });
+
+      await expectHeightsFoundAgain(page, baseURL, '/leaderboard?data=lente');
+    });
 
     test('qui défile pendant le chargement garde la main après un Retour', async ({
       page,

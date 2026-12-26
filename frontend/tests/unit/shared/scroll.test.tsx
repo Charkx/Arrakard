@@ -155,6 +155,20 @@ describe('la hauteur de défilement, d’une page à l’autre', () => {
     expect(view.y).toBe(600);
   });
 
+  it('le navigateur ne décale pas la page de lui-même, mais seulement pendant l’attente', () => {
+    const anchor = () => document.documentElement.style.getPropertyValue('overflow-anchor');
+    scrollBy(900);
+    go('/joueur');
+    pageAllows(100);
+
+    travel(-1);
+    const whileWaiting = anchor();
+    pageAllows(2000);
+
+    expect(whileWaiting).toBe('none');
+    expect(anchor()).toBe('');
+  });
+
   it('qui défile pendant le chargement n’est pas ramené', () => {
     scrollBy(900);
     go('/joueur');

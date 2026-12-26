@@ -401,6 +401,8 @@ export interface SiteData {
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
+  /** Les champions des cartes de l'album, par `saison/joueur`. */
+  readonly albumCardChampions?: Readonly<Record<string, readonly string[]>> | 'fails';
   /** Les bilans de saison, par `saison/joueur`. */
   readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
   /** Les notes de patch, de la plus récente à la plus ancienne ; par défaut, aucune. */
@@ -505,6 +507,7 @@ export function inMemorySource({
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
+  albumCardChampions = {},
   reviews = {},
   patchNotes = [],
   source = {},
@@ -531,6 +534,12 @@ export function inMemorySource({
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
+    loadAlbumCardChampions: (seasonId, ids) =>
+      albumCardChampions === 'fails'
+        ? fails()
+        : Promise.resolve(
+            new Map(ids.map((id) => [id, albumCardChampions[`${seasonId}/${id}`] ?? []])),
+          ),
     loadSeasonReview: (...ids) =>
       reviews === 'fails' ? fails() : Promise.resolve(reviews[ids.join('/')] ?? null),
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
