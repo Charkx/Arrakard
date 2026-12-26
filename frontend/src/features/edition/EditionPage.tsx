@@ -370,9 +370,7 @@ function Results({
   const inMatchdays = isLeague(edition.type);
   const isInhouse = edition.type === 'inhouse';
   // Une ligue dure plusieurs soirées : le même classement y porte un autre nom (glossaire).
-  const standingsName = t(
-    isLeague(edition.type) ? 'edition.standings.league' : 'edition.standings',
-  );
+  const standingsName = t(inMatchdays ? 'edition.standings.league' : 'edition.standings');
   // Une équipe d'un soir peut porter le nom d'une équipe permanente : sa couleur n'est pas la sienne.
   const colors = teamsAreRosters(edition.type) ? data.teamColors : [];
   // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
