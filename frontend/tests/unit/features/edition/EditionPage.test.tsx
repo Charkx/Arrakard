@@ -806,12 +806,18 @@ describe('le statut d’une édition (ADR 0013)', () => {
 
     it.each([
       ['terminée sans finale', { closedAt: '2026-02-10T20:00:00Z' }, 'Terminée'],
+      [
+        'd’une saison clôturée, sans finale',
+        { type: 'league_div1' as const, hasPublishedResults: true, seasonClosed: true },
+        'Terminée',
+      ],
       ['en cours', { hasPublishedResults: true }, 'En cours'],
     ])('ne paraît pas pour une édition %s', async (_case, header, status) => {
       openEdition(header, { matches: toMatches(aFullMatch(1)) });
 
       await screen.findByText(status);
       expect(champions()).toBeNull();
+      expect(screen.queryByText('Vainqueur')).toBeNull();
     });
 
     it('ne paraît pas pour un événement externe gagné', async () => {

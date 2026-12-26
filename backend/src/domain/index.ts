@@ -2,7 +2,7 @@
 export { ROLES } from './performance.ts';
 export type { MatchResult, Performance, Role } from './performance.ts';
 export { computeRating } from './rating/rating.ts';
-export { TIER_RANGES, tierOf, tierProgress } from './rating/tier.ts';
+export { isHigherTier, TIER_RANGES, tierOf, tierProgress } from './rating/tier.ts';
 export { explainRating, RATING_FORMULA } from './rating/breakdown.ts';
 export type { RatingBreakdown, RatingSteps, RoleBaseline, StatSteps } from './rating/breakdown.ts';
 export type { NextTier, Tier, TierRange } from './rating/tier.ts';
@@ -148,7 +148,7 @@ export {
   registrationsOpen,
   registrationsRemovable,
 } from './edition/registration.ts';
-export type { DesiredRole, RegistrationFacts } from './edition/registration.ts';
+export type { DesiredRole } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { lastDesignatingPublication, publicationToDesignate } from './edition/event-mvp.ts';

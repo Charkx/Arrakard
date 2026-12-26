@@ -1002,6 +1002,50 @@ for (const { width, folder } of [
   });
 }
 
+/** Confirmer avant de publier (#258) : au clavier, sans puis avec un MVP, puis au double clic. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, publier se confirme au clavier`, async ({ page, baseURL }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/admin?drafts=plusieurs', 'carte');
+    await page.getByRole('tab', { name: '2. Ce qui va changer' }).click();
+    const publish = page.getByRole('button', { name: 'Publier les résultats' });
+    const question = page.locator('.admin-confirm:focus');
+    const capture = async (name: string) => {
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, `${name} défile horizontalement`).toBeLessThanOrEqual(width);
+      expect.soft(await accessibilityProblems(page), name).toEqual([]);
+      await page.screenshot({ path: `screens/${folder}/${name}.png`, fullPage: true });
+    };
+
+    await publish.press('Enter');
+    await expect(question).toContainText('Pas de MVP.');
+    await capture('admin-publier-sans-mvp');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Oui, publier' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(publish).toBeFocused();
+
+    const mvp = page.getByLabel('MVP de soirée');
+    await mvp.selectOption({ index: 1 });
+    await publish.press('Enter');
+    await expect(question).toContainText('MVP : ');
+    await capture('admin-publier-avec-mvp');
+    await page.keyboard.press('Escape');
+    await expect(publish).toBeFocused();
+
+    // Le second clic tombe là où était le bouton : il ne doit pas répondre « oui ».
+    // La source de démonstration refuse toute publication : un envoi se verrait.
+    await publish.dblclick();
+    await expect(page.getByRole('button', { name: 'Oui, publier' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+}
+
 /** Simuler la formule (#118) : les étapes jusqu'à la confirmation, puis les deux cas sans avant/après. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
@@ -1644,6 +1688,116 @@ test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton'
   if (button === null || opened === null) throw new Error('Le bouton ou le panneau manque.');
   expect(opened.y - (button.y + button.height)).toBeLessThanOrEqual(100);
 });
+
+/** Fanal ouvre sa page : il était Or à 88 à sa dernière visite, il est Élite à 93. */
+async function openTierRise(page: Page, site: string | undefined, width: number) {
+  if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
+  const problems = await isolate(page, site);
+  await page.addInitScript(() => {
+    const seen = { seasonId: 's-3', tier: 'gold', rating: 88 };
+    localStorage.setItem('arrakis_seen_tier:p-fanal', JSON.stringify(seen));
+  });
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(demoUrl('/player/p-fanal', 'fanal'));
+  await expect(page.locator('.pp-rise')).toBeVisible();
+  await expect(page.locator('.ak-loading')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  return problems;
+}
+
+/** Ce que l'animation cache encore de la nouvelle carte ; `none` : on la voit en entier. */
+const cardClip = (page: Page) =>
+  page.locator('.pp-rising-new').evaluate((card) => getComputedStyle(card).clipPath);
+
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, une montée de palier se joue sans rien déplacer, puis se dit`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Le temps du site n'avance que sur demande : le message attend qu'on ait vu l'animation.
+    await page.clock.install({ time: '2026-12-15T21:40:00.000Z' });
+    await page.clock.pauseAt('2026-12-15T21:41:00.000Z');
+    const problems = await openTierRise(page, baseURL, width);
+    await expect(page.locator('.pp-rising.is-playing')).toBeVisible();
+    const places = () =>
+      page
+        .locator('.pp-rising, .pp-rise, .pp-customize, .pp-figures')
+        .evaluateAll((all) =>
+          all.map((element) => Math.round(element.getBoundingClientRect().top)),
+        );
+    /** Arrête l'animation à cet instant, l'attente de 0,5 s comprise. */
+    const stopAt = (time: number) =>
+      page.evaluate((currentTime) => {
+        for (const animation of document.getAnimations()) {
+          if (!(animation instanceof CSSAnimation)) continue;
+          if (!animation.animationName.startsWith('pp-tier-')) continue;
+          animation.pause();
+          animation.currentTime = currentTime;
+        }
+      }, time);
+    const picture = (moment: string) =>
+      page.screenshot({ path: `screens/${folder}/montee-de-palier-${moment}.png` });
+
+    await stopAt(0);
+    await picture('avant');
+    await stopAt(1000);
+    await picture('pendant');
+    const before = await places();
+    await page.clock.runFor(2000);
+
+    const message = page.getByRole('status');
+    await expect(message).toContainText('Ta note passe de 88 à 93.');
+    await expect(page.locator('.pch-frame')).toHaveCount(1);
+    expect(await cardClip(page), 'La nouvelle carte est coupée').toBe('none');
+    // Le message glisse de 6 px en apparaissant : on compare une fois qu'il est posé.
+    await expect.poll(places, 'La page saute quand le message arrive').toEqual(before);
+    await picture('apres');
+    await page.screenshot({
+      path: `screens/${folder}/montee-de-palier-page.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  test(`en ${width} px, avec les animations réduites, une montée de palier se dit sans mouvement`, async ({
+    page,
+    baseURL,
+  }) => {
+    const problems = await openTierRise(page, baseURL, width);
+
+    await expect(page.locator('.pch-frame')).toHaveCount(1);
+    expect(await cardClip(page), 'La nouvelle carte est coupée').toBe('none');
+    await expect(page.getByRole('status')).toContainText('Ta note passe de 88 à 93.');
+    await page.screenshot({ path: `screens/${folder}/montee-de-palier-reduite.png` });
+    if (width < 860) {
+      await expectAboveBottomBar(page, '.pp-rising, .pp-rise, .pp-rise button');
+      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-customize, .pp-figures');
+    }
+
+    // La carte ne bouge pas à la fermeture ; sur grand écran, le bouton non plus.
+    const still = page.locator(width < 860 ? '.pch-host' : '.pch-host, .pp-customize button');
+    const places = () =>
+      still.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
+    const before = await places();
+    await page.getByRole('button', { name: 'Fermer' }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('.pp-rise')).toHaveCount(0);
+    expect(await places()).toEqual(before);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Personnaliser' })).toBeFocused();
+    expect(problems).toEqual([]);
+  });
+}
 
 /** Le fondu des onglets, en px (`--fade` dans layout.css). */
 const TAB_FADE = 32;

@@ -99,6 +99,36 @@ describe('lire l’heure de début d’une édition', () => {
   });
 });
 
+describe('lire la liste des événements', () => {
+  const row = (edition_id: string) => ({ edition_id, final_games: [] });
+  const read = async (closed: readonly Row[] | 'fails') => {
+    const asked = serveEdition(
+      {},
+      { editions_view: [row('e-old'), row('e-new')], edition_page_view: closed },
+    );
+    const editions = await supabaseSource().loadEditions();
+    return { asked, seasonClosed: editions.map((e) => [e.editionId, e.seasonClosed]) };
+  };
+
+  it('dit quelles éditions sont d’une saison clôturée', async () => {
+    const { asked, seasonClosed } = await read([{ edition_id: 'e-old' }]);
+
+    expect(seasonClosed).toEqual([
+      ['e-old', true],
+      ['e-new', false],
+    ]);
+    expect(asked.get('edition_page_view')?.get('season_status')).toBe('eq.closed');
+    expect(asked.get('edition_page_view')?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it('garde la liste quand les saisons ne se lisent pas', async () => {
+    expect((await read('fails')).seasonClosed).toEqual([
+      ['e-old', false],
+      ['e-new', false],
+    ]);
+  });
+});
+
 describe('lire la plus grosse progression d’une édition', () => {
   const aRiser = (nickname: string, before: number, after: number, playerId = nickname) => ({
     player_id: playerId,
@@ -764,6 +794,14 @@ describe('lire la portée de saison des matchs d’un joueur', () => {
 
   it('distingue la saison active, une saison clôturée et hors saison', async () => {
     expect(await scopes('s-3', ['s-3', 's-2', null])).toEqual(['active', 'closed', 'offSeason']);
+  });
+
+  it('donne la saison du profil, pour savoir de quelle saison est sa note', async () => {
+    serveEdition({}, { player_profile_view: [{ player_id: PLAYER_ID, season_id: 's-3' }] });
+
+    expect(await supabaseSource().loadPlayer(PLAYER_ID)).toMatchObject({
+      profile: { seasonId: 's-3' },
+    });
   });
 
   it('entre deux saisons, aucun match n’est dans la saison active', async () => {

@@ -76,6 +76,7 @@ export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEd
     bannerPattern: null,
     streamed: false,
     closedAt: null,
+    seasonClosed: false,
     hasPublishedResults: false,
     hasPublishedFinal: false,
     finalGames: [],
@@ -273,6 +274,7 @@ export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile 
     teamName: 'Les Phares',
     teamId: null,
     teamColor: null,
+    seasonId: 's-3',
     seasonName: 'Saison 3',
     // L'exemple A de la spécification de la note : 5 parties, 4 victoires, 19 / 8 / 44.
     season: {
