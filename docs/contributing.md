@@ -47,9 +47,11 @@ partie → une partie → plusieurs → cas limites). Les exemples chiffrés de 
   `tests/`, qui reprend l'arborescence de `src/` :
   - `tests/unit/` : le miroir de `src/` (`src/domain/rating/rating.ts` se teste
     dans `tests/unit/domain/rating/rating.test.ts`), lancé par `pnpm check` ;
-    Deux exceptions, sans fichier source en face : le golden master
+    `tests/unit/api/` fait de même pour `frontend/api/`.
+    Trois exceptions, sans fichier source en face : le golden master
     (`tests/unit/domain/golden-master/`, qui vérifie tout le domaine contre la
-    v1) et les tests des outils de test eux-mêmes (`tests/unit/support/`) ;
+    v1), les tests des outils de test eux-mêmes (`tests/unit/support/`) et celui des
+    règles d'adresses de Vercel (`tests/unit/vercel.test.ts`) ;
   - `tests/integration/` : les tests qui ont besoin de la base locale, lancés par
     `pnpm test:db` ;
   - `frontend/tests/visual/` : les tests dans un vrai navigateur, surtout les captures des pages, sur des
@@ -57,7 +59,7 @@ partie → une partie → plusieurs → cas limites). Les exemples chiffrés de 
   - `tests/support/` : jeux d'essai, entrepôts en mémoire, suites de contrat, outils des tests.
 
   Un test importe le code par les imports internes du paquet (`#domain/…`,
-  `#application/…`, `#src/…`) et ses outils par `#support/…`. Le code de `src/`
+  `#application/…`, `#src/…`, `#api/…`) et ses outils par `#support/…`. Le code de `src/`
   n'importe jamais `tests/`.
 
   Le site se range **par fonctionnalité** : `frontend/src/features/<page>/`
@@ -67,6 +69,9 @@ partie → une partie → plusieurs → cas limites). Les exemples chiffrés de 
   (`DataSource`, son contexte React et son implémentation Supabase) est dans
   `frontend/src/data/`. Une page n'importe pas une autre : le lint l'impose
   ([ADR 0029](adr/0029-le-site-par-fonctionnalite.md)).
+  À part, `frontend/api/` contient les fonctions Vercel : chaque fichier y devient une
+  adresse publique et n'importe rien
+  ([ADR 0057](adr/0057-l-apercu-discord-vient-d-une-fonction-vercel.md)).
 
 - **Edge Functions en local** : le moteur suit les fichiers du back tels qu'à
   son démarrage. Après un changement de branche ou un fichier ajouté au back,

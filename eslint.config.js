@@ -203,6 +203,13 @@ export default defineConfig([
       ),
     ),
   },
+  // Les fonctions Vercel (ADR 0057) : compilées une par une, sans regrouper leurs imports.
+  {
+    files: ['frontend/api/**/*.ts'],
+    rules: imports(
+      refuse('', 'Une fonction Vercel n’importe rien : chaque fichier d’`api/` se suffit.'),
+    ),
+  },
   // Le site : les règles des hooks React. La v1 a connu un appel conditionnel
   // de hook qu'aucun outil ne signalait (ADR 0006).
   {
