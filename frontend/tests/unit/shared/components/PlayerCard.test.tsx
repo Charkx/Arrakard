@@ -166,4 +166,24 @@ describe('la carte collector', () => {
     unmount();
     expect(disconnect).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['aucun champion', []],
+    ['un seul champion', ['Ornn']],
+  ])('avec %s, ne laisse aucun hexagone vide', (_case, champions) => {
+    const { container } = renderCard({ champions });
+
+    expect(container.querySelectorAll('.pch-champ')).toHaveLength(champions.length);
+  });
+
+  it('figée, n’a ni effet animé ni inclinaison sous la souris', () => {
+    const { container } = renderCard({ animated: false });
+    const frame = frameOf(container);
+
+    fireEvent.mouseMove(frame, { clientX: 10, clientY: 10 });
+
+    expect(frame.classList).toContain('pch-static');
+    expect(container.querySelector('.pch-dust')).toBeNull();
+    expect(frame.style.getPropertyValue('--pointer')).toBe('');
+  });
 });

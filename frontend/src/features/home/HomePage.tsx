@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { useCardDetails } from '../../data/use-card-details.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { Countdown } from '../../shared/components/Countdown.tsx';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
@@ -195,6 +196,7 @@ const CARD_SCALES = [0.64, 0.58, 0.58] as const;
 /** Les cartes des trois premiers du classement. Sur téléphone, la première seulement. */
 function TopThree({ players }: { readonly players: readonly HomePlayer[] }) {
   const { t } = useI18n();
+  const details = useCardDetails(players.map((player) => player.playerId));
   return (
     <section className="home-top3" aria-label={t('home.top3')}>
       <ol className="home-cards">
@@ -216,6 +218,7 @@ function TopThree({ players }: { readonly players: readonly HomePlayer[] }) {
                 clutch={player.clutch}
                 games={player.games}
                 editionsPlayed={player.editionsPlayed}
+                {...details.get(player.playerId)}
                 scale={CARD_SCALES[index] ?? CARD_SCALES[2]}
               />
             </Link>

@@ -1,0 +1,151 @@
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EditionMatch } from '#src/features/edition/edition.ts';
+import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
+import {
+  anEntry,
+  anUpcomingInhouse,
+  aSeasonCard,
+  aTeam,
+  openSite,
+  type SiteData,
+} from '#support/render.tsx';
+
+beforeEach(() => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const PLAYER = { playerId: 'p-1', nickname: 'Amarre' };
+
+/** Une finale gagnée par Amarre, réduite à une ligne de rôle. */
+const A_FINAL: EditionMatch = {
+  matchId: 'm-1',
+  matchNumber: 1,
+  matchday: null,
+  isFinal: true,
+  durationSeconds: 1865,
+  winnerTeam: 'Demacia',
+  mvp: null,
+  teamA: 'Demacia',
+  teamB: 'Targon',
+  lines: [
+    {
+      role: 'TOP',
+      a: { ...PLAYER, champion: 'Ornn', result: 'win', kills: 3, deaths: 1, assists: 7 },
+      b: null,
+    },
+  ],
+};
+
+/** Les quatre pages, chacune avec la carte d'Amarre. */
+const PAGES: readonly (readonly [string, string, SiteData])[] = [
+  ['de l’accueil', '/', { home: { players: [anEntry(PLAYER)] } }],
+  [
+    'du podium du classement',
+    '/leaderboard',
+    { leaderboard: { seasonName: 'Saison 3', entries: [anEntry(PLAYER)], teamColors: [] } },
+  ],
+  [
+    'des titulaires d’une équipe',
+    '/team/t-1',
+    {
+      teams: {
+        't-1': aTeam({
+          roster: [{ ...PLAYER, status: 'starter', card: { ...aSeasonCard(PLAYER), role: 'TOP' } }],
+        }),
+      },
+    },
+  ],
+  [
+    'de l’équipe championne d’une édition',
+    '/event/e-1',
+    {
+      editions: {
+        'e-1': {
+          ...anUpcomingInhouse({
+            editionId: 'e-1',
+            date: '2026-02-09',
+            hasPublishedResults: true,
+            hasPublishedFinal: true,
+          }),
+          matches: [A_FINAL],
+          cards: [aSeasonCard(PLAYER)],
+        },
+      },
+    },
+  ],
+];
+
+const DETAILS: CardDetails = {
+  champions: ['Ornn', 'Gnar', 'Ashe'],
+  title: 'rookie',
+  background: 'void',
+};
+
+/** La carte d'Amarre, une fois la page affichée. */
+async function theCard() {
+  const link = await screen.findByRole('link', { name: 'Voir le profil de Amarre' });
+  const card = link.querySelector('.pch-frame');
+  if (!card) throw new Error('La page ne montre pas la carte.');
+  return card;
+}
+
+/** Laisse finir ce que la page lit encore. */
+const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+
+const championsOf = (card: Element) =>
+  [...card.querySelectorAll('.pch-champ-img')].map((icon) => icon.getAttribute('alt'));
+
+describe.each(PAGES)('les cartes %s', (_page, address, data) => {
+  it('montrent les champions, le titre et le fond du joueur', async () => {
+    openSite(address, { ...data, cardDetails: { 'p-1': DETAILS } });
+
+    const card = await theCard();
+    await waitFor(() => {
+      expect(championsOf(card)).toEqual(['Ornn', 'Gnar', 'Ashe']);
+    });
+    expect(card.querySelector('.pch-title')?.textContent).toBe('Recrue');
+    expect(card.getAttribute('data-background')).toBe('void');
+  });
+
+  it('restent propres pour un joueur sans choix ni champion', async () => {
+    openSite(address, { ...data, cardDetails: { 'p-1': { champions: [], title: null } } });
+
+    const card = await theCard();
+    await settled();
+    expect(card.querySelectorAll('.pch-champ, .pch-title')).toHaveLength(0);
+    expect(card.hasAttribute('data-background')).toBe(false);
+  });
+
+  it.each([
+    ['échoue', { cardDetails: 'fails' }],
+    [
+      'se fait attendre',
+      { source: { loadCardDetails: () => new Promise<never>(() => undefined) } },
+    ],
+  ] satisfies [string, SiteData][])(
+    's’affichent sans titre ni fond quand leur lecture %s',
+    async (_case, broken) => {
+      openSite(address, { ...data, ...broken });
+
+      const card = await theCard();
+      await settled();
+      expect(card.textContent).toContain('Amarre');
+      expect(card.querySelectorAll('.pch-champ, .pch-title')).toHaveLength(0);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+});
+
+describe('les cartes en rangée', () => {
+  it.each(PAGES.slice(2))('%s sont figées', async (_page, address, data) => {
+    openSite(address, data);
+
+    expect((await theCard()).classList).toContain('pch-static');
+  });
+});

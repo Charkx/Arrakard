@@ -1490,3 +1490,78 @@ describe('lire les matchs à venir (ADR 0062)', () => {
     expect(await supabaseSource().loadTeam(EDITION_ID)).toMatchObject({ tag: 'PHA', league: null });
   });
 });
+
+describe('lire les champions, le titre et le fond de quelques cartes (ADR 0055)', () => {
+  const aCardRow = (playerId: string, rating: number | null, row: Row = {}): Row => ({
+    player_id: playerId,
+    title: 'rookie',
+    background: 'void',
+    games: 12,
+    wins: 6,
+    kills: 30,
+    deaths: 30,
+    assists: 60,
+    roles: ['MID'],
+    teams: ['PHA'],
+    event_mvps: 0,
+    rating,
+    impact: 70,
+    consistency: 70,
+    clutch: 70,
+    ...row,
+  });
+  const read = (views: Parameters<typeof serveEdition>[1], ids: readonly string[] = ['p-1']) => {
+    const asked = serveEdition({}, views);
+    return { asked, details: supabaseSource().loadCardDetails(ids) };
+  };
+
+  it('donne à chaque joueur les champions de son profil et ce que sa note permet', async () => {
+    const { asked, details } = read(
+      {
+        player_profile_view: [
+          { player_id: 'p-1', top_champions: ['Ornn', 'Gnar'] },
+          { player_id: 'p-2', top_champions: ['Ashe'] },
+        ],
+        player_card_view: [aCardRow('p-1', 95), aCardRow('p-2', 60)],
+      },
+      ['p-1', 'p-2'],
+    );
+
+    expect(await details).toEqual(
+      new Map([
+        ['p-1', { champions: ['Ornn', 'Gnar'], title: 'rookie', background: 'void' }],
+        // Bronze : ses choix sont gardés, cachés.
+        ['p-2', { champions: ['Ashe'], title: null, background: null }],
+      ]),
+    );
+    expect(asked.get('player_profile_view')?.get('player_id')).toBe('in.(p-1,p-2)');
+    expect(asked.get('player_card_view')?.get('player_id')).toBe('in.(p-1,p-2)');
+  });
+
+  it('garde les champions sans titre ni fond quand les choix ne se lisent pas', async () => {
+    const { details } = read({
+      player_profile_view: [{ player_id: 'p-1', top_champions: ['Ornn'] }],
+      player_card_view: 'fails',
+    });
+
+    expect(await details).toEqual(new Map([['p-1', { champions: ['Ornn'] }]]));
+  });
+
+  it('garde le titre et le fond quand les champions ne se lisent pas', async () => {
+    const { details } = read({
+      player_profile_view: 'fails',
+      player_card_view: [aCardRow('p-1', 95)],
+    });
+
+    expect(await details).toEqual(
+      new Map([['p-1', { champions: [], title: 'rookie', background: 'void' }]]),
+    );
+  });
+
+  it('ne lit rien quand la page n’a aucune carte', async () => {
+    const { asked, details } = read({}, []);
+
+    expect(await details).toEqual(new Map());
+    expect(asked.size).toBe(0);
+  });
+});

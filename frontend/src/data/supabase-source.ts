@@ -7,6 +7,7 @@ import {
   parseScoring,
   SEASON_REWARD_KINDS,
   seasonScope,
+  shownCustomization,
   teamsAreRosters,
   topRiser,
   type BadgeKind,
@@ -41,6 +42,7 @@ import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
 import { followedLeague, type HomeData, type HomeRecap } from '../features/home/home.ts';
 import type { LeaderboardData, LeaderboardEntry } from '../features/leaderboard/leaderboard.ts';
+import type { CardDetails } from '../shared/components/PlayerCard.tsx';
 import { finalScore } from '../shared/final-score.ts';
 import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
 import type { PlayerShift } from '../shared/rating-shifts/rating-shifts.ts';
@@ -99,6 +101,7 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
     loadSeasonReview: (seasonId, playerId) => loadSeasonReview(client, seasonId, playerId),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
+    loadCardDetails: (playerIds) => loadCardDetails(client, playerIds),
     loadEditions: () => loadEditions(client, organizationSlug),
     loadTeam: (teamId) => loadTeam(client, organizationSlug, teamId),
     loadCommentatorSheet: (editionId, teamA, teamB) =>
@@ -835,6 +838,43 @@ async function loadPlayer(
       assists: m.assists,
     })),
   };
+}
+
+/**
+ * Les champions, le titre et le fond de quelques cartes, lus là où le profil les lit : les mêmes
+ * champions, et la même règle du domaine sur les choix. Les identifiants viennent d'une page déjà
+ * limitée à l'organisation du site.
+ */
+async function loadCardDetails(
+  client: PostgrestClient,
+  playerIds: readonly string[],
+): Promise<ReadonlyMap<string, CardDetails>> {
+  if (playerIds.length === 0) return new Map();
+  const [profiles, cards] = await Promise.all([
+    client
+      .from('player_profile_view')
+      .select('player_id, top_champions')
+      .in('player_id', playerIds)
+      .overrideTypes<
+        Pick<PlayerProfileViewRow, 'player_id' | 'top_champions'>[],
+        { merge: false }
+      >(),
+    client
+      .from('player_card_view')
+      .select('*')
+      .in('player_id', playerIds)
+      .overrideTypes<(PlayerCardViewRow & { player_id: string })[], { merge: false }>(),
+  ]);
+  const champions = new Map(profiles.data?.map((row) => [row.player_id, row.top_champions]));
+  const looks = new Map(
+    cards.data?.map((row) => {
+      const { look, career } = toCustomization(row);
+      return [row.player_id, shownCustomization(look, career)];
+    }),
+  );
+  return new Map(
+    playerIds.map((id) => [id, { champions: champions.get(id) ?? [], ...looks.get(id) }]),
+  );
 }
 
 /** Le profil n'existe plus si le joueur a été fusionné : on cherche le joueur conservé. */

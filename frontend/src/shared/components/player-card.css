@@ -20,6 +20,14 @@
   animation-play-state: paused !important;
 }
 
+/* Figée, dans une rangée : comme la maquette, rien ne bouge. */
+.pch-static,
+.pch-static *,
+.pch-static *::before,
+.pch-static *::after {
+  animation: none !important;
+}
+
 .pch-frame {
   --rx: 0deg;
   --ry: 0deg;
@@ -934,9 +942,6 @@
   font-weight: 700;
   font-size: 8px;
   color: var(--ink);
-}
-.pch-champ-empty {
-  opacity: 0.25;
 }
 .pch-role {
   margin-top: 2px;

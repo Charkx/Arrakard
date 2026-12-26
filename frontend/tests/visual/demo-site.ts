@@ -28,6 +28,7 @@ import {
   REFUSED,
   type SiteData,
 } from '#support/site-data.ts';
+import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { HomeData } from '#src/features/home/home.ts';
 import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
@@ -628,7 +629,20 @@ const SHEET = aCommentatorSheet({
 const withoutCards = (tag: string) =>
   sheetStarters(tag).map((starter) => ({ ...starter, card: null, performances: [], eventMvps: 0 }));
 
+/** Les cartes des dix joueurs : l'allure que leur palier permet (ADR 0055), ou aucune. */
+const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
+  'p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], title: 'shadowblade', background: 'void' },
+  // Comme sur son profil : trois champions, et aucun choix.
+  'p-lanterne': { champions: LANTERNE.season?.topChampions ?? [] },
+  'p-PHA-2': { champions: ['Ahri', 'Syndra', 'Orianna'], title: 'architect' },
+  'p-PHA-3': { champions: ['Ashe', 'Jinx'], title: 'kingmaker' },
+  // Ni champion ni choix : la carte reste propre.
+  'p-PHA-4': { champions: [] },
+  'p-MAR-0': { champions: ['Gnar', 'Ornn', 'Sett'], title: 'regular' },
+};
+
 export const DEMO_SITE: SiteData = {
+  cardDetails: CARD_DETAILS,
   patchNotes: PATCH_NOTES,
   sheets: {
     'e-2/t-PHA/t-MAR': SHEET,

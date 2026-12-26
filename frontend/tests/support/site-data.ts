@@ -11,6 +11,7 @@ import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
+import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
@@ -384,6 +385,8 @@ export interface SiteData {
   readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
   readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
+  /** Ce que montre la carte d'un joueur au-delà de sa note, par identifiant ; par défaut, rien. */
+  readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
   /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
@@ -491,6 +494,7 @@ export function inMemorySource({
   gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
   listedEditions = [],
   players = {},
+  cardDetails = {},
   merged = {},
   editions = {},
   teams = {},
@@ -532,6 +536,12 @@ export function inMemorySource({
       const into = merged[id];
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
+    loadCardDetails: (ids) =>
+      cardDetails === 'fails'
+        ? fails()
+        : Promise.resolve(
+            new Map(Object.entries(cardDetails).filter(([playerId]) => ids.includes(playerId))),
+          ),
     loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
     loadCommentatorSheet: (...ids) =>
       sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),

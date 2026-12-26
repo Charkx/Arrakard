@@ -1,3 +1,4 @@
+import { useCardDetails } from '../../data/use-card-details.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { crestTagOf } from '../../shared/identity/crest-tag.ts';
 import { CardTile } from '../../shared/player-cards/CardTile.tsx';
@@ -23,6 +24,9 @@ export function ChampionLineup({
   const { t } = useI18n();
   const title = t('edition.championLineup', { team });
   const isRated = players.some((player) => player.card !== null);
+  const details = useCardDetails(
+    players.filter((player) => player.card !== null).map((player) => player.playerId),
+  );
   return (
     <section className="ev-champion-lineup" aria-label={title}>
       <SectionTitle>{title}</SectionTitle>
@@ -44,6 +48,7 @@ export function ChampionLineup({
               player={player}
               card={card}
               teamTag={isRoster ? crestTagOf(team) : card.teamTag}
+              details={details.get(player.playerId)}
             />
           ),
         )}

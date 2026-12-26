@@ -26,9 +26,14 @@ export interface PlayerCardProps {
   readonly title?: CardTitle | null;
   /** Le fond choisi ; sans lui, celui de la charte. */
   readonly background?: CardBackground | null;
+  /** Faux dans une rangée : la carte est figée, sans effet animé ni inclinaison. */
+  readonly animated?: boolean;
   /** Échelle d'affichage (1 = 320 × 532, la taille de la v1). */
   readonly scale?: number;
 }
+
+/** Ce qu'une carte montre au-delà de sa note, lu à part de la page. */
+export type CardDetails = Pick<PlayerCardProps, 'champions' | 'title' | 'background'>;
 
 /** Nom de palier dans le style de la carte (libellés de la v1). */
 const RANK: Record<Tier, string> = {
@@ -89,6 +94,48 @@ function RoleIcon({ role }: { readonly role: Role }) {
   );
 }
 
+/** Poussière, braises, reflets : ce qui bouge sur la carte, ou réagit au survol. */
+function AnimatedEffects() {
+  return (
+    <>
+      <div className="pch-dust" />
+      <div className="pch-wind" />
+      <div className="pch-glitter">
+        {Array.from({ length: 7 }, (_, i) => (
+          <b
+            key={i}
+            style={{
+              left: `${String(12 + i * 12)}%`,
+              top: `${String(20 + (i % 4) * 16)}%`,
+              animationDelay: `${String(i * 0.4)}s`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="pch-embers">
+        {Array.from({ length: 7 }, (_, i) => (
+          <b
+            key={i}
+            style={{
+              left: `${String(10 + i * 12)}%`,
+              animationDuration: `${String(8 + i)}s`,
+              animationDelay: `${String(i)}s`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="pch-sheen" />
+      <div className="pch-prism" />
+      <div className="pch-glare" />
+      <div className="pch-ring" />
+      <div className="pch-beam" />
+      <div className="pch-gust" />
+      <div className="pch-flare" />
+      <div className="pch-ripple" />
+    </>
+  );
+}
+
 export function PlayerCard(props: PlayerCardProps) {
   const { t, language } = useI18n();
   // « 0 partie » et « 1 partie » en français, « 0 games » et « 1 game » en anglais.
@@ -97,7 +144,7 @@ export function PlayerCard(props: PlayerCardProps) {
     t(plural.select(n) === 'one' ? singular : several, { n });
   const sceneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const { scale = 1, champions = [] } = props;
+  const { scale = 1, champions = [], animated = true } = props;
 
   // Inclinaison 3D qui suit le pointeur, comme en v1 : à la souris seulement,
   // et jamais quand l'écran demande moins de mouvement. Ce réglage se relit à
@@ -105,7 +152,7 @@ export function PlayerCard(props: PlayerCardProps) {
   useEffect(() => {
     const scene = sceneRef.current;
     const frame = frameRef.current;
-    if (!scene || !frame || window.matchMedia('(pointer: coarse)').matches) return;
+    if (!animated || !scene || !frame || window.matchMedia('(pointer: coarse)').matches) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const onMove = (event: MouseEvent) => {
@@ -130,13 +177,13 @@ export function PlayerCard(props: PlayerCardProps) {
       scene.removeEventListener('mousemove', onMove);
       scene.removeEventListener('mouseleave', onLeave);
     };
-  }, []);
+  }, [animated]);
 
   // Hors de l'écran, les animations du cadre continuent de coûter (#79) : on les
   // met en pause. La marge couvre la lueur, qui dépasse de la carte.
   useEffect(() => {
     const scene = sceneRef.current;
-    if (!scene || !('IntersectionObserver' in window)) return;
+    if (!animated || !scene || !('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(
       (entries) => {
         scene.classList.toggle('pch-paused', entries.at(-1)?.isIntersecting === false);
@@ -147,7 +194,7 @@ export function PlayerCard(props: PlayerCardProps) {
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [animated]);
 
   const host = scale === 1 ? undefined : { width: CARD_WIDTH * scale, height: CARD_HEIGHT * scale };
   const stage =
@@ -166,7 +213,7 @@ export function PlayerCard(props: PlayerCardProps) {
       <div ref={sceneRef} className="pch-stage" style={stage}>
         <div
           ref={frameRef}
-          className="pch-frame"
+          className={animated ? 'pch-frame' : 'pch-frame pch-static'}
           data-rank={RANK[props.tier]}
           data-background={props.background ?? undefined}
           data-img="off"
@@ -178,41 +225,7 @@ export function PlayerCard(props: PlayerCardProps) {
               <div className="pch-stars" />
               <div className="pch-spice" />
               <div className="pch-bevel" />
-
-              <div className="pch-dust" />
-              <div className="pch-wind" />
-              <div className="pch-glitter">
-                {Array.from({ length: 7 }, (_, i) => (
-                  <b
-                    key={i}
-                    style={{
-                      left: `${String(12 + i * 12)}%`,
-                      top: `${String(20 + (i % 4) * 16)}%`,
-                      animationDelay: `${String(i * 0.4)}s`,
-                    }}
-                  />
-                ))}
-              </div>
-              <div className="pch-embers">
-                {Array.from({ length: 7 }, (_, i) => (
-                  <b
-                    key={i}
-                    style={{
-                      left: `${String(10 + i * 12)}%`,
-                      animationDuration: `${String(8 + i)}s`,
-                      animationDelay: `${String(i)}s`,
-                    }}
-                  />
-                ))}
-              </div>
-              <div className="pch-sheen" />
-              <div className="pch-prism" />
-              <div className="pch-glare" />
-              <div className="pch-ring" />
-              <div className="pch-beam" />
-              <div className="pch-gust" />
-              <div className="pch-flare" />
-              <div className="pch-ripple" />
+              {animated && <AnimatedEffects />}
 
               <div className="pch-hud">
                 <span className="tl" />
@@ -253,9 +266,6 @@ export function PlayerCard(props: PlayerCardProps) {
                     <div className="pch-rail">
                       {champions.slice(0, 3).map((name) => (
                         <ChampionIcon key={name} name={name} />
-                      ))}
-                      {Array.from({ length: 3 - Math.min(champions.length, 3) }, (_, i) => (
-                        <div key={`empty-${String(i)}`} className="pch-champ pch-champ-empty" />
                       ))}
                       <div className="pch-role">
                         <RoleIcon role={props.role} />
