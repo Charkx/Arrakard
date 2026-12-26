@@ -1,5 +1,5 @@
 import { ROLES } from '@arrakis/backend/domain';
-import { startTransition, useOptimistic, useRef } from 'react';
+import { startTransition, useId, useOptimistic, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
@@ -13,7 +13,7 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
-import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { PageTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import {
   GALLERY_SORTS,
@@ -69,7 +69,9 @@ export function GalleryPage() {
       onRetry={loaded.retry}
       header={
         <header>
-          <h1 className="page-title">{t('gallery.title')}</h1>
+          <PageTitle action={<Link to="/album">{t('album.title')}</Link>}>
+            {t('gallery.title')}
+          </PageTitle>
           <p className="gallery-intro">{t('gallery.intro')}</p>
         </header>
       }
@@ -102,6 +104,11 @@ function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamCol
   // frappe : le champ montre tout de suite le texte tapé, les cartes suivent.
   const [typed, setTyped] = useOptimistic(search);
   const searchBox = useRef<HTMLInputElement>(null);
+  const form = usePluralForm();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
+  // Ni la recherche, toujours visible, ni le tri, qui ne cache aucune carte.
+  const active = [role, tier].filter((filter) => filter !== undefined).length;
 
   const groups = galleryGroups(players, { search, role, tier, sort });
   const total = groups.reduce((sum, group) => sum + group.players.length, 0);
@@ -122,48 +129,67 @@ function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamCol
             });
           }}
         />
-        <label>
-          {t('gallery.role')}
-          <select
-            value={role ?? ''}
-            onChange={({ target }) => {
-              set({ role: target.value });
-            }}
-          >
-            <option value="">{t('common.all')}</option>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {t(`lb.role.${r}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Filters
-          label={t('gallery.tier')}
-          filters={[
-            { id: ALL, label: t('common.all') },
-            ...GALLERY_TIERS.map((id) => ({ id, label: t(`tier.${id}`) })),
-          ]}
-          selected={tier ?? ALL}
-          onSelect={(id) => {
-            set({ tier: id === ALL ? '' : id });
+        {/* Le bouton et le repli n'existent que sur téléphone (gallery.css). */}
+        <button
+          type="button"
+          className="gallery-filters-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls={filtersId}
+          onClick={() => {
+            setFiltersOpen(!filtersOpen);
           }}
-        />
-        <label className="gallery-sort">
-          {t('gallery.sort')}
-          <select
-            value={sort}
-            onChange={({ target }) => {
-              set({ sort: target.value === 'rating' ? '' : target.value });
+        >
+          {active === 0
+            ? t('gallery.filters')
+            : t(`gallery.filters.${form(active)}`, { n: active })}
+        </button>
+        <div
+          id={filtersId}
+          className={filtersOpen ? 'gallery-filters gallery-filters--open' : 'gallery-filters'}
+        >
+          <label>
+            {t('gallery.role')}
+            <select
+              value={role ?? ''}
+              onChange={({ target }) => {
+                set({ role: target.value });
+              }}
+            >
+              <option value="">{t('common.all')}</option>
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {t(`lb.role.${r}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Filters
+            label={t('gallery.tier')}
+            filters={[
+              { id: ALL, label: t('common.all') },
+              ...GALLERY_TIERS.map((id) => ({ id, label: t(`tier.${id}`) })),
+            ]}
+            selected={tier ?? ALL}
+            onSelect={(id) => {
+              set({ tier: id === ALL ? '' : id });
             }}
-          >
-            {GALLERY_SORTS.map((s) => (
-              <option key={s} value={s}>
-                {t(`gallery.sort.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+          <label className="gallery-sort">
+            {t('gallery.sort')}
+            <select
+              value={sort}
+              onChange={({ target }) => {
+                set({ sort: target.value === 'rating' ? '' : target.value });
+              }}
+            >
+              {GALLERY_SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {t(`gallery.sort.${s}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
 
       {/* Annoncé par un lecteur d'écran à chaque recherche ou filtre. */}

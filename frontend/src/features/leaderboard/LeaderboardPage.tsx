@@ -21,7 +21,7 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
-import { ModuleTitle } from '../../shared/layout/Titles.tsx';
+import { ModuleTitle, PageTitle } from '../../shared/layout/Titles.tsx';
 import { biggestGains, type LeaderboardData, type LeaderboardEntry } from './leaderboard.ts';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
@@ -92,7 +92,9 @@ export function LeaderboardPage() {
       onRetry={loaded.retry}
       header={
         <header>
-          <h1 className="page-title">{t('lb.title')}</h1>
+          <PageTitle action={<Link to="/album">{t('album.title')}</Link>}>
+            {t('lb.title')}
+          </PageTitle>
           {loaded.status !== 'error' && <p className="lb-lede">{lede}</p>}
         </header>
       }
