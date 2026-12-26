@@ -96,6 +96,7 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
   subtitle: null,
   location: null,
   description: null,
+  url: null,
   bannerPattern: null,
   streamed: false,
   capacity: null,
@@ -131,7 +132,9 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   matches: [],
   scheduledMatches: [],
   participants: [],
+  eventMvpProfileId: null,
   topRiser: null,
+  lastRecapId: null,
   cards: [],
   teamColors: [],
 });

@@ -131,6 +131,7 @@ export function EditionFormPage() {
                 key={editionId}
                 editionId={editionId}
                 version={state.data.form.edition.version}
+                type={state.data.form.edition.type}
                 eventMvpPlayerId={state.data.form.edition.eventMvpPlayerId}
                 candidates={candidates}
                 closedSeason={inClosedSeason(state.data.form)}

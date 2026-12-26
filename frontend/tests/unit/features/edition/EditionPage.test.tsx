@@ -92,6 +92,7 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
       arrakisWon: null,
       location: null,
       description: null,
+      url: null,
       bannerPattern: null,
       eventMvp: null,
       closedAt: null,
@@ -103,7 +104,9 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
     matches: [],
     scheduledMatches: [],
     participants: [],
+    eventMvpProfileId: null,
     topRiser: null,
+    lastRecapId: null,
     cards: [],
     teamColors: [],
     ...overrides,
@@ -163,22 +166,21 @@ describe('la page d’une édition', () => {
   });
 
   it('montre le classement de soirée de la base, avec les points de chaque joueur', async () => {
-    openSite('/event/e-1', {
-      editions: {
-        'e-1': anEdition({
-          standings: [
-            aStanding({
-              playerId: 'a',
-              nickname: 'Lanterne',
-              rank: 1,
-              points: 32,
-              isEventMvp: true,
-            }),
-            aStanding({ playerId: 'b', nickname: 'Boussole', rank: 2, points: 25 }),
-          ],
-        }),
+    openEdition(
+      { type: 'inhouse' },
+      {
+        standings: [
+          aStanding({
+            playerId: 'a',
+            nickname: 'Lanterne',
+            rank: 1,
+            points: 32,
+            isEventMvp: true,
+          }),
+          aStanding({ playerId: 'b', nickname: 'Boussole', rank: 2, points: 25 }),
+        ],
       },
-    });
+    );
 
     fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
     const table = screen.getByRole('table', { name: 'Classement de soirée' });
@@ -196,6 +198,23 @@ describe('la page d’une édition', () => {
     if (!first) throw new Error('Le classement de soirée est vide.');
     expect(within(first).getByText(/MVP/)).toBeDefined();
   });
+
+  it.each([
+    ['league_div2', 'Classement des joueurs', /^Ces points font le classement des joueurs\./],
+    ['inhouse', 'Classement de soirée', /^Ces points font le classement de soirée\./],
+    ['tournament', 'Classement de soirée', /^Ces points font le classement de soirée\./],
+  ] as const)(
+    'nomme le classement individuel selon son type, au Classement comme au Format : %s',
+    async (type, name, intro) => {
+      openEdition({ type }, { standings: [aStanding()] });
+
+      fireEvent.click(await screen.findByRole('tab', { name: 'Classement' }));
+      expect(screen.getByRole('region', { name })).toBeDefined();
+      expect(screen.getByRole('table', { name })).toBeDefined();
+      fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+      expect(screen.getByText(intro)).toBeDefined();
+    },
+  );
 
   it('déplie, pour chaque match, ses cinq lignes de rôle, les champions, les K/D/A et la durée', async () => {
     openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1, { mvp: 'Phare MID' })) });
@@ -514,7 +533,7 @@ describe('la page d’une édition', () => {
     expect(screen.getByText('Streamed on Twitch')).toBeDefined();
     expect(screen.getByText('(winner)')).toBeDefined();
     fireEvent.click(screen.getByRole('tab', { name: 'Standings' }));
-    expect(screen.getByRole('table', { name: 'Night standings' })).toBeDefined();
+    expect(screen.getByRole('table', { name: 'Player standings' })).toBeDefined();
   });
 });
 
@@ -705,7 +724,7 @@ describe('le statut d’une édition (ADR 0013)', () => {
           ...aFullMatch(1, { isFinal: true, winnerTeam: 'MAR' }),
           ...aFullMatch(2, { isFinal: true, winnerTeam: 'MAR' }),
         ]),
-        topRiser: { nickname: 'Marée TOP', gain: 14 },
+        topRiser: { profileId: null, nickname: 'Marée TOP', gain: 14 },
       },
     );
 
@@ -803,6 +822,75 @@ describe('le statut d’une édition (ADR 0013)', () => {
     });
   });
 
+  describe('les liens', () => {
+    const summary = {
+      eventMvpProfileId: 'p-phare',
+      topRiser: { profileId: 'p-maree', nickname: 'Marée TOP', gain: 14 },
+    };
+    const linksIn = (selector: string) =>
+      [...document.querySelectorAll(`${selector} a`)].map((link) => [
+        link.textContent,
+        link.getAttribute('href'),
+      ]);
+    const over = { closedAt: '2026-02-10T20:00:00Z', eventMvp: 'Phare MID' };
+
+    it('mènent du MVP et de la plus grosse progression à leur profil', async () => {
+      openEdition(over, summary);
+
+      await screen.findByText('Terminée');
+      expect(linksIn('.ev-figures')).toEqual([
+        ['Phare MID', '/player/p-phare'],
+        ['Marée TOP', '/player/p-maree'],
+      ]);
+    });
+
+    it('laissent en texte le nom d’un joueur sans profil', async () => {
+      openEdition(over, {
+        eventMvpProfileId: null,
+        topRiser: { ...summary.topRiser, profileId: null },
+      });
+
+      await screen.findByText('Terminée');
+      expect(figures()).toEqual([
+        ['MVP', 'Phare MID'],
+        ['Plus grosse progression', 'Marée TOP +14'],
+      ]);
+      expect(linksIn('.ev-figures')).toEqual([]);
+    });
+
+    it.each([
+      ['terminée', over, 'Terminée'],
+      ['en cours', { hasPublishedResults: true }, 'En cours'],
+    ])('mènent d’une édition %s à son dernier récap', async (_case, header, status) => {
+      openEdition(header, { lastRecapId: 'r-2' });
+
+      await screen.findByText(status);
+      expect(linksIn('.ev-links')).toEqual([['Voir le récap', '/recap/r-2']]);
+    });
+
+    it('ouvrent le lien externe dans un nouvel onglet, et disent où il mène', async () => {
+      openEdition({ url: 'https://lan.example/inscription?edition=2' });
+
+      const link = await screen.findByRole('link', {
+        name: 'Site externe\u00a0: lan.example (nouvel onglet)',
+      });
+      expect(link.getAttribute('href')).toBe('https://lan.example/inscription?edition=2');
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noreferrer');
+    });
+
+    it.each([null, 'javascript:alert(1)', 'data:text/html,bonjour', 'lan.example', '', '/events'])(
+      'ne laissent rien sans récap ni adresse web : %s',
+      async (url) => {
+        openEdition({ ...over, url });
+
+        await screen.findByText('Terminée');
+        expect(document.querySelector('.ev-links')).toBeNull();
+        expect(document.body.textContent).not.toContain('Site externe');
+      },
+    );
+  });
+
   it('ne montre que les chiffres clés connus d’une édition terminée', async () => {
     openEdition({ closedAt: '2026-02-10T20:00:00Z' }, { matches: toMatches(aFullMatch(1)) });
 
@@ -813,7 +901,10 @@ describe('le statut d’une édition (ADR 0013)', () => {
   it('garde les chiffres clés pour la fin : une édition en cours n’en a pas, hors d’une ligue', async () => {
     openEdition(
       { type: 'tournament', hasPublishedResults: true },
-      { matches: toMatches(aFullMatch(1)), topRiser: { nickname: 'Vigie', gain: 3 } },
+      {
+        matches: toMatches(aFullMatch(1)),
+        topRiser: { profileId: null, nickname: 'Vigie', gain: 3 },
+      },
     );
 
     await screen.findByText('En cours');

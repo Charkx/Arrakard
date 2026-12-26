@@ -9,7 +9,8 @@ import {
   teamsAreRosters,
   type EditionStatus,
 } from '@arrakis/backend/domain';
-import { useParams, useSearchParams } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
@@ -34,6 +35,7 @@ import { usePageTitle } from '../../shared/page-title.ts';
 import { ChampionLineup } from './ChampionLineup.tsx';
 import {
   attendance,
+  externalAddress,
   finalOf,
   ratedChampionLineup,
   ratedEditionTeams,
@@ -157,6 +159,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
         {status === 'ongoing' && isLeague(edition.type) && (
           <LeagueSummary league={league} matches={matches} scheduled={scheduled} />
         )}
+        <Links url={edition.url} lastRecapId={data.lastRecapId} />
       </header>
 
       {listed && <Registered registered={registered} capacity={edition.capacity} />}
@@ -224,7 +227,11 @@ function About({
 }
 
 /** Les chiffres clés d'une édition terminée : seulement ceux qu'on connaît. */
-function Summary({ data: { edition, matches, topRiser } }: { readonly data: EditionPageData }) {
+function Summary({
+  data: { edition, matches, eventMvpProfileId, topRiser },
+}: {
+  readonly data: EditionPageData;
+}) {
   const { t } = useI18n();
   const winner = winnerLabel({ ...edition, finalGames: matches }, t('site.name'));
   const final = finalOf(matches);
@@ -236,7 +243,11 @@ function Summary({ data: { edition, matches, topRiser } }: { readonly data: Edit
       : [
           {
             label: t('edition.mvp'),
-            value: <span className="ev-figure-mvp">{edition.eventMvp}</span>,
+            value: (
+              <span className="ev-figure-mvp">
+                <ProfileLink profileId={eventMvpProfileId}>{edition.eventMvp}</ProfileLink>
+              </span>
+            ),
           },
         ]),
     ...(topRiser === null
@@ -246,13 +257,50 @@ function Summary({ data: { edition, matches, topRiser } }: { readonly data: Edit
             label: t('edition.topRiser'),
             value: (
               <>
-                {topRiser.nickname} <span className="ev-figure-gain">+{topRiser.gain}</span>
+                <ProfileLink profileId={topRiser.profileId}>{topRiser.nickname}</ProfileLink>{' '}
+                <span className="ev-figure-gain">+{topRiser.gain}</span>
               </>
             ),
           },
         ]),
   ];
   return <Figures figures={figures} />;
+}
+
+/** Le pseudo d'un joueur, qui mène à son profil ; du texte s'il n'en a pas. */
+function ProfileLink({
+  profileId,
+  children,
+}: {
+  readonly profileId: string | null;
+  readonly children: ReactNode;
+}) {
+  if (profileId === null) return children;
+  return (
+    <Link className="ev-profile-link" to={`/player/${profileId}`}>
+      {children}
+    </Link>
+  );
+}
+
+/** Où aller depuis l'édition : son dernier récap, et le lien saisi par l'admin. */
+function Links({
+  url,
+  lastRecapId,
+}: { readonly url: string | null } & Pick<EditionPageData, 'lastRecapId'>) {
+  const { t } = useI18n();
+  const external = externalAddress(url);
+  if (external === null && lastRecapId === null) return null;
+  return (
+    <p className="ev-links">
+      {lastRecapId !== null && <Link to={`/recap/${lastRecapId}`}>{t('edition.toRecap')}</Link>}
+      {external !== null && (
+        <a href={external.href} target="_blank" rel="noreferrer">
+          {t('edition.externalSite', { site: external.host })}
+        </a>
+      )}
+    </p>
+  );
 }
 
 /** Les chiffres clés d'une ligue en cours : son leader, sa journée en cours, son prochain match. */
@@ -321,6 +369,8 @@ function Results({
   const { edition, matches, standings } = data;
   const inMatchdays = isLeague(edition.type);
   const isInhouse = edition.type === 'inhouse';
+  // Une ligue dure plusieurs soirées : le même classement y porte un autre nom (glossaire).
+  const standingsName = t(inMatchdays ? 'edition.standings.league' : 'edition.standings');
   // Une équipe d'un soir peut porter le nom d'une équipe permanente : sa couleur n'est pas la sienne.
   const colors = teamsAreRosters(edition.type) ? data.teamColors : [];
   // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
@@ -356,10 +406,10 @@ function Results({
                   </Block>
                 )}
                 {standings.length > 0 && (
-                  <section aria-label={t('edition.standings')}>
-                    {league.length > 0 && <SectionTitle>{t('edition.standings')}</SectionTitle>}
+                  <section aria-label={standingsName}>
+                    {league.length > 0 && <SectionTitle>{standingsName}</SectionTitle>}
                     <Block>
-                      <Standings rows={standings} />
+                      <Standings rows={standings} name={standingsName} />
                     </Block>
                   </section>
                 )}
@@ -390,7 +440,7 @@ function Results({
           {
             id: 'format',
             label: t('edition.tab.format'),
-            content: <Format scoring={edition.scoring} />,
+            content: <Format scoring={edition.scoring} type={edition.type} />,
           },
         ]),
   ];

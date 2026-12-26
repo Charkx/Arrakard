@@ -213,6 +213,7 @@ const PAGES: readonly {
   },
   { name: 'connexion', address: '/login', shows: 'Se déconnecter', account: 'carte' },
   { name: 'connexion-visiteur', address: '/login', shows: 'Se connecter avec Discord' },
+  { name: 'page-introuvable', address: '/une-page-de-la-v1', shows: 'Page introuvable' },
 ];
 
 /** L'adresse d'une page du site de démonstration. */
