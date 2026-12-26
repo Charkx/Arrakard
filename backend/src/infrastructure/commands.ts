@@ -371,6 +371,7 @@ function editionColumns(
     subtitle: e.subtitle,
     type: e.type,
     date: e.date,
+    ...(e.startTime !== undefined && { start_time: e.startTime }),
     season_id: e.seasonId,
     prestige: e.prestige,
     location: e.location,

@@ -46,6 +46,7 @@ const LAN = {
   subtitle: 'Édition 2027',
   type: 'external_lan',
   date: '2026-11-28',
+  startTime: '20:30',
   seasonId: null,
   prestige: 'normal',
   location: 'Poitiers',
@@ -70,7 +71,7 @@ describe('les fonctions des éditions', () => {
 
     const updated = await callFunction(
       'update-edition',
-      { organizationId, editionId, version: 1, ...LAN, arrakisWon: true },
+      { organizationId, editionId, version: 1, ...LAN, startTime: '21:00', arrakisWon: true },
       admin.token,
     );
     expect(updated.status).toBe(200);
@@ -88,8 +89,8 @@ describe('les fonctions des éditions', () => {
     );
     expect(archived.status).toBe(200);
 
-    const [edition] = await sql<{ arrakis_won: boolean; archived: boolean }[]>`
-      select arrakis_won, archived_at is not null as archived from editions where id = ${editionId}`;
-    expect(edition).toEqual({ arrakis_won: true, archived: true });
+    const [edition] = await sql<{ start_time: string; arrakis_won: boolean; archived: boolean }[]>`
+      select start_time::text, arrakis_won, archived_at is not null as archived from editions where id = ${editionId}`;
+    expect(edition).toEqual({ start_time: '21:00:00', arrakis_won: true, archived: true });
   });
 });
