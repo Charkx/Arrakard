@@ -88,13 +88,18 @@ function restoreHeight(wanted: number) {
     if (window.scrollY !== placed) stop();
   };
   const growth = new ResizeObserver(place);
+  const { style } = document.documentElement;
   const stop = () => {
     waiting = false;
+    style.removeProperty('overflow-anchor');
     growth.disconnect();
     window.removeEventListener('scroll', onScroll);
     for (const gesture of GESTURES) window.removeEventListener(gesture, stop);
   };
 
+  // Quand la page grandit, le navigateur décale seul le défilement pour garder à l'écran ce
+  // qu'on lisait. On le prendrait pour un geste de l'utilisateur : pas pendant l'attente.
+  style.setProperty('overflow-anchor', 'none');
   growth.observe(document.documentElement);
   window.addEventListener('scroll', onScroll);
   for (const gesture of GESTURES) window.addEventListener(gesture, stop);

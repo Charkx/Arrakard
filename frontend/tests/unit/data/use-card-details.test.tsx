@@ -43,7 +43,7 @@ const A_FINAL: EditionMatch = {
   ],
 };
 
-/** Les quatre pages, chacune avec la carte d'Amarre. */
+/** Les cinq pages, chacune avec la carte d'Amarre. */
 const PAGES: readonly (readonly [string, string, SiteData])[] = [
   ['de l’accueil', '/', { home: { players: [anEntry(PLAYER)] } }],
   [
@@ -75,6 +75,19 @@ const PAGES: readonly (readonly [string, string, SiteData])[] = [
             hasPublishedFinal: true,
           }),
           matches: [A_FINAL],
+          cards: [aSeasonCard(PLAYER)],
+        },
+      },
+    },
+  ],
+  [
+    'des participants d’un événement externe',
+    '/event/e-1',
+    {
+      editions: {
+        'e-1': {
+          ...anUpcomingInhouse({ editionId: 'e-1', type: 'external_lan', date: '2026-02-09' }),
+          participants: [PLAYER],
           cards: [aSeasonCard(PLAYER)],
         },
       },

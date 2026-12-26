@@ -1023,7 +1023,12 @@ export const DEMO_SITE: SiteData = {
         subtitle: 'Déplacement Arrakis',
         arrakisWon: true,
       }),
-      participants: LIGHTHOUSES.map((nickname) => ({ playerId: playerIdOf(nickname), nickname })),
+      // Grappin n'a pas de note dans la saison : une tuile à son nom.
+      participants: [...LIGHTHOUSES, 'Grappin'].map((nickname) => ({
+        playerId: playerIdOf(nickname),
+        nickname,
+      })),
+      cards: CARDS,
     },
   },
   recaps: {
