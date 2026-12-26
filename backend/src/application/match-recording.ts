@@ -50,8 +50,9 @@ export async function editionTakingMatches(
 
 /**
  * Vérifie ces feuilles avant toute écriture : chacune est cohérente
- * (`matchEntryProblems`), n'oppose pas une équipe permanente à elle-même, même sous
- * un ancien nom (ADR 0068), et ne cite que des joueurs non fusionnés de l'organisation. La saisie à la main et l'import y passent tous deux, puis
+ * (`matchEntryProblems`), n'oppose pas une équipe permanente à elle-même, même
+ * sous un ancien nom (ADR 0068), et ne cite que des joueurs non fusionnés de
+ * l'organisation. La saisie à la main et l'import y passent tous deux, puis
  * écrivent chaque match par la même écriture (`recordDraftMatch`) : ils
  * produisent les mêmes faits (ADR 0022, ADR 0038).
  */

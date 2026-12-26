@@ -107,8 +107,8 @@ export type TeamRenamePlan =
     };
 
 /**
- * Renomme une équipe (ADR 0068) : l'un des deux textes peut rester le même. Elle retient ce qu'elle quitte,
- * pour garder ses matchs. Un texte qui désigne déjà une autre équipe est refusé.
+ * Renomme une équipe (ADR 0068) : l'un des deux textes peut rester le même. Elle retient ce
+ * qu'elle quitte, pour garder ses matchs. Un texte qui désigne déjà une autre équipe est refusé.
  */
 export function planTeamRename(
   team: TeamFact,
