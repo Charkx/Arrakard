@@ -123,7 +123,7 @@ describe('lire la plus grosse progression d’une édition', () => {
 
     const page = await supabaseSource().loadEdition(EDITION_ID);
 
-    expect(page?.topRiser).toEqual({ nickname: 'Misaine', gain: 14 });
+    expect(page?.topRiser).toMatchObject({ nickname: 'Misaine', gain: 14 });
   });
 
   it('départage deux gains égaux comme le récap, par identifiant de joueur', async () => {
@@ -152,6 +152,88 @@ describe('lire la plus grosse progression d’une édition', () => {
 
     expect(page).toMatchObject({ edition: { name: 'Ligue D1 #2' }, topRiser: null });
   });
+});
+
+describe('lire à quoi mène la page d’une édition', () => {
+  const aPlayer = (overrides: Row = {}) => ({
+    id: 'p-1',
+    archived: false,
+    merged_into: null,
+    ...overrides,
+  });
+  const riser = { player_id: 'p-1', nickname: 'Misaine', rating_before: 72, rating_after: 86 };
+  const views = {
+    editions: [{ event_mvp_player_id: 'p-1' }],
+    recap_view: [{ publication_id: 'r-1' }],
+    recap_risers_view: [riser],
+  };
+  const load = async (more: Parameters<typeof serveEdition>[1], row: Row = {}) => {
+    const asked = serveEdition(
+      { edition_id: EDITION_ID, event_mvp_nickname: 'Misaine', ...row },
+      { ...views, ...more },
+    );
+    return { page: await supabaseSource().loadEdition(EDITION_ID), asked };
+  };
+
+  it('donne le profil du MVP et de la plus grosse progression', async () => {
+    const { page } = await load({ players: [aPlayer()] });
+
+    expect(page?.eventMvpProfileId).toBe('p-1');
+    expect(page?.topRiser).toEqual({ profileId: 'p-1', nickname: 'Misaine', gain: 14 });
+  });
+
+  it.each([
+    ['archivé', { players: [aPlayer({ archived: true })] }],
+    ['fusionné', { players: [aPlayer({ merged_into: 'p-2' })] }],
+    ['illisible', { players: 'fails' }],
+  ] as const)('garde le nom d’un joueur %s, sans profil', async (_case, players) => {
+    const { page } = await load(players);
+
+    expect(page?.edition.eventMvp).toBe('Misaine');
+    expect(page?.eventMvpProfileId).toBeNull();
+    expect(page?.topRiser).toEqual({ profileId: null, nickname: 'Misaine', gain: 14 });
+  });
+
+  it.each([
+    ['aucun n’est désigné', { editions: [{ event_mvp_player_id: null }] }],
+    ['sa lecture échoue', { editions: 'fails' }],
+  ] as const)('ne donne pas de profil de MVP quand %s', async (_case, editions) => {
+    const { page } = await load({ players: [aPlayer()], ...editions });
+
+    expect(page?.eventMvpProfileId).toBeNull();
+  });
+
+  it('donne le récap le plus récent dont il reste un match', async () => {
+    const { page, asked } = await load({
+      recap_view: [
+        { publication_id: 'r-3', emptied: true },
+        { publication_id: 'r-2', emptied: false },
+        { publication_id: 'r-1', emptied: false },
+      ],
+    });
+
+    expect(page?.lastRecapId).toBe('r-2');
+    expect(asked.get('recap_view')?.get('order')).toBe('published_at.desc,publication_id.desc');
+  });
+
+  it.each([
+    ['rien n’est publié', { recap_view: [] }],
+    ['tous ses matchs ont été retirés', { recap_view: [{ publication_id: 'r-1', emptied: true }] }],
+    ['la vue des récaps manque', { recap_view: 'fails' }],
+  ] as const)('ne donne aucun récap quand %s', async (_case, recaps) => {
+    const { page } = await load(recaps);
+
+    expect(page?.lastRecapId).toBeNull();
+  });
+
+  it.each(['https://lan.example/inscription', null])(
+    'donne le lien externe tel qu’il est enregistré : %s',
+    async (url) => {
+      const { page } = await load({}, { url });
+
+      expect(page?.edition.url).toBe(url);
+    },
+  );
 });
 
 describe('lire les couleurs des équipes', () => {

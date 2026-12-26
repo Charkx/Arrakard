@@ -125,7 +125,9 @@ const EDITION = {
   matches: [],
   scheduledMatches: [],
   participants: [],
+  eventMvpProfileId: null,
   topRiser: null,
+  lastRecapId: null,
   cards: [],
   teamColors: [],
 };

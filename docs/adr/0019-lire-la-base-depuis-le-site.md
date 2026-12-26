@@ -66,3 +66,7 @@ soit le même partout.
 >
 > La page d'une équipe lit de même son roster dans `team_memberships` et `players`
 > (ADR 0033) ; ses matchs, eux, ont leur vue (`team_matches_view`).
+>
+> **Précision (2026-12-26, #228).** La page d'une édition lit aussi l'identifiant de son MVP
+> dans `editions`, et dans `players` si un joueur nommé a encore une page. Si la lecture
+> échoue, le nom reste, sans lien.

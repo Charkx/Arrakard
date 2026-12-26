@@ -80,6 +80,33 @@
   color: var(--positive);
 }
 
+.ev-profile-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.ev-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin: var(--space-3) 0 0;
+}
+
+.ev-links a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--brand-violet-text);
+}
+
+.ev-links a:hover {
+  text-decoration: underline;
+}
+
 /* ── Onglet Matchs ── une ligne par affiche, qui se déplie. */
 .ev-matchdays {
   display: flex;

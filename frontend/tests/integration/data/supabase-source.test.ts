@@ -380,9 +380,24 @@ describe('lire une édition dans la base locale', () => {
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
     expect(edition?.topRiser).toEqual({
+      profileId: top.riser.playerId,
       nickname: rows.players.find((p) => p.id === top.riser.playerId)?.nickname,
       gain: top.gain,
     });
+  });
+
+  it('donne le profil de son MVP et son dernier récap', async () => {
+    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
+    // Le domaine range les récaps du plus ancien au plus récent.
+    const last = projections.recaps.filter((recap) => recap.editionId === league?.id).at(-1);
+    if (!last) throw new Error('La démonstration n’a pas de récap pour cette ligue.');
+
+    const edition = await supabaseSource().loadEdition(league?.id ?? '');
+
+    expect(edition?.eventMvpProfileId).toBe(
+      rows.players.find((p) => p.nickname === 'Boussole')?.id,
+    );
+    expect(edition?.lastRecapId).toBe(last.publicationId);
   });
 
   it('donne les cartes de la saison de l’édition, même close, et son barème', async () => {
