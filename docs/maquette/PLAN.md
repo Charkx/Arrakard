@@ -39,7 +39,7 @@ dans P04), E4, E5, E6 (formule v1 à l'écran, le reste au spike P35), E10
 dans les cas d'usage et la vision), E12, E13, E14, E16, E19, E15 (pas
 planifiés), E17 (capacité, pleine = refus, glossaire), E18 (fin prévue
 affichée seulement, glossaire, issue P57), E9 (spike P34, admins d'ici là),
-E20, E21, E22. **Tous les écarts sont tranchés.**
+E20, E21, E22. E23 est venu après (2026-12-26). **Tous les écarts sont tranchés.**
 
 ### Organisation du travail
 
@@ -182,6 +182,11 @@ d'usage du **visiteur**. _Reco :_ une page publique, liée depuis le match à ve
 visiteur du hub, ce que l'ADR 0017 a voulu éviter (polices), et pèse sur le
 JavaScript initial (< 250 kB). _Reco :_ spike P48 ; par défaut, une vignette
 « En direct » qui ne charge le lecteur qu'au clic.
+
+**E23 — La carte d'abord, sur téléphone** (tranché par #229, le 2026-12-26). La maquette mobile du
+profil montre les chiffres, puis la carte, sous le premier écran. Le ticket demande la carte
+entière sans défiler : elle passe avant les chiffres sous 860 px. Sur l'accueil, la carte du
+premier est plus petite que sur la maquette, pour laisser voir le début du récap.
 
 ### Décisions ouvertes du HANDOFF (§9), à toi, sans effet sur le plan
 
