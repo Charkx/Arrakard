@@ -46,5 +46,5 @@ délibéré, annoncé par une note de patch.
   demandera de rouvrir la saison, ce qui n'existe pas encore : à trancher avec
   le ticket #48.
 
-> **Suite dans [0013](0013-statut-d-edition-deduit.md)** (amendement du 2026-12-26) : puisqu'elle ne
-> reçoit plus de match, une édition d'une saison clôturée est terminée.
+> **Suite dans [0069](0069-une-saison-cloturee-termine-ses-editions.md)** : puisqu'elle ne reçoit plus
+> de match, une édition d'une saison clôturée est terminée.

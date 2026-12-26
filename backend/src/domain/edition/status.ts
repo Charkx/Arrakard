@@ -40,7 +40,7 @@ export const isLeague = (type: EditionType): boolean => leagueDivision(type) !==
 export const teamsAreRosters = (type: EditionType): boolean =>
   isLeague(type) || type === 'tournament';
 
-/** Le statut d'une édition au jour `today` (AAAA-MM-JJ), selon la règle de l'ADR 0013. */
+/** Le statut d'une édition au jour `today` (AAAA-MM-JJ), selon les ADR 0013 et 0069. */
 export function editionStatus(edition: EditionStatusFacts, today: string): EditionStatus {
   const isPast = edition.date < today;
   if (

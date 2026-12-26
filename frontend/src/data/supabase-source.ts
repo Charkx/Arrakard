@@ -745,8 +745,8 @@ const isAlreadyWon = (row: PlayerBadgeViewRow): boolean =>
       type: row.edition_type,
       date: row.edition_date,
       closedAt: row.closed_at,
-      // La vue ne dit pas la saison. Seule une édition à la date future y change de statut, et
-      // personne n'y est encore venu : ses badges attendent le jour dit (ADR 0013).
+      // La vue ne dit pas la saison. Seul « à venir » compte ici, et la saison n'y changerait que
+      // les éditions à la date future : leurs badges attendent le jour dit (ADR 0069).
       seasonClosed: false,
       hasPublishedResults: row.has_published_results,
       hasPublishedFinal: row.has_published_final,
