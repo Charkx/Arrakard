@@ -579,9 +579,31 @@ a.home-module-name:hover,
   }
 }
 
-/* Sur téléphone, la première carte seulement (maquette : mobile `hub`). */
+/* Sur téléphone, la première carte seulement (maquette : mobile `hub`), plus petite et plus
+   serrée : le début du récap se voit sans défiler, même sous l'inscription la plus haute. */
 @media (max-width: 639px) {
+  .home {
+    gap: var(--space-5);
+  }
+
+  .home-hero {
+    gap: var(--space-4);
+  }
+
+  .home-actions {
+    gap: 0 var(--space-4);
+  }
+
+  .home-top3 {
+    gap: 0;
+  }
+
   .home-card:not(.home-card-1) {
     display: none;
+  }
+
+  .home-card-1 .pch-host {
+    display: block;
+    zoom: 0.75;
   }
 }
