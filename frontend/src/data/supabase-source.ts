@@ -135,16 +135,24 @@ async function findActiveSeason(client: PostgrestClient, slug: string) {
   return season.data;
 }
 
-/** La saison active de l'organisation du site ; null s'il n'y en a pas. */
-async function loadActiveSeason(client: PostgrestClient, slug: string) {
-  // La saison est cherchée en même temps que l'organisation : un aller-retour
-  // de moins sur mobile. L'organisation reste vérifiée, pour qu'un slug faux
-  // soit une erreur et non une page vide.
-  const [season] = await Promise.all([
-    findActiveSeason(client, slug),
-    organizationId(client, slug),
+/** La saison active de l'organisation du site, ses joueurs, et les équipes permanentes. */
+async function loadSeasonPlayers<Player>(
+  client: PostgrestClient,
+  slug: string,
+  loadPlayers: (seasonId: string) => Promise<readonly Player[]>,
+) {
+  // La saison et ses joueurs se lisent en même temps que l'organisation et ses
+  // équipes : un aller-retour de moins sur mobile. L'organisation reste vérifiée,
+  // pour qu'un slug faux soit une erreur et non une page vide.
+  const [{ seasonName, players }, teamColors] = await Promise.all([
+    findActiveSeason(client, slug).then(async (season) =>
+      season
+        ? { seasonName: season.name, players: await loadPlayers(season.id) }
+        : { seasonName: null, players: [] },
+    ),
+    organizationId(client, slug).then((organization) => loadTeamColors(client, organization)),
   ]);
-  return season;
+  return { seasonName, players, teamColors };
 }
 
 async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
@@ -313,9 +321,10 @@ async function loadRoleIn(
 }
 
 async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
-  const season = await loadActiveSeason(client, slug);
-  if (!season) return { seasonName: null, entries: [] };
-  return { seasonName: season.name, entries: await loadEntries(client, season.id) };
+  const { players, ...season } = await loadSeasonPlayers(client, slug, (seasonId) =>
+    loadEntries(client, seasonId),
+  );
+  return { ...season, entries: players };
 }
 
 /** Les joueurs d'une saison, avec leur note. */
@@ -338,20 +347,15 @@ interface GalleryViewRow extends LeaderboardViewRow {
 }
 
 async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
-  const season = await loadActiveSeason(client, slug);
-  if (!season) return { seasonName: null, players: [] };
-
-  const rows = await client
-    .from('gallery_view')
-    .select('*')
-    .eq('season_id', season.id)
-    .overrideTypes<GalleryViewRow[], { merge: false }>();
-  if (rows.error) throw rows.error;
-
-  return {
-    seasonName: season.name,
-    players: rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases })),
-  };
+  return loadSeasonPlayers(client, slug, async (seasonId) => {
+    const rows = await client
+      .from('gallery_view')
+      .select('*')
+      .eq('season_id', seasonId)
+      .overrideTypes<GalleryViewRow[], { merge: false }>();
+    if (rows.error) throw rows.error;
+    return rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases }));
+  });
 }
 
 interface SeasonRow {

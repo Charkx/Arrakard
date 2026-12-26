@@ -85,7 +85,7 @@ const PAGES: readonly {
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
-  { name: 'equipe', address: '/team/t-pha', shows: 'Matchs à venir' },
+  { name: 'equipe', address: '/team/t-PHA', shows: 'Matchs à venir' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
   { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
   {
@@ -521,19 +521,19 @@ for (const { name, width, height } of VIEWPORTS) {
   }) => {
     await openAt(page, baseURL, width, '/event/e-1');
     const final = page.locator('.ev-match').last();
-    const summary = final.locator('summary');
+    const toggle = final.getByRole('button');
     // Depuis l'onglet : son contenu, puis la première ligne.
     await page.getByRole('tab', { name: 'Matchs' }).focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
-    await expect(page.locator('.ev-match summary').first()).toBeFocused();
-    await summary.focus();
+    await expect(page.locator('.ev-match-toggle').first()).toBeFocused();
+    await toggle.focus();
 
     await page.keyboard.press('Enter');
 
     await expect(final.locator('.ev-game')).toHaveCount(3);
     await expect(final.getByRole('link', { name: 'Hauban' }).first()).toBeVisible();
-    await expect(summary).toBeFocused();
+    await expect(toggle).toBeFocused();
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth).toBeLessThanOrEqual(width);
     // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas la finale.
@@ -546,6 +546,45 @@ for (const { name, width, height } of VIEWPORTS) {
       fullPage: true,
       animations: 'disabled',
     });
+  });
+}
+
+for (const { width } of VIEWPORTS) {
+  test(`en ${width} px, une équipe s’ouvre d’un clic sans gêner la ligne ou la carte autour`, async ({
+    page,
+    baseURL,
+  }) => {
+    const main = page.getByRole('main');
+    const opens = async (address: string, click: () => Promise<void>, title: string) => {
+      await openAt(page, baseURL, width, address);
+      await click();
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    };
+    const team = main.getByRole('link', { name: 'PHA', exact: true }).first();
+
+    // Un match de ligue : son score déplie la ligne, une équipe ouvre sa page.
+    await openAt(page, baseURL, width, '/event/e-2');
+    const match = main.locator('.ev-match').first();
+    const score = await match.locator('.ak-score').boundingBox();
+    if (score === null) throw new Error('Le score n’est pas affiché.');
+    await page.mouse.click(score.x + score.width / 2, score.y + score.height / 2);
+    await expect(match.locator('.ev-game')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(match.locator('.ev-game')).toBeHidden();
+    await page.keyboard.press('Tab');
+    await expect(match.getByRole('link', { name: 'PHA', exact: true })).toBeFocused();
+    await opens('/event/e-2', () => team.click(), 'Les Phares');
+
+    await opens('/leaderboard', () => team.click(), 'Les Phares');
+    await opens('/players', () => team.click(), 'Les Phares');
+    // La note est dans la carte, hors du lien du pseudo : elle ouvre quand même le profil.
+    const rating = async () => {
+      const card = main.locator('.gallery-card', { hasText: 'Lanterne' });
+      const box = await card.locator('.gallery-card-rating').boundingBox();
+      if (box === null) throw new Error('La note n’est pas affichée.');
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    await opens('/players', rating, 'Lanterne');
   });
 }
 
@@ -571,22 +610,22 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
 }) => {
   await openAt(page, baseURL, 320, '/event/e-1');
   await page.screenshot({ path: 'screens/etroit/edition.png', fullPage: true });
-  expect(await page.locator('.ak-side-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ak-side-name .ak-team-link').evaluateAll(brokenTexts)).toEqual([]);
 
-  await page.locator('.ev-match summary').last().click();
+  await page.locator('.ev-match-toggle').last().click();
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
 
   await page.screenshot({ path: 'screens/etroit/edition-deplie.png', fullPage: true });
-  expect(await page.locator('[open] .ev-perf-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ev-perf-name:visible').evaluateAll(brokenTexts)).toEqual([]);
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth).toBeLessThanOrEqual(320);
 
   // Une ligue, avec un nom d'équipe très long : il passe à la ligne entre deux mots.
   await openAt(page, baseURL, 320, '/event/e-2');
   await page.screenshot({ path: 'screens/etroit/edition-ligue.png', fullPage: true });
-  expect(await page.locator('.ak-side-name').evaluateAll(brokenTexts)).toEqual([]);
+  expect(await page.locator('.ak-side-name .ak-team-link').evaluateAll(brokenTexts)).toEqual([]);
 });
 
 for (const { name, address, account } of PAGES.filter((page) => page.name.startsWith('accueil'))) {
@@ -1140,12 +1179,12 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   baseURL,
 }) => {
   await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
-  await openAt(page, baseURL, 320, '/team/t-pha');
+  await openAt(page, baseURL, 320, '/team/t-PHA');
 
   await page.screenshot({ path: 'screens/etroit/equipe.png', fullPage: true });
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
-  const names = page.locator('.tm-standing-name, .tm-league .ak-side-name');
+  const names = page.locator('.tm-standing-name, .tm-league .ak-team-link');
   expect(await names.count()).toBeGreaterThan(0);
   expect(await names.evaluateAll(brokenTexts)).toEqual([]);
   const toSheet = page.getByRole('link', { name: /^Fiche de match/ }).first();
@@ -1525,6 +1564,9 @@ for (const { width, height } of VIEWPORTS) {
     ['notes de patch', '/patch-notes', undefined],
     ['profil', '/player/p-lanterne', undefined],
     ['édition', '/event/e-1', undefined],
+    ['ligue', '/event/e-2', undefined],
+    ['équipe', '/team/t-PHA', undefined],
+    ['fiche de match', '/event/e-2/sheet/t-PHA/t-MAR', undefined],
     ['inscription', '/event/e-ih', 'inscrit'],
     ['admin', '/admin', 'carte'],
     ['admin d’une édition', '/admin/editions/e-ih', 'carte'],

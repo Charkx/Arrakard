@@ -127,7 +127,7 @@ const figures = () =>
 /** La seule ligne de l'onglet Matchs. */
 async function theMatch() {
   await screen.findByRole('tab', { name: /^(Matchs|Journées)$/ });
-  const [match, ...others] = document.querySelectorAll<HTMLDetailsElement>('.ev-match');
+  const [match, ...others] = document.querySelectorAll<HTMLElement>('.ev-match');
   if (!match || others.length > 0) throw new Error('Une seule ligne est attendue.');
   return match;
 }
@@ -199,11 +199,14 @@ describe('la page d’une édition', () => {
   it('déplie, pour chaque match, ses cinq lignes de rôle, les champions, les K/D/A et la durée', async () => {
     openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1, { mvp: 'Phare MID' })) });
 
-    const details = await theMatch();
-    expect(details.open).toBe(false);
-    expect(details.querySelector('.ev-game-head')?.textContent).toBe(
-      'Match 1 · PHA contre MAR · PHA gagne · MVP Phare MID · 31:05',
-    );
+    const match = await theMatch();
+    const game = match.querySelector('.ev-game-head');
+    expect(game?.textContent).toBe('Match 1 · PHA contre MAR · PHA gagne · MVP Phare MID · 31:05');
+    expect(game?.closest('[hidden]')).not.toBeNull();
+
+    fireEvent.click(within(match).getByRole('button', { expanded: false }));
+
+    expect(game?.closest('[hidden]')).toBeNull();
     const rows = document.querySelectorAll('.ev-game-line');
     expect([...rows].map((r) => r.querySelector('.ev-role-pill')?.textContent)).toEqual([...ROLES]);
     const [a, b] = [...(rows[0]?.querySelectorAll('.ev-perf') ?? [])];
@@ -220,15 +223,56 @@ describe('la page d’une édition', () => {
     );
 
     const row = await theMatch();
-    const summary = row.querySelector('summary');
     expect([...row.querySelectorAll('.ak-crest')].map((c) => c.textContent)).toEqual([
       'PHA',
       'MAR',
     ]);
-    expect(summary?.querySelector('.ak-score')?.textContent).toBe('0–1');
-    expect(summary?.querySelector('.ak-side.win')?.textContent).toContain('MAR (vainqueur)');
+    expect(row.querySelector('.ak-score')?.textContent).toBe('0–1');
+    expect(row.querySelector('.ak-side.win')?.textContent).toContain('MAR (vainqueur)');
     expect(within(row).getAllByText('(vainqueur)')).toHaveLength(1);
-    expect(summary?.querySelector('.ak-matchup-note')?.textContent).toBe('MVP Marée MID');
+    expect(row.querySelector('.ak-matchup-note')?.textContent).toBe('MVP Marée MID');
+  });
+
+  describe('les équipes d’un match', () => {
+    const permanent = [
+      aPermanentTeam({ id: 't-1', tag: 'PHA', name: 'Les Phares' }),
+      aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées', archived: true }),
+    ];
+    const open = (type: EditionHeader['type']) => {
+      openEdition({ type }, { matches: toMatches(aFullMatch(1)), teamColors: permanent });
+      return theMatch();
+    };
+
+    it('permanentes, mènent à leur page, même archivées', async () => {
+      const match = await open('league_div1');
+      const links = within(match).getAllByRole('link');
+      expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+        ['PHA', '/team/t-1'],
+        ['MAR', '/team/t-2'],
+      ]);
+
+      fireEvent.click(within(match).getByRole('link', { name: 'MAR' }));
+
+      expect(screen.getByTestId('address').textContent).toBe('/team/t-2');
+    });
+
+    it('ne sont pas dans le bouton qui déplie le match, et le nomment', async () => {
+      const match = await open('league_div1');
+
+      const toggle = within(match).getByRole('button', { name: /PHA.*1–0.*MAR/ });
+      expect(toggle.querySelector('a')).toBeNull();
+      expect(document.querySelector('a a, button a, summary a')).toBeNull();
+    });
+
+    it.each(['inhouse', 'lan'] as const)(
+      'formées pour un soir (%s), restent du texte',
+      async (type) => {
+        const match = await open(type);
+
+        expect(within(match).queryAllByRole('link')).toEqual([]);
+        expect(match.querySelector('.ak-side-name')?.textContent).toContain('PHA');
+      },
+    );
   });
 
   it('regroupe les manches de la finale en une ligne, avec leur score et leurs MVP', async () => {
@@ -877,6 +921,17 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
     expect(link.textContent).toBe('Fiche de match');
   });
 
+  it('mènent à la page de chacune de leurs équipes', async () => {
+    openEdition(LEAGUE, { scheduledMatches: [aScheduledMatch()] });
+
+    await days();
+    const day = within(screen.getByRole('region', { name: 'Journée 3 · à venir' }));
+    expect(day.getByRole('link', { name: 'Marées' }).getAttribute('href')).toBe('/team/t-2');
+    fireEvent.click(day.getByRole('link', { name: 'Les Phares' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/team/t-1');
+  });
+
   it('se voient avant le premier résultat', async () => {
     openEdition(
       { ...LEAGUE, hasPublishedResults: false },
@@ -913,6 +968,22 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
       ['Leader', 'Les Phares1 V · 0 D'],
       ['Journée en cours', '3'],
       ['Prochain match', 'PHA vs MARven. 18 déc., 21:00'],
+    ]);
+  });
+
+  it('mènent, en tête de la ligue, aux pages du leader et des équipes du prochain match', async () => {
+    openEdition(LEAGUE, {
+      matches: played,
+      teamColors: [aPermanentTeam({ divisions: ['div1'] })],
+      scheduledMatches: [aScheduledMatch()],
+    });
+
+    await days();
+    const links = [...document.querySelectorAll('.ak-key-figures a')];
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Les Phares', '/team/t-1'],
+      ['PHA', '/team/t-1'],
+      ['MAR', '/team/t-2'],
     ]);
   });
 
@@ -962,7 +1033,7 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
         expect.stringContaining('Marées'),
       ]);
       expect(day.querySelector('.ak-score')?.textContent).toBe('VS');
-      expect(day.querySelector('details')).toBeNull();
+      expect(within(day).queryByRole('button')).toBeNull();
     });
 
     it('ne sont plus le prochain match ; un forfait compte pour le leader', async () => {

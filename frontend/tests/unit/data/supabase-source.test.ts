@@ -169,6 +169,40 @@ describe('lire les couleurs des équipes', () => {
   });
 });
 
+describe('lire les équipes du classement et de la galerie', () => {
+  const active = { seasons: [{ id: 's-1', name: 'Saison 3', planned_end_date: null }] };
+  const teams = [
+    { id: 't-1', tag: 'PHA', name: 'Phares', color: null, divisions: [], archived_at: null },
+  ];
+  const phares = {
+    id: 't-1',
+    tag: 'PHA',
+    name: 'Phares',
+    color: null,
+    divisions: [],
+    archived: false,
+  };
+  const pages = [
+    ['le classement', () => supabaseSource().loadLeaderboard()],
+    ['la galerie', () => supabaseSource().loadGallery()],
+  ] as const;
+
+  it.each(pages)('%s : les équipes sont lues, pour mener à leur page', async (_page, load) => {
+    serveEdition({}, { ...active, teams });
+
+    expect(await load()).toMatchObject({ seasonName: 'Saison 3', teamColors: [phares] });
+  });
+
+  it.each(pages)(
+    '%s : la page reste entière si les équipes ne se lisent pas',
+    async (_page, load) => {
+      serveEdition({}, { ...active, teams: 'fails' });
+
+      expect(await load()).toMatchObject({ seasonName: 'Saison 3', teamColors: [] });
+    },
+  );
+});
+
 describe('lire le barème d’une édition', () => {
   const scoringOf = async (row: Row) => {
     serveEdition({ edition_id: EDITION_ID, ...row });

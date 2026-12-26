@@ -485,8 +485,8 @@ export const REFUSED: AdminSource = {
 /** Une source qui sert des données en mémoire, ou qui échoue. */
 export function inMemorySource({
   home = {},
-  leaderboard = { seasonName: 'Saison 3', entries: [] },
-  gallery = { seasonName: 'Saison 3', players: [] },
+  leaderboard = { seasonName: 'Saison 3', entries: [], teamColors: [] },
+  gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
   listedEditions = [],
   players = {},
   merged = {},

@@ -11,6 +11,7 @@ import { initialsOf } from '../../shared/identity/initials.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { TagMatchup } from '../../shared/matchup/TagMatchup.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysToSeasonEnd, daysUntil, todayInParis } from '../../shared/today.ts';
@@ -338,8 +339,10 @@ function NextMatch({ matches }: { readonly matches: readonly ScheduledMatch[] })
   return (
     <span className="home-agenda-detail home-next-match">
       {t('edition.matchday.short', { n: matchday })} ·{' '}
-      <strong>{t('edition.tags.versus', { a: teams[0].tag, b: teams[1].tag })}</strong> ·{' '}
-      <time dateTime={startsAt}>{writeKickoff(startsAt)}</time>
+      <strong>
+        <TagMatchup teams={teams} />
+      </strong>{' '}
+      · <time dateTime={startsAt}>{writeKickoff(startsAt)}</time>
     </span>
   );
 }

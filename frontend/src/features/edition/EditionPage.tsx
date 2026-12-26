@@ -14,6 +14,7 @@ import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { KeyFigures, type KeyFigure } from '../../shared/layout/KeyFigures.tsx';
@@ -22,6 +23,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
+import { TagMatchup } from '../../shared/matchup/TagMatchup.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysUntil, todayInParis } from '../../shared/today.ts';
 import { winnerLabel } from '../../shared/winner-label.ts';
@@ -272,7 +274,11 @@ function LeagueSummary({
       : [
           {
             label: t('edition.leader'),
-            value: leader.permanent?.name ?? leader.team,
+            value: (
+              <TeamLink teamId={leader.permanent?.id}>
+                {leader.permanent?.name ?? leader.team}
+              </TeamLink>
+            ),
             detail: t('edition.leader.record', { wins: leader.wins, losses: leader.losses }),
           },
         ]),
@@ -282,7 +288,7 @@ function LeagueSummary({
       : [
           {
             label: t('edition.nextMatch'),
-            value: t('edition.tags.versus', { a: next.teams[0].tag, b: next.teams[1].tag }),
+            value: <TagMatchup teams={next.teams} />,
             detail: writeKickoff(next.startsAt),
           },
         ]),
