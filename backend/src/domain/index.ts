@@ -9,7 +9,7 @@ export type { NextTier, Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
 export { computePlayerStats, computeTotals } from './stats/stats.ts';
 export type { PlayerStats, RecentForm, StatPerformance, Totals } from './stats/stats.ts';
-export { mostPlayedChampions } from './stats/champions.ts';
+export { cardChampions, mostPlayedChampions } from './stats/champions.ts';
 export type { ChampionTotals } from './stats/champions.ts';
 export { seasonScope } from './season/scope.ts';
 export type { SeasonScope } from './season/scope.ts';
