@@ -370,8 +370,21 @@ dépôt, ni dans une conversation.
    supabase functions deploy rename-player
    ```
 
+   **Renommer une équipe** (#236) : la migration
+   `20261227130000_team_former_names.sql` **d'abord, puis toutes les fonctions**. Chaque
+   commande relit les équipes avec leurs anciens noms : une fonction envoyée avant la migration
+   échouerait, et une fonction oubliée rangerait mal les matchs d'une équipe renommée. Ne
+   renomme donc personne avant d'avoir tout envoyé. Le site peut passer en premier : d'ici là,
+   seul le bouton « Renommer » de la page Équipes échoue, avec un message.
+
+   ```sh
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   supabase functions deploy
+   ```
+
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`, 38 au 2026-12-26.
+   dossiers de `supabase/functions/`, 39 au 2026-12-26.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 

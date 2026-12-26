@@ -1,6 +1,6 @@
 # 0068 — Une équipe renommée garde ses anciens noms, et ses matchs avec
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-12-26
 - **Complète** : [0004](0004-identite-joueur-par-id.md) (les alias, pour les joueurs) ; **précise** [0033](0033-transferts-dates-du-jour.md), [0047](0047-la-finale-se-marque-a-la-saisie.md) et [0062](0062-les-matchs-a-venir.md)
 
