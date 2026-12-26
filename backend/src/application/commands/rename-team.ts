@@ -4,9 +4,8 @@ import { teamTextTaken } from '../teams.ts';
 
 export interface RenameTeamInput {
   readonly teamId: string;
-  /** Absent : il ne change pas. */
-  readonly tag?: string | undefined;
-  readonly name?: string | undefined;
+  readonly tag: string;
+  readonly name: string;
 }
 
 export interface RenameTeamOutcome {

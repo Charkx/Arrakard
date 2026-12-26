@@ -1,3 +1,4 @@
+import type { Matchup } from '../edition/final.ts';
 import { teamsAreRosters } from '../edition/status.ts';
 import type { EditionType, Facts, TeamFact } from '../facts.ts';
 import { teamKey } from '../match/entry.ts';
@@ -53,6 +54,20 @@ export function currentTeamText(
   return text;
 }
 
+/**
+ * Ces deux textes désignent-ils la même équipe permanente, sous son tag ou son nom, actuel ou
+ * ancien ? Jamais entre deux équipes d'un soir, qui se nomment librement.
+ */
+export function isSameTeam(
+  teams: readonly TeamFact[],
+  type: EditionType,
+  [a, b]: Matchup,
+): boolean {
+  if (!teamsAreRosters(type)) return false;
+  const first = teamKnownAs(teams, a);
+  return first !== undefined && first.team.id === teamKnownAs(teams, b)?.team.id;
+}
+
 type MatchFacts = Pick<Facts, 'matches' | 'performances'>;
 
 /** Ces matchs, chaque équipe sous son texte actuel (`currentTeamText`). */
@@ -92,15 +107,14 @@ export type TeamRenamePlan =
     };
 
 /**
- * Renomme une équipe (ADR 0068) : son tag, son nom ou les deux. Elle retient ce qu'elle quitte,
+ * Renomme une équipe (ADR 0068) : l'un des deux textes peut rester le même. Elle retient ce qu'elle quitte,
  * pour garder ses matchs. Un texte qui désigne déjà une autre équipe est refusé.
  */
 export function planTeamRename(
   team: TeamFact,
-  request: { readonly tag?: string | undefined; readonly name?: string | undefined },
+  { tag, name }: Pick<TeamIdentity, 'tag' | 'name'>,
   teams: readonly TeamFact[],
 ): TeamRenamePlan {
-  const { tag = team.tag, name = team.name } = request;
   if (tag === team.tag && name === team.name) return { ok: false, reason: 'unchanged' };
 
   const others = teams.filter(({ id }) => id !== team.id);

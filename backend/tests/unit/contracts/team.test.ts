@@ -102,17 +102,19 @@ describe('renameTeamRequest', () => {
   const rename = (request: object) =>
     renameTeamRequest.safeParse({ organizationId: ORGANIZATION, teamId: ID, ...request });
 
-  it('accepte un tag, un nom ou les deux, mis en forme comme à la création', () => {
-    expect(rename({ tag: ' nov ' }).data).toMatchObject({ tag: 'NOV' });
-    expect(rename({ name: ' Nova ' }).data).toMatchObject({ name: 'Nova' });
-    expect(rename({ tag: 'NOV', name: 'Nova' }).success).toBe(true);
+  it('accepte un tag et un nom, mis en forme comme à la création', () => {
+    expect(rename({ tag: ' nov ', name: ' Nova ' }).data).toMatchObject({
+      tag: 'NOV',
+      name: 'Nova',
+    });
   });
 
   it.each([
-    ['rien à changer', {}],
-    ['un tag mal formé', { tag: 'N' }],
-    ['un nom vide', { name: '  ' }],
-    ['un nom trop long', { name: 'a'.repeat(81) }],
+    ['un tag sans nom', { tag: 'NOV' }],
+    ['un nom sans tag', { name: 'Nova' }],
+    ['un tag mal formé', { tag: 'N', name: 'Nova' }],
+    ['un nom vide', { tag: 'NOV', name: '  ' }],
+    ['un nom trop long', { tag: 'NOV', name: 'a'.repeat(81) }],
   ])('refuse %s', (_case, request) => {
     expect(rename(request).success).toBe(false);
   });

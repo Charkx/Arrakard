@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import type { EditionType, TeamFact } from '#domain/facts.ts';
 import { permanentTeam } from '#domain/team/permanent.ts';
-import { currentTeamText, planTeamRename, teamKnownAs } from '#domain/team/rename.ts';
+import { currentTeamText, isSameTeam, planTeamRename, teamKnownAs } from '#domain/team/rename.ts';
 import { aTeam, RENAMED_TEAMS, TEAM_TEXT_CASES } from '#support/domain/team-texts.ts';
 
 const ARK = aTeam({ id: 'ark', tag: 'ARK', name: 'Arrakeen' });
 const SAL = aTeam({ id: 'sal', tag: 'SAL', name: 'Salusa' });
 
+/** Le plan d'un renommage : ce que la demande ne précise pas reste celui de l'équipe. */
+const plan = (
+  team: TeamFact,
+  request: { readonly tag?: string; readonly name?: string },
+  teams: readonly TeamFact[],
+) => planTeamRename(team, { tag: team.tag, name: team.name, ...request }, teams);
+
 /** Le plan d'un renommage accepté. */
-function planned(...args: Parameters<typeof planTeamRename>) {
-  const result = planTeamRename(...args);
+function planned(...args: Parameters<typeof plan>) {
+  const result = plan(...args);
   if (!result.ok) throw new Error(result.reason);
   return result.identity;
 }
@@ -32,6 +40,18 @@ describe('teamKnownAs', () => {
 
   it('ne trouve personne pour un texte libre', () => {
     expect(teamKnownAs(RENAMED_TEAMS, 'Mystère')).toBeUndefined();
+  });
+});
+
+describe('isSameTeam', () => {
+  it.each<[string, EditionType, readonly [string, string], boolean]>([
+    ['un ancien tag et le tag actuel', 'league_div1', ['ARK', 'NOV'], true],
+    ['un tag et le nom de la même équipe', 'tournament', ['nov', ' Nova '], true],
+    ['deux équipes différentes', 'league_div1', ['ARK', 'SAL'], false],
+    ['deux textes inconnus', 'league_div1', ['Mystère', 'Énigme'], false],
+    ['les mêmes textes, un soir d’In House', 'inhouse', ['ARK', 'NOV'], false],
+  ])('%s, en %s', (_case, type, teams, same) => {
+    expect(isSameTeam(RENAMED_TEAMS, type, teams)).toBe(same);
   });
 });
 
@@ -84,7 +104,7 @@ describe('planTeamRename', () => {
   });
 
   it('refuse un renommage qui ne change rien', () => {
-    expect(planTeamRename(ARK, { tag: 'ARK', name: 'Arrakeen' }, [ARK])).toEqual({
+    expect(plan(ARK, { tag: 'ARK', name: 'Arrakeen' }, [ARK])).toEqual({
       ok: false,
       reason: 'unchanged',
     });
@@ -99,7 +119,7 @@ describe('planTeamRename', () => {
   ])('refuse %s d’une autre équipe, même archivée', (_case, request, text, as) => {
     const other = { ...SAL, archived: true, formerTags: ['OLD'], formerNames: ['Corrino'] };
 
-    expect(planTeamRename(ARK, request, [ARK, other])).toEqual({
+    expect(plan(ARK, request, [ARK, other])).toEqual({
       ok: false,
       reason: 'taken',
       text,

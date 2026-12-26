@@ -48,14 +48,12 @@ export const changeTeamDivisionsRequest = z.strictObject({
 });
 
 /** L'entrée de « renommer une équipe » : son nouveau tag, son nouveau nom, ou les deux. */
-export const renameTeamRequest = z
-  .strictObject({
-    organizationId: z.guid(),
-    teamId: z.guid(),
-    tag: teamTag.optional(),
-    name: teamName.optional(),
-  })
-  .refine(({ tag, name }) => tag !== undefined || name !== undefined, 'Rien à changer.');
+export const renameTeamRequest = z.strictObject({
+  organizationId: z.guid(),
+  teamId: z.guid(),
+  tag: teamTag,
+  name: teamName,
+});
 
 /** L'entrée de « archiver une équipe ». */
 export const archiveTeamRequest = z.strictObject({

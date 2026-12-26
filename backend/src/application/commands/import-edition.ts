@@ -104,6 +104,7 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
     await checkEntries(
       repositories,
       organizationId,
+      edition.type,
       converted.entries.map(({ matchNumber, entry }) => ({
         name: `La feuille du match ${String(matchNumber)}`,
         entry,

@@ -2,7 +2,10 @@ import {
   currentTeamText,
   finalConflict,
   isExternal,
+  isSameTeam,
   matchEntryProblems,
+  teamsAreRosters,
+  type EditionType,
   type MatchEntry,
   type Matchup,
 } from '../domain/index.ts';
@@ -47,14 +50,15 @@ export async function editionTakingMatches(
 
 /**
  * Vérifie ces feuilles avant toute écriture : chacune est cohérente
- * (`matchEntryProblems`) et ne cite que des joueurs non fusionnés de
- * l'organisation. La saisie à la main et l'import y passent tous deux, puis
+ * (`matchEntryProblems`), n'oppose pas une équipe permanente à elle-même, même sous
+ * un ancien nom (ADR 0068), et ne cite que des joueurs non fusionnés de l'organisation. La saisie à la main et l'import y passent tous deux, puis
  * écrivent chaque match par la même écriture (`recordDraftMatch`) : ils
  * produisent les mêmes faits (ADR 0022, ADR 0038).
  */
 export async function checkEntries(
-  { players }: Repositories,
+  { players, teams }: Repositories,
   organizationId: string,
+  type: EditionType,
   entries: readonly NamedEntry[],
 ): Promise<void> {
   for (const { name, entry } of entries) {
@@ -63,6 +67,16 @@ export async function checkEntries(
       throw new CommandRejected(
         'conflict',
         `${name} est incomplète ou incohérente (${problems.map((p) => p.kind).join(', ')}).`,
+      );
+    }
+  }
+  const known = teamsAreRosters(type) ? await teams.all(organizationId) : [];
+  for (const { name, entry } of entries) {
+    if (isSameTeam(known, type, entry.teams)) {
+      const [a, b] = entry.teams.map((team) => `« ${team} »`);
+      throw new CommandRejected(
+        'conflict',
+        `${name} oppose une équipe à elle-même : ${a} et ${b}.`,
       );
     }
   }

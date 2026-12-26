@@ -25,7 +25,9 @@ export const correctMatch: Command<CorrectMatchInput, CorrectMatchOutcome> = {
   async run(repositories, { organizationId }, { editionId, matchId, version, ...entry }) {
     const target = { editionId, matchId, version };
     const edition = await editionWithMatch(repositories, organizationId, target);
-    await checkEntries(repositories, organizationId, [{ name: 'La feuille de match', entry }]);
+    await checkEntries(repositories, organizationId, edition.type, [
+      { name: 'La feuille de match', entry },
+    ]);
     const otherFinals = edition.finals.filter((final) => final.matchId !== matchId);
     // Le match était déjà une manche de la finale : c'est un nom d'équipe qu'on corrige.
     const wasFinal = otherFinals.length < edition.finals.length;

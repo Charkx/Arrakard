@@ -146,7 +146,7 @@ describe('les fonctions des équipes', () => {
 
     expect((await rename({ tag: 'nov', name: 'Nova' })).status).toBe(200);
     expect((await rename({})).status).toBe(400);
-    const taken = await rename({ tag: 'ION' });
+    const taken = await rename({ tag: 'ION', name: 'Nova' });
     expect(taken.status).toBe(409);
     expect(await taken.text()).toContain('« ION » est déjà le tag de l’équipe ION · Ionia.');
 
