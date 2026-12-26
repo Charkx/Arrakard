@@ -56,3 +56,7 @@ passages par l'API ordinaire, car ils sont publics (ADR 0031).
 
 > **Précision (2026-12-24, #106).** Une équipe archivée disparaît des listes, mais sa
 > page reste, marquée archivée : ses anciens matchs y mènent encore.
+
+> **Précision (2026-12-26, #235).** Un archivage s'annule (`restoreTeam`) : l'équipe revient
+> avec son historique, mais les passages qu'il a terminés le restent. Les rouvrir effacerait
+> ce qui s'est passé, et un ancien joueur a pu rejoindre une autre équipe depuis.

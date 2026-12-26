@@ -1435,6 +1435,9 @@ export const DEMO_ADMIN: AdminSource = {
         { id: 't-PHA', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
         { id: 't-mar', tag: 'MAR', name: 'Marées', divisions: ['div2'], color: null },
       ],
+      archivedTeams: [
+        { id: 't-emb', tag: 'EMB', name: 'Embruns', divisions: ['div2'], color: null },
+      ],
       players: PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({
         id: playerId,
         nickname,

@@ -73,7 +73,7 @@ export interface AdminSource {
   openSeason(name: string, year: number): Promise<void>;
   /** Clôture une saison : ses notes sont figées. */
   closeSeason(seasonId: string): Promise<void>;
-  /** Les équipes non archivées, et tous les joueurs avec leur passage en cours. */
+  /** Les équipes, les archivées à part, et tous les joueurs avec leur passage en cours. */
   rosters(): Promise<Rosters>;
   /** Crée une équipe ; refuse un tag déjà pris. */
   createTeam(tag: string, name: string, divisions: readonly Division[]): Promise<void>;
@@ -81,8 +81,12 @@ export interface AdminSource {
   transferPlayer(playerId: string, to: RosterPlace | null): Promise<void>;
   /** Donne sa couleur (#rrggbb) à l'écu d'une équipe, ou la retire (null). */
   changeTeamColor(teamId: string, color: string | null): Promise<void>;
+  /** Change les divisions d'une équipe : elle a désormais celles-ci, et elles seules. */
+  changeTeamDivisions(teamId: string, divisions: readonly Division[]): Promise<void>;
   /** Archive une équipe : ses joueurs la quittent. */
   archiveTeam(teamId: string): Promise<void>;
+  /** Restaure une équipe archivée, sans ses anciens joueurs. */
+  restoreTeam(teamId: string): Promise<void>;
   /** Les profils non fusionnés, par pseudo, avec leur compte Discord. */
   profiles(): Promise<AdminProfile[]>;
   /** Fusionne le profil en double dans celui qui reste. */
@@ -191,7 +195,10 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     createTeam: async (tag, name, divisions) => (await source()).createTeam(tag, name, divisions),
     transferPlayer: async (playerId, to) => (await source()).transferPlayer(playerId, to),
     changeTeamColor: async (teamId, color) => (await source()).changeTeamColor(teamId, color),
+    changeTeamDivisions: async (teamId, divisions) =>
+      (await source()).changeTeamDivisions(teamId, divisions),
     archiveTeam: async (teamId) => (await source()).archiveTeam(teamId),
+    restoreTeam: async (teamId) => (await source()).restoreTeam(teamId),
     profiles: async () => (await source()).profiles(),
     mergePlayers: async (absorbedId, keptId) => (await source()).mergePlayers(absorbedId, keptId),
     linkDiscordAccount: async (playerId, discordUserId) =>

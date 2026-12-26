@@ -106,4 +106,27 @@ describe('les fonctions des équipes', () => {
     expect(stints).toHaveLength(1);
     expect(stints[0]?.left_on).not.toBeNull();
   });
+
+  it('laissent l’admin changer les divisions d’une équipe, et la restaurer après l’avoir archivée', async () => {
+    const created = await callFunction(
+      'create-team',
+      { organizationId, tag: 'VNT', name: 'Vent du Sud', divisions: ['div2'] },
+      admin.token,
+    );
+    const { teamId } = (await created.json()) as { teamId: string };
+    const changeDivisions = (divisions: readonly string[]) =>
+      callFunction('change-team-divisions', { organizationId, teamId, divisions }, admin.token);
+    const restore = () => callFunction('restore-team', { organizationId, teamId }, admin.token);
+
+    expect((await changeDivisions(['div1'])).status).toBe(200);
+    expect((await changeDivisions(['div3'])).status).toBe(400);
+    expect((await restore()).status).toBe(409);
+    await callFunction('archive-team', { organizationId, teamId }, admin.token);
+    expect((await changeDivisions(['div2'])).status).toBe(409);
+    expect((await restore()).status).toBe(200);
+
+    const [team] = await sql<{ divisions: string[]; archived: boolean }[]>`
+      select divisions, archived_at is not null as archived from teams where id = ${teamId}`;
+    expect(team).toEqual({ divisions: ['div1'], archived: false });
+  });
 });

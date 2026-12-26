@@ -25,12 +25,12 @@ import { useCommand } from './useCommand.ts';
 
 const readRosters = (admin: AdminSource) => admin.rosters();
 
-/** Les équipes et leurs rosters : créer, colorer, transférer, archiver (cas d'usage A4, ADR 0033). */
+/** Les équipes et leurs rosters : créer, modifier, transférer, archiver, restaurer (cas d'usage A4, ADR 0033). */
 export function TeamsPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readRosters);
   usePageTitle(t('admin.teams.title'));
-  // Une équipe archivée emporte sa fiche et son bouton : le clavier repart de la liste.
+  // Une équipe archivée ou restaurée emporte son bouton : le clavier repart de la liste.
   const list = useLostFocus<HTMLDivElement>(
     state.status === 'ready' ? state.data.teams.length : undefined,
   );
@@ -71,6 +71,9 @@ export function TeamsPage() {
               ))
             )}
           </div>
+          {state.data.archivedTeams.length > 0 && (
+            <ArchivedTeamsPanel teams={state.data.archivedTeams} onChanged={reload} />
+          )}
         </>
       )}
     </LoadArea>
@@ -82,7 +85,7 @@ function CreateTeamPanel({ onChanged }: { readonly onChanged: () => void }) {
   const admin = useAdminSource();
   const [tag, setTag] = useState('');
   const [name, setName] = useState('');
-  const [divisions, setDivisions] = useState<Division[]>([]);
+  const [divisions, setDivisions] = useState<readonly Division[]>([]);
   const { busy, failure, send } = useCommand(onChanged);
 
   const create = (event: SyntheticEvent) => {
@@ -125,25 +128,7 @@ function CreateTeamPanel({ onChanged }: { readonly onChanged: () => void }) {
               }}
             />
           </label>
-          <fieldset className="admin-checks">
-            <legend>{t('admin.teams.divisions')}</legend>
-            {(['div1', 'div2'] as const).map((division) => (
-              <label key={division}>
-                <input
-                  type="checkbox"
-                  checked={divisions.includes(division)}
-                  onChange={(e) => {
-                    setDivisions((current) =>
-                      e.target.checked
-                        ? [...current, division]
-                        : current.filter((d) => d !== division),
-                    );
-                  }}
-                />
-                {t(`lb.division.${division}`)}
-              </label>
-            ))}
-          </fieldset>
+          <DivisionChecks divisions={divisions} onChange={setDivisions} />
           <button type="submit" className="auth-button" aria-disabled={busy}>
             {t('admin.teams.createButton')}
           </button>
@@ -151,6 +136,37 @@ function CreateTeamPanel({ onChanged }: { readonly onChanged: () => void }) {
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
     </section>
+  );
+}
+
+const DIVISIONS: readonly Division[] = ['div1', 'div2'];
+
+/** Les divisions d'une équipe, à cocher. Elles se suivent toujours dans le même ordre. */
+function DivisionChecks({
+  divisions,
+  onChange,
+}: {
+  readonly divisions: readonly Division[];
+  readonly onChange: (divisions: readonly Division[]) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset className="admin-checks">
+      <legend>{t('admin.teams.divisions')}</legend>
+      {DIVISIONS.map((division) => (
+        <label key={division}>
+          <input
+            type="checkbox"
+            checked={divisions.includes(division)}
+            onChange={(e) => {
+              const { checked } = e.target;
+              onChange(DIVISIONS.filter((d) => (d === division ? checked : divisions.includes(d))));
+            }}
+          />
+          {t(`lb.division.${division}`)}
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -303,6 +319,7 @@ function TeamCard({
             ))}
           </ul>
         )}
+        <TeamDivisionsForm team={team} onChanged={onChanged} />
         <TeamColorForm team={team} onChanged={onChanged} />
         {confirming ? (
           <Confirmation
@@ -330,6 +347,48 @@ function TeamCard({
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
     </section>
+  );
+}
+
+/** Les divisions d'une équipe : la faire monter, descendre, ou n'en garder aucune. */
+function TeamDivisionsForm({
+  team,
+  onChanged,
+}: {
+  readonly team: AdminTeam;
+  readonly onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  const admin = useAdminSource();
+  /** Ce que l'admin a coché, ou undefined tant qu'il n'a touché à rien. */
+  const [chosen, setChosen] = useState<readonly Division[]>();
+  const { busy, failure, send, clearFailure } = useCommand(onChanged);
+  const divisions = chosen ?? team.divisions;
+  const changed = DIVISIONS.some((d) => divisions.includes(d) !== team.divisions.includes(d));
+
+  return (
+    <>
+      <form
+        className="admin-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (changed) send(() => admin.changeTeamDivisions(team.id, divisions));
+        }}
+      >
+        <DivisionChecks
+          divisions={divisions}
+          onChange={(next) => {
+            clearFailure();
+            setChosen(next);
+          }}
+        />
+        <button type="submit" className="auth-button" aria-disabled={busy || !changed}>
+          {t('admin.teams.divisionsSave')}
+        </button>
+      </form>
+      {changed && <p className="admin-lead">{t('admin.teams.divisionsEffect')}</p>}
+      {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+    </>
   );
 }
 
@@ -405,5 +464,78 @@ function TeamColorForm({
       {unreadable && <p role="alert">{t('admin.teams.colorTooDark')}</p>}
       {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
     </>
+  );
+}
+
+/** Les équipes archivées : on ne peut que les restaurer. */
+function ArchivedTeamsPanel({
+  teams,
+  onChanged,
+}: {
+  readonly teams: readonly AdminTeam[];
+  readonly onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <section className="admin-panel" aria-label={t('admin.teams.archived')}>
+      <h2 className="admin-season-title">{t('admin.teams.archived')}</h2>
+      <div className="admin-panel-body">
+        <ul className="admin-roster">
+          {teams.map((team) => (
+            <ArchivedTeam key={team.id} team={team} onChanged={onChanged} />
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function ArchivedTeam({
+  team,
+  onChanged,
+}: {
+  readonly team: AdminTeam;
+  readonly onChanged: () => void;
+}) {
+  const { t } = useI18n();
+  const admin = useAdminSource();
+  const [confirming, setConfirming] = useState(false);
+  const { ref: restoreButton, giveBack } = useFocusReturn();
+  const { busy, failure, send } = useCommand(onChanged);
+  /** Le bouton revient, et le focus avec lui. */
+  const close = () => {
+    giveBack();
+    setConfirming(false);
+  };
+
+  return (
+    <li className="admin-archived-team">
+      <span>{`${team.tag} · ${team.name}`}</span>
+      {confirming ? (
+        <Confirmation
+          confirmLabel={t('admin.teams.restoreYes')}
+          busy={busy}
+          onConfirm={() => {
+            send(() => admin.restoreTeam(team.id), close);
+          }}
+          onCancel={close}
+        >
+          <p>{t('admin.teams.restoreConfirm', { team: team.tag })}</p>
+        </Confirmation>
+      ) : (
+        <button
+          ref={restoreButton}
+          type="button"
+          className="auth-button auth-button-secondary"
+          aria-label={t('admin.teams.restoreLabel', { team: team.tag })}
+          onClick={() => {
+            setConfirming(true);
+          }}
+        >
+          {t('admin.teams.restore')}
+        </button>
+      )}
+      {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
+    </li>
   );
 }
