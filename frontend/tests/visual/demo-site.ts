@@ -717,9 +717,9 @@ export const DEMO_SITE: SiteData = {
       { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
       { kind: 'bestDuo', playerIds: ['p-PHA-0', 'p-lanterne'], games: 6, wins: 5 },
     ],
-    winnerNames: new Map([
-      ...entries.map((e) => [e.playerId, e.nickname] as const),
-      ['p-epave', 'Épave'],
+    winners: new Map([
+      ...entries.map((e) => [e.playerId, { nickname: e.nickname, archived: false }] as const),
+      ['p-epave', { nickname: 'Épave', archived: false }],
     ]),
   },
   reviews: {
@@ -1078,11 +1078,8 @@ const HOME: HomeData = {
   players: entries,
   plannedEndDate: '2026-12-31',
   lastRecap: HOME_RECAP,
-  playedEditions: [
-    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
-    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
-    { matchCount: 12, eventMvpPlayerId: null },
-  ],
+  playedEditions: [{ matchCount: 7 }, { matchCount: 7 }, { matchCount: 12 }],
+  mostEventMvps: { playerId: 'p-epave', nickname: 'Épave', archived: false, titles: 2 },
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
   scheduledMatches: SCHEDULED,
   seasonUnread: false,
@@ -1127,6 +1124,7 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
     editions: HOME.editions.filter((edition) => edition !== HOME_LEAGUE),
     players: [],
     playedEditions: [],
+    mostEventMvps: null,
     league: null,
   },
   'sans-recap': { ...HOME, lastRecap: null },

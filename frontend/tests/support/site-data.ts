@@ -413,7 +413,7 @@ const NO_ALBUM: AlbumData = {
   season: null,
   players: [],
   rewards: [],
-  winnerNames: new Map(),
+  winners: new Map(),
 };
 
 /** L'album de la saison 2, close, sans carte ni récompense. */
@@ -511,6 +511,7 @@ export function inMemorySource({
             plannedEndDate: null,
             lastRecap: null,
             playedEditions: [],
+            mostEventMvps: null,
             league: null,
             scheduledMatches: [],
             seasonUnread: false,

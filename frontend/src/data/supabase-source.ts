@@ -25,6 +25,7 @@ import type {
   AlbumReward,
   AlbumSeason,
   PlayerSeasonReview,
+  RewardWinner,
 } from '../features/album/album.ts';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
@@ -159,25 +160,55 @@ async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData
   const [editions, season, lastRecap, scheduledMatches] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
-    loadHomeSeason(client, slug).catch(() => ({ ...NO_SEASON, seasonUnread: true })),
+    loadHomeSeason(client, slug, organizationPromise).catch(() => ({
+      ...NO_SEASON,
+      seasonUnread: true,
+    })),
     loadLastRecap(client, organizationPromise).catch(() => null),
     organizationPromise.then((organization) => loadScheduledMatches(client, organization)),
   ]);
   return { ...editions, ...season, lastRecap, scheduledMatches };
 }
 
-type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate' | 'seasonUnread'>;
+type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate' | 'mostEventMvps' | 'seasonUnread'>;
 
-const NO_SEASON: HomeSeason = { players: [], plannedEndDate: null, seasonUnread: false };
+const NO_SEASON: HomeSeason = {
+  players: [],
+  plannedEndDate: null,
+  mostEventMvps: null,
+  seasonUnread: false,
+};
 
-async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
+async function loadHomeSeason(
+  client: PostgrestClient,
+  slug: string,
+  organizationPromise: Promise<string>,
+): Promise<HomeSeason> {
   const season = await findActiveSeason(client, slug);
   if (!season) return NO_SEASON;
+  const [players, mostEventMvps] = await Promise.all([
+    loadEntries(client, season.id),
+    // Un record de moins : sans lui, la saison s'affiche quand même.
+    loadMostEventMvps(client, organizationPromise, season.id).catch(() => null),
+  ]);
   return {
-    players: await loadEntries(client, season.id),
+    players,
     plannedEndDate: season.planned_end_date,
+    mostEventMvps,
     seasonUnread: false,
   };
+}
+
+/** Le roi des MVP, lu là où l'album le lit : les deux pages nomment le même joueur. */
+async function loadMostEventMvps(
+  client: PostgrestClient,
+  organizationPromise: Promise<string>,
+  seasonId: string,
+): Promise<HomeData['mostEventMvps']> {
+  const { rewards, winners } = await loadRewards(client, await organizationPromise, seasonId);
+  const reward = rewards.find((row) => row.kind === 'mostEventMvps');
+  const winner = reward && winners.get(reward.playerId);
+  return winner ? { playerId: reward.playerId, ...winner, titles: reward.titles } : null;
 }
 
 async function loadHomeEditions(
@@ -194,39 +225,17 @@ async function loadHomeEditions(
   if (rows.error) throw rows.error;
   // Une saison ouverte est la saison active (glossaire).
   const inSeason = rows.data.filter((row) => row.season_status === 'open');
-  const [eventMvps, league] = await Promise.all([
-    loadEventMvps(client, organization),
-    // Un module de plus : sans lui, l'accueil s'affiche quand même.
-    loadOngoingLeague(client, organization, inSeason.map(toHeader))
-      .then((found) => ({ league: found, leagueUnread: false }))
-      .catch(() => ({ league: null, leagueUnread: true })),
-  ]);
+  // Un module de plus : sans lui, l'accueil s'affiche quand même.
+  const league = await loadOngoingLeague(client, organization, inSeason.map(toHeader))
+    .then((found) => ({ league: found, leagueUnread: false }))
+    .catch(() => ({ league: null, leagueUnread: true }));
   return {
     editions: rows.data.map(toHeader),
     playedEditions: inSeason
       .filter((row) => row.match_count > 0)
-      .map((row) => ({
-        matchCount: row.match_count,
-        eventMvpPlayerId: eventMvps.get(row.edition_id) ?? null,
-      })),
+      .map((row) => ({ matchCount: row.match_count })),
     ...league,
   };
-}
-
-/** Le MVP de soirée de chaque édition, par identifiant : la vue ne donne que son pseudo. */
-async function loadEventMvps(
-  client: PostgrestClient,
-  organization: string,
-): Promise<ReadonlyMap<string, string>> {
-  const rows = await client
-    .from('editions')
-    .select('id, event_mvp_player_id')
-    .eq('organization_id', organization)
-    .not('event_mvp_player_id', 'is', null)
-    .overrideTypes<{ id: string; event_mvp_player_id: string }[], { merge: false }>();
-  // Un record de moins : sans eux, l'accueil s'affiche quand même.
-  if (rows.error) return new Map();
-  return new Map(rows.data.map((row) => [row.id, row.event_mvp_player_id]));
 }
 
 /** La ligue en cours, ses matchs publiés et les équipes ; null s'il n'y en a pas. */
@@ -392,7 +401,7 @@ async function loadAlbum(
   const seasons = rows.data.toSorted(compareLatestSeasonFirst).map(toAlbumSeason);
   const season = seasonId === null ? seasons[0] : seasons.find((s) => s.seasonId === seasonId);
   if (!season) {
-    return { seasons, season: null, players: [], rewards: [], winnerNames: new Map() };
+    return { seasons, season: null, players: [], rewards: [], winners: new Map() };
   }
 
   const [players, rewards] = await Promise.all([
@@ -406,7 +415,7 @@ async function loadAlbum(
     season,
     players,
     rewards: rewards?.rewards ?? null,
-    winnerNames: rewards?.winnerNames ?? new Map(),
+    winners: rewards?.winners ?? new Map(),
   };
 }
 
@@ -427,14 +436,14 @@ const toAlbumSeason = (row: SeasonRow): AlbumSeason => ({
   plannedEndDate: row.planned_end_date ?? null,
 });
 
-/** Les récompenses d'une saison, dans l'ordre de l'album, et le pseudo de leurs gagnants. */
+/** Les récompenses d'une saison, dans l'ordre de l'album, et leurs gagnants. */
 async function loadRewards(
   client: PostgrestClient,
   organization: string,
   seasonId: string,
 ): Promise<{
   readonly rewards: readonly AlbumReward[];
-  readonly winnerNames: ReadonlyMap<string, string>;
+  readonly winners: ReadonlyMap<string, RewardWinner>;
 }> {
   const rows = await client
     .from('season_rewards')
@@ -443,25 +452,25 @@ async function loadRewards(
     .eq('season_id', seasonId)
     .overrideTypes<SeasonRewardRow[], { merge: false }>();
   if (rows.error) throw rows.error;
-  if (rows.data.length === 0) return { rewards: [], winnerNames: new Map() };
+  if (rows.data.length === 0) return { rewards: [], winners: new Map() };
 
   const names = await client
     .from('players')
-    .select('id, nickname')
+    .select('id, nickname, archived')
     .in(
       'id',
       rows.data.flatMap((row) =>
         row.kind === 'bestDuo' ? [row.player_id, row.partner_id] : [row.player_id],
       ),
     )
-    .overrideTypes<{ id: string; nickname: string }[], { merge: false }>();
+    .overrideTypes<(RewardWinner & { id: string })[], { merge: false }>();
   if (names.error) throw names.error;
 
   return {
     rewards: SEASON_REWARD_KINDS.flatMap((kind) =>
       rows.data.filter((row) => row.kind === kind).map(toReward),
     ),
-    winnerNames: new Map(names.data.map((player) => [player.id, player.nickname])),
+    winners: new Map(names.data.map(({ id, ...winner }) => [id, winner])),
   };
 }
 
