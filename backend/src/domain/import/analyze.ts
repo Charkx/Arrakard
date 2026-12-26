@@ -1,7 +1,9 @@
 import { countBy, mostFrequent } from '../counting.ts';
 import { compareNames, normalizeAlias, splitTeamTag } from '../identity/names.ts';
 import type { DirectoryPlayer } from '../identity/resolve.ts';
+import type { TeamFact } from '../facts.ts';
 import { teamKey } from '../match/entry.ts';
+import { teamKnownAs } from '../team/rename.ts';
 import type { StatsSheet } from './stats-sheet.ts';
 
 export type RosterStatus = 'starter' | 'sub' | 'coach';
@@ -14,13 +16,18 @@ export interface ImportPlayer extends DirectoryPlayer {
 
 export interface ImportContext {
   readonly players: readonly ImportPlayer[];
-  readonly knownTeamTags: readonly string[];
+  /** Toutes les équipes de l'organisation, archivées comprises. */
+  readonly teams: readonly TeamFact[];
   /**
    * true pour une ligue ou un tournoi : les équipes de la feuille sont des
    * rosters. false pour un In House : ce sont des équipes éphémères.
    */
   readonly teamsAreRosters: boolean;
 }
+
+/** Une équipe porte-t-elle exactement ce tag ? */
+export const isTeamTag = ({ teams }: Pick<ImportContext, 'teams'>, tag: string): boolean =>
+  teams.some((team) => team.tag === tag);
 
 /** Un pseudo distinct de la feuille, et ses matchs. */
 export interface SheetName {
@@ -33,7 +40,7 @@ export interface SheetName {
 /** Ce que la feuille contient, avant toute décision de l'admin. */
 export interface ImportAnalysis {
   readonly names: readonly SheetName[];
-  /** Le tag que désigne chaque nom d'équipe de la feuille, casse ignorée ; vide en In House. */
+  /** Le tag actuel que désigne chaque nom d'équipe de la feuille ; vide en In House. */
   readonly teamTags: ReadonlyMap<string, string>;
   readonly unknownTeams: readonly {
     readonly teamTag: string;
@@ -48,7 +55,7 @@ export interface ImportAnalysis {
  */
 export function analyzeImport(sheet: StatsSheet, context: ImportContext): ImportAnalysis {
   const teamTags = context.teamsAreRosters
-    ? collectTeamTags(sheet, context.knownTeamTags)
+    ? collectTeamTags(sheet, context.teams)
     : new Map<string, string>();
   const names = collectNames(sheet, teamTags, context);
   return {
@@ -63,13 +70,13 @@ export function analyzeImport(sheet: StatsSheet, context: ImportContext): Import
 /**
  * Pseudo d'une performance de la feuille, et sa clé (graphie normalisée) qui
  * identifie un nom dans l'analyse et dans les décisions de l'admin. Le préfixe retiré est une
- * équipe connue ou écrite dans la feuille ; ou celle de la ligne dans une autre casse, sauf si
+ * équipe connue, par son tag actuel ou ancien, ou écrite dans la feuille ; ou celle de la ligne dans une autre casse, sauf si
  * le pseudo entier est celui d'un joueur connu.
  */
 export function nameOf(
   side: { readonly rawName: string; readonly team: string },
   teamTags: ImportAnalysis['teamTags'],
-  { knownTeamTags, players }: ImportContext,
+  { teams, players }: ImportContext,
 ): { nickname: string; key: string } {
   const [prefix = ''] = side.rawName.trim().split(/\s/);
   const isKnownPlayer = () => {
@@ -78,7 +85,7 @@ export function nameOf(
   };
   const isTeam =
     prefix === side.team ||
-    knownTeamTags.includes(prefix) ||
+    teams.some(({ tag, formerTags }) => tag === prefix || formerTags.includes(prefix)) ||
     teamTags.has(prefix) ||
     (teamKey(prefix) === teamKey(side.team) && !isKnownPlayer());
   const { nickname } = splitTeamTag(side.rawName, new Set(isTeam ? [prefix] : []));
@@ -124,21 +131,22 @@ function collectNames(
 
 /**
  * Le tag que désigne chaque nom d'équipe écrit dans la feuille, vainqueurs compris : celui de
- * l'équipe connue, sinon la graphie la plus fréquente. La casse ne distingue pas deux équipes.
+ * l'équipe connue sous ce tag ou ce nom, actuel ou ancien (ADR 0068), sinon la graphie la plus
+ * fréquente. La casse ne distingue pas deux équipes.
  */
 function collectTeamTags(
   sheet: StatsSheet,
-  knownTeamTags: readonly string[],
+  teams: ImportContext['teams'],
 ): ReadonlyMap<string, string> {
   const written = countBy([
     ...sheet.matches.flatMap((m) => m.lines.flatMap((line) => line.sides.map((s) => s.team))),
     ...sheet.matches.map((m) => m.winnerTeam),
   ]);
   const tagOf = (team: string): string => {
-    if (knownTeamTags.includes(team)) return team;
+    if (isTeamTag({ teams }, team)) return team;
     const isSameTeam = (other: string) => teamKey(other) === teamKey(team);
     return (
-      knownTeamTags.find(isSameTeam) ??
+      teamKnownAs(teams, team)?.team.tag ??
       mostFrequent(new Map([...written].filter(([other]) => isSameTeam(other))))
     );
   };
@@ -149,7 +157,7 @@ function collectTeamTags(
 export const teamTagOf = (teamTags: ImportAnalysis['teamTags'], team: string): string =>
   teamTags.get(team) ?? team;
 
-/** Toute équipe de la feuille qu'aucun tag connu ne désigne, même écrite dans un seul match, avec ses joueurs. */
+/** Toute équipe de la feuille qui n'est pas connue, même écrite dans un seul match, avec ses joueurs. */
 function detectUnknownTeams(
   sheet: StatsSheet,
   names: readonly SheetName[],
@@ -161,7 +169,7 @@ function detectUnknownTeams(
   for (const side of sheet.matches.flatMap((m) => m.lines.flatMap((line) => line.sides))) {
     const tag = teamTagOf(teamTags, side.team);
     // Sans nom d'équipe, il n'y a rien à créer ni à relier : l'enregistrement refusera le match.
-    if (teamKey(tag) === '' || context.knownTeamTags.includes(tag)) continue;
+    if (teamKey(tag) === '' || isTeamTag(context, tag)) continue;
     const { nickname, key } = nameOf(side, teamTags, context);
     const nicknames = nicknamesByTeam.get(tag) ?? new Set<string>();
     nicknamesByTeam.set(tag, nicknames.add(nicknameByKey.get(key) ?? nickname));

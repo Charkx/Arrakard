@@ -75,6 +75,7 @@ function serving(form: EditionForm = IH) {
     changeTeamColor: refused,
     changeTeamDivisions: refused,
     archiveTeam: refused,
+    renameTeam: refused,
     restoreTeam: refused,
     profiles: refused,
     mergePlayers: refused,

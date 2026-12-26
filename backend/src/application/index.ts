@@ -139,6 +139,8 @@ export type {
 } from './commands/change-team-divisions.ts';
 export { archiveTeam } from './commands/archive-team.ts';
 export type { ArchiveTeamInput, ArchiveTeamOutcome } from './commands/archive-team.ts';
+export { renameTeam } from './commands/rename-team.ts';
+export type { RenameTeamInput, RenameTeamOutcome } from './commands/rename-team.ts';
 export { restoreTeam } from './commands/restore-team.ts';
 export type { RestoreTeamInput, RestoreTeamOutcome } from './commands/restore-team.ts';
 export type {
@@ -151,7 +153,7 @@ export type {
 } from './teams.ts';
 export type { NewSeason, SeasonRepository, SeasonState, SeasonStatus } from './seasons.ts';
 export type { PublishEditionInput, PublishEditionOutcome } from './commands/publish-edition.ts';
-export { rulingOf, toFacts, toPublicationFact } from './facts.ts';
+export { rulingOf, toFacts, toPublicationFact, toTeamFact } from './facts.ts';
 export type {
   EditionParticipantRow,
   EditionRow,

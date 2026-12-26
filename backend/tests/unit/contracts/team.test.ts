@@ -4,6 +4,7 @@ import {
   changeTeamColorRequest,
   changeTeamDivisionsRequest,
   createTeamRequest,
+  renameTeamRequest,
   restoreTeamRequest,
   transferPlayerRequest,
 } from '#contracts/team.ts';
@@ -94,6 +95,28 @@ describe('changeTeamDivisionsRequest', () => {
     ['des divisions absentes', undefined],
   ])('refuse %s', (_case, divisions) => {
     expect(withDivisions(divisions).success).toBe(false);
+  });
+});
+
+describe('renameTeamRequest', () => {
+  const rename = (request: object) =>
+    renameTeamRequest.safeParse({ organizationId: ORGANIZATION, teamId: ID, ...request });
+
+  it('accepte un tag et un nom, mis en forme comme à la création', () => {
+    expect(rename({ tag: ' nov ', name: ' Nova ' }).data).toMatchObject({
+      tag: 'NOV',
+      name: 'Nova',
+    });
+  });
+
+  it.each([
+    ['un tag sans nom', { tag: 'NOV' }],
+    ['un nom sans tag', { name: 'Nova' }],
+    ['un tag mal formé', { tag: 'N', name: 'Nova' }],
+    ['un nom vide', { tag: 'NOV', name: '  ' }],
+    ['un nom trop long', { tag: 'NOV', name: 'a'.repeat(81) }],
+  ])('refuse %s', (_case, request) => {
+    expect(rename(request).success).toBe(false);
   });
 });
 

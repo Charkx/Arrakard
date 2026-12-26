@@ -25,8 +25,7 @@ export interface PlayerRepository {
   /**
    * Ce que l'import doit savoir pour rattacher les pseudos d'un fichier
    * (`analyzeImport`) : les joueurs non fusionnés, avec leur pseudo et leurs
-   * alias, leur équipe et leur statut actuels ; et les tags de toutes les
-   * équipes, archivées comprises.
+   * alias, leur équipe et leur statut actuels.
    */
   importDirectory(organizationId: string): Promise<ImportDirectory>;
   /** Crée un joueur de ce pseudo, sans alias ni équipe, et rend son identifiant. */
@@ -45,17 +44,8 @@ export interface PlayerRepository {
   ): Promise<void>;
 }
 
-/** Les joueurs et les équipes connus, tels que l'import les voit. */
+/** Les joueurs connus, tels que l'import les voit. */
 export interface ImportDirectory {
   /** Les joueurs non fusionnés ; leurs alias commencent par leur pseudo. */
   readonly players: readonly ImportPlayer[];
-  /** Toutes les équipes, archivées comprises. */
-  readonly teams: readonly DirectoryTeam[];
-}
-
-/** Une équipe, telle que l'import la voit. */
-export interface DirectoryTeam {
-  readonly id: string;
-  readonly tag: string;
-  readonly archived: boolean;
 }

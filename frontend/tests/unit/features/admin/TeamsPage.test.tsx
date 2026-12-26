@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
-import type { Rosters } from '#src/features/admin/teams.ts';
+import type { AdminTeam, Rosters } from '#src/features/admin/teams.ts';
 import { NOBODY, openSite } from '#support/render.tsx';
 import { press } from '#support/press.ts';
 
@@ -61,6 +61,7 @@ function serving(rosters: Rosters = ROSTERS) {
     changeTeamColor: vi.fn(() => Promise.resolve()),
     changeTeamDivisions: vi.fn(() => Promise.resolve()),
     archiveTeam: vi.fn(() => Promise.resolve()),
+    renameTeam: vi.fn(() => Promise.resolve()),
     restoreTeam: vi.fn(() => Promise.resolve()),
     profiles: refused,
     mergePlayers: refused,
@@ -404,6 +405,110 @@ describe('la page des équipes', () => {
     await vi.waitFor(() => {
       expect(admin.rosters).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('renommer une équipe', () => {
+  const panel = () => screen.findByRole('region', { name: 'Renommer une équipe' });
+  const type = (form: HTMLElement, label: string, value: string) =>
+    fireEvent.change(within(form).getByLabelText(label), { target: { value } });
+  const valueOf = (form: HTMLElement, label: string) =>
+    within(form).getByLabelText<HTMLInputElement | HTMLSelectElement>(label).value;
+
+  it('part du nom et du tag actuels de l’équipe choisie', async () => {
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin: serving() });
+
+    const form = await panel();
+    type(form, 'Nouveau nom', 'Brouillon');
+    type(form, 'Équipe à renommer', 't-vnt');
+
+    expect(valueOf(form, 'Nouveau nom')).toBe('Vent du Sud');
+    expect(valueOf(form, 'Nouveau tag (2 à 4 lettres)')).toBe('VNT');
+  });
+
+  it('demande confirmation avant d’envoyer, et dit ce que deviennent l’ancien tag et l’ancien nom', async () => {
+    const admin = serving();
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+
+    const form = await panel();
+    type(form, 'Nouveau nom', ' Arrakis Nova ');
+    type(form, 'Nouveau tag (2 à 4 lettres)', 'nova');
+    press(within(form).getByRole('button', { name: 'Renommer' }));
+
+    expect(
+      within(form).getByText(/^Renommer ARK · Arrakis en NOVA · Arrakis Nova \?.*réservés/),
+    ).toBeTruthy();
+    expect(admin.renameTeam).not.toHaveBeenCalled();
+
+    press(within(form).getByRole('button', { name: 'Oui, renommer' }));
+
+    await vi.waitFor(() => {
+      expect(admin.rosters).toHaveBeenCalledTimes(2);
+    });
+    expect(admin.renameTeam).toHaveBeenCalledExactlyOnceWith('t-ark', 'NOVA', 'Arrakis Nova');
+  });
+
+  it('garde l’équipe renommée dans le menu, même si la liste se retrie', async () => {
+    const [ark, vnt] = ROSTERS.teams as [AdminTeam, AdminTeam];
+    const admin = {
+      ...serving(),
+      rosters: vi
+        .fn<AdminSource['rosters']>()
+        .mockResolvedValueOnce(ROSTERS)
+        .mockResolvedValue({ ...ROSTERS, teams: [vnt, { ...ark, tag: 'ZED', name: 'Zed' }] }),
+    };
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+
+    const form = await panel();
+    type(form, 'Nouveau nom', 'Zed');
+    type(form, 'Nouveau tag (2 à 4 lettres)', 'ZED');
+    press(within(form).getByRole('button', { name: 'Renommer' }));
+    press(within(form).getByRole('button', { name: 'Oui, renommer' }));
+
+    await screen.findByRole('region', { name: 'ZED · Zed' });
+    expect(valueOf(form, 'Équipe à renommer')).toBe('t-ark');
+    expect(valueOf(form, 'Nouveau nom')).toBe('Zed');
+    expect(document.activeElement).toBe(within(form).getByRole('button', { name: 'Renommer' }));
+  });
+
+  it('dit pourquoi le serveur refuse, et rend la saisie quand on annule', async () => {
+    const admin = {
+      ...serving(),
+      renameTeam: () => Promise.reject(new CommandFailed('« VNT » est déjà le tag de l’équipe.')),
+    };
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin });
+
+    const form = await panel();
+    type(form, 'Nouveau tag (2 à 4 lettres)', 'VNT');
+    press(within(form).getByRole('button', { name: 'Renommer' }));
+    press(within(form).getByRole('button', { name: 'Oui, renommer' }));
+
+    expect((await within(form).findByRole('alert')).textContent).toContain(
+      '« VNT » est déjà le tag de l’équipe.',
+    );
+    press(within(form).getByRole('button', { name: 'Annuler' }));
+
+    expect(within(form).queryByRole('alert')).toBeNull();
+    expect(valueOf(form, 'Nouveau tag (2 à 4 lettres)')).toBe('VNT');
+  });
+
+  it('ne demande rien quand ni le nom ni le tag ne changent', async () => {
+    openSite('/admin/teams', { auth: authAs(ADMIN), admin: serving() });
+
+    const form = await panel();
+    press(within(form).getByRole('button', { name: 'Renommer' }));
+
+    expect(within(form).queryByRole('button', { name: 'Oui, renommer' })).toBeNull();
+  });
+
+  it('ne se propose pas quand aucune équipe n’est active', async () => {
+    openSite('/admin/teams', {
+      auth: authAs(ADMIN),
+      admin: serving({ ...ROSTERS, teams: [], players: [] }),
+    });
+
+    await screen.findByText('Aucune équipe pour l’instant.');
+    expect(screen.queryByRole('region', { name: 'Renommer une équipe' })).toBeNull();
   });
 });
 

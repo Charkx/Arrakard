@@ -1,7 +1,17 @@
-import { finalConflict, isExternal, matchEntryProblems, type MatchEntry } from '../domain/index.ts';
+import {
+  currentTeamText,
+  finalConflict,
+  isExternal,
+  isSameTeam,
+  matchEntryProblems,
+  teamsAreRosters,
+  type EditionType,
+  type MatchEntry,
+  type Matchup,
+} from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
 import { checkVersion } from './edition-checks.ts';
-import type { EditionState, FinalMatch } from './editions.ts';
+import type { EditionState } from './editions.ts';
 
 /** Une feuille de match, et comment la nommer si elle est refusée (« La feuille du match 3 »). */
 export interface NamedEntry {
@@ -40,14 +50,16 @@ export async function editionTakingMatches(
 
 /**
  * Vérifie ces feuilles avant toute écriture : chacune est cohérente
- * (`matchEntryProblems`) et ne cite que des joueurs non fusionnés de
+ * (`matchEntryProblems`), n'oppose pas une équipe permanente à elle-même, même
+ * sous un ancien nom (ADR 0068), et ne cite que des joueurs non fusionnés de
  * l'organisation. La saisie à la main et l'import y passent tous deux, puis
  * écrivent chaque match par la même écriture (`recordDraftMatch`) : ils
  * produisent les mêmes faits (ADR 0022, ADR 0038).
  */
 export async function checkEntries(
-  { players }: Repositories,
+  { players, teams }: Repositories,
   organizationId: string,
+  type: EditionType,
   entries: readonly NamedEntry[],
 ): Promise<void> {
   for (const { name, entry } of entries) {
@@ -56,6 +68,16 @@ export async function checkEntries(
       throw new CommandRejected(
         'conflict',
         `${name} est incomplète ou incohérente (${problems.map((p) => p.kind).join(', ')}).`,
+      );
+    }
+  }
+  const known = teamsAreRosters(type) ? await teams.all(organizationId) : [];
+  for (const { name, entry } of entries) {
+    if (isSameTeam(known, type, entry.teams)) {
+      const [a, b] = entry.teams.map((team) => `« ${team} »`);
+      throw new CommandRejected(
+        'conflict',
+        `${name} oppose une équipe à elle-même : ${a} et ${b}.`,
       );
     }
   }
@@ -73,18 +95,26 @@ export async function checkEntries(
 
 /**
  * Refuse une finale qui n'oppose pas toujours les deux mêmes équipes
- * (ADR 0047), en comptant `finals`, les matchs déjà marqués de l'édition.
+ * (ADR 0047), en comptant `finals`, les matchs déjà marqués de l'édition. Une
+ * équipe renommée entre deux manches reste la même (ADR 0068).
  * `advice` dit à l'admin comment s'en sortir.
  */
-export function checkFinal(
-  finals: readonly FinalMatch[],
+export async function checkFinal(
+  { teams }: Repositories,
+  organizationId: string,
+  { type, finals }: Pick<EditionState, 'type' | 'finals'>,
   entries: readonly Pick<MatchEntry, 'teams' | 'isFinal'>[],
   advice?: string,
-): void {
+): Promise<void> {
   const added = entries.filter((entry) => entry.isFinal === true).map((entry) => entry.teams);
   // Rien de neuf à vérifier : les matchs déjà marqués ne bloquent pas les autres.
   if (added.length === 0) return;
-  const conflict = finalConflict([...finals.map((final) => final.teams), ...added]);
+  const known = await teams.all(organizationId);
+  const current = ([a, b]: Matchup): Matchup => [
+    currentTeamText(known, type, a),
+    currentTeamText(known, type, b),
+  ];
+  const conflict = finalConflict([...finals.map((final) => final.teams), ...added].map(current));
   if (conflict === null) return;
   const matchups = conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
   throw new CommandRejected(
