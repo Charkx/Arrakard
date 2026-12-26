@@ -175,13 +175,9 @@ describe('les records de la saison', () => {
     seasonRecords(...args).map(({ kind, nickname, value }) => [kind, nickname, value]);
 
   it('donne le meilleur de chaque mesure ; à égalité, le mieux classé', () => {
-    const editions = [
-      { matchCount: 7, eventMvpPlayerId: 'p-2' },
-      { matchCount: 7, eventMvpPlayerId: 'p-2' },
-      { matchCount: 7, eventMvpPlayerId: 'p-1' },
-    ];
+    const king = { playerId: 'p-2', nickname: 'Hauban', archived: false, titles: 2 };
 
-    expect(recordsOf([HAUBAN, LANTERNE], editions)).toEqual([
+    expect(recordsOf([HAUBAN, LANTERNE], king)).toEqual([
       ['kda', 'Lanterne', 5],
       ['eventMvps', 'Hauban', 2],
       ['winrate', 'Lanterne', 60],
@@ -196,31 +192,20 @@ describe('les records de la saison', () => {
       anEntry({ ...HAUBAN, playerId: 'p-3', nickname: 'Archivé', kda: 20, archived: true }),
     ];
 
-    expect(recordsOf(players, [])[0]).toEqual(['kda', 'Lanterne', 5]);
+    expect(recordsOf(players, null)[0]).toEqual(['kda', 'Lanterne', 5]);
   });
 
-  it('compte les titres de MVP par joueur, même entre homonymes, et oublie un archivé', () => {
-    const players = [
-      LANTERNE,
-      anEntry({ ...HAUBAN, nickname: 'Lanterne', games: 2 }),
-      anEntry({ ...HAUBAN, playerId: 'p-3', archived: true }),
-    ];
-    const editions = ['p-1', 'p-2', 'p-2', 'p-3', 'p-3', 'p-3'].map((eventMvpPlayerId) => ({
-      matchCount: 7,
-      eventMvpPlayerId,
-    }));
+  it('nomme le roi des MVP de l’album, même sans note de saison', () => {
+    const king = { playerId: 'p-9', nickname: 'Vigie', archived: false, titles: 3 };
 
-    expect(seasonRecords(players, editions).find(({ kind }) => kind === 'eventMvps')).toEqual({
-      kind: 'eventMvps',
-      playerId: 'p-2',
-      nickname: 'Lanterne',
-      value: 2,
-    });
+    expect(seasonRecords([], king)).toEqual([
+      { kind: 'eventMvps', playerId: 'p-9', nickname: 'Vigie', value: 3 },
+    ]);
   });
 
   it('tait un record que personne ne tient', () => {
-    expect(recordsOf([LANTERNE], []).map(([kind]) => kind)).toEqual(['kda', 'winrate']);
-    expect(recordsOf([], [])).toEqual([]);
+    expect(recordsOf([LANTERNE], null).map(([kind]) => kind)).toEqual(['kda', 'winrate']);
+    expect(recordsOf([], null)).toEqual([]);
   });
 });
 
@@ -233,12 +218,7 @@ describe('la communauté en chiffres', () => {
       anEntry({ playerId: 'p-4', tier: 'gold', archived: true }),
     ];
 
-    expect(
-      communityFigures(players, [
-        { matchCount: 7, eventMvpPlayerId: null },
-        { matchCount: 5, eventMvpPlayerId: null },
-      ]),
-    ).toEqual({
+    expect(communityFigures(players, [{ matchCount: 7 }, { matchCount: 5 }])).toEqual({
       players: 3,
       editions: 2,
       matches: 12,

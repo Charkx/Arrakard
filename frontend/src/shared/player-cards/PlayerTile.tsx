@@ -12,7 +12,7 @@ export function PlayerTile({
   rating,
   tier,
 }: {
-  /** Null pour un inscrit sans carte : son nom ne mène nulle part. */
+  /** Null pour un inscrit sans carte ou un joueur archivé : son nom ne mène nulle part. */
   readonly playerId: string | null;
   readonly nickname: string;
   readonly detail: string;

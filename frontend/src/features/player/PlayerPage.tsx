@@ -7,14 +7,7 @@ import {
   type StoredLook,
 } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
-import {
-  Link,
-  Navigate,
-  type Location,
-  useLocation,
-  useParams,
-  useSearchParams,
-} from 'react-router-dom';
+import { Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer } from './CardCustomizer.tsx';
@@ -30,6 +23,7 @@ import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
+import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
@@ -370,7 +364,7 @@ function Identity({ profile }: { readonly profile: PlayerProfile }) {
       {teamTag !== null && <TeamCrest teamTag={teamTag} color={teamColor ?? undefined} />}
       {teamName !== null && (
         <span className="pp-team">
-          {teamId === null ? teamName : <Link to={`/team/${teamId}`}>{teamName}</Link>}
+          <TeamLink teamId={teamId ?? undefined}>{teamName}</TeamLink>
         </span>
       )}
       {season && <span>· {t(`lb.role.${season.role}`)}</span>}

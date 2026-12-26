@@ -423,6 +423,12 @@
   color: var(--ink-2);
 }
 
+/* Un tag dans la phrase, et non le nom de l'édition au-dessus. */
+.home-next-match a {
+  font: inherit;
+  color: inherit;
+}
+
 .home-agenda-list time {
   flex: none;
   line-height: 24px;

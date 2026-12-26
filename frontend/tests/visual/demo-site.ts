@@ -667,7 +667,7 @@ export const DEMO_SITE: SiteData = {
     },
   },
   teams: {
-    't-pha': aTeam({
+    't-PHA': aTeam({
       teamId: 't-PHA',
       divisions: ['div2'],
       league: {
@@ -705,7 +705,7 @@ export const DEMO_SITE: SiteData = {
     't-vide': aTeam({ tag: 'NEU', name: 'Neuve', color: null, divisions: [] }),
   },
   registrations: () => Promise.resolve(REGISTERED),
-  leaderboard: { seasonName: 'Saison 3', entries },
+  leaderboard: { seasonName: 'Saison 3', entries, teamColors: LEAGUE_TEAMS },
   album: {
     seasons: [ALBUM_SEASON, { ...ALBUM_SEASON, seasonId: 's-2', name: 'Saison 2', closed: true }],
     season: ALBUM_SEASON,
@@ -717,9 +717,9 @@ export const DEMO_SITE: SiteData = {
       { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
       { kind: 'bestDuo', playerIds: ['p-PHA-0', 'p-lanterne'], games: 6, wins: 5 },
     ],
-    winnerNames: new Map([
-      ...entries.map((e) => [e.playerId, e.nickname] as const),
-      ['p-epave', 'Épave'],
+    winners: new Map([
+      ...entries.map((e) => [e.playerId, { nickname: e.nickname, archived: false }] as const),
+      ['p-epave', { nickname: 'Épave', archived: false }],
     ]),
   },
   reviews: {
@@ -730,7 +730,11 @@ export const DEMO_SITE: SiteData = {
       eventMvpTitles: 1,
     },
   },
-  gallery: { seasonName: 'Saison 3', players: entries.map((e) => ({ ...e, aliases: [] })) },
+  gallery: {
+    seasonName: 'Saison 3',
+    players: entries.map((e) => ({ ...e, aliases: [] })),
+    teamColors: LEAGUE_TEAMS,
+  },
   listedEditions: [
     aListedEdition({
       editionId: 'e-2',
@@ -1089,11 +1093,8 @@ const HOME: HomeData = {
   players: entries,
   plannedEndDate: '2026-12-31',
   lastRecap: HOME_RECAP,
-  playedEditions: [
-    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
-    { matchCount: 7, eventMvpPlayerId: 'p-lanterne' },
-    { matchCount: 12, eventMvpPlayerId: null },
-  ],
+  playedEditions: [{ matchCount: 7 }, { matchCount: 7 }, { matchCount: 12 }],
+  mostEventMvps: { playerId: 'p-epave', nickname: 'Épave', archived: false, titles: 2 },
   league: { edition: HOME_LEAGUE, matches: LEAGUE_MATCHES, teamColors: LEAGUE_TEAMS },
   scheduledMatches: SCHEDULED,
   seasonUnread: false,
@@ -1142,6 +1143,7 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
     editions: HOME.editions.filter((edition) => edition !== HOME_LEAGUE),
     players: [],
     playedEditions: [],
+    mostEventMvps: null,
     league: null,
   },
   'sans-recap': { ...HOME, lastRecap: null },
@@ -1415,13 +1417,13 @@ export const DEMO_ADMIN: AdminSource = {
   rosters: () =>
     Promise.resolve({
       teams: [
-        { id: 't-pha', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
+        { id: 't-PHA', tag: 'PHA', name: 'Phares', divisions: ['div1'], color: '#3fb8c9' },
         { id: 't-mar', tag: 'MAR', name: 'Marées', divisions: ['div2'], color: null },
       ],
       players: PLAYERS.slice(0, 2).map(({ playerId, nickname }) => ({
         id: playerId,
         nickname,
-        place: { teamId: 't-pha', status: 'starter' as const },
+        place: { teamId: 't-PHA', status: 'starter' as const },
       })),
     }),
   followedChannels: () =>

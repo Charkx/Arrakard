@@ -320,6 +320,11 @@ describe('l’agenda', () => {
     expect([...list.querySelectorAll('.home-next-match')].map((line) => line.textContent)).toEqual([
       'J3 · PHA vs MAR · ven. 18 déc., 21:00',
     ]);
+    expect(linksIn(list)).toEqual([
+      ['Ligue D1 #3', '/event/e-ligue'],
+      ['PHA', '/team/t-1'],
+      ['MAR', '/team/t-2'],
+    ]);
   });
 
   it('dit qu’il n’y a rien d’autre de prévu', async () => {
@@ -532,7 +537,7 @@ describe('les modules de l’accueil', () => {
           games: 9,
         }),
       ],
-      playedEditions: [{ matchCount: 7, eventMvpPlayerId: 'p-1' }],
+      mostEventMvps: { playerId: 'p-1', nickname: 'Lanterne', archived: false, titles: 1 },
     });
     const records = await moduleOf('Records de la saison');
 
@@ -543,6 +548,16 @@ describe('les modules de l’accueil', () => {
       'Plus grosse hausse à la dernière éditionLanterne+14',
     ]);
     expect(records.getAllByRole('link')[0]?.getAttribute('href')).toBe('/player/p-1');
+  });
+
+  it('nomme un roi des MVP archivé, sans lien vers sa page retirée', async () => {
+    openHome({
+      mostEventMvps: { playerId: 'p-9', nickname: 'Vigie', archived: true, titles: 3 },
+    });
+    const records = await moduleOf('Records de la saison');
+
+    expect(records.getByText('Vigie')).toBeDefined();
+    expect(records.queryByRole('link')).toBeNull();
   });
 
   it('montre les quatre premières équipes de la ligue en cours, et y mène', async () => {
@@ -599,10 +614,7 @@ describe('les modules de l’accueil', () => {
   it('compte la communauté, au singulier comme au pluriel', async () => {
     openHome({
       players: [anEntry({ playerId: 'p-1', tier: 'gold' })],
-      playedEditions: [
-        { matchCount: 7, eventMvpPlayerId: null },
-        { matchCount: 5, eventMvpPlayerId: null },
-      ],
+      playedEditions: [{ matchCount: 7 }, { matchCount: 5 }],
     });
     const community = await moduleOf('La communauté');
 
