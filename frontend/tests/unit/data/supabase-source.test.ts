@@ -1188,6 +1188,52 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
   });
 });
 
+describe('lire les champions d’une saison pour les cartes de l’album', () => {
+  const played = (playerId: string, champion: string): Row => ({
+    player_id: playerId,
+    champion,
+    result: 'win',
+    kills: 1,
+    deaths: 1,
+    assists: 1,
+  });
+  const read = (rows: readonly Row[] | 'fails', ids: readonly string[] = ['p-1', 'p-2']) => {
+    const asked = serveEdition({}, { player_matches_view: rows });
+    return { asked, champions: supabaseSource().loadAlbumCardChampions('s-2', ids) };
+  };
+
+  it('donne à chaque joueur ses trois plus joués, sur les seuls matchs de cette saison', async () => {
+    const { asked, champions } = read([
+      ...['Zyra', 'Ornn', 'Gnar', 'Ornn', 'Ashe'].map((champion) => played('p-1', champion)),
+      played('p-2', 'Lux'),
+    ]);
+
+    expect(await champions).toEqual(
+      new Map([
+        ['p-1', ['Ornn', 'Ashe', 'Gnar']],
+        ['p-2', ['Lux']],
+      ]),
+    );
+    expect(asked.get('player_matches_view')?.get('season_id')).toBe('eq.s-2');
+    expect(asked.get('player_matches_view')?.get('player_id')).toBe('in.(p-1,p-2)');
+  });
+
+  it('dit qu’un joueur sans match n’a aucun champion', async () => {
+    expect(await read([], ['p-1']).champions).toEqual(new Map([['p-1', []]]));
+  });
+
+  it('ne lit rien quand l’album ne montre aucune carte', async () => {
+    const { asked, champions } = read([], []);
+
+    expect(await champions).toEqual(new Map());
+    expect(asked.size).toBe(0);
+  });
+
+  it('échoue si les matchs ne se lisent pas : l’album s’en passe', async () => {
+    await expect(read('fails').champions).rejects.toMatchObject({ code: 'PGRST205' });
+  });
+});
+
 describe('lire le bilan de saison d’un joueur (ADR 0063)', () => {
   const read = (rows: readonly Row[] | 'fails') => {
     const asked = serveEdition({}, { season_reviews: rows });

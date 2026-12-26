@@ -24,6 +24,11 @@ export interface DataSource {
   loadGallery(): Promise<GalleryData>;
   /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
   loadAlbum(seasonId: string | null): Promise<AlbumData>;
+  /** Les champions que montrent les cartes de ces joueurs dans l'album de cette saison. */
+  loadAlbumCardChampions(
+    seasonId: string,
+    playerIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly string[]>>;
   /** Le bilan d'un joueur dans une saison ; null tant que le recalcul n'en a pas écrit. */
   loadSeasonReview(seasonId: string, playerId: string): Promise<PlayerSeasonReview | null>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
