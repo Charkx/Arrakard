@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { CardDetails } from '../shared/components/PlayerCard.tsx';
 import { useLoaded } from './DataContext.tsx';
 import type { DataSource } from './data-source.ts';
@@ -10,9 +11,14 @@ const loadCardDetails = (source: DataSource, playerIds: string) =>
 
 /**
  * Les champions, le titre et le fond des cartes d'une page, par joueur. Lus après elle : la page
- * s'affiche sans les attendre, et ne dit rien d'un échec.
+ * s'affiche sans les attendre, et ne dit rien d'un échec. Ce qui est déjà lu reste pendant une
+ * nouvelle lecture : au podium, changer de rôle ne vide pas la carte de qui y reste.
  */
 export function useCardDetails(playerIds: readonly string[]): ReadonlyMap<string, CardDetails> {
   const loaded = useLoaded(loadCardDetails, playerIds.join(','));
-  return loaded.status === 'ready' ? loaded.data : NONE;
+  const [known, setKnown] = useState({ latest: NONE, all: NONE });
+  if (loaded.status === 'ready' && loaded.data !== known.latest) {
+    setKnown({ latest: loaded.data, all: new Map([...known.all, ...loaded.data]) });
+  }
+  return known.all;
 }

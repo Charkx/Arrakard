@@ -1,5 +1,6 @@
-import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DataSource } from '#src/data/data-source.ts';
 import type { EditionMatch } from '#src/features/edition/edition.ts';
 import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import {
@@ -118,6 +119,7 @@ describe.each(PAGES)('les cartes %s', (_page, address, data) => {
 
     const card = await theCard();
     await settled();
+
     expect(card.querySelectorAll('.pch-champ, .pch-title')).toHaveLength(0);
     expect(card.hasAttribute('data-background')).toBe(false);
   });
@@ -135,6 +137,7 @@ describe.each(PAGES)('les cartes %s', (_page, address, data) => {
 
       const card = await theCard();
       await settled();
+
       expect(card.textContent).toContain('Amarre');
       expect(card.querySelectorAll('.pch-champ, .pch-title')).toHaveLength(0);
       expect(screen.queryByRole('alert')).toBeNull();
@@ -142,10 +145,28 @@ describe.each(PAGES)('les cartes %s', (_page, address, data) => {
   );
 });
 
-describe('les cartes en rangée', () => {
-  it.each(PAGES.slice(2))('%s sont figées', async (_page, address, data) => {
-    openSite(address, data);
+describe('les cartes du podium, d’un rôle à l’autre', () => {
+  it('gardent ce qu’elles montraient pendant la nouvelle lecture', async () => {
+    const top = anEntry({ ...PLAYER, role: 'TOP' });
+    const mid = anEntry({ playerId: 'p-2', nickname: 'Écume', role: 'MID' });
+    const loadCardDetails = vi
+      .fn<DataSource['loadCardDetails']>()
+      .mockResolvedValueOnce(new Map([['p-1', DETAILS]]))
+      .mockReturnValue(new Promise(() => undefined));
+    openSite('/leaderboard', {
+      leaderboard: { seasonName: 'Saison 3', entries: [top, mid], teamColors: [] },
+      source: { loadCardDetails },
+    });
+    const card = await theCard();
+    await waitFor(() => {
+      expect(championsOf(card)).toHaveLength(3);
+    });
 
-    expect((await theCard()).classList).toContain('pch-static');
+    fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+    await waitFor(() => {
+      expect(loadCardDetails).toHaveBeenCalledTimes(2);
+    });
+
+    expect(championsOf(await theCard())).toEqual(['Ornn', 'Gnar', 'Ashe']);
   });
 });

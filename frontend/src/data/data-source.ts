@@ -29,8 +29,8 @@ export interface DataSource {
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
   /**
-   * Ce que montrent les cartes de ces joueurs au-delà de leur note, comme sur leur profil. N'échoue
-   * pas : ce qui ne se lit pas manque, et la carte s'en passe.
+   * Ce que montrent les cartes de ces joueurs au-delà de leur note, comme sur leur profil. Ce qui
+   * ne se lit pas manque, et la carte s'en passe.
    */
   loadCardDetails(playerIds: readonly string[]): Promise<ReadonlyMap<string, CardDetails>>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */

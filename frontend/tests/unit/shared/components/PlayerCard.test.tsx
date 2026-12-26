@@ -176,6 +176,13 @@ describe('la carte collector', () => {
     expect(container.querySelectorAll('.pch-champ')).toHaveLength(champions.length);
   });
 
+  it('garde la place des champions tant qu’ils ne sont pas lus', () => {
+    const { container } = renderCard();
+
+    expect(container.querySelector('.pch-champs-awaited')).not.toBeNull();
+    expect(container.querySelector('.pch-champ')).toBeNull();
+  });
+
   it('figée, n’a ni effet animé ni inclinaison sous la souris', () => {
     const { container } = renderCard({ animated: false });
     const frame = frameOf(container);

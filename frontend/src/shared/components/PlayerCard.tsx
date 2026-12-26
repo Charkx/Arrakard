@@ -21,12 +21,12 @@ export interface PlayerCardProps {
   readonly clutch: number;
   readonly games: number;
   readonly editionsPlayed: number;
-  /** Les champions les plus joués, trois au plus. */
+  /** Les champions les plus joués, trois au plus. Absents tant qu'ils ne sont pas lus. */
   readonly champions?: readonly string[];
   readonly title?: CardTitle | null;
   /** Le fond choisi ; sans lui, celui de la charte. */
   readonly background?: CardBackground | null;
-  /** Faux dans une rangée : la carte est figée, sans effet animé ni inclinaison. */
+  /** Faux pour une petite carte (`SmallCard`) : ni effet animé, ni inclinaison. */
   readonly animated?: boolean;
   /** Échelle d'affichage (1 = 320 × 532, la taille de la v1). */
   readonly scale?: number;
@@ -144,7 +144,7 @@ export function PlayerCard(props: PlayerCardProps) {
     t(plural.select(n) === 'one' ? singular : several, { n });
   const sceneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const { scale = 1, champions = [], animated = true } = props;
+  const { scale = 1, champions, animated = true } = props;
 
   // Inclinaison 3D qui suit le pointeur, comme en v1 : à la souris seulement,
   // et jamais quand l'écran demande moins de mouvement. Ce réglage se relit à
@@ -264,9 +264,12 @@ export function PlayerCard(props: PlayerCardProps) {
                       </div>
                     </div>
                     <div className="pch-rail">
-                      {champions.slice(0, 3).map((name) => (
-                        <ChampionIcon key={name} name={name} />
-                      ))}
+                      {champions === undefined ? (
+                        // Leur place : sans elle, le rôle descendrait à leur arrivée.
+                        <div className="pch-champs-awaited" />
+                      ) : (
+                        champions.slice(0, 3).map((name) => <ChampionIcon key={name} name={name} />)
+                      )}
                       <div className="pch-role">
                         <RoleIcon role={props.role} />
                         <span>{props.role}</span>
