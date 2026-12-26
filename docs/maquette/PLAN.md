@@ -39,7 +39,7 @@ dans P04), E4, E5, E6 (formule v1 à l'écran, le reste au spike P35), E10
 dans les cas d'usage et la vision), E12, E13, E14, E16, E19, E15 (pas
 planifiés), E17 (capacité, pleine = refus, glossaire), E18 (fin prévue
 affichée seulement, glossaire, issue P57), E9 (spike P34, admins d'ici là),
-E20, E21, E22. E23 et E24 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
+E20, E21, E22. E23, E24 et E26 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
 
 ### Organisation du travail
 
@@ -192,6 +192,12 @@ premier est plus petite que sur la maquette, pour laisser voir le début du réc
 la page Joueurs montre le rôle, le palier et le tri dépliés, qui repoussent le premier joueur. Le
 ticket demande de les replier derrière un bouton sur téléphone (sous 600 px). Il ajoute aussi, à
 toutes les largeurs, un lien vers l'album à côté du titre des pages Joueurs et Classement.
+
+**E26 — La feuille de match déjà à moitié remplie** (tranché par #256, le 2026-12-26). La maquette
+de la saisie ne montre qu'un vainqueur à choisir (E7) ; le site garde la feuille complète, environ 64
+champs. Le ticket demande qu'elle reprenne les équipes, les joueurs et leurs rôles du match
+précédent, et ajoute un bouton « Tout vider », en bouton secondaire à côté d'« Enregistrer en
+brouillon ».
 
 ### Décisions ouvertes du HANDOFF (§9), à toi, sans effet sur le plan
 

@@ -58,7 +58,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | A11 | **Publier** les résultats en brouillon d'une édition, après avoir lu l'**aperçu** de ce qui va changer. _Nouveau_                                                                 | T2              |
 | A12 | Obtenir une proposition d'équipes d'In House équilibrées, à partir des inscrits, de leurs rôles et de leurs notes. _Nouveau_                                                      | T3              |
 | A13 | Simuler un changement de règle de note, puis le publier avec sa **note de patch**. _Nouveau_                                                                                      | T3              |
-| A14 | **Saisir un match à la main**, en brouillon, quand il n'y a pas de fichier Excel (soirées In House)                                                                               | T2              |
+| A14 | **Saisir un match à la main**, en brouillon, quand il n'y a pas de fichier Excel (soirées In House) ; la feuille reprend les équipes et les joueurs du dernier match de l'édition | T2              |
 | A15 | Annoncer les **matchs à venir** d'une ligue : équipes, **journée**, date et heure ; les corriger, les supprimer, les marquer annulés ou perdus par forfait, même joués. _Nouveau_ | T3              |
 | A16 | **Renommer** un joueur ; son ancien pseudo reste reconnu dans la recherche et à l'import. _Nouveau_                                                                               | T3              |
 

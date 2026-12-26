@@ -26,6 +26,8 @@ describe('la correction d’un match', () => {
     await screen.findByRole('heading', { level: 1, name: 'Corriger le match 1 · Ligue D2 #1' });
     expect(screen.getByLabelText<HTMLInputElement>('Durée (min:s)').value).toBe('32:10');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Côté B' }).checked).toBe(true);
+    // Une correction ne repart pas de zéro.
+    expect(screen.queryByRole('button', { name: 'Tout vider' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Kills TOP A'), { target: { value: '9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }));
 

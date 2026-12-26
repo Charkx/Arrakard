@@ -16,6 +16,11 @@ export const goBack = () => {
   act(() => void navigate?.(-1));
 };
 
+/** Va à une autre adresse du site, sans le rouvrir. */
+export const goTo = (address: string) => {
+  act(() => void navigate?.(address));
+};
+
 /** Affiche l'adresse courante, pour vérifier où le site mène. */
 function Address() {
   const { pathname, search } = useLocation();

@@ -192,6 +192,12 @@ const PAGES: readonly {
     account: 'carte',
   },
   {
+    name: 'admin-saisie-match',
+    address: '/admin/editions/e-ligue/match',
+    shows: 'Tout vider',
+    account: 'carte',
+  },
+  {
     name: 'admin-matchs-a-venir',
     address: '/admin/editions/e-2',
     shows: 'Publics dès leur saisie',
