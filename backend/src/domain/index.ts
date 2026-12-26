@@ -148,7 +148,7 @@ export {
   registrationsOpen,
   registrationsRemovable,
 } from './edition/registration.ts';
-export type { DesiredRole, RegistrationFacts } from './edition/registration.ts';
+export type { DesiredRole } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { lastDesignatingPublication, publicationToDesignate } from './edition/event-mvp.ts';

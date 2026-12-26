@@ -99,6 +99,36 @@ describe('lire l’heure de début d’une édition', () => {
   });
 });
 
+describe('lire la liste des événements', () => {
+  const row = (edition_id: string) => ({ edition_id, final_games: [] });
+  const read = async (closed: readonly Row[] | 'fails') => {
+    const asked = serveEdition(
+      {},
+      { editions_view: [row('e-old'), row('e-new')], edition_page_view: closed },
+    );
+    const editions = await supabaseSource().loadEditions();
+    return { asked, seasonClosed: editions.map((e) => [e.editionId, e.seasonClosed]) };
+  };
+
+  it('dit quelles éditions sont d’une saison clôturée', async () => {
+    const { asked, seasonClosed } = await read([{ edition_id: 'e-old' }]);
+
+    expect(seasonClosed).toEqual([
+      ['e-old', true],
+      ['e-new', false],
+    ]);
+    expect(asked.get('edition_page_view')?.get('season_status')).toBe('eq.closed');
+    expect(asked.get('edition_page_view')?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it('garde la liste quand les saisons ne se lisent pas', async () => {
+    expect((await read('fails')).seasonClosed).toEqual([
+      ['e-old', false],
+      ['e-new', false],
+    ]);
+  });
+});
+
 describe('lire la plus grosse progression d’une édition', () => {
   const aRiser = (nickname: string, before: number, after: number, playerId = nickname) => ({
     player_id: playerId,

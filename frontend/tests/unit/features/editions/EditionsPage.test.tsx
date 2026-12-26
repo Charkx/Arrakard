@@ -125,10 +125,23 @@ describe('la page Événements', () => {
 
   it('n’invente ni vainqueur ni MVP quand une édition terminée n’en a pas', async () => {
     openSite('/events', {
-      listedEditions: [aListedEdition({ name: 'Clôturée', closedAt: '2026-11-22T10:00:00.000Z' })],
+      listedEditions: [
+        aListedEdition({ name: 'Clôturée', closedAt: '2026-11-22T10:00:00.000Z' }),
+        aListedEdition({
+          name: 'Ligue d’une saison close',
+          type: 'league_div1',
+          date: '2026-03-10',
+          hasPublishedResults: true,
+          lastMatchday: 5,
+          seasonClosed: true,
+        }),
+      ],
     });
 
-    expect(await rowsOf('Terminées')).toEqual(['21nov.ClôturéeIn House']);
+    expect(await rowsOf('Terminées')).toEqual([
+      '21nov.ClôturéeIn House',
+      '10marsLigue d’une saison closeLigue · Division 1',
+    ]);
   });
 
   it('montre la dernière journée publiée d’une ligue en cours', async () => {
