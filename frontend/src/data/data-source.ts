@@ -9,6 +9,7 @@ import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
 import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
 import type { TeamPageData } from '../features/team/team.ts';
+import type { CardDetails } from '../shared/components/PlayerCard.tsx';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 
@@ -27,6 +28,11 @@ export interface DataSource {
   loadSeasonReview(seasonId: string, playerId: string): Promise<PlayerSeasonReview | null>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
+  /**
+   * Ce que montrent les cartes de ces joueurs au-delà de leur note, comme sur leur profil. Ce qui
+   * ne se lit pas manque, et la carte s'en passe.
+   */
+  loadCardDetails(playerIds: readonly string[]): Promise<ReadonlyMap<string, CardDetails>>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
   loadTeam(teamId: string): Promise<TeamPageData | null>;
   /**

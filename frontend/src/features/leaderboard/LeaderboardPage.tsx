@@ -9,6 +9,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Delta } from './Delta.tsx';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { useLoaded } from '../../data/DataContext.tsx';
+import { useCardDetails } from '../../data/use-card-details.ts';
 import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
@@ -163,6 +164,7 @@ function Leaderboard({ entries, teamColors }: LeaderboardData) {
 
 function Podium({ top3 }: { readonly top3: readonly RankedEntry[] }) {
   const { t } = useI18n();
+  const details = useCardDetails(top3.map(({ entry }) => entry.playerId));
   return (
     <Block>
       <ol className="lb-podium" aria-label={t('lb.podium')}>
@@ -185,6 +187,7 @@ function Podium({ top3 }: { readonly top3: readonly RankedEntry[] }) {
                 clutch={entry.clutch}
                 games={entry.games}
                 editionsPlayed={entry.editionsPlayed}
+                {...details.get(entry.playerId)}
                 scale={PODIUM_SCALES[index] ?? PODIUM_SCALES[2]}
               />
             </Link>

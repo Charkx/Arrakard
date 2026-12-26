@@ -348,6 +348,9 @@ dépôt, ni dans une conversation.
    `live-status`. Sans elle, sans les chaînes suivies ou sans clé Twitch, l'accueil reste
    comme hors direct : l'ordre ne compte pas.
 
+   **Les cartes complètes** (#223) n'ajoutent ni migration ni fonction : elles lisent
+   deux vues que le profil lit déjà. Fusionner suffit.
+
    **Changer de division et restaurer une équipe** (#235) n'ajoutent pas de migration,
    seulement deux fonctions. Envoie-les juste après la fusion : d'ici là, leurs boutons
    échouent avec un message, et le reste de la page marche. La base doit déjà avoir la
