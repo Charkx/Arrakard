@@ -185,9 +185,13 @@ function player(row: MatchPlayerRow): MatchPlayer {
  * deviennent un lien : un `javascript:` s'exécuterait au clic.
  */
 export function externalAddress(url: string | null): URL | null {
-  if (url === null || !URL.canParse(url)) return null;
-  const address = new URL(url);
-  return ['http:', 'https:'].includes(address.protocol) ? address : null;
+  // Pas `URL.canParse` : les navigateurs d'avant 2023 ne l'ont pas.
+  try {
+    const address = new URL(url ?? '');
+    return ['http:', 'https:'].includes(address.protocol) ? address : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Une ligne de l'onglet Matchs : un match, ou toutes les manches de la finale. */

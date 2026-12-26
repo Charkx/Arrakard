@@ -80,8 +80,10 @@
   color: var(--positive);
 }
 
-.ev-profile-link:hover {
+.ev-profile-link {
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 .ev-links {

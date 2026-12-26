@@ -226,12 +226,14 @@ describe('lire à quoi mène la page d’une édition', () => {
     expect(page?.lastRecapId).toBeNull();
   });
 
-  it('donne le lien saisi par l’admin, ou aucun', async () => {
-    const url = 'https://lan.example/inscription';
+  it.each(['https://lan.example/inscription', null])(
+    'donne le lien externe tel qu’il est enregistré : %s',
+    async (url) => {
+      const { page } = await load({}, { url });
 
-    expect((await load({}, { url })).page?.edition.url).toBe(url);
-    expect((await load({})).page?.edition.url).toBeNull();
-  });
+      expect(page?.edition.url).toBe(url);
+    },
+  );
 });
 
 describe('lire les couleurs des équipes', () => {

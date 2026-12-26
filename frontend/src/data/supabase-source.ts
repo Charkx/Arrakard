@@ -1611,7 +1611,7 @@ interface EditionPageRow {
   readonly date: string;
   readonly location: string | null;
   readonly description: string | null;
-  readonly url?: string | null;
+  readonly url: string | null;
   readonly arrakis_won: boolean | null;
   readonly season_id: string | null;
   readonly event_mvp_nickname: string | null;
@@ -1646,7 +1646,7 @@ const toHeader = (r: EditionPageRow): EditionHeader => ({
   subtitle: r.subtitle ?? null,
   location: r.location,
   description: r.description,
-  url: r.url ?? null,
+  url: r.url,
   bannerPattern: r.banner_pattern ?? null,
   streamed: r.streamed ?? false,
   capacity: r.capacity ?? null,
