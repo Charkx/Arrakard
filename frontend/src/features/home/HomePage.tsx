@@ -8,10 +8,10 @@ import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
-import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { TagMatchup } from '../../shared/matchup/TagMatchup.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
 import { daysToSeasonEnd, daysUntil, todayInParis } from '../../shared/today.ts';
@@ -335,19 +335,12 @@ function NextMatch({ matches }: { readonly matches: readonly ScheduledMatch[] })
   const writeKickoff = useKickoffText();
   const next = nextScheduledMatch(matches);
   if (next === null) return null;
-  const {
-    matchday,
-    startsAt,
-    teams: [a, b],
-  } = next;
+  const { matchday, startsAt, teams } = next;
   return (
     <span className="home-agenda-detail home-next-match">
       {t('edition.matchday.short', { n: matchday })} ·{' '}
       <strong>
-        <TeamLink teamId={a.id}>{a.tag}</TeamLink>
-        {/* Le texte entre les deux tags, qui sont des liens. */}
-        {t('edition.tags.versus', { a: '', b: '' })}
-        <TeamLink teamId={b.id}>{b.tag}</TeamLink>
+        <TagMatchup teams={teams} />
       </strong>{' '}
       · <time dateTime={startsAt}>{writeKickoff(startsAt)}</time>
     </span>

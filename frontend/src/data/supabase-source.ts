@@ -135,7 +135,7 @@ async function findActiveSeason(client: PostgrestClient, slug: string) {
 }
 
 /** La saison active de l'organisation du site, ses joueurs, et les équipes permanentes. */
-async function loadActiveSeason<Player>(
+async function loadSeasonPlayers<Player>(
   client: PostgrestClient,
   slug: string,
   loadPlayers: (seasonId: string) => Promise<readonly Player[]>,
@@ -312,7 +312,7 @@ async function loadRoleIn(
 }
 
 async function loadLeaderboard(client: PostgrestClient, slug: string): Promise<LeaderboardData> {
-  const { players, ...season } = await loadActiveSeason(client, slug, (seasonId) =>
+  const { players, ...season } = await loadSeasonPlayers(client, slug, (seasonId) =>
     loadEntries(client, seasonId),
   );
   return { ...season, entries: players };
@@ -338,7 +338,7 @@ interface GalleryViewRow extends LeaderboardViewRow {
 }
 
 async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
-  return loadActiveSeason(client, slug, async (seasonId) => {
+  return loadSeasonPlayers(client, slug, async (seasonId) => {
     const rows = await client
       .from('gallery_view')
       .select('*')

@@ -243,7 +243,7 @@ describe('la page d’une édition', () => {
       return theMatch();
     };
 
-    it('permanentes, mènent à leur page, même archivées, sans déplier le match', async () => {
+    it('permanentes, mènent à leur page, même archivées', async () => {
       const match = await open('league_div1');
       const links = within(match).getAllByRole('link');
       expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
@@ -968,6 +968,22 @@ describe('les matchs à venir d’une ligue (ADR 0062)', () => {
       ['Leader', 'Les Phares1 V · 0 D'],
       ['Journée en cours', '3'],
       ['Prochain match', 'PHA vs MARven. 18 déc., 21:00'],
+    ]);
+  });
+
+  it('mènent, en tête de la ligue, aux pages du leader et des équipes du prochain match', async () => {
+    openEdition(LEAGUE, {
+      matches: played,
+      teamColors: [aPermanentTeam({ divisions: ['div1'] })],
+      scheduledMatches: [aScheduledMatch()],
+    });
+
+    await days();
+    const links = [...document.querySelectorAll('.ak-key-figures a')];
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Les Phares', '/team/t-1'],
+      ['PHA', '/team/t-1'],
+      ['MAR', '/team/t-2'],
     ]);
   });
 
