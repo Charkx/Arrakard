@@ -15,7 +15,7 @@ export interface RenamePlayerOutcome {
 }
 
 const REFUSALS: Readonly<Record<RenameRefusal, readonly [RejectionReason, string]>> = {
-  empty: ['conflict', 'Le pseudo est vide.'],
+  empty: ['conflict', 'Le pseudo est vide ou illisible.'],
   too_long: ['conflict', 'Le pseudo dépasse 80 caractères.'],
   unchanged: ['already_done', 'Le joueur porte déjà ce pseudo.'],
   homonym: ['homonym', 'Un autre joueur porte ce pseudo, ou l’a porté.'],

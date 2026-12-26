@@ -109,6 +109,8 @@ function RenamePanel({
   const rename = (event: SyntheticEvent) => {
     event.preventDefault();
     const from = profiles.find((p) => p.id === playerId)?.nickname ?? '';
+    // Renommé, il change de place dans la liste : sans ce choix, le menu passerait au nouveau premier.
+    setChosen(playerId);
     send(
       async () => {
         try {

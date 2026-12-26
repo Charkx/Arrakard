@@ -247,6 +247,28 @@ describe('renommer un joueur', () => {
     expect(panel.getByLabelText<HTMLInputElement>('Nouveau pseudo').value).toBe('');
   });
 
+  it('garde le joueur choisi d’office, même si son nouveau pseudo le déplace dans la liste', async () => {
+    const admin = serving();
+    openSite('/admin/profiles', { auth: authAs(ADMIN), admin });
+    const panel = within(await screen.findByRole('region', { name: 'Renommer un joueur' }));
+    const select = panel.getByLabelText<HTMLSelectElement>('Joueur à renommer');
+    const first = select.value;
+    admin.renamePlayer.mockImplementation(() => {
+      const renamed = PROFILES.map((p) => (p.id === first ? { ...p, nickname: 'Zzz' } : p));
+      admin.profiles.mockResolvedValue([
+        ...renamed.filter((p) => p.id !== first),
+        ...renamed.filter((p) => p.id === first),
+      ]);
+      return Promise.resolve();
+    });
+
+    fireEvent.change(panel.getByLabelText('Nouveau pseudo'), { target: { value: 'Zzz' } });
+    press(panel.getByRole('button', { name: 'Renommer' }));
+
+    await panel.findByRole('option', { name: 'Zzz' });
+    expect(select.value).toBe(first);
+  });
+
   it('dit pourquoi le serveur refuse un pseudo, et garde la saisie', async () => {
     const admin = serving();
     admin.renamePlayer.mockRejectedValue(

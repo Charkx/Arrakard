@@ -418,7 +418,7 @@ export function describePlayerContract(name: string, harness: () => CommandHarne
     });
 
     it.each([
-      ['vide', '  ', 'conflict', 'Le pseudo est vide.'],
+      ['vide', '  ', 'conflict', 'Le pseudo est vide ou illisible.'],
       ['de plus de 80 caractères', 'a'.repeat(81), 'conflict', 'Le pseudo dépasse 80 caractères.'],
       ['identique', 'Zéphyr', 'already_done', 'Le joueur porte déjà ce pseudo.'],
     ])('un pseudo %s est refusé, et le dit', async (_case, nickname, reason, message) => {

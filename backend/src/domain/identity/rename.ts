@@ -32,7 +32,8 @@ export function planRename(
   directory: readonly DirectoryPlayer[],
 ): RenamePlanResult {
   const nickname = tidyName(request.nickname);
-  if (nickname === '') return { ok: false, reason: 'empty' };
+  // « ^^ » n'est fait que d'accents : il ne donnerait aucun alias reconnaissable.
+  if (normalizeAlias(nickname) === '') return { ok: false, reason: 'empty' };
   if (nickname.length > NICKNAME_MAX_LENGTH) return { ok: false, reason: 'too_long' };
   if (nickname === player.nickname) return { ok: false, reason: 'unchanged' };
   const homonyms = playersKnownAs(nickname, directory).filter(

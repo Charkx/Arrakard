@@ -100,22 +100,28 @@ describe('les fonctions des profils', () => {
     ]);
   });
 
-  it('laissent l’admin renommer un joueur, et son nouveau pseudo s’affiche partout', async () => {
-    const rename = (playerId: string, nickname: string, homonymAccepted = false) =>
-      callFunction(
-        'rename-player',
-        { organizationId, playerId, nickname, homonymAccepted },
-        admin.token,
-      );
+  const rename = (playerId: string, nickname: string) =>
+    callFunction(
+      'rename-player',
+      { organizationId, playerId, nickname, homonymAccepted: false },
+      admin.token,
+    );
 
+  it('refusent un renommage en disant pourquoi', async () => {
     // Le test d'avant a fusionné Brise dans Zéphyr.
     expect((await rename(BRISE_ID, 'Mistral')).status).toBe(404);
     const empty = await rename(ZEPHYR_ID, ' ');
     expect(empty.status).toBe(409);
-    expect(await empty.json()).toEqual({ error: 'conflict', message: 'Le pseudo est vide.' });
+    expect(await empty.json()).toEqual({
+      error: 'conflict',
+      message: 'Le pseudo est vide ou illisible.',
+    });
     const homonym = await rename(ZEPHYR_ID, 'sirocco');
     expect(homonym.status).toBe(409);
     expect(await homonym.json()).toMatchObject({ error: 'homonym' });
+  });
+
+  it('laissent l’admin renommer un joueur, et son nouveau pseudo s’affiche partout', async () => {
     expect((await rename(ZEPHYR_ID, 'Mistral')).status).toBe(200);
 
     const [card] = await sql<{ nickname: string; aliases: string[] }[]>`

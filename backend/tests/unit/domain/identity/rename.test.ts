@@ -28,6 +28,10 @@ describe('planRename', () => {
     expect(rename('   ')).toEqual({ ok: false, reason: 'empty' });
   });
 
+  it('refuse un pseudo fait seulement d’accents, qu’aucun import ne reconnaîtrait', () => {
+    expect(rename('^^')).toEqual({ ok: false, reason: 'empty' });
+  });
+
   it('accepte 80 caractères, pas un de plus', () => {
     expect(rename('a'.repeat(80)).ok).toBe(true);
     expect(rename('a'.repeat(81))).toEqual({ ok: false, reason: 'too_long' });
