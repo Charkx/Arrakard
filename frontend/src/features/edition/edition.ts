@@ -126,6 +126,8 @@ export interface EditionPageData {
 /** Ce que la carte d'un joueur montre d'une saison (vue `leaderboard_view`). */
 export interface SeasonCard extends ShownCard {
   readonly playerId: string;
+  /** Son rôle dominant dans la saison. */
+  readonly role: Role;
   /** Le tag de son équipe actuelle, même pour une saison clôturée. */
   readonly teamTag: string | null;
 }

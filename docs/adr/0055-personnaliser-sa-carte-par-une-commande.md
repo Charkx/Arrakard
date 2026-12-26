@@ -90,11 +90,16 @@ un lien OP.GG sur le profil.
 > `player_card_view` pour les seuls joueurs dont il montre la carte : les mêmes données et la
 > même règle que le profil. Si une lecture échoue, la carte s'en passe. Même sur une édition
 > d'une saison close, ce sont les champions et les choix **d'aujourd'hui** ; l'album suit
-> sa propre règle (précision suivante).
+> sa propre règle (#225, plus bas).
+
+> **Précision (2026-12-26, #224).** Les participants d'un événement externe suivent la règle
+> de #223, avec leur note de la saison de l'événement. Hors saison, il n'y a pas de note à
+> montrer : ils restent en tuiles, à leur nom.
 
 > **Précision (2026-12-26, #225).** Les cartes de l'album, bilan compris, montrent les champions
 > les plus joués **de la saison de l'album**, sans titre ni fond. Le site les compte à la lecture
 > sur les matchs publiés de cette saison (`player_matches_view`), avec la règle du domaine
 > (`cardChampions`), la même que la frise : rien n'est stocké, donc une correction se voit
 > aussitôt. Comme sur le profil, tous les matchs publiés comptent, même ceux qu'une formule
-> écarterait de la note ; la frise, elle, s'en tient aux matchs qui comptent dans la note. Si la lecture échoue, la carte s'en passe.
+> écarterait de la note ; la frise, elle, s'en tient aux matchs qui comptent dans la note.
+> Si la lecture échoue, la carte s'en passe.
