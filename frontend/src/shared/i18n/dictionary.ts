@@ -679,6 +679,12 @@ const fr = {
   'admin.publish.help':
     'La publication met à jour les cartes, le classement et le récap, et envoie l’annonce sur Discord.',
   'admin.publish.send': 'Publier les résultats',
+  'admin.publish.confirm': 'Publier les résultats de « {edition} » ?',
+  'admin.publish.confirm.matches.one': '{n} match.',
+  'admin.publish.confirm.matches.other': '{n} matchs.',
+  'admin.publish.confirm.announcement':
+    'L’annonce part aussi sur Discord, si un salon y est réglé. Une annonce envoyée ne se reprend pas.',
+  'admin.publish.confirmYes': 'Oui, publier',
   'admin.publish.done': 'Les résultats de « {edition} » sont publiés.',
   'admin.publish.recap': 'Voir le récap →',
   'admin.publish.announcement.sent': 'L’annonce est partie sur Discord.',
@@ -1889,6 +1895,12 @@ const en: Record<TextKey, string> = {
   'admin.publish.help':
     'Publishing updates the cards, the leaderboard and the recap, and sends the Discord announcement.',
   'admin.publish.send': 'Publish the results',
+  'admin.publish.confirm': 'Publish the results of “{edition}”?',
+  'admin.publish.confirm.matches.one': '{n} match.',
+  'admin.publish.confirm.matches.other': '{n} matches.',
+  'admin.publish.confirm.announcement':
+    'The announcement also goes out on Discord, if a channel is set up there. Once sent, it cannot be taken back.',
+  'admin.publish.confirmYes': 'Yes, publish',
   'admin.publish.done': 'The results of “{edition}” are published.',
   'admin.publish.recap': 'See the recap →',
   'admin.publish.announcement.sent': 'The announcement was sent to Discord.',

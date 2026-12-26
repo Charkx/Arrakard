@@ -49,8 +49,10 @@ export function Confirmation({
           type="button"
           className="auth-button"
           aria-disabled={busy || incomplete}
-          onClick={() => {
-            if (!incomplete) onConfirm();
+          onClick={(event) => {
+            // Le second clic d'un double clic sur le bouton qui a ouvert la question tombe
+            // souvent ici : il ne vaut pas un « oui ». Au clavier, `detail` vaut 0.
+            if (!incomplete && event.detail <= 1) onConfirm();
           }}
         >
           {confirmLabel}

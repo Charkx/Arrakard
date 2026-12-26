@@ -123,6 +123,7 @@ export const chooseEdition = (editionId: string) => {
 };
 export const publishShown = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Publier les résultats' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Oui, publier' }));
 };
 
 /** Une réponse que le test envoie quand il veut. */
