@@ -467,6 +467,14 @@ describe('la page d’une édition', () => {
       );
     });
 
+    it('sont tous en tuiles, sans parler d’un échec, si l’événement est hors saison', async () => {
+      const region = await open({ cards: [] });
+
+      expect(region.querySelectorAll('.ak-tile')).toHaveLength(2);
+      expect(region.textContent).not.toContain('Les notes');
+      expect(linksOf(region)).toEqual(['/player/a', '/player/s']);
+    });
+
     it('sont tous en tuiles si les notes n’ont pas pu être lues, et la page le dit', async () => {
       const region = await open({ cards: null });
 
