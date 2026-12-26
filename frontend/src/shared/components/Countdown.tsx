@@ -1,7 +1,7 @@
-import { timeLeft, useEveryMinute, type EditionStart } from '../edition-start.ts';
+import { timeLeft, type EditionStart } from '../edition-start.ts';
 import { useI18n } from '../i18n/i18n.tsx';
 
-/** Le compte à rebours d'une édition ; il avance tout seul si elle a une heure de début. */
+/** Le compte à rebours d'une édition ; la page l'affiche de nouveau à chaque minute (`useEveryMinute`). */
 export function Countdown({
   edition,
   className,
@@ -10,7 +10,6 @@ export function Countdown({
   readonly className?: string;
 }) {
   const { t } = useI18n();
-  useEveryMinute(edition.startTime !== null);
   const { unit, count } = timeLeft(edition);
   return (
     <p className={className}>

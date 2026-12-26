@@ -15,7 +15,7 @@ import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
 import { Countdown } from '../../shared/components/Countdown.tsx';
-import { useStartTimeText } from '../../shared/edition-start.ts';
+import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
@@ -111,6 +111,7 @@ function Edition({ data }: { readonly data: EditionPageData }) {
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const status = editionStatus(edition, today);
+  useEveryMinute(edition.startTime !== null && awaitsResults(edition, today));
   // Le jour même, seulement avec une heure de début, et jusqu'aux premiers résultats.
   const countsDown =
     status === 'upcoming' ||

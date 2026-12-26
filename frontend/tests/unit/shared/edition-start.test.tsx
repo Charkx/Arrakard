@@ -1,7 +1,12 @@
 import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Countdown } from '#src/shared/components/Countdown.tsx';
-import { timeLeft, useStartTimeText, type EditionStart } from '#src/shared/edition-start.ts';
+import {
+  timeLeft,
+  useEveryMinute,
+  useStartTimeText,
+  type EditionStart,
+} from '#src/shared/edition-start.ts';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 
 const WINTER: EditionStart = { date: '2026-12-20', startTime: '21:00' };
@@ -54,9 +59,14 @@ describe('timeLeft', () => {
 });
 
 describe('le compte à rebours', () => {
+  /** Une page qui se réveille à chaque minute, comme l'accueil et la page d'une édition. */
+  function Page({ edition }: { readonly edition: EditionStart }) {
+    useEveryMinute(edition.startTime !== null);
+    return <Countdown edition={edition} />;
+  }
   const open = (edition: EditionStart, now: string) => {
     vi.useFakeTimers({ now: new Date(now) });
-    const { container } = render(<Countdown edition={edition} />, { wrapper: I18nProvider });
+    const { container } = render(<Page edition={edition} />, { wrapper: I18nProvider });
     return () => container.textContent;
   };
   const wait = (minutes: number) => {

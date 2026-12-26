@@ -510,6 +510,19 @@ describe('le statut d’une édition (ADR 0013)', () => {
       expect(about()).toBe('15 février 2026 à 20:30');
     });
 
+    it('change de statut en même temps que le compte à rebours, si minuit passe page ouverte', async () => {
+      // L'horloge est figée, pas les minuteries : le prochain réveil est dans 300 ms.
+      vi.setSystemTime(new Date('2026-02-14T22:59:59.700Z'));
+      openEdition(TODAY);
+      await screen.findByText('Demain');
+      expect(screen.getByText('À venir')).toBeDefined();
+
+      vi.setSystemTime(new Date('2026-02-14T23:00:00Z'));
+
+      expect(await screen.findByText('Dans 20 heures')).toBeDefined();
+      expect(screen.getByText('En cours')).toBeDefined();
+    });
+
     it('n’a plus de compte à rebours dès ses premiers résultats', async () => {
       openEdition({ ...TODAY, hasPublishedResults: true });
 

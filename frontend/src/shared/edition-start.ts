@@ -30,7 +30,10 @@ export function timeLeft({ date, startTime }: EditionStart, now: Date = new Date
   return { unit: 'days', count: Math.max(0, daysUntil(date, today)) };
 }
 
-/** Affiche de nouveau le composant à chaque minute de l'horloge, si `active`. */
+/**
+ * Affiche de nouveau le composant à chaque minute de l'horloge, si `active`. À poser dans la page
+ * entière : à minuit, le statut et les inscriptions changent en même temps que le compte à rebours.
+ */
 export function useEveryMinute(active: boolean): void {
   const [, showAgain] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {

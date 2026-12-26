@@ -6,7 +6,7 @@ import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { Countdown } from '../../shared/components/Countdown.tsx';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
-import { useStartTimeText } from '../../shared/edition-start.ts';
+import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
@@ -74,6 +74,7 @@ function Home({ data, live }: { readonly data: HomeData; readonly live: readonly
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const { nextEdition, agenda } = announcedEditions(editions, today);
+  useEveryMinute(nextEdition !== null && nextEdition.startTime !== null);
   const top3 = topThree(players);
 
   return (
