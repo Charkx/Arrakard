@@ -26,6 +26,9 @@ const fr = {
   'common.rereadFailed':
     'La page n’a pas pu être relue : elle montre encore l’ancienne version. Réessaie avant d’enregistrer.',
   'common.trail': 'Fil d’Ariane',
+  'notFound.title': 'Page introuvable',
+  'notFound.message': 'Cette adresse ne mène à aucune page du site.',
+  'notFound.toHome': '← Retour au Hub',
 
   'crash.title': 'Page indisponible',
   'crash.message':
@@ -265,7 +268,7 @@ const fr = {
   'trophies.older.one': '{n} autre édition',
   'trophies.older.other': '{n} autres éditions',
   'badge.winner': 'Vainqueur IH',
-  'badge.winner.how': 'Finir 1er du classement de la soirée.',
+  'badge.winner.how': 'Finir 1er du classement de soirée.',
   'badge.champion': 'Champion',
   'badge.champion.how': 'Participer à une LAN externe ou à un événement externe gagné par Arrakis.',
   'badge.backToBack': 'Back-to-Back',
@@ -320,7 +323,7 @@ const fr = {
   'badge.workhorse': 'Forçat',
   'badge.workhorse.how': 'Jouer le plus de matchs de la soirée.',
   'badge.podium': 'Podium',
-  'badge.podium.how': 'Finir dans les 3 premiers du classement de la soirée.',
+  'badge.podium.how': 'Finir dans les 3 premiers du classement de soirée.',
   'badge.attendee': 'Présent',
   'badge.attendee.how': 'Participer à une édition.',
   'profile.sinceLastEdition': 'depuis la dernière édition',
@@ -386,6 +389,7 @@ const fr = {
   'edition.notFound.message': 'Ce lien ne mène à aucune édition.',
   'edition.error': 'L’édition n’a pas pu être chargée. Vérifie ta connexion, puis réessaie.',
   'edition.standings': 'Classement de soirée',
+  'edition.standings.league': 'Classement des joueurs',
   'edition.leagueStandings': 'Classement de ligue',
   'edition.matches': 'Matchs',
   'edition.participants': 'Participants',
@@ -429,6 +433,8 @@ const fr = {
     'En In House, les équipes sont formées pour la soirée : elles n’existent que le temps de l’édition.',
   'edition.format.intro':
     'Ces points font le classement de soirée. Ils ne changent pas la note des cartes.',
+  'edition.format.intro.league':
+    'Ces points font le classement des joueurs. Ils ne changent pas la note des cartes.',
   'edition.format.win': 'Victoire',
   'edition.format.loss': 'Défaite',
   'edition.format.kill': 'Kill',
@@ -988,6 +994,8 @@ const fr = {
     'Un joueur d’un match publié. La page de l’édition et le récap changent aussitôt.',
   'admin.mvp.closedSeason':
     'Sa saison est clôturée : son classement de soirée va bouger, pas les notes.',
+  'admin.mvp.closedSeason.league':
+    'Sa saison est clôturée : son classement des joueurs va bouger, pas les notes.',
   'admin.mvp.save': 'Enregistrer le MVP',
   'admin.mvp.saved': 'MVP de soirée enregistré.',
   'admin.mvp.removed': 'MVP de soirée retiré.',
@@ -1029,7 +1037,7 @@ const fr = {
 
   'sheet.title': 'Fiche de match',
   'sheet.documentTitle': '{teamA} – {teamB}, fiche de match',
-  'sheet.about': 'Fiche commentateur · {match}',
+  'sheet.about': 'Fiche de match · {match}',
   'sheet.error': 'La fiche de match n’a pas pu être chargée. Vérifie ta connexion, puis réessaie.',
   'sheet.notFound': 'Fiche de match introuvable',
   'sheet.notFound.message':
@@ -1238,6 +1246,9 @@ const en: Record<TextKey, string> = {
   'common.rereadFailed':
     'The page could not be read again: it still shows the old version. Try again before saving.',
   'common.trail': 'Breadcrumb',
+  'notFound.title': 'Page not found',
+  'notFound.message': 'This address leads to no page of the site.',
+  'notFound.toHome': '← Back to the Hub',
 
   'crash.title': 'Page unavailable',
   'crash.message': 'This page could not be displayed. Reload it: the site may just have changed.',
@@ -1474,7 +1485,7 @@ const en: Record<TextKey, string> = {
   'trophies.older.one': '{n} other event',
   'trophies.older.other': '{n} other events',
   'badge.winner': 'IH Winner',
-  'badge.winner.how': 'Finish 1st in the night ranking.',
+  'badge.winner.how': 'Finish 1st in the night standings.',
   'badge.champion': 'Champion',
   'badge.champion.how': 'Take part in an external LAN or an external event won by Arrakis.',
   'badge.backToBack': 'Back-to-Back',
@@ -1528,7 +1539,7 @@ const en: Record<TextKey, string> = {
   'badge.workhorse': 'Workhorse',
   'badge.workhorse.how': 'Play the most matches of the night.',
   'badge.podium': 'Podium',
-  'badge.podium.how': 'Finish in the top 3 of the night ranking.',
+  'badge.podium.how': 'Finish in the top 3 of the night standings.',
   'badge.attendee': 'Attendee',
   'badge.attendee.how': 'Take part in an event.',
   'profile.sinceLastEdition': 'since the last edition',
@@ -1593,6 +1604,7 @@ const en: Record<TextKey, string> = {
   'edition.notFound.message': 'This link leads to no edition.',
   'edition.error': 'The edition could not be loaded. Check your connection, then try again.',
   'edition.standings': 'Night standings',
+  'edition.standings.league': 'Player standings',
   'edition.leagueStandings': 'League standings',
   'edition.matches': 'Matches',
   'edition.participants': 'Participants',
@@ -1635,6 +1647,8 @@ const en: Record<TextKey, string> = {
   'edition.teams.night':
     'In an In House, teams are formed for the night: they only exist for the event.',
   'edition.format.intro': 'These points make the night standings. They do not change card ratings.',
+  'edition.format.intro.league':
+    'These points make the player standings. They do not change card ratings.',
   'edition.format.win': 'Win',
   'edition.format.loss': 'Loss',
   'edition.format.kill': 'Kill',
@@ -2182,6 +2196,8 @@ const en: Record<TextKey, string> = {
   'admin.mvp.help':
     'A player from a published match. The edition page and the recap change right away.',
   'admin.mvp.closedSeason': 'Its season is closed: its night standings will move, not the ratings.',
+  'admin.mvp.closedSeason.league':
+    'Its season is closed: its player standings will move, not the ratings.',
   'admin.mvp.save': 'Save the MVP',
   'admin.mvp.saved': 'Night MVP saved.',
   'admin.mvp.removed': 'Night MVP removed.',
@@ -2222,7 +2238,7 @@ const en: Record<TextKey, string> = {
 
   'sheet.title': 'Match sheet',
   'sheet.documentTitle': '{teamA} – {teamB}, match sheet',
-  'sheet.about': 'Caster sheet · {match}',
+  'sheet.about': 'Match sheet · {match}',
   'sheet.error': 'The match sheet could not be loaded. Check your connection, then try again.',
   'sheet.notFound': 'Match sheet not found',
   'sheet.notFound.message':
