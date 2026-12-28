@@ -1,9 +1,8 @@
 import { findChampion } from '@arrakis/backend/domain';
 
 /**
- * L'affichage d'un champion : son nom et son icône, servie par Data Dragon (le service d'images
- * de Riot), comme en v1. La liste des champions est dans le domaine (ADR 0071). Un ancien nom
- * qu'elle ne connaît pas s'affiche tel qu'il est écrit.
+ * L'icône d'un champion, servie par Data Dragon (le service d'images de Riot), comme en v1. La
+ * liste des champions et leur nom officiel sont dans le domaine (ADR 0071).
  */
 
 /**

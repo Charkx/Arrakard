@@ -90,4 +90,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0068](0068-renommer-une-equipe.md)                          | Une équipe renommée garde ses anciens noms, et ses matchs avec       | Accepté                                               |
 | [0069](0069-une-saison-cloturee-termine-ses-editions.md)     | Une saison clôturée termine ses éditions                             | Accepté                                               |
 | [0070](0070-le-recap-nomme-les-nouveaux.md)                  | Le récap nomme les nouveaux                                          | Accepté                                               |
-| [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté                                               |
+| [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté, complété le 2026-12-28                       |

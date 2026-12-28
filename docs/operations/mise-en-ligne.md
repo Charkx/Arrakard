@@ -252,7 +252,7 @@ dépôt, ni dans une conversation.
 
    **Jamais une fonction avant la base.** Après chaque écriture, une commande relit les équipes
    avec leurs anciens noms : sans la migration `20261227130000_team_former_names.sql`, elle
-   échoue. Les anciennes fonctions, elles, marchent avec la nouvelle base, sauf pour
+   échoue. Le recalcul a aussi besoin de `20261228100000_season_top_champions.sql`. Les anciennes fonctions, elles, marchent avec la nouvelle base, sauf pour
    enregistrer une édition (ci-dessous).
 
    **Jamais une partie des fonctions seulement.** Une ancienne fonction recalculerait avec
@@ -262,15 +262,16 @@ dépôt, ni dans une conversation.
    **Ce qui ne marche pas entre 2 et 3**, le temps de l'envoi : la base fait apparaître des
    boutons dont la fonction n'est pas encore là. Ils échouent avec un message, sans rien abîmer.
 
-   | Ce qui apparaît ou change                                                                                                                                                                      | Tant que les fonctions ne sont pas envoyées                                                          |
-   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-   | L'heure de début ([ADR 0067](../adr/0067-l-heure-de-debut-est-une-heure-de-paris.md))                                                                                                          | Créer ou modifier une édition échoue : l'ancienne fonction refuse l'heure.                           |
-   | Les matchs à venir ([ADR 0062](../adr/0062-les-matchs-a-venir.md))                                                                                                                             | Leur formulaire échoue.                                                                              |
-   | Match annulé et forfait ([ADR 0064](../adr/0064-match-annule-et-forfait.md))                                                                                                                   | Leurs boutons échouent.                                                                              |
-   | Les chaînes Twitch (#89)                                                                                                                                                                       | Leur liste s'affiche, mais ne se change pas. La clé s'installe [à part](#suivre-des-chaînes-twitch). |
-   | L'inscription ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)), retirer un inscrit (#120), personnaliser sa carte ([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)) | Leurs boutons échouent, si leur fonction n'a jamais été envoyée.                                     |
-   | Le bilan de saison ([ADR 0063](../adr/0063-le-bilan-de-saison.md))                                                                                                                             | L'album dit qu'il n'est pas disponible, jusqu'à la première commande qui recalcule.                  |
-   | Les nouveaux nommés dans les récaps ([ADR 0070](../adr/0070-le-recap-nomme-les-nouveaux.md))                                                                                                   | Les récaps disent combien ils sont, sans leurs noms, jusqu'à la première commande qui recalcule.     |
+   | Ce qui apparaît ou change                                                                                                                                                                      | Tant que les fonctions ne sont pas envoyées                                                                                           |
+   | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+   | L'heure de début ([ADR 0067](../adr/0067-l-heure-de-debut-est-une-heure-de-paris.md))                                                                                                          | Créer ou modifier une édition échoue : l'ancienne fonction refuse l'heure.                                                            |
+   | Les matchs à venir ([ADR 0062](../adr/0062-les-matchs-a-venir.md))                                                                                                                             | Leur formulaire échoue.                                                                                                               |
+   | Match annulé et forfait ([ADR 0064](../adr/0064-match-annule-et-forfait.md))                                                                                                                   | Leurs boutons échouent.                                                                                                               |
+   | Les chaînes Twitch (#89)                                                                                                                                                                       | Leur liste s'affiche, mais ne se change pas. La clé s'installe [à part](#suivre-des-chaînes-twitch).                                  |
+   | L'inscription ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)), retirer un inscrit (#120), personnaliser sa carte ([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)) | Leurs boutons échouent, si leur fonction n'a jamais été envoyée.                                                                      |
+   | Le bilan de saison ([ADR 0063](../adr/0063-le-bilan-de-saison.md))                                                                                                                             | L'album dit qu'il n'est pas disponible, jusqu'à la première commande qui recalcule.                                                   |
+   | Les nouveaux nommés dans les récaps ([ADR 0070](../adr/0070-le-recap-nomme-les-nouveaux.md))                                                                                                   | Les récaps disent combien ils sont, sans leurs noms, jusqu'à la première commande qui recalcule.                                      |
+   | Un champion compté sous son nom officiel ([ADR 0071](../adr/0071-la-liste-des-champions-dans-le-domaine.md))                                                                                   | Les cartes, les classements d'édition et le badge du spécialiste gardent l'ancien compte, jusqu'à la première commande qui recalcule. |
 
    L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
    puis sa migration. **Ce n'est plus possible** : ces deux fonctions lisent maintenant les
@@ -339,8 +340,8 @@ n'a pas été donnée. Pour l'organisation d'essai, ajoute `--organization=arrak
 
 - **« refusé(s) par la règle »** : corrige chaque match dans l'**espace admin**. Les notes ne
   bougent pas, seuls les champions les plus joués et le badge du spécialiste peuvent changer.
-- **« écrits autrement »** : il n'y a rien à faire. Le calcul les compte avec le nom officiel, et
-  le site affiche ce nom.
+- **« écrits autrement »** : rien à refaire à la main. Le calcul les compte avec le nom officiel, une
+  fois la base et les fonctions envoyées, dès la première commande qui recalcule.
 
 La sortie ne cite aucun joueur. Relis-la quand même avant de la coller ailleurs : un pseudo tapé
 par erreur dans la case du champion y apparaîtrait.

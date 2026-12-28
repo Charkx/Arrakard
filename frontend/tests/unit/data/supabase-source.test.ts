@@ -816,7 +816,7 @@ describe('lire le champion d’un ancien match, écrit autrement (ADR 0071)', ()
     });
   });
 
-  it('fait de même dans les matchs d’une édition', async () => {
+  it('donne son nom officiel dans les matchs d’une édition, ou le nom tel quel hors de la liste', async () => {
     serveEdition(
       { edition_id: EDITION_ID },
       {

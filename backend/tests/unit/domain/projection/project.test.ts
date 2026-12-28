@@ -111,6 +111,25 @@ describe('project', () => {
     expect(result.badges.filter(({ kind }) => kind === 'specialist')).toHaveLength(1);
   });
 
+  it('donne à la carte les champions de toute la saison, même d’un match hors de la note', () => {
+    const withoutInhouse: RatingRules = {
+      ...V1_RATING_RULES,
+      countsTowardRating: ({ type }) => type !== 'inhouse',
+    };
+    const zephyr = (champion: string): PerfSpec => ({ playerId: 'zephyr', champion });
+
+    const result = project(
+      facts(
+        anEdition({}, [[zephyr('Vi')]]),
+        anEdition({ type: 'inhouse' }, [[zephyr('Ornn')], [zephyr('Ornn')]]),
+        anEdition({ seasonId: 's2' }, [[zephyr('Zyra')]]),
+      ),
+      withoutInhouse,
+    );
+
+    expect(ratingOf('zephyr', 's1', result)?.topChampions).toEqual(['Ornn', 'Vi']);
+  });
+
   it('sans faits, aucune projection', () => {
     expect(project(facts(), V1_RATING_RULES)).toEqual({
       seasonRatings: [],
