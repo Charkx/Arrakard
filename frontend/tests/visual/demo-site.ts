@@ -1,4 +1,10 @@
-import { explainRating, tierOf, type Career, type LiveStream } from '@arrakis/backend/domain';
+import {
+  explainRating,
+  tierOf,
+  type Career,
+  type LiveStream,
+  type Role,
+} from '@arrakis/backend/domain';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
@@ -61,36 +67,37 @@ const FORMS = ['up', 'stable', 'up', 'down', 'stable'] as const;
 /** Le profil photographié ; le classement en reprend la note. */
 const LANTERNE = aProfile();
 
-/** Trois parties, deux victoires : pas encore de place au classement, et un calcul sous le plancher. */
-const APPRENTI_BREAKDOWN = explainRating(
-  (['win', 'win', 'loss'] as const).map((result) => ({
-    role: 'SUP' as const,
-    result,
-    kills: 1,
-    deaths: 4,
-    assists: 9,
-    weight: 1,
-  })),
-);
-
-/** L'explication d'une note de jungler, d'après ses totaux (exemples de la spec). */
-const junglerBreakdown = (
-  games: number,
-  wins: number,
-  [kills, deaths, assists]: readonly number[],
+/** L'explication d'une note inventée : les mêmes K/D/A à chaque partie, les victoires d'abord. */
+const breakdownOf = (
+  role: Role,
+  { games, wins }: { readonly games: number; readonly wins: number },
+  kda: { readonly kills: number; readonly deaths: number; readonly assists: number },
 ) =>
   explainRating(
     Array.from({ length: games }, (_, i) => ({
-      role: 'JGL' as const,
+      role,
       result: i < wins ? ('win' as const) : ('loss' as const),
-      kills: i === 0 ? (kills ?? 0) : 0,
-      deaths: i === 0 ? (deaths ?? 0) : 0,
-      assists: i === 0 ? (assists ?? 0) : 0,
+      ...kda,
       weight: 1,
     })),
   );
-const FANAL_BREAKDOWN = junglerBreakdown(24, 20, [165, 74, 219]);
-const MOUSSE_BREAKDOWN = junglerBreakdown(5, 4, [23, 22, 56]);
+
+/** Trois parties : pas encore de place au classement, et un calcul sous le plancher. */
+const APPRENTI_BREAKDOWN = breakdownOf(
+  'SUP',
+  { games: 3, wins: 2 },
+  { kills: 1, deaths: 4, assists: 9 },
+);
+const FANAL_BREAKDOWN = breakdownOf(
+  'JGL',
+  { games: 20, wins: 17 },
+  { kills: 7, deaths: 3, assists: 8 },
+);
+const MOUSSE_BREAKDOWN = breakdownOf(
+  'JGL',
+  { games: 8, wins: 5 },
+  { kills: 4, deaths: 3, assists: 7 },
+);
 
 /** Une carte Élite : le titre et le fond lui sont ouverts (ADR 0055). */
 const FANAL = aProfile({
