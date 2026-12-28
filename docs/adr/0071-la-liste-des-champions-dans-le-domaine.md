@@ -31,6 +31,10 @@ Le jeu a 173 champions en décembre 2026. Riot en sort quelques-uns par an.
    ([Contrôler les champions en base](../operations/mise-en-ligne.md#contrôler-les-champions-en-base)).
    Corriger un tel match demande de corriger aussi son champion. La commande est rangée dans
    `tools/migrate-v1`, qui sait déjà lire la base : elle ne fait pas partie du serveur.
+6. **Le calcul réunit les écritures d'un même champion** (`championName`), sans toucher aux faits :
+   `project()` lit chaque champion sous son nom officiel, et le site l'affiche ainsi. Les champions
+   de la carte sont rangés avec la note de saison (`player_season_ratings.top_champions`) : une vue
+   SQL ne connaît pas la liste (#303).
 
 ## Options écartées
 
@@ -40,6 +44,8 @@ Le jeu a 173 champions en décembre 2026. Riot en sort quelques-uns par an.
   ajouts par an.
 - **Un simple avertissement** : la faute entrerait quand même dans les faits, et fausserait les
   champions les plus joués.
+- **Réécrire les anciens noms en base** : une écriture en masse sur les faits, alors que le calcul
+  suffit.
 - **Corriger la faute la plus proche** (« Garenn » devient Garen) : le serveur devinerait un fait à
   la place de l'admin.
 
@@ -49,8 +55,6 @@ Le jeu a 173 champions en décembre 2026. Riot en sort quelques-uns par an.
 - **Un nouveau champion demande une PR et le renvoi de trois fonctions**
   ([Ajouter un champion](../operations/ajouter-un-champion.md)). D'ici là, un match où il est joué
   ne s'enregistre pas.
-- Un ancien nom reconnu mais écrit autrement (« KSante ») reste tel quel en base, et compte à part
-  de « K'Sante » dans les statistiques, sauf sur la fiche de match, qui les réunit déjà. Enregistrer
-  la correction de son match, même sans rien y changer, l'écrit sous son nom officiel. Le contrôle
-  dit où ils sont.
-- Un ancien nom inconnu s'affiche toujours, tel qu'il est écrit.
+- Un ancien nom reconnu mais écrit autrement (« KSante ») reste tel quel en base, et compte avec
+  « K'Sante » partout. Il n'y a rien à refaire à la main.
+- Un ancien nom inconnu s'affiche toujours, tel qu'il est écrit, et compte à part.

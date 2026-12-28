@@ -29,6 +29,7 @@ describe('toProjectionRows', () => {
       assists: 7,
       recent_form: 'stable',
       previous_rating: null,
+      top_champions: ['Ornn'],
     });
     expect(rows.player_season_ratings).toHaveLength(2);
   });

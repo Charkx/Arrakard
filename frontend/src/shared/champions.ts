@@ -20,11 +20,6 @@ export function championImageId(name: string): string {
   );
 }
 
-/** Le nom d'un champion comme le jeu l'écrit : « KSante » devient « K'Sante ». */
-export function championName(name: string): string {
-  return findChampion(name)?.name ?? name;
-}
-
 export function championIconUrl(name: string): string {
   return `https://ddragon.leagueoflegends.com/cdn/${DDRAGON_VERSION}/img/champion/${championImageId(name)}.png`;
 }

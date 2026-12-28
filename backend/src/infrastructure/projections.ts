@@ -44,6 +44,7 @@ export function toProjectionRows(projections: Projections): ProjectionRows {
       recent_form: r.stats.recentForm,
       previous_rating: r.previousRating,
       breakdown: r.breakdown,
+      top_champions: r.topChampions,
     })),
     player_edition_history: projections.editionHistory.map((h) => ({
       edition_id: h.editionId,

@@ -339,8 +339,8 @@ n'a pas été donnée. Pour l'organisation d'essai, ajoute `--organization=arrak
 
 - **« refusé(s) par la règle »** : corrige chaque match dans l'**espace admin**. Les notes ne
   bougent pas, seuls les champions les plus joués et le badge du spécialiste peuvent changer.
-- **« écrits autrement »** : ils s'affichent, mais comptent à part du nom officiel. Enregistrer la
-  correction du match, sans rien y changer, les écrit sous leur nom officiel.
+- **« écrits autrement »** : il n'y a rien à faire. Le calcul les compte avec le nom officiel, et
+  le site affiche ce nom.
 
 La sortie ne cite aucun joueur. Relis-la quand même avant de la coller ailleurs : un pseudo tapé
 par erreur dans la case du champion y apparaîtrait.

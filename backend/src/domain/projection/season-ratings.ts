@@ -1,6 +1,7 @@
 import type { Role } from '../performance.ts';
 import { explainRating, type RatingBreakdown } from '../rating/breakdown.ts';
 import { computeRating, type RatingResult } from '../rating/rating.ts';
+import { cardChampions } from '../stats/champions.ts';
 import { computePlayerStats, type PlayerStats } from '../stats/stats.ts';
 import { compareStrings, type Played } from './played.ts';
 
@@ -16,6 +17,8 @@ export interface SeasonRating {
   readonly stats: PlayerStats;
   /** Note avant la dernière édition de la saison ; null si le joueur la découvrait. */
   readonly previousRating: number | null;
+  /** Les champions que montre sa carte. */
+  readonly topChampions: readonly string[];
 }
 
 /** Les notes de chaque saison, à partir des performances dans leur ordre. */
@@ -50,6 +53,7 @@ export function projectSeasonRatings(played: readonly Played[]): SeasonRating[] 
             breakdown,
             stats: computePlayerStats(performances),
             previousRating: before.length > 0 ? computeRating(before).rating : null,
+            topChampions: cardChampions(own.map((p) => p.fact)),
           };
         });
     });
