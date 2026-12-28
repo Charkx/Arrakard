@@ -6,7 +6,12 @@
     {
       "source": "/recap/:id",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*Discordbot.*" }],
-      "destination": "/api/recap-link-preview?id=:id"
+      "destination": "/api/link-preview?page=recap&id=:id"
+    },
+    {
+      "source": "/player/:id",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*Discordbot.*" }],
+      "destination": "/api/link-preview?page=player&id=:id"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ],

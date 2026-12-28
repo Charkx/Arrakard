@@ -1,8 +1,8 @@
-// L'image fixe de l'aperçu de lien d'un récap (ADR 0057) : `public/recap-link-preview.png`,
-// photographiée dans le navigateur de Playwright. À relancer si la charte change :
+// Les images fixes des aperçus de lien (ADR 0057), celle d'un récap et celle du site, pour une
+// fiche de joueur, photographiées dans le navigateur de Playwright. À relancer si la charte change :
 // `pnpm --filter @arrakis/frontend link-preview-image`.
 //
-// Le dépôt est public et l'image part sur Discord : ni donnée, ni nom de joueur.
+// Le dépôt est public et ces images partent sur Discord : ni donnée, ni nom de joueur.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -10,6 +10,12 @@ import { chromium } from '@playwright/test';
 const WIDTH = 1200;
 const HEIGHT = 630;
 const root = join(import.meta.dirname, '..');
+
+/** Chaque image de `public/`, et ce qui s'écrit sous « ARRAKARD ». */
+const IMAGES = [
+  { file: 'recap-link-preview.png', subtitle: '<p>RÉCAP</p>' },
+  { file: 'link-preview.png', subtitle: '' },
+];
 
 /** Les couleurs et les polices de la charte, lues dans la feuille de style du site (ADR 0041). */
 const [tokens] = /:root \{.*?\n\}/s.exec(readFileSync(join(root, 'src/styles.css'), 'utf8')) ?? [];
@@ -44,7 +50,7 @@ const links = dots.flatMap((a, i) =>
 );
 const points = dots.map(({ x, y, radius }) => `<circle cx="${x}" cy="${y}" r="${radius}"/>`);
 
-const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><style>
+const htmlOf = (subtitle) => `<!doctype html><html lang="fr"><meta charset="utf-8"><style>
 ${font('Bebas Neue', 'bebas-neue-latin.woff2')}
 ${font('DM Sans', 'dm-sans-latin.woff2')}
 ${tokens}
@@ -77,14 +83,16 @@ p {
 }
 </style>
 <svg viewBox="0 0 ${WIDTH} ${HEIGHT}">${links.join('')}${points.join('')}</svg>
-<main><h1><span>A</span>RRAKARD</h1><p>RÉCAP</p></main></html>`;
+<main><h1><span>A</span>RRAKARD</h1>${subtitle}</main></html>`;
 
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } });
-  await page.setContent(html);
-  await page.evaluate('document.fonts.ready');
-  await page.screenshot({ path: join(root, 'public/recap-link-preview.png') });
+  for (const { file, subtitle } of IMAGES) {
+    await page.setContent(htmlOf(subtitle));
+    await page.evaluate('document.fonts.ready');
+    await page.screenshot({ path: join(root, 'public', file) });
+  }
 } finally {
   await browser.close();
 }

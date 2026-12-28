@@ -24,6 +24,7 @@ import { TrophiesTab } from './TrophiesTab.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { useCopy } from '../../shared/copy.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
@@ -44,10 +45,12 @@ import {
   type PlayedMatch,
   type PlayerPageData,
   type PlayerProfile,
+  playerUrl,
   type SeasonRatingView,
 } from './player.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { ratingDelta } from '../../shared/rating-delta.ts';
+import { ShareButton, ShareResult } from '../../shared/share/Share.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 
 /** La taille de la carte sur la maquette : 230 px de large. */
@@ -152,8 +155,10 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const ownership = useOwnership(profile.playerId);
   const isMine = ownership === 'mine';
   const { rise, isClosed, close } = useTierRise(profile, ownership);
-  // « Fermer » disparaît avec son message : le focus passe à la carte, juste avant « Personnaliser ».
+  // « Fermer » disparaît avec son message : le focus passe à la carte, juste avant ses boutons.
   const cardArea = useLostFocus<HTMLDivElement>(isClosed);
+  const url = playerUrl(profile.playerId);
+  const share = useCopy(url);
   /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
   const [saved, setSaved] = useState(player.customization);
   /** Les choix en cours, tant que le panneau est ouvert ; null : fermé. */
@@ -175,25 +180,33 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
     wasOpen.current = isOpen;
   }, [isOpen]);
 
-  const customize = customizable && (
-    <div className="pp-customize">
-      <button
-        ref={opener}
-        type="button"
-        className="reg-button reg-button-quiet"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? panelId : undefined}
-        onClick={() => {
-          setJustSaved(false);
-          setDraft(isOpen ? null : saved.look);
-        }}
-      >
-        {t('customize.open')}
-      </button>
+  const actions = (
+    <div className="pp-actions">
+      <div className="pp-buttons">
+        <ShareButton onClick={share.copy} />
+        {customizable && (
+          <button
+            ref={opener}
+            type="button"
+            className="reg-button reg-button-quiet"
+            aria-expanded={isOpen}
+            aria-controls={isOpen ? panelId : undefined}
+            onClick={() => {
+              setJustSaved(false);
+              setDraft(isOpen ? null : saved.look);
+            }}
+          >
+            {t('customize.open')}
+          </button>
+        )}
+      </div>
+      <ShareResult url={url} result={share.result} />
       {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà lue. */}
-      <p className="reg-state" aria-live="polite">
-        {justSaved && t('customize.saved')}
-      </p>
+      {customizable && (
+        <p className="reg-state" aria-live="polite">
+          {justSaved && t('customize.saved')}
+        </p>
+      )}
     </div>
   );
 
@@ -207,7 +220,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             <h1 className="pp-name">{nickname}</h1>
             <Identity profile={profile} />
             {saved && <MainRiotAccount customization={saved} />}
-            {!season && customize}
+            {!season && actions}
           </div>
           {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
           {season && (
@@ -243,7 +256,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                     onClose={close}
                   />
                 )}
-                {customize}
+                {actions}
               </div>
               <div className="pp-figures">
                 <SeasonFigures season={season} />

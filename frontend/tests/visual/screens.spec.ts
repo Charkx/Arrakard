@@ -1192,40 +1192,46 @@ for (const { name, address } of PAGES.filter((page) => page.name.startsWith('fic
   });
 }
 
-/** Partager le récap (#121) : le vrai navigateur accepte, puis refuse la copie. */
+/** Partager le récap (#121) et une fiche (#250) : le vrai navigateur accepte, puis refuse la copie. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
   { width: 390, folder: 'mobile' },
   { width: 320, folder: 'etroit' },
 ]) {
-  test(`en ${width} px, un refus de copie montre le lien du récap, sélectionné`, async ({
-    page,
-    baseURL,
-  }) => {
-    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
-    await page.addInitScript(() => {
-      navigator.clipboard.writeText = () => Promise.reject(new Error('Refusé.'));
-    });
-    await openAt(page, baseURL, width, '/');
-    const share = page.getByRole('button', { name: 'Partager' });
-    await share.focus();
-    await page.keyboard.press('Enter');
+  for (const { name, address, account, path } of [
+    { name: 'accueil-recap', address: '/', path: '/recap/r-1' },
+    { name: 'profil', address: '/player/p-fanal', account: 'fanal', path: '/player/p-fanal' },
+    { name: 'profil-sans-partie', address: '/player/p-embrun', path: '/player/p-embrun' },
+  ]) {
+    test(`en ${width} px, un refus de copie montre le lien, sélectionné (${name})`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await page.addInitScript(() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error('Refusé.'));
+      });
+      await openAt(page, baseURL, width, address, account);
+      const share = page.getByRole('button', { name: 'Partager' });
+      await share.focus();
+      await page.keyboard.press('Enter');
 
-    const field = page.getByRole('textbox', { name: /Copie ce lien/ });
-    await expect(field).toBeFocused();
-    const link = `${new URL(page.url()).origin}/recap/r-1`;
-    await expect(field).toHaveValue(link);
-    expect(await page.evaluate(() => getSelection()?.toString())).toBe(link);
-    expect((await field.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    expect((await share.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
-    // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas le bloc.
-    await page.evaluate(() => {
-      window.scrollTo(0, 0);
+      const field = page.getByRole('textbox', { name: /Copie ce lien/ });
+      await expect(field).toBeFocused();
+      const link = `${new URL(page.url()).origin}${path}`;
+      await expect(field).toHaveValue(link);
+      expect(await page.evaluate(() => getSelection()?.toString())).toBe(link);
+      expect((await field.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      expect((await share.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+      // Les barres suivent la fenêtre : en haut de page, elles ne couvrent pas le bloc.
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+      await page.screenshot({ path: `screens/${folder}/${name}-refus.png`, fullPage: true });
     });
-    await page.screenshot({ path: `screens/${folder}/accueil-recap-refus.png`, fullPage: true });
-  });
+  }
 }
 
 test('la copie acceptée met le lien du récap dans le presse-papiers et le dit', async ({
@@ -1766,7 +1772,7 @@ for (const { width, folder } of [
     await expect(page.locator('.pp-rising.is-playing')).toBeVisible();
     const places = () =>
       page
-        .locator('.pp-rising, .pp-rise, .pp-customize, .pp-figures')
+        .locator('.pp-rising, .pp-rise, .pp-actions, .pp-figures')
         .evaluateAll((all) =>
           all.map((element) => Math.round(element.getBoundingClientRect().top)),
         );
@@ -1820,11 +1826,11 @@ for (const { width, folder } of [
     await page.screenshot({ path: `screens/${folder}/montee-de-palier-reduite.png` });
     if (width < 860) {
       await expectAboveBottomBar(page, '.pp-rising, .pp-rise, .pp-rise button');
-      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-customize, .pp-figures');
+      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-actions, .pp-figures');
     }
 
     // La carte ne bouge pas à la fermeture ; sur grand écran, le bouton non plus.
-    const still = page.locator(width < 860 ? '.pch-host' : '.pch-host, .pp-customize button');
+    const still = page.locator(width < 860 ? '.pch-host' : '.pch-host, .pp-actions button');
     const places = () =>
       still.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
     const before = await places();
@@ -1834,7 +1840,7 @@ for (const { width, folder } of [
     await expect(page.locator('.pp-rise')).toHaveCount(0);
     expect(await places()).toEqual(before);
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Personnaliser' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Partager' })).toBeFocused();
     expect(problems).toEqual([]);
   });
 }

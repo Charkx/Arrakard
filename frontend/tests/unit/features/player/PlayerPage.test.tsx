@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { explainRating } from '@arrakis/backend/domain';
 import type { PlayerPageData, SeasonRatingView } from '#src/features/player/player.ts';
+import { withClipboard } from '#support/clipboard.ts';
 import { announced, forever, retryButton } from '#support/page-states.ts';
 import {
   aMatch,
@@ -320,6 +321,62 @@ describe('le profil d’un joueur', () => {
 
     expect(await screen.findByRole('tab', { name: 'Statistics' })).toBeDefined();
     expect(screen.getByText('4 W · 1 L')).toBeDefined();
+  });
+});
+
+describe('partager une fiche', () => {
+  const LINK = `${window.location.origin}/player/p-lanterne`;
+  const share = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Partager' }));
+    await act(() => Promise.resolve());
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('copie l’adresse de la fiche, sans l’onglet ouvert, et le dit', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    withClipboard({ writeText });
+    openSite('/player/p-lanterne?tab=matches', { players: { 'p-lanterne': lanterne } });
+
+    await share();
+
+    expect(writeText).toHaveBeenCalledWith(LINK);
+    const news = await screen.findByText('Lien copié.');
+    expect(news.closest('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  it('montre l’adresse, sélectionnée, si la copie échoue', async () => {
+    withClipboard(undefined);
+    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
+
+    await share();
+
+    const field = await screen.findByRole<HTMLInputElement>('textbox', {
+      name: /^La copie n’a pas marché. Copie ce lien/,
+    });
+    expect(field.value).toBe(LINK);
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, LINK.length]);
+  });
+
+  it('se propose une seule fois, même sans note cette saison, donc sans carte', async () => {
+    openSite('/player/p-vigie', {
+      players: {
+        'p-vigie': { profile: aProfile({ nickname: 'Vigie', season: null }), matches: [] },
+      },
+    });
+
+    expect(await screen.findAllByRole('button', { name: 'Partager' })).toHaveLength(1);
+    expect(document.querySelector('.pch-frame')).toBeNull();
+  });
+
+  it('se propose aussi en anglais', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
+
+    expect(await screen.findByRole('button', { name: 'Share' })).toBeDefined();
   });
 });
 
