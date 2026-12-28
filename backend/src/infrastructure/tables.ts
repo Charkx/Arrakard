@@ -30,6 +30,7 @@ export const PROJECTION_TABLES = [
   'edition_standings',
   'publication_recaps',
   'recap_risers',
+  'recap_newcomers',
   'player_timeline',
   'season_rewards',
   'season_reviews',

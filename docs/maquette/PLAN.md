@@ -39,7 +39,7 @@ dans P04), E4, E5, E6 (formule v1 à l'écran, le reste au spike P35), E10
 dans les cas d'usage et la vision), E12, E13, E14, E16, E19, E15 (pas
 planifiés), E17 (capacité, pleine = refus, glossaire), E18 (fin prévue
 affichée seulement, glossaire, issue P57), E9 (spike P34, admins d'ici là),
-E20, E21, E22. E23 à E26 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
+E20, E21, E22. E23 à E27 sont venus après (2026-12-26). **Tous les écarts sont tranchés.**
 
 ### Organisation du travail
 
@@ -205,6 +205,11 @@ de la saisie ne montre qu'un vainqueur à choisir (E7) ; le site garde la feuill
 champs. Le ticket demande qu'elle reprenne les équipes, les joueurs et leurs rôles du match
 précédent, et ajoute un bouton « Tout vider », en bouton secondaire à côté d'« Enregistrer en
 brouillon ».
+
+**E27 — Les nouveaux nommés dans le récap** (tranché par #253, le 2026-12-26). La maquette ne montre
+que « Qui monte ». Le ticket demande de nommer aussi les nouveaux : une seconde liste, à la même
+présentation, avec leur première note à la place de la hausse. L'accueil en montre cinq et déplie les
+autres.
 
 ### Décisions ouvertes du HANDOFF (§9), à toi, sans effet sur le plan
 

@@ -75,7 +75,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
         publicationId,
         editionId: LEAGUE_ID,
         eventMvpPlayerId: ZEPHYR_ID,
-        newcomerCount: 0,
+        newcomerIds: [],
       });
 
       // La fusion change le profil du MVP : le récap suit.
@@ -85,7 +85,7 @@ export function describePublishEditionContract(name: string, harness: () => Comm
       });
 
       expect(await recaps(organizationId)).toMatchObject([
-        { publicationId, eventMvpPlayerId: BRISE_ID, newcomerCount: 0 },
+        { publicationId, eventMvpPlayerId: BRISE_ID, newcomerIds: [] },
       ]);
     });
 

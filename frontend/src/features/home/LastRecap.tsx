@@ -6,12 +6,12 @@ import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { recapUrl } from '../../shared/recap/recap.ts';
-import { RecapResults, RecapRisers } from '../../shared/recap/RecapParts.tsx';
+import { RecapPlayers, RecapResults } from '../../shared/recap/RecapParts.tsx';
 import { todayInParis } from '../../shared/today.ts';
 import type { HomeRecap } from './home.ts';
 
-/** Le reste se lit sur la page du récap. */
-const MAX_RISERS = 5;
+/** Combien de joueurs se voient d'abord dans chaque liste du récap. */
+const SHOWN_PLAYERS = 5;
 
 /** Le récap de la dernière publication, à partager (maquette : `hub`, « Dernière édition »). */
 export function LastRecap({
@@ -61,7 +61,7 @@ export function LastRecap({
             final={recap.final}
             mvpDetails={{ tier: mvpTier, role: recap.eventMvpRole }}
           />
-          <RecapRisers risers={recap.risers.slice(0, MAX_RISERS)} level={3} />
+          <RecapPlayers recap={recap} level={3} shown={SHOWN_PLAYERS} />
         </div>
       </Block>
     </section>

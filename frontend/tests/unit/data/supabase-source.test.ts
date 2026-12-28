@@ -641,6 +641,7 @@ describe('lire le dernier récap pour l’accueil', () => {
   const views = {
     recap_view: [recap],
     recap_risers_view: [riser('p-b', 72), riser('p-a', 79)],
+    recap_newcomers_view: [{ player_id: 'p-c', nickname: 'Vigie', rating: 74, tier: 'silver' }],
     edition_standings_view: [{ role: 'JGL' }],
     edition_matches_view: [
       ...finalGame(5, 'Demacia'),
@@ -682,6 +683,25 @@ describe('lire le dernier récap pour l’accueil', () => {
     expect(asked.get('recap_risers_view')?.get('publication_id')).toBe('eq.r-9');
     expect(asked.get('edition_standings_view')?.get('player_id')).toBe('eq.p-1');
     expect(asked.get('edition_matches_view')?.get('is_final')).toBe('eq.true');
+  });
+
+  it('nomme les nouveaux, avec leur première note et leur palier', async () => {
+    const { recap: last, asked } = await lastRecap();
+
+    expect(last?.newcomers).toEqual([
+      { playerId: 'p-c', nickname: 'Vigie', rating: 74, tier: 'silver' },
+    ]);
+    const filters = asked.get('recap_newcomers_view');
+    expect(filters?.get('publication_id')).toBe('eq.r-9');
+    // De la meilleure note à la plus basse, comme le domaine.
+    expect(filters?.get('order')).toBe('rating.desc,player_id.asc');
+  });
+
+  it('tant que la base n’a pas la vue des nouveaux, garde le récap et leur nombre', async () => {
+    const { recap: last } = await lastRecap({ recap_newcomers_view: 'fails' });
+
+    expect(last).toMatchObject({ publicationId: 'r-9', newcomers: [], newcomerCount: 1 });
+    expect(last?.risers).toHaveLength(2);
   });
 
   it('sans vainqueur ni MVP, ne cherche ni finale ni rôle', async () => {
