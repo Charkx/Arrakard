@@ -56,17 +56,18 @@ En In House, les équipes sont éphémères (régions de Runeterra) : il n'y a n
 
 ## Règles de lecture
 
-| Règle              | Détail                                                                                                                                           |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Lignes ignorées    | Sans numéro de match, ou sans nom de joueur côté A (totaux Excel)                                                                                |
-| Regroupement       | Par numéro de match ; matchs triés par numéro, rôles dans l'ordre TOP, JGL, MID, ADC, SUP                                                        |
-| Postes             | Synonymes acceptés : `JUNGLE` → JGL, `MIDDLE` → MID, `BOT` → ADC, `SUPP`/`SUPPORT` → SUP. Un poste inconnu ignore la ligne avec un avertissement |
-| Résultat           | `WIN` (casse et espaces ignorés) est une victoire, tout le reste une défaite                                                                     |
-| Nombres            | Arrondis à l'entier ; une cellule vide ou illisible vaut 0                                                                                       |
-| Durée              | `minutes.secondes` : 33.11 → 33:11 ; 33.5 → 33:50                                                                                                |
-| Garde-fous         | Équipe ≤ 16 caractères, nom ≤ 80, champion ≤ 32                                                                                                  |
-| Avertissements     | Match qui n'a pas exactement 5 lignes, poste inconnu                                                                                             |
-| Erreurs bloquantes | Feuille vide, colonnes manquantes, aucune colonne d'équipe B, aucun match exploitable                                                            |
+| Règle              | Détail                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lignes ignorées    | Sans numéro de match, ou sans nom de joueur côté A (totaux Excel)                                                                                                              |
+| Regroupement       | Par numéro de match ; matchs triés par numéro, rôles dans l'ordre TOP, JGL, MID, ADC, SUP                                                                                      |
+| Postes             | Synonymes acceptés : `JUNGLE` → JGL, `MIDDLE` → MID, `BOT` → ADC, `SUPP`/`SUPPORT` → SUP. Un poste inconnu ignore la ligne avec un avertissement                               |
+| Résultat           | `WIN` (casse et espaces ignorés) est une victoire, tout le reste une défaite                                                                                                   |
+| Nombres            | Arrondis à l'entier ; une cellule vide ou illisible vaut 0                                                                                                                     |
+| Durée              | `minutes.secondes` : 33.11 → 33:11 ; 33.5 → 33:50                                                                                                                              |
+| Garde-fous         | Équipe ≤ 16 caractères, nom ≤ 80, champion ≤ 32                                                                                                                                |
+| Champion           | Un champion du jeu, écrit de façon courante (« ksante », « Maître Yi ») ; enregistré sous son nom officiel ([ADR 0071](../adr/0071-la-liste-des-champions-dans-le-domaine.md)) |
+| Avertissements     | Match qui n'a pas exactement 5 lignes, poste inconnu, champion inconnu (« Garenn »), avec sa ligne, son match, son poste et son équipe ; un seul refuse l'import, dès la revue |
+| Erreurs bloquantes | Feuille vide, colonnes manquantes, aucune colonne d'équipe B, aucun match exploitable                                                                                          |
 
 KDA et GPM ne sont **pas** lus dans le fichier : ils se recalculent à partir des
 kills, morts, assists, de l'or et de la durée.

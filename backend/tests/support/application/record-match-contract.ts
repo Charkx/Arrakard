@@ -11,7 +11,7 @@ import {
 } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
 import { BRISE_ID, LEAGUE_ID, OFF_SEASON_ID, SEASON_ID, SIROCCO_ID, ZEPHYR_ID } from './fixture.ts';
-import { matchEntry } from './match-entry.ts';
+import { matchEntry, startWithPlayers, withChampion } from './match-entry.ts';
 
 const entry = (editionId: string, version: number, ids: readonly string[]): RecordMatchInput => ({
   editionId,
@@ -110,6 +110,37 @@ export function describeRecordMatchContract(name: string, harness: () => Command
         ),
       ).rejects.toMatchObject({ reason: 'conflict' });
       expect((await edition(organizationId, LEAGUE_ID))?.version).toBe(1);
+    });
+
+    it('refuse un champion inconnu, en disant lequel et à quelle place', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+
+      await expect(
+        executeCommand(h.services, actor, recordMatch, {
+          editionId: LEAGUE_ID,
+          version: 1,
+          ...withChampion(matchEntry(ids), 'Garenn'),
+        }),
+      ).rejects.toMatchObject({
+        reason: 'conflict',
+        message: expect.stringContaining('« Garenn » au JGL du côté B') as string,
+      });
+      expect((await h.edition(organizationId, LEAGUE_ID))?.version).toBe(1);
+    });
+
+    it('enregistre un champion sous son nom officiel, quelle que soit son écriture', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+
+      const { matchId } = await executeCommand(h.services, actor, recordMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        ...withChampion(matchEntry(ids), 'ksante'),
+      });
+
+      const match = await h.recordedMatch(organizationId, matchId);
+      expect(match?.performances[3]?.champion).toBe("K'Sante");
     });
 
     it('la finale se saisit en plusieurs manches ; publiée, elle donne le vainqueur de l’édition', async () => {

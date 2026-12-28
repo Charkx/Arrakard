@@ -9,7 +9,7 @@ import {
 import type { MatchEntry } from '#domain/index.ts';
 import type { CommandHarness } from './command-harness.ts';
 import { BRISE_ID, LEAGUE_ID, MATCH_ID, OFF_SEASON_ID, SEASON_ID, ZEPHYR_ID } from './fixture.ts';
-import { giveV1EventMvp, matchEntry, startWithPlayers } from './match-entry.ts';
+import { giveV1EventMvp, matchEntry, startWithPlayers, withChampion } from './match-entry.ts';
 
 /**
  * Corriger un match (cas d'usage A2, ADR 0049), contre chaque implémentation
@@ -333,6 +333,39 @@ export function describeCorrectMatchContract(name: string, harness: () => Comman
           ...matchEntry([...ids.slice(0, 9), ids[0] ?? '']),
         }),
       ).rejects.toMatchObject({ reason: 'conflict' });
+    });
+
+    it('refuse un champion inconnu, en disant lequel et à quelle place', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+
+      await expect(
+        executeCommand(h.services, actor, correctMatch, {
+          editionId: LEAGUE_ID,
+          version: 1,
+          matchId: MATCH_ID,
+          ...withChampion(matchEntry(ids), 'Garenn'),
+        }),
+      ).rejects.toMatchObject({
+        reason: 'conflict',
+        message: expect.stringContaining('« Garenn » au JGL du côté B') as string,
+      });
+      expect((await h.edition(organizationId, LEAGUE_ID))?.version).toBe(1);
+    });
+
+    it('enregistre un champion sous son nom officiel, quelle que soit son écriture', async () => {
+      const h = harness();
+      const { organizationId, actor, ids } = await startWithPlayers(h);
+
+      const { matchId } = await executeCommand(h.services, actor, correctMatch, {
+        editionId: LEAGUE_ID,
+        version: 1,
+        matchId: MATCH_ID,
+        ...withChampion(matchEntry(ids), 'ksante'),
+      });
+
+      const match = await h.recordedMatch(organizationId, matchId);
+      expect(match?.performances[3]?.champion).toBe("K'Sante");
     });
 
     it('refuse une version périmée, un match d’une autre édition et un simple membre', async () => {

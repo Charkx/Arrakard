@@ -283,6 +283,10 @@ dépôt, ni dans une conversation.
    l'accueil reste comme hors direct. **Renommer une équipe** (#236) attend la base et les
    fonctions : ne renomme personne avant la fin.
 
+   **Refuser un champion inconnu** (#257), sans migration non plus : `record-match`,
+   `correct-match` et `import-edition`. D'ici là, le site le refuse déjà, mais le serveur
+   enregistre le champion tel qu'il est écrit.
+
    **Sans migration ni fonction** : les cartes complètes (#223) et les champions des cartes de
    l'album (#225). Fusionner suffit.
 
@@ -311,6 +315,32 @@ dépôt, ni dans une conversation.
 **Base en pause.** Un projet gratuit sans activité pendant 7 jours se met en
 pause, et le site n'affiche plus rien. Tableau de bord Supabase, projet
 `arrakard`, **Restore project**.
+
+## Contrôler les champions en base
+
+Depuis l'[ADR 0071](../adr/0071-la-liste-des-champions-dans-le-domaine.md), un champion inconnu est
+refusé. Cette commande liste ceux qui étaient déjà en base, avec leur nombre et leur place : édition,
+numéro de match, rôle, côté. **Elle ne modifie rien** : Postgres refuse toute écriture dans sa
+transaction. Il lui faut l'adresse de connexion de la base
+([étape 4](#4-charger-la-sauvegarde-dans-la-base-en-ligne)) :
+
+```sh
+cd "$HOME/Cartes Arrakis/arrakis"
+read -rs "DATABASE_URL?Adresse de connexion de la base arrakard (elle ne s'affiche pas) : " && export DATABASE_URL && echo
+corepack pnpm --filter @arrakis/migrate-v1 champions
+unset DATABASE_URL
+```
+
+La première ligne nomme la base lue : `127.0.0.1` veut dire la base locale, donc que l'adresse
+n'a pas été donnée. Pour l'organisation d'essai, ajoute `--organization=arrakis-essai`.
+
+- **« refusé(s) par la règle »** : corrige chaque match dans l'**espace admin**. Les notes ne
+  bougent pas, seuls les champions les plus joués et le badge du spécialiste peuvent changer.
+- **« écrits autrement »** : ils s'affichent, mais comptent à part du nom officiel. Enregistrer la
+  correction du match, sans rien y changer, les écrit sous leur nom officiel.
+
+La sortie ne cite aucun joueur. Relis-la quand même avant de la coller ailleurs : un pseudo tapé
+par erreur dans la case du champion y apparaîtrait.
 
 ## Annoncer les publications sur Discord
 

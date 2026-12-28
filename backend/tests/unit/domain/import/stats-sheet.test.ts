@@ -219,6 +219,24 @@ describe('parseStatsSheet', () => {
     );
   });
 
+  it('avertit pour un champion inconnu, avec son poste et son équipe', () => {
+    const result = parseStatsSheet([aSheetRow({ POSTE: 'JUNGLE', 'CHAMPION.1': 'Garenn' })]);
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.sheet.warnings).toContain(
+      'Ligne 2 (match 1) : champion « Garenn » inconnu au JGL pour l’équipe B.',
+    );
+  });
+
+  it('accepte les écritures courantes d’un champion', () => {
+    const rows = aMatch(1).map((row) => ({ ...row, CHAMPION: 'ksante', 'CHAMPION.1': 'NUNU' }));
+
+    const result = parseStatsSheet(rows);
+
+    if (!result.ok) throw new Error(result.error);
+    expect(result.sheet.warnings).toEqual([]);
+  });
+
   it.each([null, 'abc'])('une durée %s vaut 0, sans faire échouer la lecture', (duration) => {
     const result = parseStatsSheet([aSheetRow({ DURÉE: duration, GAGNANT: null })]);
 

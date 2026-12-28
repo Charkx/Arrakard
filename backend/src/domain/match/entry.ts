@@ -1,3 +1,4 @@
+import { findChampion } from '../champion/champions.ts';
 import type { MatchFact, PerformanceFact } from '../facts.ts';
 import { ROLES, type Role } from '../performance.ts';
 
@@ -41,6 +42,13 @@ export type MatchEntryProblem =
   | { readonly kind: 'teams' }
   | { readonly kind: 'missingPlayer'; readonly role: Role; readonly side: Side }
   | { readonly kind: 'missingChampion'; readonly role: Role; readonly side: Side }
+  | {
+      readonly kind: 'unknownChampion';
+      readonly role: Role;
+      readonly side: Side;
+      /** Le nom tel qu'il est écrit : « Garenn ». */
+      readonly champion: string;
+    }
   | { readonly kind: 'samePlayerTwice'; readonly playerId: string };
 
 const SIDES: readonly Side[] = ['A', 'B'];
@@ -48,7 +56,7 @@ const SIDES: readonly Side[] = ['A', 'B'];
 /**
  * Les problèmes d'une saisie de match, dans l'ordre du formulaire : chaque
  * rôle une fois du TOP au SUP, deux équipes distinctes, un joueur et un
- * champion à chaque place, un joueur une seule fois.
+ * champion du jeu à chaque place (ADR 0071), un joueur une seule fois.
  */
 export function matchEntryProblems(entry: MatchEntry): MatchEntryProblem[] {
   const problems: MatchEntryProblem[] = [];
@@ -68,6 +76,9 @@ export function matchEntryProblems(entry: MatchEntry): MatchEntryProblem[] {
       else if (seen.has(playerId)) seenTwice.add(playerId);
       else seen.add(playerId);
       if (champion.trim() === '') problems.push({ kind: 'missingChampion', role, side });
+      else if (!findChampion(champion)) {
+        problems.push({ kind: 'unknownChampion', role, side, champion });
+      }
     });
   }
   for (const playerId of seenTwice) problems.push({ kind: 'samePlayerTwice', playerId });
@@ -77,7 +88,8 @@ export function matchEntryProblems(entry: MatchEntry): MatchEntryProblem[] {
 /**
  * Les faits d'une feuille saisie (ADR 0037) : le match, dont l'équipe gagnante
  * est celle du côté vainqueur, et ses dix performances, ligne par ligne du TOP
- * au SUP, A puis B.
+ * au SUP, A puis B. Chaque champion est écrit sous son nom officiel (ADR 0071) ;
+ * `matchEntryProblems` a déjà refusé ceux que le jeu n'a pas.
  */
 export function matchEntryFacts(
   entry: MatchEntry,
@@ -103,7 +115,7 @@ export function matchEntryFacts(
           playerId,
           team: teamOf(side),
           role,
-          champion,
+          champion: findChampion(champion)?.name ?? champion,
           result: side === entry.winner ? 'win' : 'loss',
           kills,
           deaths,

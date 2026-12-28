@@ -51,6 +51,26 @@ describe('matchEntryProblems', () => {
     ]);
   });
 
+  it('signale un champion inconnu, avec son nom et sa place', () => {
+    const entry = aMatch();
+    const lines = entry.lines.map((line, i) =>
+      i === 0 ? { ...line, sides: [side('a0'), side('b0', 'Garenn')] as const } : line,
+    );
+
+    expect(matchEntryProblems({ ...entry, lines })).toEqual([
+      { kind: 'unknownChampion', role: 'TOP', side: 'B', champion: 'Garenn' },
+    ]);
+  });
+
+  it('accepte les écritures courantes d’un champion', () => {
+    const entry = aMatch();
+    const lines = entry.lines.map((line, i) =>
+      i === 0 ? { ...line, sides: [side('a0', 'ksante'), side('b0', 'Maître Yi')] as const } : line,
+    );
+
+    expect(matchEntryProblems({ ...entry, lines })).toEqual([]);
+  });
+
   it('demande chaque rôle une fois, du TOP au SUP', () => {
     const entry = aMatch();
     const lines = entry.lines.map((line, i) =>
@@ -113,6 +133,22 @@ describe('matchEntryFacts', () => {
         gold: 10000,
       },
     ]);
+  });
+
+  it('écrit chaque champion sous son nom officiel', () => {
+    const [top, ...others] = aMatch().lines;
+    if (!top) throw new Error('Il faut une ligne TOP.');
+    const lines = [
+      { ...top, sides: [side('a0', 'ksante'), side('b0', 'NUNU')] as const },
+      ...others,
+    ];
+
+    const { performances } = matchEntryFacts(
+      { ...aMatch(), lines },
+      { matchId: 'm-3', editionId: 'e-1', matchNumber: 3 },
+    );
+
+    expect(performances.slice(0, 2).map((p) => p.champion)).toEqual(["K'Sante", 'Nunu & Willump']);
   });
 
   it('marque le match de la finale, et lui seul', () => {
