@@ -1,7 +1,18 @@
 # 0071 — La liste des champions est dans le domaine
 
-- **Statut** : Accepté ; précise [0037](0037-saisir-un-match-a-la-main.md) et [0038](0038-importer-un-fichier-excel.md)
+- **Statut** : Accepté ; complété le 2026-12-28 (les anciens noms) ; précise [0037](0037-saisir-un-match-a-la-main.md) et [0038](0038-importer-un-fichier-excel.md)
 - **Date** : 2026-12-28
+
+> **Complété le 2026-12-28** (#303) : les écritures d'un même champion comptent maintenant
+> **ensemble**, sans toucher aux faits. `project()` lit chaque champion sous son nom officiel
+> (`championName`), et le site l'affiche ainsi. Les champions de la carte sont rangés avec la note
+> de saison (`player_season_ratings.top_champions`), car une vue SQL ne connaît pas la liste ; ils
+> comptent tous les matchs de la saison, même ceux que la note ignore. Il n'y a donc **rien à
+> refaire à la main** pour un ancien nom reconnu (« KSante »), contrairement à ce que disent les
+> conséquences ci-dessous. Réécrire ces noms en base est écarté : ce serait une écriture en masse
+> sur les faits, alors que le calcul suffit. En contrepartie, toutes les fonctions qui recalculent
+> contiennent la liste. Un nom inconnu compte toujours à part. Le reste de la décision ne change
+> pas.
 
 ## Contexte
 

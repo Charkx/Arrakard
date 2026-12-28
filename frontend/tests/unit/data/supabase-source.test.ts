@@ -514,6 +514,7 @@ describe('lire les modules de l’accueil', () => {
     side,
     team: side === 'A' ? 'PHA' : 'MAR',
     role: 'TOP',
+    champion: 'Ornn',
   }));
 
   it('donne la ligue en cours avec ses matchs, et les éditions jouées de la saison', async () => {
@@ -637,6 +638,7 @@ describe('lire le dernier récap pour l’accueil', () => {
       side,
       team: side === 'A' ? 'Demacia' : 'Targon',
       role: 'TOP',
+      champion: 'Ornn',
     }));
   const views = {
     recap_view: [recap],
@@ -797,6 +799,42 @@ describe('savoir si une édition reçoit des inscriptions', () => {
   });
 });
 
+describe('lire le champion d’un ancien match, écrit autrement (ADR 0071)', () => {
+  const names = ["Kai'sa", 'Garenn'];
+
+  it('donne son nom officiel dans le profil, ou le nom tel quel hors de la liste', async () => {
+    serveEdition(
+      {},
+      {
+        player_profile_view: [{ player_id: EDITION_ID, rating: null }],
+        player_matches_view: names.map((champion) => ({ champion })),
+      },
+    );
+
+    expect(await supabaseSource().loadPlayer(EDITION_ID)).toMatchObject({
+      matches: [{ champion: "Kai'Sa" }, { champion: 'Garenn' }],
+    });
+  });
+
+  it('donne son nom officiel dans les matchs d’une édition, ou le nom tel quel hors de la liste', async () => {
+    serveEdition(
+      { edition_id: EDITION_ID },
+      {
+        edition_matches_view: names.map((champion, line) => ({
+          match_id: 'm-1',
+          side: 'A',
+          line,
+          champion,
+        })),
+      },
+    );
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.matches[0]?.lines.map(({ a }) => a?.champion)).toEqual(["Kai'Sa", 'Garenn']);
+  });
+});
+
 describe('lire la portée de saison des matchs d’un joueur', () => {
   const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
   /** La portée de chaque match, selon la saison de son édition. */
@@ -805,7 +843,7 @@ describe('lire la portée de saison des matchs d’un joueur', () => {
       {},
       {
         player_profile_view: [{ player_id: PLAYER_ID, season_id: activeSeasonId, rating: null }],
-        player_matches_view: seasonIds.map((season_id) => ({ season_id })),
+        player_matches_view: seasonIds.map((season_id) => ({ season_id, champion: 'Ornn' })),
       },
     );
     const page = await supabaseSource().loadPlayer(PLAYER_ID);
@@ -1370,6 +1408,15 @@ describe('lire les champions d’une saison pour les cartes de l’album', () =>
     );
     expect(asked.get('player_matches_view')?.get('season_id')).toBe('eq.s-2');
     expect(asked.get('player_matches_view')?.get('player_id')).toBe('in.(p-1,p-2)');
+  });
+
+  it('réunit un champion sous son nom officiel, quelle que soit son écriture', async () => {
+    const { champions } = read(
+      ["Kai'sa", 'Ornn', "Kai'Sa"].map((champion) => played('p-1', champion)),
+      ['p-1'],
+    );
+
+    expect(await champions).toEqual(new Map([['p-1', ["Kai'Sa", 'Ornn']]]));
   });
 
   it('dit qu’un joueur sans match n’a aucun champion', async () => {

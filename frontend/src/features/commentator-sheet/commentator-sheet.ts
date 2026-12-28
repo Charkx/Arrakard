@@ -1,5 +1,4 @@
-import type { SheetTeam } from '@arrakis/backend/domain';
-import { championName } from '../../shared/champions.ts';
+import { championName, type SheetTeam } from '@arrakis/backend/domain';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 
 /** Une équipe de la fiche : son identité, et ce que le domaine en lit. */

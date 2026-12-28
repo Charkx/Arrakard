@@ -347,6 +347,7 @@ erDiagram
     int clutch
     text tier
     int previous_rating
+    text[] top_champions
   }
   player_edition_history {
     uuid edition_id PK,FK

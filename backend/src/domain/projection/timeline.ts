@@ -1,7 +1,6 @@
 import type { Facts } from '../facts.ts';
 import type { Role } from '../performance.ts';
 import type { RatingResult } from '../rating/rating.ts';
-import { cardChampions } from '../stats/champions.ts';
 import { compareStrings, publicationRank, publicationsInOrder, type Played } from './played.ts';
 import { projectSeasonRatings } from './season-ratings.ts';
 
@@ -71,6 +70,6 @@ function stepAfter(
     dominantRole: after.dominantRole,
     games: after.stats.games,
     editionsPlayed: new Set(sofar.map((p) => p.edition.id)).size,
-    topChampions: cardChampions(sofar.map((p) => p.fact)),
+    topChampions: after.topChampions,
   }));
 }
