@@ -1,6 +1,7 @@
 import type { Role } from '../performance.ts';
 import { explainRating, type RatingBreakdown } from '../rating/breakdown.ts';
 import { computeRating, type RatingResult } from '../rating/rating.ts';
+import { cardChampions } from '../stats/champions.ts';
 import { computePlayerStats, type PlayerStats } from '../stats/stats.ts';
 import { compareStrings, type Played } from './played.ts';
 
@@ -16,6 +17,8 @@ export interface SeasonRating {
   readonly stats: PlayerStats;
   /** Note avant la dernière édition de la saison ; null si le joueur la découvrait. */
   readonly previousRating: number | null;
+  /** Les champions que montre sa carte : ceux de toute la saison, même hors de la note. */
+  readonly topChampions: readonly string[];
 }
 
 /** Les notes de chaque saison, à partir des performances dans leur ordre. */
@@ -26,6 +29,8 @@ export function projectSeasonRatings(played: readonly Played[]): SeasonRating[] 
     if (!p.counts || seasonId === null) continue;
     bySeason.set(seasonId, [...(bySeason.get(seasonId) ?? []), p]);
   }
+
+  const inSeason = Map.groupBy(played, (p) => seasonOf(p.fact.playerId, p.edition.seasonId));
 
   return [...bySeason]
     .sort(([a], [b]) => compareStrings(a, b))
@@ -50,7 +55,14 @@ export function projectSeasonRatings(played: readonly Played[]): SeasonRating[] 
             breakdown,
             stats: computePlayerStats(performances),
             previousRating: before.length > 0 ? computeRating(before).rating : null,
+            topChampions: cardChampions(
+              (inSeason.get(seasonOf(playerId, seasonId)) ?? own).map((p) => p.fact),
+            ),
           };
         });
     });
 }
+
+/** Ce qui réunit les matchs d'un joueur dans une saison. */
+const seasonOf = (playerId: string, seasonId: string | null): string =>
+  `${playerId} ${String(seasonId)}`;

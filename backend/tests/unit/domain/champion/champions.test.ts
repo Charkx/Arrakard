@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CHAMPIONS, findChampion, OTHER_SPELLINGS } from '#domain/champion/champions.ts';
+import {
+  championName,
+  CHAMPIONS,
+  findChampion,
+  OTHER_SPELLINGS,
+} from '#domain/champion/champions.ts';
 
 describe('findChampion', () => {
   it('rend le nom officiel et l’image d’un champion', () => {
@@ -37,6 +42,22 @@ describe('findChampion', () => {
 
   it.each(['Garenn', 'Gare', 'Ahri Ornn', '', ' ', '&'])('ne devine rien : « %s »', (written) => {
     expect(findChampion(written)).toBeUndefined();
+  });
+});
+
+describe('championName', () => {
+  it.each([
+    ['KSante', "K'Sante"],
+    ['Kaisa', "Kai'Sa"],
+    ['Jarvan', 'Jarvan IV'],
+    ['MonkeyKing', 'Wukong'],
+    ['Zaheen', 'Zaahen'],
+    ["K'Sante", "K'Sante"],
+    ['Ahri', 'Ahri'],
+    ['lee sin', 'Lee Sin'],
+    ['Garenn', 'Garenn'],
+  ])('écrit %s comme le jeu : %s', (typed, name) => {
+    expect(championName(typed)).toBe(name);
   });
 });
 

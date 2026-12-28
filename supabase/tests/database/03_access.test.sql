@@ -1,7 +1,7 @@
 -- Droits d'accès : lecture publique, aucune écriture directe (ADR 0005),
 -- adhésions par organisation (ADR 0008), inscriptions comprises (ADR 0054).
 begin;
-select plan(36);
+select plan(37);
 
 -- ── Données ──────────────────────────────────────────────────────────────────
 -- La base peut déjà contenir une organisation chargée : les tests créent les
@@ -144,6 +144,17 @@ select results_eq(
      where organization_id = '00000000-0000-0000-0000-00000000000a' and nickname = 'Meta' $$,
   $$ values ('{"rating": 78}'::jsonb) $$,
   'un visiteur lit l''explication de la note dans le profil'
+);
+-- Une fois le recalcul passé, ce sont ceux qu'il a rangés avec la note (#303).
+reset role;
+update player_season_ratings set top_champions = array['Kai''Sa', 'Ahri']
+where organization_id = '00000000-0000-0000-0000-00000000000a';
+set local role anon;
+select results_eq(
+  $$ select top_champions from player_profile_view
+     where organization_id = '00000000-0000-0000-0000-00000000000a' and nickname = 'Meta' $$,
+  $$ values (array['Kai''Sa', 'Ahri']) $$,
+  'le profil donne les champions rangés avec la note, dès qu''elle les a'
 );
 -- L'historique : chaque match du joueur, avec son édition.
 select results_eq(

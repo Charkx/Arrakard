@@ -76,6 +76,60 @@ const ratingOf = (playerId: string, seasonId: string, projections: ReturnType<ty
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('project', () => {
+  it('réunit un champion sous son nom officiel, quelle que soit son écriture (#303)', () => {
+    const zephyr = (champion: string): PerfSpec => ({ playerId: 'zephyr', champion });
+    const played = [
+      "Kai'sa",
+      'Vi',
+      'Garenn',
+      "Kai'Sa",
+      'Garenn',
+      'kaisa',
+      'Vi',
+      "Kai'sa",
+      "Kai'Sa",
+    ];
+    const recorded = facts(
+      anEdition(
+        { id: 'e1' },
+        played.map((name) => [zephyr(name)]),
+      ),
+    );
+    const matchIds = recorded.matches.map(({ id }) => id);
+    const publication = { id: 'p1', editionId: 'e1', publishedAt: '2026-01-02T20:00:00.000Z' };
+
+    const result = project(
+      { ...recorded, publications: [{ ...publication, matchIds }] },
+      V1_RATING_RULES,
+    );
+
+    // Un nom hors de la liste compte tel qu'il est écrit.
+    const topChampions = ["Kai'Sa", 'Garenn', 'Vi'];
+    expect(ratingOf('zephyr', 's1', result)?.topChampions).toEqual(topChampions);
+    expect(result.timeline[0]?.topChampions).toEqual(topChampions);
+    expect(result.editionStandings[0]?.rows[0]?.champion).toBe("Kai'Sa");
+    expect(result.badges.filter(({ kind }) => kind === 'specialist')).toHaveLength(1);
+  });
+
+  it('donne à la carte les champions de toute la saison, même d’un match hors de la note', () => {
+    const withoutInhouse: RatingRules = {
+      ...V1_RATING_RULES,
+      countsTowardRating: ({ type }) => type !== 'inhouse',
+    };
+    const zephyr = (champion: string): PerfSpec => ({ playerId: 'zephyr', champion });
+
+    const result = project(
+      facts(
+        anEdition({}, [[zephyr('Vi')]]),
+        anEdition({ type: 'inhouse' }, [[zephyr('Ornn')], [zephyr('Ornn')]]),
+        anEdition({ seasonId: 's2' }, [[zephyr('Zyra')]]),
+      ),
+      withoutInhouse,
+    );
+
+    expect(ratingOf('zephyr', 's1', result)?.topChampions).toEqual(['Ornn', 'Vi']);
+  });
+
   it('sans faits, aucune projection', () => {
     expect(project(facts(), V1_RATING_RULES)).toEqual({
       seasonRatings: [],

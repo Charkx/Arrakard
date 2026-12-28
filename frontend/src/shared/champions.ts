@@ -1,9 +1,8 @@
 import { findChampion } from '@arrakis/backend/domain';
 
 /**
- * L'affichage d'un champion : son nom et son icône, servie par Data Dragon (le service d'images
- * de Riot), comme en v1. La liste des champions est dans le domaine (ADR 0071). Un ancien nom
- * qu'elle ne connaît pas s'affiche tel qu'il est écrit.
+ * L'icône d'un champion, servie par Data Dragon (le service d'images de Riot), comme en v1. La
+ * liste des champions et leur nom officiel sont dans le domaine (ADR 0071).
  */
 
 /**
@@ -18,11 +17,6 @@ export function championImageId(name: string): string {
     findChampion(name)?.imageId ??
     name.replace(/['\s.\-&]/g, '').replace(/^./, (c) => c.toUpperCase())
   );
-}
-
-/** Le nom d'un champion comme le jeu l'écrit : « KSante » devient « K'Sante ». */
-export function championName(name: string): string {
-  return findChampion(name)?.name ?? name;
 }
 
 export function championIconUrl(name: string): string {

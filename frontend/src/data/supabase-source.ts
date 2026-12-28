@@ -1,5 +1,6 @@
 import {
   cardChampions,
+  championName,
   compareNames,
   compareRisers,
   editionStatus,
@@ -530,7 +531,8 @@ async function loadAlbumCardChampions(
       { merge: false }
     >();
   if (played.error) throw played.error;
-  const byPlayer = Map.groupBy(played.data, (row) => row.player_id);
+  const rows = played.data.map((row) => ({ ...row, champion: championName(row.champion) }));
+  const byPlayer = Map.groupBy(rows, (row) => row.player_id);
   return new Map(playerIds.map((id) => [id, cardChampions(byPlayer.get(id) ?? [])]));
 }
 
@@ -866,7 +868,7 @@ async function loadPlayer(
       matchday: m.matchday,
       seasonScope: seasonScope(m.season_id, row.season_id),
       role: m.role,
-      champion: m.champion,
+      champion: championName(m.champion),
       result: m.result,
       kills: m.kills,
       deaths: m.deaths,
@@ -1762,7 +1764,7 @@ const toMatchPlayer = (r: MatchViewRow): MatchPlayerRow => ({
   nickname: r.nickname,
   team: r.team,
   role: r.role,
-  champion: r.champion,
+  champion: championName(r.champion),
   result: r.result,
   kills: r.kills,
   deaths: r.deaths,

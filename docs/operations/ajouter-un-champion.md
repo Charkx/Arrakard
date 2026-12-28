@@ -36,7 +36,8 @@ joué est refusé.
    supabase functions deploy record-match correct-match import-edition
    ```
 
-   Si autre chose attend aussi d'être envoyé, fais plutôt l'envoi complet :
+   Si autre chose attend aussi d'être envoyé, ou si tu as ajouté une autre écriture d'un champion
+   déjà joué (toutes les fonctions qui recalculent en ont besoin), fais plutôt l'envoi complet :
    [la base, puis les fonctions](mise-en-ligne.md#brancher-la-connexion-discord), point 3.
 
 Entre 4 et 5, le site propose déjà le champion, mais le serveur le refuse encore, sans rien abîmer.

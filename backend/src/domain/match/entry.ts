@@ -1,4 +1,4 @@
-import { findChampion } from '../champion/champions.ts';
+import { championName, findChampion } from '../champion/champions.ts';
 import type { MatchFact, PerformanceFact } from '../facts.ts';
 import { ROLES, type Role } from '../performance.ts';
 
@@ -115,7 +115,7 @@ export function matchEntryFacts(
           playerId,
           team: teamOf(side),
           role,
-          champion: findChampion(champion)?.name ?? champion,
+          champion: championName(champion),
           result: side === entry.winner ? 'win' : 'loss',
           kills,
           deaths,

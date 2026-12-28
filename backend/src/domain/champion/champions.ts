@@ -235,3 +235,6 @@ const BY_KEY: ReadonlyMap<string, Champion> = new Map(
  */
 export const findChampion = (written: string): Champion | undefined =>
   BY_KEY.get(championKey(written));
+
+/** Le nom officiel de ce champion ; un nom hors de la liste reste comme il est écrit. */
+export const championName = (written: string): string => findChampion(written)?.name ?? written;

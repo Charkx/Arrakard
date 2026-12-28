@@ -1,3 +1,4 @@
+import { championName } from '../champion/champions.ts';
 import type { MatchResult, Performance } from '../performance.ts';
 import { computeRating } from '../rating/rating.ts';
 import { rulesInForce } from '../rating/in-force.ts';
@@ -70,7 +71,7 @@ export interface Projections {
  */
 export function project(recorded: Facts, originRules: RatingRules): Projections {
   // Un match garde le nom que son équipe portait ; tout ce qui suit lit l'actuel (ADR 0068).
-  const facts = withCurrentTeams(recorded, recorded);
+  const facts = withOfficialChampions(withCurrentTeams(recorded, recorded));
   const rules = rulesInForce(facts, originRules);
   const editions = editionsInOrder(facts);
   const played = chronological(facts, editions, rules);
@@ -91,6 +92,12 @@ export function project(recorded: Facts, originRules: RatingRules): Projections 
     scheduledMatchResults: scheduledMatchResults(facts),
   };
 }
+
+/** Ces faits, chaque champion sous son nom officiel : ses écritures comptent ensemble (ADR 0071). */
+const withOfficialChampions = (facts: Facts): Facts => ({
+  ...facts,
+  performances: facts.performances.map((p) => ({ ...p, champion: championName(p.champion) })),
+});
 
 function projectEditionHistory(
   played: readonly Played[],
