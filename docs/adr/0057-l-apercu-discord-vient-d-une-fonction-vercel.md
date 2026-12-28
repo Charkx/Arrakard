@@ -69,7 +69,8 @@ Aucune n'alourdit le site des visiteurs.
 - L'offre gratuite de Vercel est réservée à un usage personnel et non commercial
   ([conditions](https://vercel.com/legal/terms)). C'est déjà vrai du site.
 
-**À vérifier au début de #128**, sur une adresse d'essai. Le 2026-12-25, ces adresses
+**À vérifier avant de fusionner #128**, sur une adresse d'essai : le code est écrit et
+testé, mais rien n'a encore été vu en ligne. Le 2026-12-25, ces adresses
 demandent une connexion Vercel : Discord n'y lira rien tant que Charly n'a pas ouvert
 celle de l'essai.
 
