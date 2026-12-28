@@ -174,13 +174,34 @@ résultat : il n'existe qu'un seul calcul.
 | Une sous-note bornée à 99                | 5 → 6 | `steps.scores` (KDA, winrate, clutch) comparé aux sous-notes                                         |
 | Les points apportés par chaque sous-note | 7     | `steps.contributions`                                                                                |
 | Une note remontée au plancher de 60      | 7     | `steps.ratingBeforeFloor`                                                                            |
-| Ce qui manque pour le palier suivant     | 8     | `nextTier` (`null` pour un joueur Élite)                                                             |
 
 L'explication de la note de saison est écrite dans la base avec la note
 (`player_season_ratings.breakdown`) ; le profil la met en phrases.
 
 Un joueur sans partie n'a aucune étape (`steps` vaut `null`) : sa note est 60
-par convention, et son palier suivant est l'Argent, à 10 points.
+par convention.
+
+### Palier suivant
+
+`nextTierOf` lit l'explication et donne ce que la fiche montre (`NextTier`). Rien n'est
+enregistré : le résultat se calcule à l'affichage. Il vaut `null` pour un joueur Élite.
+
+- **Points manquants** (`pointsMissing`) : comptés depuis la note calculée, **avant** le
+  plancher de 60 (`steps.ratingBeforeFloor`).
+- **Progression** (`progress`) : la part du chemin faite dans le palier, de 0 à 1 exclu.
+  Le Bronze part de 60 : sous le plancher, elle vaut 0.
+- **Note retenue** (`flooredFrom`) : la note calculée si elle est sous 60, sinon `null`.
+  La fiche dit alors pourquoi la note affichée ne bouge pas.
+
+| Note calculée | Note affichée | Palier suivant | Points manquants | Progression | Note retenue |
+| ------------- | ------------- | -------------- | ---------------- | ----------- | ------------ |
+| 52            | 60            | Argent         | 18               | 0           | 52           |
+| 59            | 60            | Argent         | 11               | 0           | 59           |
+| 60            | 60            | Argent         | 10               | 0           | —            |
+| 69            | 69            | Argent         | 1                | 0,9         | —            |
+| 70            | 70            | Or             | 10               | 0           | —            |
+| 90 et plus    | la même       | aucun          | —                | —           | —            |
+| aucune partie | 60            | Argent         | 10               | 0           | —            |
 
 ## Classement
 

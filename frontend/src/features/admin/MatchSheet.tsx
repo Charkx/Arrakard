@@ -1,5 +1,6 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useId, useState, type SyntheticEvent } from 'react';
 import {
+  CHAMPIONS,
   matchEntryProblems,
   type EntrySide,
   type MatchEntry,
@@ -51,6 +52,7 @@ export function MatchSheet<T>({
   // Enregistrée, la feuille attend que la page la recharge à la nouvelle version.
   const [sent, setSent] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const championsId = useId();
   const { ref: clearButton, giveBack } = useFocusReturn();
   const { busy, failure, send } = useCommand(() => undefined, onStale);
   const durationSeconds = parseClock(clock);
@@ -145,6 +147,12 @@ export function MatchSheet<T>({
         {uncheckedFinalWarning !== undefined && match.isFinal !== true && (
           <p role="status">{uncheckedFinalWarning}</p>
         )}
+        {/* Le navigateur filtre ces champions dès les premières lettres, au clavier aussi. */}
+        <datalist id={championsId}>
+          {CHAMPIONS.map(({ name }) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         <div className="admin-match-sides">
           {SIDES.map((side, s) => (
             <fieldset key={side} className="admin-match-side">
@@ -195,6 +203,7 @@ export function MatchSheet<T>({
                     <input
                       aria-label={label(t('admin.match.champion'))}
                       value={place.champion}
+                      list={championsId}
                       maxLength={40}
                       placeholder={t('admin.match.champion')}
                       onChange={(e) => {
@@ -275,7 +284,7 @@ export function MatchSheet<T>({
 }
 
 const problemKey = (p: MatchEntryProblem): string =>
-  p.kind === 'missingPlayer' || p.kind === 'missingChampion'
+  p.kind === 'missingPlayer' || p.kind === 'missingChampion' || p.kind === 'unknownChampion'
     ? `${p.kind}-${p.role}-${p.side}`
     : p.kind === 'samePlayerTwice'
       ? `${p.kind}-${p.playerId}`
@@ -292,6 +301,12 @@ function explain(t: Translate, p: MatchEntryProblem, nickname: (id: string) => s
       return t('admin.match.problem.missingPlayer', { role: p.role, side: p.side });
     case 'missingChampion':
       return t('admin.match.problem.missingChampion', { role: p.role, side: p.side });
+    case 'unknownChampion':
+      return t('admin.match.problem.unknownChampion', {
+        champion: p.champion,
+        role: p.role,
+        side: p.side,
+      });
     case 'samePlayerTwice':
       return t('admin.match.problem.samePlayerTwice', { player: nickname(p.playerId) });
   }

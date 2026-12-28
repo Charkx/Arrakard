@@ -1,6 +1,6 @@
 import type { Role } from '../performance.ts';
 import type { RatedPerformance, RatingResult } from './rating.ts';
-import { nextTierOf, RATING_FLOOR, tierOf, type NextTier } from './tier.ts';
+import { RATING_FLOOR, tierOf } from './tier.ts';
 
 /** Explication de note (glossaire) : la note, et le détail du calcul qui y mène. */
 export interface RatingBreakdown {
@@ -8,8 +8,6 @@ export interface RatingBreakdown {
   readonly games: number;
   /** Les étapes du calcul ; `null` pour un joueur sans partie, qui n'en a aucune. */
   readonly steps: RatingSteps | null;
-  /** Le palier au-dessus et les points qui manquent pour l'atteindre ; `null` pour un joueur Élite. */
-  readonly nextTier: NextTier | null;
 }
 
 /** Les étapes du calcul d'une note, dans l'ordre de la spécification. */
@@ -86,7 +84,6 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
       result: { rating, impact: 60, consistency: 60, clutch: 60, tier: tierOf(rating) },
       games,
       steps: null,
-      nextTier: nextTierOf(rating),
     };
   }
 
@@ -151,7 +148,6 @@ export function explainRating(performances: readonly RatedPerformance[]): Rating
       contributions,
       ratingBeforeFloor,
     },
-    nextTier: nextTierOf(rating),
   };
 }
 

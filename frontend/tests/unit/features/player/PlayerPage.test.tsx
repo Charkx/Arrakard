@@ -35,6 +35,13 @@ function aSeason(): SeasonRatingView {
 const aSeasonProfile = (overrides: Partial<SeasonRatingView>) =>
   aProfile({ season: { ...aSeason(), ...overrides } });
 
+/** L'explication de la fiche de test, pour un calcul qui donne cette valeur avant le plancher. */
+function calculatedAt(ratingBeforeFloor: number) {
+  const { breakdown } = aSeason();
+  if (!breakdown.steps) throw new Error('La fiche de test a des étapes de calcul.');
+  return { ...breakdown, steps: { ...breakdown.steps, ratingBeforeFloor } };
+}
+
 const lanterne = { profile: aProfile(), matches: [aMatch()] };
 
 describe('le profil d’un joueur', () => {
@@ -131,16 +138,49 @@ describe('le profil d’un joueur', () => {
     openSite('/player/p-lanterne', {
       players: {
         'p-lanterne': {
-          profile: aSeasonProfile({
-            rating: 89,
-            breakdown: { ...aSeason().breakdown, nextTier: { tier: 'elite', pointsMissing: 1 } },
-          }),
+          profile: aSeasonProfile({ rating: 89, breakdown: calculatedAt(89) }),
           matches: [],
         },
       },
     });
 
     expect(await screen.findByText('1 point')).toBeDefined();
+  });
+
+  it('sous le plancher, compte depuis la note calculée et dit pourquoi la note ne bouge pas', async () => {
+    // Une explication enregistrée avant ce calcul garde l'ancien écart, compté depuis 60.
+    const stored = { ...calculatedAt(52), nextTier: { tier: 'silver', pointsMissing: 10 } };
+    openSite('/player/p-lanterne', {
+      players: {
+        'p-lanterne': {
+          profile: aSeasonProfile({ rating: 60, tier: 'bronze', breakdown: stored }),
+          matches: [],
+        },
+      },
+    });
+
+    await screen.findByText('18 points');
+    const [distance, floor] = document.querySelectorAll('.pp-next p');
+    expect(distance?.textContent).toBe('Encore 18 points pour passer Argent');
+    expect(floor?.textContent).toBe(
+      'Le calcul donne 52, mais la note affichée ne descend pas sous 60. Elle montera dès que le calcul dépassera 60.',
+    );
+    expect(document.querySelector<HTMLElement>('.pp-next .pp-bar > span')?.style.width).toBe('0%');
+  });
+
+  it('au-dessus du plancher, la barre suit la note et rien ne parle du plancher', async () => {
+    openSite('/player/p-lanterne', {
+      players: {
+        'p-lanterne': {
+          profile: aSeasonProfile({ rating: 65, tier: 'bronze', breakdown: calculatedAt(65) }),
+          matches: [],
+        },
+      },
+    });
+
+    await screen.findByText('5 points');
+    expect(document.querySelectorAll('.pp-next p')).toHaveLength(1);
+    expect(document.querySelector<HTMLElement>('.pp-next .pp-bar > span')?.style.width).toBe('50%');
   });
 
   it('n’annonce aucun palier suivant à un joueur Élite', async () => {
@@ -150,7 +190,7 @@ describe('le profil d’un joueur', () => {
           profile: aSeasonProfile({
             rating: 93,
             tier: 'elite',
-            breakdown: { ...aSeason().breakdown, nextTier: null },
+            breakdown: calculatedAt(93),
           }),
           matches: [],
         },
@@ -425,7 +465,8 @@ describe('d’où vient la note', () => {
     expect(section.textContent).toContain('Le calcul donnait 56. Aucune carte ne descend sous 60.');
     expect(section.textContent).toMatch(/Note60$/);
     expect(document.querySelector('.pp-next')?.textContent).toBe(
-      'Encore 10 points pour passer Argent',
+      'Encore 14 points pour passer Argent' +
+        'Le calcul donne 56, mais la note affichée ne descend pas sous 60. Elle montera dès que le calcul dépassera 60.',
     );
   });
 });

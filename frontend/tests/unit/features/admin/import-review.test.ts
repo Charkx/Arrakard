@@ -71,6 +71,20 @@ const DIRECTORY = {
 };
 
 describe('reviewImport', () => {
+  it('signale chaque champion inconnu, avec son match, son poste et son équipe', () => {
+    const rows = aMatch(NAMES).map((r, i) =>
+      i < 2 ? { ...r, cells: { ...r.cells, CHAMPION: 'Garenn' } } : r,
+    );
+
+    expect(reviewImport(rows, DIRECTORY, 'inhouse')).toEqual({
+      kind: 'refused',
+      problems: [
+        'Ligne 3 (match 1) : champion « Garenn » inconnu au TOP pour l’équipe A.',
+        'Ligne 4 (match 1) : champion « Garenn » inconnu au JGL pour l’équipe A.',
+      ],
+    });
+  });
+
   it('montre les problèmes du fichier, comme le serveur les dira', () => {
     const rows = aMatch(NAMES).map((r) =>
       r.line === 4 ? { ...r, cells: { ...r.cells, K: 'x' } } : r,

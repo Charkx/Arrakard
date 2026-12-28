@@ -56,8 +56,8 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0034](0034-fusionner-deux-profils.md)                       | Fusionner deux profils, lier une carte à Discord                     | Accepté, amendé par 0036, complété par 0053 et 0054   |
 | [0035](0035-editions-saisies-par-l-admin.md)                 | Les éditions saisies par l'admin, et leur archivage                  | Accepté                                               |
 | [0036](0036-la-fusion-suit-le-plan-du-domaine.md)            | La fusion suit le plan du domaine                                    | Accepté                                               |
-| [0037](0037-saisir-un-match-a-la-main.md)                    | Saisir un match à la main                                            | Accepté, précisé par 0047                             |
-| [0038](0038-importer-un-fichier-excel.md)                    | Importer le fichier Excel d'une édition                              | Accepté, complété par 0039                            |
+| [0037](0037-saisir-un-match-a-la-main.md)                    | Saisir un match à la main                                            | Accepté, précisé par 0047 et 0071                     |
+| [0038](0038-importer-un-fichier-excel.md)                    | Importer le fichier Excel d'une édition                              | Accepté, complété par 0039, précisé par 0071          |
 | [0039](0039-decider-a-l-import.md)                           | Décider à l'import, et ne jamais importer deux fois                  | Accepté, précisé par 0047, amendé par 0049            |
 | [0040](0040-lots-de-la-maquette-et-tranches.md)              | Les lots de la maquette V2 et les tranches                           | Accepté, amendé par 0065                              |
 | [0041](0041-charte-de-la-maquette-v2.md)                     | La charte de la maquette V2                                          | Accepté                                               |
@@ -90,3 +90,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0068](0068-renommer-une-equipe.md)                          | Une équipe renommée garde ses anciens noms, et ses matchs avec       | Accepté                                               |
 | [0069](0069-une-saison-cloturee-termine-ses-editions.md)     | Une saison clôturée termine ses éditions                             | Accepté                                               |
 | [0070](0070-le-recap-nomme-les-nouveaux.md)                  | Le récap nomme les nouveaux                                          | Accepté                                               |
+| [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté                                               |

@@ -107,6 +107,12 @@
   color: var(--ink);
 }
 
+.pp-next .pp-next-floor {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .pp-next .ak-tier {
   margin-left: var(--space-1);
 }

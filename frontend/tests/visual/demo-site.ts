@@ -1,4 +1,10 @@
-import { explainRating, tierOf, type Career, type LiveStream } from '@arrakis/backend/domain';
+import {
+  explainRating,
+  tierOf,
+  type Career,
+  type LiveStream,
+  type Role,
+} from '@arrakis/backend/domain';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
@@ -61,16 +67,36 @@ const FORMS = ['up', 'stable', 'up', 'down', 'stable'] as const;
 /** Le profil photographié ; le classement en reprend la note. */
 const LANTERNE = aProfile();
 
-/** Trois parties, deux victoires : une note, mais pas encore de place au classement. */
-const APPRENTI_BREAKDOWN = explainRating(
-  (['win', 'win', 'loss'] as const).map((result) => ({
-    role: 'SUP' as const,
-    result,
-    kills: 1,
-    deaths: 4,
-    assists: 9,
-    weight: 1,
-  })),
+/** L'explication d'une note inventée : les mêmes K/D/A à chaque partie, les victoires d'abord. */
+const breakdownOf = (
+  role: Role,
+  { games, wins }: { readonly games: number; readonly wins: number },
+  kda: { readonly kills: number; readonly deaths: number; readonly assists: number },
+) =>
+  explainRating(
+    Array.from({ length: games }, (_, i) => ({
+      role,
+      result: i < wins ? ('win' as const) : ('loss' as const),
+      ...kda,
+      weight: 1,
+    })),
+  );
+
+/** Trois parties : pas encore de place au classement, et un calcul sous le plancher. */
+const APPRENTI_BREAKDOWN = breakdownOf(
+  'SUP',
+  { games: 3, wins: 2 },
+  { kills: 1, deaths: 4, assists: 9 },
+);
+const FANAL_BREAKDOWN = breakdownOf(
+  'JGL',
+  { games: 20, wins: 17 },
+  { kills: 7, deaths: 3, assists: 8 },
+);
+const MOUSSE_BREAKDOWN = breakdownOf(
+  'JGL',
+  { games: 8, wins: 5 },
+  { kills: 4, deaths: 3, assists: 7 },
 );
 
 /** Une carte Élite : le titre et le fond lui sont ouverts (ADR 0055). */
@@ -79,10 +105,9 @@ const FANAL = aProfile({
   nickname: 'Fanal',
   season: LANTERNE.season && {
     ...LANTERNE.season,
-    rating: 93,
-    tier: 'elite',
+    ...FANAL_BREAKDOWN.result,
     previousRating: 91,
-    breakdown: { ...LANTERNE.season.breakdown, nextTier: null },
+    breakdown: FANAL_BREAKDOWN,
   },
 });
 
@@ -90,7 +115,12 @@ const FANAL = aProfile({
 const MOUSSE = aProfile({
   playerId: 'p-mousse',
   nickname: 'Mousse',
-  season: LANTERNE.season && { ...LANTERNE.season, rating: 66, tier: 'bronze', previousRating: 65 },
+  season: LANTERNE.season && {
+    ...LANTERNE.season,
+    ...MOUSSE_BREAKDOWN.result,
+    previousRating: 65,
+    breakdown: MOUSSE_BREAKDOWN,
+  },
 });
 
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */

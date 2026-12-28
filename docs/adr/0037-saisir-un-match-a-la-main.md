@@ -1,6 +1,6 @@
 # 0037 — Saisir un match à la main
 
-- **Statut** : Accepté, précisé par [0047](0047-la-finale-se-marque-a-la-saisie.md)
+- **Statut** : Accepté, précisé par [0047](0047-la-finale-se-marque-a-la-saisie.md) et [0071](0071-la-liste-des-champions-dans-le-domaine.md)
 - **Date** : 2026-11-23
 
 ## Contexte
