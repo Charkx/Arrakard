@@ -34,9 +34,10 @@ pnpm db:start && pnpm test:db          # base et API locales : droits, écriture
 pnpm --filter @arrakis/backend test:watch
 ```
 
-**Lancer `pnpm check` et `pnpm test:db` avant de dire que c'est fini**, et
-montrer leur résultat. Si l'une des deux ne peut pas tourner, le dire au lieu de
-conclure.
+**Sur le Mac, l'agent ne lance que les tests des fichiers touchés**, sans Docker si
+possible : le contrôle complet le fait saturer. `pnpm check`, `pnpm test:db` et les
+captures tournent en CI, sur la PR. **Ne pas dire que c'est fini avant que la CI soit
+verte**, et montrer son résultat. Pour les lancer en local, demander à Charly.
 
 ## Conventions
 
