@@ -223,6 +223,7 @@ describe('l’aperçu de lien d’une fiche de joueur', () => {
 
     expect(tags['og:title']).toBe('Lanterne');
     expect(tags['og:description']).toBe('Pas encore de partie cette saison');
+    expect(DICTIONARY.fr['profile.noGames']).toContain(tags['og:description']);
   });
 
   it('entre deux saisons, dit qu’aucune saison n’est en cours', async () => {
@@ -230,7 +231,7 @@ describe('l’aperçu de lien d’une fiche de joueur', () => {
 
     const tags = await tagsOf(await askPlayer());
 
-    expect(tags['og:description']).toBe('Aucune saison en cours');
+    expect(tags['og:description']).toBe(DICTIONARY.fr['lb.season.none']);
   });
 
   it('de l’ancien lien d’un joueur fusionné, montre le joueur qui le remplace', async () => {

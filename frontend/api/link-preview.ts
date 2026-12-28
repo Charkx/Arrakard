@@ -28,7 +28,8 @@ interface PlayerRow {
   readonly season_name: string | null;
   /** Null sans partie dans la saison active. */
   readonly rating: number | null;
-  readonly tier: keyof typeof TIERS;
+  /** Null comme la note. */
+  readonly tier: keyof typeof TIERS | null;
 }
 
 /** Le joueur conservé après une fusion (ADR 0034) ; null pour un joueur qui n'a pas été fusionné. */
@@ -124,7 +125,7 @@ async function playerPreview(
 /** Sa note de saison ; sans elle, les mots de sa fiche (`lb.season.none`, `profile.noGames`). */
 function ratingText({ season_name, rating, tier }: PlayerRow): string {
   if (season_name === null) return 'Aucune saison en cours';
-  if (rating === null) return 'Pas encore de partie cette saison';
+  if (rating === null || tier === null) return 'Pas encore de partie cette saison';
   return `Note ${rating} · ${TIERS[tier]}`;
 }
 

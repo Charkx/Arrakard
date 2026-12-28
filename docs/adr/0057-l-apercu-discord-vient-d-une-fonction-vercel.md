@@ -88,5 +88,6 @@ celle de l'essai.
   documentation de Discord ne le donne pas.
 
 **Vu en ligne le 2026-12-28** : la fonction est servie à côté du site et lit la base, et la
-règle reconnaît l'en-tête `Discordbot`. Reste à voir le rendu dans Discord, à la prochaine
-publication : aucun récap n'existait en ligne ce jour-là.
+règle reconnaît l'en-tête `Discordbot`. Les deux points ci-dessus sont donc réglés. Reste à
+voir le rendu dans Discord : celui d'une fiche dès la mise en ligne de #250, celui d'un récap à
+la prochaine publication, car aucun n'existait en ligne ce jour-là.
