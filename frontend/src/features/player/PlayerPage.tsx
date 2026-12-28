@@ -1,7 +1,8 @@
 import {
   isRiotId,
+  nextTierOf,
+  RATING_FORMULA,
   shownCustomization,
-  tierProgress,
   type CardLook,
   type Career,
   type NextTier,
@@ -415,8 +416,7 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
   const plural = usePluralForm();
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
   const delta = ratingDelta(season);
-  const { nextTier } = season.breakdown;
-  const progress = tierProgress(season.rating);
+  const nextTier = nextTierOf(season.breakdown);
 
   return (
     <>
@@ -454,7 +454,7 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
           },
         ]}
       />
-      {nextTier && progress !== null && <TowardsNextTier nextTier={nextTier} progress={progress} />}
+      {nextTier && <TowardsNextTier nextTier={nextTier} />}
       <dl className="pp-subratings">
         <SubRating label={t('profile.attr.impact')} value={season.impact} />
         <SubRating label={t('profile.attr.consistency')} value={season.consistency} />
@@ -464,14 +464,7 @@ function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
   );
 }
 
-function TowardsNextTier({
-  nextTier,
-  progress,
-}: {
-  readonly nextTier: NextTier;
-  /** La part du chemin déjà faite, de 0 à 1. */
-  readonly progress: number;
-}) {
+function TowardsNextTier({ nextTier }: { readonly nextTier: NextTier }) {
   const { t } = useI18n();
   const plural = usePluralForm();
   // La phrase garde son `{points}` : la valeur s'y glisse en gras.
@@ -486,7 +479,12 @@ function TowardsNextTier({
         <strong>{points}</strong>
         {after} <TierLabel tier={nextTier.tier} />
       </p>
-      <Bar percent={progress * 100} />
+      <Bar percent={nextTier.progress * 100} />
+      {nextTier.flooredFrom !== null && (
+        <p className="pp-next-floor">
+          {t('profile.next.floored', { raw: nextTier.flooredFrom, floor: RATING_FORMULA.floor })}
+        </p>
+      )}
     </div>
   );
 }

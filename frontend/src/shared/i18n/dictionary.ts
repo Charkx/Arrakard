@@ -330,6 +330,8 @@ const fr = {
   'profile.next': 'Encore {points} pour passer',
   'profile.next.points.one': '{n} point',
   'profile.next.points.other': '{n} points',
+  'profile.next.floored':
+    'Le calcul donne {raw}, mais la note affichée ne descend pas sous {floor}. Elle montera dès que le calcul dépassera {floor}.',
   'tierRise.title': 'Tu passes',
   'tierRise.rating': 'Ta note passe de {from} à {to}.',
   'tierRise.close': 'Fermer',
@@ -1568,6 +1570,8 @@ const en: Record<TextKey, string> = {
   'profile.next': '{points} to reach',
   'profile.next.points.one': '{n} point',
   'profile.next.points.other': '{n} points',
+  'profile.next.floored':
+    'The formula gives {raw}, but the rating shown never goes below {floor}. It will rise as soon as the formula goes above {floor}.',
   'tierRise.title': 'You’ve reached',
   'tierRise.rating': 'Your rating went from {from} to {to}.',
   'tierRise.close': 'Close',
