@@ -29,7 +29,7 @@ describe('contrôler les champions de la base locale', () => {
     const check = checkChampions(await readPlayedChampions(sql, ORGANIZATION.slug));
 
     expect(check.total).toBeGreaterThan(0);
-    expect(check).toMatchObject({ respelled: 0, unknown: [] });
+    expect(check).toMatchObject({ respelled: [], unknown: [] });
   });
 
   it('dit où est un champion inconnu, sans rien modifier', async () => {

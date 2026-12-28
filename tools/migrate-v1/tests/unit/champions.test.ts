@@ -14,15 +14,18 @@ describe('checkChampions', () => {
   it('ne trouve rien à redire aux noms officiels', () => {
     expect(checkChampions([played('Ornn'), played("K'Sante")])).toEqual({
       total: 2,
-      respelled: 0,
+      respelled: [],
       unknown: [],
     });
   });
 
-  it('compte les champions reconnus, mais écrits autrement que leur nom officiel', () => {
+  it('liste les champions reconnus, mais écrits autrement que leur nom officiel', () => {
     expect(checkChampions([played('KSante'), played('jarvan'), played('Ahri')])).toEqual({
       total: 3,
-      respelled: 2,
+      respelled: [
+        { champion: 'KSante', places: [played('KSante')] },
+        { champion: 'jarvan', places: [played('jarvan')] },
+      ],
       unknown: [],
     });
   });
@@ -55,19 +58,30 @@ describe('formatChampions', () => {
     expect(formatChampions(check)).toBe(
       [
         '4 champion(s) lus.',
-        '1 reconnu(s), mais écrits autrement que leur nom officiel.',
+        '',
         '2 refusé(s) par la règle :',
         '',
         '« Garenn » : 2 fois',
         '  - IH #10, match 1, TOP, côté A',
         '  - IH #10, match 2, JGL, côté B',
+        '',
+        '1 reconnu(s), mais écrits autrement que leur nom officiel :',
+        '',
+        '« KSante » : 1 fois',
+        '  - IH #10, match 1, TOP, côté A',
       ].join('\n'),
     );
   });
 
-  it('dit quand aucun n’est refusé', () => {
-    expect(formatChampions(checkChampions([played('Ornn')]))).toContain(
-      'Aucun champion refusé par la règle.',
+  it('dit quand tout est en ordre', () => {
+    expect(formatChampions(checkChampions([played('Ornn')]))).toBe(
+      [
+        '1 champion(s) lus.',
+        '',
+        'Aucun champion refusé par la règle.',
+        '',
+        'Tous les autres portent leur nom officiel.',
+      ].join('\n'),
     );
   });
 });

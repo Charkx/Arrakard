@@ -326,6 +326,9 @@ transaction. Il lui faut l'adresse de connexion de la base
 
 ```sh
 cd "$HOME/Cartes Arrakis/arrakis"
+git switch main
+git pull
+corepack pnpm install
 read -rs "DATABASE_URL?Adresse de connexion de la base arrakard (elle ne s'affiche pas) : " && export DATABASE_URL && echo
 corepack pnpm --filter @arrakis/migrate-v1 champions
 unset DATABASE_URL

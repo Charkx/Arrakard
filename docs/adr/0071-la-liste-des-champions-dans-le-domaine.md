@@ -29,7 +29,8 @@ Le jeu a 173 champions en décembre 2026. Riot en sort quelques-uns par an.
 5. **Les champions déjà en base ne changent pas.** Une commande en lecture seule liste ceux que la
    règle refuserait
    ([Contrôler les champions en base](../operations/mise-en-ligne.md#contrôler-les-champions-en-base)).
-   Corriger un tel match demande de corriger aussi son champion.
+   Corriger un tel match demande de corriger aussi son champion. La commande est rangée dans
+   `tools/migrate-v1`, qui sait déjà lire la base : elle ne fait pas partie du serveur.
 
 ## Options écartées
 
@@ -51,5 +52,5 @@ Le jeu a 173 champions en décembre 2026. Riot en sort quelques-uns par an.
 - Un ancien nom reconnu mais écrit autrement (« KSante ») reste tel quel en base, et compte à part
   de « K'Sante » dans les statistiques, sauf sur la fiche de match, qui les réunit déjà. Enregistrer
   la correction de son match, même sans rien y changer, l'écrit sous son nom officiel. Le contrôle
-  en donne le nombre.
+  dit où ils sont.
 - Un ancien nom inconnu s'affiche toujours, tel qu'il est écrit.
