@@ -1,3 +1,4 @@
+import { findChampion } from '../champion/champions.ts';
 import { compareRoles, ROLES, type MatchResult, type Role } from '../performance.ts';
 
 /** Une ligne brute de la feuille, telle que l'extrait la bibliothèque Excel. */
@@ -155,7 +156,7 @@ function parseMatch(
       warn(`poste « ${rawRole} » inconnu, ligne ignorée.`);
       continue;
     }
-    lines.push({ role, sides: [side(row, 'A', warn), side(row, 'B', warn)] });
+    lines.push({ role, sides: [side(row, 'A', role, warn), side(row, 'B', role, warn)] });
   }
   if (lines.length !== ROLES.length) {
     const at = rows.map((row) => row.line).join(', ');
@@ -173,7 +174,12 @@ function parseMatch(
   };
 }
 
-function side(row: SheetRow, team: 'A' | 'B', warn: (message: string) => void): SheetSide {
+function side(
+  row: SheetRow,
+  team: 'A' | 'B',
+  role: Role,
+  warn: (message: string) => void,
+): SheetSide {
   const columnOf = (column: string): string => {
     if (team === 'A') return column;
     return `${column}.1` in row ? `${column}.1` : `${column}_1`;
@@ -190,6 +196,9 @@ function side(row: SheetRow, team: 'A' | 'B', warn: (message: string) => void): 
   const champion = text(get('CHAMPION')).slice(0, MAX_LENGTH.champion);
   if (rawName === '') warn(`nom du joueur manquant pour l’équipe ${team}.`);
   if (champion === '') warn(`champion manquant pour l’équipe ${team}.`);
+  else if (!findChampion(champion)) {
+    warn(`champion « ${champion} » inconnu au ${role} pour l’équipe ${team}.`);
+  }
   return {
     team: text(get('EQUIPE')).slice(0, MAX_LENGTH.team),
     result: text(get('WIN/LOSE')).toUpperCase() === 'WIN' ? 'win' : 'loss',

@@ -930,6 +930,8 @@ const fr = {
   'admin.match.problem.teams': 'Les deux équipes ont besoin d’un nom, et pas le même.',
   'admin.match.problem.missingPlayer': 'Aucun joueur au {role} du côté {side}.',
   'admin.match.problem.missingChampion': 'Aucun champion au {role} du côté {side}.',
+  'admin.match.problem.unknownChampion':
+    '« {champion} », au {role} du côté {side}, n’est pas un champion du jeu. Choisis-en un dans la liste.',
   'admin.match.problem.samePlayerTwice': '{player} est saisi deux fois.',
   'admin.match.save': 'Enregistrer en brouillon',
   'admin.match.clear': 'Tout vider',
@@ -2156,6 +2158,8 @@ const en: Record<TextKey, string> = {
   'admin.match.problem.teams': 'Both teams need a name, and not the same one.',
   'admin.match.problem.missingPlayer': 'No player at {role} on side {side}.',
   'admin.match.problem.missingChampion': 'No champion at {role} on side {side}.',
+  'admin.match.problem.unknownChampion':
+    '“{champion}”, at {role} on side {side}, is not a champion in the game. Pick one from the list.',
   'admin.match.problem.samePlayerTwice': '{player} is entered twice.',
   'admin.match.save': 'Save as draft',
   'admin.match.clear': 'Clear all',

@@ -89,6 +89,29 @@ describe('la correction d’un match', () => {
     });
   });
 
+  it('un ancien match au champion inconnu se corrige dans la feuille', async () => {
+    const match = anEditionMatch();
+    const admin = servingMatches([
+      {
+        ...match,
+        performances: match.performances.map((p, i) =>
+          i === 0 ? { ...p, champion: 'Garenn' } : p,
+        ),
+      },
+    ]);
+    openMatch(admin);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer la correction' }));
+    expect(screen.getByText(/« Garenn », au TOP du côté A/)).toBeTruthy();
+    expect(admin.correctMatch).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Champion TOP A'), { target: { value: 'Garen' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }));
+    await waitFor(() => {
+      expect(admin.correctMatch).toHaveBeenCalledOnce();
+    });
+  });
+
   it('dit que le MVP de soirée a perdu son titre', async () => {
     const admin = servingMatches();
     admin.correctMatch.mockResolvedValue({ eventMvpRemoved: true });

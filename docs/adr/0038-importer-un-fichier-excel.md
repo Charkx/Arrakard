@@ -1,6 +1,6 @@
 # 0038 — Importer le fichier Excel d'une édition
 
-- **Statut** : Accepté, complété par [0039](0039-decider-a-l-import.md)
+- **Statut** : Accepté, complété par [0039](0039-decider-a-l-import.md), précisé par [0071](0071-la-liste-des-champions-dans-le-domaine.md)
 - **Date** : 2026-11-23
 
 ## Contexte

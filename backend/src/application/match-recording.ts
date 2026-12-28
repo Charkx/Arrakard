@@ -7,6 +7,7 @@ import {
   teamsAreRosters,
   type EditionType,
   type MatchEntry,
+  type MatchEntryProblem,
   type Matchup,
 } from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
@@ -48,6 +49,12 @@ export async function editionTakingMatches(
   return edition;
 }
 
+/** Un problème de la feuille, dans le refus : un champion inconnu dit lequel, et à quelle place. */
+const describeProblem = (problem: MatchEntryProblem): string =>
+  problem.kind === 'unknownChampion'
+    ? `champion inconnu : « ${problem.champion} » au ${problem.role} du côté ${problem.side}`
+    : problem.kind;
+
 /**
  * Vérifie ces feuilles avant toute écriture : chacune est cohérente
  * (`matchEntryProblems`), n'oppose pas une équipe permanente à elle-même, même
@@ -67,7 +74,7 @@ export async function checkEntries(
     if (problems.length > 0) {
       throw new CommandRejected(
         'conflict',
-        `${name} est incomplète ou incohérente (${problems.map((p) => p.kind).join(', ')}).`,
+        `${name} est incomplète ou incohérente (${problems.map(describeProblem).join(', ')}).`,
       );
     }
   }

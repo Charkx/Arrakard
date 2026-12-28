@@ -1,3 +1,4 @@
+import { CHAMPIONS } from '@arrakis/backend/domain';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
@@ -316,6 +317,32 @@ describe('la saisie d’un match', () => {
     expect(problems.textContent).toContain('Aucun champion au ADC du côté A.');
     expect(problems.textContent).toContain('Joueur 0 est saisi deux fois.');
     expect(problems.textContent).toContain('Choisis le côté vainqueur.');
+    expect(admin.recordMatch).not.toHaveBeenCalled();
+  });
+
+  it('propose les champions du jeu à chaque place', async () => {
+    openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin: serving() });
+
+    const field = await screen.findByLabelText<HTMLInputElement>('Champion SUP B');
+
+    const proposed = [...(field.list?.options ?? [])].map((option) => option.value);
+    expect(proposed).toHaveLength(CHAMPIONS.length);
+    expect(proposed).toEqual(expect.arrayContaining(['Ahri', "K'Sante", 'Wukong']));
+  });
+
+  it('nomme un champion inconnu et sa place, et n’envoie rien', async () => {
+    const admin = serving();
+    openSite('/admin/editions/e-ih/match', { auth: authAs(ADMIN), admin });
+
+    await screen.findByRole('heading', { level: 1, name: 'Saisir un match · IH #10' });
+    fillSheet();
+    fireEvent.click(screen.getByRole('radio', { name: 'Côté A' }));
+    fireEvent.change(screen.getByLabelText('Champion TOP A'), { target: { value: 'Garenn' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer en brouillon' }));
+
+    expect(screen.getByRole('list', { name: 'À corriger' }).textContent).toBe(
+      '« Garenn », au TOP du côté A, n’est pas un champion du jeu. Choisis-en un dans la liste.',
+    );
     expect(admin.recordMatch).not.toHaveBeenCalled();
   });
 

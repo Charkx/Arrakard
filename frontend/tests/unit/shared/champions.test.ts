@@ -10,6 +10,9 @@ describe('championImageId', () => {
     ['Dr. Mundo', 'DrMundo'],
     ['Twisted Fate', 'TwistedFate'],
     ['ahri', 'Ahri'],
+    ['Maître Yi', 'MasterYi'],
+    // Un ancien nom hors de la liste s'affiche quand même, comme avant.
+    ['Bel Inconnu', 'BelInconnu'],
   ])('%s → %s', (name, id) => {
     expect(championImageId(name)).toBe(id);
   });
@@ -24,6 +27,8 @@ describe('championName', () => {
     ['Zaheen', 'Zaahen'],
     ["K'Sante", "K'Sante"],
     ['Ahri', 'Ahri'],
+    ['lee sin', 'Lee Sin'],
+    ['Garenn', 'Garenn'],
   ])('écrit %s comme le jeu : %s', (typed, name) => {
     expect(championName(typed)).toBe(name);
   });

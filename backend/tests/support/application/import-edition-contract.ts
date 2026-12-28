@@ -128,6 +128,48 @@ export function describeImportEditionContract(name: string, harness: () => Comma
       });
     });
 
+    it('refuse un champion inconnu, en disant lequel et à quelle place, et rien n’est écrit', async () => {
+      const { services, seed, addPlayers, edition } = harness();
+      const { organizationId, adminId } = await seed();
+      await addPlayers(organizationId, 10);
+      const rows = sheetMatch(1).map((row) =>
+        row.line === 4 ? { ...row, cells: { ...row.cells, 'CHAMPION.1': 'Garenn' } } : row,
+      );
+
+      await expect(
+        executeCommand(services, { userId: adminId, organizationId }, importEdition, {
+          editionId: OFF_SEASON_ID,
+          version: 1,
+          rows,
+        }),
+      ).rejects.toMatchObject({
+        reason: 'conflict',
+        message: expect.stringContaining(
+          'Ligne 4 (match 1) : champion « Garenn » inconnu au JGL pour l’équipe B.',
+        ) as string,
+      });
+      expect((await edition(organizationId, OFF_SEASON_ID))?.version).toBe(1);
+    });
+
+    it('enregistre un champion sous son nom officiel, quelle que soit son écriture', async () => {
+      const { services, seed, addPlayers, recordedMatch } = harness();
+      const { organizationId, adminId } = await seed();
+      await addPlayers(organizationId, 10);
+      const rows = sheetMatch(1).map((row) =>
+        row.line === 4 ? { ...row, cells: { ...row.cells, 'CHAMPION.1': 'ksante' } } : row,
+      );
+
+      const { matchIds } = await executeCommand(
+        services,
+        { userId: adminId, organizationId },
+        importEdition,
+        { editionId: OFF_SEASON_ID, version: 1, rows },
+      );
+
+      const match = await recordedMatch(organizationId, matchIds[0] ?? '');
+      expect(match?.performances[3]?.champion).toBe("K'Sante");
+    });
+
     it('une feuille sans les colonnes attendues est refusée, en les nommant', async () => {
       const { services, seed } = harness();
       const { organizationId, adminId } = await seed();

@@ -24,6 +24,16 @@ export const matchEntry = (ids: readonly string[]): MatchEntry => ({
   })),
 });
 
+/** La même feuille, avec ce champion au JGL du côté B. */
+export const withChampion = (entry: MatchEntry, champion: string): MatchEntry => ({
+  ...entry,
+  lines: entry.lines.map((line) =>
+    line.role === 'JGL'
+      ? { ...line, sides: [line.sides[0], { ...line.sides[1], champion }] as const }
+      : line,
+  ),
+});
+
 /** Crée l'organisation d'essai, son admin, prêt à agir, et dix joueurs sans match. */
 export async function startWithPlayers({ seed, addPlayers }: CommandHarness) {
   const { organizationId, adminId, memberId } = await seed();
