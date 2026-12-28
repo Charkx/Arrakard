@@ -331,20 +331,25 @@ publie sans annoncer. **L'adresse du webhook est un secret** : qui l'a peut
 4. **Vérifier.** À la publication suivante, le message arrive dans le salon, et
    son lien ouvre le récap.
 
-## Vérifier l'aperçu de lien d'un récap
+## Vérifier l'aperçu de lien d'un récap ou d'une fiche
 
-Le site a une fonction, `frontend/api/recap-link-preview.ts`, que Vercel met en ligne avec
-lui. Elle lit la base avec les variables `VITE_*` du site, sans autre réglage, et donne au
-robot de Discord le titre, le texte et l'image d'un récap
+Le site a une fonction, `frontend/api/link-preview.ts`, que Vercel met en ligne avec lui.
+Elle lit la base avec les variables `VITE_*` du site, sans autre réglage, et donne au robot
+de Discord le titre, le texte et l'image d'un récap ou d'une fiche de joueur
 ([ADR 0057](../adr/0057-l-apercu-discord-vient-d-une-fonction-vercel.md)). Pour la vérifier,
-colle le lien d'un récap dans un salon : l'édition, son vainqueur et l'image s'affichent.
+colle les deux liens dans un salon, avec l'image à chaque fois :
+
+- un récap montre l'édition et son vainqueur ;
+- une fiche montre le pseudo, la note et le palier.
+
 Discord garde un aperçu environ 30 minutes : après une correction, ajoute `?v=2` au lien
 pour voir le nouveau tout de suite.
 
 Sans aperçu, regarde les journaux de la fonction dans Vercel (projet `arrakard`, **Logs**) :
 
 - un message d'erreur : la base n'a pas répondu, ou une variable `VITE_*` manque ;
-- un appel avec la réponse 404 : le récap n'existe pas, ou n'a plus de match ;
+- un appel avec la réponse 404 : le récap n'existe pas ou n'a plus de match, le joueur
+  n'existe pas ou est archivé ;
 - aucun appel : la règle de `frontend/vercel.json` n'a pas reconnu le robot de Discord.
 
 ## Suivre des chaînes Twitch

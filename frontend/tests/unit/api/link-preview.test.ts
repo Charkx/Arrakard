@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET } from '#api/recap-link-preview.ts';
+import { GET } from '#api/link-preview.ts';
 import { supabaseConfig } from '#src/data/supabase-config.ts';
+import { DICTIONARY } from '#src/shared/i18n/dictionary.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -19,16 +20,40 @@ const aRecap = (row: Readonly<Record<string, unknown>> = {}) => ({
   ...row,
 });
 
+const PLAYER_ID = '40000000-0000-4000-8000-000000000001';
+/** Un ancien profil, fusionné : il n'est plus dans la vue. */
+const MERGED_ID = '40000000-0000-4000-8000-000000000002';
+
+/** Une ligne de la vue `player_profile_view`, telle que l'aperçu la lit. */
+const aPlayer = (row: Readonly<Record<string, unknown>> = {}) => ({
+  player_id: PLAYER_ID,
+  nickname: 'Lanterne',
+  archived: false,
+  season_name: 'Saison 3',
+  rating: 83,
+  tier: 'gold',
+  ...row,
+});
+
 const ORGANIZATION_ID = '10000000-0000-4000-8000-000000000001';
 
+type Rows = readonly Readonly<Record<string, unknown>>[];
+
+const serve = (...recaps: Rows) => serveViews({ recap_view: recaps });
+const servePlayer = (row?: Readonly<Record<string, unknown>>) =>
+  serveViews({ player_profile_view: [aPlayer(row)] });
+
 /**
- * Une base où l'organisation `arrakis` a ces récaps. Elle applique les filtres
+ * Une base où l'organisation `arrakis` a ces lignes. Elle applique les filtres
  * demandés (`colonne=eq.valeur`). Rend les appels reçus.
  */
-function serve(...recaps: readonly Readonly<Record<string, unknown>>[]) {
-  const tables = new Map<string, readonly Readonly<Record<string, unknown>>[]>([
+function serveViews(views: Readonly<Record<string, Rows>>) {
+  const tables = new Map<string, Rows>([
     ['organizations', [{ id: ORGANIZATION_ID, slug: 'arrakis' }]],
-    ['recap_view', recaps.map((recap) => ({ organization_id: ORGANIZATION_ID, ...recap }))],
+    ...Object.entries(views).map(([view, rows]): [string, Rows] => [
+      view,
+      rows.map((row) => ({ organization_id: ORGANIZATION_ID, ...row })),
+    ]),
   ]);
   const calls: { url: URL; headers: Headers }[] = [];
   vi.stubGlobal('fetch', (input: string | URL, init?: RequestInit) => {
@@ -48,12 +73,14 @@ function serve(...recaps: readonly Readonly<Record<string, unknown>>[]) {
 }
 
 /** Ce que Vercel donne à la fonction : l'adresse réécrite, en `http` même sur un site en `https`. */
-const ask = (id = PUBLICATION_ID) =>
+const askFor = (page: string, id: string) =>
   GET(
     new Request(
-      `http://arrakard.example/api/recap-link-preview?${new URLSearchParams({ id }).toString()}`,
+      `http://arrakard.example/api/link-preview?${new URLSearchParams({ page, id }).toString()}`,
     ),
   );
+const ask = (id = PUBLICATION_ID) => askFor('recap', id);
+const askPlayer = (id = PLAYER_ID) => askFor('player', id);
 
 /** Les balises d'aperçu, telles qu'un robot les lit : `property` pour Open Graph, `name` pour Twitter. */
 async function tagsOf(response: Response): Promise<Record<string, string | null>> {
@@ -88,10 +115,13 @@ describe('l’aperçu de lien d’un récap', () => {
     });
   });
 
-  it('donne une image que le site sert, à la taille annoncée', async () => {
-    serve(aRecap());
+  it.each([
+    ['un récap', ask],
+    ['une fiche', askPlayer],
+  ])('donne pour %s une image que le site sert, à la taille annoncée', async (_name, preview) => {
+    serveViews({ recap_view: [aRecap()], player_profile_view: [aPlayer()] });
 
-    const tags = await tagsOf(await ask());
+    const tags = await tagsOf(await preview());
 
     const png = readFileSync(`public${new URL(tags['og:image'] ?? '').pathname}`);
     // Un PNG écrit sa largeur puis sa hauteur à partir du 17e octet.
@@ -165,6 +195,68 @@ describe('l’aperçu de lien d’un récap', () => {
   });
 });
 
+describe('l’aperçu de lien d’une fiche de joueur', () => {
+  it('montre le pseudo, la note, le palier et l’image', async () => {
+    servePlayer();
+
+    const response = await askPlayer();
+
+    expect(response.status).toBe(200);
+    expect(await tagsOf(response)).toEqual({
+      'og:type': 'website',
+      'og:site_name': 'Arrakard',
+      'og:url': `https://arrakard.example/player/${PLAYER_ID}`,
+      'og:title': 'Lanterne',
+      'og:description': 'Note 83 · Or',
+      'og:image': 'https://arrakard.example/link-preview.png',
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'og:image:alt': 'Arrakard',
+      'twitter:card': 'summary_large_image',
+    });
+  });
+
+  it('d’un joueur sans note de saison, le dit sans inventer de note', async () => {
+    servePlayer({ rating: null, tier: null });
+
+    const tags = await tagsOf(await askPlayer());
+
+    expect(tags['og:title']).toBe('Lanterne');
+    expect(tags['og:description']).toBe('Pas encore de partie cette saison');
+  });
+
+  it('entre deux saisons, dit qu’aucune saison n’est en cours', async () => {
+    servePlayer({ season_name: null, rating: null, tier: null });
+
+    const tags = await tagsOf(await askPlayer());
+
+    expect(tags['og:description']).toBe('Aucune saison en cours');
+  });
+
+  it('de l’ancien lien d’un joueur fusionné, montre le joueur qui le remplace', async () => {
+    serveViews({
+      player_profile_view: [aPlayer()],
+      players: [{ id: MERGED_ID, merged_into: PLAYER_ID }],
+    });
+
+    const tags = await tagsOf(await askPlayer(MERGED_ID));
+
+    expect(tags['og:title']).toBe('Lanterne');
+    expect(tags['og:url']).toBe(`https://arrakard.example/player/${PLAYER_ID}`);
+  });
+
+  it.each(['bronze', 'silver', 'gold', 'elite'] as const)(
+    'nomme le palier « %s » comme le site',
+    async (tier) => {
+      servePlayer({ rating: 75, tier });
+
+      const tags = await tagsOf(await askPlayer());
+
+      expect(tags['og:description']).toBe(`Note 75 · ${DICTIONARY.fr[`tier.${tier}`]}`);
+    },
+  );
+});
+
 describe('sans aperçu', () => {
   // La fonction écrit la raison d'une panne dans les journaux de Vercel.
   beforeEach(() => {
@@ -195,6 +287,49 @@ describe('sans aperçu', () => {
     serve(aRecap({ emptied: true }));
 
     await expectNoPreview(await ask(), 404);
+  });
+
+  it('un joueur inconnu', async () => {
+    serveViews({});
+
+    await expectNoPreview(await askPlayer(), 404);
+  });
+
+  it('un joueur d’une autre organisation', async () => {
+    servePlayer({ organization_id: '10000000-0000-4000-8000-000000000002' });
+
+    await expectNoPreview(await askPlayer(), 404);
+  });
+
+  it('un joueur archivé, masqué du site', async () => {
+    servePlayer({ archived: true });
+
+    await expectNoPreview(await askPlayer(), 404);
+  });
+
+  it('un joueur dont les fusions tournent en rond', async () => {
+    const other = '40000000-0000-4000-8000-000000000003';
+    const calls = serveViews({
+      players: [
+        { id: MERGED_ID, merged_into: other },
+        { id: other, merged_into: MERGED_ID },
+      ],
+    });
+    // Sans garde, la lecture ne finirait jamais : la base finit par ne plus répondre.
+    const answer = fetch;
+    vi.stubGlobal('fetch', (input: string, init?: RequestInit) =>
+      calls.length > 20 ? Promise.reject(new Error('Sans fin')) : answer(input, init),
+    );
+
+    await expectNoPreview(await askPlayer(MERGED_ID), 404);
+  });
+
+  it.each(['', 'team', 'constructor'])('une page sans aperçu (« %s »)', async (name) => {
+    const calls = serve(aRecap());
+
+    await expectNoPreview(await askFor(name, PUBLICATION_ID), 404);
+
+    expect(calls).toEqual([]);
   });
 
   it.each(['', 'pas-un-uuid', `${PUBLICATION_ID}&select=*`])(

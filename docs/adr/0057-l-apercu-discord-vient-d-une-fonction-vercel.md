@@ -1,8 +1,16 @@
 # 0057 — L'aperçu de lien d'un récap vient d'une fonction Vercel
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; complété le 2026-12-28 (les fiches de joueur)
 - **Date** : 2026-12-24
 - **Amende** : [0017](0017-outils-du-site.md) (« n'importe quel hébergeur convient »), [0020](0020-heberger-le-site-en-lecture.md) (« toutes les adresses servent `index.html` ») et [0018](0018-deux-langues-dictionnaire-maison.md) (l'aperçu d'un lien n'est qu'en français)
+
+> **Complété le 2026-12-28** (#250) : l'aperçu couvre aussi les **fiches de joueur**,
+> `/player/:id`. La même fonction, devenue `frontend/api/link-preview.ts`, sert les deux
+> pages, chacune par sa règle de `vercel.json`. Pour une fiche, le titre est le pseudo et le
+> texte la note et le palier du moment (« Note 83 · Or ») ; sans note de saison, le texte le
+> dit. L'aperçu suit la page : l'ancien lien d'un joueur fusionné montre le joueur conservé,
+> un joueur archivé ou inconnu n'a pas d'aperçu. L'image est celle du site,
+> `link-preview.png`, sans le mot « Récap ». Le reste de la décision ne change pas.
 
 ## Contexte
 
@@ -78,3 +86,7 @@ celle de l'essai.
   Vercel sur `vercel.json` le dit, celle sur Vite conseille un outil de plus ;
 - la règle reconnaît le robot. Son nom, `Discordbot`, vient de sources tierces : la
   documentation de Discord ne le donne pas.
+
+**Vu en ligne le 2026-12-28** : la fonction est servie à côté du site et lit la base, et la
+règle reconnaît l'en-tête `Discordbot`. Reste à voir le rendu dans Discord, à la prochaine
+publication : aucun récap n'existait en ligne ce jour-là.

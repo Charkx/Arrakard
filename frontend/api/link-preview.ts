@@ -1,0 +1,189 @@
+/// <reference types="node" />
+
+/*
+ * L'aperçu de lien d'un récap ou d'une fiche de joueur (ADR 0057) : une page qui ne
+ * contient que les balises que le robot de Discord lit. `vercel.json` n'y envoie que lui.
+ *
+ * Vercel fait une adresse publique de chaque fichier de ce dossier, et le compile à
+ * part : tout tient donc ici, sans import. Ce qui est recopié du site le dit.
+ */
+
+/** Discord abandonne au bout de 10 secondes, réveil de la fonction compris. */
+const TIMEOUT_MS = 5000;
+
+/** Le même contrôle que `UUID` dans `supabase-source.ts`. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ce que l'aperçu lit d'une ligne de la vue `recap_view`. */
+interface RecapRow {
+  readonly edition_name: string;
+  readonly winner_team: string | null;
+  readonly emptied?: boolean;
+}
+
+/** Ce que l'aperçu lit d'une ligne de la vue `player_profile_view`. */
+interface PlayerRow {
+  readonly nickname: string;
+  /** Null entre deux saisons. */
+  readonly season_name: string | null;
+  /** Null sans partie dans la saison active. */
+  readonly rating: number | null;
+  readonly tier: keyof typeof TIERS;
+}
+
+/** Le joueur conservé après une fusion (ADR 0034) ; null pour un joueur qui n'a pas été fusionné. */
+interface MergedRow {
+  readonly merged_into: string | null;
+}
+
+/** Les mots de `tier.*` dans le dictionnaire du site, en français. */
+const TIERS = { bronze: 'Bronze', silver: 'Argent', gold: 'Or', elite: 'Élite' };
+
+/** Ce qui change d'un aperçu à l'autre. */
+interface Preview {
+  /** L'adresse de la page sur le site. */
+  readonly path: string;
+  readonly title: string;
+  readonly description: string;
+  /** Un PNG de `frontend/public`, de 1200 × 630. */
+  readonly image: string;
+  readonly imageAlt: string;
+}
+
+/** Lit une vue publique, limitée à l'organisation du site. */
+type Read = <Row>(view: string, filters: Record<string, string>) => Promise<readonly Row[]>;
+
+/** L'aperçu de chaque `page` que `vercel.json` demande ; null : rien à montrer. */
+const PREVIEWS = new Map<string, (read: Read, id: string) => Promise<Preview | null>>([
+  ['recap', recapPreview],
+  ['player', playerPreview],
+]);
+
+export async function GET(request: Request): Promise<Response> {
+  const { host, searchParams } = new URL(request.url);
+  const id = searchParams.get('id') ?? '';
+  const previewOf = PREVIEWS.get(searchParams.get('page') ?? '');
+  if (!previewOf || !UUID.test(id)) return page(404);
+
+  try {
+    const preview = await previewOf(await openOrganization(), id);
+    // Vercel donne ici une adresse en `http`, alors que le site est en `https`.
+    return preview ? page(200, tagsOf(preview, `https://${host}`)) : page(404);
+  } catch (error) {
+    // Sans ce filet, Vercel laisserait Discord sans réponse. La raison va dans ses journaux.
+    console.error('Aperçu de lien : la base n’a pas répondu.', error);
+    return page(503);
+  }
+}
+
+/** La même lecture que `loadRecap` dans `supabase-source.ts`. */
+async function recapPreview(read: Read, id: string): Promise<Preview | null> {
+  const [recap] = await read<RecapRow>('recap_view', { select: '*', publication_id: `eq.${id}` });
+  if (!recap || recap.emptied === true) return null;
+  return {
+    path: `/recap/${id}`,
+    title: recap.edition_name,
+    description: recap.winner_team === null ? 'Récap' : `Vainqueur\u00a0: ${recap.winner_team}`,
+    image: '/recap-link-preview.png',
+    imageAlt: 'Arrakard, récap',
+  };
+}
+
+/**
+ * La même lecture que `loadPlayer` dans `supabase-source.ts`. L'ancien lien d'un joueur
+ * fusionné montre le joueur conservé, comme sur le site.
+ */
+async function playerPreview(
+  read: Read,
+  id: string,
+  mergedFrom: readonly string[] = [],
+): Promise<Preview | null> {
+  // La base n'interdit pas des fusions qui tournent en rond : on ne revient pas en arrière.
+  if (mergedFrom.includes(id)) return null;
+  const [player] = await read<PlayerRow>('player_profile_view', {
+    select: 'nickname,season_name,rating,tier',
+    player_id: `eq.${id}`,
+    // Un joueur archivé est masqué des pages publiques (glossaire).
+    archived: 'eq.false',
+  });
+  if (!player) {
+    const [merged] = await read<MergedRow>('players', { select: 'merged_into', id: `eq.${id}` });
+    return merged?.merged_into
+      ? playerPreview(read, merged.merged_into, [...mergedFrom, id])
+      : null;
+  }
+  return {
+    path: `/player/${id}`,
+    title: player.nickname,
+    description: ratingText(player),
+    image: '/link-preview.png',
+    imageAlt: 'Arrakard',
+  };
+}
+
+/** Sa note de saison ; sans elle, les mots de sa fiche (`lb.season.none`, `profile.noGames`). */
+function ratingText({ season_name, rating, tier }: PlayerRow): string {
+  if (season_name === null) return 'Aucune saison en cours';
+  if (rating === null) return 'Pas encore de partie cette saison';
+  return `Note ${rating} · ${TIERS[tier]}`;
+}
+
+/** Trouve l'organisation du site, avec les mêmes variables que lui, et de quoi lire ses vues. */
+async function openOrganization(): Promise<Read> {
+  const api = (process.env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321').replace(/\/+$/, '');
+  const key = process.env.VITE_SUPABASE_ANON_KEY ?? 'sb_publishable_local';
+  const slug = process.env.VITE_ORGANIZATION_SLUG ?? 'arrakis';
+  // Un seul délai pour toutes les lectures.
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+
+  const read: Read = async <Row>(view: string, filters: Record<string, string>) => {
+    const query = new URLSearchParams(filters).toString();
+    const response = await fetch(`${api}/rest/v1/${view}?${query}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      signal,
+    });
+    if (!response.ok) throw new Error(`${view} : réponse ${String(response.status)}`);
+    return (await response.json()) as readonly Row[];
+  };
+
+  const [organization] = await read<{ readonly id: string }>('organizations', {
+    select: 'id',
+    slug: `eq.${slug}`,
+  });
+  if (!organization) throw new Error(`Organisation « ${slug} » introuvable.`);
+  return (view, filters) => read(view, { ...filters, organization_id: `eq.${organization.id}` });
+}
+
+const tagsOf = (preview: Preview, site: string): Record<string, string> => ({
+  'og:type': 'website',
+  'og:site_name': 'Arrakard',
+  'og:url': site + preview.path,
+  'og:title': preview.title,
+  'og:description': preview.description,
+  'og:image': site + preview.image,
+  'og:image:width': '1200',
+  'og:image:height': '630',
+  'og:image:alt': preview.imageAlt,
+  // Sans elle, Discord réduit l'image à une vignette.
+  'twitter:card': 'summary_large_image',
+});
+
+/** Sans balises, Discord n'affiche rien. Rien n'est gardé : une correction se voit au partage suivant. */
+function page(status: 200 | 404 | 503, tags: Record<string, string> = {}): Response {
+  const metas = Object.entries(tags).map(([name, content]) => {
+    const attribute = name.startsWith('og:') ? 'property' : 'name';
+    return `<meta ${attribute}="${name}" content="${escapeHtml(content)}">`;
+  });
+  const html = ['<!doctype html>', '<html lang="fr">', '<meta charset="utf-8">', ...metas, ''];
+  return new Response(html.join('\n'), {
+    status,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+const escapeHtml = (text: string): string =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');

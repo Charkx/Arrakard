@@ -84,6 +84,16 @@ const save = () => {
 const frame = () => document.querySelector('.pch-frame');
 const cardTitle = () => frame()?.querySelector('.pch-title')?.textContent;
 
+describe('les boutons de sa propre fiche', () => {
+  it('sont « Partager », puis « Personnaliser »', async () => {
+    openPlayer(owner());
+
+    const share = (await opener()).previousElementSibling;
+
+    expect(share).toBe(screen.getByRole('button', { name: 'Partager' }));
+  });
+});
+
 describe('la carte d’un joueur, vue par tous', () => {
   it('montre le titre et le fond choisis, et le compte Riot principal avec son lien OP.GG', async () => {
     openPlayer(

@@ -9,6 +9,10 @@ import type {
 } from '@arrakis/backend/domain';
 import type { PlayerCustomization } from './customization.ts';
 
+/** L'adresse d'une fiche sur le site ouvert, sans son onglet : le lien à partager. */
+export const playerUrl = (playerId: string): string =>
+  `${window.location.origin}/player/${playerId}`;
+
 /** Ce que le profil sait d'un joueur (vue `player_profile_view`). */
 export interface PlayerProfile {
   readonly playerId: string;
