@@ -113,8 +113,8 @@ la milestone.
 Quand il l'a, l'agent :
 
 - prend les tickets de la milestone dans l'ordre de leurs blocages ;
-- fusionne une PR lui-même, seulement quand `pnpm check`, `pnpm test:db`, la CI et les
-  deux rapports de `revue` sont verts ;
+- fusionne une PR lui-même, seulement quand la CI (`pnpm check`, `pnpm test:db` et les
+  captures) et les deux rapports de `revue` sont verts ;
 - tranche les choix structurants dans un ADR et les termes dans le glossaire, que
   Charly relit après ;
 - construit un écran qui suit sa capture (`docs/maquette/screens/`) sans autre accord ;
@@ -177,7 +177,8 @@ Pour que la fusion se décide vite et sans risque, l'agent livre :
 - une PR petite : un ticket, une branche, ouverte vers `main` ;
 - une description en mots simples : ce que ça fait, le « Done when » coché avec sa
   preuve, où regarder en priorité, ce qui n'a pas pu être vérifié ;
-- `pnpm check` et `pnpm test:db` verts en local, et la CI verte ;
+- les tests des fichiers touchés verts en local, et la CI verte : elle seule fait le
+  contrôle complet, qui sature le Mac de Charly ;
 - les deux rapports de `revue`, corrections faites ;
 - l'explication de n'importe quelle ligne, sur demande.
 
