@@ -1,12 +1,6 @@
 /** Palier de carte (glossaire). */
 export type Tier = 'bronze' | 'silver' | 'gold' | 'elite';
 
-/** Le palier au-dessus d'une note, et les points qui manquent pour l'atteindre. */
-export interface NextTier {
-  readonly tier: Tier;
-  readonly pointsMissing: number;
-}
-
 /** Aucune note ne descend sous ce plancher : c'est là que commence le Bronze. */
 export const RATING_FLOOR = 60;
 
@@ -45,22 +39,4 @@ export function isHigherTier(tier: Tier, other: Tier): boolean {
 /** Palier d'une note : Élite ≥ 90 · Or ≥ 80 · Argent ≥ 70 · Bronze sinon. */
 export function tierOf(rating: number): Tier {
   return THRESHOLDS.find((t) => rating >= t.from)?.tier ?? 'bronze';
-}
-
-/** Le palier juste au-dessus d'une note ; `null` pour une note Élite. */
-export function nextTierOf(rating: number): NextTier | null {
-  const next = THRESHOLDS.findLast((t) => rating < t.from);
-  return next ? { tier: next.tier, pointsMissing: next.from - rating } : null;
-}
-
-/**
- * La part du chemin déjà faite dans son palier vers le suivant, de 0 (au seuil
- * du palier) à 1 exclu. `null` pour une note Élite : il n'y a plus de palier à
- * atteindre, comme pour `nextTierOf`.
- */
-export function tierProgress(rating: number): number | null {
-  const next = nextTierOf(rating);
-  if (next === null) return null;
-  const from = THRESHOLDS.find((t) => rating >= t.from)?.from ?? RATING_FLOOR;
-  return (rating - from) / (rating + next.pointsMissing - from);
 }

@@ -61,7 +61,7 @@ const FORMS = ['up', 'stable', 'up', 'down', 'stable'] as const;
 /** Le profil photographié ; le classement en reprend la note. */
 const LANTERNE = aProfile();
 
-/** Trois parties, deux victoires : une note, mais pas encore de place au classement. */
+/** Trois parties, deux victoires : pas encore de place au classement, et un calcul sous le plancher. */
 const APPRENTI_BREAKDOWN = explainRating(
   (['win', 'win', 'loss'] as const).map((result) => ({
     role: 'SUP' as const,
@@ -73,16 +73,34 @@ const APPRENTI_BREAKDOWN = explainRating(
   })),
 );
 
+/** L'explication d'une note de jungler, d'après ses totaux (exemples de la spec). */
+const junglerBreakdown = (
+  games: number,
+  wins: number,
+  [kills, deaths, assists]: readonly number[],
+) =>
+  explainRating(
+    Array.from({ length: games }, (_, i) => ({
+      role: 'JGL' as const,
+      result: i < wins ? ('win' as const) : ('loss' as const),
+      kills: i === 0 ? (kills ?? 0) : 0,
+      deaths: i === 0 ? (deaths ?? 0) : 0,
+      assists: i === 0 ? (assists ?? 0) : 0,
+      weight: 1,
+    })),
+  );
+const FANAL_BREAKDOWN = junglerBreakdown(24, 20, [165, 74, 219]);
+const MOUSSE_BREAKDOWN = junglerBreakdown(5, 4, [23, 22, 56]);
+
 /** Une carte Élite : le titre et le fond lui sont ouverts (ADR 0055). */
 const FANAL = aProfile({
   playerId: 'p-fanal',
   nickname: 'Fanal',
   season: LANTERNE.season && {
     ...LANTERNE.season,
-    rating: 93,
-    tier: 'elite',
+    ...FANAL_BREAKDOWN.result,
     previousRating: 91,
-    breakdown: { ...LANTERNE.season.breakdown, nextTier: null },
+    breakdown: FANAL_BREAKDOWN,
   },
 });
 
@@ -90,7 +108,12 @@ const FANAL = aProfile({
 const MOUSSE = aProfile({
   playerId: 'p-mousse',
   nickname: 'Mousse',
-  season: LANTERNE.season && { ...LANTERNE.season, rating: 66, tier: 'bronze', previousRating: 65 },
+  season: LANTERNE.season && {
+    ...LANTERNE.season,
+    ...MOUSSE_BREAKDOWN.result,
+    previousRating: 65,
+    breakdown: MOUSSE_BREAKDOWN,
+  },
 });
 
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */

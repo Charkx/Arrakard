@@ -172,46 +172,6 @@ describe('explainRating', () => {
     });
   });
 
-  describe('palier suivant', () => {
-    it('donne l’écart au palier suivant : une note de 78 est à 2 points de l’Or (joueur D de la spec)', () => {
-      const playerD = performancesFrom({
-        role: 'SUP',
-        games: 20,
-        wins: 11,
-        kills: 29,
-        deaths: 54,
-        assists: 305,
-      });
-
-      const breakdown = explainRating(playerD);
-
-      expect(breakdown.nextTier).toEqual({ tier: 'gold', pointsMissing: 2 });
-    });
-
-    it('un joueur sans partie est à 10 points de l’Argent', () => {
-      const breakdown = explainRating([]);
-
-      expect(breakdown.nextTier).toEqual({ tier: 'silver', pointsMissing: 10 });
-    });
-  });
-
-  describe('palier suivant, en haut de l’échelle', () => {
-    it('une note de 80 vise l’Élite, à 10 points', () => {
-      const breakdown = explainRating(exampleA);
-
-      expect(breakdown.nextTier).toEqual({ tier: 'elite', pointsMissing: 10 });
-    });
-
-    it('un joueur Élite n’a aucun palier suivant', () => {
-      const elite = performances(15, { role: 'MID', result: 'win', kills: 8, deaths: 1 });
-
-      const breakdown = explainRating(elite);
-
-      expect(breakdown.result.tier).toBe('elite');
-      expect(breakdown.nextTier).toBeNull();
-    });
-  });
-
   describe('cas limites relevés à la revue', () => {
     it('le rôle dominant est le plus joué, pas le premier rencontré : 2 MID puis 4 SUP donnent SUP', () => {
       const mostlySupport = [
