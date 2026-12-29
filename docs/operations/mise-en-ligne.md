@@ -272,6 +272,7 @@ dépôt, ni dans une conversation.
    | Le bilan de saison ([ADR 0063](../adr/0063-le-bilan-de-saison.md))                                                                                                                             | L'album dit qu'il n'est pas disponible, jusqu'à la première commande qui recalcule.                                                   |
    | Les nouveaux nommés dans les récaps ([ADR 0070](../adr/0070-le-recap-nomme-les-nouveaux.md))                                                                                                   | Les récaps disent combien ils sont, sans leurs noms, jusqu'à la première commande qui recalcule.                                      |
    | Un champion compté sous son nom officiel ([ADR 0071](../adr/0071-la-liste-des-champions-dans-le-domaine.md))                                                                                   | Les cartes, les classements d'édition et le badge du spécialiste gardent l'ancien compte, jusqu'à la première commande qui recalcule. |
+   | « Champion » pour un tournoi ou une LAN d'Arrakis gagnés ([ADR 0073](../adr/0073-champion-pour-un-tournoi-gagne.md))                                                                           | Les badges gardent l'ancienne règle, tournois passés compris, jusqu'à la première commande qui recalcule.                             |
 
    L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
    puis sa migration. **Ce n'est plus possible** : ces deux fonctions lisent maintenant les

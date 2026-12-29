@@ -270,7 +270,8 @@ const fr = {
   'badge.winner': 'Vainqueur IH',
   'badge.winner.how': 'Finir 1er du classement de soirée.',
   'badge.champion': 'Champion',
-  'badge.champion.how': 'Participer à une LAN externe ou à un événement externe gagné par Arrakis.',
+  'badge.champion.how':
+    'Gagner un tournoi ou une LAN d’Arrakis avec son équipe, ou participer à une LAN externe ou à un événement externe gagné par Arrakis.',
   'badge.backToBack': 'Back-to-Back',
   'badge.backToBack.how': 'Gagner deux In House de suite.',
   'badge.tripleCrown': 'Triple Couronne',
@@ -1511,7 +1512,8 @@ const en: Record<TextKey, string> = {
   'badge.winner': 'IH Winner',
   'badge.winner.how': 'Finish 1st in the night standings.',
   'badge.champion': 'Champion',
-  'badge.champion.how': 'Take part in an external LAN or an external event won by Arrakis.',
+  'badge.champion.how':
+    'Win an Arrakis tournament or LAN with your team, or take part in an external LAN or an external event won by Arrakis.',
   'badge.backToBack': 'Back-to-Back',
   'badge.backToBack.how': 'Win two In House nights in a row.',
   'badge.tripleCrown': 'Triple Crown',
