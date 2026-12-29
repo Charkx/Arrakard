@@ -39,6 +39,9 @@ Le public ne voit que cette copie.
    endroit sans code en plus.
 8. **Les icônes de rôle sont dessinées pour le site.** Celles de la maquette sont les tracés du
    client de Riot, dont les règles laissent un doute. Les nôtres reprennent l'idée, pas le dessin.
+   En plus des exceptions de l'ADR 0072, l'icône manque sur la pastille du compte et dans les
+   listes de hausses et de nouveaux d'un récap, dont les données n'ont pas le rôle, et chez les
+   inscrits de l'espace admin, déjà rangés par rôle.
 
 ## Combien de temps survit une photo retirée
 

@@ -296,7 +296,7 @@ function Duo({
             detail={card ? describe(card) : ''}
             rating={card?.rating ?? null}
             tier={card?.tier ?? null}
-            playedRole={card?.role}
+            role={card?.role}
           />
         ))}
       </ul>
@@ -335,7 +335,7 @@ function Cards({ players, closed }: Pick<AlbumData, 'players'> & { readonly clos
                 detail={describe(entry)}
                 rating={entry.rating}
                 tier={entry.tier}
-                playedRole={entry.role}
+                role={entry.role}
               />
             ))}
           </ul>

@@ -52,7 +52,7 @@ export function Registered({
               <PlayerTile
                 key={player.playerId ?? `sans carte ${String(i)}`}
                 {...player}
-                playedRole={player.role === 'FILL' ? undefined : player.role}
+                role={player.role === 'FILL' ? undefined : player.role}
                 detail={[t(desiredRoleKey(player.role)), player.teamTag]
                   .filter(Boolean)
                   .join(' · ')}

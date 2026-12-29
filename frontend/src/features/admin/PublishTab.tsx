@@ -421,7 +421,9 @@ function PreviewLine({ row }: { readonly row: NamedPreviewRow }) {
   const tier = tierBefore ?? tierAfter;
   return (
     <li>
-      {tier !== null && <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} />}
+      {tier !== null && (
+        <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={dominantRole} />
+      )}
       <span className="admin-preview-player">
         <PlayerName nickname={nickname} />
         <span className="admin-preview-place">{`${dominantRole} · ${team}`}</span>

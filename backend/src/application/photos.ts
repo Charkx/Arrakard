@@ -131,11 +131,11 @@ async function refreshPhoto(services: PhotoServices, actor: Actor): Promise<bool
   return unitOfWork.run(organizationId, async (ports) => {
     const { photos } = ports;
     const now = clock.now().toISOString();
-    // Pendant la copie, il a pu retirer sa photo, ou un admin délier sa carte.
+    // Pendant la copie, il a pu retirer sa photo, en changer, ou un admin délier sa carte.
     const wanted = await wantedPhoto(ports, actor);
-    if (!wanted) {
+    if (wanted?.avatarHash !== toCopy.avatarHash) {
       await photos.scheduleDeletion(organizationId, [file], now);
-      return false;
+      return wanted?.stored?.file != null;
     }
     const previous = wanted.stored?.file ?? null;
     await photos.save(organizationId, toCopy.discordUserId, {

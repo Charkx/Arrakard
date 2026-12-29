@@ -247,7 +247,7 @@ function Member({ member: { playerId, nickname, status, card } }: { readonly mem
       detail={t(`roster.${status}`)}
       rating={card?.rating ?? null}
       tier={card?.tier ?? null}
-      playedRole={card?.role}
+      role={card?.role}
     />
   );
 }

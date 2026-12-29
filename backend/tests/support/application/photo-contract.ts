@@ -234,6 +234,21 @@ export function describePhotoContract(name: string, harness: () => CommandHarnes
       expect(site.stored.size).toBe(0);
     });
 
+    it('changée pendant sa copie, reste celle de la connexion la plus récente', async () => {
+      site.discord.during = async () => {
+        site.discord.during = () => Promise.resolve();
+        await site.h.setDiscordAvatar(site.memberId, avatarUrl(NEW_HASH));
+        await site.signIn();
+      };
+
+      await site.signIn();
+
+      const recent = (await site.shown()).get(ZEPHYR_ID);
+      expect([...site.stored]).toEqual([recent]);
+      await site.signIn();
+      expect(site.downloads.map(({ avatarHash }) => avatarHash)).toEqual([HASH, NEW_HASH]);
+    });
+
     it('revient quand le joueur la remet, sans se reconnecter', async () => {
       await site.signIn();
       await site.withdraw();
@@ -244,10 +259,13 @@ export function describePhotoContract(name: string, harness: () => CommandHarnes
       expect([...site.stored]).toEqual([file]);
     });
 
-    it('dit qu’il n’y en a pas, ou que Discord ne répond pas, à qui veut la remettre', async () => {
+    it('dit que Discord ne répond pas, à qui veut la remettre', async () => {
       site.discord.fails = true;
-      expect(await site.show()).toEqual({ photo: 'unavailable' });
 
+      expect(await site.show()).toEqual({ photo: 'unavailable' });
+    });
+
+    it('dit qu’il n’y en a pas chez Discord, à qui veut la remettre', async () => {
       await site.h.setDiscordAvatar(site.memberId, '');
       expect(await site.show()).toEqual({ photo: 'none' });
     });
@@ -316,11 +334,13 @@ export function describePhotoContract(name: string, harness: () => CommandHarnes
       });
     });
 
-    it('ne se change pas sans être membre, ni sans carte', async () => {
+    it('ne se change pas sans être membre', async () => {
       await expect(
         changeMyPhoto(site.services, site.outsider, { shown: false }),
       ).rejects.toMatchObject({ reason: 'forbidden' });
+    });
 
+    it('ne se change pas sans carte', async () => {
       const visitor = await start({ linked: false });
       await expect(visitor.withdraw()).rejects.toMatchObject({ reason: 'not_found' });
     });

@@ -91,16 +91,21 @@ describe('le stockage des photos', () => {
     expect(calls[0]?.init.body).toBe('{"prefixes":["a.webp","b.webp"]}');
   });
 
-  it('échoue si le stockage refuse, ou si la clé du serveur manque', async () => {
-    const { fetchFn, calls } = answering(() => new Response(null, { status: 403 }));
+  it('échoue si le stockage refuse', async () => {
+    const { fetchFn } = answering(() => new Response(null, { status: 403 }));
 
     await expect(storage(fetchFn).remove(['a.webp'])).rejects.toThrow('403');
+  });
+
+  it('n’appelle pas le stockage si la clé du serveur manque', async () => {
+    const { fetchFn, calls } = answering(() => new Response(null, { status: 200 }));
+
     await expect(
       storedPhotos({ supabaseUrl: 'https://base.test', serviceKey: undefined }, fetchFn).put(
         'a.webp',
         webp(),
       ),
     ).rejects.toThrow('SUPABASE_SERVICE_ROLE_KEY');
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(0);
   });
 });

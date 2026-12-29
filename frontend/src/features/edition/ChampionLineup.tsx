@@ -39,7 +39,7 @@ export function ChampionLineup({
               playerId={player.playerId}
               nickname={player.nickname}
               detail={t(`lb.role.${player.role}`)}
-              playedRole={player.role}
+              role={player.role}
               rating={null}
               tier={null}
             />

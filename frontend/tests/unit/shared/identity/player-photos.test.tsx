@@ -95,17 +95,3 @@ describe('la photo d’un joueur dans son avatar', () => {
     expect(reads).toBe(1);
   });
 });
-
-describe('l’icône de rôle d’un avatar', () => {
-  it('a un nom, que lit un lecteur d’écran', async () => {
-    await show(withPhoto);
-
-    expect(screen.getByRole('img', { name: 'Jungle' })).toBeDefined();
-  });
-
-  it('manque quand le rôle n’est pas connu', () => {
-    render(<PlayerAvatar playerId={null} nickname="Lanterne" tier={null} />);
-
-    expect(screen.queryByRole('img')).toBeNull();
-  });
-});

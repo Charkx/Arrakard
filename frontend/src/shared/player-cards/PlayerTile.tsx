@@ -11,7 +11,7 @@ export function PlayerTile({
   detail,
   rating,
   tier,
-  playedRole,
+  role,
 }: {
   /** Null pour un inscrit sans carte ou un joueur archivé : son nom ne mène nulle part. */
   readonly playerId: string | null;
@@ -21,11 +21,11 @@ export function PlayerTile({
   readonly rating: number | null;
   readonly tier: Tier | null;
   /** Son rôle, en icône ; absent si on ne le connaît pas. */
-  readonly playedRole?: Role | undefined;
+  readonly role?: Role | undefined;
 }) {
   return (
     <li className={`ak-tile ak-tile--${tier ?? 'unrated'}`}>
-      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={playedRole ?? null} />
+      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={role ?? null} />
       <div className="ak-tile-text">
         <span data-part="name">
           <PlayerName nickname={nickname}>

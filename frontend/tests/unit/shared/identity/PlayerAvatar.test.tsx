@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '#src/shared/identity/PlayerAvatar.tsx';
 
 afterEach(cleanup);
@@ -41,5 +42,21 @@ describe('l’avatar d’un joueur', () => {
     render(<PlayerAvatar playerId={null} nickname="Lanterne" tier="gold" />);
 
     expect(screen.getByText('LA').getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('donne un nom à l’icône du rôle, que lit un lecteur d’écran', () => {
+    render(
+      <I18nProvider>
+        <PlayerAvatar playerId={null} nickname="Lanterne" tier="gold" role="JGL" />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole('img', { name: 'Jungle' })).toBeDefined();
+  });
+
+  it('n’a pas d’icône quand le rôle n’est pas connu', () => {
+    render(<PlayerAvatar playerId={null} nickname="Lanterne" tier={null} />);
+
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });
