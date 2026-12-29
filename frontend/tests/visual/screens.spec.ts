@@ -204,6 +204,12 @@ const PAGES: readonly {
     account: 'carte',
   },
   {
+    name: 'admin-saisie-serie',
+    address: '/admin/editions/e-series/match',
+    shows: 'Manche 2 de la série déjà commencée',
+    account: 'carte',
+  },
+  {
     name: 'admin-matchs-a-venir',
     address: '/admin/editions/e-2',
     shows: 'Publics dès leur saisie',
@@ -643,6 +649,33 @@ for (const { name, width, height } of VIEWPORTS) {
   });
 }
 
+for (const [name, width] of [
+  ['desktop', 1320],
+  ['mobile', 390],
+  ['etroit', 320],
+] as const) {
+  test(`en ${width} px, une série s’ouvre, et l’admin en change le format`, async ({
+    page,
+    baseURL,
+  }) => {
+    const shoot = async (file: string) => {
+      await page.screenshot({ path: `screens/${name}/${file}.png`, fullPage: true });
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    };
+    await openAt(page, baseURL, width, '/event/e-series');
+    const series = page.locator('.ev-match').first();
+    await series.locator('.ev-match-toggle').press('Enter');
+    await expect(series.locator('.ev-game')).toHaveCount(3);
+    await shoot('edition-serie-ouverte');
+
+    await openAt(page, baseURL, width, '/admin/editions/e-series', 'carte');
+    await page.getByRole('button', { name: /^Changer la série/ }).click();
+    await expect(page.locator('.admin-series-form')).toBeVisible();
+    await shoot('admin-serie-correction');
+  });
+}
+
 for (const { width } of VIEWPORTS) {
   test(`en ${width} px, une équipe s’ouvre d’un clic sans gêner la ligne ou la carte autour`, async ({
     page,
@@ -712,7 +745,12 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
   });
 
   await page.screenshot({ path: 'screens/etroit/edition-deplie.png', fullPage: true });
-  expect(await page.locator('.ev-perf-name:visible').evaluateAll(brokenTexts)).toEqual([]);
+  expect(
+    await page.locator('.ev-side-player .ak-player-name:visible').evaluateAll(brokenTexts),
+  ).toEqual([]);
+  // L'image du champion garde sa taille, à côté d'un pseudo qui prend la place.
+  const champion = await page.locator('.ev-side .ak-champion:visible').first().boundingBox();
+  expect(champion?.width).toBe(26);
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth).toBeLessThanOrEqual(320);
 

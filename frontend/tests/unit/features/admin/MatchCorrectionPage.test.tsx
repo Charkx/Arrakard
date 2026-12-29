@@ -61,12 +61,22 @@ describe('la correction d’un match', () => {
     expect(await screen.findByText(/saison est clôturée/)).toBeTruthy();
   });
 
-  it('avertit dès que la finale est décochée', async () => {
-    openMatch(servingMatches(), 'm-2');
+  it('avertit dès que la finale est décochée, sur une base sans séries', async () => {
+    openMatch(servingMatches(undefined, { ...league(), knowsSeries: false }), 'm-2');
 
     const final = await screen.findByRole('checkbox', { name: 'C’est la finale' });
     expect(screen.queryByText(/n’aura plus de vainqueur/)).toBeNull();
     fireEvent.click(final);
+
+    expect(screen.getByText(/n’aura plus de vainqueur/)).toBeTruthy();
+  });
+
+  it('avertit dès que le match quitte la grande finale', async () => {
+    openMatch(servingMatches(), 'm-2');
+
+    const round = await screen.findByLabelText('Tour');
+    expect(screen.queryByText(/n’aura plus de vainqueur/)).toBeNull();
+    fireEvent.change(round, { target: { value: '' } });
 
     expect(screen.getByText(/n’aura plus de vainqueur/)).toBeTruthy();
   });
@@ -208,6 +218,74 @@ describe('la correction d’un match', () => {
     openMatch(servingMatches(), 'm-9');
 
     expect((await screen.findByRole('alert')).textContent).toContain('Ce match n’existe pas');
+  });
+});
+
+describe('la série d’un match qu’on corrige', () => {
+  const SERIES = { id: 's-1', round: null, matchday: 4, bestOf: 3 } as const;
+  const inSeries = (matchNumber: number, winnerTeam = 'Ionia') =>
+    anEditionMatch({
+      matchId: `m-${String(matchNumber)}`,
+      matchNumber,
+      winnerTeam,
+      series: SERIES,
+    });
+  const save = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la correction' }));
+  };
+  const sent = async (admin: ReturnType<typeof servingMatches>) => {
+    await waitFor(() => {
+      expect(admin.correctMatch).toHaveBeenCalledOnce();
+    });
+    return admin.correctMatch.mock.calls[0]?.[3];
+  };
+
+  it('un ancien match reste sans série, et garde sa marque de finale', async () => {
+    const admin = servingMatches();
+    openMatch(admin, 'm-2');
+
+    expect((await screen.findByLabelText<HTMLSelectElement>('Tour')).value).toBe('none');
+    save();
+
+    const entry = await sent(admin);
+    expect(entry).toMatchObject({ isFinal: true });
+    expect(entry).not.toHaveProperty('series');
+  });
+
+  it('un ancien match entre dans une série', async () => {
+    const admin = servingMatches();
+    openMatch(admin);
+
+    fireEvent.change(await screen.findByLabelText('Tour'), { target: { value: 'grandFinal' } });
+    save();
+
+    expect(await sent(admin)).toMatchObject({
+      isFinal: true,
+      series: { kind: 'new', round: 'grandFinal', matchday: null },
+    });
+  });
+
+  it('reste la sienne quand on ne corrige que la feuille', async () => {
+    const admin = servingMatches([inSeries(1), inSeries(2, 'Noxus')]);
+    openMatch(admin, 'm-2');
+
+    expect(await screen.findByText('Ce match reste dans sa série (BO3).')).toBeTruthy();
+    save();
+
+    expect(await sent(admin)).toMatchObject({
+      isFinal: false,
+      series: { kind: 'existing', seriesId: 's-1' },
+    });
+  });
+
+  it('se quitte avec « Aucune série »', async () => {
+    const admin = servingMatches([inSeries(1)]);
+    openMatch(admin);
+
+    fireEvent.change(await screen.findByLabelText('Tour'), { target: { value: 'none' } });
+    save();
+
+    expect(await sent(admin)).toMatchObject({ isFinal: false, series: { kind: 'none' } });
   });
 });
 

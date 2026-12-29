@@ -31,6 +31,7 @@ function authAs(user: SignedInUser | null): AuthSource {
 const FORM: EditionForm = {
   edition: null,
   knowsStartTime: true,
+  knowsSeries: true,
   seasons: [
     { id: 's-3', name: 'Saison 3', status: 'open' },
     { id: 's-2', name: 'Saison 2', status: 'closed' },
@@ -72,6 +73,7 @@ function serving(form: EditionForm = FORM) {
     registrations: () => Promise.resolve([]),
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
+    correctSeries: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: () => Promise.resolve(null),

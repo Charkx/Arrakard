@@ -1,4 +1,4 @@
-import type { MatchEntry } from '../../domain/index.ts';
+import type { CorrectedSeriesChoice, MatchEntry } from '../../domain/index.ts';
 import type { Command } from '../command.ts';
 import {
   editionWithMatch,
@@ -13,12 +13,11 @@ import {
   entryInSeries,
   gameOf,
   openedSeriesId,
-  type SeriesChoice,
 } from '../series-recording.ts';
 
 export interface CorrectMatchInput extends MatchEntry, MatchAtVersion {
-  /** Sa série ; absente, il garde la sienne, s'il en a une (ADR 0074). */
-  readonly series?: SeriesChoice | undefined;
+  /** Sa série ; absente, il garde la sienne, s'il en a une ; `none` l'en sort (ADR 0074). */
+  readonly series?: CorrectedSeriesChoice | undefined;
 }
 
 export type CorrectMatchOutcome = MatchChangeOutcome;
@@ -48,8 +47,15 @@ export const correctMatch: Command<CorrectMatchInput, CorrectMatchOutcome> = {
     const target = { editionId, matchId, version };
     const edition = await editionWithMatch(repositories, organizationId, target);
     const current = edition.games.find((game) => game.matchId === matchId);
-    const series = choice === undefined ? (current?.series ?? null) : chosenSeries(edition, choice);
-    const entry = entryInSeries(sheet, series);
+    const series =
+      choice === undefined
+        ? (current?.series ?? null)
+        : choice.kind === 'none'
+          ? null
+          : chosenSeries(edition, choice);
+    // Sorti de sa série, il n'est plus d'aucun tour : ce n'est plus la finale (ADR 0074).
+    const entry =
+      choice?.kind === 'none' ? { ...sheet, isFinal: false } : entryInSeries(sheet, series);
     await checkEntries(repositories, organizationId, edition.type, [
       { name: 'La feuille de match', entry },
     ]);

@@ -14,7 +14,7 @@ import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 import { compareScheduled, type ScheduledMatch } from '../../shared/scheduled-matches.ts';
-import type { MatchupRow } from '../../shared/matchup/rows.ts';
+import type { SeriesRow } from '../../shared/matchup/series-rows.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
 export interface EditionHeader extends EditionStart {
@@ -90,13 +90,15 @@ export interface MatchPlayerRow {
   readonly kills: number;
   readonly deaths: number;
   readonly assists: number;
+  /** Absent tant que la base en ligne n'a pas la migration de l'or (ticket #282). */
+  readonly gold?: number;
   /** Sa série ; absente d'un ancien match, ou d'une base sans les séries (ADR 0074). */
   readonly series?: SeriesFact;
 }
 
 export type MatchPlayer = Pick<
   MatchPlayerRow,
-  'playerId' | 'nickname' | 'champion' | 'result' | 'kills' | 'deaths' | 'assists'
+  'playerId' | 'nickname' | 'champion' | 'result' | 'kills' | 'deaths' | 'assists' | 'gold'
 >;
 
 /** Un match : ses deux équipes et ses lignes de rôle, de TOP à SUP. */
@@ -186,8 +188,9 @@ export function toMatches(rows: readonly MatchPlayerRow[]): EditionMatch[] {
 }
 
 function player(row: MatchPlayerRow): MatchPlayer {
-  const { playerId, nickname, champion, result, kills, deaths, assists } = row;
-  return { playerId, nickname, champion, result, kills, deaths, assists };
+  const { playerId, nickname, champion, result, kills, deaths, assists, gold } = row;
+  const line = { playerId, nickname, champion, result, kills, deaths, assists };
+  return { ...line, ...(gold !== undefined && { gold }) };
 }
 
 /**
@@ -203,9 +206,6 @@ export function externalAddress(url: string | null): URL | null {
     return null;
   }
 }
-
-/** Une ligne de l'onglet Matchs : un match, ou toutes les manches de la finale. */
-export type MatchRow = MatchupRow<EditionMatch>;
 
 /** Le résultat de la finale, vainqueur d'abord : « Demacia 2–1 Targon ». Null sans finale. */
 export function finalOf(matches: readonly ScoredMatch[]): string | null {
@@ -282,25 +282,31 @@ export function attendance(matches: readonly EditionMatch[]): {
 }
 
 /**
- * Les lignes d'une ligue, groupées par journée dans l'ordre ; null pour les matchs sans journée.
+ * Les lignes d'une ligue, groupées par journée dans l'ordre, puis celles sans journée (null), et
+ * la phase finale à la fin (`finals`).
  * `ruled` sont ses matchs annulés ou perdus par forfait (ADR 0064) : ils suivent, dans leur journée.
  */
 export function byMatchday(
-  rows: readonly MatchRow[],
+  rows: readonly SeriesRow<EditionMatch>[],
   ruled: readonly ScheduledMatch[] = [],
 ): {
-  readonly matchday: number | null;
-  readonly rows: readonly MatchRow[];
+  readonly matchday: number | 'finals' | null;
+  readonly rows: readonly SeriesRow<EditionMatch>[];
   readonly ruled: readonly ScheduledMatch[];
 }[] {
-  const matchdays = new Set([...rows, ...ruled].map(({ matchday }) => matchday));
-  return [...matchdays]
+  const league = rows.filter((row) => row.round === null);
+  const finals = rows.filter((row) => row.round !== null);
+  const matchdays = new Set([...league, ...ruled].map(({ matchday }) => matchday));
+  const days = [...matchdays]
     .sort((x, y) => (x ?? Infinity) - (y ?? Infinity))
     .map((matchday) => ({
       matchday,
-      rows: rows.filter((row) => row.matchday === matchday),
+      rows: league.filter((row) => row.matchday === matchday),
       ruled: ruled.filter((match) => match.matchday === matchday).toSorted(compareScheduled),
     }));
+  return finals.length === 0
+    ? days
+    : [...days, { matchday: 'finals' as const, rows: finals, ruled: [] }];
 }
 
 /** Les matchs à venir, groupés par journée dans l'ordre ; dans une journée, par heure. */

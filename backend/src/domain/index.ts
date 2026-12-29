@@ -105,8 +105,23 @@ export type {
   SeriesFact,
   TeamFact,
 } from './facts.ts';
-export { BEST_OFS, defaultBestOf, ROUNDS, toSeries } from './series/series.ts';
-export type { BestOf, PlayedSeries, Round, SeriesDetails, SeriesGame } from './series/series.ts';
+export {
+  BEST_OFS,
+  defaultBestOf,
+  playsSeries,
+  ROUNDS,
+  toSeries,
+  winsNeeded,
+} from './series/series.ts';
+export type {
+  BestOf,
+  CorrectedSeriesChoice,
+  PlayedSeries,
+  Round,
+  SeriesChoice,
+  SeriesDetails,
+  SeriesGame,
+} from './series/series.ts';
 export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';

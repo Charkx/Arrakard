@@ -2,6 +2,7 @@ import { AuthClient, type Session } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import type {
   BannerPattern,
+  BestOf,
   DesiredRole,
   Division,
   EditionType,
@@ -10,6 +11,7 @@ import type {
   RatingRulesName,
   RatingShift,
   RiotAccount,
+  Round,
   Tier,
 } from '@arrakis/backend/domain';
 import type { AdminEdition, SeasonStatus } from '../features/admin/admin.ts';
@@ -30,7 +32,7 @@ import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { organizationId, UNKNOWN_FUNCTION, UNKNOWN_VIEW, UUID } from './supabase/common/api.ts';
-import { toStartTime } from './supabase/common/editions.ts';
+import { seriesField, toStartTime } from './supabase/common/editions.ts';
 import { toLook, type LookRow } from './supabase/common/players.ts';
 import { loadShiftPlayers, toPlayerShifts } from './supabase/common/rating-shifts.ts';
 import { toScheduledMatch, type ScheduledMatchRow } from './supabase/common/scheduled-matches.ts';
@@ -292,6 +294,8 @@ export function supabaseSession(
         isFinal: r.is_final,
         durationSeconds: r.duration_seconds,
         winnerTeam: r.winner_team,
+        matchday: r.matchday ?? null,
+        ...seriesField(r),
         performances: r.performances.map(({ player_id: playerId, ...p }) => ({ ...p, playerId })),
       }));
     },
@@ -484,7 +488,7 @@ export function supabaseSession(
       const db = rest(await accessToken());
       const organization = await organizationId(db, organizationSlug);
       const editions = db.from('editions').select('*').eq('organization_id', organization);
-      const [seasons, players, found, participants] = await Promise.all([
+      const [seasons, players, found, participants, series] = await Promise.all([
         db
           .from('seasons')
           .select('id, name, status')
@@ -510,15 +514,19 @@ export function supabaseSession(
               .select('player_id')
               .eq('edition_id', editionId)
               .overrideTypes<{ player_id: string }[], { merge: false }>(),
+        // Aucune ligne : seulement pour savoir si la base a la table (ticket #38).
+        db.from('series').select('id').limit(0),
       ]);
       for (const result of [seasons, players, found, participants]) {
         if (result.error) throw result.error;
       }
+      if (series.error && series.error.code !== UNKNOWN_VIEW) throw series.error;
       const rows = found.data ?? [];
       const e = editionId === null ? undefined : rows[0];
       return {
         // Le site déployé ne doit pas devancer la base (ticket #38).
         knowsStartTime: rows.every((row) => row.start_time !== undefined),
+        knowsSeries: !series.error,
         seasons: seasons.data ?? [],
         players: players.data ?? [],
         edition:
@@ -571,6 +579,9 @@ export function supabaseSession(
         isFinal: match.isFinal === true,
       })) as MatchChange;
       return { eventMvpRemoved };
+    },
+    async correctSeries(editionId, version, seriesId, details) {
+      await command('correct-series', { editionId, version, seriesId, ...details });
     },
     async deleteMatch(editionId, version, matchId) {
       const { eventMvpRemoved } = (await command('delete-match', {
@@ -918,6 +929,11 @@ interface EditionMatchRow {
   readonly is_final: boolean;
   readonly duration_seconds: number;
   readonly winner_team: string;
+  // Absentes tant que la base en ligne n'a pas les séries (ADR 0074).
+  readonly matchday?: number | null;
+  readonly series_id?: string | null;
+  readonly round?: Round | null;
+  readonly best_of?: BestOf | null;
   readonly performances: readonly (Omit<EditionMatch['performances'][number], 'playerId'> & {
     readonly player_id: string;
   })[];

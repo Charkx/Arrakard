@@ -12,6 +12,7 @@ describe('lazyAdminSource', () => {
         registrations: () => Promise.resolve(null),
         removeRegistration: () => Promise.resolve(),
         correctMatch: () => Promise.resolve({ eventMvpRemoved: false }),
+        correctSeries: () => Promise.resolve(),
         deleteMatch: () => Promise.resolve({ eventMvpRemoved: true }),
         changeEventMvp: () => Promise.resolve(),
         lastEditionChange: () => Promise.resolve(null),
@@ -32,7 +33,13 @@ describe('lazyAdminSource', () => {
         linkDiscordAccount: () => Promise.resolve(),
         renamePlayer: () => Promise.resolve(),
         editionForm: () =>
-          Promise.resolve({ edition: null, seasons: [], players: [], knowsStartTime: true }),
+          Promise.resolve({
+            edition: null,
+            seasons: [],
+            players: [],
+            knowsStartTime: true,
+            knowsSeries: true,
+          }),
         createEdition: () => Promise.resolve('e-new'),
         updateEdition: () => Promise.resolve(),
         archiveEdition: () => Promise.resolve(),

@@ -138,6 +138,12 @@ async function theMatch() {
   return match;
 }
 
+/** Ce qu'écrit chaque ligne d'un tableau de manche, case par case. */
+const linesOf = (table: HTMLElement) =>
+  [...table.querySelectorAll('tbody tr')].map((row) =>
+    [...row.querySelectorAll('td')].map((cell) => cell.textContent),
+  );
+
 const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
 
 describe('la page d’une édition', () => {
@@ -222,20 +228,112 @@ describe('la page d’une édition', () => {
     openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1, { mvp: 'Phare MID' })) });
 
     const match = await theMatch();
-    const game = match.querySelector('.ev-game-head');
-    expect(game?.textContent).toBe('Match 1 · PHA contre MAR · PHA gagne · MVP Phare MID · 31:05');
+    const game = match.querySelector('.ev-game');
+    expect(match.querySelector('.ak-matchup-note')?.textContent).toBe('31 min · MVP Phare MID');
     expect(game?.closest('[hidden]')).not.toBeNull();
 
     fireEvent.click(within(match).getByRole('button', { expanded: false }));
 
     expect(game?.closest('[hidden]')).toBeNull();
-    const rows = document.querySelectorAll('.ev-game-line');
-    expect([...rows].map((r) => r.querySelector('.ev-role-pill')?.textContent)).toEqual([...ROLES]);
-    const [a, b] = [...(rows[0]?.querySelectorAll('.ev-perf') ?? [])];
-    expect(a?.textContent).toBe('Phare TOP3/1/7');
-    expect(b?.textContent).toBe('Marée TOP3/1/7');
-    expect(a?.classList.contains('win')).toBe(true);
+    const won = screen.getByRole('table', { name: 'PHA · Victoire' });
+    const lost = screen.getByRole('table', { name: 'MAR · Défaite' });
+    expect(
+      [...won.querySelectorAll('.ak-role-icon')].map((icon) => icon.getAttribute('aria-label')),
+    ).toEqual(['Top', 'Jungle', 'Mid', 'ADC', 'Support']);
+    expect(linesOf(won)[0]).toEqual(['', '', 'PTPhare TOP', '3/1/7', '10,0']);
+    expect(linesOf(lost)[0]).toEqual(['', '', 'MTMarée TOP', '3/1/7', '10,0']);
     expect(document.querySelectorAll('img[alt="Ornn"]')).toHaveLength(5);
+  });
+
+  it('montre l’or de chaque joueur quand la base le donne', async () => {
+    openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1, { gold: 9240 })) });
+
+    fireEvent.click(within(await theMatch()).getByRole('button', { expanded: false }));
+
+    const won = screen.getByRole('table', { name: 'PHA · Victoire' });
+    expect(linesOf(won)[0]?.at(-1)).toBe('9,2\u00a0k');
+  });
+
+  describe('une série', () => {
+    const series = { id: 's-1', round: 'winnerFinal', matchday: null, bestOf: 5 } as const;
+    const games = (winners: readonly string[], overrides: Partial<MatchPlayerRow> = {}) =>
+      toMatches(
+        winners.flatMap((winnerTeam, i) =>
+          aFullMatch(i + 1, { winnerTeam, mvp: 'Phare MID', series, ...overrides }),
+        ),
+      );
+
+    it('tient en une ligne : son score, son tour, son format et ses MVP', async () => {
+      openEdition({ type: 'tournament' }, { matches: games(['PHA', 'MAR', 'PHA', 'PHA']) });
+
+      const row = await theMatch();
+
+      expect(row.querySelector('.ak-score')?.textContent).toBe('3–1');
+      expect(row.querySelector('.ak-matchup-note')?.textContent).toBe(
+        'Finale winner · BO5 · MVP Phare MID',
+      );
+    });
+
+    it('s’ouvre sur ses manches, avec les dix joueurs de chacune, et se referme', async () => {
+      openEdition({ type: 'lan' }, { matches: games(['PHA', 'MAR']) });
+      const toggle = within(await theMatch()).getByRole('button', { name: /PHA.*1–1.*MAR/ });
+
+      fireEvent.click(toggle);
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect([...document.querySelectorAll('.ev-game-head')].map((p) => p.textContent)).toEqual([
+        'Manche 1 31 min · MVP Phare MID',
+        'Manche 2 31 min · MVP Phare MID',
+      ]);
+      const tables = screen.getAllByRole('table');
+      expect(tables).toHaveLength(4);
+      expect(tables.map((table) => within(table).getAllByRole('link').length)).toEqual([
+        5, 5, 5, 5,
+      ]);
+
+      fireEvent.click(toggle);
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(screen.queryAllByRole('table')).toEqual([]);
+    });
+
+    it('se range à part des journées d’une ligue, sous « Phase finale »', async () => {
+      openEdition(
+        { type: 'league_div1' },
+        { matches: [...toMatches(aFullMatch(9, { matchday: 1 })), ...games(['PHA'])] },
+      );
+
+      const finals = await screen.findByRole('region', { name: 'Phase finale' });
+
+      expect(finals.querySelectorAll('.ev-match')).toHaveLength(1);
+      expect(screen.getByRole('region', { name: 'Journée 1' })).toBeDefined();
+    });
+
+    it('se lit aussi en anglais', async () => {
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+      openEdition({ type: 'lan' }, { matches: games(['PHA', 'MAR']) });
+
+      fireEvent.click(await screen.findByRole('button', { name: /Upper bracket final · BO5/ }));
+
+      expect(screen.getAllByText('Game 1')).toHaveLength(1);
+      expect(screen.getAllByRole('table', { name: 'PHA · Win' })).toHaveLength(1);
+    });
+  });
+
+  it('un joueur garde un avatar neutre s’il n’a pas de note cette saison', async () => {
+    openEdition(
+      { type: 'league_div1' },
+      {
+        matches: toMatches(aFullMatch(1)),
+        cards: [aSeasonCard({ playerId: 'p-A0', tier: 'gold' })],
+      },
+    );
+    fireEvent.click(within(await theMatch()).getByRole('button', { expanded: false }));
+
+    const [rated, unrated] = document.querySelectorAll('.ev-game .ak-avatar');
+
+    expect(rated?.className).toContain('ak-avatar--gold');
+    expect(unrated?.className).toContain('ak-avatar--unrated');
   });
 
   it('montre d’un match ses écus, son score, son MVP, et nomme le vainqueur sans s’en remettre à la couleur', async () => {
@@ -252,7 +350,7 @@ describe('la page d’une édition', () => {
     expect(row.querySelector('.ak-score')?.textContent).toBe('0–1');
     expect(row.querySelector('.ak-side.win')?.textContent).toContain('MAR (vainqueur)');
     expect(within(row).getAllByText('(vainqueur)')).toHaveLength(1);
-    expect(row.querySelector('.ak-matchup-note')?.textContent).toBe('MVP Marée MID');
+    expect(row.querySelector('.ak-matchup-note')?.textContent).toBe('31 min · MVP Marée MID');
   });
 
   describe('les équipes d’un match', () => {
@@ -312,7 +410,7 @@ describe('la page d’une édition', () => {
     const row = await theMatch();
     expect(row.querySelector('.ak-score')?.textContent).toBe('2–1');
     expect(row.querySelector('.ak-matchup-note')?.textContent).toBe(
-      'Finale · MVP Phare TOP, Marée MID',
+      'Finale · BO3 · MVP Phare TOP, Marée MID',
     );
     expect(row.querySelectorAll('.ev-game')).toHaveLength(3);
   });
@@ -329,15 +427,16 @@ describe('la page d’une édition', () => {
       },
     );
 
-    const days = await screen.findAllByRole('region', { name: /Journée/ });
+    const days = await screen.findAllByRole('region', { name: /Journée|Phase finale/ });
     expect(
       days.map((day) => [
         within(day).getByRole('heading', { level: 2 }).textContent,
-        [...day.querySelectorAll('.ev-game-head')].map((g) => g.textContent.split(' · ')[0]),
+        [...day.querySelectorAll('.ak-matchup-note')].map((note) => note.textContent),
       ]),
     ).toEqual([
-      ['Journée 1', ['Match 2']],
-      ['Journée 2', ['Match 1', 'Match 3']],
+      ['Journée 1', ['Journée 1']],
+      ['Journée 2', ['Journée 2']],
+      ['Phase finale', ['Grande finale']],
     ]);
   });
 

@@ -48,6 +48,7 @@ function serving(rosters: Rosters = ROSTERS) {
     registrations: () => Promise.resolve([]),
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
+    correctSeries: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: refused,

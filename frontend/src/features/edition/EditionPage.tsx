@@ -388,8 +388,10 @@ function Results({
                 matches={matches}
                 scheduled={scheduled}
                 streamed={edition.streamed}
+                type={edition.type}
                 inMatchdays={inMatchdays}
                 colors={colors}
+                cards={data.cards}
               />
             ),
           },

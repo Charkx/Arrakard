@@ -1,3 +1,4 @@
+import type { EditionType } from '@arrakis/backend/domain';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
@@ -6,6 +7,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Confirmation } from './Confirmation.tsx';
 import { losesWinner, teamsOf, type EditionMatch } from './edition-matches.ts';
 import { MatchTeam } from './MatchTeam.tsx';
+import { placeText } from './SeriesFields.tsx';
 import { useCommand } from './useCommand.ts';
 
 /**
@@ -15,6 +17,7 @@ import { useCommand } from './useCommand.ts';
 export function EditionMatches({
   editionId,
   version,
+  type,
   matches,
   closedSeason,
   onDeleted,
@@ -22,6 +25,7 @@ export function EditionMatches({
 }: {
   readonly editionId: string;
   readonly version: number;
+  readonly type: EditionType;
   readonly matches: readonly EditionMatch[];
   /** La saison de l'édition est clôturée : ses notes vont bouger. */
   readonly closedSeason: boolean;
@@ -67,7 +71,9 @@ export function EditionMatches({
                   <li key={match.matchId} className="admin-draft admin-match-row">
                     <span className="admin-draft-phase">
                       {t('admin.entry.match', { n })}
-                      {match.isFinal && ` · ${t('admin.entry.final')}`}
+                      {match.series
+                        ? ` · ${placeText(t, type, match.series)} · ${t('series.bestOf', { n: match.series.bestOf })}`
+                        : match.isFinal && ` · ${t('admin.entry.final')}`}
                       {match.draft && ` · ${t('admin.matches.draft')}`}
                     </span>
                     <MatchTeam name={teamA} />

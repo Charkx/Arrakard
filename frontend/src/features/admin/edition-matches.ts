@@ -1,4 +1,11 @@
-import { ROLES, type MatchEntry, type PerformanceFact, type Side } from '@arrakis/backend/domain';
+import {
+  ROLES,
+  type CorrectedSeriesChoice,
+  type MatchEntry,
+  type PerformanceFact,
+  type SeriesFact,
+  type Side,
+} from '@arrakis/backend/domain';
 import { formatDuration } from '../../shared/duration.ts';
 import type { ListedPlayer } from './edition-form.ts';
 import { emptySide } from './match-entry.ts';
@@ -11,7 +18,16 @@ export interface EditionMatch {
   readonly isFinal: boolean;
   readonly durationSeconds: number;
   readonly winnerTeam: string;
+  /** Celle de sa série, sinon celle que la v1 a écrite. */
+  readonly matchday?: number | null;
+  /** Sa série ; absente d'un ancien match, ou d'une base sans les séries (ADR 0074). */
+  readonly series?: SeriesFact;
   readonly performances: readonly Omit<PerformanceFact, 'matchId'>[];
+}
+
+/** Une feuille à envoyer, avec sa série ; sans elle, le match n'en change pas (ADR 0074). */
+export interface SheetInSeries<Choice = CorrectedSeriesChoice> extends MatchEntry {
+  readonly series?: Choice | undefined;
 }
 
 /** Ce qu'une correction ou une suppression a changé en plus du match. */

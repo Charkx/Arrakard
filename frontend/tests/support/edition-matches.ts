@@ -44,6 +44,7 @@ export const adminAuth: AuthSource = {
 const BLANK: EditionForm = {
   edition: null,
   knowsStartTime: true,
+  knowsSeries: true,
   seasons: [
     { id: 's-3', name: 'Saison 3', status: 'open' },
     { id: 's-2', name: 'Saison 2', status: 'closed' },
@@ -85,6 +86,8 @@ export function servingMatches(
     correctMatch: vi.fn<AdminSource['correctMatch']>(() =>
       Promise.resolve({ eventMvpRemoved: false }),
     ),
+    correctSeries: vi.fn<AdminSource['correctSeries']>(() => Promise.resolve()),
+    importDirectory: () => Promise.resolve({ players: [], teams: [] }),
     deleteMatch: vi.fn<AdminSource['deleteMatch']>(() =>
       Promise.resolve({ eventMvpRemoved: false }),
     ),

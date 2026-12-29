@@ -27,11 +27,13 @@ import {
 } from './edition-form.ts';
 import { eventMvpCandidates } from './edition-matches.ts';
 import { EditionMatches } from './EditionMatches.tsx';
+import { EditionSeries } from './EditionSeries.tsx';
 import { EventMvpPanel } from './EventMvpPanel.tsx';
 import { registrationFacts } from './registrations.ts';
 import { EditionRegistrations } from './EditionRegistrations.tsx';
 import { ImportPanel } from './ImportPanel.tsx';
 import { ScheduledMatches } from './ScheduledMatches.tsx';
+import { readSeriesTeams } from './series-teams.ts';
 import { useAdminData } from './useAdminData.ts';
 import { useCommand, useStaleEdition } from './useCommand.ts';
 
@@ -51,7 +53,8 @@ export function EditionFormPage() {
         editionId !== null && form.edition !== null && isLeague(form.edition.type)
           ? await admin.scheduledMatches(editionId).catch(() => 'failed' as const)
           : null;
-      return { form, matches, scheduled };
+      const teams = await readSeriesTeams(admin, form);
+      return { form, matches, scheduled, teams };
     },
     [editionId],
   );
@@ -139,8 +142,24 @@ export function EditionFormPage() {
                 onStale={changedElsewhere}
               />
             )}
+            {editionId !== null &&
+              state.data.form.edition !== null &&
+              state.data.teams !== null &&
+              state.data.matches !== null && (
+                <EditionSeries
+                  key={`series-${editionId}`}
+                  editionId={editionId}
+                  version={state.data.form.edition.version}
+                  type={state.data.form.edition.type}
+                  teams={state.data.teams}
+                  matches={state.data.matches}
+                  onChanged={saved}
+                  onStale={changedElsewhere}
+                />
+              )}
             {editionId !== null && state.data.form.edition !== null && (
               <EditionMatches
+                type={state.data.form.edition.type}
                 editionId={editionId}
                 version={state.data.form.edition.version}
                 matches={state.data.matches ?? []}

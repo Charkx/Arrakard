@@ -323,7 +323,11 @@ function aDemoMatch(
   matchNumber: number,
   [teamA, teamB]: readonly [string, string],
   winnerTeam: string,
-  { matchday = null, isFinal = false }: Partial<Pick<MatchPlayerRow, 'matchday' | 'isFinal'>> = {},
+  {
+    matchday = null,
+    isFinal = false,
+    series,
+  }: Partial<Pick<MatchPlayerRow, 'matchday' | 'isFinal' | 'series'>> = {},
 ): MatchPlayerRow[] {
   return (
     [
@@ -350,6 +354,8 @@ function aDemoMatch(
       kills: 2 + line,
       deaths: 3,
       assists: 6 + line,
+      gold: 13_400 - line * 1150,
+      ...(series && { series }),
     })),
   );
 }
@@ -364,6 +370,21 @@ const INHOUSE_MATCHES = toMatches([
   ...aDemoMatch(6, ['Demacia', 'Targon'], 'Demacia', { isFinal: true }),
   ...aDemoMatch(7, ['Targon', 'Demacia'], 'Targon', { isFinal: true }),
   ...aDemoMatch(8, ['Demacia', 'Targon'], 'Demacia', { isFinal: true }),
+]);
+
+/** Un tournoi en séries saisies (ADR 0074) : une BO3 en trois manches, puis la finale en BO5. */
+const LOSER_ROUND = { id: 'serie-1', round: 'loserRound', matchday: null, bestOf: 3 } as const;
+const GRAND_FINAL = { id: 'serie-2', round: 'grandFinal', matchday: null, bestOf: 5 } as const;
+const SERIES_MATCHES = toMatches([
+  ...aDemoMatch(1, ['PHA', 'MAR'], 'PHA', { series: LOSER_ROUND }),
+  ...aDemoMatch(2, ['MAR', 'PHA'], 'MAR', { series: LOSER_ROUND }),
+  ...aDemoMatch(3, ['PHA', 'MAR'], 'PHA', { series: LOSER_ROUND }),
+  ...[4, 5, 6].flatMap((n) =>
+    aDemoMatch(n, ['PHA', 'Les Gardiens du Grand Large'], 'PHA', {
+      series: GRAND_FINAL,
+      isFinal: true,
+    }),
+  ),
 ]);
 
 /** Deux journées d'une ligue, avec un nom d'équipe très long. */
@@ -1098,6 +1119,21 @@ export const DEMO_SITE: SiteData = {
       cards: CARDS,
       teamColors: LEAGUE_TEAMS,
     },
+    'e-series': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-series',
+        name: 'Coupe des Récifs',
+        type: 'tournament',
+        date: '2026-12-05',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: SERIES_MATCHES,
+      cards: CARDS,
+      teamColors: LEAGUE_TEAMS,
+    },
     // Une ligue sans match publié : toutes ses équipes sont à zéro.
     'e-ligue-neuve': {
       ...NO_RESULT,
@@ -1511,6 +1547,18 @@ const LONG_NAMES_MATCH = {
   })),
 };
 
+/** Un tournoi dont une série est commencée : la saisie propose sa manche suivante (ADR 0074). */
+const ADMIN_TOURNAMENT: NonNullable<EditionForm['edition']> = {
+  ...ADMIN_ONGOING_LEAGUE,
+  name: 'Coupe des Récifs',
+  type: 'tournament',
+};
+const ADMIN_SERIES_MATCH = {
+  ...ADMIN_LEAGUE_MATCH,
+  draft: true,
+  series: { id: 'serie-1', round: 'winnerSemifinal', matchday: null, bestOf: 3 } as const,
+};
+
 /** Ce que l'espace admin lit ; toute commande reste refusée. */
 export const DEMO_ADMIN: AdminSource = {
   ...REFUSED,
@@ -1541,6 +1589,7 @@ export const DEMO_ADMIN: AdminSource = {
   editionForm: (editionId) =>
     Promise.resolve({
       knowsStartTime: true,
+      knowsSeries: true,
       edition:
         editionId === null
           ? null
@@ -1548,15 +1597,19 @@ export const DEMO_ADMIN: AdminSource = {
             ? ADMIN_LEAGUE
             : editionId === 'e-2'
               ? ADMIN_ONGOING_LEAGUE
-              : anAdminInhouse(editionId),
+              : editionId === 'e-series'
+                ? ADMIN_TOURNAMENT
+                : anAdminInhouse(editionId),
       seasons: [
         { id: 's-3', name: 'Saison 3', status: 'open' },
         { id: 's-2', name: 'Saison 2', status: 'closed' },
       ],
       players: PLAYERS.map(({ playerId, nickname }) => ({ id: playerId, nickname })),
     }),
+  importDirectory: () => Promise.resolve({ players: [], teams: [] }),
   editionMatches: (editionId) => {
     if (editionId === 'e-ligue') return Promise.resolve([ADMIN_LEAGUE_MATCH, LONG_NAMES_MATCH]);
+    if (editionId === 'e-series') return Promise.resolve([ADMIN_SERIES_MATCH]);
     return Promise.resolve(
       editionId === 'e-jouee' ? [anEditionMatch({ winnerTeam: 'Noxus' })] : [],
     );

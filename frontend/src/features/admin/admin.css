@@ -584,6 +584,32 @@
   gap: var(--space-3);
 }
 
+/* Une série : sa place, son score, et le bouton qui ouvre son formulaire sur toute la ligne. */
+.admin-series-row {
+  grid-template-columns: 13rem 1fr auto;
+}
+
+.admin-series-score {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-series-form {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+}
+
+/* La série d'un match, sur sa feuille. */
+.admin-series {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
 /* Un match à venir : comme un match, sans vainqueur. */
 .admin-scheduled-row {
   grid-template-columns: 13rem auto auto 1fr auto;

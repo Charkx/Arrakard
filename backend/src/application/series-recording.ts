@@ -4,9 +4,11 @@ import {
   matchupConflict,
   isLeague,
   toSeries,
+  winsNeeded,
   type EditionType,
   type MatchEntry,
   type PlayedSeries,
+  type SeriesChoice,
   type SeriesDetails,
   type SeriesFact,
   type TeamFact,
@@ -14,11 +16,6 @@ import {
 import { CommandRejected, type Repositories } from './command.ts';
 import type { EditionGame, EditionState } from './editions.ts';
 import { conflictText } from './match-recording.ts';
-
-/** La série d'un match (ADR 0074) : une de l'édition, ou une nouvelle qu'il ouvre. */
-export type SeriesChoice =
-  | { readonly kind: 'existing'; readonly seriesId: string }
-  | ({ readonly kind: 'new' } & SeriesDetails);
 
 /** L'identifiant d'une série choisie mais pas encore ouverte : la base donne le vrai. */
 const NOT_OPENED = 'nouvelle';
@@ -180,7 +177,7 @@ function conflictInSeries(games: readonly EditionGame[]): string | null {
 
 /** « La série Noxus – Ionia (BO3) est déjà gagnée 2–0 » : le score au moment de la victoire. */
 function describeWon({ teams, bestOf, games, extraGames }: PlayedSeries): string {
-  const toWin = Math.ceil(bestOf / 2);
+  const toWin = winsNeeded(bestOf);
   const lost = games.length - extraGames.length - toWin;
   const score = `${String(toWin)}–${String(lost)}`;
   return `La série ${teams.join(' – ')} (BO${String(bestOf)}) est déjà gagnée ${score}`;

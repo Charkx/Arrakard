@@ -81,6 +81,7 @@ function serving(
     registrations: () => Promise.resolve([]),
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
+    correctSeries: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: vi.fn((_editionId: string) => Promise.resolve(lastChange)),
@@ -110,6 +111,7 @@ function serving(
       Promise.resolve({
         edition: null,
         knowsStartTime: true,
+        knowsSeries: true,
         seasons: [{ id: 's-3', name: 'Saison 3', status: 'open' as const }],
         players: [],
       }),

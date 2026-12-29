@@ -1,9 +1,10 @@
-import { CHAMPIONS } from '@arrakis/backend/domain';
+import { CHAMPIONS, type SeriesFact } from '@arrakis/backend/domain';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, SignedInUser } from '#src/data/auth-source.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
+import type { EditionMatch } from '#src/features/admin/edition-matches.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
 import { goTo, NOBODY, openSite } from '#support/render.tsx';
 import { press } from '#support/press.ts';
@@ -53,7 +54,13 @@ const EDITION: NonNullable<EditionForm['edition']> = {
   eventMvpPlayerId: null,
 };
 
-const IH: EditionForm = { seasons: [], players: PLAYERS, edition: EDITION, knowsStartTime: true };
+const IH: EditionForm = {
+  seasons: [],
+  players: PLAYERS,
+  edition: EDITION,
+  knowsStartTime: true,
+  knowsSeries: true,
+};
 
 function serving(form: EditionForm = IH) {
   const refused = () => Promise.reject(new Error('Hors sujet.'));
@@ -64,6 +71,7 @@ function serving(form: EditionForm = IH) {
     registrations: () => Promise.resolve([]),
     removeRegistration: () => Promise.reject(new Error('Hors sujet.')),
     correctMatch: () => Promise.reject(new Error('Hors sujet.')),
+    correctSeries: () => Promise.reject(new Error('Hors sujet.')),
     deleteMatch: () => Promise.reject(new Error('Hors sujet.')),
     changeEventMvp: () => Promise.reject(new Error('Hors sujet.')),
     lastEditionChange: () => Promise.resolve(null),
@@ -592,5 +600,183 @@ describe('le focus, à la saisie d’un match', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Enregistrer en brouillon' }),
     );
+  });
+});
+
+describe('la série d’un match qu’on saisit', () => {
+  const LEAGUE: EditionForm = { ...IH, edition: { ...EDITION, type: 'league_div2' } };
+  const SERIES = { id: 's-1', round: null, matchday: 4, bestOf: 3 } as const;
+  const game = (matchNumber: number, winnerTeam = 'Ionia', series: SeriesFact = SERIES) =>
+    anEditionMatch({ matchId: `m-${String(matchNumber)}`, matchNumber, winnerTeam, series });
+  const givenGames = (matches: readonly EditionMatch[], form = LEAGUE) => ({
+    ...serving(form),
+    editionMatches: vi.fn(() => Promise.resolve([...matches])),
+    importDirectory: () => Promise.resolve({ players: [], teams: [] }),
+  });
+  const teams = () => screen.getAllByLabelText<HTMLInputElement>('Équipe').map((i) => i.value);
+  const select = (name: string) => screen.getByLabelText<HTMLSelectElement>(name);
+  const choose = (name: string, value: string) => {
+    fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  };
+  async function open(admin: AdminSource) {
+    openSite('/admin/editions/e-1/match', { auth: authAs(ADMIN), admin });
+    await screen.findByRole('button', { name: 'Enregistrer en brouillon' });
+  }
+  const record = (side: 'A' | 'B' = 'B') => {
+    fireEvent.click(screen.getByRole('radio', { name: `Côté ${side}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer en brouillon' }));
+  };
+  const sent = async (admin: ReturnType<typeof givenGames>) => {
+    await screen.findByText(/enregistré en brouillon/);
+    return (
+      admin.recordMatch.mock.calls[0] as unknown as Parameters<AdminSource['recordMatch']>
+    )[2];
+  };
+
+  it('s’ouvre à la journée choisie, au format de la ligue', async () => {
+    const admin = givenGames([]);
+    await open(admin);
+    fillSheet();
+    choose('Journée', '4');
+    expect(select('Format').value).toBe('3');
+    record();
+
+    const match = await sent(admin);
+    expect(match).toMatchObject({
+      isFinal: false,
+      series: { kind: 'new', round: null, matchday: 4 },
+    });
+    // Le format habituel ne part pas : le serveur le connaît.
+    expect(match.series).not.toHaveProperty('bestOf');
+  });
+
+  it('le tour propose son format, et dit la finale à la place de la case', async () => {
+    const admin = givenGames([]);
+    await open(admin);
+    fillSheet();
+    expect(screen.queryByRole('checkbox', { name: 'C’est la finale' })).toBeNull();
+
+    choose('Tour', 'grandFinal');
+    expect(select('Format').value).toBe('5');
+    expect(screen.queryByLabelText('Journée')).toBeNull();
+    choose('Format', '3');
+    record();
+
+    expect(await sent(admin)).toMatchObject({
+      isFinal: true,
+      series: { kind: 'new', round: 'grandFinal', matchday: null, bestOf: 3 },
+    });
+  });
+
+  it('une LAN n’a pas de journée : ses poules sont en BO1, son bracket en BO3', async () => {
+    await open(givenGames([], { ...IH, edition: { ...EDITION, type: 'lan' } }));
+
+    expect(select('Tour').selectedOptions[0]?.textContent).toBe('Phase de poules');
+    expect(screen.queryByLabelText('Journée')).toBeNull();
+    expect(select('Format').value).toBe('1');
+    choose('Tour', 'winnerFinal');
+    expect(select('Format').value).toBe('3');
+  });
+
+  it('continue tant qu’elle n’est pas gagnée, avec les mêmes équipes', async () => {
+    const admin = givenGames([game(1)]);
+    await open(admin);
+
+    expect(teams()).toEqual(['Noxus', 'Ionia']);
+    expect(
+      screen.getByText('Manche 2 de la série déjà commencée : Noxus 0–1 Ionia, en BO3.'),
+    ).toBeTruthy();
+    fillSheet();
+    record('A');
+
+    expect(await sent(admin)).toMatchObject({ series: { kind: 'existing', seriesId: 's-1' } });
+    // 1 – 1 : la manche décisive se joue entre les mêmes.
+    expect(teams()).toEqual(['Noxus', 'Ionia']);
+  });
+
+  it('ne passe pas son format, choisi à la main, à l’affiche suivante', async () => {
+    const admin = givenGames([]);
+    await open(admin);
+    fillSheet();
+    choose('Format', '5');
+    record();
+    await sent(admin);
+
+    const [teamA] = screen.getAllByLabelText('Équipe');
+    if (teamA) fireEvent.change(teamA, { target: { value: 'Zaun' } });
+
+    expect(select('Format').value).toBe('3');
+  });
+
+  it('laisse la place à d’autres équipes, à la même journée, une fois gagnée', async () => {
+    const admin = givenGames([game(1)]);
+    await open(admin);
+    fillSheet();
+    record('B');
+
+    await sent(admin);
+    expect(teams()).toEqual(['', '']);
+    expect(screen.getByLabelText<HTMLInputElement>('Journée').value).toBe('4');
+  });
+
+  it('gagnée avant l’ouverture, elle n’est pas proposée', async () => {
+    await open(givenGames([game(1), game(2)]));
+
+    expect(teams()).toEqual(['', '']);
+    expect(screen.getByLabelText<HTMLInputElement>('Journée').value).toBe('4');
+  });
+
+  it('ne s’ouvre une seconde fois que si l’admin le demande', async () => {
+    const admin = givenGames([game(1), game(2)]);
+    await open(admin);
+    fillSheet();
+    expect(screen.getByText(/Cette série est déjà gagnée : Noxus 0–2 Ionia/)).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'Ouvrir une autre série entre ces équipes' }),
+    );
+    expect(screen.getByText('Ce match ouvre une nouvelle série.')).toBeTruthy();
+    record();
+
+    expect(await sent(admin)).toMatchObject({ series: { kind: 'new', matchday: 4 } });
+  });
+
+  it('ne se devine pas si les matchs ne se lisent pas : la page le dit, sans feuille', async () => {
+    openSite('/admin/editions/e-1/match', {
+      auth: authAs(ADMIN),
+      admin: {
+        ...givenGames([]),
+        editionMatches: () => Promise.reject(new Error('Base injoignable')),
+      },
+    });
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enregistrer en brouillon' })).toBeNull();
+  });
+
+  it('refusée par un serveur sans la mise à jour, elle garde la saisie et l’explique', async () => {
+    const admin = {
+      ...givenGames([]),
+      recordMatch: () => Promise.reject(new CommandFailed('400', 'invalid_input')),
+    };
+    await open(admin);
+    fillSheet();
+    record();
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'pas encore la mise à jour des séries',
+    );
+    expect(teams()).toEqual(['Noxus', 'Ionia']);
+  });
+
+  it('n’existe pas sur une base sans séries : la case « Finale » reste, comme avant', async () => {
+    const admin = givenGames([], { ...LEAGUE, knowsSeries: false });
+    await open(admin);
+    expect(screen.queryByLabelText('Tour')).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'C’est la finale' })).toBeTruthy();
+    fillSheet();
+    record();
+
+    expect(await sent(admin)).not.toHaveProperty('series');
   });
 });

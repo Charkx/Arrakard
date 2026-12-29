@@ -101,7 +101,13 @@ function serving(changes: Partial<AdminSource> = {}) {
     latestRules: () => Promise.resolve({ rules: 'v1' as const, formulaNumber: 0 }),
     activeSeason: () => Promise.resolve(null),
     editionForm: () =>
-      Promise.resolve({ edition: null, seasons: [], players: [], knowsStartTime: true }),
+      Promise.resolve({
+        edition: null,
+        seasons: [],
+        players: [],
+        knowsStartTime: true,
+        knowsSeries: true,
+      }),
     publicationPreview: vi.fn(() => Promise.resolve(PREVIEW)),
     draftMatches: vi.fn(() => Promise.resolve(DRAFTS)),
     publishEdition: vi.fn((_editionId: string, _version: number, _mvp: string | null) => {
