@@ -121,7 +121,7 @@ arrakis/
 │   ├── functions/           Adaptateur HTTP, une fonction mince par commande (place imposée par Supabase)
 │   └── tests/               pgTAP : RLS et contraintes
 ├── tools/                   Outils ponctuels
-│   ├── migrate-v1/          Migration depuis une sauvegarde de la v1, et contrôle des champions en base : src/ et tests/
+│   ├── migrate-v1/          Migration depuis une sauvegarde de la v1, contrôle des champions et ajout des publications manquantes en base : src/ et tests/
 │   └── golden-master/       Extraction des données v1 et des notes attendues
 └── docs/
 ```

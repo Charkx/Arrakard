@@ -2,6 +2,10 @@ import { stableUuid } from './identity.ts';
 import type { V1Edition, V1Match } from './v1.ts';
 import type { V2Publication } from './v2.ts';
 
+/** Ce que ces règles lisent d'une édition et d'un match. */
+type PublishableEdition = Pick<V1Edition, 'id' | 'date'>;
+type PublishableMatch = Pick<V1Match, 'id' | 'edition_id' | 'match_number' | 'journee'>;
+
 /**
  * Les publications des éditions de la v1, qui n'en avait pas (ADR 0012) : une
  * par journée quand elle est connue, sinon une pour toute l'édition. Une
@@ -11,11 +15,14 @@ import type { V2Publication } from './v2.ts';
  * donnent les mêmes, donc l'adresse d'un récap ne change pas.
  *
  * La dernière publication d'une édition qui a un MVP de soirée le désigne (ADR 0048).
+ *
+ * Deux appelants : la migration d'une sauvegarde, et l'ajout des publications qui manquent à
+ * une base déjà remplie (`missingPublications`).
  */
-export function planPublications(
-  editions: readonly V1Edition[],
-  matches: readonly V1Match[],
-  hasEventMvp: (edition: V1Edition) => boolean,
+export function planPublications<Edition extends PublishableEdition>(
+  editions: readonly Edition[],
+  matches: readonly PublishableMatch[],
+  hasEventMvp: (edition: Edition) => boolean,
 ): V2Publication[] {
   const matchesByEdition = Map.groupBy(matches, (m) => m.edition_id);
   const inOrder = editions.toSorted((a, b) => (a.id < b.id ? -1 : 1));
@@ -34,8 +41,8 @@ export function planPublications(
 
 /** Les journées d'une édition, par numéro ; les matchs sans journée viennent en dernier. */
 function matchdaysOf(
-  edition: V1Edition,
-  matches: readonly V1Match[],
+  edition: PublishableEdition,
+  matches: readonly PublishableMatch[],
 ): Omit<V2Publication, 'published_at' | 'designates_event_mvp'>[] {
   return [...Map.groupBy(matches, (m) => m.journee)]
     .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
