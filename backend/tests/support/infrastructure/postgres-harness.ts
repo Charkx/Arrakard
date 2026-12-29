@@ -11,6 +11,7 @@ import type {
   RatingRulesName,
   RiotAccount,
   Role,
+  SeriesFact,
   Tier,
 } from '#domain/index.ts';
 import { tierOf, V1_RATING_RULES } from '#domain/index.ts';
@@ -290,12 +291,17 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           duration_seconds: number;
           draft: boolean;
           is_final: boolean;
+          series: SeriesFact | null;
           mvp_player_id: string | null;
         }[]
       >`
-        select edition_id, match_number, winner_team, duration_seconds, draft, is_final, mvp_player_id
-        from matches
-        where organization_id = ${organizationId} and id = ${matchId}`;
+        select m.edition_id, m.match_number, m.winner_team, m.duration_seconds, m.draft, m.is_final,
+               m.mvp_player_id,
+               case when se.id is not null then json_build_object(
+                 'id', se.id, 'round', se.round, 'matchday', se.matchday, 'bestOf', se.best_of)
+               end as series
+        from matches m left join series se on se.id = m.series_id
+        where m.organization_id = ${organizationId} and m.id = ${matchId}`;
       if (!match) return undefined;
       const performances = await sql<
         {
@@ -321,6 +327,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         durationSeconds: match.duration_seconds,
         draft: match.draft,
         isFinal: match.is_final,
+        series: match.series,
         mvpPlayerId: match.mvp_player_id,
         performances: performances.map(({ player_id: playerId, ...p }) => ({ ...p, playerId })),
       };

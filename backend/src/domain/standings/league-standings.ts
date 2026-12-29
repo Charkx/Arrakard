@@ -1,16 +1,12 @@
-import type { MatchFact } from '../facts.ts';
-import type { Matchup } from '../edition/final.ts';
 import { compareNames } from '../identity/names.ts';
 import { teamKey } from '../match/entry.ts';
+import type { PlayedSeries } from '../series/series.ts';
 
 /**
- * Un match de ligue : son affiche, son vainqueur, et s'il appartient à la finale. Un match perdu
- * par forfait (ADR 0064) en est un aussi : il compte comme les autres, départage compris.
+ * Ce que le classement lit d'une série de ligue (ADR 0074) : ses équipes, son vainqueur et son
+ * tour. Un forfait (ADR 0064) en est un aussi : il compte comme une série, départage compris.
  */
-export interface LeagueMatch extends Pick<MatchFact, 'winnerTeam'> {
-  readonly teams: Matchup;
-  readonly isFinal: boolean;
-}
+export type LeagueResult = Pick<PlayedSeries, 'teams' | 'winner' | 'round'>;
 
 /** Une ligne du classement de ligue (glossaire). */
 export interface LeagueStandingRow {
@@ -29,24 +25,26 @@ interface TeamLine {
 }
 
 /**
- * Le classement de ligue : victoires, puis moins de défaites, puis victoires dans les
- * matchs entre équipes encore à égalité. Celles que rien ne départage ont le même rang
- * et se suivent par nom. La finale n'y compte pas : elle donne le vainqueur.
+ * Le classement de ligue, en séries : victoires, puis moins de défaites, puis victoires dans les
+ * séries entre équipes encore à égalité. Celles que rien ne départage ont le même rang
+ * et se suivent par nom. La phase finale n'y compte pas, ni une série sans vainqueur.
  *
- * `teams` sont les équipes engagées ; celles des matchs s'y ajoutent.
+ * `teams` sont les équipes engagées ; celles des séries s'y ajoutent.
  */
 export function leagueStandings(
   teams: readonly string[],
-  matches: readonly LeagueMatch[],
+  series: readonly LeagueResult[],
 ): readonly LeagueStandingRow[] {
-  const regular = matches.filter((match) => !match.isFinal);
+  const regular = series.filter(({ round }) => round === null);
   const names = new Map<string, string>();
-  for (const team of [...teams, ...regular.flatMap((match) => match.teams)]) {
+  for (const team of [...teams, ...regular.flatMap((one) => one.teams)]) {
     if (!names.has(teamKey(team))) names.set(teamKey(team), team);
   }
-  const results = regular.map((match) => {
-    const [a, b] = [teamKey(match.teams[0]), teamKey(match.teams[1])];
-    return teamKey(match.winnerTeam) === a ? { winner: a, loser: b } : { winner: b, loser: a };
+  const results = regular.flatMap(({ teams: [a, b], winner }) => {
+    if (winner === null) return [];
+    return winner === 0
+      ? { winner: teamKey(a), loser: teamKey(b) }
+      : { winner: teamKey(b), loser: teamKey(a) };
   });
   const lines = [...names].map(([key, team]): TeamLine => ({
     key,
@@ -68,7 +66,7 @@ export function leagueStandings(
 
 /**
  * Sépare des équipes à égalité par leurs victoires entre elles, et recommence tant qu'un
- * groupe plus petit reste à égalité : seuls les matchs de ce groupe comptent alors.
+ * groupe plus petit reste à égalité : seules les séries de ce groupe comptent alors.
  */
 function breakTie(tied: readonly TeamLine[]): readonly (readonly TeamLine[])[] {
   const keys = new Set(tied.map(({ key }) => key));

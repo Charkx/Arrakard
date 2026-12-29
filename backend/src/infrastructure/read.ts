@@ -117,8 +117,9 @@ async function readMatchRows(
   const ofEdition = editionId === undefined ? db`` : db`and m.edition_id = ${editionId}`;
   const matches = await db<MatchRow[]>`
     select m.id, m.edition_id, m.match_number, m.winner_team, m.duration_seconds, m.is_final,
-           m.mvp_player_id
-    from matches m
+           m.mvp_player_id, m.matchday, m.series_id, se.round as series_round,
+           se.matchday as series_matchday, se.best_of
+    from matches m left join series se on se.id = m.series_id
     where m.organization_id = ${organizationId} and m.draft = ${draft} ${ofEdition}`;
   const performances = await db<PerformanceRow[]>`
     select f.match_id, f.line, f.side, f.player_id, f.team, f.role, f.champion, f.result,

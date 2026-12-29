@@ -3,8 +3,9 @@ import {
   editionStatus,
   leagueDivision,
   leagueStandings,
+  toSeries,
   type EditionStatusFacts,
-  type LeagueMatch,
+  type LeagueResult,
   type LeagueStandingRow,
 } from '@arrakis/backend/domain';
 import type { ScoredMatch } from './final-score.ts';
@@ -32,7 +33,7 @@ export interface LeagueTableRow extends LeagueStandingRow {
 const nameOf = ({ permanent, team }: LeagueTableRow): string => permanent?.name ?? team;
 
 /**
- * Le classement de ligue d'une édition, au jour `today` ; vide si ce n'est pas une ligue.
+ * Le classement de ligue d'une édition, en séries, au jour `today` ; vide si ce n'est pas une ligue.
  * Tant qu'elle n'est pas terminée, les équipes actuelles de sa division y sont toutes, à zéro
  * sans match. Terminée, elle ne montre que celles qui ont joué ou qui
  * ont un forfait, s'il y en a : la division a pu changer.
@@ -46,16 +47,19 @@ export function leagueTable(
   // Le tag est unique : une équipe écrite par son nom et par son tag n'a qu'une ligne.
   const tagOf = (team: string) => permanentTeam(teamColors, team)?.tag ?? team;
   const results = [
-    ...matches.map(({ teamA, teamB, winnerTeam, isFinal }): LeagueMatch => ({
-      teams: [tagOf(teamA), tagOf(teamB)],
-      winnerTeam: tagOf(winnerTeam),
-      isFinal,
-    })),
-    ...scheduledMatches.flatMap((match): LeagueMatch[] => {
+    ...toSeries(
+      edition.type,
+      matches.map(({ teamA, teamB, winnerTeam, ...match }) => ({
+        ...match,
+        teams: [tagOf(teamA), tagOf(teamB)] as const,
+        winnerTeam: tagOf(winnerTeam),
+      })),
+    ),
+    ...scheduledMatches.flatMap((match): LeagueResult[] => {
       const forfeit = forfeitOf(match);
       if (forfeit === null) return [];
-      const { winner, loser } = forfeit;
-      return [{ teams: [winner.tag, loser.tag], winnerTeam: winner.tag, isFinal: false }];
+      // Un forfait vaut une série.
+      return [{ teams: [forfeit.winner.tag, forfeit.loser.tag], winner: 0, round: null }];
     }),
   ];
   const isOver = editionStatus(edition, today) === 'completed' && results.length > 0;
@@ -71,7 +75,7 @@ export function leagueTable(
 }
 
 /**
- * Le leader d'une ligue (glossaire) : la seule équipe au premier rang, si elle a gagné un match.
+ * Le leader d'une ligue (glossaire) : la seule équipe au premier rang, si elle a gagné une série.
  * Null à égalité, ou tant que personne n'a gagné.
  */
 export function leaderOf(table: readonly LeagueTableRow[]): LeagueTableRow | null {

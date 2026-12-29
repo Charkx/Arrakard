@@ -40,7 +40,7 @@ export type {
   ScoringRules,
 } from './standings/event-standings.ts';
 export { leagueStandings } from './standings/league-standings.ts';
-export type { LeagueMatch, LeagueStandingRow } from './standings/league-standings.ts';
+export type { LeagueResult, LeagueStandingRow } from './standings/league-standings.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
 export { planRename } from './identity/rename.ts';
 export type { RenamePlanResult, RenameRefusal, RenameRequest } from './identity/rename.ts';
@@ -76,6 +76,7 @@ export type {
   ImportDecisions,
   ImportName,
   ImportPlan,
+  ImportedSeries,
   ImportPlanResult,
   ImportTransfer,
   NameDecision,
@@ -101,8 +102,11 @@ export type {
   ScheduledMatchFact,
   ScheduledMatchRuling,
   SeasonFact,
+  SeriesFact,
   TeamFact,
 } from './facts.ts';
+export { BEST_OFS, defaultBestOf, ROUNDS, toSeries } from './series/series.ts';
+export type { BestOf, PlayedSeries, Round, SeriesDetails, SeriesGame } from './series/series.ts';
 export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';

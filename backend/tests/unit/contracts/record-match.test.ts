@@ -23,7 +23,18 @@ describe('recordMatchRequest', () => {
     expect(recordMatchRequest.parse(MATCH).isFinal).toBeUndefined();
   });
 
+  it('dit la série du match, existante ou nouvelle ; aucune par défaut', () => {
+    const existing = { kind: 'existing', seriesId: ID };
+    const opened = { kind: 'new', round: null, matchday: 4 };
+
+    expect(recordMatchRequest.parse({ ...MATCH, series: existing }).series).toEqual(existing);
+    expect(recordMatchRequest.parse({ ...MATCH, series: opened }).series).toEqual(opened);
+    expect(recordMatchRequest.parse(MATCH).series).toBeUndefined();
+  });
+
   it.each([
+    ['un tour inconnu', { series: { kind: 'new', round: 'quarterFinal', matchday: null } }],
+    ['un format inconnu', { series: { kind: 'new', round: null, matchday: null, bestOf: 2 } }],
     ['quatre lignes', { lines: MATCH.lines.slice(0, 4) }],
     ['un vainqueur inconnu', { winner: 'C' }],
     ['une finale qui n’est ni oui ni non', { isFinal: 'oui' }],

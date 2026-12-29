@@ -102,14 +102,14 @@ export async function checkEntries(
 
 /**
  * Refuse une finale qui n'oppose pas toujours les deux mêmes équipes
- * (ADR 0047), en comptant `finals`, les matchs déjà marqués de l'édition. Une
+ * (ADR 0047), en comptant les matchs déjà marqués parmi `games`. Une
  * équipe renommée entre deux manches reste la même (ADR 0068).
  * `advice` dit à l'admin comment s'en sortir.
  */
 export async function checkFinal(
   { teams }: Repositories,
   organizationId: string,
-  { type, finals }: Pick<EditionState, 'type' | 'finals'>,
+  { type, games }: Pick<EditionState, 'type' | 'games'>,
   entries: readonly Pick<MatchEntry, 'teams' | 'isFinal'>[],
   advice?: string,
 ): Promise<void> {
@@ -121,7 +121,8 @@ export async function checkFinal(
     currentTeamText(known, type, a),
     currentTeamText(known, type, b),
   ];
-  const conflict = finalConflict([...finals.map((final) => final.teams), ...added].map(current));
+  const marked = games.filter((game) => game.isFinal).map((game) => game.teams);
+  const conflict = finalConflict([...marked, ...added].map(current));
   if (conflict === null) return;
   const matchups = conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
   throw new CommandRejected(

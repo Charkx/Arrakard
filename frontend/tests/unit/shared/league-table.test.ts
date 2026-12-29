@@ -21,8 +21,8 @@ const COMPLETED = { ...ONGOING, closedAt: '2026-12-14T10:00:00.000Z' };
 /** Les Phares contre les Marées : l'équipe nommée est forfait. */
 const forfeit = (teamId: string) => aScheduledMatch({ ruling: { kind: 'forfeit', teamId } });
 /** Un match publié : le premier nommé l'emporte. */
-const won = (teamA: string, teamB: string) => ({
-  matchNumber: 1,
+const won = (teamA: string, teamB: string, matchNumber = 1) => ({
+  matchNumber,
   winnerTeam: teamA,
   isFinal: false,
   teamA,
@@ -79,6 +79,40 @@ describe('un forfait au classement de ligue (ADR 0064)', () => {
       '1 PHA 1-0',
       '2 MAR 0-1',
     ]);
+  });
+});
+
+describe('le classement compte des séries (ADR 0074)', () => {
+  const bo3 = { id: 's-1', round: null, matchday: 4, bestOf: 3 } as const;
+
+  it('les anciens matchs des deux mêmes équipes dans une journée n’en font qu’une', () => {
+    const matches = [won('PHA', 'MAR', 1), won('MAR', 'PHA', 2), won('PHA', 'MAR', 3)].map(
+      (match) => ({ ...match, matchday: 1 }),
+    );
+
+    expect(lines({ matches })).toEqual(['1 PHA 1-0', '2 BRI 0-0', '3 MAR 0-1']);
+  });
+
+  it('une équipe écrite par son nom puis par son tag joue la même série', () => {
+    const matches = [won('Les Phares', 'MAR', 1), won('PHA', 'Marées', 2)].map((match) => ({
+      ...match,
+      matchday: 1,
+    }));
+
+    expect(lines({ matches })).toEqual(['1 PHA 1-0', '2 BRI 0-0', '3 MAR 0-1']);
+  });
+
+  it('une série saisie pas encore gagnée ne donne ni victoire ni défaite', () => {
+    const matches = [{ ...won('PHA', 'MAR'), series: bo3 }];
+
+    expect(lines({ matches })).toEqual(['1 BRI 0-0', '1 PHA 0-0', '1 MAR 0-0']);
+  });
+
+  it('la phase finale ne compte pas', () => {
+    const series = { ...bo3, round: 'winnerSemifinal', matchday: null } as const;
+    const matches = [won('PHA', 'MAR', 1), won('PHA', 'MAR', 2)].map((m) => ({ ...m, series }));
+
+    expect(lines({ matches })).toEqual(['1 BRI 0-0', '1 PHA 0-0', '1 MAR 0-0']);
   });
 });
 

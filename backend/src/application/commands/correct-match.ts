@@ -7,13 +7,27 @@ import {
   type MatchChangeOutcome,
 } from '../match-changes.ts';
 import { checkEntries, checkFinal } from '../match-recording.ts';
+import {
+  checkSeries,
+  chosenSeries,
+  entryInSeries,
+  gameOf,
+  openedSeriesId,
+  type SeriesChoice,
+} from '../series-recording.ts';
 
-export interface CorrectMatchInput extends MatchEntry, MatchAtVersion {}
+export interface CorrectMatchInput extends MatchEntry, MatchAtVersion {
+  /** Sa série ; absente, il garde la sienne, s'il en a une (ADR 0074). */
+  readonly series?: SeriesChoice | undefined;
+}
 
 export type CorrectMatchOutcome = MatchChangeOutcome;
 
 const RENAME_ADVICE =
   'Décochez « Finale » sur les autres manches, corrigez le nom partout, puis recochez.';
+
+const EXTRA_GAME_ADVICE =
+  'Supprimez d’abord la manche de trop, ou passez la série dans un format plus long.';
 
 /**
  * Corrige un match entier, en brouillon ou publié, avec les règles de la saisie
@@ -22,27 +36,41 @@ const RENAME_ADVICE =
  */
 export const correctMatch: Command<CorrectMatchInput, CorrectMatchOutcome> = {
   name: 'correctMatch',
-  async run(repositories, { organizationId }, { editionId, matchId, version, ...entry }) {
+  async run(
+    repositories,
+    { organizationId },
+    { editionId, matchId, version, series: choice, ...sheet },
+  ) {
     const target = { editionId, matchId, version };
     const edition = await editionWithMatch(repositories, organizationId, target);
+    const current = edition.games.find((game) => game.matchId === matchId);
+    const series = choice === undefined ? (current?.series ?? null) : chosenSeries(edition, choice);
+    const entry = entryInSeries(sheet, series);
     await checkEntries(repositories, organizationId, edition.type, [
       { name: 'La feuille de match', entry },
     ]);
-    const otherFinals = edition.finals.filter((final) => final.matchId !== matchId);
-    // Le match était déjà une manche de la finale : c'est un nom d'équipe qu'on corrige.
-    const wasFinal = otherFinals.length < edition.finals.length;
     await checkFinal(
       repositories,
       organizationId,
-      { type: edition.type, finals: otherFinals },
+      { type: edition.type, games: edition.games.filter((game) => game.matchId !== matchId) },
       [entry],
-      wasFinal ? RENAME_ADVICE : undefined,
+      // Le match était déjà une manche de la finale : c'est un nom d'équipe qu'on corrige.
+      current?.isFinal === true ? RENAME_ADVICE : undefined,
     );
+    await checkSeries(
+      repositories,
+      organizationId,
+      edition,
+      edition.games.map((game) => (game.matchId === matchId ? gameOf(entry, game, series) : game)),
+      EXTRA_GAME_ADVICE,
+    );
+    const seriesId = await openedSeriesId(repositories, organizationId, editionId, series);
     const newVersion = await repositories.editions.correctMatch(
       organizationId,
       editionId,
       matchId,
       entry,
+      seriesId,
       version,
     );
     const eventMvpRemoved = await settleEventMvp(repositories, organizationId, editionId, edition);

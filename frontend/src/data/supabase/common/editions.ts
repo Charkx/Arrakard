@@ -3,6 +3,9 @@ import {
   OFFICIAL_SCORING,
   parseScoring,
   type BannerPattern,
+  type BestOf,
+  type Round,
+  type SeriesFact,
 } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import {
@@ -146,7 +149,19 @@ export interface MatchViewRow {
   readonly kills: number;
   readonly deaths: number;
   readonly assists: number;
+  /** Absentes tant que la base en ligne n'a pas les séries (ADR 0074). */
+  readonly series_id?: string | null;
+  readonly round?: Round | null;
+  readonly best_of?: BestOf | null;
 }
+
+/** La série de cette ligne, si elle en a une. Une série de la phase finale n'a pas de journée. */
+const seriesField = (r: MatchViewRow): { readonly series?: SeriesFact } => {
+  if (r.series_id == null || r.best_of == null) return {};
+  const round = r.round ?? null;
+  const matchday = round === null ? r.matchday : null;
+  return { series: { id: r.series_id, round, matchday, bestOf: r.best_of } };
+};
 
 export const toMatchPlayer = (r: MatchViewRow): MatchPlayerRow => ({
   matchId: r.match_id,
@@ -167,4 +182,5 @@ export const toMatchPlayer = (r: MatchViewRow): MatchPlayerRow => ({
   kills: r.kills,
   deaths: r.deaths,
   assists: r.assists,
+  ...seriesField(r),
 });

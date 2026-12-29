@@ -21,11 +21,12 @@ async function editionWithFacts(
   if (edition.seasonClosed) {
     throw new CommandRejected('season_closed', 'La saison de cette édition est clôturée.');
   }
-  const publishedFinals = edition.finals.filter((f) => !edition.draftMatchIds.includes(f.matchId));
   const facts = {
     ...edition,
     hasPublishedResults: edition.matchIds.length > edition.draftMatchIds.length,
-    hasPublishedFinal: publishedFinals.length > 0,
+    hasPublishedFinal: edition.games.some(
+      ({ matchId, isFinal }) => isFinal && !edition.draftMatchIds.includes(matchId),
+    ),
   };
   return { edition, facts };
 }
