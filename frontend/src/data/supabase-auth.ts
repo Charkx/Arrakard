@@ -28,18 +28,11 @@ import {
 import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
-import {
-  loadShiftPlayers,
-  organizationId,
-  toLook,
-  toPlayerShifts,
-  toScheduledMatch,
-  toStartTime,
-  UNKNOWN_VIEW,
-  type ScheduledMatchRow,
-  UUID,
-  type LookRow,
-} from './supabase-source.ts';
+import { organizationId, UNKNOWN_VIEW, UUID } from './supabase/common/api.ts';
+import { toStartTime } from './supabase/common/editions.ts';
+import { toLook, type LookRow } from './supabase/common/players.ts';
+import { toScheduledMatch, type ScheduledMatchRow } from './supabase/common/scheduled-matches.ts';
+import { loadShiftPlayers, toPlayerShifts } from './supabase/patch-notes.ts';
 
 /** Le code de Postgres pour une colonne que la base n'a pas. */
 const UNKNOWN_COLUMN = '42703';

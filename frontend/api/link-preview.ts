@@ -11,7 +11,7 @@
 /** Discord abandonne au bout de 10 secondes, réveil de la fonction compris. */
 const TIMEOUT_MS = 5000;
 
-/** Le même contrôle que `UUID` dans `supabase-source.ts`. */
+/** Le même contrôle que `UUID` dans `src/data/supabase/common/api.ts`. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Ce que l'aperçu lit d'une ligne de la vue `recap_view`. */
@@ -77,7 +77,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-/** La même lecture que `loadRecap` dans `supabase-source.ts`. */
+/** La même lecture que `loadRecap` dans `src/data/supabase/recap.ts`. */
 async function recapPreview(read: Read, id: string): Promise<Preview | null> {
   const [recap] = await read<RecapRow>('recap_view', { select: '*', publication_id: `eq.${id}` });
   if (!recap || recap.emptied === true) return null;
@@ -91,8 +91,8 @@ async function recapPreview(read: Read, id: string): Promise<Preview | null> {
 }
 
 /**
- * La même lecture que `loadPlayer` dans `supabase-source.ts`. L'ancien lien d'un joueur
- * fusionné montre le joueur conservé, comme sur le site.
+ * La même lecture que `loadPlayer` dans `src/data/supabase/player.ts`. L'ancien lien d'un
+ * joueur fusionné montre le joueur conservé, comme sur le site.
  */
 async function playerPreview(
   read: Read,
