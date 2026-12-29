@@ -2,7 +2,6 @@ import type { Facts, MatchFact, ScheduledMatchFact } from '../facts.ts';
 import { compareStrings, publicationRank, publicationsInOrder } from '../projection/played.ts';
 import { toSeries, type SeriesGame } from '../series/series.ts';
 import { permanentTeam } from '../team/permanent.ts';
-import { teamKey } from './entry.ts';
 
 /** Un match publié et le match à venir (glossaire) qu'il a joué. */
 export interface ScheduledMatchResult {
@@ -27,7 +26,8 @@ export const otherTeam = <Team extends { readonly id: string }>(
 interface PublishedMatchup {
   readonly matchIds: readonly string[];
   readonly key: string;
-  readonly publishedAt: string;
+  /** La manche publiée en premier. */
+  readonly first: PublishedGame;
   /** La journée saisie avec la série ; null sinon. */
   readonly matchday: number | null;
 }
@@ -45,13 +45,13 @@ export function scheduledMatchResults(facts: PlayedFacts): ScheduledMatchResult[
     .filter(({ ruling }) => ruling === undefined)
     .toSorted(compareScheduledMatches);
   const played = new Set<string>();
-  return publishedMatchups(facts).flatMap(({ matchIds, key, publishedAt, matchday }) => {
+  return publishedMatchups(facts).flatMap(({ matchIds, key, first, matchday }) => {
     const scheduled = toPlay.find(
       (s) =>
         !played.has(s.id) &&
         keyOf(s.editionId, s.teamIds) === key &&
         (matchday === null || s.matchday === matchday) &&
-        (s.enteredAt <= publishedAt || s.startsAt <= publishedAt),
+        (s.enteredAt <= first.publishedAt || s.startsAt <= first.publishedAt),
     );
     if (scheduled === undefined) return [];
     played.add(scheduled.id);
@@ -70,6 +70,7 @@ interface PublishedGame extends SeriesGame {
   readonly teams: ScheduledMatchFact['teamIds'];
   /** Le rang de sa publication. */
   readonly rank: number;
+  readonly publishedAt: string;
 }
 
 /**
@@ -78,57 +79,48 @@ interface PublishedGame extends SeriesGame {
  * matchs sans série ne se regroupent que dans une même publication.
  */
 function publishedMatchups(facts: PlayedFacts): PublishedMatchup[] {
+  const gamesOf = Map.groupBy(publishedGames(facts), ({ match }) => match.editionId);
+  return facts.editions
+    .flatMap(({ id, type }) => {
+      const batches = Map.groupBy(gamesOf.get(id) ?? [], ({ rank, isFinal, series }) =>
+        isFinal || series ? 'réunies' : rank,
+      );
+      return [...batches.values()].flatMap((batch) => toSeries(type, batch));
+    })
+    .flatMap((series) => {
+      const games = series.games.toSorted(byPublication);
+      const [first] = games;
+      if (first === undefined) return [];
+      return {
+        first,
+        matchIds: games.map(({ match }) => match.id),
+        key: keyOf(first.match.editionId, first.teams),
+        matchday: series.id === null ? null : series.matchday,
+      };
+    })
+    .sort((a, b) => byPublication(a.first, b.first));
+}
+
+/** Les matchs publiés entre deux équipes permanentes, vus comme des manches. */
+function publishedGames(facts: PlayedFacts): PublishedGame[] {
   const inOrder = publicationsInOrder(facts.publications);
   const rankOf = publicationRank(inOrder);
   const teams = facts.teams.toSorted((a, b) => compareStrings(a.id, b.id));
   const performances = Map.groupBy(facts.performances, (p) => p.matchId);
-  const typeOf = new Map(facts.editions.map(({ id, type }) => [id, type]));
-
-  const games = facts.matches.flatMap((match): PublishedGame[] => {
+  return facts.matches.flatMap((match) => {
     const rank = rankOf(match.id);
-    const names = (['A', 'B'] as const).map(
-      (side) => performances.get(match.id)?.find((p) => p.side === side)?.team ?? '',
-    );
-    const [teamA, teamB] = names.map((name) => permanentTeam(teams, name));
-    if (rank === -1 || !teamA || !teamB) return [];
-    const winner = teamKey(match.winnerTeam) === teamKey(names[0] ?? '') ? teamA : teamB;
-    const { matchNumber, isFinal, matchday, series } = match;
-    return [
-      {
-        match,
-        rank,
-        matchNumber,
-        isFinal,
-        matchday,
-        series,
-        teams: [teamA.id, teamB.id],
-        winnerTeam: winner.id,
-      },
-    ];
-  });
-  const batches = Map.groupBy(games, ({ match, rank, isFinal, series }) =>
-    [match.editionId, isFinal || series ? '' : rank].join(' '),
-  );
-  return [...batches.values()]
-    .flatMap((batch) => {
-      const type = typeOf.get(batch[0]?.match.editionId ?? '');
-      return type === undefined ? [] : toSeries(type, batch);
-    })
-    .map((series) => {
-      const own = series.games.toSorted(byPublication);
-      return { first: own[0], own, matchday: series.id === null ? null : series.matchday };
-    })
-    .sort((a, b) => (a.first && b.first ? byPublication(a.first, b.first) : 0))
-    .flatMap(({ first, own, matchday }) => {
-      const publication = first && inOrder[first.rank];
-      if (!publication) return [];
-      return {
-        matchIds: own.map(({ match }) => match.id),
-        key: keyOf(first.match.editionId, first.teams),
-        publishedAt: publication.publishedAt,
-        matchday,
-      };
+    const publication = inOrder[rank];
+    const [teamA, teamB] = (['A', 'B'] as const).map((side) => {
+      const name = performances.get(match.id)?.find((p) => p.side === side)?.team;
+      return name === undefined ? undefined : permanentTeam(teams, name);
     });
+    if (!publication || !teamA || !teamB) return [];
+    const { matchNumber, isFinal, matchday, series } = match;
+    const { publishedAt } = publication;
+    const winnerTeam = permanentTeam(teams, match.winnerTeam)?.id ?? '';
+    const game = { matchNumber, isFinal, matchday, series, winnerTeam };
+    return { ...game, match, rank, publishedAt, teams: [teamA.id, teamB.id] as const };
+  });
 }
 
 const byPublication = (a: PublishedGame, b: PublishedGame): number =>

@@ -1,9 +1,9 @@
 import {
   currentTeamText,
-  finalConflict,
   isExternal,
   isSameTeam,
   matchEntryProblems,
+  matchupConflict,
   teamsAreRosters,
   type EditionType,
   type MatchEntry,
@@ -122,9 +122,9 @@ export async function checkFinal(
     currentTeamText(known, type, b),
   ];
   const marked = games.filter((game) => game.isFinal).map((game) => game.teams);
-  const conflict = finalConflict([...marked, ...added].map(current));
+  const conflict = matchupConflict([...marked, ...added].map(current));
   if (conflict === null) return;
-  const matchups = conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
+  const matchups = conflictText(conflict);
   throw new CommandRejected(
     'conflict',
     [`La finale oppose toujours les deux mêmes équipes : ${matchups}.`, advice]
@@ -132,3 +132,7 @@ export async function checkFinal(
       .join(' '),
   );
 }
+
+/** « Noxus – Ionia, mais aussi Noxus – Zaun » : deux affiches là où il n'en faut qu'une. */
+export const conflictText = (conflict: readonly [Matchup, Matchup]): string =>
+  conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');

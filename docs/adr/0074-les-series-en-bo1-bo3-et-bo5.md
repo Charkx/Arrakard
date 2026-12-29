@@ -1,6 +1,6 @@
 # 0074 — Les matchs se jouent en séries, et la ligue compte des séries
 
-- **Statut** : Accepté ; précise [0047](0047-la-finale-se-marque-a-la-saisie.md), [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md)
+- **Statut** : Accepté ; amende [0049](0049-corriger-et-supprimer-un-match.md) ; précise [0047](0047-la-finale-se-marque-a-la-saisie.md), [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md)
 - **Date** : 2026-12-29
 
 ## Contexte
@@ -32,7 +32,9 @@ Rien n'a été décidé pour une **LAN** : elle suit le tournoi, en attendant la
    supprime d'abord cette manche, ou passe la série dans un format plus long. Rien n'est effacé sans
    lui. Une manche déjà de trop avant la commande ne bloque pas le reste.
 3. **La grande finale est la finale** : ses manches sont marquées `isFinal`, et la case ne peut pas
-   contredire le tour. Une édition n'en a qu'une.
+   contredire le tour. Une édition n'en a qu'une. Le point 8 de l'ADR 0049 (décocher « Finale »
+   pour corriger une équipe) ne vaut donc que sans série : dans une série, on change d'abord son
+   tour.
 4. **Une série disparaît avec sa dernière manche.** Une série sans manche publiée reste cachée.
 5. **Le classement de ligue compte des séries**, départage compris. La phase finale n'y compte pas.
    Une série saisie pas encore gagnée ne donne ni victoire ni défaite. Un forfait vaut une série.
@@ -45,7 +47,9 @@ Rien n'a été décidé pour une **LAN** : elle suit le tournoi, en attendant la
 - dans une journée, ceux des deux mêmes équipes forment une série ; s'il y en a trop pour une BO3,
   c'était une BO5 ;
 - sans journée connue, ceux de deux équipes se suivent, et une série gagnée laisse place à la
-  suivante ;
+  suivante. Si la dernière reste inachevée, et que les dernières manches font ensemble une BO5
+  complète, c'en était une : 3–0 n'est pas 2–0 puis 1–0. Une BO5 qui se coupe en deux BO3 complètes
+  (1–2 puis 2–0) ne se reconnaît pas ;
 - un groupe incomplet revient à l'équipe qui mène, car personne n'a jamais dit son format, et son
   match comptait jusqu'ici ; à égalité, personne ne gagne ;
 - en In House, chaque match est sa propre série.
@@ -65,6 +69,10 @@ la dernière manche de la finale ; les badges, les récaps, le bilan d'équipe e
 
 ## Conséquences
 
+- **Un match saisi sans série n'est pas contrôlé**, finale exceptée. Le formulaire actuel n'envoie pas
+  encore de série : jusqu'à la seconde partie de #282, une manche de trop y passe.
+- Une série de la phase finale peut jouer un match à venir entre les mêmes équipes, même prévu pour
+  une journée : c'est ainsi qu'une finale annoncée quitte la liste.
 - **Les classements des anciennes ligues changent** : une BO3 gagnée 2–1 compte pour une victoire,
   et non plus deux victoires et une défaite. Des rangs peuvent bouger ; c'est voulu.
 - Les demi-finales et finales winner et loser des anciennes ligues ne portent pas leur tour : elles

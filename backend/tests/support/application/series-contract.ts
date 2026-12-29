@@ -148,13 +148,18 @@ export function describeSeriesContract(name: string, harness: () => CommandHarne
         });
       });
 
-      it('refuse une série inconnue, et une deuxième grande finale', async () => {
+      it('refuse une série inconnue', async () => {
         const { record } = await start(harness());
-        await record(GRAND_FINAL);
 
         await expect(record({ kind: 'existing', seriesId: UNKNOWN_ID })).rejects.toMatchObject({
           reason: 'not_found',
         });
+      });
+
+      it('refuse une deuxième grande finale', async () => {
+        const { record } = await start(harness());
+        await record(GRAND_FINAL);
+
         await expect(record(GRAND_FINAL)).rejects.toMatchObject({
           reason: 'conflict',
           message: expect.stringContaining('déjà une grande finale') as string,
@@ -327,23 +332,67 @@ export function describeSeriesContract(name: string, harness: () => CommandHarne
         });
       });
 
-      it('refuse une version périmée et une série inconnue', async () => {
+      it('refuse une version périmée', async () => {
         const h = harness();
         const { actor, play, versionOf } = await start(h);
         const { seriesId } = await play(DAY_4, 'B');
-        const input = { editionId: LEAGUE_ID, seriesId, round: null, matchday: 5 };
-        const version = await versionOf(LEAGUE_ID);
 
         await expect(
-          executeCommand(h.services, actor, correctSeries, { ...input, version: version + 1 }),
+          executeCommand(h.services, actor, correctSeries, {
+            editionId: LEAGUE_ID,
+            seriesId,
+            round: null,
+            matchday: 5,
+            version: (await versionOf(LEAGUE_ID)) + 1,
+          }),
         ).rejects.toMatchObject({ reason: 'stale_version' });
+      });
+
+      it('refuse une série inconnue', async () => {
+        const h = harness();
+        const { actor, versionOf } = await start(h);
+
         await expect(
           executeCommand(h.services, actor, correctSeries, {
-            ...input,
-            version,
+            editionId: LEAGUE_ID,
             seriesId: UNKNOWN_ID,
+            round: null,
+            matchday: 5,
+            version: await versionOf(LEAGUE_ID),
           }),
         ).rejects.toMatchObject({ reason: 'not_found' });
+      });
+
+      it('corriger une équipe de la grande finale est refusé, et le conseil donné mène au bout', async () => {
+        const h = harness();
+        const { actor, play, correct, seriesOf, versionOf } = await start(h);
+        const { seriesId, matchIds } = await play(GRAND_FINAL, 'AA');
+        const [first, second] = matchIds as [string, string];
+        const teams = ['Noxus', 'Demacia'] as const;
+        const toRound = async (id: string, round: 'loserFinal' | 'grandFinal') =>
+          executeCommand(h.services, actor, correctSeries, {
+            editionId: LEAGUE_ID,
+            seriesId: id,
+            round,
+            matchday: null,
+            version: await versionOf(LEAGUE_ID),
+          });
+
+        await expect(correct(first, { teams })).rejects.toMatchObject({
+          reason: 'conflict',
+          message: expect.stringContaining('Donnez un autre tour à la série') as string,
+        });
+
+        await toRound(seriesId, 'loserFinal');
+        await correct(first, {
+          teams,
+          series: { kind: 'new', round: 'winnerSemifinal', matchday: null },
+        });
+        const opened = (await seriesOf(first))?.id ?? '';
+        await correct(second, { teams, series: { kind: 'existing', seriesId: opened } });
+        await toRound(opened, 'grandFinal');
+
+        expect(await seriesOf(second)).toMatchObject({ id: opened, round: 'grandFinal' });
       });
     });
 

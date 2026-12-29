@@ -72,7 +72,7 @@ describe('les fonctions qui corrigent les résultats d’une édition', () => {
     expect((await callFunction('correct-series', { ...series, ...details })).status).toBe(401);
   });
 
-  it('laissent l’admin corriger un match publié, changer le MVP, puis supprimer le match', async () => {
+  it('laissent l’admin corriger un match publié, changer sa série et le MVP, puis le supprimer', async () => {
     const corrected = await callFunction(
       'correct-match',
       { ...target(1), ...matchEntry(ids), isFinal: false },

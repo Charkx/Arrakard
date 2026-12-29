@@ -1,7 +1,7 @@
 import {
   currentTeamText,
   defaultBestOf,
-  finalConflict,
+  matchupConflict,
   isLeague,
   toSeries,
   type EditionType,
@@ -13,6 +13,7 @@ import {
 } from '../domain/index.ts';
 import { CommandRejected, type Repositories } from './command.ts';
 import type { EditionGame, EditionState } from './editions.ts';
+import { conflictText } from './match-recording.ts';
 
 /** La série d'un match (ADR 0074) : une de l'édition, ou une nouvelle qu'il ouvre. */
 export type SeriesChoice =
@@ -121,8 +122,8 @@ export async function checkSeries(
   if (!after.some(isInSeries)) return;
   const known = await teams.all(organizationId);
   const [before, now] = [games, after].map((all) => currentGames(known, type, all));
-  const otherMatchups = matchupConflict(now ?? []);
-  if (otherMatchups !== null && matchupConflict(before ?? []) === null) {
+  const otherMatchups = conflictInSeries(now ?? []);
+  if (otherMatchups !== null && conflictInSeries(before ?? []) === null) {
     throw new CommandRejected(
       'conflict',
       `Une série oppose toujours les deux mêmes équipes : ${otherMatchups}. Pour corriger un nom d’équipe, passez chaque manche dans une nouvelle série.`,
@@ -165,14 +166,14 @@ const currentGames = (
   }));
 
 /** Les deux affiches d'une même série, s'il y en a une ; la finale a son propre refus (`checkFinal`). */
-function matchupConflict(games: readonly EditionGame[]): string | null {
+function conflictInSeries(games: readonly EditionGame[]): string | null {
   const bySeries = Map.groupBy(
     games.filter(({ isFinal }) => !isFinal),
     ({ series }) => series?.id,
   );
   for (const own of bySeries.values()) {
-    const conflict = finalConflict(own.map((game) => game.teams));
-    if (conflict) return conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
+    const conflict = matchupConflict(own.map((game) => game.teams));
+    if (conflict) return conflictText(conflict);
   }
   return null;
 }

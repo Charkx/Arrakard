@@ -107,6 +107,30 @@ describe('les anciens matchs, regroupés en séries', () => {
     expect(lines(games('AASAS'))).toEqual(['BO3 2-0 ARK (1,2)', 'BO3 1-2 SAL (3,4,5)']);
   });
 
+  it.each([
+    ['AAA', 'BO5 3-0 ARK (1,2,3)'],
+    ['AASA', 'BO5 3-1 ARK (1,2,3,4)'],
+    ['AASSA', 'BO5 3-2 ARK (1,2,3,4,5)'],
+    ['ASASA', 'BO5 3-2 ARK (1,2,3,4,5)'],
+  ])(
+    'sans journée, %s ne se coupe pas en BO3 dont une inachevée : c’est une BO5',
+    (played, line) => {
+      expect(lines(games(played))).toEqual([line]);
+    },
+  );
+
+  it('sans journée, une BO5 peut suivre une BO3', () => {
+    expect(lines(games('SSAAA'))).toEqual(['BO3 0-2 SAL (1,2)', 'BO5 3-0 ARK (3,4,5)']);
+  });
+
+  it('sans journée, une manche seule après deux séries gagnées reste à part si rien ne fait une BO5', () => {
+    expect(lines(games('AAAAS'))).toEqual([
+      'BO3 2-0 ARK (1,2)',
+      'BO3 2-0 ARK (3,4)',
+      'BO3 0-1 SAL (5)',
+    ]);
+  });
+
   it('les matchs d’autres équipes entre deux manches ne coupent pas la série', () => {
     const [first, second, third] = games('AAA') as [SeriesGame, SeriesGame, SeriesGame];
     const other = { ...second, teams: ['GIE', 'CAL'] as const, winnerTeam: 'CAL' };

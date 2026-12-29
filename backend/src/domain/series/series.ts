@@ -61,8 +61,8 @@ export interface PlayedSeries<G extends SeriesGame = SeriesGame> {
 /**
  * Les séries d'une édition, dans l'ordre de leur première manche (ADR 0074). Une série saisie
  * réunit ses manches. Les anciens matchs, sans série, se regroupent : la finale, puis les deux
- * mêmes équipes dans la même journée, et sans journée les matchs qui se suivent entre elles,
- * jusqu'à la victoire. Des données bizarres donnent une série bizarre, jamais une erreur.
+ * mêmes équipes dans la même journée, et sans journée les matchs qui se suivent entre elles
+ * (`splitWhenWon`). Des données bizarres donnent une série bizarre, jamais une erreur.
  */
 export function toSeries<G extends SeriesGame>(
   type: EditionType,
@@ -105,11 +105,28 @@ function gamesToWin(winners: readonly (0 | 1)[], bestOf: BestOf): number | null 
   return null;
 }
 
-/** Coupe une suite de manches dès qu'une série est gagnée : la suivante en commence une autre. */
+/**
+ * Coupe une suite de manches dès qu'une série est gagnée : la suivante en commence une autre.
+ * S'il reste à la fin une série pas gagnée, et que les dernières manches font ensemble une BO5
+ * complète, c'en était une : 3–0 n'est pas 2–0 puis 1–0.
+ */
 function splitWhenWon<G extends SeriesGame>(games: readonly G[], bestOf: BestOf): (readonly G[])[] {
-  const length = gamesToWin(winnersOf(games), bestOf);
-  if (length === null || length === games.length) return [games];
-  return [games.slice(0, length), ...splitWhenWon(games.slice(length), bestOf)];
+  const isWon = (some: readonly G[], format: BestOf) =>
+    gamesToWin(winnersOf(some), format) === some.length;
+  const parts: (readonly G[])[] = [];
+  let rest = games;
+  while (rest.length > 0) {
+    const part = rest.slice(0, gamesToWin(winnersOf(rest), bestOf) ?? rest.length);
+    parts.push(part);
+    rest = rest.slice(part.length);
+  }
+  const last = parts.at(-1);
+  if (last === undefined || isWon(last, bestOf)) return parts;
+  for (let from = parts.length - 2; from >= 0; from -= 1) {
+    const together = parts.slice(from).flat();
+    if (isWon(together, 5)) return [...parts.slice(0, from), together];
+  }
+  return parts;
 }
 
 function playedSeries<G extends SeriesGame>(

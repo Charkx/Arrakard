@@ -26,6 +26,10 @@ export type CorrectMatchOutcome = MatchChangeOutcome;
 const RENAME_ADVICE =
   'Décochez « Finale » sur les autres manches, corrigez le nom partout, puis recochez.';
 
+/** Dans une série, la case suit le tour : on ne peut pas la décocher (ADR 0074). */
+const RENAME_IN_SERIES_ADVICE =
+  'Donnez un autre tour à la série, passez chaque manche corrigée dans une nouvelle série, puis choisissez « Grande finale » pour celle-ci.';
+
 const EXTRA_GAME_ADVICE =
   'Supprimez d’abord la manche de trop, ou passez la série dans un format plus long.';
 
@@ -55,7 +59,11 @@ export const correctMatch: Command<CorrectMatchInput, CorrectMatchOutcome> = {
       { type: edition.type, games: edition.games.filter((game) => game.matchId !== matchId) },
       [entry],
       // Le match était déjà une manche de la finale : c'est un nom d'équipe qu'on corrige.
-      current?.isFinal === true ? RENAME_ADVICE : undefined,
+      current?.isFinal === true
+        ? current.series === null
+          ? RENAME_ADVICE
+          : RENAME_IN_SERIES_ADVICE
+        : undefined,
     );
     await checkSeries(
       repositories,
