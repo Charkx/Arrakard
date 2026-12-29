@@ -74,7 +74,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0052](0052-le-mvp-suit-les-matchs-publies.md)               | Après une correction, le MVP suit les matchs publiés                 | Accepté                                               |
 | [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md)      | Un joueur connecté lit sa carte par une fonction                     | Accepté, complété par 0054 et 0055                    |
 | [0054](0054-s-inscrire-par-une-commande.md)                  | S'inscrire à une édition par une commande                            | Accepté, complété par 0055                            |
-| [0055](0055-personnaliser-sa-carte-par-une-commande.md)      | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté                                               |
+| [0055](0055-personnaliser-sa-carte-par-une-commande.md)      | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté, précisé par 0077                             |
 | [0056](0056-la-frise-est-une-projection-par-publication.md)  | La frise d'un joueur est une projection par publication              | Accepté                                               |
 | [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) | L'aperçu de lien d'un récap vient d'une fonction Vercel              | Accepté, complété le 2026-12-28                       |
 | [0058](0058-les-recompenses-de-saison.md)                    | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060, complété par 0063           |
@@ -91,8 +91,8 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0069](0069-une-saison-cloturee-termine-ses-editions.md)     | Une saison clôturée termine ses éditions                             | Accepté                                               |
 | [0070](0070-le-recap-nomme-les-nouveaux.md)                  | Le récap nomme les nouveaux                                          | Accepté                                               |
 | [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté, complété le 2026-12-28                       |
-| [0072](0072-la-nouvelle-maquette-precise-la-charte.md)       | La nouvelle maquette précise la charte                               | Accepté                                               |
+| [0072](0072-la-nouvelle-maquette-precise-la-charte.md)       | La nouvelle maquette précise la charte                               | Accepté, précisé par 0077                             |
 | [0073](0073-champion-pour-un-tournoi-gagne.md)               | « Champion » se gagne aussi dans un tournoi ou une LAN d'Arrakis     | Accepté                                               |
 | [0074](0074-les-series-en-bo1-bo3-et-bo5.md)                 | Les matchs se jouent en séries, et la ligue compte des séries        | Accepté                                               |
 | [0075](0075-les-photos-discord-sont-copiees.md)              | Les photos Discord sont copiées, sous un nom au hasard               | Accepté                                               |
-| [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Proposé                                               |
+| [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |

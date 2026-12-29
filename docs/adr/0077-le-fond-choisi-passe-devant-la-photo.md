@@ -1,6 +1,6 @@
 # 0077 — Le fond choisi passe devant la photo en plein cadre
 
-- **Statut** : Proposé
+- **Statut** : Accepté (Charly, le 2026-12-29)
 - **Date** : 2026-12-29
 - **Précise** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (le fond d'une carte) et [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (les couleurs de la carte)
 
