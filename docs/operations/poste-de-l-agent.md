@@ -19,7 +19,8 @@ s'enlève.
 
 - `gh`, qui y échoue sur une erreur TLS ;
 - créer ou changer de branche : la commande y échoue à moitié ;
-- `pnpm screens`, qui ouvre un port local et un navigateur.
+- `pnpm screens`, qui ouvre un port local et un navigateur ;
+- `pnpm --filter @arrakis/frontend mockup-screens`, qui ouvre un navigateur.
 
 Avant de revenir sur `main`, l'avancer d'abord : `git fetch origin main:main`, puis
 `git switch main`. Sur un `main` en retard, le bac à sable bloque la mise à jour de
