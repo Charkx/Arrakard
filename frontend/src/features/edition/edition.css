@@ -261,9 +261,11 @@
 
 .ev-side .ak-champion {
   display: block;
+  /* Le pseudo prend toute la largeur : sans cela, l'image se réduirait à un trait. */
+  max-width: none;
 }
 
-/* Le pseudo prend la place qui reste, et se coupe plutôt que d'élargir le tableau. */
+/* Le pseudo prend la place qui reste, sans élargir le tableau. */
 .ev-side .ev-side-player {
   width: 100%;
   max-width: 0;
@@ -282,6 +284,10 @@
 
 .ev-side-player .ak-player-name {
   font-weight: 500;
+  line-height: 18px;
+  /* Un long pseudo passe à la ligne plutôt que d'être coupé. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Assez haut pour le doigt, sans écarter les lignes. */
@@ -317,6 +323,10 @@
 
   .ev-sides {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ev-side td {
+    padding-left: var(--space-5);
   }
 }
 

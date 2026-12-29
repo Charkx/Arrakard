@@ -748,6 +748,9 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
   expect(
     await page.locator('.ev-side-player .ak-player-name:visible').evaluateAll(brokenTexts),
   ).toEqual([]);
+  // L'image du champion garde sa taille, à côté d'un pseudo qui prend la place.
+  const champion = await page.locator('.ev-side .ak-champion:visible').first().boundingBox();
+  expect(champion?.width).toBe(26);
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth).toBeLessThanOrEqual(320);
 
