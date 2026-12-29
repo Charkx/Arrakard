@@ -37,8 +37,11 @@ Le public ne voit que cette copie.
    stockage ait confirmé. S'il ne répond pas, la prochaine connexion de n'importe qui réessaie.
 7. **La photo suit le compte, pas le joueur.** Après une fusion ou un nouveau lien, elle est au bon
    endroit sans code en plus.
-8. **Les icônes de rôle sont dessinées pour le site.** Celles de la maquette sont les tracés du
-   client de Riot, dont les règles laissent un doute. Les nôtres reprennent l'idée, pas le dessin.
+8. **Les icônes de rôle sont celles de League of Legends**, comme dans la maquette : décision de
+   Charly du 2026-12-29, après deux essais d'icônes dessinées pour le site, peu lisibles. Les règles
+   de Riot ([Legal Jibber Jabber](https://www.riotgames.com/en/legal)) permettent les projets de fans
+   gratuits, sans parler des icônes de rôle. Le pied de page porte le texte qu'elles demandent. Riot
+   peut demander de les retirer : elles sont dans un seul fichier, `RoleIcon.tsx`.
    En plus des exceptions de l'ADR 0072, l'icône manque sur la pastille du compte et dans les
    listes de hausses et de nouveaux d'un récap, dont les données n'ont pas le rôle, et chez les
    inscrits de l'espace admin, déjà rangés par rôle.
