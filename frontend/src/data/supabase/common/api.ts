@@ -17,3 +17,6 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 /** Le code de l'API pour une vue que la base n'a pas. */
 export const UNKNOWN_VIEW = 'PGRST205';
+
+/** Le code de l'API pour une fonction que la base n'a pas. */
+export const UNKNOWN_FUNCTION = 'PGRST202';

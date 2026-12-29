@@ -822,6 +822,9 @@ for (const { width, folder } of [
     const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
     await expect(panel.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
     await capture('personnaliser');
+    await panel.getByRole('button', { name: 'Retirer ma photo' }).click();
+    await expect(panel.getByText(/^Ta photo est retirée/)).toBeVisible();
+    await capture('personnaliser-photo-retiree');
     for (const target of await panel
       .locator('.reg-role, .reg-button, summary, input[type=text]')
       .all()) {

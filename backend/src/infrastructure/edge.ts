@@ -1,14 +1,19 @@
 import {
+  changeMyPhoto,
   followChannel,
+  linkDiscordAccountAndPurge,
   liveStatus,
   publishAndAnnounce,
   readPublicationPreview,
   readRulesSimulation,
-  syncDiscordRole,
+  syncDiscordRoleAndPhoto,
   type Command,
+  type PhotoServices,
 } from '../application/index.ts';
 import {
+  changePhotoRequest,
   followChannelRequest,
+  linkDiscordAccountRequest,
   publishEditionRequest,
   readPublicationPreviewRequest,
   readRulesSimulationRequest,
@@ -20,6 +25,7 @@ import { discordGateway } from './discord.ts';
 import { discordChannel } from './discord-webhook.ts';
 import { commandHandler, requestHandler, type CommandContract } from './http.ts';
 import { liveStatusHandler, withinDatabaseLimit } from './live-status.ts';
+import { discordPhotos, storedPhotos } from './photos.ts';
 import { readFollowedChannels } from './read.ts';
 import { supabaseAuthenticator } from './supabase-auth.ts';
 import { twitchChannels, twitchStreams, type TwitchKey } from './twitch.ts';
@@ -89,18 +95,51 @@ export function edgeLiveStatusHandler(env: Env): (request: Request) => Promise<R
   );
 }
 
-/** Le gestionnaire HTTP de la synchronisation du rôle Discord (ADR 0030). */
+/** Ce qu'il faut pour copier et supprimer les photos (ADR 0075). */
+const photoServices = (env: Env): PhotoServices => ({
+  unitOfWork: postgresUnitOfWork(database(env)),
+  clock: systemClock,
+  source: discordPhotos(),
+  files: storedPhotos({
+    supabaseUrl: required(env, 'SUPABASE_URL'),
+    // Sans elle, seule la photo échoue : on se connecte quand même.
+    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY,
+  }),
+  reportError,
+});
+
+/** Le gestionnaire HTTP de la connexion : le rôle Discord (ADR 0030), puis la photo (ADR 0075). */
 export function edgeSyncDiscordRoleHandler(env: Env): (request: Request) => Promise<Response> {
-  const services = {
-    unitOfWork: postgresUnitOfWork(database(env)),
-    clock: systemClock,
-    discord: discordGateway(),
-  };
+  const services = { ...photoServices(env), discord: discordGateway() };
   return requestHandler(
     'syncDiscordRole',
     syncDiscordRoleRequest,
     authenticator(env),
-    (userId, body) => syncDiscordRole(services, userId, body),
+    (userId, body) => syncDiscordRoleAndPhoto(services, userId, body),
+  );
+}
+
+/** Le gestionnaire HTTP de « retirer ou remettre sa photo » (ADR 0075). */
+export function edgeChangePhotoHandler(env: Env): (request: Request) => Promise<Response> {
+  const services = photoServices(env);
+  return requestHandler(
+    'changePhoto',
+    changePhotoRequest,
+    authenticator(env),
+    (userId, { organizationId, ...input }) =>
+      changeMyPhoto(services, { userId, organizationId }, input),
+  );
+}
+
+/** Le gestionnaire HTTP du lien Discord, qui supprime la photo d'un compte sans carte (ADR 0075). */
+export function edgeLinkDiscordAccountHandler(env: Env): (request: Request) => Promise<Response> {
+  const services = photoServices(env);
+  return requestHandler(
+    'linkDiscordAccount',
+    linkDiscordAccountRequest,
+    authenticator(env),
+    (userId, { organizationId, ...input }) =>
+      linkDiscordAccountAndPurge(services, { userId, organizationId }, input),
   );
 }
 

@@ -63,7 +63,14 @@ export function RecapResults({
       {eventMvp !== null && (
         <p className="recap-mvp">
           <span className="recap-label">{t('edition.mvp')}</span>
-          {mvpDetails && <PlayerAvatar nickname={eventMvp.nickname} tier={mvpDetails.tier} />}
+          {mvpDetails && (
+            <PlayerAvatar
+              playerId={eventMvp.playerId}
+              nickname={eventMvp.nickname}
+              tier={mvpDetails.tier}
+              role={mvpDetails.role}
+            />
+          )}
           <Link to={`/player/${eventMvp.playerId}`}>{eventMvp.nickname}</Link>
           {mvpDetails?.role && (
             <span className="recap-mvp-role">{t(`lb.role.${mvpDetails.role}`)}</span>
@@ -177,7 +184,7 @@ function RecapPlayer({
   const { t } = useI18n();
   return (
     <li>
-      <PlayerAvatar nickname={nickname} tier={tier} />
+      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} />
       <PlayerName nickname={nickname}>
         <Link to={`/player/${playerId}`}>{nickname}</Link>
       </PlayerName>

@@ -142,7 +142,7 @@ function Pill({
         onClick={onChoose}
         aria-label={card.status === 'none' ? t('account.noCard.label', { name }) : name}
       >
-        <PlayerAvatar nickname={name} tier={null} />
+        <PlayerAvatar playerId={null} nickname={name} tier={null} />
         <PlayerName nickname={card.status === 'none' ? t('account.noCard') : name} />
       </Link>
     );
@@ -160,7 +160,7 @@ function Pill({
           : t('account.pill', { name: nickname })
       }
     >
-      <PlayerAvatar nickname={nickname} tier={seasonRating?.tier ?? null} />
+      <PlayerAvatar playerId={playerId} nickname={nickname} tier={seasonRating?.tier ?? null} />
       <PlayerName nickname={nickname} />
       {seasonRating && <span className="account-rating">{seasonRating.rating}</span>}
     </Link>

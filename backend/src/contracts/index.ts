@@ -60,6 +60,8 @@ export type {
   RemoveRegistrationRequest,
   UnregisterRequest,
 } from './registration.ts';
+export { changePhotoRequest } from './change-photo.ts';
+export type { ChangePhotoRequest } from './change-photo.ts';
 export { customizeCardRequest } from './customize-card.ts';
 export type { CustomizeCardRequest } from './customize-card.ts';
 export {

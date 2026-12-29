@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { PhotosContext, photoStore } from '../shared/identity/player-photos.ts';
 import { accountStore, type AccountState, type AccountStore } from './account.ts';
 import type { AdminSource } from './admin-source.ts';
 import type { AuthSource } from './auth-source.ts';
@@ -29,6 +30,17 @@ export function DataProvider({
   readonly children: ReactNode;
 }) {
   const [account] = useState(() => accountStore(auth));
+  const [photos] = useState(() => photoStore(() => source.loadPlayerPhotos()));
+
+  // La connexion recopie la photo du joueur (ADR 0075) : lues avant sa fin, elles sont à relire.
+  useEffect(() => {
+    let wasSignedIn = false;
+    return account.subscribe(() => {
+      const isSignedIn = account.current().account.status === 'signedIn';
+      if (isSignedIn && !wasSignedIn) photos.refresh();
+      wasSignedIn = isSignedIn;
+    });
+  }, [account, photos]);
 
   // Un visiteur sans session ne charge pas la connexion (ADR 0024).
   useEffect(() => {
@@ -39,7 +51,9 @@ export function DataProvider({
     <DataContext value={source}>
       <AuthContext value={auth}>
         <AccountContext value={account}>
-          <AdminContext value={admin}>{children}</AdminContext>
+          <AdminContext value={admin}>
+            <PhotosContext value={photos}>{children}</PhotosContext>
+          </AdminContext>
         </AccountContext>
       </AuthContext>
     </DataContext>

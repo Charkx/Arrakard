@@ -55,6 +55,8 @@ describe('la connexion par Supabase Auth', () => {
     await expect(auth.customizeCard({ title: null })).rejects.toMatchObject({
       reason: 'forbidden',
     });
+    // Ni membre ni carte : il n'a pas de photo à montrer ou à retirer (ADR 0075).
+    await expect(auth.changePhoto(false)).rejects.toMatchObject({ reason: 'forbidden' });
     // Il n'est inscrit nulle part, et ne lit que son inscription (ADR 0054).
     expect(await auth.myRegistration(crypto.randomUUID())).toBeNull();
     // La base refuse la liste de l'espace admin à qui n'est pas admin (ADR 0031).

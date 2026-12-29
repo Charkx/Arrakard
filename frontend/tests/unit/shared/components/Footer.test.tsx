@@ -44,6 +44,14 @@ describe('le pied de page', () => {
     ]);
   });
 
+  it('dit que les images de League of Legends sont à Riot Games', () => {
+    openSite('/leaderboard');
+
+    expect(
+      within(screen.getByRole('contentinfo')).getByText(/using assets owned by Riot Games/),
+    ).toBeDefined();
+  });
+
   it('s’écrit en anglais pour un visiteur anglophone', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
 

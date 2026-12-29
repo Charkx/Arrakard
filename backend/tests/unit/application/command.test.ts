@@ -145,7 +145,7 @@ describe('executeCommand', () => {
     expect(store.projectionsOf(ORGANIZATION)).toBeUndefined();
   });
 
-  it('s’inscrire, se désinscrire et personnaliser sa carte sont les seules commandes ouvertes aux membres', () => {
+  it('s’inscrire, se désinscrire, personnaliser sa carte et changer sa photo sont les seules commandes ouvertes aux membres', () => {
     const commands = Object.values<unknown>(application).filter(
       (exported): exported is Pick<Command<unknown, unknown>, 'name' | 'openToMembers'> =>
         typeof exported === 'object' && exported !== null && 'run' in exported,
@@ -157,6 +157,7 @@ describe('executeCommand', () => {
       'register',
       'unregister',
       'customizeCard',
+      'changePhoto',
     ]);
   });
 });

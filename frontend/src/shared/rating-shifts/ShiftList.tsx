@@ -33,7 +33,12 @@ function ShiftRow({ shift }: { readonly shift: PlayerShift }) {
   const newTier = changesTier(shift) ? tierAfter : null;
   return (
     <li>
-      <PlayerAvatar nickname={nickname} tier={tierAfter} />
+      <PlayerAvatar
+        playerId={playerId}
+        nickname={nickname}
+        tier={tierAfter}
+        role={shift.dominantRole}
+      />
       <div className="shift-player">
         <PlayerName nickname={nickname}>
           <Link to={`/player/${playerId}`}>{nickname}</Link>

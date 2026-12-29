@@ -29,6 +29,32 @@
   border: 0;
 }
 
+.cc-photo {
+  margin-bottom: var(--space-6);
+}
+
+.cc-photo h3 {
+  margin: 0;
+  font: 700 16px / 22px var(--font-sans);
+  color: var(--ink);
+}
+
+.cc-photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.cc-photo-row > .cc-group {
+  flex: 1 1 200px;
+  align-items: flex-start;
+}
+
+.cc-photo-row .ak-avatar {
+  --avatar-size: 84px;
+}
+
 .cc-group legend {
   margin-bottom: var(--space-2);
   padding: 0;

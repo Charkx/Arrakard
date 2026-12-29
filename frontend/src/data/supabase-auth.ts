@@ -23,12 +23,13 @@ import {
   type AuthSource,
   type MemberRole,
   type MyCard,
+  type PhotoStatus,
   type SignedInUser,
 } from './auth-source.ts';
 import { hasDiscordCode } from './discord-return.ts';
 import { hasSavedSession, SESSION_KEY } from './saved-session.ts';
 import { supabaseConfig } from './supabase-config.ts';
-import { organizationId, UNKNOWN_VIEW, UUID } from './supabase/common/api.ts';
+import { organizationId, UNKNOWN_FUNCTION, UNKNOWN_VIEW, UUID } from './supabase/common/api.ts';
 import { toStartTime } from './supabase/common/editions.ts';
 import { toLook, type LookRow } from './supabase/common/players.ts';
 import { loadShiftPlayers, toPlayerShifts } from './supabase/common/rating-shifts.ts';
@@ -200,6 +201,8 @@ export function supabaseSession(
     customizeCard: async (change) => {
       await command('customize-card', change);
     },
+    changePhoto: async (shown) =>
+      ((await command('change-photo', { shown })) as { photo: PhotoStatus }).photo,
     async signIn() {
       const { error } = await client.signInWithOAuth({
         provider: 'discord',
@@ -879,9 +882,6 @@ interface AdminEditionRow {
   readonly capacity: number | null;
   readonly registration_count: number;
 }
-
-/** Le code de l'API pour une fonction que la base n'a pas. */
-const UNKNOWN_FUNCTION = 'PGRST202';
 
 /** Une ligne de `admin_registrations` (migration 20261224140000_admin_registrations.sql). */
 interface AdminRegistrationRow {
