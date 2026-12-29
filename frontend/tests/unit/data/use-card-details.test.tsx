@@ -5,6 +5,7 @@ import type { EditionMatch } from '#src/features/edition/edition.ts';
 import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import {
   anEntry,
+  aPermanentTeam,
   anUpcomingInhouse,
   aSeasonCard,
   aTeam,
@@ -43,13 +44,15 @@ const A_FINAL: EditionMatch = {
   ],
 };
 
+const TEAMS = [aPermanentTeam()];
+
 /** Les cinq pages, chacune avec la carte d'Amarre. */
 const PAGES: readonly (readonly [string, string, SiteData])[] = [
-  ['de l’accueil', '/', { home: { players: [anEntry(PLAYER)] } }],
+  ['de l’accueil', '/', { home: { players: [anEntry(PLAYER)], teamColors: TEAMS } }],
   [
     'du podium du classement',
     '/leaderboard',
-    { leaderboard: { seasonName: 'Saison 3', entries: [anEntry(PLAYER)], teamColors: [] } },
+    { leaderboard: { seasonName: 'Saison 3', entries: [anEntry(PLAYER)], teamColors: TEAMS } },
   ],
   [
     'des titulaires d’une équipe',
@@ -76,6 +79,7 @@ const PAGES: readonly (readonly [string, string, SiteData])[] = [
           }),
           matches: [A_FINAL],
           cards: [aSeasonCard(PLAYER)],
+          teamColors: TEAMS,
         },
       },
     },
@@ -89,6 +93,7 @@ const PAGES: readonly (readonly [string, string, SiteData])[] = [
           ...anUpcomingInhouse({ editionId: 'e-1', type: 'external_lan', date: '2026-02-09' }),
           participants: [PLAYER],
           cards: [aSeasonCard(PLAYER)],
+          teamColors: TEAMS,
         },
       },
     },
@@ -125,6 +130,17 @@ describe.each(PAGES)('les cartes %s', (_page, address, data) => {
     });
     expect(card.querySelector('.pch-title')?.textContent).toBe('Recrue');
     expect(card.getAttribute('data-background')).toBe('void');
+  });
+
+  it('montrent l’équipe et la saison, sans effet animé', async () => {
+    openSite(address, data);
+
+    const card = await theCard();
+
+    expect(card.querySelector('.ak-crest')?.textContent).toBe('PHA');
+    expect(card.querySelector('.pch-team-name')?.textContent).toBe('Les Phares');
+    expect(card.querySelector('.pch-season')?.textContent).toBe('Saison 3');
+    expect(card.classList).toContain('pch-static');
   });
 
   it('restent propres pour un joueur sans choix ni champion', async () => {

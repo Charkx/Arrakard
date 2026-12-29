@@ -88,6 +88,7 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
       subtitle: null,
       streamed: false,
       capacity: null,
+      seasonName: 'Saison 3',
       seasonClosed: false,
       arrakisWon: null,
       location: null,

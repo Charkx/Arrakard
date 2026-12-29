@@ -32,6 +32,8 @@ export interface EditionHeader extends EditionStart {
   readonly streamed: boolean;
   /** Le nombre maximal d'inscrits, ou null. */
   readonly capacity: number | null;
+  /** Le nom de sa saison, que montrent ses cartes ; null si elle est hors saison. */
+  readonly seasonName: string | null;
   /** Sa saison est clôturée : elle est terminée (ADR 0069). */
   readonly seasonClosed: boolean;
   /** Pour un événement externe : la victoire déclarée par l'admin. */

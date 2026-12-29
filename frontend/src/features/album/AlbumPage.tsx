@@ -3,6 +3,7 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { cardTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
@@ -57,7 +58,7 @@ export function AlbumPage() {
   );
 }
 
-function Album({ seasons, season, players, rewards, winners }: AlbumData) {
+function Album({ seasons, season, players, teamColors, rewards, winners }: AlbumData) {
   const { t } = useI18n();
   if (seasons.length === 0) {
     return <EmptyState title={t('album.none')}>{t('album.none.message')}</EmptyState>;
@@ -72,8 +73,14 @@ function Album({ seasons, season, players, rewards, winners }: AlbumData) {
         <EmptyState title={t('album.unknown')}>{t('album.unknown.message')}</EmptyState>
       ) : (
         <>
-          <MyReview season={season} players={players} />
-          <Rewards rewards={rewards} season={season} players={players} winners={winners} />
+          <MyReview season={season} players={players} teamColors={teamColors} />
+          <Rewards
+            rewards={rewards}
+            season={season}
+            players={players}
+            teamColors={teamColors}
+            winners={winners}
+          />
           <Cards players={players} closed={season.closed} />
         </>
       )}
@@ -152,10 +159,13 @@ interface Winner {
 
 function Rewards({
   rewards,
-  season: { seasonId, closed },
+  season: { seasonId, name, closed },
   players,
+  teamColors,
   winners,
-}: Pick<AlbumData, 'players' | 'winners' | 'rewards'> & { readonly season: AlbumSeason }) {
+}: Pick<AlbumData, 'players' | 'teamColors' | 'winners' | 'rewards'> & {
+  readonly season: AlbumSeason;
+}) {
   const { t } = useI18n();
   const winner = (playerId: string): Winner => {
     const card = players.find((player) => player.playerId === playerId);
@@ -187,6 +197,8 @@ function Rewards({
                   reward={reward}
                   closed={closed}
                   winner={winner(reward.playerId)}
+                  seasonName={name}
+                  teamColors={teamColors}
                   details={championsOf(reward.playerId)}
                 />
               </Block>
@@ -207,24 +219,31 @@ function Reward({
   reward,
   closed,
   winner: { profileId, nickname, card },
+  seasonName,
+  teamColors,
   details,
 }: {
   readonly reward: SoloReward;
   readonly closed: boolean;
   readonly winner: Winner;
+  readonly seasonName: string;
+  readonly teamColors: AlbumData['teamColors'];
   readonly details: AlbumCardDetails | undefined;
 }) {
   const { t } = useI18n();
+  const shown = card && {
+    player: card,
+    card,
+    team: cardTeam(teamColors, card.teamTag),
+    season: seasonName,
+    details,
+  };
   return (
     <div className="album-reward">
       <h3 className="album-label">{t(`album.reward.${reward.kind}`)}</h3>
-      {card ? (
+      {shown ? (
         <>
-          {profileId === null ? (
-            <SmallCard player={card} card={card} teamTag={card.teamTag} details={details} />
-          ) : (
-            <CardLink player={card} card={card} teamTag={card.teamTag} details={details} />
-          )}
+          {profileId === null ? <SmallCard {...shown} /> : <CardLink {...shown} />}
           <strong className="album-winner">{nickname}</strong>
         </>
       ) : profileId === null ? (

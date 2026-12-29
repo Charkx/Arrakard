@@ -14,7 +14,7 @@ describe('la carte d’un joueur dans une rangée', () => {
     render(
       <I18nProvider>
         <MemoryRouter>
-          <CardTile player={player} card={aSeasonCard(player)} teamTag={null} />
+          <CardTile player={player} card={aSeasonCard(player)} team={null} season="Saison 3" />
         </MemoryRouter>
       </I18nProvider>,
     );

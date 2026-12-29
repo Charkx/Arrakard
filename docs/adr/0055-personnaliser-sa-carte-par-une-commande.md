@@ -103,3 +103,6 @@ un lien OP.GG sur le profil.
 > aussitôt. Comme sur le profil, tous les matchs publiés comptent, même ceux qu'une formule
 > écarterait de la note ; la frise, elle, s'en tient aux matchs qui comptent dans la note.
 > Si la lecture échoue, la carte s'en passe.
+
+> **Précision (2026-12-29, #285).** Un Élite a sa photo en plein cadre (ADR 0072). S'il a choisi un
+> fond, le fond passe devant : [ADR 0077](0077-le-fond-choisi-passe-devant-la-photo.md), proposé.

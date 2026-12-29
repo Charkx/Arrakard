@@ -15,7 +15,7 @@ import type { DataSource } from '../../data/data-source.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { RoleAndTeam } from '../../shared/identity/RoleAndTeam.tsx';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
+import { cardTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
@@ -116,7 +116,7 @@ interface RankedEntry extends LeaderboardRow {
   readonly entry: LeaderboardEntry;
 }
 
-function Leaderboard({ entries, teamColors }: LeaderboardData) {
+function Leaderboard({ seasonName, entries, teamColors }: LeaderboardData) {
   const { t } = useI18n();
   const { role, sort, set } = useLeaderboardOptions();
 
@@ -141,7 +141,9 @@ function Leaderboard({ entries, teamColors }: LeaderboardData) {
   return (
     <>
       {/* Le podium suit le filtre, pas le tri : il montre toujours les meilleures notes. */}
-      {rows.length > 0 && <Podium top3={rank(inRole).slice(0, 3)} />}
+      {rows.length > 0 && (
+        <Podium top3={rank(inRole).slice(0, 3)} seasonName={seasonName} teamColors={teamColors} />
+      )}
 
       <div className="lb-columns">
         <div className="lb-main">
@@ -175,7 +177,13 @@ function Leaderboard({ entries, teamColors }: LeaderboardData) {
   );
 }
 
-function Podium({ top3 }: { readonly top3: readonly RankedEntry[] }) {
+function Podium({
+  top3,
+  seasonName,
+  teamColors,
+}: Pick<LeaderboardData, 'seasonName' | 'teamColors'> & {
+  readonly top3: readonly RankedEntry[];
+}) {
   const { t } = useI18n();
   const details = useCardDetails(top3.map(({ entry }) => entry.playerId));
   return (
@@ -189,17 +197,18 @@ function Podium({ top3 }: { readonly top3: readonly RankedEntry[] }) {
               aria-label={t('lb.openProfile', { name: entry.nickname })}
             >
               <PlayerCard
+                playerId={entry.playerId}
                 nickname={entry.nickname}
                 initials={initialsOf(entry.nickname)}
                 rating={entry.rating}
                 tier={entry.tier}
-                teamTag={entry.teamTag}
+                team={cardTeam(teamColors, entry.teamTag)}
+                season={seasonName}
                 role={entry.role}
                 impact={entry.impact}
                 consistency={entry.consistency}
                 clutch={entry.clutch}
                 games={entry.games}
-                editionsPlayed={entry.editionsPlayed}
                 {...details.get(entry.playerId)}
                 scale={PODIUM_SCALES[index] ?? PODIUM_SCALES[2]}
               />

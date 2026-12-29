@@ -5,11 +5,12 @@ import { useAccount, useAuthSource, useLoaded } from '../../data/DataContext.tsx
 import type { DataSource } from '../../data/data-source.ts';
 import { rememberReturnPath } from '../../data/discord-return.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { cardTeam, type CardTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { CardLink } from '../../shared/player-cards/CardTile.tsx';
 import '../../shared/registration/registration.css';
-import type { AlbumCard, AlbumSeason, PlayerSeasonReview } from './album.ts';
+import type { AlbumCard, AlbumData, AlbumSeason, PlayerSeasonReview } from './album.ts';
 import { useAlbumCardChampions } from './use-album-card-champions.ts';
 
 /** L'adresse du bilan tient en un seul texte : `useLoaded` relit quand il change. */
@@ -25,10 +26,8 @@ const loadReview = (source: DataSource, address: string): Promise<PlayerSeasonRe
 export function MyReview({
   season,
   players,
-}: {
-  readonly season: AlbumSeason;
-  readonly players: readonly AlbumCard[];
-}) {
+  teamColors,
+}: Pick<AlbumData, 'players' | 'teamColors'> & { readonly season: AlbumSeason }) {
   const { t } = useI18n();
   const { account } = useAccount();
 
@@ -58,15 +57,17 @@ export function MyReview({
       </ReviewSection>
     );
   }
-  return <LinkedReview season={season} card={card} />;
+  return <LinkedReview season={season} card={card} team={cardTeam(teamColors, card.teamTag)} />;
 }
 
 function LinkedReview({
-  season: { seasonId, closed },
+  season: { seasonId, name, closed },
   card,
+  team,
 }: {
   readonly season: AlbumSeason;
   readonly card: AlbumCard;
+  readonly team: CardTeam | null;
 }) {
   const { t } = useI18n();
   const loaded = useLoaded(loadReview, `${seasonId}/${card.playerId}`);
@@ -83,7 +84,8 @@ function LinkedReview({
         <CardLink
           player={card}
           card={card}
-          teamTag={card.teamTag}
+          team={team}
+          season={name}
           details={championsOf(card.playerId)}
         />
       }

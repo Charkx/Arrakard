@@ -72,7 +72,10 @@ describe('le profil d’un joueur', () => {
       '68',
       '80',
     ]);
-    expect(card?.querySelector('.pch-team')?.textContent).toBe('PHA');
+    expect(card?.querySelector('.pch-team-name')?.textContent).toBe('Les Phares');
+    expect(card?.querySelector('.pch-season')?.textContent).toBe('Saison 3');
+    // La seule grande carte du site : elle seule a ses effets.
+    expect(card?.classList).not.toContain('pch-static');
     expect(card?.querySelector('.pch-role')?.textContent).toContain('JGL');
     expect(
       [...(card?.querySelectorAll('.pch-champ-img') ?? [])].map((c) => c.getAttribute('alt')),

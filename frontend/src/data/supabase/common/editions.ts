@@ -63,6 +63,7 @@ export interface EditionPageRow {
   readonly url: string | null;
   readonly arrakis_won: boolean | null;
   readonly season_id: string | null;
+  readonly season_name: string | null;
   readonly event_mvp_nickname: string | null;
   // Absentes tant que la base en ligne n'a pas reçu la migration du statut :
   // le site déployé ne doit pas devancer la base (ticket #38).
@@ -99,6 +100,7 @@ export const toHeader = (r: EditionPageRow): EditionHeader => ({
   bannerPattern: r.banner_pattern ?? null,
   streamed: r.streamed ?? false,
   capacity: r.capacity ?? null,
+  seasonName: r.season_name,
   seasonClosed: r.season_status === 'closed',
   arrakisWon: r.arrakis_won,
   eventMvp: r.event_mvp_nickname,

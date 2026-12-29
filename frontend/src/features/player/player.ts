@@ -7,6 +7,7 @@ import type {
   SeasonScope,
   Tier,
 } from '@arrakis/backend/domain';
+import type { CardTeam } from '../../shared/identity/team-colors.ts';
 import type { PlayerCustomization } from './customization.ts';
 
 /** L'adresse d'une fiche sur le site ouvert, sans son onglet : le lien à partager. */
@@ -29,6 +30,10 @@ export interface PlayerProfile {
   /** La note de la saison en cours ; null si le joueur n'y a pas encore joué. */
   readonly season: SeasonRatingView | null;
 }
+
+/** L'équipe que montre sa carte ; null s'il n'en a pas. */
+export const teamOf = ({ teamTag, teamName, teamColor }: PlayerProfile): CardTeam | null =>
+  teamTag === null ? null : { tag: teamTag, name: teamName ?? teamTag, color: teamColor };
 
 export interface SeasonRatingView {
   readonly role: Role;

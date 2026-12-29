@@ -6,7 +6,7 @@ import { initialsOf } from '../../shared/identity/initials.ts';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { Delta } from './Delta.tsx';
-import type { PlayerProfile, TimelineStepView } from './player.ts';
+import { teamOf, type PlayerProfile, type TimelineStepView } from './player.ts';
 
 /** L'échelle de la carte sur la maquette : 180 px de large. */
 const CARD_SCALE = 0.56;
@@ -53,17 +53,18 @@ export function TimelineTab({
     <Block>
       <div className="pp-timeline">
         <PlayerCard
+          playerId={profile.playerId}
           nickname={profile.nickname}
           initials={initialsOf(profile.nickname)}
           rating={step.rating}
           tier={step.tier}
-          teamTag={profile.teamTag}
+          team={teamOf(profile)}
+          season={profile.seasonName}
           role={step.role}
           impact={step.impact}
           consistency={step.consistency}
           clutch={step.clutch}
           games={step.games}
-          editionsPlayed={step.editionsPlayed}
           champions={step.topChampions}
           title={look.title}
           background={look.background}

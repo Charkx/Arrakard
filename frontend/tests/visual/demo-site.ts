@@ -689,7 +689,8 @@ const withoutCards = (tag: string) =>
 
 /** Les cartes des dix joueurs : l'allure que leur palier permet (ADR 0055), ou aucune. */
 const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
-  'p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], title: 'shadowblade', background: 'void' },
+  // Élite sans fond choisi : sa photo remplit la carte.
+  'p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], title: 'shadowblade' },
   // Comme sur son profil : trois champions, et aucun choix.
   'p-lanterne': { champions: LANTERNE.season?.topChampions ?? [] },
   'p-PHA-2': { champions: ['Ahri', 'Syndra', 'Orianna'], title: 'architect' },
@@ -710,8 +711,43 @@ const DEMO_PHOTOS: Readonly<Record<string, string>> = {
   'p-lanterne': aDemoPhoto('#24507a', '#c2553a'),
   'p-fanal': aDemoPhoto('#5a2f6b', '#2f8f83'),
   'p-PHA-0': aDemoPhoto('#7a5a24', '#28415e'),
+  // La pire photo pour le texte d'une carte : presque blanche.
+  'p-carte-elite-photo-claire': aDemoPhoto('#ffffff', '#f3efe6'),
   'p-MAR-2': aDemoPhoto('#2f6b4a', '#8a3352'),
   'p-MAR-3': aDemoPhoto('#8a4b2a', '#33406b'),
+};
+
+/** Une page par état de la grande carte (#285), à l'adresse `/player/p-carte-<nom>`. */
+const aCardState = (
+  name: string,
+  rating: number,
+  { games = 23, ...profile }: Partial<PlayerProfile> & { readonly games?: number } = {},
+) => {
+  const season = LANTERNE.season && { ...LANTERNE.season, rating, tier: tierOf(rating), games };
+  const shown = aProfile({
+    playerId: `p-carte-${name}`,
+    nickname: 'Artimon',
+    teamColor: '#3fb8c9',
+    season,
+    ...profile,
+  });
+  const look = { title: 'vanguard' as const, background: null };
+  const customization = { look, mainRiotId: null, career: aDemoCareer(shown) };
+  return { [shown.playerId]: { profile: shown, matches: [], customization } };
+};
+const CARD_STATES: SiteData['players'] = {
+  ...aCardState('bronze', 64),
+  ...aCardState('argent', 74),
+  ...aCardState('or', 84),
+  ...aCardState('elite-photo-claire', 95),
+  ...aCardState('elite-sans-photo', 95),
+  ...aCardState('sans-equipe', 74, { teamTag: null, teamName: null, teamColor: null, games: 1 }),
+  ...aCardState('noms-longs', 84, {
+    nickname: 'Apprentitimonierdugrandlarge',
+    teamTag: 'GGL',
+    teamName: 'Les Gardiens du Grand Large',
+    seasonName: 'Saison des grandes marées d’automne',
+  }),
 };
 
 export const DEMO_SITE: SiteData = {
@@ -798,6 +834,7 @@ export const DEMO_SITE: SiteData = {
     seasons: [ALBUM_SEASON, { ...ALBUM_SEASON, seasonId: 's-2', name: 'Saison 2', closed: true }],
     season: ALBUM_SEASON,
     players: entries,
+    teamColors: LEAGUE_TEAMS,
     rewards: [
       { kind: 'seasonChampion', playerId: 'p-PHA-0' },
       { kind: 'mostImproved', playerId: 'p-lanterne', ratingBefore: 61, ratingAfter: 80 },
@@ -907,6 +944,7 @@ export const DEMO_SITE: SiteData = {
     }),
   ],
   players: {
+    ...CARD_STATES,
     'p-lanterne': {
       profile: LANTERNE,
       matches: LANTERNE_MATCHES,
@@ -1216,7 +1254,9 @@ const HOME_RECAP = aHomeRecap({
 });
 const HOME: HomeData = {
   editions: [HOME_INHOUSE, ...HOME_AGENDA],
+  seasonName: 'Saison 3',
   players: entries,
+  teamColors: LEAGUE_TEAMS,
   plannedEndDate: '2026-12-31',
   lastRecap: HOME_RECAP,
   playedEditions: [{ matchCount: 7 }, { matchCount: 7 }, { matchCount: 12 }],
