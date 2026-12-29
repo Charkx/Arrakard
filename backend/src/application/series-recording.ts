@@ -4,6 +4,7 @@ import {
   matchupConflict,
   isLeague,
   toSeries,
+  winsNeeded,
   type EditionType,
   type MatchEntry,
   type PlayedSeries,
@@ -176,7 +177,7 @@ function conflictInSeries(games: readonly EditionGame[]): string | null {
 
 /** « La série Noxus – Ionia (BO3) est déjà gagnée 2–0 » : le score au moment de la victoire. */
 function describeWon({ teams, bestOf, games, extraGames }: PlayedSeries): string {
-  const toWin = Math.ceil(bestOf / 2);
+  const toWin = winsNeeded(bestOf);
   const lost = games.length - extraGames.length - toWin;
   const score = `${String(toWin)}–${String(lost)}`;
   return `La série ${teams.join(' – ')} (BO${String(bestOf)}) est déjà gagnée ${score}`;

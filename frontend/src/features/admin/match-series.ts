@@ -4,25 +4,27 @@ import {
   isSameTeam,
   teamKey,
   toSeries,
+  winsNeeded,
   type BestOf,
   type CorrectedSeriesChoice,
   type EditionType,
   type Matchup,
   type Round,
   type SeriesFact,
+  type SeriesGame,
   type TeamFact,
 } from '@arrakis/backend/domain';
 import { teamsOf, type EditionMatch } from './edition-matches.ts';
 
 /** Ce qu'une feuille doit savoir des séries de son édition (ADR 0074). */
-export interface EditionSeries {
+export interface SeriesContext {
   readonly type: EditionType;
   /** Les équipes permanentes connues ; vide si leur lecture échoue. */
   readonly teams: readonly TeamFact[];
   /** Les matchs de l'édition, sans celui qu'on corrige. */
   readonly matches: readonly EditionMatch[];
-  /** La série actuelle du match qu'on corrige ; null s'il n'en a pas, ou à la saisie. */
-  readonly own: SeriesFact | null;
+  /** Le match qu'on corrige, tel qu'il est enregistré ; null à la saisie. */
+  readonly corrected: EditionMatch | null;
 }
 
 /** Ce que l'admin choisit de la série d'un match. */
@@ -34,7 +36,7 @@ export interface SeriesDraft {
   /** Null : le format du tour (`defaultBestOf`). */
   readonly bestOf: BestOf | null;
   /** Ouvrir une autre série, alors que la même affiche en a déjà une à cette place. */
-  readonly apart: boolean;
+  readonly opensAnother: boolean;
 }
 
 /** Une série saisie, telle que l'admin la voit. */
@@ -46,7 +48,7 @@ export interface RecordedSeries {
   readonly matchNumbers: readonly number[];
 }
 
-type Teams = Pick<EditionSeries, 'type' | 'teams'>;
+type Teams = Pick<SeriesContext, 'type' | 'teams'>;
 
 /** Une même équipe : le même texte, ou deux noms d'une équipe permanente (ADR 0068). */
 const sameTeam = ({ type, teams }: Teams, a: string, b: string): boolean =>
@@ -56,48 +58,76 @@ const sameMatchup = (known: Teams, [a, b]: Matchup, [x, y]: Matchup): boolean =>
   (sameTeam(known, a, x) && sameTeam(known, b, y)) ||
   (sameTeam(known, a, y) && sameTeam(known, b, x));
 
-/** Les séries saisies d'une édition, dans l'ordre de leur première manche. */
-export const recordedSeries = ({
-  type,
-  teams: known,
-  matches,
-}: Pick<EditionSeries, 'type' | 'teams' | 'matches'>): RecordedSeries[] => {
-  // Une équipe renommée entre deux manches reste la même (ADR 0068).
+/** Une manche saisie, chaque équipe sous son nom actuel : renommée, elle reste la même (ADR 0068). */
+function gameOf(
+  { type, teams: known }: Teams,
+  { matchNumber, isFinal, winnerTeam }: EditionMatch,
+  [a, b]: Matchup,
+  series: SeriesFact,
+): SeriesGame {
   const current = (team: string) => currentTeamText(known, type, team);
-  const games = matches.flatMap((match) => {
-    if (match.series === undefined) return [];
-    const [a, b] = teamsOf(match);
-    const teams: Matchup = [current(a), current(b)];
-    return { ...match, teams, winnerTeam: current(match.winnerTeam) };
-  });
-  return toSeries(type, games).flatMap(({ games, teams, wins, winner }) => {
+  const teams: Matchup = [current(a), current(b)];
+  return { matchNumber, isFinal, series, teams, winnerTeam: current(winnerTeam) };
+}
+
+const recordedGames = (context: Teams & Pick<SeriesContext, 'matches'>): SeriesGame[] =>
+  context.matches.flatMap((match) =>
+    match.series === undefined ? [] : gameOf(context, match, teamsOf(match), match.series),
+  );
+
+/** Les séries saisies d'une édition, dans l'ordre de leur première manche. */
+export const recordedSeries = (context: Teams & Pick<SeriesContext, 'matches'>): RecordedSeries[] =>
+  toSeries(context.type, recordedGames(context)).flatMap(({ games, teams, wins, winner }) => {
     const series = games[0]?.series;
     if (!series) return [];
     const matchNumbers = games.map(({ matchNumber }) => matchNumber);
     return { series, teams, wins, isWon: winner !== null, matchNumbers };
   });
-};
+
+/** Le match corrigé, avec ces équipes, tiendrait-il dans cette série sans manche de trop ? */
+function fitsIn(
+  context: SeriesContext,
+  corrected: EditionMatch,
+  matchup: Matchup,
+  { series }: RecordedSeries,
+): boolean {
+  const winnerTeam = matchup[corrected.winnerTeam === teamsOf(corrected)[0] ? 0 : 1];
+  const game = gameOf(context, { ...corrected, winnerTeam }, matchup, series);
+  return toSeries(context.type, [...recordedGames(context), game]).every(
+    ({ id, extraGames }) => id !== series.id || extraGames.length === 0,
+  );
+}
 
 /**
  * La série que ce match rejoint : celle de la même affiche au même tour, ou à la même journée ;
  * null s'il en ouvre une. L'admin n'ouvre donc jamais par mégarde une seconde série.
  */
 export function seriesAt(
-  edition: EditionSeries,
+  edition: SeriesContext,
   { round, matchday }: Pick<SeriesDraft, 'round' | 'matchday'>,
   matchup: Matchup,
 ): RecordedSeries | null {
-  const { own } = edition;
+  const { corrected } = edition;
+  const own = corrected?.series;
   const isHere = (series: SeriesFact) => series.round === round && series.matchday === matchday;
   const all = recordedSeries(edition);
-  // La seule manche de sa série : corriger un nom d'équipe ne la lui fait pas quitter.
-  if (own && isHere(own) && !all.some(({ series }) => series.id === own.id)) {
-    return { series: own, teams: matchup, wins: [0, 0], isWon: false, matchNumbers: [] };
-  }
   const here = all.filter(
     ({ series, teams }) =>
       isHere(series) && (round === 'grandFinal' || sameMatchup(edition, teams, matchup)),
   );
+  // La seule manche de sa série la garde, sauf pour rejoindre celle que ses autres manches ont
+  // ouverte quand on y a corrigé le même nom d'équipe.
+  if (corrected && own && isHere(own) && !all.some(({ series }) => series.id === own.id)) {
+    const alone: RecordedSeries = {
+      series: own,
+      teams: matchup,
+      wins: [0, 0],
+      isWon: false,
+      matchNumbers: [],
+    };
+    if (sameMatchup(edition, teamsOf(corrected), matchup)) return alone;
+    return here.findLast((other) => fitsIn(edition, corrected, matchup, other)) ?? alone;
+  }
   return (
     here.find(({ series }) => series.id === own?.id) ??
     here.findLast(({ isWon }) => !isWon) ??
@@ -112,37 +142,37 @@ export const canOpenAnother = ({ round }: Pick<SeriesDraft, 'round'>): boolean =
 
 /** La série que le match rejoint vraiment, selon ce que l'admin a demandé. */
 export const joinedSeries = (
-  edition: EditionSeries,
+  edition: SeriesContext,
   draft: SeriesDraft,
   matchup: Matchup,
 ): RecordedSeries | null =>
-  draft.outside || (draft.apart && canOpenAnother(draft))
+  draft.outside || (draft.opensAnother && canOpenAnother(draft))
     ? null
     : seriesAt(edition, draft, matchup);
 
 /** Ce qu'on envoie au serveur ; undefined pour un ancien match, qui reste sans série. */
 export function seriesChoiceOf(
-  edition: EditionSeries,
+  edition: SeriesContext,
   draft: SeriesDraft,
   matchup: Matchup,
 ): CorrectedSeriesChoice | undefined {
   const { outside, round, matchday, bestOf } = draft;
-  if (outside) return edition.own === null ? undefined : { kind: 'none' };
+  if (outside) return edition.corrected?.series === undefined ? undefined : { kind: 'none' };
   const joined = joinedSeries(edition, draft, matchup);
   if (joined !== null) return { kind: 'existing', seriesId: joined.series.id };
   return { kind: 'new', round, matchday, ...(bestOf !== null && { bestOf }) };
 }
 
 /** Le format de la série du match : le sien si elle existe, sinon celui choisi ou celui du tour. */
-export const bestOfOf = (
-  { type }: Pick<EditionSeries, 'type'>,
+export const formatOf = (
+  { type }: Pick<SeriesContext, 'type'>,
   { bestOf, round }: Pick<SeriesDraft, 'bestOf' | 'round'>,
   joined: RecordedSeries | null,
 ): BestOf => joined?.series.bestOf ?? bestOf ?? defaultBestOf(type, round);
 
 /** Cette manche gagne-t-elle sa série ? Ne sert qu'à proposer la suite, rien ne s'en enregistre. */
 export function winsSeries(
-  edition: EditionSeries,
+  edition: SeriesContext,
   draft: SeriesDraft,
   matchup: Matchup,
   winner: string,
@@ -150,15 +180,20 @@ export function winsSeries(
   const joined = joinedSeries(edition, draft, matchup);
   const before = joined?.teams.findIndex((team) => sameTeam(edition, team, winner)) ?? -1;
   const wins = (before === -1 ? 0 : (joined?.wins[before] ?? 0)) + 1;
-  return wins > bestOfOf(edition, draft, joined) / 2;
+  return wins >= winsNeeded(formatOf(edition, draft, joined));
 }
+
+/** Après une manche qui ne gagne pas sa série : la même place, au format de la série ouverte. */
+export const nextGameDraft = (draft: SeriesDraft): SeriesDraft => ({
+  ...draft,
+  bestOf: null,
+  opensAnother: false,
+});
 
 /** Après une série gagnée : la même place ; mais une édition n'a qu'une grande finale. */
 export const afterSeries = (draft: SeriesDraft): SeriesDraft => ({
-  ...draft,
+  ...nextGameDraft(draft),
   round: draft.round === 'grandFinal' ? null : draft.round,
-  bestOf: null,
-  apart: false,
 });
 
 /** À l'ouverture d'une feuille : la place du dernier match de l'édition, sinon hors phase finale. */
@@ -167,11 +202,19 @@ export const openingDraft = (last: EditionMatch | undefined): SeriesDraft => ({
   round: last?.series?.round ?? null,
   matchday: last?.series ? last.series.matchday : (last?.matchday ?? null),
   bestOf: null,
-  apart: false,
+  opensAnother: false,
 });
 
-/** À la correction : la place du match, ou aucune série pour un ancien match. */
-export const correctionDraft = (match: EditionMatch): SeriesDraft => ({
-  ...openingDraft(match),
-  outside: match.series === undefined,
-});
+/**
+ * À la correction : la place du match, ou aucune série pour un ancien match. Un format choisi à la
+ * main suit le match s'il doit ouvrir une nouvelle série.
+ */
+export const correctionDraft = (type: EditionType, match: EditionMatch): SeriesDraft => {
+  const { series } = match;
+  const isUsual = series === undefined || series.bestOf === defaultBestOf(type, series.round);
+  return {
+    ...openingDraft(match),
+    outside: series === undefined,
+    bestOf: isUsual ? null : series.bestOf,
+  };
+};

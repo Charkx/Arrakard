@@ -11,11 +11,11 @@ import {
 } from '@arrakis/backend/domain';
 import { useI18n, type Translate } from '../../shared/i18n/i18n.tsx';
 import {
-  bestOfOf,
+  formatOf,
   canOpenAnother,
   joinedSeries,
   seriesAt,
-  type EditionSeries,
+  type SeriesContext,
   type SeriesDraft,
 } from './match-series.ts';
 
@@ -57,7 +57,7 @@ export function PlaceFields({
   readonly place: Pick<SeriesFact, 'round' | 'matchday'>;
   /** Null : il ne se choisit pas ici. */
   readonly bestOf: BestOf | null;
-  readonly onChange: (change: Partial<Omit<SeriesDraft, 'apart'>>) => void;
+  readonly onChange: (change: Partial<Omit<SeriesDraft, 'opensAnother'>>) => void;
   /** Le match peut n'avoir aucune série. */
   readonly canLeave?: boolean;
   readonly outside?: boolean;
@@ -144,7 +144,7 @@ export function SeriesFields({
   canLeave,
   onChange,
 }: {
-  readonly edition: EditionSeries;
+  readonly edition: SeriesContext;
   readonly draft: SeriesDraft;
   readonly teams: Matchup;
   readonly canLeave: boolean;
@@ -153,14 +153,15 @@ export function SeriesFields({
   const { t } = useI18n();
   const found = draft.outside ? null : seriesAt(edition, draft, teams);
   const joined = joinedSeries(edition, draft, teams);
-  const bestOf = bestOfOf(edition, draft, joined);
+  const bestOf = formatOf(edition, draft, joined);
   const news = () => {
     if (draft.outside) return t('admin.series.outside');
     if (joined === null) {
       // Sans les deux équipes, on ne sait pas encore si leur série existe.
       return teams.some((team) => team.trim() === '') ? '' : t('admin.series.new');
     }
-    if (joined.series.id === edition.own?.id) return t('admin.series.same', { format: bestOf });
+    if (joined.series.id === edition.corrected?.series?.id)
+      return t('admin.series.same', { format: bestOf });
     const [a, b] = joined.teams;
     return t(joined.isWon ? 'admin.series.won' : 'admin.series.joined', {
       a,
@@ -188,9 +189,9 @@ export function SeriesFields({
           <label className="admin-check">
             <input
               type="checkbox"
-              checked={draft.apart}
+              checked={draft.opensAnother}
               onChange={(e) => {
-                onChange({ ...draft, apart: e.target.checked });
+                onChange({ ...draft, opensAnother: e.target.checked });
               }}
             />
             {t('admin.series.apart')}

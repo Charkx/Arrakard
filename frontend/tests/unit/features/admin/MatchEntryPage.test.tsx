@@ -694,6 +694,20 @@ describe('la série d’un match qu’on saisit', () => {
     expect(teams()).toEqual(['Noxus', 'Ionia']);
   });
 
+  it('ne passe pas son format, choisi à la main, à l’affiche suivante', async () => {
+    const admin = givenGames([]);
+    await open(admin);
+    fillSheet();
+    choose('Format', '5');
+    record();
+    await sent(admin);
+
+    const [teamA] = screen.getAllByLabelText('Équipe');
+    if (teamA) fireEvent.change(teamA, { target: { value: 'Zaun' } });
+
+    expect(select('Format').value).toBe('3');
+  });
+
   it('laisse la place à d’autres équipes, à la même journée, une fois gagnée', async () => {
     const admin = givenGames([game(1)]);
     await open(admin);

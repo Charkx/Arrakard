@@ -229,7 +229,8 @@ export function describeSeriesContract(name: string, harness: () => CommandHarne
         const { seriesId, matchIds } = await play(GRAND_FINAL, 'AB');
         const [first = '', second = ''] = matchIds;
 
-        await correct(second, { series: { kind: 'none' }, isFinal: false });
+        // Même si la feuille envoyée dit encore « finale » : c'est le serveur qui le déduit.
+        await correct(second, { series: { kind: 'none' }, isFinal: true });
 
         expect(await h.recordedMatch(organizationId, second)).toMatchObject({
           isFinal: false,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultBestOf,
+  winsNeeded,
   playsSeries,
   toSeries,
   type BestOf,
@@ -220,5 +221,15 @@ describe('les anciens matchs, regroupés en séries', () => {
 
   it('sans match, il n’y a pas de série', () => {
     expect(toSeries('league_div1', [])).toEqual([]);
+  });
+});
+
+describe('les manches à gagner', () => {
+  it.each([
+    [1, 1],
+    [3, 2],
+    [5, 3],
+  ] as const)('une BO%i se gagne en %i', (bestOf, wins) => {
+    expect(winsNeeded(bestOf)).toBe(wins);
   });
 });

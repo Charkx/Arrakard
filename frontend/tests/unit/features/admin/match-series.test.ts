@@ -2,11 +2,12 @@ import type { EditionType, SeriesFact, TeamFact } from '@arrakis/backend/domain'
 import { describe, expect, it } from 'vitest';
 import type { EditionMatch } from '#src/features/admin/edition-matches.ts';
 import {
+  correctionDraft,
   recordedSeries,
   seriesAt,
   seriesChoiceOf,
   winsSeries,
-  type EditionSeries,
+  type SeriesContext,
   type SeriesDraft,
 } from '#src/features/admin/match-series.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
@@ -23,14 +24,14 @@ const aGame = (matchNumber: number, series: SeriesFact, winnerTeam = 'Ionia'): E
   anEditionMatch({ matchId: `m-${String(matchNumber)}`, matchNumber, winnerTeam, series });
 const context = (
   matches: readonly EditionMatch[],
-  { type = 'league_div2', ...others }: Partial<EditionSeries> = {},
-): EditionSeries => ({ type, teams: [], matches, own: null, ...others });
+  { type = 'league_div2', ...others }: Partial<SeriesContext> = {},
+): SeriesContext => ({ type, teams: [], matches, corrected: null, ...others });
 const draft = (overrides: Partial<SeriesDraft> = {}): SeriesDraft => ({
   outside: false,
   round: null,
   matchday: 4,
   bestOf: null,
-  apart: false,
+  opensAnother: false,
   ...overrides,
 });
 const TEAMS = ['Noxus', 'Ionia'] as const;
@@ -90,7 +91,7 @@ describe('la série que rejoint un match', () => {
     const edition = context([aGame(1, aSeries()), aGame(2, aSeries())]);
 
     expect(seriesAt(edition, draft(), TEAMS)?.isWon).toBe(true);
-    expect(seriesChoiceOf(edition, draft({ apart: true }), TEAMS)).toEqual({
+    expect(seriesChoiceOf(edition, draft({ opensAnother: true }), TEAMS)).toEqual({
       kind: 'new',
       round: null,
       matchday: 4,
@@ -106,7 +107,7 @@ describe('la série que rejoint un match', () => {
 
   it('une édition n’a qu’une grande finale : une autre affiche la rejoint, et le serveur tranche', () => {
     const edition = context([aGame(1, aSeries({ round: 'grandFinal', matchday: null }))]);
-    const final = draft({ round: 'grandFinal', matchday: null, apart: true });
+    const final = draft({ round: 'grandFinal', matchday: null, opensAnother: true });
 
     expect(seriesChoiceOf(edition, final, ['Noxus', 'Zaun'])).toEqual({
       kind: 'existing',
@@ -115,9 +116,55 @@ describe('la série que rejoint un match', () => {
   });
 
   it('un nom corrigé dans la seule manche d’une série ne la quitte pas', () => {
-    const edition = context([], { own: aSeries() });
+    const edition = context([], { corrected: aGame(1, aSeries()) });
 
     expect(seriesAt(edition, draft(), ['Noxus', 'Zaun'])?.series.id).toBe('s-1');
+  });
+
+  describe('quand on corrige un nom d’équipe, manche après manche', () => {
+    const renamed = aSeries({ id: 's-2' });
+    // « Noxus » est devenu « Zaun » dans les matchs déjà corrigés, réunis dans la série s-2.
+    const zaunGame = (matchNumber: number, winnerTeam = 'Ionia'): EditionMatch => {
+      const game = aGame(matchNumber, renamed, winnerTeam);
+      return {
+        ...game,
+        performances: game.performances.map((p) => ({
+          ...p,
+          team: p.team === 'Noxus' ? 'Zaun' : p.team,
+        })),
+      };
+    };
+    const joinedBy = (corrected: EditionMatch, matches: readonly EditionMatch[]) =>
+      seriesAt(context(matches, { corrected }), draft(), ['Zaun', 'Ionia'])?.series.id;
+
+    it('la dernière manche rejoint la série ouverte par les autres', () => {
+      expect(joinedBy(aGame(2, aSeries()), [zaunGame(1)])).toBe('s-2');
+    });
+
+    it('même si les autres suffisent à la gagner, quand elle s’est jouée avant la fin', () => {
+      expect(joinedBy(aGame(2, aSeries(), 'Noxus'), [zaunGame(1), zaunGame(3)])).toBe('s-2');
+    });
+
+    it('elle garde la sienne si elle y serait une manche de trop', () => {
+      expect(joinedBy(aGame(3, aSeries()), [zaunGame(1), zaunGame(2)])).toBe('s-1');
+    });
+  });
+
+  it('une seconde série de la même affiche garde sa seule manche quand son nom ne change pas', () => {
+    const corrected = aGame(2, aSeries({ id: 's-2' }));
+
+    expect(seriesAt(context([aGame(1, aSeries())], { corrected }), draft(), TEAMS)?.series.id).toBe(
+      's-2',
+    );
+  });
+
+  it('ouverte par une correction, elle garde le format choisi à la main', () => {
+    const corrected = aGame(1, aSeries({ bestOf: 5 }));
+    const edition = context([aGame(2, aSeries({ bestOf: 5 }))], { corrected });
+
+    expect(
+      seriesChoiceOf(edition, correctionDraft(edition.type, corrected), ['Zaun', 'Ionia']),
+    ).toMatchObject({ kind: 'new', bestOf: 5 });
   });
 
   it('envoie le format seulement si l’admin l’a choisi', () => {
@@ -132,9 +179,11 @@ describe('la série que rejoint un match', () => {
   it('un match corrigé peut quitter la sienne ; un ancien match n’en dit rien', () => {
     const outside = draft({ outside: true });
 
-    expect(seriesChoiceOf(context([], { own: aSeries() }), outside, TEAMS)).toEqual({
-      kind: 'none',
-    });
+    expect(seriesChoiceOf(context([], { corrected: aGame(1, aSeries()) }), outside, TEAMS)).toEqual(
+      {
+        kind: 'none',
+      },
+    );
     expect(seriesChoiceOf(context([]), outside, TEAMS)).toBeUndefined();
   });
 });

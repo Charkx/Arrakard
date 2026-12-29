@@ -1,5 +1,6 @@
 import {
   toSeries,
+  winsNeeded,
   type BestOf,
   type EditionType,
   type Matchup,
@@ -61,7 +62,7 @@ export const seriesRows = <M extends ScoredMatch>(
   seriesOf(type, matches, teams).map(({ id, round, matchday, bestOf, wins, winner, ...series }) => {
     const games = series.games.map(({ match }) => match);
     const [first] = games;
-    const isWon = Math.max(...wins) > bestOf / 2;
+    const isWon = Math.max(...wins) >= winsNeeded(bestOf);
     return {
       score: {
         teams: first === undefined ? series.teams : [first.teamA, first.teamB],

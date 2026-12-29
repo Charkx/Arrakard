@@ -44,6 +44,9 @@ export function defaultBestOf(type: EditionType, round: Round | null): BestOf {
   return round === 'winnerFinal' || round === 'loserFinal' || round === 'grandFinal' ? 5 : 3;
 }
 
+/** Combien de manches une équipe doit gagner pour gagner la série : plus de la moitié du format. */
+export const winsNeeded = (bestOf: BestOf): number => Math.ceil(bestOf / 2);
+
 /** Une manche : ce qu'une série lit d'un match. Les noms des équipes sont déjà les actuels. */
 export interface SeriesGame extends Pick<MatchFact, 'matchNumber' | 'winnerTeam'> {
   readonly teams: Matchup;
@@ -116,7 +119,7 @@ function gamesToWin(winners: readonly (0 | 1)[], bestOf: BestOf): number | null 
   const wins: [number, number] = [0, 0];
   for (const [i, winner] of winners.entries()) {
     wins[winner] += 1;
-    if (wins[winner] > bestOf / 2) return i + 1;
+    if (wins[winner] === winsNeeded(bestOf)) return i + 1;
   }
   return null;
 }

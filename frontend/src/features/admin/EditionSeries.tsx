@@ -34,7 +34,7 @@ export function EditionSeries({
 }) {
   const { t } = useI18n();
   const admin = useAdminSource();
-  const explained = useSeriesFailure();
+  const explainingRefusals = useSeriesFailure();
   const [correcting, setCorrecting] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -50,7 +50,7 @@ export function EditionSeries({
   const save = (seriesId: string, { bestOf, ...place }: Correction) => {
     send(
       () =>
-        explained(() =>
+        explainingRefusals(() =>
           admin.correctSeries(editionId, version, seriesId, {
             ...place,
             ...(bestOf !== null && { bestOf }),

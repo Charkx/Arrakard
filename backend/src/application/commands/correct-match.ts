@@ -53,7 +53,9 @@ export const correctMatch: Command<CorrectMatchInput, CorrectMatchOutcome> = {
         : choice.kind === 'none'
           ? null
           : chosenSeries(edition, choice);
-    const entry = entryInSeries(sheet, series);
+    // Sorti de sa série, il n'est plus d'aucun tour : ce n'est plus la finale (ADR 0074).
+    const entry =
+      choice?.kind === 'none' ? { ...sheet, isFinal: false } : entryInSeries(sheet, series);
     await checkEntries(repositories, organizationId, edition.type, [
       { name: 'La feuille de match', entry },
     ]);

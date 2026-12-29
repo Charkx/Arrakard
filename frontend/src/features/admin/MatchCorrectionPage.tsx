@@ -89,9 +89,9 @@ export function MatchCorrectionPage() {
                       type: edition.type,
                       teams: data.teams,
                       matches: data.matches.filter((m) => m !== match),
-                      own: match.series ?? null,
+                      corrected: match,
                     },
-                    start: correctionDraft(match),
+                    start: correctionDraft(edition.type, match),
                     canLeave: true,
                   }
             }

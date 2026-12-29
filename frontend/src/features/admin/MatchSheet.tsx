@@ -13,7 +13,7 @@ import type { SheetInSeries, StartingSheet } from './edition-matches.ts';
 import {
   joinedSeries,
   seriesChoiceOf,
-  type EditionSeries,
+  type SeriesContext,
   type SeriesDraft,
 } from './match-series.ts';
 import { parseClock } from './match-entry.ts';
@@ -26,7 +26,7 @@ const STATS = ['kills', 'deaths', 'assists', 'gold'] as const;
 
 /** Les séries de l'édition, et la place de ce match à l'ouverture de sa feuille. */
 export interface SheetSeries {
-  readonly edition: EditionSeries;
+  readonly edition: SeriesContext;
   readonly start: SeriesDraft;
   /** On corrige un match : il peut n'avoir aucune série. */
   readonly canLeave: boolean;
@@ -77,7 +77,7 @@ export function MatchSheet<T>({
   const championsId = useId();
   const { ref: clearButton, giveBack } = useFocusReturn();
   const { busy, failure, send } = useCommand(() => undefined, onStale);
-  const explained = useSeriesFailure();
+  const explainingRefusals = useSeriesFailure();
   const durationSeconds = parseClock(clock);
   const problems = matchEntryProblems(match);
   const nickname = (id: string) => players.find((p) => p.id === id)?.nickname ?? id;
@@ -126,7 +126,7 @@ export function MatchSheet<T>({
     if (durationSeconds === null || winner === null || problems.length > 0) return;
     const sending = () => save({ ...inSeries(), durationSeconds, winner }, draft);
     send(
-      () => (series === null ? sending() : explained(sending)),
+      () => (series === null ? sending() : explainingRefusals(sending)),
       (result) => {
         setSent(true);
         onSaved(result);

@@ -13,9 +13,10 @@ import { blankMatch, nextMatch } from './match-entry.ts';
 import {
   afterSeries,
   joinedSeries,
+  nextGameDraft,
   openingDraft,
   winsSeries,
-  type EditionSeries,
+  type SeriesContext,
   type SeriesDraft,
 } from './match-series.ts';
 import { MatchSheet } from './MatchSheet.tsx';
@@ -39,10 +40,10 @@ interface EntryData extends EditionForm {
 }
 
 /** Les séries de l'édition ; null si elle n'en a pas. */
-const seriesOf = ({ edition, matches, teams }: EntryData): EditionSeries | null =>
+const seriesContextOf = ({ edition, matches, teams }: EntryData): SeriesContext | null =>
   edition === null || teams === null
     ? null
-    : { type: edition.type, teams, matches: matches ?? [], own: null };
+    : { type: edition.type, teams, matches: matches ?? [], corrected: null };
 
 /**
  * À l'ouverture : les équipes du dernier match (`matches` est rangé par numéro), et sa série tant
@@ -50,7 +51,7 @@ const seriesOf = ({ edition, matches, teams }: EntryData): EditionSeries | null 
  */
 function openingSheet(data: EntryData): Opening {
   const last = data.matches?.at(-1);
-  const series = seriesOf(data);
+  const series = seriesContextOf(data);
   const match = last === undefined ? blankMatch() : nextMatch(sheetOf(last).match, data.players);
   if (series === null) return { match, draft: null };
   const draft = openingDraft(last);
@@ -112,7 +113,7 @@ function EditionMatchEntry({ editionId }: { readonly editionId: string }) {
     setSheet((n) => n + 1);
   };
 
-  const series = state.status === 'ready' ? seriesOf(state.data) : null;
+  const series = state.status === 'ready' ? seriesContextOf(state.data) : null;
   const opening = state.status === 'ready' ? (next ?? openingSheet(state.data)) : null;
 
   return (
@@ -171,7 +172,7 @@ function EditionMatchEntry({ editionId }: { readonly editionId: string }) {
                 if (series === null || draft === null) startSheet({ match: following, draft });
                 else if (winsSeries(series, draft, match.teams, winner)) {
                   startSheet({ match: blankMatch(), draft: afterSeries(draft) });
-                } else startSheet({ match: following, draft: { ...draft, apart: false } });
+                } else startSheet({ match: following, draft: nextGameDraft(draft) });
                 editionSaved();
               }}
               onStale={changedElsewhere}
