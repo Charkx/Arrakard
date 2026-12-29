@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { otherTeam, project, scheduledMatchResults, V1_RATING_RULES } from '#domain/index.ts';
-import type { Facts, MatchFact, ScheduledMatchFact, TeamFact } from '#domain/index.ts';
+import type { Facts, MatchFact, ScheduledMatchFact, SeriesFact, TeamFact } from '#domain/index.ts';
 import { anEdition, facts } from '#support/domain/facts.ts';
 import { aTeam } from '#support/domain/team-texts.ts';
 
@@ -33,6 +33,9 @@ interface Played {
   readonly publishedAt?: string;
   readonly isFinal?: boolean;
   readonly editionId?: string;
+  /** La publication qui l'a rendu public ; absente, il a la sienne. */
+  readonly publication?: string;
+  readonly series?: SeriesFact;
 }
 
 const NIGHT_1 = '2026-12-04T22:00:00.000Z';
@@ -45,13 +48,14 @@ function leagueFacts(played: readonly Played[], scheduled: readonly ScheduledMat
     ...facts(anEdition('ligue', {}, []), anEdition('tournoi', { type: 'tournament' }, [])),
     teams: TEAMS,
     scheduledMatches: scheduled,
-    matches: played.map(({ teams, isFinal, editionId = 'ligue' }, i): MatchFact => ({
+    matches: played.map(({ teams, isFinal, series, editionId = 'ligue' }, i): MatchFact => ({
       id: id(i),
       editionId,
       matchNumber: i + 1,
       winnerTeam: teams[0],
       durationSeconds: 1800,
       ...(isFinal && { isFinal }),
+      ...(series && { series }),
     })),
     performances: played.flatMap(({ teams }, i) =>
       (['A', 'B'] as const).map((side, s) => ({
@@ -69,11 +73,18 @@ function leagueFacts(played: readonly Played[], scheduled: readonly ScheduledMat
         gold: 0,
       })),
     ),
-    publications: played.flatMap(({ publishedAt, editionId = 'ligue' }, i) =>
-      publishedAt === undefined
+    publications: [
+      ...Map.groupBy(
+        played.map((match, i) => ({ ...match, i })),
+        ({ publication, i }) => publication ?? `pub${String(i)}`,
+      ),
+    ].flatMap(([publicationId, matches]) => {
+      const { publishedAt, editionId = 'ligue' } = matches[0] ?? {};
+      const matchIds = matches.map(({ i }) => id(i));
+      return publishedAt === undefined
         ? []
-        : [{ id: `pub${String(i)}`, editionId, publishedAt, matchIds: [id(i)] }],
-    ),
+        : [{ id: publicationId, editionId, publishedAt, matchIds }];
+    }),
   };
 }
 
@@ -183,6 +194,36 @@ describe('les matchs à venir joués', () => {
       'm1 → aller',
       'm2 → aller',
       'm3 → aller',
+    ]);
+  });
+
+  it('les manches d’une série saisie n’en jouent qu’un, même publiées en deux fois', () => {
+    const series: SeriesFact = { id: 'serie', round: null, matchday: null, bestOf: 3 };
+    const game = { teams: ['ARK', 'SAL'], series } as const;
+    const played = [
+      { ...game, publishedAt: NIGHT_1 },
+      { ...game, publishedAt: NIGHT_2 },
+    ];
+
+    expect(results(played, [FIRST_LEG, RETURN_LEG])).toEqual(['m1 → aller', 'm2 → aller']);
+  });
+
+  it('une série dont la journée est saisie joue le match à venir de cette journée', () => {
+    const series: SeriesFact = { id: 'serie', round: null, matchday: 4, bestOf: 3 };
+    const played = [{ teams: ['ARK', 'SAL'], publishedAt: NIGHT_2, series }] as const;
+
+    expect(results(played, [FIRST_LEG, RETURN_LEG])).toEqual(['m1 → retour']);
+    expect(results(played, [FIRST_LEG])).toEqual([]);
+  });
+
+  it('sans série saisie, les manches publiées ensemble n’en jouent qu’un, jusqu’à la victoire', () => {
+    const game = { teams: ['ARK', 'SAL'], publishedAt: NIGHT_2, publication: 'pub' } as const;
+
+    expect(results([game, game, game, game], [FIRST_LEG, RETURN_LEG])).toEqual([
+      'm1 → aller',
+      'm2 → aller',
+      'm3 → retour',
+      'm4 → retour',
     ]);
   });
 

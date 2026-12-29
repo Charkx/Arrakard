@@ -15,7 +15,7 @@ import {
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-/** Les Edge Functions `correct-match`, `change-event-mvp` et `delete-match`, sur l'API locale (`pnpm db:start`). */
+/** Les Edge Functions `correct-match`, `correct-series`, `change-event-mvp` et `delete-match`, sur l'API locale (`pnpm db:start`). */
 const SLUG = 'essai-fonction-correction';
 const USERS_DOMAIN = 'fonction-correction.essai.local';
 const sql = postgres(LOCAL_DATABASE_URL, { onnotice: () => undefined });
@@ -67,9 +67,12 @@ describe('les fonctions qui corrigent les résultats d’une édition', () => {
     expect((await callFunction('delete-match', target(1))).status).toBe(401);
     const mvp = { organizationId, editionId: LEAGUE_ID, version: 1, eventMvpPlayerId: null };
     expect((await callFunction('change-event-mvp', mvp)).status).toBe(401);
+    const series = { organizationId, editionId: LEAGUE_ID, version: 1, seriesId: MATCH_ID };
+    const details = { round: null, matchday: 4 };
+    expect((await callFunction('correct-series', { ...series, ...details })).status).toBe(401);
   });
 
-  it('laissent l’admin corriger un match publié, changer le MVP, puis supprimer le match', async () => {
+  it('laissent l’admin corriger un match publié, changer sa série et le MVP, puis le supprimer', async () => {
     const corrected = await callFunction(
       'correct-match',
       { ...target(1), ...matchEntry(ids), isFinal: false },
@@ -91,7 +94,30 @@ describe('les fonctions qui corrigent les résultats d’une édition', () => {
       select event_mvp_player_id from editions where id = ${LEAGUE_ID}`;
     expect(edition?.event_mvp_player_id).toBe(ids[7]);
 
-    expect((await callFunction('delete-match', target(3), admin.token)).status).toBe(200);
+    const joined = {
+      ...target(3),
+      ...matchEntry(ids),
+      isFinal: false,
+      series: { kind: 'new', round: null, matchday: 4 },
+    };
+    expect((await callFunction('correct-match', joined, admin.token)).status).toBe(200);
+    const [series] = await sql<{ id: string }[]>`
+      select series_id as id from matches where id = ${MATCH_ID}`;
+    const correction = {
+      organizationId,
+      editionId: LEAGUE_ID,
+      version: 4,
+      seriesId: series?.id,
+      round: null,
+      matchday: 5,
+      bestOf: 5,
+    };
+    expect((await callFunction('correct-series', correction, admin.token)).status).toBe(200);
+    const [inBo5] = await sql`
+      select matchday, best_of from series where id = ${series?.id ?? null}`;
+    expect(inBo5).toEqual({ matchday: 5, best_of: 5 });
+
+    expect((await callFunction('delete-match', target(5), admin.token)).status).toBe(200);
     expect(await sql`select 1 from matches where id = ${MATCH_ID}`).toHaveLength(0);
   });
 });

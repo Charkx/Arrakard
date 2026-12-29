@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { editionAtVersion } from './edition.ts';
+import { seriesDetails } from './series.ts';
 
 /** Une cellule de la feuille, telle que la bibliothèque Excel la lit. */
 const cell = z.union([z.string().max(200), z.number(), z.boolean(), z.null()]);
@@ -23,6 +24,11 @@ const decisions = z.strictObject({
   transfers: z.record(z.guid(), z.enum(['apply', 'ignore'])),
   /** Les numéros, dans le fichier, des matchs de la finale (ADR 0047). */
   finalMatches: z.array(z.int().min(0)).max(100).optional(),
+  /** Les séries, chacune avec les numéros de ses matchs dans le fichier (ADR 0074). */
+  series: z
+    .array(seriesDetails.extend({ matches: z.array(z.int().min(0)).min(1).max(5) }))
+    .max(100)
+    .optional(),
 });
 
 /**

@@ -497,6 +497,9 @@ verify_jwt = false
 [functions.delete-match]
 verify_jwt = false
 
+[functions.correct-series]
+verify_jwt = false
+
 [functions.change-event-mvp]
 verify_jwt = false
 

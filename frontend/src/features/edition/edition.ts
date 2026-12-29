@@ -7,6 +7,7 @@ import {
   type MatchResult,
   type Role,
   type ScoringRules,
+  type SeriesFact,
 } from '@arrakis/backend/domain';
 import type { EditionStart } from '../../shared/edition-start.ts';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
@@ -85,6 +86,8 @@ export interface MatchPlayerRow {
   readonly kills: number;
   readonly deaths: number;
   readonly assists: number;
+  /** Sa série ; absente d'un ancien match, ou d'une base sans les séries (ADR 0074). */
+  readonly series?: SeriesFact;
 }
 
 export type MatchPlayer = Pick<
@@ -103,6 +106,8 @@ export interface EditionMatch {
   readonly mvp: string | null;
   readonly teamA: string;
   readonly teamB: string;
+  /** Sa série ; absente d'un ancien match (ADR 0074). */
+  readonly series?: SeriesFact;
   readonly lines: readonly {
     readonly role: Role;
     readonly a: MatchPlayer | null;
@@ -169,6 +174,7 @@ export function toMatches(rows: readonly MatchPlayerRow[]): EditionMatch[] {
         mvp: first.mvp,
         teamA: players.find((p) => p.side === 'A')?.team ?? '',
         teamB: players.find((p) => p.side === 'B')?.team ?? '',
+        ...(first.series && { series: first.series }),
         lines,
       };
     })

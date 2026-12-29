@@ -2,6 +2,7 @@ import { mostFrequent } from '../counting.ts';
 import { normalizeAlias } from '../identity/names.ts';
 import { resolvePlayer, type Resolution } from '../identity/resolve.ts';
 import type { MatchResult, Role } from '../performance.ts';
+import type { SeriesDetails } from '../series/series.ts';
 import {
   isTeamTag,
   nameOf,
@@ -27,6 +28,13 @@ export interface ImportDecisions {
   readonly transfers: Readonly<Record<string, 'apply' | 'ignore'>>;
   /** Leurs numéros dans le fichier ; absent, aucun match n'est marqué (ADR 0047). */
   readonly finalMatches?: readonly number[] | undefined;
+  /** Les séries qu'il compose ; absentes, aucun match n'en a (ADR 0074). */
+  readonly series?: readonly ImportedSeries[] | undefined;
+}
+
+/** Une série composée à l'import : ses manches, par leurs numéros dans le fichier. */
+export interface ImportedSeries extends SeriesDetails {
+  readonly matches: readonly number[];
 }
 
 /** Les décisions d'un import qui n'a encore rien décidé. */
@@ -181,6 +189,7 @@ export interface ImportPlan {
   readonly newTeams: readonly string[];
   readonly transfers: readonly ImportTransfer[];
   readonly matches: readonly PlannedMatch[];
+  readonly series: readonly ImportedSeries[];
 }
 
 export type ImportPlanResult =
@@ -252,6 +261,28 @@ export function planImport(
     }
   }
 
+  // 5. Les séries : des matchs du fichier, chacun dans une seule. La grande finale est la finale.
+  const series = decisions.series ?? [];
+  if (series.filter(({ round }) => round === 'grandFinal').length > 1) {
+    errors.push('Une édition n’a qu’une grande finale.');
+  }
+  const inSeries = new Set<number>();
+  for (const { matches, round } of series) {
+    for (const matchNumber of matches) {
+      if (!sheet.matches.some((m) => m.matchNumber === matchNumber)) {
+        errors.push(`Le match ${matchNumber}, mis dans une série, n’est pas dans le fichier.`);
+      }
+      if (inSeries.has(matchNumber)) errors.push(`Le match ${matchNumber} est dans deux séries.`);
+      inSeries.add(matchNumber);
+      if (round === 'grandFinal') finalMatches.add(matchNumber);
+      else if (finalMatches.has(matchNumber)) {
+        errors.push(
+          `Le match ${matchNumber} est désigné comme finale, mais sa série n’est pas la grande finale.`,
+        );
+      }
+    }
+  }
+
   if (errors.length > 0) return { ok: false, errors };
 
   const linkedTeam = recordedTeams(analysis, decisions, context);
@@ -280,6 +311,7 @@ export function planImport(
       }),
       newTeams,
       transfers: transfers.filter((t) => decisions.transfers[t.playerId] === 'apply'),
+      series,
       matches: sheet.matches.map((match) => ({
         matchNumber: match.matchNumber,
         winnerTeam: linkedTeam(match.winnerTeam),

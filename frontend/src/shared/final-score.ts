@@ -1,10 +1,19 @@
-import { matchupScore, type MatchFact, type MatchupScore } from '@arrakis/backend/domain';
+import {
+  matchupScore,
+  type MatchFact,
+  type MatchupScore,
+  type SeriesFact,
+} from '@arrakis/backend/domain';
 
 /** Un match publié, avec ses deux équipes : de quoi compter les manches. */
 export interface ScoredMatch extends Pick<MatchFact, 'matchNumber' | 'winnerTeam'> {
   readonly isFinal: boolean;
   readonly teamA: string;
   readonly teamB: string;
+  /** Sa journée, si on la connaît. */
+  readonly matchday?: number | null;
+  /** Sa série saisie ; absente d'un ancien match, ou d'une base sans les séries (ADR 0074). */
+  readonly series?: SeriesFact;
 }
 
 /** Le résultat de la finale d'une édition, vainqueur d'abord. */

@@ -1,12 +1,15 @@
 import {
   parseScoring,
+  type BestOf,
   type EditionType,
   type Facts,
   type Prestige,
   type PublicationFact,
   type RatingRulesName,
   type Role,
+  type Round,
   type ScheduledMatchRuling,
+  type SeriesFact,
   type TeamFact,
 } from '../domain/index.ts';
 import type { SeasonStatus } from './seasons.ts';
@@ -63,6 +66,13 @@ export interface MatchRow {
   readonly duration_seconds: number;
   readonly is_final: boolean;
   readonly mvp_player_id: string | null;
+  /** La journée que la v1 a écrite sur le match. */
+  readonly matchday?: number | null;
+  /** Sa série et ce que l'admin en a dit ; null s'il n'en a pas (ADR 0074). */
+  readonly series_id?: string | null;
+  readonly series_round?: Round | null;
+  readonly series_matchday?: number | null;
+  readonly best_of?: BestOf | null;
 }
 
 export interface PerformanceRow {
@@ -132,6 +142,17 @@ export function rulingOf({
   return teamId === null ? null : { kind: 'forfeit', teamId };
 }
 
+/** La série d'une ligne de match, ou null si elle n'en a pas. */
+function seriesOfRow(m: MatchRow): SeriesFact | null {
+  if (m.series_id == null || m.best_of == null) return null;
+  return {
+    id: m.series_id,
+    round: m.series_round ?? null,
+    matchday: m.series_matchday ?? null,
+    bestOf: m.best_of,
+  };
+}
+
 /** Les lignes vues comme faits du domaine, pour `project()`. */
 export function toFacts(rows: FactRows): Facts {
   const participantsOf = Map.groupBy(rows.edition_participants, (p) => p.edition_id);
@@ -155,15 +176,20 @@ export function toFacts(rows: FactRows): Facts {
         ...(e.arrakis_won !== null && { arrakisWon: e.arrakis_won }),
       };
     }),
-    matches: rows.matches.map((m) => ({
-      id: m.id,
-      editionId: m.edition_id,
-      matchNumber: m.match_number,
-      winnerTeam: m.winner_team,
-      durationSeconds: m.duration_seconds,
-      ...(m.is_final && { isFinal: true }),
-      ...(m.mvp_player_id !== null && { mvpPlayerId: m.mvp_player_id }),
-    })),
+    matches: rows.matches.map((m) => {
+      const series = seriesOfRow(m);
+      return {
+        id: m.id,
+        editionId: m.edition_id,
+        matchNumber: m.match_number,
+        winnerTeam: m.winner_team,
+        durationSeconds: m.duration_seconds,
+        ...(m.is_final && { isFinal: true }),
+        ...(m.mvp_player_id !== null && { mvpPlayerId: m.mvp_player_id }),
+        ...(m.matchday != null && { matchday: m.matchday }),
+        ...(series && { series }),
+      };
+    }),
     performances: rows.performances.map((p) => ({
       matchId: p.match_id,
       line: p.line,

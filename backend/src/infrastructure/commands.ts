@@ -8,7 +8,7 @@ import {
   type DesignatedEventMvp,
   type EditionDetails,
   type EditionRepository,
-  type FinalMatch,
+  type EditionGame,
   type FollowedChannelRepository,
   type IdentityRepository,
   type MembershipRepository,
@@ -140,7 +140,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
           capacity: number | null;
           archived: boolean;
           match_ids: string[];
-          finals: FinalMatch[];
+          games: EditionGame[];
           player_ids: string[];
           published_player_ids: string[];
           event_mvp_player_id: string | null;
@@ -152,16 +152,22 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
                  as draft_match_ids,
                array(select m.id from matches m where m.edition_id = e.id order by m.id) as match_ids,
                (select coalesce(json_agg(
-                          json_build_object('matchId', f.id, 'teams', json_build_array(f.team_a, f.team_b))
-                          order by f.match_number), '[]')
-                from (
-                  select m.id, m.match_number,
-                         min(p.team) filter (where p.side = 'A') as team_a,
+                          json_build_object(
+                            'matchId', m.id, 'matchNumber', m.match_number,
+                            'winnerTeam', m.winner_team, 'isFinal', m.is_final,
+                            'teams', json_build_array(coalesce(t.team_a, ''), coalesce(t.team_b, '')),
+                            'series', case when se.id is not null then json_build_object(
+                              'id', se.id, 'round', se.round, 'matchday', se.matchday,
+                              'bestOf', se.best_of) end)
+                          order by m.match_number), '[]')
+                from matches m
+                left join series se on se.id = m.series_id
+                left join lateral (
+                  select min(p.team) filter (where p.side = 'A') as team_a,
                          min(p.team) filter (where p.side = 'B') as team_b
-                  from matches m join performances p on p.match_id = m.id
-                  where m.edition_id = e.id and m.is_final
-                  group by m.id
-                ) f) as finals,
+                  from performances p where p.match_id = m.id
+                ) t on true
+                where m.edition_id = e.id) as games,
                array(select distinct p.player_id from matches m join performances p on p.match_id = m.id
                      where m.edition_id = e.id order by p.player_id) as player_ids,
                array(select distinct p.player_id from matches m join performances p on p.match_id = m.id
@@ -186,7 +192,7 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         capacity: edition.capacity,
         archived: edition.archived,
         matchIds: edition.match_ids,
-        finals: edition.finals,
+        games: edition.games,
         playerIds: edition.player_ids,
         publishedPlayerIds: edition.published_player_ids,
         publications: publications.map(toPublicationFact),
@@ -213,7 +219,25 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
         update editions set source_file_hash = encode(sha256(convert_to(${readRows}, 'UTF8')), 'hex')
         where organization_id = ${organizationId} and id = ${editionId}`;
     },
-    async recordDraftMatch(organizationId, editionId, entry, version) {
+    async openSeries(organizationId, editionId, { round, matchday, bestOf }) {
+      const [opened] = await tx<{ id: string }[]>`
+        insert into series (organization_id, edition_id, round, matchday, best_of)
+        values (${organizationId}, ${editionId}, ${round}, ${matchday}, ${bestOf})
+        returning id`;
+      if (!opened) throw new Error('Série : écriture impossible.');
+      return opened.id;
+    },
+    async correctSeries(organizationId, editionId, { id, round, matchday, bestOf }, version) {
+      const newVersion = await bumpVersion(tx, organizationId, editionId, version);
+      await tx`
+        update series set round = ${round}, matchday = ${matchday}, best_of = ${bestOf}
+        where organization_id = ${organizationId} and id = ${id}`;
+      await tx`
+        update matches set is_final = ${round === 'grandFinal'}
+        where organization_id = ${organizationId} and series_id = ${id}`;
+      return newVersion;
+    },
+    async recordDraftMatch(organizationId, editionId, entry, seriesId, version) {
       const newVersion = await bumpVersion(tx, organizationId, editionId, version);
       const [next] = await tx<{ match_number: number }[]>`
         select coalesce(max(match_number), 0) + 1 as match_number
@@ -222,13 +246,14 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
       const matchId = crypto.randomUUID();
       const { match, performances } = matchEntryFacts(entry, { matchId, editionId, matchNumber });
       await tx`
-        insert into matches (id, organization_id, edition_id, match_number, winner_team, duration_seconds, is_final, draft)
+        insert into matches (id, organization_id, edition_id, match_number, winner_team, duration_seconds,
+                             is_final, series_id, draft)
         values (${matchId}, ${organizationId}, ${editionId}, ${matchNumber}, ${match.winnerTeam},
-                ${match.durationSeconds}, ${match.isFinal === true}, true)`;
+                ${match.durationSeconds}, ${match.isFinal === true}, ${seriesId}, true)`;
       await insertPerformances(tx, organizationId, performances);
       return { matchId, matchNumber, version: newVersion };
     },
-    async correctMatch(organizationId, editionId, matchId, entry, version) {
+    async correctMatch(organizationId, editionId, matchId, entry, seriesId, version) {
       const newVersion = await bumpVersion(tx, organizationId, editionId, version);
       // Le numéro ne s'écrit pas ici : une correction ne le change pas.
       const { match, performances } = matchEntryFacts(entry, {
@@ -241,19 +266,21 @@ function postgresEditions(tx: TransactionSql): EditionRepository {
       await tx`
         update matches
         set winner_team = ${match.winnerTeam}, duration_seconds = ${match.durationSeconds},
-            is_final = ${match.isFinal === true},
+            is_final = ${match.isFinal === true}, series_id = ${seriesId},
             mvp_player_id = case when mvp_player_id = any(${playerIds}::uuid[]) then mvp_player_id end
         where organization_id = ${organizationId} and id = ${matchId}`;
       await tx`
         delete from performances
         where organization_id = ${organizationId} and match_id = ${matchId}`;
       await insertPerformances(tx, organizationId, performances);
+      await deleteEmptySeries(tx, organizationId, editionId);
       return newVersion;
     },
     async deleteMatch(organizationId, editionId, matchId, version) {
       const newVersion = await bumpVersion(tx, organizationId, editionId, version);
       // Ses performances partent avec lui (`on delete cascade`).
       await tx`delete from matches where organization_id = ${organizationId} and id = ${matchId}`;
+      await deleteEmptySeries(tx, organizationId, editionId);
       return newVersion;
     },
     async forgetImport(organizationId, editionId) {
@@ -333,6 +360,18 @@ async function writeEventMvp(
     update publications
     set designates_event_mvp = (id is not distinct from ${eventMvp?.publicationId ?? null}::uuid)
     where organization_id = ${organizationId} and edition_id = ${editionId}`;
+}
+
+/** Supprime les séries de l'édition qui n'ont plus de manche (ADR 0074). */
+async function deleteEmptySeries(
+  tx: TransactionSql,
+  organizationId: string,
+  editionId: string,
+): Promise<void> {
+  await tx`
+    delete from series se
+    where se.organization_id = ${organizationId} and se.edition_id = ${editionId}
+      and not exists (select 1 from matches m where m.series_id = se.id)`;
 }
 
 /** Écrit les performances d'un match. */

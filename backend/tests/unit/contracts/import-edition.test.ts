@@ -22,11 +22,13 @@ describe('importEditionRequest', () => {
         unknownTeams: { NKR: 'create' },
         transfers: { [ID]: 'ignore' },
         finalMatches: [12, 13],
+        series: [{ matches: [12, 13], round: 'grandFinal', matchday: null, bestOf: 5 }],
       },
     });
 
     expect(decided.decisions?.names.baited).toEqual({ kind: 'new' });
     expect(decided.decisions?.finalMatches).toEqual([12, 13]);
+    expect(decided.decisions?.series?.[0]?.matches).toEqual([12, 13]);
   });
 
   it.each([
@@ -37,6 +39,17 @@ describe('importEditionRequest', () => {
     [
       'un numéro de finale qui n’est pas entier',
       { decisions: { names: {}, unknownTeams: {}, transfers: {}, finalMatches: [1.5] } },
+    ],
+    [
+      'une série sans match',
+      {
+        decisions: {
+          names: {},
+          unknownTeams: {},
+          transfers: {},
+          series: [{ matches: [], round: null, matchday: null }],
+        },
+      },
     ],
     ['aucune ligne', { rows: [] }],
     ['un numéro de ligne nul', { rows: [{ line: 0, cells: {} }] }],

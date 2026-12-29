@@ -5,6 +5,7 @@ import type {
   Matchup,
   Prestige,
   PublicationFact,
+  SeriesFact,
 } from '../domain/index.ts';
 
 /** Ce qu'une commande change d'une édition, hors faits de jeu. */
@@ -20,8 +21,8 @@ export interface EditionState {
   readonly archived: boolean;
   /** Ses matchs, publiés ou en brouillon. */
   readonly matchIds: readonly string[];
-  /** Ses matchs déjà marqués comme finale, publiés ou en brouillon, et leur affiche. */
-  readonly finals: readonly FinalMatch[];
+  /** Les mêmes matchs, vus comme des manches (ADR 0074). */
+  readonly games: readonly EditionGame[];
   /** Date ISO de la clôture, ou null si l'édition n'est pas clôturée (ADR 0013). */
   readonly closedAt: string | null;
   /** Les matchs de l'édition encore en brouillon (ADR 0012). */
@@ -38,10 +39,16 @@ export interface EditionState {
   readonly seasonClosed: boolean;
 }
 
-/** Un match marqué comme finale : les deux équipes qu'il oppose. */
-export interface FinalMatch {
+/** Un match de l'édition, vu comme une manche : son affiche, son vainqueur et sa série. */
+export interface EditionGame {
   readonly matchId: string;
+  readonly matchNumber: number;
   readonly teams: Matchup;
+  readonly winnerTeam: string;
+  /** Une manche de la finale. */
+  readonly isFinal: boolean;
+  /** Null pour un match saisi sans série. */
+  readonly series: SeriesFact | null;
 }
 
 /** Un MVP de soirée choisi sans publier (ADR 0050). */
@@ -118,31 +125,53 @@ export interface EditionRepository {
   ): Promise<{ readonly publicationId: string; readonly version: number }>;
   /**
    * Enregistre ce match en brouillon (ADR 0012), après les autres matchs de
-   * l'édition, si elle est encore à `version`. Rend le match, son numéro et la
-   * nouvelle version.
+   * l'édition, dans cette série s'il en a une, si elle est encore à `version`. Rend
+   * le match, son numéro et la nouvelle version.
    */
   recordDraftMatch(
     organizationId: string,
     editionId: string,
     match: MatchEntry,
+    seriesId: string | null,
     version: number,
   ): Promise<{ readonly matchId: string; readonly matchNumber: number; readonly version: number }>;
   /**
-   * Remplace la feuille de ce match de l'édition, si elle est encore à
+   * Remplace la feuille et la série de ce match de l'édition, si elle est encore à
    * `version` : il garde son identifiant, son numéro et sa publication, et son
-   * MVP du match (v1) si celui-ci y joue encore (ADR 0049). Rend la nouvelle version.
+   * MVP du match (v1) si celui-ci y joue encore (ADR 0049). La série qu'il quitte
+   * disparaît si c'était sa dernière manche. Rend la nouvelle version.
    */
   correctMatch(
     organizationId: string,
     editionId: string,
     matchId: string,
     match: MatchEntry,
+    seriesId: string | null,
     version: number,
   ): Promise<number>;
   /**
-   * Supprime ce match de l'édition et ses performances, si elle est encore à
-   * `version`. Les autres matchs et les publications ne changent pas. Rend la
-   * nouvelle version.
+   * Ouvre une série dans l'édition, sans manche encore, et rend son identifiant. La version
+   * ne change pas : la manche écrite ensuite l'avance.
+   */
+  openSeries(
+    organizationId: string,
+    editionId: string,
+    series: Omit<SeriesFact, 'id'>,
+  ): Promise<string>;
+  /**
+   * Remplace le tour, la journée et le format de cette série, si l'édition est encore à
+   * `version`, et marque ou démarque ses manches comme finale. Rend la nouvelle version.
+   */
+  correctSeries(
+    organizationId: string,
+    editionId: string,
+    series: SeriesFact,
+    version: number,
+  ): Promise<number>;
+  /**
+   * Supprime ce match de l'édition et ses performances, et sa série si c'était sa
+   * dernière manche, si l'édition est encore à `version`. Les autres matchs et les
+   * publications ne changent pas. Rend la nouvelle version.
    */
   deleteMatch(
     organizationId: string,

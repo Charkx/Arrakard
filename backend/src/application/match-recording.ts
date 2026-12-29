@@ -1,9 +1,9 @@
 import {
   currentTeamText,
-  finalConflict,
   isExternal,
   isSameTeam,
   matchEntryProblems,
+  matchupConflict,
   teamsAreRosters,
   type EditionType,
   type MatchEntry,
@@ -102,14 +102,14 @@ export async function checkEntries(
 
 /**
  * Refuse une finale qui n'oppose pas toujours les deux mêmes équipes
- * (ADR 0047), en comptant `finals`, les matchs déjà marqués de l'édition. Une
+ * (ADR 0047), en comptant les matchs déjà marqués parmi `games`. Une
  * équipe renommée entre deux manches reste la même (ADR 0068).
  * `advice` dit à l'admin comment s'en sortir.
  */
 export async function checkFinal(
   { teams }: Repositories,
   organizationId: string,
-  { type, finals }: Pick<EditionState, 'type' | 'finals'>,
+  { type, games }: Pick<EditionState, 'type' | 'games'>,
   entries: readonly Pick<MatchEntry, 'teams' | 'isFinal'>[],
   advice?: string,
 ): Promise<void> {
@@ -121,9 +121,10 @@ export async function checkFinal(
     currentTeamText(known, type, a),
     currentTeamText(known, type, b),
   ];
-  const conflict = finalConflict([...finals.map((final) => final.teams), ...added].map(current));
+  const marked = games.filter((game) => game.isFinal).map((game) => game.teams);
+  const conflict = matchupConflict([...marked, ...added].map(current));
   if (conflict === null) return;
-  const matchups = conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');
+  const matchups = conflictText(conflict);
   throw new CommandRejected(
     'conflict',
     [`La finale oppose toujours les deux mêmes équipes : ${matchups}.`, advice]
@@ -131,3 +132,7 @@ export async function checkFinal(
       .join(' '),
   );
 }
+
+/** « Noxus – Ionia, mais aussi Noxus – Zaun » : deux affiches là où il n'en faut qu'une. */
+export const conflictText = (conflict: readonly [Matchup, Matchup]): string =>
+  conflict.map((teams) => teams.join(' – ')).join(', mais aussi ');

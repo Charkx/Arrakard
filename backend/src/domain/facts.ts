@@ -1,5 +1,6 @@
 import type { MatchResult, Role } from './performance.ts';
 import type { RatingRulesName } from './rating/rules.ts';
+import type { BestOf, Round } from './series/series.ts';
 import type { ScoringRules } from './standings/event-standings.ts';
 import type { NamedPermanentTeam } from './team/permanent.ts';
 
@@ -46,6 +47,19 @@ export interface EditionFact {
   readonly arrakisWon?: boolean;
 }
 
+/**
+ * Une série saisie (glossaire, ADR 0074). Son score, son vainqueur et ses équipes se lisent dans
+ * ses manches (`toSeries`).
+ */
+export interface SeriesFact {
+  readonly id: string;
+  /** Son tour dans la phase finale ; null en dehors. */
+  readonly round: Round | null;
+  /** Sa journée, dans une ligue ; null si l'admin ne l'a pas dite. */
+  readonly matchday: number | null;
+  readonly bestOf: BestOf;
+}
+
 export interface MatchFact {
   readonly id: string;
   readonly editionId: string;
@@ -55,6 +69,10 @@ export interface MatchFact {
   /** Une manche de la finale (glossaire). */
   readonly isFinal?: boolean;
   readonly mvpPlayerId?: string;
+  /** La journée que la v1 a écrite sur le match. */
+  readonly matchday?: number;
+  /** La série dont il est une manche ; absente d'un match saisi sans série (ADR 0074). */
+  readonly series?: SeriesFact;
 }
 
 export interface PerformanceFact {

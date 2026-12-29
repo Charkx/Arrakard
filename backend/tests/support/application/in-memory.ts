@@ -9,6 +9,7 @@ import {
   type RatingRules,
   type RatingRulesName,
   type SeasonFact,
+  type SeriesFact,
   type TeamFact,
 } from '#domain/index.ts';
 import {
@@ -68,6 +69,8 @@ interface StoredOrganization {
   /** Ce qu'un admin a saisi des éditions, hors faits de jeu. */
   readonly editionRecords: Map<string, EditionRecord>;
   readonly drafts: Map<string, DraftMatch>;
+  /** Les séries ouvertes ; comme en base, une série sans manche n'est lue par personne. */
+  readonly series: Map<string, SeriesFact>;
   readonly seasons: Map<string, StoredSeason>;
   readonly teams: Map<string, TeamRecord>;
   /** Les passages, par joueur, du plus ancien au plus récent. */
@@ -178,6 +181,18 @@ export interface InMemoryStore extends RecomputePorts {
   readonly unitOfWork: UnitOfWork;
 }
 
+/** Le match dans cette série ; sans série, tel quel. */
+function withSeries(
+  { series }: StoredOrganization,
+  match: MatchFact,
+  seriesId: string | null,
+): MatchFact {
+  if (seriesId === null) return match;
+  const found = series.get(seriesId);
+  if (!found) throw new Error(`Série ${seriesId} introuvable.`);
+  return { ...match, series: found };
+}
+
 export function inMemoryStore(): InMemoryStore {
   const organizations = new Map<string, StoredOrganization>();
   const discordIdentities = new Map<string, DiscordAccount>();
@@ -282,9 +297,14 @@ export function inMemoryStore(): InMemoryStore {
           capacity: record.capacity,
           archived: record.archived,
           matchIds: matches.map((m) => m.id),
-          finals: matches
-            .filter((m) => m.isFinal === true)
-            .map((m) => ({ matchId: m.id, teams: [teamOf(m.id, 'A'), teamOf(m.id, 'B')] })),
+          games: matches.map((m) => ({
+            matchId: m.id,
+            matchNumber: m.matchNumber,
+            winnerTeam: m.winnerTeam,
+            teams: [teamOf(m.id, 'A'), teamOf(m.id, 'B')],
+            isFinal: m.isFinal === true,
+            series: m.series ?? null,
+          })),
           playerIds: playerIdsOf(organization, editionId),
           publishedPlayerIds: playerIdsOf({ ...organization, drafts: new Map() }, editionId),
           publications: organization.facts.publications.filter((p) => p.editionId === editionId),
@@ -308,7 +328,35 @@ export function inMemoryStore(): InMemoryStore {
         find(organizationId).imports.set(readRows, editionId);
         return Promise.resolve();
       },
-      recordDraftMatch(organizationId, editionId, entry, version) {
+      openSeries(organizationId, _editionId, { round, matchday, bestOf }) {
+        const id = crypto.randomUUID();
+        find(organizationId).series.set(id, { id, round, matchday, bestOf });
+        return Promise.resolve(id);
+      },
+      correctSeries(organizationId, editionId, series, version) {
+        return Promise.resolve().then(() => {
+          const organization = find(organizationId);
+          const newVersion = bump(organization, editionId, version);
+          organization.series.set(series.id, series);
+          const corrected = ({ isFinal: _isFinal, ...match }: MatchFact): MatchFact => ({
+            ...match,
+            series,
+            ...(series.round === 'grandFinal' && { isFinal: true }),
+          });
+          const isOwn = (match: MatchFact) => match.series?.id === series.id;
+          for (const [id, draft] of organization.drafts) {
+            if (isOwn(draft.match)) {
+              organization.drafts.set(id, { ...draft, match: corrected(draft.match) });
+            }
+          }
+          organization.facts = {
+            ...organization.facts,
+            matches: organization.facts.matches.map((m) => (isOwn(m) ? corrected(m) : m)),
+          };
+          return newVersion;
+        });
+      },
+      recordDraftMatch(organizationId, editionId, entry, seriesId, version) {
         return Promise.resolve().then(() => {
           const organization = find(organizationId);
           const newVersion = bump(organization, editionId, version);
@@ -320,14 +368,19 @@ export function inMemoryStore(): InMemoryStore {
             .map((m) => m.matchNumber);
           const matchNumber = Math.max(0, ...numbers) + 1;
           const matchId = crypto.randomUUID();
-          organization.drafts.set(
+          const { match, performances } = matchEntryFacts(entry, {
             matchId,
-            matchEntryFacts(entry, { matchId, editionId, matchNumber }),
-          );
+            editionId,
+            matchNumber,
+          });
+          organization.drafts.set(matchId, {
+            match: withSeries(organization, match, seriesId),
+            performances,
+          });
           return { matchId, matchNumber, version: newVersion };
         });
       },
-      correctMatch(organizationId, editionId, matchId, entry, version) {
+      correctMatch(organizationId, editionId, matchId, entry, seriesId, version) {
         return Promise.resolve().then(() => {
           const organization = find(organizationId);
           const newVersion = bump(organization, editionId, version);
@@ -336,11 +389,12 @@ export function inMemoryStore(): InMemoryStore {
           const current = draft?.match ?? facts.matches.find((m) => m.id === matchId);
           if (!current) throw new Error(`Match ${matchId} introuvable.`);
           const { matchNumber, mvpPlayerId } = current;
-          const { match, performances } = matchEntryFacts(entry, {
+          const { match: sheet, performances } = matchEntryFacts(entry, {
             matchId,
             editionId,
             matchNumber,
           });
+          const match = withSeries(organization, sheet, seriesId);
           const mvpStillPlays = performances.some((p) => p.playerId === mvpPlayerId);
           const corrected = {
             match: mvpPlayerId && mvpStillPlays ? { ...match, mvpPlayerId } : match,
@@ -940,6 +994,7 @@ export function inMemoryStore(): InMemoryStore {
           ]),
         ),
         drafts: new Map(),
+        series: new Map(),
         imports: new Map(),
         seasons: new Map(
           facts.seasons.map((s, i) => [
@@ -1067,6 +1122,7 @@ export function inMemoryStore(): InMemoryStore {
         durationSeconds: match.durationSeconds,
         draft: draft !== undefined,
         isFinal: match.isFinal === true,
+        series: match.series ?? null,
         mvpPlayerId: match.mvpPlayerId ?? null,
         performances,
       };

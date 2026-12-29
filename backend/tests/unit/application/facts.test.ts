@@ -41,6 +41,27 @@ describe('toFacts', () => {
     expect(facts.players).toContainEqual({ id: ZEPHYR_ID, nickname: 'Zéphyr' });
   });
 
+  it('donne à un match sa série et la journée que la v1 a écrite, s’il en a', () => {
+    const [match] = FIXTURE_ROWS.matches;
+    if (!match) throw new Error('Le jeu d’essai a un match.');
+    const series = { series_round: null, series_matchday: 4, best_of: 3 } as const;
+
+    const { matches } = toFacts({
+      ...FIXTURE_ROWS,
+      matches: [
+        { ...match, matchday: null, series_id: 's-1', ...series },
+        { ...match, matchday: 2, series_id: null, best_of: null },
+      ],
+    });
+
+    expect(matches[0]).toMatchObject({
+      series: { id: 's-1', round: null, matchday: 4, bestOf: 3 },
+    });
+    expect(matches[0]).not.toHaveProperty('matchday');
+    expect(matches[1]).toMatchObject({ matchday: 2 });
+    expect(matches[1]).not.toHaveProperty('series');
+  });
+
   it('dit d’une saison clôturée son heure, ou qu’on ne la connaît pas', () => {
     const season = { id: 's1', status: 'closed' as const };
     const closedAt = new Date('2026-06-30T18:00:00.000Z');

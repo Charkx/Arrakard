@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { editionAtVersion } from './edition.ts';
+import { seriesChoice } from './series.ts';
 
 const count = z.int().min(0).max(100_000);
 
@@ -27,6 +28,8 @@ export const recordMatchRequest = editionAtVersion.extend({
   teams: z.tuple([z.string().trim().min(1).max(40), z.string().trim().min(1).max(40)]),
   /** Le match fait partie de la finale ; absent, il n'en fait pas partie (ADR 0047). */
   isFinal: z.boolean().optional(),
+  /** Sa série ; absente, il n'en a pas, et une correction garde la sienne (ADR 0074). */
+  series: seriesChoice.optional(),
   lines: z
     .array(
       z.strictObject({
