@@ -1,0 +1,2003 @@
+/* Les styles du site au 2026-12-29, recopiés ici pour que la maquette ne change pas avec lui.
+   Dans l'ordre : les jetons de `frontend/src/styles.css`, puis les briques de `frontend/src/shared/`. */
+:root {
+  /* Surfaces */
+  --surface-page: #060310;
+  --surface: #0d0b1e;
+  --surface-raised: #1a1634;
+  --surface-inset: #0a091a;
+  --line: #272247;
+  --line-strong: #6a62c0;
+
+  /* Encre */
+  --ink: #ffffff;
+  --ink-2: #bebbd0;
+  --ink-3: #8f8ba6;
+
+  /* Marque et accent : la lavande remplace l'or comme accent */
+  --brand-violet: #7f77dd;
+  --brand-violet-text: #a09aea;
+  /* Le violet sous un texte blanc : assez sombre pour 4,5:1 (4,8), et au survol davantage. */
+  --brand-violet-button: color-mix(in srgb, var(--brand-violet) 87%, var(--surface-page));
+  --brand-violet-button-hover: color-mix(in srgb, var(--brand-violet) 76%, var(--surface-page));
+  --accent: #b7b1f0;
+  --accent-hover: #cecbf6;
+  --on-accent: #16112e;
+  --brand-gold: #ef9f27;
+  --on-gold: #1a1004;
+  --brand-teal: #5dcaa5;
+  --brand-coral: #d85a30;
+
+  /* Signal */
+  --positive: #5dcaa5;
+  --negative: #f0997b;
+  --focus: #a09aea;
+
+  /* Paliers */
+  --tier-elite: #7f77dd;
+  --tier-elite-text: #a09aea;
+  --tier-gold: #ef9f27;
+  --tier-gold-text: #f7c46a;
+  --tier-silver: #c0c8d0;
+  --tier-silver-text: #e8edf2;
+  --tier-bronze: #cd7f32;
+  --tier-bronze-text: #e6a663;
+
+  /* Services tiers */
+  --discord: #5865f2;
+  --twitch: #9146ff;
+
+  /* Ombres : plus de néomorphisme */
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 26px 44px rgba(0, 0, 0, 0.7);
+  --shadow-block: 0 18px 40px -20px rgba(0, 0, 0, 0.75);
+  --shadow-inset: inset 0 0 0 1px var(--line);
+
+  /* Rayons */
+  --radius-block: 2px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 100px;
+
+  /* Espaces et tailles */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --size-touch: 44px;
+  --size-content: 1240px;
+
+  /* Barres du site : ce que la page leur réserve, en haut et en bas */
+  --navbar-height: 64px;
+  --bottom-bar-height: 0px;
+  --site-gutter-left: max(
+    var(--space-4),
+    env(safe-area-inset-left, 0px),
+    calc((100% - var(--size-content)) / 2)
+  );
+  --site-gutter-right: max(
+    var(--space-4),
+    env(safe-area-inset-right, 0px),
+    calc((100% - var(--size-content)) / 2)
+  );
+
+  /* Polices : Bebas Neue pour les titres et les chiffres (spike #78), DM Sans pour le reste */
+  --font-display: 'Bebas Neue', 'DM Sans', Arial, sans-serif;
+  --font-sans: 'DM Sans', Arial, system-ui, sans-serif;
+
+  --z-nav: 100;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  color-scheme: dark;
+}
+
+@media (max-width: 599px) {
+  :root {
+    /* Un lien de 44 px, 4 px autour, le filet, et la zone du geste d'accueil des téléphones. */
+    --bottom-bar-height: calc(
+      var(--size-touch) + 2 * var(--space-1) + 1px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+/* === components/player-card.css === */
+/* ══════════════════════════════════════════════════════════════════════════
+   Carte joueur — reprise telle quelle de la v1 (PlayerCardHero.css).
+   Couleurs par palier, ambiance désert. Polices : celle des titres (nom,
+   note) et celle du texte (libellés).
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.pch-host {
+  display: inline-block;
+}
+.pch-stage {
+  perspective: 1500px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Hors de l'écran : les animations attendent, et reprennent où elles en étaient. */
+.pch-paused *,
+.pch-paused *::before,
+.pch-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* Figée, dans une rangée : comme la maquette, rien ne bouge. */
+.pch-static,
+.pch-static *,
+.pch-static *::before,
+.pch-static *::after {
+  animation: none !important;
+}
+
+.pch-frame {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --pointer: 0;
+  width: 320px;
+  height: 532px;
+  position: relative;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.28s ease;
+  transform-style: preserve-3d;
+  filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 26px color-mix(in srgb, var(--card-tier) 40%, transparent));
+}
+
+/* ── Palette + formes par palier ─────────────────────────────────────────── */
+/* --card-tier : couleur du palier · --card-tier-light : sa teinte claire, celle
+   du texte · --glow : lueur. Les deux premières viennent des jetons de palier
+   de la charte (--tier-*) ; la lueur et le fond restent propres à la carte.
+   Noms propres à la carte, pour ne pas masquer le jeton --accent de la charte. */
+
+.pch-frame[data-rank='bronze'] {
+  --card-tier: var(--tier-bronze);
+  --card-tier-light: var(--tier-bronze-text);
+  --glow: #a9621f;
+  --bg1: #241710;
+  --bg2: #100a06;
+  --clip: polygon(
+    20px 0,
+    calc(100% - 20px) 0,
+    100% 20px,
+    100% calc(100% - 20px),
+    calc(100% - 20px) 100%,
+    20px 100%,
+    0 calc(100% - 20px),
+    0 20px
+  );
+  --ppclip: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  --dgA: 24px;
+  --dgB: 25px;
+  --dint: 6%;
+  --dop: 0.4;
+  --dscale: 144%;
+}
+.pch-frame[data-rank='argent'] {
+  --card-tier: var(--tier-silver);
+  --card-tier-light: var(--tier-silver-text);
+  --glow: #8b95a3;
+  --bg1: #1a1d22;
+  --bg2: #0c0e12;
+  --clip: polygon(
+    28px 0,
+    calc(100% - 28px) 0,
+    100% 28px,
+    100% calc(100% - 28px),
+    calc(100% - 28px) 100%,
+    28px 100%,
+    0 calc(100% - 28px),
+    0 28px
+  );
+  --ppclip: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+  --dgA: 18px;
+  --dgB: 19px;
+  --dint: 9%;
+  --dop: 0.5;
+  --dscale: 152%;
+}
+.pch-frame[data-rank='or'] {
+  --card-tier: var(--tier-gold);
+  --card-tier-light: var(--tier-gold-text);
+  --glow: #c87e10;
+  --bg1: #241b0c;
+  --bg2: #100b05;
+  --clip: polygon(
+    26px 0,
+    calc(100% - 26px) 0,
+    100% 26px,
+    100% calc(50% - 22px),
+    calc(100% - 8px) 50%,
+    100% calc(50% + 22px),
+    100% calc(100% - 26px),
+    calc(100% - 26px) 100%,
+    26px 100%,
+    0 calc(100% - 26px),
+    0 calc(50% + 22px),
+    8px 50%,
+    0 calc(50% - 22px),
+    0 26px
+  );
+  --ppclip: polygon(
+    30% 0,
+    70% 0,
+    100% 30%,
+    100% 44%,
+    92% 50%,
+    100% 56%,
+    100% 70%,
+    70% 100%,
+    30% 100%,
+    0 70%,
+    0 56%,
+    8% 50%,
+    0 44%,
+    0 30%
+  );
+  --dgA: 13px;
+  --dgB: 14px;
+  --dint: 13%;
+  --dop: 0.62;
+  --dscale: 160%;
+}
+.pch-frame[data-rank='elite'] {
+  --card-tier: var(--tier-elite);
+  --card-tier-light: var(--tier-elite-text);
+  --glow: #534ab7;
+  --ibad: #54d6ff;
+  --bg1: #16142a;
+  --bg2: #0a0814;
+  --clip: polygon(
+    28px 0,
+    calc(50% - 42px) 0,
+    50% 11px,
+    calc(50% + 42px) 0,
+    calc(100% - 28px) 0,
+    100% 28px,
+    100% calc(50% - 24px),
+    calc(100% - 9px) 50%,
+    100% calc(50% + 24px),
+    100% calc(100% - 28px),
+    calc(100% - 28px) 100%,
+    calc(50% + 42px) 100%,
+    50% calc(100% - 11px),
+    calc(50% - 42px) 100%,
+    28px 100%,
+    0 calc(100% - 28px),
+    0 calc(50% + 24px),
+    9px 50%,
+    0 calc(50% - 24px),
+    0 28px
+  );
+  --ppclip: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  --dgA: 9px;
+  --dgB: 10px;
+  --dint: 17%;
+  --dop: 0.75;
+  --dscale: 170%;
+}
+
+/* ── Coque + intérieur ───────────────────────────────────────────────────── */
+.pch-card {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--card-tier) 78%, transparent),
+    color-mix(in srgb, var(--card-tier-light) 40%, transparent) 55%,
+    color-mix(in srgb, var(--card-tier) 50%, transparent)
+  );
+}
+.pch-inner {
+  position: absolute;
+  inset: 1.5px;
+  clip-path: var(--clip);
+  overflow: hidden;
+}
+
+.pch-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(140% 120% at 50% -10%, var(--surface) 0, var(--surface-inset) 74%);
+}
+/* ── Fonds au choix (ADR 0055) ── repris de la v1, en dégradés. Leurs couleurs sont
+   opaques et sombres : `styles.test.ts` vérifie que le texte reste lisible sur la plus
+   claire. Un voile sous le palier, le titre et les chiffres garde leur contraste. */
+.pch-frame[data-background='desert'] .pch-bg {
+  background: linear-gradient(160deg, #52340f 0, #35200c 46%, #150d06 100%);
+}
+.pch-frame[data-background='spice_storm'] .pch-bg {
+  background: conic-gradient(
+    from 210deg at 50% 38%,
+    #5a2314,
+    #2a120c 22%,
+    #4d300e 45%,
+    #1c0d0a 70%,
+    #5a2314
+  );
+}
+.pch-frame[data-background='void'] .pch-bg {
+  background: radial-gradient(90% 60% at 50% 34%, #472679 0, #1d0f3a 52%, #05030c 100%);
+}
+.pch-frame[data-background='champion'] .pch-bg {
+  background: repeating-conic-gradient(from 0deg at 50% 36%, #4a350b 0 9deg, #221a09 9deg 18deg);
+}
+.pch-frame[data-background='neon_city'] .pch-bg {
+  background: linear-gradient(145deg, #4a1f70 0, #14163a 48%, #0b4643 100%);
+}
+.pch-frame[data-background] .pch-tier {
+  background: color-mix(in srgb, var(--surface-inset) 70%, transparent);
+}
+.pch-frame[data-background] .pch-title {
+  padding: 3px 12px;
+  background: color-mix(in srgb, var(--surface-inset) 60%, transparent);
+}
+.pch-frame[data-background] .pch-statpanel {
+  background: color-mix(in srgb, var(--surface-inset) 85%, transparent);
+}
+.pch-dunes {
+  position: absolute;
+  inset: 0;
+  opacity: var(--dop);
+  background: repeating-radial-gradient(
+    ellipse var(--dscale) 78% at 50% 122%,
+    transparent 0 var(--dgA),
+    color-mix(in srgb, var(--card-tier) var(--dint), transparent) var(--dgA) var(--dgB)
+  );
+}
+.pch-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.85;
+  background:
+    radial-gradient(1.8px 1.8px at 18% 16%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 68% 11%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.4px 1.4px at 42% 7%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.9px 1.9px at 86% 22%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 30% 26%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.6px 1.6px at 10% 44%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.4px 1.4px at 92% 40%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1.9px 1.9px at 24% 62%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 80% 58%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.6px 1.6px at 50% 74%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1.4px 1.4px at 70% 84%, rgba(255, 255, 255, 0.8), transparent);
+}
+.pch-spice {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  opacity: 0.45;
+  background: radial-gradient(
+    85% 42% at 50% 114%,
+    color-mix(in srgb, var(--glow) 60%, transparent),
+    transparent 70%
+  );
+}
+.pch-bevel {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip);
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.2),
+    transparent 26%,
+    transparent 72%,
+    rgba(0, 0, 0, 0.32)
+  );
+}
+
+/* ── Effets ambiants par palier ──────────────────────────────────────────── */
+.pch-dust,
+.pch-wind,
+.pch-glitter,
+.pch-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Bronze — poussière qui dérive */
+.pch-dust {
+  mix-blend-mode: soft-light;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--card-tier-light) 40%, transparent) 0.5px,
+    transparent 1.6px
+  );
+  background-size: 7px 7px;
+  animation: pch-drift 22s linear infinite;
+}
+.pch-frame[data-rank='bronze'] .pch-dust {
+  opacity: 0.5;
+}
+@keyframes pch-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 170px 46px;
+  }
+}
+
+/* Argent — vent de sable */
+.pch-wind {
+  mix-blend-mode: screen;
+  background: repeating-linear-gradient(
+    115deg,
+    transparent 0 15px,
+    rgba(222, 230, 240, 0.13) 15px 16px
+  );
+  animation: pch-wind 5.5s linear infinite;
+}
+.pch-frame[data-rank='argent'] .pch-wind {
+  opacity: 0.55;
+}
+@keyframes pch-wind {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 128px -60px;
+  }
+}
+
+/* Or — scintillement d'épice + pulsation */
+.pch-glitter b {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    #fff 0,
+    color-mix(in srgb, var(--card-tier) 85%, #fff) 45%,
+    transparent 72%
+  );
+  animation: pch-tw 2.6s ease-in-out infinite;
+}
+.pch-frame[data-rank='or'] .pch-glitter {
+  opacity: 1;
+}
+.pch-frame[data-rank='or'] .pch-spice {
+  animation: pch-gpulse 4.2s ease-in-out infinite;
+}
+@keyframes pch-tw {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+@keyframes pch-gpulse {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+/* Élite — braises montantes + prisme + glow pulse */
+.pch-embers b {
+  position: absolute;
+  bottom: -12px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card-tier-light) 80%, #fff);
+  opacity: 0;
+  filter: blur(0.4px);
+  animation: pch-rise linear infinite;
+}
+.pch-frame[data-rank='elite'] .pch-embers {
+  opacity: 1;
+}
+@keyframes pch-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.55;
+  }
+  88% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(-560px) translateX(12px);
+    opacity: 0;
+  }
+}
+
+.pch-prism {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(120, 180, 255, 0.28),
+    rgba(180, 140, 255, 0.28) 14%,
+    rgba(120, 255, 220, 0.28) 28%,
+    rgba(120, 180, 255, 0.28) 42%
+  );
+  background-size: 220% 220%;
+  background-position: calc(var(--mx) * -1.4) calc(var(--my) * -1.4);
+}
+.pch-frame[data-rank='elite'] .pch-prism {
+  opacity: calc(0.18 + var(--pointer) * 0.4);
+}
+.pch-frame[data-rank='elite'] {
+  animation: pch-epulse 3.6s ease-in-out infinite;
+}
+@keyframes pch-epulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.7))
+      drop-shadow(0 0 24px color-mix(in srgb, var(--glow) 45%, transparent));
+  }
+  50% {
+    filter: drop-shadow(0 26px 44px rgba(0, 0, 0, 0.7))
+      drop-shadow(0 0 46px color-mix(in srgb, var(--glow) 80%, transparent));
+  }
+}
+
+/* Sheen (foil) — continu, dès Argent */
+.pch-sheen {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 42%;
+  height: 140%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: rotate(18deg) translateX(-340%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  animation: pch-sheen 4.6s linear infinite;
+}
+.pch-frame[data-rank='argent'] .pch-sheen {
+  opacity: 0.5;
+}
+.pch-frame[data-rank='or'] .pch-sheen {
+  opacity: 0.6;
+  animation-duration: 4s;
+}
+.pch-frame[data-rank='elite'] .pch-sheen {
+  opacity: 0.7;
+  animation-duration: 3.6s;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+}
+@keyframes pch-sheen {
+  from {
+    transform: rotate(18deg) translateX(-340%);
+  }
+  to {
+    transform: rotate(18deg) translateX(660%);
+  }
+}
+
+/* Glare qui suit le pointeur */
+.pch-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: calc(var(--pointer) * 0.45);
+  transition: opacity 0.3s;
+  mix-blend-mode: overlay;
+  background: radial-gradient(
+    140px 140px at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.5),
+    transparent 60%
+  );
+}
+
+/* ── Hover signatures ────────────────────────────────────────────────────── */
+.pch-ring {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--clip);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  box-shadow:
+    inset 0 0 26px -4px color-mix(in srgb, var(--card-tier-light) 72%, transparent),
+    inset 0 0 3px color-mix(in srgb, var(--card-tier-light) 85%, transparent);
+}
+.pch-frame:hover .pch-ring {
+  opacity: 1;
+}
+
+.pch-beam,
+.pch-gust,
+.pch-flare,
+.pch-ripple {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+/* Argent — faisceau */
+.pch-beam {
+  top: -10%;
+  left: 0;
+  width: 30%;
+  height: 140%;
+  mix-blend-mode: screen;
+  transform: rotate(18deg) translateX(-220%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+}
+.pch-frame[data-rank='argent']:hover .pch-beam {
+  animation: pch-beam 0.7s ease-out;
+}
+@keyframes pch-beam {
+  0% {
+    opacity: 0;
+    transform: rotate(18deg) translateX(-220%);
+  }
+  28% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(18deg) translateX(440%);
+  }
+}
+/* Bronze — bourrasque */
+.pch-gust {
+  inset: 0;
+  mix-blend-mode: soft-light;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--card-tier-light) 50%, transparent),
+    transparent
+  );
+  background-size: 200% 100%;
+}
+.pch-frame[data-rank='bronze']:hover .pch-gust {
+  animation: pch-gust 0.9s ease-out;
+}
+@keyframes pch-gust {
+  0% {
+    opacity: 0;
+    background-position: 120% 0;
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    background-position: -40% 0;
+  }
+}
+/* Or — éclat d'épice */
+.pch-flare {
+  inset: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    60% 50% at 50% 54%,
+    color-mix(in srgb, var(--card-tier-light) 72%, #fff),
+    transparent 70%
+  );
+}
+.pch-frame[data-rank='or']:hover .pch-flare {
+  animation: pch-flare 0.85s ease-out;
+}
+@keyframes pch-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+/* Élite — onde de bouclier */
+.pch-ripple {
+  left: 50%;
+  top: 52%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--ibad, var(--card-tier-light)) 80%, #fff);
+  mix-blend-mode: screen;
+}
+.pch-frame[data-rank='elite']:hover .pch-ripple {
+  animation: pch-ripple 0.9s ease-out;
+}
+@keyframes pch-ripple {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(7);
+  }
+}
+
+/* ── HUD + rivets ────────────────────────────────────────────────────────── */
+.pch-hud span {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  opacity: 0.5;
+  transition: all 0.3s ease;
+  border: 1.5px solid color-mix(in srgb, var(--card-tier-light) 70%, #fff);
+}
+.pch-hud .tl {
+  top: 15px;
+  left: 15px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.pch-hud .tr {
+  top: 15px;
+  right: 15px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.pch-hud .bl {
+  bottom: 15px;
+  left: 15px;
+  border-right: 0;
+  border-top: 0;
+}
+.pch-hud .br {
+  bottom: 15px;
+  right: 15px;
+  border-left: 0;
+  border-top: 0;
+}
+.pch-frame:not(.pch-static):hover .pch-hud .tl {
+  top: 10px;
+  left: 10px;
+}
+.pch-frame:not(.pch-static):hover .pch-hud .tr {
+  top: 10px;
+  right: 10px;
+}
+.pch-frame:not(.pch-static):hover .pch-hud .bl {
+  bottom: 10px;
+  left: 10px;
+}
+.pch-frame:not(.pch-static):hover .pch-hud .br {
+  bottom: 10px;
+  right: 10px;
+}
+
+.pch-rivets b {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(0, 0, 0, 0.5));
+  opacity: 0.8;
+  z-index: 5;
+  transition:
+    opacity 0.3s,
+    filter 0.3s;
+}
+.pch-rivets .p1 {
+  top: 20px;
+  left: 20px;
+}
+.pch-rivets .p2 {
+  top: 20px;
+  right: 20px;
+}
+.pch-rivets .p3 {
+  bottom: 20px;
+  left: 20px;
+}
+.pch-rivets .p4 {
+  bottom: 20px;
+  right: 20px;
+}
+.pch-frame:not(.pch-static):hover .pch-rivets b {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--card-tier-light) 80%, transparent));
+}
+
+/* ── Contenu ─────────────────────────────────────────────────────────────── */
+.pch-content {
+  position: absolute;
+  inset: 0;
+  padding: 22px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  z-index: 4;
+}
+
+.pch-topbar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.pch-tier {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--card-tier-light);
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--card-tier) 16%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 30%, transparent);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.pch-team {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+  padding: 6px 9px;
+  background: color-mix(in srgb, var(--surface-inset) 60%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 22%, transparent);
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}
+
+.pch-nameplate {
+  margin-top: 10px;
+  padding: 6px 0;
+  text-align: center;
+  position: relative;
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    100% 50%,
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0 50%
+  );
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--card-tier) 18%, transparent),
+    transparent
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 28%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--card-tier) 22%, transparent);
+}
+.pch-nm {
+  /* Un pseudo trop long s'arrête sur « … » ; le nom entier est dans le titre.
+     Même règle que la brique PlayerName (identity.css). */
+  display: block;
+  overflow: hidden;
+  padding: 0 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+.pch-title {
+  text-align: center;
+  max-width: 100%;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--card-tier-light);
+}
+
+/* Bloc central : OVR + PP + rail regroupés avec le titre,
+   l'ensemble centré verticalement dans l'espace disponible. */
+/* justify-content:flex-start → la zone PP est ancrée en haut, sa position (et
+   celle de la note/OVR) ne dépend donc PAS de la présence du titre,
+   qui se place dessous. Les positions PP + note restent fixes d'une carte à
+   l'autre. */
+.pch-mid {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+}
+.pch-ppzone {
+  position: relative;
+  width: 100%;
+  height: 198px;
+}
+.pch-ovr {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  font-family: var(--font-display);
+  font-size: 92px;
+  line-height: 0.8;
+  color: var(--ink);
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 26px color-mix(in srgb, var(--glow) 60%, transparent);
+}
+
+.pch-ppwrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -42%);
+}
+.pch-pp {
+  width: 168px;
+  height: 168px;
+  position: relative;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--glow) 42%, transparent));
+}
+.pch-ppframe {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--ppclip);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--card-tier) 86%, transparent),
+    color-mix(in srgb, var(--card-tier-light) 50%, transparent)
+  );
+}
+.pch-photo {
+  position: absolute;
+  inset: 3px;
+  clip-path: var(--ppclip);
+  background: radial-gradient(120% 120% at 50% 0%, var(--surface), var(--surface-inset));
+}
+.pch-init {
+  position: absolute;
+  inset: 3px;
+  clip-path: var(--ppclip);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 42px;
+  color: var(--card-tier-light);
+  background: radial-gradient(120% 120% at 50% 0%, var(--surface), var(--surface-inset));
+}
+.pch-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200px;
+  height: 200px;
+  transform: translate(-50%, -42%);
+  clip-path: var(--ppclip);
+  pointer-events: none;
+  opacity: 0.35;
+  filter: blur(3px);
+  background: conic-gradient(
+    from var(--mx),
+    transparent,
+    color-mix(in srgb, var(--card-tier-light) 38%, transparent),
+    color-mix(in srgb, var(--glow) 32%, transparent),
+    transparent 66%
+  );
+}
+
+.pch-rail {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 6px;
+  background: color-mix(in srgb, var(--surface-inset) 38%, transparent);
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+.pch-champ {
+  width: 36px;
+  height: 36px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--card-tier) 85%, transparent),
+    color-mix(in srgb, var(--card-tier-light) 45%, transparent)
+  );
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+}
+/* La hauteur de trois champions et des deux écarts entre eux. */
+.pch-champs-awaited {
+  height: 124px;
+}
+.pch-champ-img {
+  width: 30px;
+  height: 30px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  object-fit: cover;
+}
+.pch-champ-fb {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 8px;
+  color: var(--ink);
+}
+.pch-role {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #0c0c12;
+  padding: 6px 8px;
+  background: linear-gradient(
+    120deg,
+    var(--card-tier-light),
+    color-mix(in srgb, var(--card-tier-light) 70%, #fff)
+  );
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+.pch-role-img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+}
+.pch-role-txt {
+  font-size: 9px;
+}
+
+.pch-statpanel {
+  margin-top: auto;
+  padding: 11px 11px 9px;
+  background: color-mix(in srgb, var(--surface-inset) 45%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 16%, transparent);
+  clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.pch-stats {
+  display: flex;
+  justify-content: space-between;
+}
+.pch-stat {
+  flex: 1;
+  text-align: center;
+  position: relative;
+}
+.pch-stat + .pch-stat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: color-mix(in srgb, var(--card-tier) 24%, transparent);
+}
+.pch-stat .v {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--ink);
+}
+.pch-stat .l {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.pch-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--card-tier) 22%, transparent);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.pch-meta .c,
+.pch-brand {
+  color: var(--card-tier-light);
+  letter-spacing: 0.26em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Comme la maquette : plus aucune animation ni transition sur la carte, ni
+     inclinaison (le script ne suit plus la souris). Les effets de survol
+     apparaissent d'un coup, sans bouger. */
+  .pch-frame,
+  .pch-frame *,
+  .pch-frame *::before,
+  .pch-frame *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .pch-frame {
+    transform: none;
+  }
+}
+
+/* === components/site-bars.css === */
+/* La barre du haut, la barre du bas et le pied de page (maquette : `hub`).
+   Jetons de la charte seulement (ADR 0041). */
+
+.site {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  /* La place de la barre du bas : la fin de la page défile au-dessus d'elle. */
+  padding-bottom: var(--bottom-bar-height);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand-initial {
+  color: var(--brand-violet-text);
+}
+
+/* ── Barre du haut ── */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: var(--navbar-height);
+  padding: 0 var(--site-gutter-right) 0 var(--site-gutter-left);
+  background: color-mix(in srgb, var(--surface-page) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.navbar-links {
+  display: flex;
+  align-self: stretch;
+  gap: var(--space-1);
+}
+
+.navbar-links a,
+.bottom-bar a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 15px / 1 var(--font-sans);
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navbar-links a {
+  padding: 0 var(--space-3);
+}
+
+.navbar-links a:hover,
+.bottom-bar a:hover {
+  color: var(--ink);
+}
+
+.navbar-links a[aria-current] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--brand-violet);
+}
+
+/* Les liens touchent les bords des barres : le contour se dessine dedans. */
+.navbar-links a:focus-visible,
+.bottom-bar a:focus-visible {
+  outline-offset: -4px;
+}
+
+.navbar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--size-touch);
+  height: var(--size-touch);
+  border-radius: var(--radius-pill);
+  font: 700 14px / 1 var(--font-sans);
+  white-space: nowrap;
+}
+
+.lang-toggle {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.lang-toggle:hover {
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* Sur tablette, les quatre liens et le compte se serrent. */
+@media (max-width: 1023px) {
+  .navbar {
+    gap: var(--space-3);
+  }
+
+  .navbar-links {
+    gap: 0;
+  }
+
+  .navbar-links a {
+    padding: 0 var(--space-2);
+  }
+}
+
+/* ── Barre du bas ── sur téléphone seulement. */
+.bottom-bar {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .navbar-links {
+    display: none;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-nav);
+    display: flex;
+    height: var(--bottom-bar-height);
+    padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--surface-page) 95%, transparent);
+    border-top: 1px solid var(--line);
+  }
+
+  .bottom-bar a {
+    flex: 1;
+    min-height: var(--size-touch);
+    font-size: 13px;
+  }
+
+  .bottom-bar a[aria-current] {
+    color: var(--ink);
+    box-shadow: inset 0 2px 0 var(--brand-violet);
+  }
+}
+
+/* ── Pied de page ── */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6) var(--space-12);
+  padding: var(--space-8) var(--site-gutter-right) var(--space-8) var(--site-gutter-left);
+  border-top: 1px solid var(--line);
+  background: var(--flux-veil, transparent);
+  color: var(--ink-2);
+}
+
+.site-footer p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.site-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-footer nav a:hover {
+  color: var(--ink);
+}
+
+/* === layout/layout.css === */
+/* Briques de mise en page de la maquette V2 (HANDOFF § 6) : bloc, fil d'Ariane, titres,
+   chiffres clés, onglets. Jetons de la charte seulement (ADR 0041). */
+
+/* ── Bloc ── fond translucide qui laisse voir le fond du site, coins en équerre
+   lavande en haut à gauche et violet en bas à droite. Jamais d'en-tête de page
+   dedans. */
+.ak-block {
+  --corner: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-block);
+  background:
+    linear-gradient(var(--accent), var(--accent)) top left / var(--corner) 2px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 2px var(--corner) no-repeat,
+    linear-gradient(var(--brand-violet), var(--brand-violet)) bottom right / var(--corner) 2px
+      no-repeat,
+    linear-gradient(var(--brand-violet), var(--brand-violet)) bottom right / 2px var(--corner)
+      no-repeat,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--brand-violet) 10%, transparent),
+      color-mix(in srgb, var(--brand-violet) 2%, transparent) 70%
+    ),
+    color-mix(in srgb, var(--surface) var(--block-fill, 42%), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 16%, transparent),
+    var(--shadow-block);
+}
+
+@media (max-width: 599px) {
+  .ak-block {
+    padding: var(--space-4);
+  }
+}
+
+/* ── Fil d'Ariane ── */
+.ak-trail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--ink-3);
+}
+
+.ak-trail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.ak-trail a:hover {
+  text-decoration: underline;
+}
+
+.ak-trail [aria-current] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Titre de page ── et son lien à droite. Jamais de retour à la ligne selon la place : la
+   police de secours, plus large, en ferait un, et la page sauterait à l'arrivée de la vraie. */
+.ak-page-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+}
+
+.ak-page-title h1 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 359px) {
+  .ak-page-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ak-page-title h1 {
+    flex: none;
+  }
+}
+
+.ak-page-title a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  text-decoration: none;
+}
+
+.ak-page-title a:hover {
+  text-decoration: underline;
+}
+
+/* ── Titres ── deux niveaux, chacun avec un trait lavande à gauche. */
+.ak-section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.ak-section-title h2,
+.ak-module-title {
+  position: relative;
+  margin: 0;
+}
+
+.ak-section-title h2::before,
+.ak-module-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+}
+
+.ak-section-title h2 {
+  padding-left: 14px;
+  font: 700 22px / 28px var(--font-sans);
+  color: var(--ink);
+}
+
+.ak-section-title h2::before {
+  top: 0.18em;
+  bottom: 0.18em;
+  background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 25%, transparent));
+}
+
+.ak-section-title a {
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  text-decoration: none;
+}
+
+.ak-section-title a:hover {
+  text-decoration: underline;
+}
+
+.ak-module-title {
+  margin-bottom: var(--space-2);
+  padding-left: 12px;
+  font: 600 13px / 1 var(--font-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.ak-module-title::before {
+  top: -1px;
+  bottom: -1px;
+  background: var(--accent);
+}
+
+/* ── Chiffres clés ── libellé au-dessus, valeur dessous, séparés par des filets.
+   Sur téléphone, deux par ligne. */
+.ak-key-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) 0;
+  margin: 0;
+}
+
+.ak-key-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-6);
+  border-left: 1px solid var(--line);
+}
+
+.ak-key-figure:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.ak-key-figure dt {
+  font: 500 12px / 16px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.ak-key-figure dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.ak-key-figure-value {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.ak-key-figure-detail {
+  margin-top: var(--space-1);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 599px) {
+  .ak-key-figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ak-key-figure {
+    padding: 0 0 0 var(--space-4);
+  }
+
+  .ak-key-figure:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* ── Onglets et filtres ── un seul style, texte souligné lavande. Sur
+   téléphone, les onglets défilent seuls ; les filtres passent à la ligne. */
+.ak-tablist {
+  display: flex;
+  gap: var(--space-5);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+/* Des onglets restent hors de vue de ce côté : le bord s'y estompe. Un masque suit le fond
+   animé du site et laisse passer le doigt. */
+.ak-tablist--more-before,
+.ak-tablist--more-after {
+  --fade: var(--space-8);
+  --fade-before: 0px;
+  --fade-after: 0px;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--ink) var(--fade-before),
+    var(--ink) calc(100% - var(--fade-after)),
+    transparent
+  );
+}
+
+.ak-tablist--more-before {
+  --fade-before: var(--fade);
+}
+
+.ak-tablist--more-after {
+  --fade-after: var(--fade);
+}
+
+.ak-filters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.ak-tab {
+  flex: none;
+  min-height: var(--size-touch);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font: 500 15px / 1 var(--font-sans);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color 0.15s var(--ease-out);
+}
+
+.ak-tab:hover {
+  color: var(--ink);
+}
+
+.ak-tab[aria-selected='true'],
+.ak-tab[aria-pressed='true'],
+.ak-tab[aria-current='page'] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.ak-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.ak-tabs [role='tabpanel'] {
+  padding-top: var(--space-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ak-tab {
+    transition: none;
+  }
+}
+
+/* ── Chargement et panne ── des blocs vides de la hauteur attendue, puis le contenu ;
+   ou un message et « Réessayer ». */
+.ak-load-area:focus {
+  outline: none;
+}
+
+.ak-loading,
+.ak-crashed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.ak-empty-block {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 340px;
+}
+
+.ak-empty-block--row {
+  min-height: 72px;
+}
+
+.ak-empty-block--small {
+  min-height: 180px;
+}
+
+.ak-empty-block--large {
+  min-height: 620px;
+}
+
+/* La carte d'un profil et la bannière d'une édition, à leur taille exacte. */
+.ak-empty-block--card {
+  width: 230px;
+  min-height: 386px;
+}
+
+.ak-empty-block--banner {
+  min-height: 150px;
+}
+
+@media (max-width: 599px) {
+  .ak-empty-block--banner {
+    min-height: 100px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ak-empty-block {
+    animation: ak-waiting 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ak-waiting {
+  to {
+    opacity: 0.55;
+  }
+}
+
+.ak-retry {
+  min-height: var(--size-touch);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ak-retry:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* === identity/identity.css === */
+/* Briques d'identité de la maquette V2 (HANDOFF § 6) : palier, avatar joueur,
+   pseudo, écu d'équipe. Jetons de la charte seulement (ADR 0041).
+
+   Une page règle la taille d'un avatar ou d'un écu par `--avatar-size` et
+   `--crest-size` : c'est la seule mesure que ces briques laissent changer. */
+
+/* ── Palier ── texte coloré précédé de son losange, jamais une pastille. */
+.ak-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 700 13px / 18px var(--font-sans);
+  white-space: nowrap;
+}
+
+.ak-tier::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.ak-tier--elite {
+  color: var(--tier-elite-text);
+}
+.ak-tier--gold {
+  color: var(--tier-gold-text);
+}
+.ak-tier--silver {
+  color: var(--tier-silver-text);
+}
+.ak-tier--bronze {
+  color: var(--tier-bronze-text);
+}
+
+/* ── Formes détourées ── l'avatar et l'écu partagent leur détourage : un fond
+   coloré qu'un fond de page recouvre à 1,5 px du bord. Un `border` ne suit pas
+   une découpe `clip-path`. Seules la découpe et les couleurs les distinguent. */
+.ak-avatar,
+.ak-crest {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+}
+
+.ak-avatar::before,
+.ak-crest::before {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  clip-path: inherit;
+  z-index: -1;
+}
+
+/* ── Avatar joueur ── hexagone détouré de la couleur du palier, initiales au
+   centre. */
+.ak-avatar {
+  --avatar-size: 34px;
+  width: var(--avatar-size);
+  height: calc(var(--avatar-size) * 1.12);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: var(--avatar-tier);
+  font: 400 calc(var(--avatar-size) * 0.38) / 1 var(--font-display);
+  color: var(--avatar-tier);
+}
+
+.ak-avatar::before {
+  background: var(--surface-page);
+}
+
+.ak-avatar--elite {
+  --avatar-tier: var(--tier-elite);
+}
+.ak-avatar--gold {
+  --avatar-tier: var(--tier-gold);
+}
+.ak-avatar--silver {
+  --avatar-tier: var(--tier-silver);
+}
+.ak-avatar--bronze {
+  --avatar-tier: var(--tier-bronze);
+}
+/* Sans note : ni palier, ni couleur de palier. */
+.ak-avatar--unrated {
+  --avatar-tier: var(--ink-3);
+}
+
+/* ── Écu d'équipe ── bouclier, et non hexagone : la forme seule suffit à le
+   distinguer de l'avatar d'un joueur. Détouré de la couleur de l'équipe et
+   rempli d'une teinte de cette couleur ; sans couleur connue, il reste neutre. */
+.ak-crest {
+  --crest-team: var(--ink-3);
+  --crest-size: 30px;
+  width: var(--crest-size);
+  height: calc(var(--crest-size) * 1.12);
+  padding-bottom: 0.55em;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+  background: var(--crest-team);
+  font: 800 calc(var(--crest-size) * 0.33) / 1 var(--font-sans);
+  letter-spacing: 0.03em;
+  color: var(--crest-team);
+}
+
+.ak-crest::before {
+  background: color-mix(in srgb, var(--crest-team) 18%, var(--surface-page));
+}
+
+/* ── Pseudo ── coupé par une ellipse ; le pseudo entier reste dans la page, donc
+   lu en entier par un lecteur d'écran et montré au survol par `title`. Au
+   clavier, où il n'y a pas d'infobulle, le focus du lien le déplie. */
+.ak-player-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.ak-player-name:focus-within {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ak-player-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ak-player-name a:hover {
+  text-decoration: underline;
+}
+
+/* ── Nom d'équipe ── du texte comme un autre ; le survol dit qu'il mène à sa page. */
+a.ak-team-link:hover {
+  text-decoration: underline;
+}
+
+/* === player-cards/player-cards.css === */
+/* Des joueurs en rangée de cartes, ou en tuiles pour ceux qui n'en ont pas. */
+.ak-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ak-tile {
+  /* Sans note : neutre, pour ne pas ressembler à un Élite. */
+  --tile-line: var(--ink-3);
+  --tile-ink: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--tile-line);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--brand-violet) 8%, transparent), transparent),
+    color-mix(in srgb, var(--surface-inset) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 12%, transparent);
+}
+
+.ak-tile .ak-avatar {
+  --avatar-size: 40px;
+}
+
+.ak-tile--elite {
+  --tile-line: var(--tier-elite);
+  --tile-ink: var(--tier-elite-text);
+}
+
+.ak-tile--gold {
+  --tile-line: var(--tier-gold);
+  --tile-ink: var(--tier-gold-text);
+}
+
+.ak-tile--silver {
+  --tile-line: var(--tier-silver);
+  --tile-ink: var(--tier-silver-text);
+}
+
+.ak-tile--bronze {
+  --tile-line: var(--tier-bronze);
+  --tile-ink: var(--tier-bronze-text);
+}
+
+.ak-tile-text {
+  flex: 1;
+  min-width: 0;
+  font: 700 16px / 22px var(--font-sans);
+  color: var(--ink);
+}
+
+.ak-tile-detail {
+  display: block;
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.ak-tile-rating {
+  font: 400 28px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--tile-ink);
+}
+
+/* La marge laisse voir la lueur des cartes, que le défilement couperait. */
+.ak-card-row {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-1) var(--space-6);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.ak-card-row > li {
+  flex: none;
+}
+
+/* Un joueur sans carte garde sa place dans la rangée, à la taille d'une carte. */
+.ak-card-row > .ak-tile {
+  flex-direction: column;
+  justify-content: center;
+  width: 147px;
+  height: 245px;
+  text-align: center;
+}
+
+.ak-card-row > .ak-tile .ak-tile-text {
+  flex: none;
+  max-width: 100%;
+}
+
+.ak-card-row > .ak-tile .ak-player-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* La carte qui a le focus passe devant : la lueur de sa voisine couvrait le contour. */
+.ak-card-row > li:focus-within {
+  position: relative;
+  z-index: 1;
+}
+
+.ak-card-link {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}

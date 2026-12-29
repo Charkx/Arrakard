@@ -120,7 +120,7 @@ Quand il l'a, l'agent :
   captures) et les deux rapports de `revue` sont verts ;
 - tranche les choix structurants dans un ADR et les termes dans le glossaire, que
   Charly relit après ;
-- construit un écran qui suit sa capture (`docs/maquette/screens/`) sans autre accord ;
+- construit un écran qui suit sa capture ([liste par ticket](maquette/README.md)) sans autre accord ;
 - **fait une pause à la fin de la milestone** : il choisit une PR, et Charly explique
   avec ses mots ce qu'elle fait et pourquoi. Si ça coince, on reprend cette partie du code
   ensemble. La milestone suivante attend cette pause.
@@ -246,7 +246,7 @@ pnpm --filter @arrakis/frontend exec playwright install chromium
 La commande échoue si une page plante, reste en chargement, affiche une erreur, défile
 horizontalement ou appelle une adresse non prévue. Elle ne juge pas la ressemblance avec la maquette :
 **toute PR qui change un écran demande de regarder ses captures** à côté de
-`docs/maquette/screens/`. En CI, elles se téléchargent depuis la page du lancement
+`docs/maquette/screens/` ([quelle capture suivre](maquette/README.md)). En CI, elles se téléchargent depuis la page du lancement
 (« captures ») ; cette tâche n'est pas obligatoire pour fusionner.
 
 Elle vérifie aussi, sur chaque page, ce qui permet de lire et d'utiliser le site
