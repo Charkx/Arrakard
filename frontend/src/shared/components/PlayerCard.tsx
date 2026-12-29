@@ -133,7 +133,7 @@ export function PlayerCard(props: PlayerCardProps) {
   const team = props.team ?? NO_TEAM;
   const background = props.background ?? undefined;
   const { photo, onPhotoError } = useShownPhoto(props.playerId);
-  const isFullPhoto = props.tier === 'elite' && background === undefined;
+  const fillsCard = props.tier === 'elite' && background === undefined;
   const picture = (className: string) =>
     photo !== null && (
       <img
@@ -145,7 +145,7 @@ export function PlayerCard(props: PlayerCardProps) {
         onError={onPhotoError}
       />
     );
-  const fullPhoto = isFullPhoto && picture('pch-artimg');
+  const fullPhoto = fillsCard && picture('pch-artimg');
 
   // Inclinaison 3D qui suit le pointeur, comme en v1 : à la souris seulement,
   // et jamais quand l'écran demande moins de mouvement. Ce réglage se relit à

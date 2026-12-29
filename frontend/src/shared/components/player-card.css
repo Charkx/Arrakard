@@ -324,19 +324,19 @@
   background:
     linear-gradient(
       180deg,
-      rgba(10, 8, 20, 0.86) 0%,
-      rgba(10, 8, 20, 0.72) 21%,
-      rgba(10, 8, 20, 0.3) 36%,
-      rgba(10, 8, 20, 0) 44%,
-      rgba(10, 8, 20, 0) 47%,
-      rgba(10, 8, 20, 0.84) 57%,
-      rgba(10, 8, 20, 0.95) 82%
+      color-mix(in srgb, var(--bg2) 86%, transparent) 0%,
+      color-mix(in srgb, var(--bg2) 72%, transparent) 21%,
+      color-mix(in srgb, var(--bg2) 30%, transparent) 36%,
+      color-mix(in srgb, var(--bg2) 0%, transparent) 44%,
+      color-mix(in srgb, var(--bg2) 0%, transparent) 47%,
+      color-mix(in srgb, var(--bg2) 84%, transparent) 57%,
+      color-mix(in srgb, var(--bg2) 95%, transparent) 82%
     ),
     linear-gradient(
       90deg,
-      rgba(10, 8, 20, 0.55) 0%,
-      rgba(10, 8, 20, 0.4) 41%,
-      rgba(10, 8, 20, 0) 62%
+      color-mix(in srgb, var(--bg2) 55%, transparent) 0%,
+      color-mix(in srgb, var(--bg2) 40%, transparent) 41%,
+      color-mix(in srgb, var(--bg2) 0%, transparent) 62%
     );
 }
 .pch-artimg ~ .pch-content .pch-tier {

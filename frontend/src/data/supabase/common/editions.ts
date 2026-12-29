@@ -100,6 +100,7 @@ export const toHeader = (r: EditionPageRow): EditionHeader => ({
   bannerPattern: r.banner_pattern ?? null,
   streamed: r.streamed ?? false,
   capacity: r.capacity ?? null,
+  seasonId: r.season_id,
   seasonName: r.season_name,
   seasonClosed: r.season_status === 'closed',
   arrakisWon: r.arrakis_won,

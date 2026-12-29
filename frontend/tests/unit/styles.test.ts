@@ -168,8 +168,8 @@ const scrimStops = (angle: number) =>
   [
     ...(new RegExp(`linear-gradient\\(\\s*${String(angle)}deg,([^;]*?%)\\s*\\)`)
       .exec(rule(CARD, '.pch-scrim'))?.[1]
-      ?.matchAll(/rgba\(10, 8, 20, ([\d.]+)\) (\d+)%/g) ?? []),
-  ].map(([, opacity, place]) => ({ opacity: Number(opacity), place: Number(place) / 100 }));
+      ?.matchAll(/var\(--bg2\) (\d+)%, transparent\) (\d+)%/g) ?? []),
+  ].map(([, opacity, place]) => ({ opacity: Number(opacity) / 100, place: Number(place) / 100 }));
 
 const opacityAt = (stops: ReturnType<typeof scrimStops>, place: number): number => {
   const next = stops.findIndex((stop) => stop.place >= place);

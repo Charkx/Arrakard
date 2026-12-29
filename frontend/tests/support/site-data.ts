@@ -102,6 +102,7 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
   bannerPattern: null,
   streamed: false,
   capacity: null,
+  seasonId: 's-3',
   seasonName: 'Saison 3',
   seasonClosed: false,
   arrakisWon: null,

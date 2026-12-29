@@ -174,6 +174,29 @@ describe.each(PAGES)('les cartes %s', (_page, address, data) => {
   );
 });
 
+describe.each(PAGES.filter(([, address]) => address === '/event/e-1'))(
+  'dans une saison close, les cartes %s',
+  (_page, address, data) => {
+    it('montrent les champions de cette saison, sans le titre ni le fond d’aujourd’hui', async () => {
+      const edition = typeof data.editions === 'object' ? data.editions['e-1'] : undefined;
+      if (!edition) throw new Error('Il faut une édition.');
+      const past = { ...edition.edition, seasonId: 's-1', seasonClosed: true };
+      openSite(address, {
+        editions: { 'e-1': { ...edition, edition: past } },
+        cardDetails: { 'p-1': DETAILS },
+        albumCardChampions: { 's-1/p-1': ['Garen'] },
+      });
+
+      const card = await theCard();
+      await waitFor(() => {
+        expect(championsOf(card)).toEqual(['Garen']);
+      });
+      expect(card.querySelector('.pch-title')).toBeNull();
+      expect(card.hasAttribute('data-background')).toBe(false);
+    });
+  },
+);
+
 describe('les cartes du podium, d’un rôle à l’autre', () => {
   it('gardent ce qu’elles montraient pendant la nouvelle lecture', async () => {
     const top = anEntry({ ...PLAYER, role: 'TOP' });

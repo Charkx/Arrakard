@@ -21,7 +21,10 @@ import {
   type AlbumSeason,
 } from './album.ts';
 import { MyReview } from './MyReview.tsx';
-import { useAlbumCardChampions, type AlbumCardDetails } from './use-album-card-champions.ts';
+import {
+  useSeasonCardChampions,
+  type SeasonCardDetails,
+} from '../../data/use-season-card-champions.ts';
 import './album.css';
 
 const loadAlbum = (source: DataSource, seasonId: string | null): Promise<AlbumData> =>
@@ -176,7 +179,7 @@ function Rewards({
   const solo = (rewards ?? []).filter((reward) => reward.kind !== 'bestDuo');
   const duo = rewards?.find((reward) => reward.kind === 'bestDuo');
   const withCard = solo.map((reward) => reward.playerId).filter((id) => winner(id).card);
-  const championsOf = useAlbumCardChampions(seasonId, [...new Set(withCard)]);
+  const championsOf = useSeasonCardChampions(seasonId, [...new Set(withCard)]);
 
   return (
     <section className="album-section">
@@ -228,7 +231,7 @@ function Reward({
   readonly winner: Winner;
   readonly seasonName: string;
   readonly teamColors: AlbumData['teamColors'];
-  readonly details: AlbumCardDetails | undefined;
+  readonly details: SeasonCardDetails | undefined;
 }) {
   const { t } = useI18n();
   const shown = card && {
