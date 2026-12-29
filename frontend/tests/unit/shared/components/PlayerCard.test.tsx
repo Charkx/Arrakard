@@ -1,8 +1,9 @@
 import { computeRating, type Tier } from '@arrakis/backend/domain';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerCard, type PlayerCardProps } from '#src/shared/components/PlayerCard.tsx';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
+import { PhotosContext, photoStore } from '#src/shared/identity/player-photos.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -16,17 +17,18 @@ afterEach(() => {
 });
 
 const PLAYER: PlayerCardProps = {
+  playerId: 'p-1',
   nickname: 'Kinox',
   initials: 'KI',
   rating: 82,
   tier: 'gold',
-  teamTag: 'ARK',
+  team: { tag: 'PHA', name: 'Les Phares', color: '#3fb8c9' },
+  season: 'Saison 3',
   role: 'MID',
   impact: 84,
   consistency: 80,
   clutch: 78,
   games: 12,
-  editionsPlayed: 3,
 };
 
 function renderCard(props: Partial<PlayerCardProps> = {}) {
@@ -36,6 +38,23 @@ function renderCard(props: Partial<PlayerCardProps> = {}) {
     </I18nProvider>,
   );
 }
+
+/** La même carte, pour un joueur qui a une photo. */
+async function renderWithPhoto(props: Partial<PlayerCardProps> = {}) {
+  const store = photoStore(() => Promise.resolve(new Map([['p-1', '/photo.webp']])));
+  const rendered = render(
+    <PhotosContext value={store}>
+      <I18nProvider>
+        <PlayerCard {...PLAYER} {...props} />
+      </I18nProvider>
+    </PhotosContext>,
+  );
+  await act(() => Promise.resolve());
+  return rendered;
+}
+
+const fullPhoto = (container: HTMLElement) => container.querySelector('.pch-artimg');
+const framedPhoto = (container: HTMLElement) => container.querySelector('.pch-ppimg');
 
 /** Le cadre de la carte : c'est lui qui porte le palier et l'inclinaison. */
 function frameOf(container: HTMLElement): HTMLElement {
@@ -73,12 +92,14 @@ describe('la carte collector', () => {
     },
   );
 
-  it('montre la note, le pseudo, l’équipe et les trois sous-notes', () => {
+  it('montre la note, le pseudo, l’équipe, la saison et les trois sous-notes', () => {
     renderCard();
 
     expect(screen.getByText('82')).toBeDefined();
     expect(screen.getByText('Kinox')).toBeDefined();
-    expect(screen.getByText('ARK')).toBeDefined();
+    expect(screen.getByText('PHA')).toBeDefined();
+    expect(screen.getByText('Les Phares')).toBeDefined();
+    expect(screen.getByText('Saison 3')).toBeDefined();
     expect(screen.getByText('84')).toBeDefined();
     expect(screen.getByText('80')).toBeDefined();
     expect(screen.getByText('78')).toBeDefined();
@@ -93,6 +114,66 @@ describe('la carte collector', () => {
     expect(name.title).toBe(nickname);
   });
 
+  it('sans équipe, porte le nom d’Arrakis', () => {
+    renderCard({ team: null });
+
+    expect(screen.getByText('Arrakis')).toBeDefined();
+  });
+
+  it('nomme le rôle pour un lecteur d’écran, à côté de son abréviation', () => {
+    renderCard({ role: 'JGL' });
+
+    expect(screen.getByRole('img', { name: 'Jungle' })).toBeDefined();
+    expect(screen.getByText('JGL')).toBeDefined();
+  });
+
+  it('une carte Élite montre la photo en plein cadre, sans hexagone', async () => {
+    const { container } = await renderWithPhoto({ tier: 'elite' });
+
+    expect(fullPhoto(container)?.getAttribute('src')).toBe('/photo.webp');
+    expect(framedPhoto(container)).toBeNull();
+    expect(screen.queryByText('KI')).toBeNull();
+  });
+
+  it.each(['bronze', 'silver', 'gold'] as const)(
+    'une carte %s garde la photo dans son cadre',
+    async (tier) => {
+      const { container } = await renderWithPhoto({ tier });
+
+      expect(framedPhoto(container)?.getAttribute('src')).toBe('/photo.webp');
+      expect(fullPhoto(container)).toBeNull();
+    },
+  );
+
+  it('un fond choisi reste visible : la photo d’un Élite reprend sa place dans le cadre', async () => {
+    const { container } = await renderWithPhoto({ tier: 'elite', background: 'void' });
+
+    expect(frameOf(container).dataset.background).toBe('void');
+    expect(framedPhoto(container)).not.toBeNull();
+    expect(fullPhoto(container)).toBeNull();
+  });
+
+  it('une carte Élite sans photo montre les initiales', () => {
+    const { container } = renderCard({ tier: 'elite' });
+
+    expect(screen.getByText('KI')).toBeDefined();
+    expect(fullPhoto(container)).toBeNull();
+  });
+
+  it.each(['elite', 'gold'] as const)(
+    'une photo qui ne charge pas laisse les initiales, au palier %s',
+    async (tier) => {
+      const { container } = await renderWithPhoto({ tier });
+
+      const photo = fullPhoto(container) ?? framedPhoto(container);
+      if (!photo) throw new Error('La carte ne montre pas la photo.');
+      fireEvent.error(photo);
+
+      expect(screen.getByText('KI')).toBeDefined();
+      expect(fullPhoto(container) ?? framedPhoto(container)).toBeNull();
+    },
+  );
+
   it('un joueur sans partie a une carte valide : note de départ, 0 partie', () => {
     const start = computeRating([]);
     renderCard({
@@ -101,27 +182,23 @@ describe('la carte collector', () => {
       impact: start.impact,
       consistency: start.consistency,
       clutch: start.clutch,
-      teamTag: null,
+      team: null,
       games: 0,
-      editionsPlayed: 0,
     });
 
     expect(screen.getAllByText(String(start.rating)).length).toBeGreaterThan(0);
     expect(screen.getByText('0 partie')).toBeDefined();
-    expect(screen.getByText('0 édition')).toBeDefined();
-    expect(screen.getByText('—')).toBeDefined();
   });
 
   it('une seule partie s’écrit au singulier en anglais', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
-    renderCard({ games: 1, editionsPlayed: 0 });
+    renderCard({ games: 1 });
 
     expect(screen.getByText('1 game')).toBeDefined();
-    expect(screen.getByText('0 editions')).toBeDefined();
   });
 
-  it('s’incline sous la souris', () => {
-    const { container } = renderCard();
+  it('la grande carte s’incline sous la souris', () => {
+    const { container } = renderCard({ animated: true });
     const frame = frameOf(container);
 
     fireEvent.mouseMove(frame, { clientX: 10, clientY: 10 });
@@ -131,7 +208,7 @@ describe('la carte collector', () => {
 
   it('ne bouge plus au survol quand l’écran demande moins de mouvement', () => {
     preferReducedMotion();
-    const { container } = renderCard();
+    const { container } = renderCard({ animated: true });
     const frame = frameOf(container);
 
     fireEvent.mouseMove(frame, { clientX: 10, clientY: 10 });
@@ -155,7 +232,7 @@ describe('la carte collector', () => {
         disconnect = disconnect;
       },
     );
-    const { container, unmount } = renderCard();
+    const { container, unmount } = renderCard({ animated: true });
     const isPaused = () => container.querySelector('.pch-paused') !== null;
 
     scroll(false);
@@ -183,8 +260,8 @@ describe('la carte collector', () => {
     expect(container.querySelector('.pch-champ')).toBeNull();
   });
 
-  it('figée, n’a ni effet animé ni inclinaison sous la souris', () => {
-    const { container } = renderCard({ animated: false });
+  it('sans rien demander, est figée : ni effet animé, ni inclinaison sous la souris', () => {
+    const { container } = renderCard();
     const frame = frameOf(container);
 
     fireEvent.mouseMove(frame, { clientX: 10, clientY: 10 });

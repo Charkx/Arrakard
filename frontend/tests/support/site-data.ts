@@ -102,6 +102,8 @@ export const aHeader = (overrides: Partial<EditionHeader> = {}): EditionHeader =
   bannerPattern: null,
   streamed: false,
   capacity: null,
+  seasonId: 's-3',
+  seasonName: 'Saison 3',
   seasonClosed: false,
   arrakisWon: null,
   eventMvp: null,
@@ -123,7 +125,6 @@ export const aSeasonCard = (overrides: Partial<SeasonCard> = {}): SeasonCard => 
   consistency: 75,
   clutch: 75,
   games: 10,
-  editionsPlayed: 2,
   ...overrides,
 });
 
@@ -443,6 +444,7 @@ const NO_ALBUM: AlbumData = {
   seasons: [],
   season: null,
   players: [],
+  teamColors: [],
   rewards: [],
   winners: new Map(),
 };
@@ -546,7 +548,9 @@ export function inMemorySource({
         ? fails()
         : Promise.resolve({
             editions: [],
+            seasonName: 'Saison 3',
             players: [],
+            teamColors: [],
             plannedEndDate: null,
             lastRecap: null,
             playedEditions: [],

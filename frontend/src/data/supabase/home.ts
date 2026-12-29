@@ -15,12 +15,13 @@ import {
   type MatchViewRow,
   type StandingViewRow,
 } from './common/editions.ts';
+import { loadTeamColors } from './common/teams.ts';
 import { loadScheduledMatches } from './common/scheduled-matches.ts';
 import { loadNewcomers, loadRisers, toRecap, type RecapViewRow } from './common/recaps.ts';
 
 export async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
   const organizationPromise = organizationId(client, slug);
-  const [editions, season, lastRecap, scheduledMatches] = await Promise.all([
+  const [editions, season, lastRecap, scheduledMatches, teamColors] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
     loadHomeSeason(client, slug, organizationPromise).catch(() => ({
@@ -29,13 +30,18 @@ export async function loadHome(client: PostgrestClient, slug: string): Promise<H
     })),
     loadLastRecap(client, organizationPromise).catch(() => null),
     organizationPromise.then((organization) => loadScheduledMatches(client, organization)),
+    organizationPromise.then((organization) => loadTeamColors(client, organization)),
   ]);
-  return { ...editions, ...season, lastRecap, scheduledMatches };
+  return { ...editions, ...season, lastRecap, scheduledMatches, teamColors };
 }
 
-type HomeSeason = Pick<HomeData, 'players' | 'plannedEndDate' | 'mostEventMvps' | 'seasonUnread'>;
+type HomeSeason = Pick<
+  HomeData,
+  'seasonName' | 'players' | 'plannedEndDate' | 'mostEventMvps' | 'seasonUnread'
+>;
 
 const NO_SEASON: HomeSeason = {
+  seasonName: null,
   players: [],
   plannedEndDate: null,
   mostEventMvps: null,
@@ -55,6 +61,7 @@ async function loadHomeSeason(
     loadMostEventMvps(client, organizationPromise, season.id).catch(() => null),
   ]);
   return {
+    seasonName: season.name,
     players,
     plannedEndDate: season.planned_end_date,
     mostEventMvps,

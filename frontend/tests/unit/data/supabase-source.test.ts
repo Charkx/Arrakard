@@ -451,9 +451,12 @@ describe('lire l’accueil', () => {
     serveEdition(edition, {
       seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: '2026-12-31' }],
       leaderboard_view: [{ player_id: 'p-1', nickname: 'Hauban', kda: '3.5' }],
+      teams: [{ id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', archived_at: null }],
     });
 
     expect(await supabaseSource().loadHome()).toMatchObject({
+      seasonName: 'Saison 3',
+      teamColors: [{ tag: 'PHA', name: 'Les Phares', color: '#3fb8c9' }],
       editions: [{ name: 'ArrakIn House #6', capacity: 40, hasPublishedResults: false }],
       players: [{ nickname: 'Hauban', kda: 3.5 }],
       plannedEndDate: '2026-12-31',
@@ -1306,6 +1309,13 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
       plannedEndDate: '2027-01-04',
     });
     expect(album.seasons.map(({ name }) => name)).toEqual(['Saison 11', 'Saison 10', 'Saison 9']);
+  });
+
+  it.each([
+    ['les équipes', [{ id: 't-1', tag: 'PHA', name: 'Les Phares' }], [{ tag: 'PHA' }]],
+    ['aucune équipe si leur lecture échoue', 'fails' as const, []],
+  ])('donne %s, pour les cartes', async (_case, teams, teamColors) => {
+    expect(await read({ teams }).album).toMatchObject({ teamColors });
   });
 
   it('ouvre la saison en cours même si une saison close paraît plus récente', async () => {

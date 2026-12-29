@@ -1,10 +1,10 @@
-import { useCardDetails } from '../../data/use-card-details.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { crestTagOf } from '../../shared/identity/crest-tag.ts';
+import { cardTeam } from '../../shared/identity/team-colors.ts';
 import { CardTile } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import type { RatedEditionTeam } from './edition.ts';
+import type { EditionPageData, RatedEditionTeam } from './edition.ts';
+import { useEditionCardDetails, type EditionSeason } from './use-edition-card-details.ts';
 
 /**
  * L'équipe championne (glossaire) : une carte par rôle, avec la note de la saison
@@ -14,9 +14,12 @@ export function ChampionLineup({
   lineup: { team, players },
   isRoster,
   cardsUnread,
-}: {
+  season,
+  teamColors,
+}: Pick<EditionPageData, 'teamColors'> & {
+  readonly season: EditionSeason;
   readonly lineup: RatedEditionTeam;
-  /** Une équipe de ligue ou de tournoi : ses cartes portent son tag. */
+  /** Une équipe de ligue ou de tournoi : ses cartes portent son écu et son nom. */
   readonly isRoster: boolean;
   /** La lecture des cartes a échoué : on ne sait pas qui a une note. */
   readonly cardsUnread: boolean;
@@ -24,7 +27,8 @@ export function ChampionLineup({
   const { t } = useI18n();
   const title = t('edition.championLineup', { team });
   const isRated = players.some((player) => player.card !== null);
-  const details = useCardDetails(
+  const detailsOf = useEditionCardDetails(
+    season,
     players.filter((player) => player.card !== null).map((player) => player.playerId),
   );
   return (
@@ -48,8 +52,9 @@ export function ChampionLineup({
               key={player.playerId}
               player={player}
               card={card}
-              teamTag={isRoster ? crestTagOf(team) : card.teamTag}
-              details={details.get(player.playerId)}
+              team={cardTeam(teamColors, isRoster ? team : card.teamTag)}
+              season={season.seasonName}
+              details={detailsOf(player.playerId)}
             />
           ),
         )}

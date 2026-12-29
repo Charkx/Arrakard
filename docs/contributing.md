@@ -260,7 +260,7 @@ vérifie la hauteur de défilement (lien, Retour, Avancer, onglet, rechargement)
 Les données viennent de `frontend/tests/visual/demo-site.ts`. Elles sont inventées et le
 restent : le dépôt est public, ses captures aussi. Une nouvelle page s'ajoute à la liste
 de `screens.spec.ts`. Une page montrée exprès en chargement ou en panne va dans sa liste
-`STATES`, à part, pour que le contrôle des autres reste entier. Les images des champions et des rôles sont remplacées par un carré
+`STATES`, à part, pour que le contrôle des autres reste entier. Les images des champions sont remplacées par un carré
 neutre : une adresse d'image fausse ne se voit donc pas ici.
 
 ## Définition de « terminé »

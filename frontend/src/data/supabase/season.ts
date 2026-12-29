@@ -83,19 +83,21 @@ export async function loadAlbum(
   const seasons = rows.data.toSorted(compareLatestSeasonFirst).map(toAlbumSeason);
   const season = seasonId === null ? seasons[0] : seasons.find((s) => s.seasonId === seasonId);
   if (!season) {
-    return { seasons, season: null, players: [], rewards: [], winners: new Map() };
+    return { seasons, season: null, players: [], teamColors: [], rewards: [], winners: new Map() };
   }
 
-  const [players, rewards] = await Promise.all([
+  const [players, rewards, teamColors] = await Promise.all([
     loadEntries(client, season.seasonId),
     // Sans elles, l'album garde ses cartes. C'est aussi ce qui arrive tant que la base en
     // ligne n'a pas la table.
     loadRewards(client, organization, season.seasonId).catch(() => null),
+    loadTeamColors(client, organization),
   ]);
   return {
     seasons,
     season,
     players,
+    teamColors,
     rewards: rewards?.rewards ?? null,
     winners: rewards?.winners ?? new Map(),
   };

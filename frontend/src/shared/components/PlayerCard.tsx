@@ -3,30 +3,38 @@ import { useEffect, useRef, useState } from 'react';
 import { championIconUrl } from '../champions.ts';
 import type { TextKey } from '../i18n/dictionary.ts';
 import { useI18n } from '../i18n/i18n.tsx';
+import { useShownPhoto } from '../identity/player-photos.ts';
+import { RoleIcon } from '../identity/RoleIcon.tsx';
+import type { CardTeam } from '../identity/team-colors.ts';
+import { TeamCrest } from '../identity/TeamCrest.tsx';
 
 /**
- * Carte de collection d'un joueur, reprise de la v1 (PlayerCardHero) :
- * même cadre par palier, mêmes effets, même inclinaison au survol.
- * Le titre et le fond choisis par le joueur (ADR 0055) ; les badges viendront avec #117.
+ * Carte de collection d'un joueur, reprise de la v1 (PlayerCardHero) : même cadre et même fond
+ * par palier, photo en plein cadre pour un Élite (ADR 0072), mêmes effets et même inclinaison sur
+ * la grande carte. Le titre et le fond sont choisis par le joueur (ADR 0055).
  */
 export interface PlayerCardProps {
+  /** De quoi trouver sa photo. */
+  readonly playerId: string;
   readonly nickname: string;
   readonly initials: string;
   readonly rating: number;
   readonly tier: Tier;
-  readonly teamTag: string | null;
+  /** Null sans équipe : la carte montre Arrakis. */
+  readonly team: CardTeam | null;
+  /** Le nom de la saison de la carte ; null si la page ne le connaît pas. */
+  readonly season: string | null;
   readonly role: Role;
   readonly impact: number;
   readonly consistency: number;
   readonly clutch: number;
   readonly games: number;
-  readonly editionsPlayed: number;
   /** Les champions les plus joués, trois au plus. Absents tant qu'ils ne sont pas lus. */
   readonly champions?: readonly string[];
   readonly title?: CardTitle | null;
-  /** Le fond choisi ; sans lui, celui de la charte. */
+  /** Le fond choisi ; sans lui, celui du palier. Il passe devant la photo en plein cadre (ADR 0077). */
   readonly background?: CardBackground | null;
-  /** Faux pour une petite carte (`SmallCard`) : ni effet animé, ni inclinaison. */
+  /** Vrai pour la seule grande carte, celle du profil : effets animés et inclinaison. */
   readonly animated?: boolean;
   /** Échelle d'affichage (1 = 320 × 532, la taille de la v1). */
   readonly scale?: number;
@@ -43,18 +51,11 @@ const RANK: Record<Tier, string> = {
   elite: 'elite',
 };
 
-const ROLE_ICON_BASE =
-  'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-';
-const ROLE_ICON: Record<Role, string> = {
-  TOP: 'top',
-  JGL: 'jungle',
-  MID: 'middle',
-  ADC: 'bottom',
-  SUP: 'utility',
-};
-
 const CARD_WIDTH = 320;
 const CARD_HEIGHT = 532;
+
+/** Ce que porte la carte d'un joueur sans équipe. */
+const NO_TEAM: CardTeam = { tag: 'A', name: 'Arrakis', color: 'var(--brand-violet-text)' };
 
 /** Icône du champion, avec ses trois premières lettres si l'image ne charge pas (comme en v1). */
 function ChampionIcon({ name }: { readonly name: string }) {
@@ -75,22 +76,6 @@ function ChampionIcon({ name }: { readonly name: string }) {
         />
       )}
     </div>
-  );
-}
-
-function RoleIcon({ role }: { readonly role: Role }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <span className="pch-role-txt">{role}</span>;
-  return (
-    <img
-      className="pch-role-img"
-      src={`${ROLE_ICON_BASE}${ROLE_ICON[role]}.png`}
-      alt=""
-      loading="lazy"
-      onError={() => {
-        setFailed(true);
-      }}
-    />
   );
 }
 
@@ -144,7 +129,23 @@ export function PlayerCard(props: PlayerCardProps) {
     t(plural.select(n) === 'one' ? singular : several, { n });
   const sceneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const { scale = 1, champions, animated = true } = props;
+  const { scale = 1, champions, animated = false } = props;
+  const team = props.team ?? NO_TEAM;
+  const background = props.background ?? undefined;
+  const { photo, onPhotoError } = useShownPhoto(props.playerId);
+  const fillsCard = props.tier === 'elite' && background === undefined;
+  const picture = (className: string) =>
+    photo !== null && (
+      <img
+        className={className}
+        src={photo}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={onPhotoError}
+      />
+    );
+  const fullPhoto = fillsCard && picture('pch-artimg');
 
   // Inclinaison 3D qui suit le pointeur, comme en v1 : à la souris seulement,
   // et jamais quand l'écran demande moins de mouvement. Ce réglage se relit à
@@ -215,8 +216,7 @@ export function PlayerCard(props: PlayerCardProps) {
           ref={frameRef}
           className={animated ? 'pch-frame' : 'pch-frame pch-static'}
           data-rank={RANK[props.tier]}
-          data-background={props.background ?? undefined}
-          data-img="off"
+          data-background={background}
         >
           <div className="pch-card">
             <div className="pch-inner">
@@ -225,6 +225,12 @@ export function PlayerCard(props: PlayerCardProps) {
               <div className="pch-stars" />
               <div className="pch-spice" />
               <div className="pch-bevel" />
+              {fullPhoto && (
+                <>
+                  {fullPhoto}
+                  <div className="pch-scrim" />
+                </>
+              )}
               {animated && <AnimatedEffects />}
 
               <div className="pch-hud">
@@ -243,7 +249,15 @@ export function PlayerCard(props: PlayerCardProps) {
               <div className="pch-content">
                 <div className="pch-topbar">
                   <span className="pch-tier">{t(`tier.${props.tier}`)}</span>
-                  <span className="pch-team">{props.teamTag ?? '—'}</span>
+                  <span className="pch-team">
+                    {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
+                    <span aria-hidden="true">
+                      <TeamCrest teamTag={team.tag} color={team.color ?? undefined} />
+                    </span>
+                    <span className="pch-team-name" title={team.name}>
+                      {team.name}
+                    </span>
+                  </span>
                 </div>
 
                 <div className="pch-nameplate">
@@ -255,14 +269,20 @@ export function PlayerCard(props: PlayerCardProps) {
                 <div className="pch-mid">
                   <div className="pch-ppzone">
                     <div className="pch-ovr">{props.rating}</div>
-                    <div className="pch-halo" />
-                    <div className="pch-ppwrap">
-                      <div className="pch-pp">
-                        <div className="pch-ppframe" />
-                        <div className="pch-photo" />
-                        <div className="pch-init">{props.initials}</div>
-                      </div>
-                    </div>
+                    {!fullPhoto && (
+                      <>
+                        <div className="pch-halo" />
+                        <div className="pch-ppwrap">
+                          <div className="pch-pp">
+                            <div className="pch-ppframe" />
+                            <div className="pch-photo" />
+                            {picture('pch-ppimg') || (
+                              <div className="pch-init">{props.initials}</div>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    )}
                     <div className="pch-rail">
                       {champions === undefined ? (
                         // Leur place : sans elle, le rôle descendrait à leur arrivée.
@@ -272,7 +292,8 @@ export function PlayerCard(props: PlayerCardProps) {
                       )}
                       <div className="pch-role">
                         <RoleIcon role={props.role} />
-                        <span>{props.role}</span>
+                        {/* L'icône dit déjà le rôle en entier. */}
+                        <span aria-hidden="true">{props.role}</span>
                       </div>
                     </div>
                   </div>
@@ -297,7 +318,9 @@ export function PlayerCard(props: PlayerCardProps) {
                   <div className="pch-meta">
                     <span>{count(props.games, 'card.game', 'card.games')}</span>
                     <span className="pch-brand">ARRAKIS</span>
-                    <span>{count(props.editionsPlayed, 'card.edition', 'card.editions')}</span>
+                    <span className="pch-season" title={props.season ?? undefined}>
+                      {props.season}
+                    </span>
                   </div>
                 </div>
               </div>

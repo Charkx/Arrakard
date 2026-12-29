@@ -303,6 +303,14 @@ describe('les champions des cartes de l’album', () => {
     expect(card.hasAttribute('data-background')).toBe(false);
   });
 
+  it('portent la saison de l’album', async () => {
+    openSite('/album', { album });
+
+    const card = await cardOf('Champion de la saison');
+
+    expect(card.querySelector('.pch-season')?.textContent).toBe('Saison 2');
+  });
+
   it('ne laissent ni icône ni place vide sur la carte d’un joueur sans champion', async () => {
     openSite('/album', { album });
 

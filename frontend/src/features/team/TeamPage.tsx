@@ -96,7 +96,7 @@ function Team({ team }: { readonly team: TeamPageData }) {
           {starters.length === 0 ? (
             <p className="tm-note">{t('team.noStarter')}</p>
           ) : (
-            <Starters starters={starters} teamTag={team.tag} />
+            <Starters starters={starters} team={team} />
           )}
         </section>
       )}
@@ -210,10 +210,10 @@ function Header({
 
 function Starters({
   starters,
-  teamTag,
+  team,
 }: {
   readonly starters: readonly TeamMember[];
-  readonly teamTag: string;
+  readonly team: TeamPageData;
 }) {
   const isRated = starters.some((member) => member.card !== null);
   const details = useCardDetails(
@@ -229,7 +229,8 @@ function Starters({
             key={member.playerId}
             player={{ ...member, role: member.card.role }}
             card={member.card}
-            teamTag={teamTag}
+            team={team}
+            season={team.seasonName}
             details={details.get(member.playerId)}
           />
         ),

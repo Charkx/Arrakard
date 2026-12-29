@@ -1,7 +1,6 @@
 import type { Role, Tier } from '@arrakis/backend/domain';
-import { useState } from 'react';
 import { initialsOf } from './initials.ts';
-import { usePlayerPhoto } from './player-photos.ts';
+import { useShownPhoto } from './player-photos.ts';
 import { RoleIcon } from './RoleIcon.tsx';
 import './identity.css';
 
@@ -24,12 +23,10 @@ export function PlayerAvatar({
   /** Absent : pas d'icône, parce qu'on ne le connaît pas ou que l'avatar est trop petit (ADR 0072). */
   readonly role?: Role | null;
 }) {
-  const photo = usePlayerPhoto(playerId);
-  /** L'adresse qui n'a pas chargé : une autre photo aura sa chance. */
-  const [broken, setBroken] = useState<string | null>(null);
+  const { photo, onPhotoError } = useShownPhoto(playerId);
   const avatar = (
     <span className={`ak-avatar ak-avatar--${tier ?? 'unrated'}`} aria-hidden="true">
-      {photo === null || photo === broken ? (
+      {photo === null ? (
         initialsOf(nickname)
       ) : (
         <img
@@ -39,9 +36,7 @@ export function PlayerAvatar({
           height="256"
           loading="lazy"
           decoding="async"
-          onError={() => {
-            setBroken(photo);
-          }}
+          onError={onPhotoError}
         />
       )}
     </span>

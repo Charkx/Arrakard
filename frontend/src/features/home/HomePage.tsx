@@ -11,6 +11,7 @@ import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts'
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
+import { cardTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -91,7 +92,7 @@ function Home({ data, live }: { readonly data: HomeData; readonly live: readonly
             ) : (
               <NextEdition edition={nextEdition} today={today} />
             )}
-            {top3.length > 0 && <TopThree players={top3} />}
+            {top3.length > 0 && <TopThree {...data} players={top3} />}
           </>
         )}
       </div>
@@ -194,7 +195,11 @@ function AllEditions() {
 const CARD_SCALES = [0.64, 0.58, 0.58] as const;
 
 /** Les cartes des trois premiers du classement. Sur téléphone, la première seulement. */
-function TopThree({ players }: { readonly players: readonly HomePlayer[] }) {
+function TopThree({
+  players,
+  seasonName,
+  teamColors,
+}: Pick<HomeData, 'seasonName' | 'teamColors'> & { readonly players: readonly HomePlayer[] }) {
   const { t } = useI18n();
   const details = useCardDetails(players.map((player) => player.playerId));
   return (
@@ -207,17 +212,18 @@ function TopThree({ players }: { readonly players: readonly HomePlayer[] }) {
               aria-label={t('lb.openProfile', { name: player.nickname })}
             >
               <PlayerCard
+                playerId={player.playerId}
                 nickname={player.nickname}
                 initials={initialsOf(player.nickname)}
                 rating={player.rating}
                 tier={player.tier}
-                teamTag={player.teamTag}
+                team={cardTeam(teamColors, player.teamTag)}
+                season={seasonName}
                 role={player.role}
                 impact={player.impact}
                 consistency={player.consistency}
                 clutch={player.clutch}
                 games={player.games}
-                editionsPlayed={player.editionsPlayed}
                 {...details.get(player.playerId)}
                 scale={CARD_SCALES[index] ?? CARD_SCALES[2]}
               />
