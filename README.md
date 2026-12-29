@@ -54,6 +54,7 @@ visuelle de la v1.
 | [Modèle de données](docs/architecture/data-model.md)          | MCD Merise et MLD                                         |
 | [Vue d'architecture](docs/architecture/overview.md)           | Les blocs du système et comment les données circulent     |
 | [Décisions (ADR)](docs/adr/README.md)                         | Pourquoi l'architecture est ce qu'elle est                |
+| [Maquette](docs/maquette/README.md)                           | Voir le site voulu, et quelle capture suit chaque ticket  |
 | [Contribuer](docs/contributing.md)                            | Workflow TDD, conventions, définition de « terminé »      |
 | [Questions ouvertes](docs/open-questions.md)                  | Décisions produit en attente                              |
 | [Mise en ligne](docs/operations/mise-en-ligne.md)             | Mettre le site en ligne, envoyer une nouvelle version     |

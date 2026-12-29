@@ -83,7 +83,8 @@ const siteImports = (...extra) => ({
 });
 
 export default defineConfig([
-  globalIgnores(['**/dist', '**/coverage', '**/node_modules']),
+  // Les sources de la maquette sont figées, telles que Charly les a validées (ADR 0072).
+  globalIgnores(['**/dist', '**/coverage', '**/node_modules', 'docs/maquette/src']),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

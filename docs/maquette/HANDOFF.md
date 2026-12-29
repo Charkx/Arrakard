@@ -1,5 +1,10 @@
 # Arrakard — passation de la maquette V2
 
+> **Historique (2026-12-29).** Ce document décrit la **première** maquette, du 20 décembre 2026.
+> La maquette officielle a changé (#280, ADR 0072) : voir [README.md](README.md). `index.html`
+> est désormais la nouvelle maquette ; l'ancienne page reste dans l'historique git. Les captures des
+> écrans que la nouvelle ne montre pas sont dans `screens/ancienne/`.
+
 Document de référence pour transformer la maquette en specs (milestones, issues) puis en code.
 Version de la maquette : 20 décembre 2026.
 

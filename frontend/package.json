@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "size": "node scripts/bundle-size.js",
     "link-preview-image": "node scripts/link-preview-image.js",
+    "mockup-screens": "node scripts/mockup-screens.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
