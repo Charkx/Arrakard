@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultBestOf,
+  playsSeries,
   toSeries,
   type BestOf,
   type EditionType,
@@ -44,12 +45,30 @@ describe('le format par défaut', () => {
     ['league_div1', null, 3],
     ['league_div2', 'loserRound', 3],
     ['tournament', 'winnerSemifinal', 3],
-    ['lan', null, 3],
     ['league_div1', 'winnerFinal', 5],
     ['tournament', 'loserFinal', 5],
     ['tournament', 'grandFinal', 5],
+    ['lan', null, 1],
+    ['lan', 'winnerSemifinal', 3],
+    ['lan', 'winnerFinal', 3],
+    ['lan', 'loserFinal', 3],
+    ['lan', 'grandFinal', 5],
   ])('%s, tour %s : BO%s', (type, round, bestOf) => {
     expect(defaultBestOf(type, round)).toBe(bestOf);
+  });
+});
+
+describe('les types d’édition qui jouent des séries', () => {
+  it.each<[EditionType, boolean]>([
+    ['league_div1', true],
+    ['league_div2', true],
+    ['tournament', true],
+    ['lan', true],
+    ['inhouse', false],
+    ['external_lan', false],
+    ['external_event', false],
+  ])('%s : %s', (type, expected) => {
+    expect(playsSeries(type)).toBe(expected);
   });
 });
 
@@ -183,6 +202,16 @@ describe('les anciens matchs, regroupés en séries', () => {
 
   it('en In House, chaque match est une série', () => {
     expect(lines(games('AA'), 'inhouse')).toEqual(['BO1 1-0 ARK (1)', 'BO1 1-0 ARK (2)']);
+  });
+
+  it('dans une LAN, chaque match est une série, sauf ceux de la finale', () => {
+    const played = games('AAASA').map((game, i) => ({ ...game, isFinal: i >= 2 }));
+
+    expect(lines(played, 'lan')).toEqual([
+      'BO1 1-0 ARK (1)',
+      'BO1 1-0 ARK (2)',
+      'BO5 2-1 ARK (3,4,5)',
+    ]);
   });
 
   it('une finale d’In House en trois manches reste une seule série', () => {

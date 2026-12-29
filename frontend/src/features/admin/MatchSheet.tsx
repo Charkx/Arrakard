@@ -3,27 +3,44 @@ import {
   CHAMPIONS,
   matchEntryProblems,
   type EntrySide,
-  type MatchEntry,
   type MatchEntryProblem,
   type Side,
 } from '@arrakis/backend/domain';
 import { useI18n, type Translate } from '../../shared/i18n/i18n.tsx';
 import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import type { EditionForm } from './edition-form.ts';
-import type { StartingSheet } from './edition-matches.ts';
+import type { SheetInSeries, StartingSheet } from './edition-matches.ts';
+import {
+  joinedSeries,
+  seriesChoiceOf,
+  type EditionSeries,
+  type SeriesDraft,
+} from './match-series.ts';
 import { parseClock } from './match-entry.ts';
+import { SeriesFields } from './SeriesFields.tsx';
 import { useCommand } from './useCommand.ts';
+import { useSeriesFailure } from './useSeriesFailure.ts';
 
 const SIDES: readonly Side[] = ['A', 'B'];
 const STATS = ['kills', 'deaths', 'assists', 'gold'] as const;
 
+/** Les séries de l'édition, et la place de ce match à l'ouverture de sa feuille. */
+export interface SheetSeries {
+  readonly edition: EditionSeries;
+  readonly start: SeriesDraft;
+  /** On corrige un match : il peut n'avoir aucune série. */
+  readonly canLeave: boolean;
+}
+
 /**
  * La feuille d'un match : les deux côtés face à face, une ligne par rôle. Elle
- * sert à le saisir (ADR 0037) et à le corriger (ADR 0049).
+ * sert à le saisir (ADR 0037) et à le corriger (ADR 0049). Dans une édition qui se joue en séries
+ * (ADR 0074), le tour dit la finale ; ailleurs, une case.
  */
 export function MatchSheet<T>({
   players,
   start,
+  series,
   submitLabel,
   uncheckedFinalWarning,
   save,
@@ -33,10 +50,13 @@ export function MatchSheet<T>({
 }: {
   readonly players: EditionForm['players'];
   readonly start: StartingSheet;
+  /** Null dans une In House, ou si la base en ligne n'a pas encore les séries. */
+  readonly series: SheetSeries | null;
   readonly submitLabel: string;
-  /** Ce que l'admin doit savoir s'il laisse « Finale » décochée. */
+  /** Ce que l'admin doit savoir si le match n'est plus dans la finale. */
   readonly uncheckedFinalWarning?: string | undefined;
-  readonly save: (match: MatchEntry) => Promise<T>;
+  /** `draft` est la place choisie, pour proposer la manche suivante ; null sans série. */
+  readonly save: (match: SheetInSeries, draft: SeriesDraft | null) => Promise<T>;
   readonly onSaved: (result: T) => void;
   readonly onStale: () => void;
   /** Repartir d'une feuille vide ; sans lui, pas de bouton « Tout vider ». */
@@ -45,9 +65,11 @@ export function MatchSheet<T>({
   const { t } = useI18n();
   // Ce que la feuille montrait à l'ouverture : la page peut changer `start` ensuite.
   const [opened] = useState(start);
+  const [openedDraft] = useState(series?.start ?? null);
   const [match, setMatch] = useState(opened.match);
   const [clock, setClock] = useState(opened.clock);
   const [winner, setWinner] = useState(opened.winner);
+  const [draft, setDraft] = useState(openedDraft);
   const [tried, setTried] = useState(false);
   // Enregistrée, la feuille attend que la page la recharge à la nouvelle version.
   const [sent, setSent] = useState(false);
@@ -55,6 +77,7 @@ export function MatchSheet<T>({
   const championsId = useId();
   const { ref: clearButton, giveBack } = useFocusReturn();
   const { busy, failure, send } = useCommand(() => undefined, onStale);
+  const explained = useSeriesFailure();
   const durationSeconds = parseClock(clock);
   const problems = matchEntryProblems(match);
   const nickname = (id: string) => players.find((p) => p.id === id)?.nickname ?? id;
@@ -78,7 +101,22 @@ export function MatchSheet<T>({
 
   const ready = durationSeconds !== null && winner !== null && problems.length === 0;
 
-  const touched = match !== opened.match || clock !== opened.clock || winner !== opened.winner;
+  const touched =
+    match !== opened.match ||
+    clock !== opened.clock ||
+    winner !== opened.winner ||
+    draft !== openedDraft;
+
+  /** La feuille avec sa série ; un ancien match laissé sans série garde sa marque de finale. */
+  const inSeries = (): SheetInSeries => {
+    if (series === null || draft === null) return match;
+    const choice = seriesChoiceOf(series.edition, draft, match.teams);
+    if (choice === undefined) return match;
+    const joined = joinedSeries(series.edition, draft, match.teams);
+    const round = joined === null ? draft.round : joined.series.round;
+    return { ...match, series: choice, isFinal: !draft.outside && round === 'grandFinal' };
+  };
+  const isFinal = inSeries().isFinal === true;
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -86,8 +124,9 @@ export function MatchSheet<T>({
     // Les erreurs ne s'affichent qu'au premier essai : une feuille vierge n'en est pas une.
     setTried(true);
     if (durationSeconds === null || winner === null || problems.length > 0) return;
+    const sending = () => save({ ...inSeries(), durationSeconds, winner }, draft);
     send(
-      () => save({ ...match, durationSeconds, winner }),
+      () => (series === null ? sending() : explained(sending)),
       (result) => {
         setSent(true);
         onSaved(result);
@@ -127,24 +166,36 @@ export function MatchSheet<T>({
               </label>
             ))}
           </fieldset>
-          <fieldset className="admin-checks">
-            <legend>{t('admin.entry.final')}</legend>
-            <label>
-              <input
-                type="checkbox"
-                checked={match.isFinal === true}
-                aria-describedby="final-help"
-                onChange={(e) => {
-                  const isFinal = e.target.checked;
-                  setMatch((current) => ({ ...current, isFinal }));
-                }}
-              />
-              {t('admin.match.isFinal')}
-            </label>
-          </fieldset>
+          {series === null && (
+            <fieldset className="admin-checks">
+              <legend>{t('admin.entry.final')}</legend>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={match.isFinal === true}
+                  aria-describedby="final-help"
+                  onChange={(e) => {
+                    const isFinal = e.target.checked;
+                    setMatch((current) => ({ ...current, isFinal }));
+                  }}
+                />
+                {t('admin.match.isFinal')}
+              </label>
+            </fieldset>
+          )}
         </div>
-        <p id="final-help">{t('admin.final.help')}</p>
-        {uncheckedFinalWarning !== undefined && match.isFinal !== true && (
+        {series === null || draft === null ? (
+          <p id="final-help">{t('admin.final.help')}</p>
+        ) : (
+          <SeriesFields
+            edition={series.edition}
+            draft={draft}
+            teams={match.teams}
+            canLeave={series.canLeave}
+            onChange={setDraft}
+          />
+        )}
+        {uncheckedFinalWarning !== undefined && !isFinal && (
           <p role="status">{uncheckedFinalWarning}</p>
         )}
         {/* Le navigateur filtre ces champions dès les premières lettres, au clavier aussi. */}

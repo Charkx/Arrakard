@@ -109,6 +109,92 @@ describe('l’heure de début, dans le formulaire d’une édition', () => {
   });
 });
 
+describe('les séries, dans l’espace admin', () => {
+  const EDITION_ID = '20000000-0000-4000-8000-000000000001';
+  const SERIES_ID = '30000000-0000-4000-8000-000000000001';
+
+  /** L'API reconnaît la session, et répond ceci à l'adresse qui finit par `path`. */
+  function givenAnswer(path: string, answer: () => Response) {
+    givenOldSession();
+    const others = globalThis.fetch;
+    const answered = vi.fn((input: string | URL | Request, init?: RequestInit) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      if (pathname.endsWith(path)) return Promise.resolve(answer());
+      return /\/(seasons|players|series)$/.test(pathname)
+        ? Promise.resolve(Response.json([]))
+        : others(input, init);
+    });
+    vi.stubGlobal('fetch', answered);
+    return { admin: supabaseSession(CONFIG).admin, answered };
+  }
+
+  it('sont connues si la base a leur table', async () => {
+    const { admin } = givenAnswer('/series', () => Response.json([]));
+
+    expect((await admin.editionForm(null)).knowsSeries).toBe(true);
+  });
+
+  it('sont inconnues d’une base sans leur table, sans bloquer le formulaire', async () => {
+    const { admin } = givenAnswer('/series', () =>
+      Response.json({ code: 'PGRST205', message: 'table inconnue' }, { status: 404 }),
+    );
+
+    expect((await admin.editionForm(null)).knowsSeries).toBe(false);
+  });
+
+  it('n’empêchent pas de dire une vraie panne', async () => {
+    const { admin } = givenAnswer('/series', () =>
+      Response.json({ code: '42501', message: 'refusé' }, { status: 403 }),
+    );
+
+    await expect(admin.editionForm(null)).rejects.toMatchObject({ code: '42501' });
+  });
+
+  const ROW = {
+    match_id: 'm-1',
+    match_number: 1,
+    draft: true,
+    is_final: false,
+    duration_seconds: 1800,
+    winner_team: 'PHA',
+    performances: [],
+  };
+  it.each([
+    [
+      'avec sa série',
+      { matchday: 4, series_id: SERIES_ID, round: null, best_of: 3 },
+      { matchday: 4, series: { id: SERIES_ID, round: null, matchday: 4, bestOf: 3 } },
+    ],
+    ['sans série', { matchday: 4, series_id: null, round: null, best_of: null }, { matchday: 4 }],
+    ['d’une base sans séries', {}, { matchday: null }],
+  ])('se lisent avec chaque match : %s', async (_case, columns, expected) => {
+    const { admin } = givenAnswer('/admin_edition_matches', () =>
+      Response.json([{ ...ROW, ...columns }]),
+    );
+
+    const [match] = await admin.editionMatches(EDITION_ID);
+
+    expect(match).toMatchObject(expected);
+    expect(match?.series === undefined).toBe(!('series' in expected));
+  });
+
+  it('se corrigent par la commande du serveur', async () => {
+    const { admin, answered } = givenAnswer('/correct-series', () => Response.json({}));
+
+    await admin.correctSeries(EDITION_ID, 3, SERIES_ID, { round: null, matchday: 5, bestOf: 3 });
+
+    const init = answered.mock.calls.at(-1)?.[1];
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      editionId: EDITION_ID,
+      version: 3,
+      seriesId: SERIES_ID,
+      round: null,
+      matchday: 5,
+      bestOf: 3,
+    });
+  });
+});
+
 describe('le retour de Discord', () => {
   it.each(['?', '#'])(
     'est un échec quand l’adresse porte un refus après « %s »',

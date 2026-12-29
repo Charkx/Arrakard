@@ -153,13 +153,17 @@ export interface MatchViewRow {
   readonly series_id?: string | null;
   readonly round?: Round | null;
   readonly best_of?: BestOf | null;
+  /** Absent tant que la base en ligne n'a pas la migration de l'or (ticket #282). */
+  readonly gold?: number;
 }
 
 /** La série de cette ligne, si elle en a une. Une série de la phase finale n'a pas de journée. */
-const seriesField = (r: MatchViewRow): { readonly series?: SeriesFact } => {
+export const seriesField = (
+  r: Pick<MatchViewRow, 'series_id' | 'round' | 'best_of'> & { readonly matchday?: number | null },
+): { readonly series?: SeriesFact } => {
   if (r.series_id == null || r.best_of == null) return {};
   const round = r.round ?? null;
-  const matchday = round === null ? r.matchday : null;
+  const matchday = round === null ? (r.matchday ?? null) : null;
   return { series: { id: r.series_id, round, matchday, bestOf: r.best_of } };
 };
 
@@ -182,5 +186,6 @@ export const toMatchPlayer = (r: MatchViewRow): MatchPlayerRow => ({
   kills: r.kills,
   deaths: r.deaths,
   assists: r.assists,
+  ...(r.gold !== undefined && { gold: r.gold }),
   ...seriesField(r),
 });

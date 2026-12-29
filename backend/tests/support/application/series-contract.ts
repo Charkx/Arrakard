@@ -8,6 +8,7 @@ import {
   importEdition,
   publishEdition,
   recordMatch,
+  type CorrectMatchInput,
   type SeriesChoice,
 } from '#application/index.ts';
 import type { MatchEntry } from '#domain/index.ts';
@@ -41,7 +42,7 @@ async function start(h: CommandHarness) {
     });
   const correct = async (
     matchId: string,
-    change: Partial<MatchEntry> & { series?: SeriesChoice } = {},
+    change: Partial<MatchEntry> & Pick<CorrectMatchInput, 'series'> = {},
     editionId = LEAGUE_ID,
   ) =>
     executeCommand(h.services, actor, correctMatch, {
@@ -220,6 +221,21 @@ export function describeSeriesContract(name: string, harness: () => CommandHarne
           reason: 'conflict',
           message: expect.stringContaining('Supprimez d’abord la manche de trop') as string,
         });
+      });
+
+      it('il sort de la grande finale sans en rejoindre une autre, et n’est plus la finale', async () => {
+        const h = harness();
+        const { organizationId, correct, play, seriesOf } = await start(h);
+        const { seriesId, matchIds } = await play(GRAND_FINAL, 'AB');
+        const [first = '', second = ''] = matchIds;
+
+        await correct(second, { series: { kind: 'none' }, isFinal: false });
+
+        expect(await h.recordedMatch(organizationId, second)).toMatchObject({
+          isFinal: false,
+          series: null,
+        });
+        expect(await seriesOf(first)).toMatchObject({ id: seriesId });
       });
 
       it('la série quittée par sa dernière manche disparaît', async () => {

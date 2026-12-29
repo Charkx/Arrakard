@@ -8,7 +8,9 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { inClosedSeason } from './edition-form.ts';
 import { losesWinner, sheetOf, type MatchChange } from './edition-matches.ts';
+import { correctionDraft } from './match-series.ts';
 import { MatchSheet } from './MatchSheet.tsx';
+import { readSeriesTeams } from './series-teams.ts';
 import { useAdminData } from './useAdminData.ts';
 import { useStaleEdition } from './useCommand.ts';
 
@@ -25,7 +27,8 @@ export function MatchCorrectionPage() {
       // La version d'abord : si un autre admin enregistre entre les deux lectures,
       // l'envoi est refusé, au lieu d'écraser sa correction.
       const form = await source.editionForm(editionId);
-      return { form, matches: await source.editionMatches(editionId) };
+      const teams = await readSeriesTeams(source, form);
+      return { form, teams, matches: await source.editionMatches(editionId) };
     },
     [editionId],
   );
@@ -78,6 +81,20 @@ export function MatchCorrectionPage() {
             key={edition.version}
             players={data.form.players}
             start={sheetOf(match)}
+            series={
+              data.teams === null
+                ? null
+                : {
+                    edition: {
+                      type: edition.type,
+                      teams: data.teams,
+                      matches: data.matches.filter((m) => m !== match),
+                      own: match.series ?? null,
+                    },
+                    start: correctionDraft(match),
+                    canLeave: true,
+                  }
+            }
             submitLabel={t('admin.matches.saveCorrection')}
             uncheckedFinalWarning={
               losesWinner(data.matches, match) ? t('admin.matches.losesWinner') : undefined

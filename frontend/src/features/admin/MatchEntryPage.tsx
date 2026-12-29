@@ -1,32 +1,61 @@
 import { useCallback, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { isExternal, type MatchEntry } from '@arrakis/backend/domain';
+import { isExternal, type MatchEntry, type TeamFact } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
-import type { ListedPlayer } from './edition-form.ts';
+import type { EditionForm } from './edition-form.ts';
 import { sheetOf, type EditionMatch, type StartingSheet } from './edition-matches.ts';
 import { blankMatch, nextMatch } from './match-entry.ts';
+import {
+  afterSeries,
+  joinedSeries,
+  openingDraft,
+  winsSeries,
+  type EditionSeries,
+  type SeriesDraft,
+} from './match-series.ts';
 import { MatchSheet } from './MatchSheet.tsx';
+import { readSeriesTeams } from './series-teams.ts';
 import { useAdminData } from './useAdminData.ts';
 import { useStaleEdition } from './useCommand.ts';
 
 /** Une feuille à saisir : ni durée ni vainqueur. */
 const sheetToFill = (match: MatchEntry): StartingSheet => ({ match, clock: '', winner: null });
 
-/** À l'ouverture : les équipes du dernier match (`matches` est rangé par numéro), s'il y en a un. */
-function openingMatch({
-  matches,
-  players,
-}: {
+/** Ce que montre une feuille neuve ; `draft` est null dans une édition sans séries. */
+interface Opening {
+  readonly match: MatchEntry;
+  readonly draft: SeriesDraft | null;
+}
+
+interface EntryData extends EditionForm {
   readonly matches: readonly EditionMatch[] | null;
-  readonly players: readonly ListedPlayer[];
-}): MatchEntry {
-  const last = matches?.at(-1);
-  return last === undefined ? blankMatch() : nextMatch(sheetOf(last).match, players);
+  /** Null dans une édition sans séries. */
+  readonly teams: readonly TeamFact[] | null;
+}
+
+/** Les séries de l'édition ; null si elle n'en a pas. */
+const seriesOf = ({ edition, matches, teams }: EntryData): EditionSeries | null =>
+  edition === null || teams === null
+    ? null
+    : { type: edition.type, teams, matches: matches ?? [], own: null };
+
+/**
+ * À l'ouverture : les équipes du dernier match (`matches` est rangé par numéro), et sa série tant
+ * qu'elle n'est pas gagnée. Gagnée, elle laisse la place à d'autres équipes.
+ */
+function openingSheet(data: EntryData): Opening {
+  const last = data.matches?.at(-1);
+  const series = seriesOf(data);
+  const match = last === undefined ? blankMatch() : nextMatch(sheetOf(last).match, data.players);
+  if (series === null) return { match, draft: null };
+  const draft = openingDraft(last);
+  const isWon = last?.series !== undefined && joinedSeries(series, draft, match.teams)?.isWon;
+  return isWon === true ? { match: blankMatch(), draft: afterSeries(draft) } : { match, draft };
 }
 
 /** Une adresse, une saisie : passer à une autre édition n'emporte ni feuille ni message. */
@@ -39,19 +68,24 @@ export function MatchEntryPage() {
  * Saisir un match à la main, en brouillon (cas d'usage A14, ADR 0037) : les
  * deux côtés face à face, une ligne par rôle (maquette validée le 2026-11-23).
  * Une soirée enchaîne les matchs entre les mêmes joueurs : la feuille s'ouvre avec
- * les équipes du dernier match, le plus grand numéro, publié ou non.
+ * les équipes du dernier match, le plus grand numéro, publié ou non. Dans une édition en
+ * séries, elle propose la manche suivante (ADR 0074).
  */
 function EditionMatchEntry({ editionId }: { readonly editionId: string }) {
   const { t } = useI18n();
   const admin = useAdminSource();
   const load = useCallback(
     async (source: AdminSource) => {
-      const [form, matches] = await Promise.all([
-        source.editionForm(editionId),
-        // Un confort : sans ces matchs, la saisie reste possible sur une feuille vide.
-        source.editionMatches(editionId).catch(() => null),
-      ]);
-      return { ...form, matches };
+      // La version d'abord : une série ouverte entre les deux lectures vaut au pire un refus.
+      const form = await source.editionForm(editionId);
+      const teams = await readSeriesTeams(source, form);
+      const matches = await source.editionMatches(editionId).catch((error: unknown) => {
+        // Sans eux, la page ouvrirait une seconde série à une affiche qui en a déjà une.
+        if (teams !== null) throw error;
+        // Ailleurs, un confort : la saisie reste possible sur une feuille vide.
+        return null;
+      });
+      return { ...form, matches, teams };
     },
     [editionId],
   );
@@ -60,7 +94,7 @@ function EditionMatchEntry({ editionId }: { readonly editionId: string }) {
   // relit l'édition sans effacer la feuille, que l'admin renvoie ensuite.
   const [sheet, setSheet] = useState(0);
   // Ce que montre la feuille neuve ; null à l'ouverture : les équipes du dernier match.
-  const [next, setNext] = useState<MatchEntry | null>(null);
+  const [next, setNext] = useState<Opening | null>(null);
   const { stale, saved: editionSaved, changedElsewhere } = useStaleEdition(reload);
   const [recorded, setRecorded] = useState<number | null>(null);
   // La feuille neuve remplace l'ancienne, avec le bouton cliqué.
@@ -73,10 +107,13 @@ function EditionMatchEntry({ editionId }: { readonly editionId: string }) {
   usePageTitle(title);
 
   if (state.status === 'refused') return <Navigate to="/login" replace />;
-  const startSheet = (match: MatchEntry) => {
-    setNext(match);
+  const startSheet = (opening: Opening) => {
+    setNext(opening);
     setSheet((n) => n + 1);
   };
+
+  const series = state.status === 'ready' ? seriesOf(state.data) : null;
+  const opening = state.status === 'ready' ? (next ?? openingSheet(state.data)) : null;
 
   return (
     <LoadArea
@@ -97,6 +134,7 @@ function EditionMatchEntry({ editionId }: { readonly editionId: string }) {
       }
     >
       {state.status === 'ready' &&
+        opening !== null &&
         (edition === null ? (
           <p role="alert">{t('admin.edition.notFound')}</p>
         ) : isExternal(edition.type) ? (
@@ -110,20 +148,35 @@ function EditionMatchEntry({ editionId }: { readonly editionId: string }) {
             <MatchSheet
               key={sheet}
               players={state.data.players}
-              start={sheetToFill(next ?? openingMatch(state.data))}
+              start={sheetToFill(opening.match)}
+              series={
+                series === null || opening.draft === null
+                  ? null
+                  : { edition: series, start: opening.draft, canLeave: false }
+              }
               submitLabel={t('admin.match.save')}
-              save={async (match) => ({
-                match,
-                matchNumber: await admin.recordMatch(editionId, edition.version, match),
-              })}
-              onSaved={({ match, matchNumber }) => {
+              save={async ({ series: choice, ...match }, draft) => {
+                // À la saisie, « aucune série » ne se propose pas.
+                const sent =
+                  choice === undefined || choice.kind === 'none'
+                    ? match
+                    : { ...match, series: choice };
+                const matchNumber = await admin.recordMatch(editionId, edition.version, sent);
+                return { match, draft, matchNumber };
+              }}
+              onSaved={({ match, draft, matchNumber }) => {
                 setRecorded(matchNumber);
-                startSheet(nextMatch(match, state.data.players));
+                const following = nextMatch(match, state.data.players);
+                const winner = match.teams[match.winner === 'A' ? 0 : 1];
+                if (series === null || draft === null) startSheet({ match: following, draft });
+                else if (winsSeries(series, draft, match.teams, winner)) {
+                  startSheet({ match: blankMatch(), draft: afterSeries(draft) });
+                } else startSheet({ match: following, draft: { ...draft, apart: false } });
                 editionSaved();
               }}
               onStale={changedElsewhere}
               onClear={() => {
-                startSheet(blankMatch());
+                startSheet({ match: blankMatch(), draft: opening.draft });
               }}
             />
             {/* Hors de la feuille : il reste affiché quand une feuille neuve la remplace. */}

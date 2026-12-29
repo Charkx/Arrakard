@@ -63,6 +63,8 @@ export interface EditionForm {
   }[];
   /** La base sait enregistrer une heure de début ; vrai sans aucune édition. */
   readonly knowsStartTime: boolean;
+  /** La base a les séries (ADR 0074) : sans elles, la feuille d'un match garde sa case « Finale ». */
+  readonly knowsSeries: boolean;
   /** Les joueurs non fusionnés, par pseudo. */
   readonly players: readonly ListedPlayer[];
 }

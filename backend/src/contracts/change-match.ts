@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { databaseId, editionAtVersion } from './edition.ts';
 import { recordMatchRequest } from './record-match.ts';
+import { correctedSeriesChoice } from './series.ts';
 
 /**
  * L'entrée de « corriger un match » : lequel, et sa feuille entière (ADR 0049).
@@ -9,6 +10,8 @@ import { recordMatchRequest } from './record-match.ts';
 export const correctMatchRequest = recordMatchRequest.extend({
   matchId: databaseId,
   isFinal: z.boolean(),
+  /** Sa série ; absente, il garde la sienne (ADR 0074). */
+  series: correctedSeriesChoice.optional(),
 });
 
 export type CorrectMatchRequest = z.infer<typeof correctMatchRequest>;

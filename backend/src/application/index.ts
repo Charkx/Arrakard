@@ -27,7 +27,7 @@ export { correctMatch } from './commands/correct-match.ts';
 export type { CorrectMatchInput, CorrectMatchOutcome } from './commands/correct-match.ts';
 export { correctSeries } from './commands/correct-series.ts';
 export type { CorrectSeriesInput, CorrectSeriesOutcome } from './commands/correct-series.ts';
-export type { SeriesChoice } from './series-recording.ts';
+export type { SeriesChoice } from '../domain/index.ts';
 export { deleteMatch } from './commands/delete-match.ts';
 export type { DeleteMatchInput, DeleteMatchOutcome } from './commands/delete-match.ts';
 export { scheduleMatch } from './commands/schedule-match.ts';

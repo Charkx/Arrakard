@@ -6,7 +6,7 @@ import {
   toMatches,
   type MatchPlayerRow,
 } from '#src/features/edition/edition.ts';
-import { toRows } from '#src/shared/matchup/rows.ts';
+import { seriesRows } from '#src/shared/matchup/series-rows.ts';
 
 function aRow(overrides: Partial<MatchPlayerRow> = {}): MatchPlayerRow {
   return {
@@ -91,22 +91,24 @@ describe('byMatchday', () => {
       }),
     );
 
-  it('range les lignes d’une ligue par journée, une finale jouée sur deux journées comprise', () => {
+  it('range les lignes d’une ligue par journée, et la phase finale à part, à la fin', () => {
     const matches = toMatches([
       ...aGame(1, { matchday: 2 }),
       ...aGame(2, { matchday: 1 }),
       ...aGame(3, { matchday: 2, isFinal: true }),
       ...aGame(4, { matchday: 3, isFinal: true }),
+      ...aGame(5),
     ]);
 
-    const days = byMatchday(toRows(matches));
+    const days = byMatchday(seriesRows('league_div1', matches, []));
 
     expect(
       days.map((day) => [day.matchday, day.rows.map((r) => r.games.map((g) => g.matchNumber))]),
     ).toEqual([
       [1, [[2]]],
       [2, [[1]]],
-      [3, [[3, 4]]],
+      [null, [[5]]],
+      ['finals', [[3, 4]]],
     ]);
   });
 });

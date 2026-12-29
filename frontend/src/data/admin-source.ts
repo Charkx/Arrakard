@@ -1,10 +1,11 @@
 import type {
   Division,
   ImportDecisions,
-  MatchEntry,
   NumberedRow,
   RatingRulesName,
   ScheduledMatchRuling,
+  SeriesChoice,
+  SeriesDetails,
 } from '@arrakis/backend/domain';
 import type { ImportDirectoryView } from '../features/admin/import-review.ts';
 import type {
@@ -13,7 +14,11 @@ import type {
   EditionChange,
   LatestRules,
 } from '../features/admin/admin.ts';
-import type { EditionMatch, MatchChange } from '../features/admin/edition-matches.ts';
+import type {
+  EditionMatch,
+  MatchChange,
+  SheetInSeries,
+} from '../features/admin/edition-matches.ts';
 import type { ScheduledEntry, ScheduledForm } from '../features/admin/scheduled.ts';
 import type { AdminRegistration } from '../features/admin/registrations.ts';
 import type { EditionDetails, EditionForm } from '../features/admin/edition-form.ts';
@@ -109,14 +114,25 @@ export interface AdminSource {
   /** Clôture une édition que les faits ne suffisent pas à terminer (ADR 0013). */
   closeEdition(editionId: string, version: number): Promise<void>;
   /** Saisit un match en brouillon ; rend son numéro dans l'édition. */
-  recordMatch(editionId: string, version: number, match: MatchEntry): Promise<number>;
+  recordMatch(
+    editionId: string,
+    version: number,
+    match: SheetInSeries<SeriesChoice>,
+  ): Promise<number>;
   /** Remplace la feuille d'un match, publié ou en brouillon (ADR 0049). */
   correctMatch(
     editionId: string,
     version: number,
     matchId: string,
-    match: MatchEntry,
+    match: SheetInSeries,
   ): Promise<MatchChange>;
+  /** Change le tour, la journée et le format d'une série, pour toutes ses manches (ADR 0074). */
+  correctSeries(
+    editionId: string,
+    version: number,
+    seriesId: string,
+    details: SeriesDetails,
+  ): Promise<void>;
   /** Supprime un match, publié ou en brouillon (ADR 0049). */
   deleteMatch(editionId: string, version: number, matchId: string): Promise<MatchChange>;
   /** Change le MVP de soirée sans rien publier, ou le retire (null) (ADR 0050). */
@@ -222,6 +238,8 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
       (await source()).recordMatch(editionId, version, match),
     correctMatch: async (editionId, version, matchId, match) =>
       (await source()).correctMatch(editionId, version, matchId, match),
+    correctSeries: async (editionId, version, seriesId, details) =>
+      (await source()).correctSeries(editionId, version, seriesId, details),
     deleteMatch: async (editionId, version, matchId) =>
       (await source()).deleteMatch(editionId, version, matchId),
     changeEventMvp: async (editionId, version, eventMvpPlayerId) =>

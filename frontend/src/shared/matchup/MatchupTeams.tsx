@@ -1,4 +1,4 @@
-import type { MatchupScore } from '@arrakis/backend/domain';
+import type { Matchup } from '@arrakis/backend/domain';
 import { useI18n } from '../i18n/i18n.tsx';
 import { crestTagOf } from '../identity/crest-tag.ts';
 import { permanentTeam, type TeamWithColor } from '../identity/team-colors.ts';
@@ -11,7 +11,12 @@ export function MatchupTeams({
   score,
   colors,
 }: {
-  readonly score: MatchupScore;
+  readonly score: {
+    readonly teams: Matchup;
+    readonly wins: readonly [number, number];
+    /** Null tant que la série n'est pas gagnée. */
+    readonly winner: 0 | 1 | null;
+  };
   readonly colors: readonly TeamWithColor[];
 }) {
   const sideOf = (side: 0 | 1) => {

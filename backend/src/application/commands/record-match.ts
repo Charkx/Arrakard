@@ -1,4 +1,4 @@
-import type { MatchEntry } from '../../domain/index.ts';
+import type { MatchEntry, SeriesChoice } from '../../domain/index.ts';
 import type { Command } from '../command.ts';
 import { checkEntries, checkFinal, editionTakingMatches } from '../match-recording.ts';
 import {
@@ -8,7 +8,6 @@ import {
   gameOf,
   nextMatchNumber,
   openedSeriesId,
-  type SeriesChoice,
 } from '../series-recording.ts';
 
 export interface RecordMatchInput extends MatchEntry {

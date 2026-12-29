@@ -1,5 +1,5 @@
 /* La page d'une édition (maquette : `event-ih-5`, `event-noel`). Jetons de la
-   charte seulement (ADR 0041). Le détail d'un match garde sa forme de la v1. */
+   charte seulement (ADR 0041). Une série suit `evenement-serie-ouverte`. */
 
 /* ── En-tête ── */
 .ev-meta {
@@ -107,7 +107,7 @@
   text-decoration: underline;
 }
 
-/* ── Onglet Matchs ── une ligne par affiche, qui se déplie. */
+/* ── Onglet Matchs ── une ligne par série, qui s'ouvre sur ses manches. */
 .ev-matchdays {
   display: flex;
   flex-direction: column;
@@ -136,10 +136,12 @@
   transition: background 0.15s var(--ease-out);
 }
 
+/* À droite, la place du signe. */
 .ev-match-line {
+  position: relative;
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) 0;
+  padding: var(--space-3) var(--space-6) var(--space-3) 0;
 }
 
 /* Le bouton couvre toute la ligne ; seules les équipes passent devant. */
@@ -169,88 +171,150 @@
   color: var(--ink-2);
 }
 
-/* Le signe que la ligne se déplie. */
-.ev-match .ak-matchup-note::after {
+/* Le signe que la ligne s'ouvre. */
+.ev-match-line::after {
   content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: var(--space-2);
-  border: solid currentcolor;
+  position: absolute;
+  top: 24px;
+  right: var(--space-1);
+  width: 7px;
+  height: 7px;
+  border: solid var(--ink-2);
   border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-3px) rotate(45deg);
+  transform: rotate(45deg);
 }
 
-.ev-match-toggle[aria-expanded='true'] + .ev-match-line .ak-matchup-note::after {
-  transform: rotate(225deg);
+.ev-match-toggle[aria-expanded='true'] + .ev-match-line::after {
+  transform: translateY(4px) rotate(225deg);
 }
 
-/* ── Une manche dépliée ── */
-.ev-game {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--space-2) 0 var(--space-4);
+.ev-match .ak-matchup-note {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* ── Une série ouverte ── chaque manche, puis ses deux équipes, le vainqueur d'abord. */
+.ev-games {
+  padding-bottom: var(--space-4);
 }
 
 .ev-game-head {
-  margin: 0 0 var(--space-2);
-  font-size: 12px;
-  line-height: 18px;
-  text-align: center;
-  color: var(--ink-3);
+  margin: var(--space-4) 0 0;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
 }
 
-.ev-game-line {
+.ev-game-head strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.ev-sides {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
 }
 
-.ev-game-line + .ev-game-line {
+/* Contient son en-tête masqué, posé en absolu. */
+.ev-side {
+  position: relative;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-side caption {
+  padding: var(--space-2) 0;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.ev-won {
+  color: var(--positive);
+}
+
+.ev-lost {
+  color: var(--negative);
+}
+
+.ev-side td {
+  height: 36px;
+  padding: 4px 0 4px var(--space-2);
   border-top: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink);
 }
 
-.ev-game-line .ev-role-pill {
-  justify-self: center;
+.ev-side .ev-side-role {
+  padding-left: 0;
+  font-size: 12px;
+  text-align: left;
+  color: var(--ink-2);
 }
 
-.ev-perf {
+.ev-side .ak-champion {
+  display: block;
+}
+
+/* Le pseudo prend la place qui reste, et se coupe plutôt que d'élargir le tableau. */
+.ev-side .ev-side-player {
+  width: 100%;
+  max-width: 0;
+  text-align: left;
+}
+
+.ev-side-player > span {
   display: flex;
   align-items: center;
-  gap: 7px;
-  min-width: 0;
-  padding: 4px 8px;
-  border-radius: 7px;
+  gap: var(--space-2);
 }
 
-.ev-perf-b {
-  flex-direction: row-reverse;
-  text-align: right;
+.ev-side-player .ak-avatar {
+  --avatar-size: 24px;
 }
 
-.ev-perf.win {
-  background: color-mix(in srgb, var(--brand-teal) 6%, transparent);
+.ev-side-player .ak-player-name {
+  font-weight: 500;
 }
 
-.ev-perf-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Assez haut pour le doigt, sans écarter les lignes. */
+.ev-side-player a {
+  display: inline-block;
+  padding-block: 4px;
 }
 
-.ev-perf-kda {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--ink-2);
-  flex-shrink: 0;
+/* Grand écran : le tour et le MVP à droite de l'affiche, les deux équipes côte à côte. */
+@media (min-width: 1000px) {
+  .ev-match-line {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    align-items: center;
+    min-height: 64px;
+    padding-right: var(--space-8);
+  }
+
+  .ev-match-line::after {
+    top: calc(50% - 5px);
+  }
+
+  .ev-match .ak-matchup-note {
+    text-align: left;
+  }
+
+  .ev-match .ak-matchup-note > span {
+    display: block;
+  }
+
+  .ev-match .ak-matchup-note > .ak-note-separator {
+    display: none;
+  }
+
+  .ev-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ── Équipe championne ── cinq cartes de front ; sur un écran étroit, elles
@@ -445,20 +509,6 @@
   }
 }
 
-.ev-role-pill {
-  display: inline-block;
-  min-width: 34px;
-  text-align: center;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  padding: 2px 6px;
-  border-radius: 4px;
-  /* Charte : les rôles n'ont pas de couleur, ils s'écrivent. */
-  color: var(--ink-2);
-  border: 1px solid var(--line);
-}
-
 @media (max-width: 599px) {
   .ev-figures .ak-key-figure-value {
     font-size: 16px;
@@ -477,37 +527,17 @@
   .ev-team-cell {
     gap: var(--space-2);
   }
-
-  /* Le K/D/A passe sous le pseudo, qui se lit en entier. */
-  .ev-perf {
-    display: grid;
-    grid-template: 'champion name' auto 'champion kda' auto / 26px minmax(0, 1fr);
-    gap: 0 var(--space-2);
-    padding: 4px 0;
-  }
-
-  .ev-perf-b {
-    grid-template: 'name champion' auto 'kda champion' auto / minmax(0, 1fr) 26px;
-  }
-
-  .ev-perf .ak-champion {
-    grid-area: champion;
-  }
-
-  .ev-perf-name {
-    grid-area: name;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
-  .ev-perf-kda {
-    grid-area: kda;
-  }
 }
 
 /* Les plus petits téléphones : le classement laisse l'image du champion. */
 @media (max-width: 374px) {
   .ev-team-cell .ak-champion {
+    display: none;
+  }
+
+  /* Une manche y laisse l'or et les avatars, pour que les pseudos se lisent en entier. */
+  .ev-side-player .ak-avatar,
+  .ev-side td:nth-child(6) {
     display: none;
   }
 }

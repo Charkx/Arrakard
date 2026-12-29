@@ -18,12 +18,21 @@ Son score, son vainqueur et sa fin se déduisent (`toSeries`), jamais saisis
 
 **Le format** vient de l'édition et du tour, et l'admin peut le changer :
 
-| Édition             | Phase de ligue, demi-finale winner, tour loser | Finale winner, finale loser, grande finale |
-| ------------------- | ---------------------------------------------- | ------------------------------------------ |
-| Ligue, tournoi, LAN | BO3                                            | BO5                                        |
-| In House, externe   | BO1                                            | BO1                                        |
+| Édition           | Phase de ligue, demi-finale winner, tour loser | Finale winner, finale loser, grande finale |
+| ----------------- | ---------------------------------------------- | ------------------------------------------ |
+| Ligue, tournoi    | BO3                                            | BO5                                        |
+| In House, externe | BO1                                            | BO1                                        |
 
-Rien n'a été décidé pour une **LAN** : elle suit le tournoi, en attendant la réponse de Charly.
+Une **LAN Arrakis** a ses propres formats (Charly, le 2026-12-29) : des poules en BO1, un bracket en
+BO3 et une grande finale en BO5. Une série sans tour y est donc une BO1, et tout autre tour que la
+grande finale une BO3, finales winner et loser comprises.
+
+**L'admin dit la série sur la feuille du match** : son tour, ou sa journée en ligue, et son format,
+déjà rempli. La page retrouve la série que ces deux équipes ont déjà à cet endroit et propose la
+manche suivante ; en ouvrir une autre se demande par une case. Il n'y a qu'une façon de dire la
+finale : le tour, et la case « Finale » seulement en In House, qui n'a pas de série. Un match qu'on
+corrige peut aussi sortir de sa série (`kind: 'none'`) ; sorti de la grande finale, il n'est plus
+marqué comme finale.
 
 1. **Une série s'arrête à sa victoire.** Le serveur refuse une manche de trop (`conflict`) à la
    saisie, à la correction et à l'import. Une finale marquée sans série est vérifiée aussi, en BO5
@@ -52,7 +61,9 @@ Rien n'a été décidé pour une **LAN** : elle suit le tournoi, en attendant la
   (1–2 puis 2–0) ne se reconnaît pas ;
 - un groupe incomplet revient à l'équipe qui mène, car personne n'a jamais dit son format, et son
   match comptait jusqu'ici ; à égalité, personne ne gagne ;
-- en In House, chaque match est sa propre série.
+- en In House, chaque match est sa propre série ;
+- en LAN aussi, sauf la finale marquée : ses poules sont en BO1, et rien ne dit qu'un ancien match
+  était du bracket. Un admin peut l'y mettre en le corrigeant.
 
 **Ce qui ne change pas** : les notes, calculées match par match ; le vainqueur d'édition, qui gagne
 la dernière manche de la finale ; les badges, les récaps, le bilan d'équipe et les confrontations.
@@ -69,8 +80,12 @@ la dernière manche de la finale ; les badges, les récaps, le bilan d'équipe e
 
 ## Conséquences
 
-- **Un match saisi sans série n'est pas contrôlé**, finale exceptée. Le formulaire actuel n'envoie pas
-  encore de série : jusqu'à la seconde partie de #282, une manche de trop y passe.
+- **Un match sans série n'est pas contrôlé**, finale exceptée. Le formulaire en envoie toujours une
+  pour une ligue, un tournoi ou une LAN ; restent les anciens matchs et les imports, où l'écran ne
+  propose pas encore de série.
+- **Une base ou une fonction pas à jour ne casse pas la saisie** : sans la table des séries, la
+  feuille garde sa case « Finale » ; si la fonction refuse la série, la page le dit et garde la
+  saisie.
 - Une série de la phase finale peut jouer un match à venir entre les mêmes équipes, même prévu pour
   une journée : c'est ainsi qu'une finale annoncée quitte la liste.
 - **Les classements des anciennes ligues changent** : une BO3 gagnée 2–1 compte pour une victoire,

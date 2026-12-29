@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { correctMatchRequest, deleteMatchRequest } from '#contracts/change-match.ts';
+import { recordMatchRequest } from '#contracts/record-match.ts';
 
 const ID = '00000000-0000-4000-8000-000000000002';
 const TARGET = { organizationId: ID, editionId: ID, version: 1, matchId: ID };
@@ -25,6 +26,21 @@ describe('correctMatchRequest', () => {
     expect(correctMatchRequest.safeParse({ ...TARGET, ...SHEET, isFinal: undefined }).success).toBe(
       false,
     );
+  });
+
+  it('peut sortir le match de sa série, ce qu’une saisie ne dit pas', () => {
+    const series = { kind: 'none' };
+
+    expect(correctMatchRequest.parse({ ...TARGET, ...SHEET, series }).series).toEqual(series);
+    expect(
+      recordMatchRequest.safeParse({
+        organizationId: ID,
+        editionId: ID,
+        version: 1,
+        ...SHEET,
+        series,
+      }).success,
+    ).toBe(false);
   });
 });
 

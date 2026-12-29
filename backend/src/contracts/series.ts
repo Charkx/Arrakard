@@ -13,8 +13,15 @@ export const seriesDetails = z.strictObject({
   bestOf: z.literal([1, 3, 5]).optional(),
 });
 
+const existingSeries = z.strictObject({ kind: z.literal('existing'), seriesId: databaseId });
+const newSeries = seriesDetails.extend({ kind: z.literal('new') });
+
 /** La série d'un match : une de l'édition, ou une nouvelle qu'il ouvre. */
-export const seriesChoice = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('existing'), seriesId: databaseId }),
-  seriesDetails.extend({ kind: z.literal('new') }),
+export const seriesChoice = z.discriminatedUnion('kind', [existingSeries, newSeries]);
+
+/** Celle d'un match qu'on corrige : il peut aussi n'en avoir plus aucune. */
+export const correctedSeriesChoice = z.discriminatedUnion('kind', [
+  existingSeries,
+  newSeries,
+  z.strictObject({ kind: z.literal('none') }),
 ]);

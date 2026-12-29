@@ -3,13 +3,13 @@ import {
   editionStatus,
   leagueDivision,
   leagueStandings,
-  toSeries,
   type EditionStatusFacts,
   type LeagueResult,
   type LeagueStandingRow,
 } from '@arrakis/backend/domain';
 import type { ScoredMatch } from './final-score.ts';
 import { permanentTeam, type TeamWithColor } from './identity/team-colors.ts';
+import { seriesOf } from './matchup/series-rows.ts';
 import { forfeitOf, type ScheduledMatch } from './scheduled-matches.ts';
 
 /**
@@ -44,17 +44,8 @@ export function leagueTable(
 ): readonly LeagueTableRow[] {
   const division = leagueDivision(edition.type);
   if (division === null) return [];
-  // Le tag est unique : une équipe écrite par son nom et par son tag n'a qu'une ligne.
-  const tagOf = (team: string) => permanentTeam(teamColors, team)?.tag ?? team;
   const results = [
-    ...toSeries(
-      edition.type,
-      matches.map(({ teamA, teamB, winnerTeam, ...match }) => ({
-        ...match,
-        teams: [tagOf(teamA), tagOf(teamB)] as const,
-        winnerTeam: tagOf(winnerTeam),
-      })),
-    ),
+    ...seriesOf(edition.type, matches, teamColors),
     ...scheduledMatches.flatMap((match): LeagueResult[] => {
       const forfeit = forfeitOf(match);
       if (forfeit === null) return [];

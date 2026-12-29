@@ -15,11 +15,11 @@ export function MatchupNote({
   return (
     <span className="ak-matchup-note">
       {about}
-      {about !== null && mvps.length > 0 && ' · '}
+      {about !== null && mvps.length > 0 && <span className="ak-note-separator"> · </span>}
       {mvps.length > 0 && (
-        <>
+        <span>
           {t('edition.mvp')} <strong>{mvps.join(', ')}</strong>
-        </>
+        </span>
       )}
     </span>
   );

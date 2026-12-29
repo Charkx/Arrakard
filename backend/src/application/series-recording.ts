@@ -7,6 +7,7 @@ import {
   type EditionType,
   type MatchEntry,
   type PlayedSeries,
+  type SeriesChoice,
   type SeriesDetails,
   type SeriesFact,
   type TeamFact,
@@ -14,11 +15,6 @@ import {
 import { CommandRejected, type Repositories } from './command.ts';
 import type { EditionGame, EditionState } from './editions.ts';
 import { conflictText } from './match-recording.ts';
-
-/** La série d'un match (ADR 0074) : une de l'édition, ou une nouvelle qu'il ouvre. */
-export type SeriesChoice =
-  | { readonly kind: 'existing'; readonly seriesId: string }
-  | ({ readonly kind: 'new' } & SeriesDetails);
 
 /** L'identifiant d'une série choisie mais pas encore ouverte : la base donne le vrai. */
 const NOT_OPENED = 'nouvelle';
