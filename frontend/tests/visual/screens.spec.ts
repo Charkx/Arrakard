@@ -244,8 +244,8 @@ const VIEWPORTS = [
   { name: 'mobile', width: 390, height: 844 },
 ];
 
-/** Les sites d'images des champions et des rôles : remplacés par une image neutre. */
-const IMAGE_HOSTS = ['ddragon.leagueoflegends.com', 'raw.communitydragon.org'];
+/** Le site d'images des champions : remplacé par une image neutre. */
+const IMAGE_HOSTS = ['ddragon.leagueoflegends.com'];
 const NEUTRAL_IMAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#556"/></svg>';
 
@@ -988,6 +988,71 @@ for (const { width, folder } of [
     await expect(opener).toBeInViewport({ ratio: 1 });
   });
 }
+
+/** La grande carte dans chacun de ses états (#285), à comparer à `joueur-lanterne-carriere`. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+]) {
+  for (const state of [
+    'bronze',
+    'argent',
+    'or',
+    'elite-photo-claire',
+    'elite-sans-photo',
+    'sans-equipe',
+    'noms-longs',
+  ]) {
+    test(`en ${width} px, la carte « ${state} » s’affiche sans déborder`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, `/player/p-carte-${state}`);
+      const card = page.locator('.pp-card .pch-host');
+      await expect(card.locator('.pch-artimg')).toHaveCount(state === 'elite-photo-claire' ? 1 : 0);
+      await card.screenshot({
+        path: `screens/${folder}/carte-${state}.png`,
+        animations: 'disabled',
+      });
+
+      // Les textes restent dans la carte : un nom trop long est coupé, il ne pousse pas les autres.
+      const outside = await card.evaluate((host) => {
+        const box = host.getBoundingClientRect();
+        return [...host.querySelectorAll('.pch-content *')]
+          .filter((element) => {
+            const { left, right, bottom } = element.getBoundingClientRect();
+            return left < box.left || right > box.right || bottom > box.bottom;
+          })
+          .map((element) => element.outerHTML.slice(0, 80));
+      });
+      expect(outside).toEqual([]);
+      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+      expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
+    });
+  }
+}
+
+test('les effets de la grande carte s’arrêtent quand on demande moins d’animations', async ({
+  page,
+  baseURL,
+}) => {
+  const running = () =>
+    page
+      .locator('.pp-card .pch-frame')
+      .evaluate(
+        (frame) =>
+          frame.getAnimations({ subtree: true }).filter(({ playState }) => playState === 'running')
+            .length,
+      );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openAt(page, baseURL, 1320, '/player/p-carte-elite-photo-claire');
+  await expect.poll(running).toBeGreaterThan(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  await expect.poll(running).toBe(0);
+});
 
 /** Le plus long titre, dans les deux langues, sur la carte la plus étroite. */
 test('chaque titre tient sur une ligne de la carte', async ({ page, baseURL }) => {

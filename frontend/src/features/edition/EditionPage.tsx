@@ -169,13 +169,15 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           lineup={lineup}
           isRoster={teamsAreRosters(edition.type)}
           cardsUnread={data.cards === null}
+          season={edition}
+          teamColors={data.teamColors}
         />
       )}
 
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.
         (participants.length > 0 || status !== 'upcoming') && (
-          <Participants participants={participants} cards={data.cards} />
+          <Participants {...data} season={edition} />
         )
       ) : hasResults ? (
         <Results data={data} league={league} scheduled={scheduled} />

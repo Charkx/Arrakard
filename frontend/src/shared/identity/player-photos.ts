@@ -1,4 +1,4 @@
-import { createContext, use, useSyncExternalStore } from 'react';
+import { createContext, use, useState, useSyncExternalStore } from 'react';
 
 /** Ce qu'on sait des photos des joueurs (ADR 0075). */
 export interface PlayerPhotos {
@@ -84,4 +84,17 @@ export function usePlayerPhotos(): PlayerPhotos & Pick<PhotoStore, 'reload' | 'f
 export function usePlayerPhoto(playerId: string | null): string | null {
   const { urls } = usePlayerPhotos();
   return playerId === null ? null : (urls.get(playerId) ?? null);
+}
+
+/** La photo à montrer, et de quoi dire qu'elle n'a pas chargé : null laisse place aux initiales. */
+export function useShownPhoto(playerId: string | null) {
+  const photo = usePlayerPhoto(playerId);
+  /** L'adresse qui n'a pas chargé : une autre photo aura sa chance. */
+  const [broken, setBroken] = useState<string | null>(null);
+  return {
+    photo: photo === broken ? null : photo,
+    onPhotoError: () => {
+      setBroken(photo);
+    },
+  };
 }

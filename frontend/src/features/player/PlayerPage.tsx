@@ -47,6 +47,7 @@ import {
   type PlayerProfile,
   playerUrl,
   type SeasonRatingView,
+  teamOf,
 } from './player.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { ratingDelta } from '../../shared/rating-delta.ts';
@@ -230,21 +231,23 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                   rise={rise}
                   oldLook={oldLook}
                   card={{
+                    playerId: profile.playerId,
                     nickname,
                     initials: initialsOf(nickname),
                     rating: season.rating,
                     tier: season.tier,
-                    teamTag: profile.teamTag,
+                    team: teamOf(profile),
+                    season: profile.seasonName,
                     role: season.role,
                     impact: season.impact,
                     consistency: season.consistency,
                     clutch: season.clutch,
                     games: season.games,
-                    editionsPlayed: season.editionsPlayed,
                     champions: season.topChampions,
                     title: look.title,
                     background: look.background,
                     scale: CARD_SCALE,
+                    animated: true,
                   }}
                 />
                 {rise && (

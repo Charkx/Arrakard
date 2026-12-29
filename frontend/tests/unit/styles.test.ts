@@ -113,7 +113,7 @@ const dimmedBlock = block(numberIn(BLOCK, /--block-fill, (\d+)%/), dimmed);
 const glowOf = (tier: string) =>
   over(
     token(`tier-${tier}`),
-    numberIn(CARD, /drop-shadow\(0 0 26px color-mix\(in srgb, var\(--card-tier\) (\d+)%/) / 2,
+    numberIn(CARD, /box-shadow: 0 0 52px color-mix\(in srgb, var\(--card-tier\) (\d+)%/) / 2,
     dimmedBlock,
   );
 
@@ -138,9 +138,9 @@ describe('le contraste du texte sur les fonds au choix', () => {
   const veil = (selector: string) => {
     const percent = numberIn(
       rule(CARD, `.pch-frame[data-background] ${selector}`),
-      /var\(--surface-inset\) (\d+)%/,
+      /var\(--bg2\) (\d+)%/,
     );
-    return (under: Color) => over(token('surface-inset'), percent, under);
+    return (under: Color) => over(colorIn(elite, 'bg2'), percent, under);
   };
 
   it('tous les fonds du domaine ont leur style', () => {
@@ -157,6 +157,85 @@ describe('le contraste du texte sur les fonds au choix', () => {
       4.5,
     );
     expect(lightest(colors, token('ink-3'), veil('.pch-statpanel'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/** Le voile du panneau des sous-notes, en %. */
+const PANEL_VEIL = numberIn(rule(CARD, '.pch-statpanel'), /var\(--bg2\) (\d+)%/);
+
+/** Un dégradé du voile : l'opacité de chaque arrêt, et sa place, de 0 à 1. */
+const scrimStops = (angle: number) =>
+  [
+    ...(new RegExp(`linear-gradient\\(\\s*${String(angle)}deg,([^;]*?%)\\s*\\)`)
+      .exec(rule(CARD, '.pch-scrim'))?.[1]
+      ?.matchAll(/var\(--bg2\) (\d+)%, transparent\) (\d+)%/g) ?? []),
+  ].map(([, opacity, place]) => ({ opacity: Number(opacity) / 100, place: Number(place) / 100 }));
+
+const opacityAt = (stops: ReturnType<typeof scrimStops>, place: number): number => {
+  const next = stops.findIndex((stop) => stop.place >= place);
+  const [from, to] = [stops[next - 1], stops[next]];
+  if (to === undefined) return stops.at(-1)?.opacity ?? 0;
+  if (from === undefined) return to.opacity;
+  const progress = (place - from.place) / (to.place - from.place);
+  return from.opacity + (to.opacity - from.opacity) * progress;
+};
+
+describe('le contraste du texte sur la photo en plein cadre d’un Élite', () => {
+  const elite = rule(CARD, ".pch-frame[data-rank='elite']");
+  const [down, across] = [scrimStops(180), scrimStops(90)];
+  /** Une photo toute blanche, le pire cas, sous le voile à cette place de la carte (320 × 532). */
+  const photoAt = (x: number, y: number): Color => {
+    const veil = colorIn(elite, 'bg2');
+    const side = over(veil, 100 * opacityAt(across, x / 320), [255, 255, 255]);
+    return over(veil, 100 * opacityAt(down, y / 532), side);
+  };
+  /** Le contraste le plus faible du texte dans cette zone de la carte. */
+  const weakest = (
+    text: Color,
+    [left, right]: readonly [number, number],
+    [top, bottom]: readonly [number, number],
+    cover: (under: Color) => Color = (under) => under,
+  ) =>
+    Math.min(
+      ...[left, right].flatMap((x) =>
+        Array.from({ length: bottom - top + 1 }, (_, i) =>
+          contrast(text, cover(photoAt(x, top + i))),
+        ),
+      ),
+    );
+
+  // Les zones suivent la mise en page de la carte : `.pch-content` et ses hauteurs fixes.
+  it('le pseudo atteint 4,5:1', () => {
+    expect(weakest(token('ink'), [20, 300], [64, 112])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('la note, en très grands chiffres, atteint 3:1', () => {
+    expect(weakest(token('ink'), [20, 130], [100, 190])).toBeGreaterThanOrEqual(3);
+  });
+
+  it('le titre atteint 4,5:1', () => {
+    expect(weakest(token('tier-elite-text'), [20, 300], [308, 342])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('les sous-notes et la saison atteignent 4,5:1', () => {
+    const text = weakest(token('ink-3'), [20, 300], [400, 516], (under) =>
+      over(colorIn(elite, 'bg2'), PANEL_VEIL, under),
+    );
+    expect(text).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('le contraste du texte sur le fond de chaque palier', () => {
+  it.each(['bronze', 'argent', 'or', 'elite'])('reste d’au moins 4,5:1 au palier %s', (rank) => {
+    const tier = rule(CARD, `.pch-frame[data-rank='${rank}']`);
+    const name = /--card-tier: var\(--([\w-]+)\)/.exec(tier)?.[1] ?? '';
+    const dunes = numberIn(tier, /--dint: (\d+)%/) * numberIn(tier, /--dop: ([\d.]+)/);
+    const lightest = over(token(name), dunes, colorIn(tier, 'bg1'));
+
+    expect(contrast(token(`${name}-text`), lightest)).toBeGreaterThanOrEqual(4.5);
+    // Les libellés sont dans le panneau des sous-notes, qui assombrit le fond.
+    const panel = over(colorIn(tier, 'bg2'), PANEL_VEIL, lightest);
+    expect(contrast(token('ink-3'), panel)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -201,14 +280,6 @@ describe('le contraste du texte au-dessus d’une particule', () => {
       expect(contrast(text, glowOf(tier))).toBeGreaterThanOrEqual(4.5);
     },
   );
-
-  it('reste d’au moins 4,5:1 sur le podium quand la lueur d’une carte Élite est au plus fort', () => {
-    const glow = colorIn(rule(CARD, ".pch-frame[data-rank='elite']"), 'glow');
-    const strongest = numberIn(CARD, /0 0 46px color-mix\(in srgb, var\(--glow\) (\d+)%/);
-    const background = over(glow, strongest / 2, dimmedBlock);
-
-    expect(contrast(textOf(LEADERBOARD, '.lb-place-rank'), background)).toBeGreaterThanOrEqual(4.5);
-  });
 });
 
 describe('le texte blanc des boutons violets', () => {

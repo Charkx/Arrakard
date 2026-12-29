@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   Carte joueur — reprise telle quelle de la v1 (PlayerCardHero.css).
-   Couleurs par palier, ambiance désert. Polices : celle des titres (nom,
-   note) et celle du texte (libellés).
+   Carte joueur — reprise de la v1 (PlayerCardHero.css), précisée par la
+   maquette (ADR 0072). Couleurs par palier, ambiance désert. Polices : celle
+   des titres (nom, note) et celle du texte (libellés).
    ══════════════════════════════════════════════════════════════════════════ */
 
 .pch-host {
@@ -26,6 +26,7 @@
 .pch-static *::before,
 .pch-static *::after {
   animation: none !important;
+  transition: none !important;
 }
 
 .pch-frame {
@@ -44,10 +45,26 @@
     drop-shadow(0 0 26px color-mix(in srgb, var(--card-tier) 40%, transparent));
 }
 
+/* Une page montre jusqu'à 24 petites cartes : ni filtre ni 3D, que chaque carte ferait payer au
+   téléphone. La lueur est une ombre de boîte, aux coins arrondis derrière les coins coupés. */
+.pch-frame.pch-static {
+  transform: none;
+  transform-style: flat;
+  filter: none;
+  border-radius: 48px;
+  box-shadow: 0 0 52px color-mix(in srgb, var(--card-tier) 40%, transparent);
+}
+.pch-static .pch-pp,
+.pch-static .pch-champ,
+.pch-static .pch-halo {
+  filter: none;
+}
+
 /* ── Palette + formes par palier ─────────────────────────────────────────── */
 /* --card-tier : couleur du palier · --card-tier-light : sa teinte claire, celle
    du texte · --glow : lueur. Les deux premières viennent des jetons de palier
-   de la charte (--tier-*) ; la lueur et le fond restent propres à la carte.
+   de la charte (--tier-*) ; la lueur et le fond (--bg1, --bg2, ceux de la v1) restent
+   propres à la carte.
    Noms propres à la carte, pour ne pas masquer le jeton --accent de la charte. */
 
 .pch-frame[data-rank='bronze'] {
@@ -199,7 +216,7 @@
 .pch-bg {
   position: absolute;
   inset: 0;
-  background: radial-gradient(140% 120% at 50% -10%, var(--surface) 0, var(--surface-inset) 74%);
+  background: radial-gradient(140% 120% at 50% -10%, var(--bg1) 0, var(--bg2) 74%);
 }
 /* ── Fonds au choix (ADR 0055) ── repris de la v1, en dégradés. Leurs couleurs sont
    opaques et sombres : `styles.test.ts` vérifie que le texte reste lisible sur la plus
@@ -227,14 +244,14 @@
   background: linear-gradient(145deg, #4a1f70 0, #14163a 48%, #0b4643 100%);
 }
 .pch-frame[data-background] .pch-tier {
-  background: color-mix(in srgb, var(--surface-inset) 70%, transparent);
+  background: color-mix(in srgb, var(--bg2) 70%, transparent);
 }
 .pch-frame[data-background] .pch-title {
   padding: 3px 12px;
-  background: color-mix(in srgb, var(--surface-inset) 60%, transparent);
+  background: color-mix(in srgb, var(--bg2) 60%, transparent);
 }
 .pch-frame[data-background] .pch-statpanel {
-  background: color-mix(in srgb, var(--surface-inset) 85%, transparent);
+  background: color-mix(in srgb, var(--bg2) 85%, transparent);
 }
 .pch-dunes {
   position: absolute;
@@ -287,6 +304,43 @@
     transparent 72%,
     rgba(0, 0, 0, 0.32)
   );
+}
+
+/* ── Photo en plein cadre d'un Élite (ADR 0072) ── sous un voile sombre. `styles.test.ts`
+   vérifie que chaque texte reste lisible sur une photo toute blanche : le voile est donc plus
+   dense que celui de la maquette derrière la note et le titre. Le milieu de la photo reste nu. */
+.pch-scrim,
+.pch-artimg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pch-artimg {
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.pch-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg2) 86%, transparent) 0%,
+      color-mix(in srgb, var(--bg2) 72%, transparent) 21%,
+      color-mix(in srgb, var(--bg2) 30%, transparent) 36%,
+      color-mix(in srgb, var(--bg2) 0%, transparent) 44%,
+      color-mix(in srgb, var(--bg2) 0%, transparent) 47%,
+      color-mix(in srgb, var(--bg2) 84%, transparent) 57%,
+      color-mix(in srgb, var(--bg2) 95%, transparent) 82%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--bg2) 55%, transparent) 0%,
+      color-mix(in srgb, var(--bg2) 40%, transparent) 41%,
+      color-mix(in srgb, var(--bg2) 0%, transparent) 62%
+    );
+}
+.pch-artimg ~ .pch-content .pch-tier {
+  background: color-mix(in srgb, var(--bg2) 72%, transparent);
 }
 
 /* ── Effets ambiants par palier ──────────────────────────────────────────── */
@@ -730,8 +784,10 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
 }
 .pch-tier {
+  flex: none;
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 10px;
@@ -739,20 +795,38 @@
   text-transform: uppercase;
   color: var(--card-tier-light);
   padding: 6px 10px;
-  background: color-mix(in srgb, var(--card-tier) 16%, transparent);
+  background: color-mix(in srgb, var(--card-tier) 10%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 30%, transparent);
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 .pch-team {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
   font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 10px;
-  letter-spacing: 0.18em;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   color: var(--ink);
-  padding: 6px 9px;
-  background: color-mix(in srgb, var(--surface-inset) 60%, transparent);
+  padding: 2px 9px 2px 5px;
+  background: color-mix(in srgb, var(--bg2) 60%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 22%, transparent);
   clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+}
+
+.pch-team .ak-crest {
+  --crest-size: 26px;
+  /* Sur une petite carte, un tag plus grand toucherait le bord de l'écu. */
+  font-size: 7px;
+}
+/* Un nom trop long s'arrête sur « … », comme le pseudo. */
+.pch-team-name,
+.pch-season {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pch-nameplate {
@@ -864,7 +938,7 @@
   position: absolute;
   inset: 3px;
   clip-path: var(--ppclip);
-  background: radial-gradient(120% 120% at 50% 0%, var(--surface), var(--surface-inset));
+  background: radial-gradient(120% 120% at 50% 0%, var(--bg1), var(--bg2));
 }
 .pch-init {
   position: absolute;
@@ -875,7 +949,18 @@
   font-family: var(--font-display);
   font-size: 42px;
   color: var(--card-tier-light);
-  background: radial-gradient(120% 120% at 50% 0%, var(--surface), var(--surface-inset));
+  background: radial-gradient(120% 120% at 50% 0%, var(--bg1), var(--bg2));
+}
+/* La photo prend la place des initiales, dans la forme du palier. */
+.pch-ppimg {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  max-width: none;
+  clip-path: var(--ppclip);
+  object-fit: cover;
+  object-position: 50% 24%;
 }
 .pch-halo {
   position: absolute;
@@ -906,7 +991,7 @@
   gap: 8px;
   align-items: center;
   padding: 9px 6px;
-  background: color-mix(in srgb, var(--surface-inset) 38%, transparent);
+  background: color-mix(in srgb, var(--bg2) 38%, transparent);
   clip-path: polygon(
     8px 0,
     calc(100% - 8px) 0,
@@ -965,19 +1050,15 @@
   );
   clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
 }
-.pch-role-img {
-  width: 12px;
-  height: 12px;
-  object-fit: contain;
-}
-.pch-role-txt {
-  font-size: 9px;
+.pch-role .ak-role-icon {
+  width: 13px;
+  height: 13px;
 }
 
 .pch-statpanel {
   margin-top: auto;
   padding: 11px 11px 9px;
-  background: color-mix(in srgb, var(--surface-inset) 45%, transparent);
+  background: color-mix(in srgb, var(--bg2) 45%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 16%, transparent);
   clip-path: polygon(0 12px, 12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
 }
@@ -1014,8 +1095,9 @@
   margin-top: 2px;
 }
 .pch-meta {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
   margin-top: 9px;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--card-tier) 22%, transparent);
@@ -1025,7 +1107,9 @@
   letter-spacing: 0.06em;
   color: var(--ink-3);
 }
-.pch-meta .c,
+.pch-season {
+  text-align: right;
+}
 .pch-brand {
   color: var(--card-tier-light);
   letter-spacing: 0.26em;

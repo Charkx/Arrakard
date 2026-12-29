@@ -1,6 +1,6 @@
 # 0055 — Personnaliser sa carte par une commande, titres jugés par le domaine
 
-- **Statut** : Accepté
+- **Statut** : Accepté, précisé par [0077](0077-le-fond-choisi-passe-devant-la-photo.md)
 - **Date** : 2026-12-24
 - **Amende** : [0005](0005-ecritures-par-commandes.md) (la personnalisation ne s'écrit plus directement)
 - **Complète** : [0009](0009-serialiser-et-journaliser-les-commandes.md) (une commande peut taire une partie de son entrée au journal), [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md) (les lectures privées d'un joueur) et [0054](0054-s-inscrire-par-une-commande.md) (les commandes ouvertes aux membres)
@@ -103,3 +103,6 @@ un lien OP.GG sur le profil.
 > aussitôt. Comme sur le profil, tous les matchs publiés comptent, même ceux qu'une formule
 > écarterait de la note ; la frise, elle, s'en tient aux matchs qui comptent dans la note.
 > Si la lecture échoue, la carte s'en passe.
+
+> **Précision (2026-12-29, #285).** Un Élite a sa photo en plein cadre (ADR 0072). S'il a choisi un
+> fond, le fond passe devant : [ADR 0077](0077-le-fond-choisi-passe-devant-la-photo.md).

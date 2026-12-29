@@ -5,6 +5,7 @@ import {
   type SeasonReward,
   type Tier,
 } from '@arrakis/backend/domain';
+import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 
 /** Une saison de l'album : close, ou en cours (un aperçu). */
 export interface AlbumSeason {
@@ -44,6 +45,8 @@ export interface AlbumData {
   /** La saison montrée ; null s'il n'y en a aucune, ou si l'adresse en demande une inconnue. */
   readonly season: AlbumSeason | null;
   readonly players: readonly AlbumCard[];
+  /** Les équipes permanentes, pour les cartes ; aucune si leur lecture a échoué. */
+  readonly teamColors: readonly TeamWithColor[];
   /** Null si elles n'ont pas pu être lues : la page le dit, et garde ses cartes. */
   readonly rewards: readonly AlbumReward[] | null;
   /** Les gagnants, par identifiant : l'un d'eux peut ne pas avoir de note de saison. */
