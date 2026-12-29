@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { leagueStandings, type LeagueMatch } from '#domain/standings/league-standings.ts';
+import { leagueStandings, type LeagueResult } from '#domain/standings/league-standings.ts';
 
-/** Un match de la phase régulière : le premier nommé l'emporte. */
-const won = (winner: string, loser: string, overrides: Partial<LeagueMatch> = {}): LeagueMatch => ({
+/** Une série de la phase de ligue : le premier nommé l'emporte. */
+const won = (
+  winner: string,
+  loser: string,
+  overrides: Partial<LeagueResult> = {},
+): LeagueResult => ({
   teams: [winner, loser],
-  winnerTeam: winner,
-  isFinal: false,
+  winner: 0,
+  round: null,
   ...overrides,
 });
 
-const lines = (teams: readonly string[], matches: readonly LeagueMatch[]) =>
+const lines = (teams: readonly string[], matches: readonly LeagueResult[]) =>
   leagueStandings(teams, matches).map(
     ({ rank, team, wins, losses }) => `${String(rank)} ${team} ${String(wins)}-${String(losses)}`,
   );
@@ -95,14 +99,25 @@ describe('leagueStandings', () => {
     ]);
   });
 
-  it('laisse la finale de côté : elle donne le vainqueur, pas le classement', () => {
-    const final = won('SAL', 'ARK', { isFinal: true });
+  it.each(['loserRound', 'winnerFinal', 'loserFinal', 'grandFinal'] as const)(
+    'laisse la phase finale de côté : %s ne compte pas',
+    (round) => {
+      const playoff = won('SAL', 'ARK', { round });
 
-    expect(lines([], [won('ARK', 'SAL'), final, final])).toEqual(['1 ARK 1-0', '2 SAL 0-1']);
+      expect(lines([], [won('ARK', 'SAL'), playoff])).toEqual(['1 ARK 1-0', '2 SAL 0-1']);
+    },
+  );
+
+  it('montre les équipes d’une série sans vainqueur, sans victoire ni défaite', () => {
+    expect(lines([], [won('ARK', 'SAL'), won('ARK', 'GIE', { winner: null })])).toEqual([
+      '1 ARK 1-0',
+      '2 GIE 0-0',
+      '3 SAL 0-1',
+    ]);
   });
 
   it('reconnaît une équipe malgré la casse et les espaces', () => {
-    const typed = won('ark ', 'SAL', { winnerTeam: 'Ark' });
+    const typed = won('ark ', 'SAL');
 
     expect(lines(['ARK'], [typed])).toEqual(['1 ARK 1-0', '2 SAL 0-1']);
   });

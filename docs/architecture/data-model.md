@@ -150,6 +150,8 @@ erDiagram
   organizations ||--o{ seasons : organise
   seasons |o--o{ editions : "rattache"
   editions ||--o{ matches : contient
+  editions ||--o{ series : contient
+  series |o--|{ matches : "a pour manches"
   matches ||--|{ performances : "fait jouer"
   players ||--o{ performances : joue
   players |o--o{ matches : "MVP du match"
@@ -202,9 +204,17 @@ erDiagram
     jsonb scoring
     int version
   }
+  series {
+    uuid id PK
+    uuid edition_id FK
+    text round
+    int matchday
+    smallint best_of
+  }
   matches {
     uuid id PK
     uuid edition_id FK
+    uuid series_id FK
     uuid mvp_player_id FK
     int match_number
     text winner_team
@@ -313,6 +323,10 @@ erDiagram
 `organizations.rating_rules` est la formule d'origine. La formule en vigueur est celle de la
 dernière ligne de `patch_notes`, et une saison clôturée garde celle qui valait à `closed_at`
 ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)).
+
+`series` dit le tour, la journée et le format d'une série
+([ADR 0074](../adr/0074-les-series-en-bo1-bo3-et-bo5.md)). Son score et son vainqueur se lisent dans
+ses manches. `matches.series_id` est vide pour un ancien match : le domaine le regroupe à la lecture.
 
 `followed_channels` est la liste des chaînes Twitch suivies, dans l'ordre
 ([ADR 0059](../adr/0059-le-direct-twitch-par-une-fonction.md)). C'est une configuration, pas
@@ -485,7 +499,7 @@ sa saison (`player_matches_view`).
 | `editions_view`              | Événements                                             | Une ligne par édition : ce que la liste affiche (sous-titre, lieu, motif, diffusion), les faits de son statut (sauf sa saison clôturée, lue dans `edition_page_view`), les manches publiées de sa finale, son MVP de soirée et sa dernière journée publiée. |
 | `edition_page_view`          | Édition, Accueil, Fiche de match                       | L'en-tête d'une édition : son nom, son type, sa date, sa saison, son lieu, son MVP de soirée et son nombre de matchs.                                                                                                                                       |
 | `edition_standings_view`     | Édition, Accueil                                       | Le classement de soirée, avec le pseudo de chaque joueur.                                                                                                                                                                                                   |
-| `edition_matches_view`       | Édition, Accueil                                       | Une ligne par joueur et par match : l'équipe gagnante, la ligne de rôle, le côté, le champion, le K/D/A.                                                                                                                                                    |
+| `edition_matches_view`       | Édition, Accueil                                       | Une ligne par joueur et par match : l'équipe gagnante, la ligne de rôle, le côté, le champion, le K/D/A. Elle donne aussi la série du match, comme `player_matches_view` et `team_matches_view`.                                                            |
 | `edition_participants_view`  | Édition                                                | Les participants d'un événement externe, qui n'a pas de match.                                                                                                                                                                                              |
 | `edition_registrations_view` | Édition                                                | Les inscrits : leur nom, leur rôle souhaité et, pour une carte, sa note et son équipe ; jamais leur compte Discord ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)).                                                                                |
 | `player_card_view`           | Profil, cartes                                         | Ses choix affichables (titre, fond, compte Riot principal) et son parcours, qui débloque les titres (ADR 0055)                                                                                                                                              |

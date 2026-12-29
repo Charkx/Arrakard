@@ -6,15 +6,13 @@ import { compareRoles } from '../performance.ts';
 export type Matchup = MatchEntry['teams'];
 
 /**
- * Une finale en plusieurs manches oppose toujours les deux mêmes équipes
- * (ADR 0047). Rend la première affiche et la première qui n'oppose pas les
+ * Une série, finale comprise, oppose toujours les deux mêmes équipes (ADR 0047,
+ * ADR 0074). Rend la première affiche et la première qui n'oppose pas les
  * mêmes équipes, ou null si tout concorde. Ni les côtés, ni la casse, ni les
  * espaces autour du nom ne comptent.
  */
-export function finalConflict(
-  finalMatchups: readonly Matchup[],
-): readonly [Matchup, Matchup] | null {
-  const [first, ...others] = finalMatchups;
+export function matchupConflict(matchups: readonly Matchup[]): readonly [Matchup, Matchup] | null {
+  const [first, ...others] = matchups;
   if (first === undefined) return null;
   const other = others.find((matchup) => keyOf(matchup) !== keyOf(first));
   return other === undefined ? null : [first, other];
@@ -72,7 +70,8 @@ export function matchupScore(
 ): MatchupScore | null {
   const inOrder = games.toSorted((a, b) => a.matchNumber - b.matchNumber);
   const [first] = inOrder;
-  if (first === undefined || finalConflict(inOrder.map((game) => game.teams)) !== null) return null;
+  if (first === undefined || matchupConflict(inOrder.map((game) => game.teams)) !== null)
+    return null;
 
   const teamA = teamKey(first.teams[0]);
   const winners = inOrder.map((game): 0 | 1 => (teamKey(game.winnerTeam) === teamA ? 0 : 1));

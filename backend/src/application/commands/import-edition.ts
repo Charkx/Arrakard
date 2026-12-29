@@ -14,6 +14,7 @@ import {
 } from '../../domain/index.ts';
 import { CommandRejected, type Command, type Repositories } from '../command.ts';
 import { checkEntries, checkFinal, editionTakingMatches } from '../match-recording.ts';
+import { checkSeries, gameOf, seriesOf } from '../series-recording.ts';
 import type { ImportDirectory } from '../players.ts';
 import type { RosterPlace } from '../teams.ts';
 import { dayInParis } from '../seasons.ts';
@@ -116,13 +117,36 @@ export const importEdition: Command<ImportEditionInput, ImportEditionOutcome> = 
       edition,
       converted.entries.map(({ entry }) => entry),
     );
+    // L'édition n'a encore aucun match : ses manches sont celles du fichier, sous leurs numéros.
+    const series = plan.series.map(({ matches, ...details }, i) => ({
+      matches,
+      fact: seriesOf(edition, details, `série ${String(i + 1)}`),
+    }));
+    const seriesAt = (matchNumber: number) =>
+      series.find(({ matches }) => matches.includes(matchNumber))?.fact ?? null;
+    await checkSeries(
+      repositories,
+      organizationId,
+      edition,
+      converted.entries.map(({ matchNumber, entry }) =>
+        gameOf(entry, { matchId: String(matchNumber), matchNumber }, seriesAt(matchNumber)),
+      ),
+    );
+    const openedIds = new Map<string, string>();
+    for (const { fact } of series) {
+      openedIds.set(
+        fact.id,
+        await repositories.editions.openSeries(organizationId, editionId, fact),
+      );
+    }
     const matchIds: string[] = [];
     let current = version;
-    for (const { entry } of converted.entries) {
+    for (const { matchNumber, entry } of converted.entries) {
       const recorded = await repositories.editions.recordDraftMatch(
         organizationId,
         editionId,
         entry,
+        openedIds.get(seriesAt(matchNumber)?.id ?? '') ?? null,
         current,
       );
       matchIds.push(recorded.matchId);

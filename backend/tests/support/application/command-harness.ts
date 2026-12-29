@@ -18,6 +18,7 @@ import type {
   RiotAccount,
   ScheduledMatchFact,
   ScheduledMatchResult,
+  SeriesFact,
 } from '#domain/index.ts';
 
 /** L'heure que donne l'horloge des tests. */
@@ -207,6 +208,8 @@ export interface RecordedMatch {
   readonly durationSeconds: number;
   readonly draft: boolean;
   readonly isFinal: boolean;
+  /** Sa série ; null s'il a été saisi sans. */
+  readonly series: SeriesFact | null;
   /** Le MVP du match, que seule la v1 désignait ; null sans MVP. */
   readonly mvpPlayerId: string | null;
   readonly performances: readonly Omit<PerformanceFact, 'matchId'>[];

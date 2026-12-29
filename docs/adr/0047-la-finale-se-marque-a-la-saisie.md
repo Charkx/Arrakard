@@ -1,6 +1,6 @@
 # 0047 — La finale se marque à la saisie, et oppose toujours les deux mêmes équipes
 
-- **Statut** : Accepté ; précise [0037](0037-saisir-un-match-a-la-main.md) et [0039](0039-decider-a-l-import.md) ; complète [0044](0044-le-recap-est-une-projection-publique.md) ; précisé par [0068](0068-renommer-une-equipe.md) (une équipe renommée reste la même)
+- **Statut** : Accepté ; précise [0037](0037-saisir-un-match-a-la-main.md) et [0039](0039-decider-a-l-import.md) ; complète [0044](0044-le-recap-est-une-projection-publique.md) ; précisé par [0068](0068-renommer-une-equipe.md) (une équipe renommée reste la même) et [0074](0074-les-series-en-bo1-bo3-et-bo5.md) (la finale est une série)
 - **Date** : 2026-12-23
 
 ## Contexte

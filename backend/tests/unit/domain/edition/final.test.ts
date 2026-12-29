@@ -2,21 +2,21 @@ import { describe, expect, it } from 'vitest';
 import {
   championLineup,
   editionWinner,
-  finalConflict,
+  matchupConflict,
   matchupScore,
   type Matchup,
 } from '#domain/edition/final.ts';
 import type { Role } from '#domain/performance.ts';
 
-describe('finalConflict', () => {
+describe('matchupConflict', () => {
   it('ne trouve rien à redire sans finale, ni à une finale en un match', () => {
-    expect(finalConflict([])).toBeNull();
-    expect(finalConflict([['Noxus', 'Ionia']])).toBeNull();
+    expect(matchupConflict([])).toBeNull();
+    expect(matchupConflict([['Noxus', 'Ionia']])).toBeNull();
   });
 
   it('accepte des manches entre les deux mêmes équipes, côtés inversés et casse comprises', () => {
     expect(
-      finalConflict([
+      matchupConflict([
         ['Noxus', 'Ionia'],
         ['ionia', ' NOXUS '],
       ]),
@@ -25,7 +25,7 @@ describe('finalConflict', () => {
 
   it('rend les deux premières affiches qui n’opposent pas les mêmes équipes', () => {
     expect(
-      finalConflict([
+      matchupConflict([
         ['Noxus', 'Ionia'],
         ['Ionia', 'Noxus'],
         ['Noxus', 'Demacia'],

@@ -533,6 +533,23 @@ describe('lire les modules de l’accueil', () => {
     expect(asked.get('edition_matches_view')?.get('edition_id')).toBe(`eq.${EDITION_ID}`);
   });
 
+  it('donne la série d’un match, et s’en passe tant que la base en ligne n’en a pas', async () => {
+    const recorded = { series_id: 's-1', round: null, matchday: 4, best_of: 3 };
+    serveEdition(league, {
+      edition_matches_view: rows.flatMap((row) => [
+        { ...row, ...recorded },
+        { ...row, match_id: 'm-old', match_number: 99 },
+      ]),
+    });
+
+    const matches = (await supabaseSource().loadHome()).league?.matches;
+
+    expect(matches?.map(({ series }) => series)).toEqual([
+      { id: 's-1', round: null, matchday: 4, bestOf: 3 },
+      undefined,
+    ]);
+  });
+
   const activeSeason = [{ id: 's-3', name: 'Saison 3', planned_end_date: null }];
 
   it('lit le roi des MVP de la saison active là où l’album le lit', async () => {

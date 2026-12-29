@@ -1,6 +1,6 @@
 # 0062 — Les matchs à venir : un fait à part, joué par déduction
 
-- **Statut** : Accepté ; complété par [0064](0064-match-annule-et-forfait.md) (match annulé, forfait) ; précisé par [0068](0068-renommer-une-equipe.md) (une équipe renommée reste la même)
+- **Statut** : Accepté ; complété par [0064](0064-match-annule-et-forfait.md) (match annulé, forfait) ; précisé par [0068](0068-renommer-une-equipe.md) (une équipe renommée reste la même) et [0074](0074-les-series-en-bo1-bo3-et-bo5.md) (une série entière en joue un)
 - **Date** : 2026-12-25
 
 ## Contexte

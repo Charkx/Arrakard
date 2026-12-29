@@ -247,12 +247,13 @@ dépôt, ni dans une conversation.
       la même ligne.
 
       ```sh
-      supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team rename-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card change-photo publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
+      supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team rename-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match correct-series change-event-mvp import-edition register unregister remove-registration customize-card change-photo publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
       ```
 
    **Jamais une fonction avant la base.** Après chaque écriture, une commande relit les équipes
    avec leurs anciens noms : sans la migration `20261227130000_team_former_names.sql`, elle
-   échoue. Le recalcul a aussi besoin de `20261228100000_season_top_champions.sql`. Les anciennes fonctions, elles, marchent avec la nouvelle base, sauf pour
+   échoue. Le recalcul a aussi besoin de `20261228100000_season_top_champions.sql`, et toute commande de
+   `20261229000000_series.sql`. Les anciennes fonctions, elles, marchent avec la nouvelle base, sauf pour
    enregistrer une édition (ci-dessous).
 
    **Jamais une partie des fonctions seulement.** Une ancienne fonction recalculerait avec
@@ -273,6 +274,7 @@ dépôt, ni dans une conversation.
    | Les nouveaux nommés dans les récaps ([ADR 0070](../adr/0070-le-recap-nomme-les-nouveaux.md))                                                                                                   | Les récaps disent combien ils sont, sans leurs noms, jusqu'à la première commande qui recalcule.                                                                     |
    | Un champion compté sous son nom officiel ([ADR 0071](../adr/0071-la-liste-des-champions-dans-le-domaine.md))                                                                                   | Les cartes, les classements d'édition et le badge du spécialiste gardent l'ancien compte, jusqu'à la première commande qui recalcule.                                |
    | « Champion » pour un tournoi ou une LAN d'Arrakis gagnés ([ADR 0073](../adr/0073-champion-pour-un-tournoi-gagne.md))                                                                           | Les badges gardent l'ancienne règle, tournois passés compris, jusqu'à la première commande qui recalcule. Un tournoi dont la finale n'est pas marquée ne donne rien. |
+   | Les séries ([ADR 0074](../adr/0074-les-series-en-bo1-bo3-et-bo5.md))                                                                                                                           | Rien ne casse. Le classement de ligue compte en séries dès la fusion, sans attendre la base. Une manche de trop n'est pas encore refusée.                            |
    | Les photos Discord ([ADR 0075](../adr/0075-les-photos-discord-sont-copiees.md))                                                                                                                | Personne n'a de photo, et le bouton « Afficher ma photo Discord » échoue.                                                                                            |
 
    L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
@@ -298,7 +300,7 @@ dépôt, ni dans une conversation.
    ligne : une ancienne fonction recalculerait avec la formule d'origine.
 
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`, 40 au 2026-12-29.
+   dossiers de `supabase/functions/`, 41 au 2026-12-29.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 

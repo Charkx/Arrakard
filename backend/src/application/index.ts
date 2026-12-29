@@ -16,15 +16,18 @@ export type {
 export type {
   DesignatedEventMvp,
   EditionDetails,
+  EditionGame,
   EditionRepository,
   EditionState,
-  FinalMatch,
   Publication,
 } from './editions.ts';
 export { recordMatch } from './commands/record-match.ts';
 export type { RecordMatchInput, RecordMatchOutcome } from './commands/record-match.ts';
 export { correctMatch } from './commands/correct-match.ts';
 export type { CorrectMatchInput, CorrectMatchOutcome } from './commands/correct-match.ts';
+export { correctSeries } from './commands/correct-series.ts';
+export type { CorrectSeriesInput, CorrectSeriesOutcome } from './commands/correct-series.ts';
+export type { SeriesChoice } from './series-recording.ts';
 export { deleteMatch } from './commands/delete-match.ts';
 export type { DeleteMatchInput, DeleteMatchOutcome } from './commands/delete-match.ts';
 export { scheduleMatch } from './commands/schedule-match.ts';

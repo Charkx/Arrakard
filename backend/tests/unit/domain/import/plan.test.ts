@@ -72,6 +72,7 @@ describe('planImport', () => {
         newPlayers: [],
         newAliases: [],
         newTeams: [],
+        series: [],
         transfers: [],
         matches: [
           {
@@ -519,6 +520,58 @@ describe('planImport', () => {
         ok: false,
         errors: ['Le match 4, désigné comme finale, n’est pas dans le fichier.'],
       });
+    });
+  });
+
+  describe('séries', () => {
+    const sheet = oneLineSheet(['ARK', 'ARK Meta'], ['BLB', 'BLB Zed']);
+    const semifinal = { matches: [1], round: 'winnerSemifinal', matchday: null } as const;
+
+    it('rend les séries composées par l’admin', () => {
+      const result = plan(sheet, { ...noDecision, series: [semifinal] });
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.series).toEqual([semifinal]);
+      expect(result.plan.matches.map((m) => m.isFinal)).toEqual([false]);
+    });
+
+    it('la série de la grande finale marque ses matchs comme finale', () => {
+      const result = plan(sheet, {
+        ...noDecision,
+        series: [{ ...semifinal, round: 'grandFinal' }],
+      });
+
+      if (!result.ok) throw new Error(result.errors.join());
+      expect(result.plan.matches.map((m) => m.isFinal)).toEqual([true]);
+    });
+
+    it('refuse deux grandes finales', () => {
+      const final = { ...semifinal, round: 'grandFinal' } as const;
+
+      expect(plan(sheet, { ...noDecision, series: [final, { ...final, matches: [] }] })).toEqual({
+        ok: false,
+        errors: ['Une édition n’a qu’une grande finale.'],
+      });
+    });
+
+    it.each([
+      [
+        'un match absent du fichier',
+        { series: [{ ...semifinal, matches: [4] }] },
+        'Le match 4, mis dans une série, n’est pas dans le fichier.',
+      ],
+      [
+        'un match mis dans deux séries',
+        { series: [semifinal, semifinal] },
+        'Le match 1 est dans deux séries.',
+      ],
+      [
+        'une finale mise dans la série d’un autre tour',
+        { series: [semifinal], finalMatches: [1] },
+        'Le match 1 est désigné comme finale, mais sa série n’est pas la grande finale.',
+      ],
+    ])('refuse %s', (_case, decisions, error) => {
+      expect(plan(sheet, { ...noDecision, ...decisions })).toEqual({ ok: false, errors: [error] });
     });
   });
 });

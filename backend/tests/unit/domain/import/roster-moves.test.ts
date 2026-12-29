@@ -9,6 +9,7 @@ const PLAN: ImportPlan = {
   newTeams: [],
   transfers: [],
   matches: [],
+  series: [],
 };
 
 const player = (playerId: string, teamTag: string, status: ImportPlayer['status']) => ({

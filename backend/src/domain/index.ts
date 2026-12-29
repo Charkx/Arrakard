@@ -40,7 +40,7 @@ export type {
   ScoringRules,
 } from './standings/event-standings.ts';
 export { leagueStandings } from './standings/league-standings.ts';
-export type { LeagueMatch, LeagueStandingRow } from './standings/league-standings.ts';
+export type { LeagueResult, LeagueStandingRow } from './standings/league-standings.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
 export { planRename } from './identity/rename.ts';
 export type { RenamePlanResult, RenameRefusal, RenameRequest } from './identity/rename.ts';
@@ -76,6 +76,7 @@ export type {
   ImportDecisions,
   ImportName,
   ImportPlan,
+  ImportedSeries,
   ImportPlanResult,
   ImportTransfer,
   NameDecision,
@@ -101,8 +102,11 @@ export type {
   ScheduledMatchFact,
   ScheduledMatchRuling,
   SeasonFact,
+  SeriesFact,
   TeamFact,
 } from './facts.ts';
+export { BEST_OFS, defaultBestOf, ROUNDS, toSeries } from './series/series.ts';
+export type { BestOf, PlayedSeries, Round, SeriesDetails, SeriesGame } from './series/series.ts';
 export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
@@ -156,7 +160,7 @@ export type { DesiredRole } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { lastDesignatingPublication, publicationToDesignate } from './edition/event-mvp.ts';
-export { championLineup, editionWinner, finalConflict, matchupScore } from './edition/final.ts';
+export { championLineup, editionWinner, matchupConflict, matchupScore } from './edition/final.ts';
 export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';

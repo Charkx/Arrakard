@@ -66,9 +66,9 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0044](0044-le-recap-est-une-projection-publique.md)         | Le récap d'une publication est une projection publique               | Accepté, complété par 0047 et 0048, amendé par 0070   |
 | [0045](0045-les-publications-des-editions-de-la-v1.md)       | Les publications des éditions de la v1                               | Accepté, complété par 0048 et le 2026-12-29           |
 | [0046](0046-annoncer-apres-la-publication.md)                | L'annonce Discord part après la publication, par un webhook          | Accepté                                               |
-| [0047](0047-la-finale-se-marque-a-la-saisie.md)              | La finale se marque à la saisie                                      | Accepté, précisé par 0068                             |
+| [0047](0047-la-finale-se-marque-a-la-saisie.md)              | La finale se marque à la saisie                                      | Accepté, précisé par 0068 et 0074                     |
 | [0048](0048-la-publication-designe-le-mvp.md)                | La publication désigne le MVP de soirée                              | Accepté, complété par 0049                            |
-| [0049](0049-corriger-et-supprimer-un-match.md)               | Corriger ou supprimer un match                                       | Accepté, complété par 0050, amendé par 0052           |
+| [0049](0049-corriger-et-supprimer-un-match.md)               | Corriger ou supprimer un match                                       | Accepté, complété par 0050, amendé par 0052 et 0074   |
 | [0050](0050-changer-le-mvp-sans-publier.md)                  | Changer ou retirer le MVP de soirée sans publier                     | Accepté, complété par 0052                            |
 | [0051](0051-autonomie-sur-les-lots-de-la-maquette.md)        | L'autonomie couvre les lots de la maquette, avec une pause           | Accepté, amendé par 0066                              |
 | [0052](0052-le-mvp-suit-les-matchs-publies.md)               | Après une correction, le MVP suit les matchs publiés                 | Accepté                                               |
@@ -81,9 +81,9 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0059](0059-le-direct-twitch-par-une-fonction.md)            | Le direct Twitch : une fonction demande, le lecteur attend le clic   | Accepté                                               |
 | [0060](0060-une-formule-par-note-de-patch.md)                | La note de patch met une formule en vigueur                          | Accepté                                               |
 | [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté, amendé par 0073                              |
-| [0062](0062-les-matchs-a-venir.md)                           | Les matchs à venir : un fait à part, joué par déduction              | Accepté, complété par 0064, précisé par 0068          |
+| [0062](0062-les-matchs-a-venir.md)                           | Les matchs à venir : un fait à part, joué par déduction              | Accepté, complété par 0064, précisé par 0068 et 0074  |
 | [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté                                               |
-| [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté                                               |
+| [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté, précisé par 0074                             |
 | [0065](0065-la-v1-est-arretee-sans-bascule.md)               | La v1 est arrêtée, sans bascule                                      | Accepté, précisé le 2026-12-29                        |
 | [0066](0066-autonomie-par-milestone.md)                      | L'autonomie se donne milestone par milestone, sans mode Ensemble     | Accepté                                               |
 | [0067](0067-l-heure-de-debut-est-une-heure-de-paris.md)      | L'heure de début est une heure de Paris, à côté de la date           | Accepté                                               |
@@ -93,4 +93,5 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté, complété le 2026-12-28                       |
 | [0072](0072-la-nouvelle-maquette-precise-la-charte.md)       | La nouvelle maquette précise la charte                               | Accepté                                               |
 | [0073](0073-champion-pour-un-tournoi-gagne.md)               | « Champion » se gagne aussi dans un tournoi ou une LAN d'Arrakis     | Accepté                                               |
+| [0074](0074-les-series-en-bo1-bo3-et-bo5.md)                 | Les matchs se jouent en séries, et la ligue compte des séries        | Accepté                                               |
 | [0075](0075-les-photos-discord-sont-copiees.md)              | Les photos Discord sont copiées, sous un nom au hasard               | Accepté                                               |

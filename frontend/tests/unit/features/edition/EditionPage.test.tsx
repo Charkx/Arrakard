@@ -1072,7 +1072,7 @@ describe('le classement de ligue', () => {
     ]);
   });
 
-  it('réunit une équipe écrite par son tag puis par son nom', async () => {
+  it('réunit une équipe écrite par son tag puis par son nom, dans une même série', async () => {
     const again = {
       ...match,
       matchId: 'm-2',
@@ -1087,8 +1087,8 @@ describe('le classement de ligue', () => {
     );
 
     expect(await table()).toEqual([
-      ['1', `Équipe ${match.winnerTeam}`, '2', '0'],
-      ['2', `Équipe ${loser}`, '0', '2'],
+      ['1', `Équipe ${match.winnerTeam}`, '1', '0'],
+      ['2', `Équipe ${loser}`, '0', '1'],
     ]);
   });
 
