@@ -91,7 +91,8 @@ vaut toujours ; l'en-tête, le menu et la carte suivent la nouvelle.
 | Le menu du compte                      | `menu-compte`                                                   |
 | Régie et overlay (pas planifiés)       | `regie-*`, `overlay`                                            |
 
-Toutes n'existent pas en 390 px. L'anglais n'est pas montré non plus : le site reste dans les deux
+La collection « Arrakis Dex » n'y est plus : la galerie et l'album l'ont remplacée
+([PLAN.md](PLAN.md), écart E10). Toutes n'existent pas en 390 px. L'anglais n'est pas montré non plus : le site reste dans les deux
 langues ([ADR 0018](../adr/0018-deux-langues-dictionnaire-maison.md)).
 
 ## La première maquette

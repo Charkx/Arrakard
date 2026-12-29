@@ -1,6 +1,6 @@
 # 0072 — La nouvelle maquette précise la charte
 
-- **Statut** : Accepté ; précise [0041](0041-charte-de-la-maquette-v2.md)
+- **Statut** : Accepté ; amende [0041](0041-charte-de-la-maquette-v2.md)
 - **Date** : 2026-12-29
 
 ## Contexte
@@ -23,10 +23,13 @@ précisions :
 1. **Icônes de rôle.** L'icône du rôle accompagne chaque photo de profil. Deux exceptions : la
    très grande photo de la page d'un joueur, où le rôle est écrit à côté, et les très petites d'un
    tableau, où il a sa colonne. L'icône prend la couleur du texte voisin : un rôle n'a toujours pas
-   de couleur. Elle a un nom, que lit un lecteur d'écran.
+   de couleur. Elle a un nom, que lit un lecteur d'écran. L'avatar du glossaire (`PlayerAvatar`)
+   montrera donc une photo quand le joueur en a une (#283), et ses initiales sinon.
 2. **Kiona.** La maquette la montre à deux endroits : le nom « ARRAKARD » à côté du logo, et la
    carte (pseudo, note, sous-notes). Sa version gratuite n'autorise qu'un usage personnel : le site
-   garde Bebas Neue partout tant que son autrice n'a pas donné son accord.
+   garde Bebas Neue partout tant que son autrice n'a pas donné son accord. La maquette la contient,
+   comme la précédente : ce n'est pas le site, et l'ADR 0041 ne l'écartait que de lui. Si l'autrice
+   refuse, elle en sort aussi.
 3. **Logo.** L'en-tête et le pied de page montrent le vrai logo Arrakis. La maquette garde
    l'image de 70 px ; Charly en donnera une meilleure avant #284.
 4. **Couleurs de la carte.** La carte reprend l'apparence de la v1 : un fond à la couleur de son

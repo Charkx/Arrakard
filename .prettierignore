@@ -2,8 +2,8 @@ pnpm-lock.yaml
 coverage
 dist
 backend/tests/unit/domain/golden-master/*.json
-# La maquette, figée telle que Charly l'a validée
-docs/maquette/HANDOFF.md
+# La maquette, figée telle que Charly l'a validée, et la passation de la première
 docs/maquette/index.html
 docs/maquette/src
+docs/maquette/HANDOFF.md
 docs/maquette/AGENT_PROMPT.md
