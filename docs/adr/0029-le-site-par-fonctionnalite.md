@@ -42,3 +42,10 @@ encore davantage des fichiers sans rapport (ticket #56).
 - Une page n'a pas de sous-dossier : la règle de lint refuse tout `../` qui ne
   remonte que d'un niveau. Le jour où une page en aura besoin, la règle
   s'affinera avec lui.
+
+> **Précision (2026-12-29, #281).** La source de données avait dépassé 2 000 lignes : elle
+> n'est plus « petite et lue d'un bloc ». Elle reste dans `data/`, mais ses lectures sont
+> dans `data/supabase/`, un fichier par sujet (accueil, saison, joueur, événement, équipe…),
+> et ce que plusieurs sujets partagent est dans `data/supabase/common/`. Un sujet n'en
+> importe pas un autre : le lint l'impose. `supabase-source.ts` les assemble : les pages l'appellent comme
+> avant, et aucune ne porte son morceau d'implémentation.
