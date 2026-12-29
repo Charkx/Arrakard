@@ -80,7 +80,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0058](0058-les-recompenses-de-saison.md)                    | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060, complété par 0063           |
 | [0059](0059-le-direct-twitch-par-une-fonction.md)            | Le direct Twitch : une fonction demande, le lecteur attend le clic   | Accepté                                               |
 | [0060](0060-une-formule-par-note-de-patch.md)                | La note de patch met une formule en vigueur                          | Accepté                                               |
-| [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté                                               |
+| [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté, amendé par 0073                              |
 | [0062](0062-les-matchs-a-venir.md)                           | Les matchs à venir : un fait à part, joué par déduction              | Accepté, complété par 0064, précisé par 0068          |
 | [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté                                               |
 | [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté                                               |
@@ -91,3 +91,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0069](0069-une-saison-cloturee-termine-ses-editions.md)     | Une saison clôturée termine ses éditions                             | Accepté                                               |
 | [0070](0070-le-recap-nomme-les-nouveaux.md)                  | Le récap nomme les nouveaux                                          | Accepté                                               |
 | [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté, complété le 2026-12-28                       |
+| [0073](0073-champion-pour-un-tournoi-gagne.md)               | « Champion » se gagne aussi dans un tournoi ou une LAN d'Arrakis     | Accepté                                               |

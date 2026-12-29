@@ -88,7 +88,7 @@ export function project(recorded: Facts, originRules: RatingRules): Projections 
     seasonRewards: projectSeasonRewards(facts, played, seasonRatings, timeline),
     seasonReviews: projectSeasonReviews(facts, seasonRatings, timeline),
     patchNoteShifts: projectPatchNoteShifts(facts, originRules),
-    badges: projectBadges(editions, played, editionStandings),
+    badges: projectBadges(editions, played, editionStandings, facts.teams),
     scheduledMatchResults: scheduledMatchResults(facts),
   };
 }
