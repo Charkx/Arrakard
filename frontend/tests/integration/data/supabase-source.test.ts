@@ -47,6 +47,12 @@ describe('demander qui est en direct à la fonction locale', () => {
   });
 });
 
+describe('lire les photos des joueurs dans la base locale', () => {
+  it('n’en trouve aucune : personne n’y a lié son compte Discord', async () => {
+    expect(await supabaseSource().loadPlayerPhotos()).toEqual(new Map());
+  });
+});
+
 describe('lire le classement dans la base locale', () => {
   it('donne la saison en cours, et pour chaque joueur la note que calcule le domaine', async () => {
     const { seasonName, entries } = await supabaseSource().loadLeaderboard();

@@ -1,6 +1,4 @@
-// Lier une carte à un compte Discord (ADR 0034), par la chaîne commune des commandes (ADR 0023).
-import { linkDiscordAccount } from '../../../backend/src/application/index.ts';
-import { linkDiscordAccountRequest } from '../../../backend/src/contracts/index.ts';
-import { edgeCommandHandler } from '../../../backend/src/infrastructure/index.ts';
+// Lier une carte à un compte Discord (ADR 0034), puis supprimer la photo d'un compte sans carte (ADR 0075).
+import { edgeLinkDiscordAccountHandler } from '../../../backend/src/infrastructure/index.ts';
 
-Deno.serve(edgeCommandHandler(linkDiscordAccount, linkDiscordAccountRequest, Deno.env.toObject()));
+Deno.serve(edgeLinkDiscordAccountHandler(Deno.env.toObject()));

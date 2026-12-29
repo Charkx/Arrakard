@@ -46,6 +46,15 @@ export function inMemoryCommandHarness(): CommandHarness {
       store.addDiscordIdentity(userId, id, name);
       return Promise.resolve();
     },
+    setDiscordServer(organizationId, discord) {
+      store.setDiscordServer(organizationId, discord);
+      return Promise.resolve();
+    },
+    setDiscordAvatar(userId, url) {
+      store.setDiscordAvatar(userId, url);
+      return Promise.resolve();
+    },
+    shownPhotos: (organizationId) => Promise.resolve(store.shownPhotosOf(organizationId)),
     registrations: (organizationId, editionId) =>
       Promise.resolve(
         store

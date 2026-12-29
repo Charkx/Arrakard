@@ -407,12 +407,23 @@ function PreviewList({
 
 function PreviewLine({ row }: { readonly row: NamedPreviewRow }) {
   const { t } = useI18n();
-  const { nickname, dominantRole, team, ratingBefore, ratingAfter, tierBefore, tierAfter } = row;
+  const {
+    playerId,
+    nickname,
+    dominantRole,
+    team,
+    ratingBefore,
+    ratingAfter,
+    tierBefore,
+    tierAfter,
+  } = row;
   const variation = ratingChange(row);
   const tier = tierBefore ?? tierAfter;
   return (
     <li>
-      {tier !== null && <PlayerAvatar nickname={nickname} tier={tier} />}
+      {tier !== null && (
+        <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={dominantRole} />
+      )}
       <span className="admin-preview-player">
         <PlayerName nickname={nickname} />
         <span className="admin-preview-place">{`${dominantRole} · ${team}`}</span>

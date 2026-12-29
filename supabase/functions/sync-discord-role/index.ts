@@ -1,4 +1,4 @@
-// Accorder ou retirer l'adhésion d'après le rôle Discord, à chaque connexion (ADR 0030).
+// À chaque connexion : l'adhésion d'après le rôle Discord (ADR 0030), puis la photo (ADR 0075).
 import { edgeSyncDiscordRoleHandler } from '../../../backend/src/infrastructure/index.ts';
 
 Deno.serve(edgeSyncDiscordRoleHandler(Deno.env.toObject()));

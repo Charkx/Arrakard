@@ -9,6 +9,7 @@ import {
   type StoredLook,
   type TitleRequirement,
 } from '@arrakis/backend/domain';
+import { CommandFailed } from '../../data/admin-source.ts';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import type { Translate } from '../../shared/i18n/i18n.tsx';
 
@@ -86,3 +87,7 @@ export function requirementText(
 export const titleKey = (title: CardTitle): TextKey => `card.title.${title}`;
 export const backgroundKey = (background: CardBackground): TextKey =>
   `card.background.${background}`;
+
+/** La raison d'un refus du serveur (ADR 0026) ; `other` pour toute autre erreur. */
+export const reasonOf = (error: unknown): string =>
+  (error instanceof CommandFailed ? error.reason : undefined) ?? 'other';

@@ -235,9 +235,11 @@ describe('la page d’une édition', () => {
     expect(game?.closest('[hidden]')).toBeNull();
     const won = screen.getByRole('table', { name: 'PHA · Victoire' });
     const lost = screen.getByRole('table', { name: 'MAR · Défaite' });
-    expect(linesOf(won).map(([role]) => role)).toEqual([...ROLES]);
-    expect(linesOf(won)[0]).toEqual(['TOP', '', 'PTPhare TOP', '3/1/7', '10,0']);
-    expect(linesOf(lost)[0]).toEqual(['TOP', '', 'MTMarée TOP', '3/1/7', '10,0']);
+    expect(
+      [...won.querySelectorAll('.ak-role-icon')].map((icon) => icon.getAttribute('aria-label')),
+    ).toEqual(['Top', 'Jungle', 'Mid', 'ADC', 'Support']);
+    expect(linesOf(won)[0]).toEqual(['', '', 'PTPhare TOP', '3/1/7', '10,0']);
+    expect(linesOf(lost)[0]).toEqual(['', '', 'MTMarée TOP', '3/1/7', '10,0']);
     expect(document.querySelectorAll('img[alt="Ornn"]')).toHaveLength(5);
   });
 

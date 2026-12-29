@@ -3,7 +3,9 @@ import { closeEdition } from '#application/index.ts';
 import { closeEditionRequest } from '#contracts/index.ts';
 import { describe, expect, it } from 'vitest';
 import {
+  edgeChangePhotoHandler,
   edgeCommandHandler,
+  edgeLinkDiscordAccountHandler,
   edgeSyncDiscordRoleHandler,
   webhookVariable,
 } from '#infrastructure/edge.ts';
@@ -47,6 +49,24 @@ describe('edgeSyncDiscordRoleHandler', () => {
         SUPABASE_URL: 'http://127.0.0.1:1',
       }),
     ).toThrow('Variable SUPABASE_ANON_KEY manquante.');
+  });
+});
+
+describe('les fonctions qui touchent aux photos', () => {
+  const env = {
+    SUPABASE_DB_URL: 'postgresql://127.0.0.1:1/aucune',
+    SUPABASE_URL: 'http://127.0.0.1:1',
+    SUPABASE_ANON_KEY: 'clé',
+  };
+
+  it.each([
+    ['la connexion', edgeSyncDiscordRoleHandler],
+    ['la photo', edgeChangePhotoHandler],
+    ['le lien Discord', edgeLinkDiscordAccountHandler],
+  ])('démarrent sans la clé du stockage : %s marche encore', async (_name, handler) => {
+    const response = await handler(env)(new Request('http://f.test', { method: 'GET' }));
+
+    expect(response.status).toBe(405);
   });
 });
 

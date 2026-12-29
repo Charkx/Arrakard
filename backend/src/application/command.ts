@@ -3,6 +3,7 @@ import type { EditionRepository } from './editions.ts';
 import type { FollowedChannelRepository } from './followed-channels.ts';
 import type { IdentityRepository, MembershipRepository } from './memberships.ts';
 import type { PatchNoteRepository } from './patch-notes.ts';
+import type { PhotoRepository } from './photos.ts';
 import type { SeasonRepository } from './seasons.ts';
 import type { PlayerRepository } from './players.ts';
 import type { RegistrationRepository } from './registrations.ts';
@@ -48,6 +49,7 @@ export interface Repositories {
   readonly players: PlayerRepository;
   readonly registrations: RegistrationRepository;
   readonly cards: CardRepository;
+  readonly photos: PhotoRepository;
   readonly patchNotes: PatchNoteRepository;
   readonly followedChannels: FollowedChannelRepository;
   readonly identities: IdentityRepository;

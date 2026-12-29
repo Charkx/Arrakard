@@ -11,6 +11,10 @@ const ARRAKIS_SITES = [
   { name: 'Twitch', url: 'https://www.twitch.tv/arrakis_esport' },
 ];
 
+/** Le texte que Riot demande aux projets de fans, mot pour mot : il ne se traduit pas (ADR 0075). */
+const RIOT_NOTICE =
+  'Arrakard was created under Riot Games\' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.';
+
 /** Le pied de page : les pages du site, puis Arrakis ailleurs. */
 export function Footer() {
   const { t } = useI18n();
@@ -21,6 +25,9 @@ export function Footer() {
         <Brand />
         <p>{t('footer.by')}</p>
         <p>{t('footer.community')}</p>
+        <p className="site-footer-notice" lang="en">
+          {RIOT_NOTICE}
+        </p>
       </div>
       <nav aria-label={t('footer.nav')}>
         <SiteLinks />

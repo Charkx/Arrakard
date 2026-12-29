@@ -96,6 +96,21 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         insert into auth.identities (provider_id, user_id, identity_data, provider)
         values (${id}, ${userId}, ${sql.json(data)}, 'discord')`;
     },
+    async setDiscordServer(organizationId, { guildId, adminRoleId }) {
+      await sql`
+        update organizations set discord_guild_id = ${guildId}, discord_admin_role_id = ${adminRoleId}
+        where id = ${organizationId}`;
+    },
+    async setDiscordAvatar(userId, url) {
+      await sql`
+        update auth.identities set identity_data = identity_data || ${sql.json({ avatar_url: url })}
+        where user_id = ${userId} and provider = 'discord'`;
+    },
+    async shownPhotos(organizationId) {
+      const rows = await sql<{ player_id: string; file: string }[]>`
+        select player_id, file from player_photos(${organizationId})`;
+      return new Map(rows.map((r) => [r.player_id, r.file]));
+    },
     async registrations(organizationId, editionId) {
       const rows = await sql<
         { discord_user_id: string; pseudo: string; role: Registration['role'] }[]

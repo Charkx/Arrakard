@@ -720,7 +720,23 @@ const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
   'p-MAR-0': { champions: ['Gnar', 'Ornn', 'Sett'], title: 'regular' },
 };
 
+/** Une photo inventée : deux formes et deux couleurs, dans l'adresse même, sans rien charger. */
+const aDemoPhoto = (sky: string, sea: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${sky}"/><circle cx="32" cy="26" r="12" fill="#f4e3c1"/><path d="M8 64c4-18 44-18 48 0z" fill="${sea}"/></svg>`,
+  )}`;
+
+/** Une partie des joueurs a une photo ; les autres gardent leurs initiales, côte à côte. */
+const DEMO_PHOTOS: Readonly<Record<string, string>> = {
+  'p-lanterne': aDemoPhoto('#24507a', '#c2553a'),
+  'p-fanal': aDemoPhoto('#5a2f6b', '#2f8f83'),
+  'p-PHA-0': aDemoPhoto('#7a5a24', '#28415e'),
+  'p-MAR-2': aDemoPhoto('#2f6b4a', '#8a3352'),
+  'p-MAR-3': aDemoPhoto('#8a4b2a', '#33406b'),
+};
+
 export const DEMO_SITE: SiteData = {
+  photos: DEMO_PHOTOS,
   cardDetails: CARD_DETAILS,
   patchNotes: PATCH_NOTES,
   sheets: {

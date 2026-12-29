@@ -253,7 +253,7 @@ function MiniCard({
   const { playerId, nickname, tier, teamTag, rating } = player;
   return (
     <div className={`gallery-card gallery-card--${tier}`}>
-      <PlayerAvatar nickname={nickname} tier={tier} />
+      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={player.role} />
       <span className="gallery-card-player">
         <PlayerName nickname={nickname}>
           <Link to={`/player/${playerId}`}>{nickname}</Link>

@@ -409,6 +409,8 @@ export interface SiteData {
   readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
   /** Ce que montre la carte d'un joueur au-delà de sa note, par identifiant ; par défaut, rien. */
   readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
+  /** Les photos, par joueur ; null : la base ne les connaît pas encore. Par défaut, aucune. */
+  readonly photos?: Readonly<Record<string, string>> | null | 'fails';
   /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
@@ -460,6 +462,7 @@ export const NOBODY: AuthSource = {
   unregister: () => Promise.resolve(),
   myCustomization: () => Promise.reject(new Error('Aucune carte.')),
   customizeCard: () => Promise.resolve(),
+  changePhoto: (shown) => Promise.resolve(shown ? 'shown' : 'removed'),
   signIn: () => Promise.resolve(),
   signOut: () => Promise.resolve(),
 };
@@ -524,6 +527,7 @@ export function inMemorySource({
   listedEditions = [],
   players = {},
   cardDetails = {},
+  photos = {},
   merged = {},
   editions = {},
   teams = {},
@@ -578,6 +582,8 @@ export function inMemorySource({
         : Promise.resolve(
             new Map(Object.entries(cardDetails).filter(([playerId]) => ids.includes(playerId))),
           ),
+    loadPlayerPhotos: () =>
+      photos === 'fails' ? fails() : Promise.resolve(photos && new Map(Object.entries(photos))),
     loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
     loadCommentatorSheet: (...ids) =>
       sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),

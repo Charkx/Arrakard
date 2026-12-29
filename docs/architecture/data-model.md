@@ -163,6 +163,8 @@ erDiagram
   teams ||--o{ team_memberships : "compte"
   players |o--o{ players : "absorbé par"
   players ||--o| card_customizations : personnalise
+  organizations ||--o{ discord_photos : "garde"
+  organizations ||--o{ photo_deletions : "doit supprimer"
   editions ||--o{ registrations : "reçoit"
   organizations ||--o{ patch_notes : "change de formule"
   seasons |o--o{ patch_notes : "active alors"
@@ -269,6 +271,18 @@ erDiagram
     text background
     jsonb riot_accounts
     text main_riot_id
+  }
+  discord_photos {
+    uuid organization_id PK,FK
+    text discord_user_id PK
+    text file UK
+    text avatar_hash
+    boolean withdrawn
+  }
+  photo_deletions {
+    uuid organization_id PK,FK
+    text file PK
+    timestamptz delete_from
   }
   registrations {
     uuid id PK
@@ -504,7 +518,9 @@ lit sa propre inscription par `my_registration(edition)`
 ([ADR 0054](../adr/0054-s-inscrire-par-une-commande.md)), et ses choix de carte, tous
 comptes Riot compris, par `my_customization(org)`
 ([ADR 0055](../adr/0055-personnaliser-sa-carte-par-une-commande.md)). Un admin lit les inscrits
-d'une édition, avec de quoi les retirer, par `admin_registrations(org, edition)`.
+d'une édition, avec de quoi les retirer, par `admin_registrations(org, edition)`. Tout le monde lit
+les photos par `player_photos(org)`, qui rend un joueur et un nom d'image, jamais le compte Discord
+([ADR 0075](../adr/0075-les-photos-discord-sont-copiees.md)).
 
 `player_season_ratings.breakdown` garde l'explication de note en JSON, telle
 que le domaine la calcule (`RatingBreakdown`, voir la

@@ -90,6 +90,47 @@
   --avatar-tier: var(--ink-3);
 }
 
+/* La photo remplit l'hexagone jusqu'au détourage. Sa place est celle de l'avatar : rien ne
+   bouge quand elle arrive. */
+.ak-avatar img {
+  position: absolute;
+  inset: 1.5px;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  max-width: none;
+  object-fit: cover;
+  clip-path: inherit;
+}
+
+/* L'avatar et l'icône de son rôle, dans une pastille au bas de l'hexagone. */
+.ak-face {
+  position: relative;
+  display: block;
+  flex: none;
+  width: max-content;
+}
+
+.ak-face-role {
+  position: absolute;
+  bottom: -9%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: max(20px, 36%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-page);
+  color: var(--ink);
+  transform: translateX(-50%);
+}
+
+.ak-role-icon {
+  display: block;
+  width: 70%;
+  height: 70%;
+}
+
 /* ── Écu d'équipe ── bouclier, et non hexagone : la forme seule suffit à le
    distinguer de l'avatar d'un joueur. Détouré de la couleur de l'équipe et
    rempli d'une teinte de cette couleur ; sans couleur connue, il reste neutre. */

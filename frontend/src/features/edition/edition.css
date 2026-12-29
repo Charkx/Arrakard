@@ -251,9 +251,12 @@
 
 .ev-side .ev-side-role {
   padding-left: 0;
-  font-size: 12px;
-  text-align: left;
   color: var(--ink-2);
+}
+
+.ev-side-role .ak-role-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .ev-side .ak-champion {

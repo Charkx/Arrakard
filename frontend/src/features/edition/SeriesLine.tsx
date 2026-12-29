@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
+import { RoleIcon } from '../../shared/identity/RoleIcon.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
@@ -160,7 +161,9 @@ function SideTable({
       <tbody>
         {players.map(({ role, player }) => (
           <tr key={role}>
-            <td className="ev-side-role">{role}</td>
+            <td className="ev-side-role">
+              <RoleIcon role={role} />
+            </td>
             {player === null ? (
               <td colSpan={hasGold ? 5 : 4}>—</td>
             ) : (
@@ -170,7 +173,11 @@ function SideTable({
                 </td>
                 <td className="ev-side-player">
                   <span>
-                    <PlayerAvatar nickname={player.nickname} tier={tierOf(player.playerId)} />
+                    <PlayerAvatar
+                      playerId={player.playerId}
+                      nickname={player.nickname}
+                      tier={tierOf(player.playerId)}
+                    />
                     <PlayerName nickname={player.nickname}>
                       <Link to={`/player/${player.playerId}`}>{player.nickname}</Link>
                     </PlayerName>

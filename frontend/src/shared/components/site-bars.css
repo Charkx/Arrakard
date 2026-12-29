@@ -177,6 +177,11 @@
   color: var(--ink-3);
 }
 
+.site-footer .site-footer-notice {
+  max-width: 60ch;
+  margin-top: var(--space-3);
+}
+
 .site-footer nav {
   display: flex;
   flex-wrap: wrap;
