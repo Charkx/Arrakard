@@ -26,6 +26,7 @@ import { describePlayerContract } from '#support/application/player-contract.ts'
 import { describeEditionContract } from '#support/application/edition-contract.ts';
 import { describeRegistrationContract } from '#support/application/registration-contract.ts';
 import { describeCustomizeCardContract } from '#support/application/customize-card-contract.ts';
+import { describePhotoContract } from '#support/application/photo-contract.ts';
 import { describeRecordMatchContract } from '#support/application/record-match-contract.ts';
 import { describeCorrectMatchContract } from '#support/application/correct-match-contract.ts';
 import { describeDeleteMatchContract } from '#support/application/delete-match-contract.ts';
@@ -74,6 +75,7 @@ describeEditionContract('Postgres', () => harness);
 describeRecordMatchContract('Postgres', () => harness);
 describeRegistrationContract('Postgres', () => harness);
 describeCustomizeCardContract('Postgres', () => harness);
+describePhotoContract('Postgres', () => harness);
 describeCorrectMatchContract('Postgres', () => harness);
 describeDeleteMatchContract('Postgres', () => harness);
 describeChangeEventMvpContract('Postgres', () => harness);

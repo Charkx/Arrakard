@@ -269,6 +269,12 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
       {isOpen && (
         <CardCustomizer
           id={panelId}
+          owner={{
+            playerId: profile.playerId,
+            nickname,
+            tier: season?.tier ?? null,
+            role: season?.role ?? null,
+          }}
           career={saved.career}
           onPreview={setDraft}
           onSaved={({ look: newLook, riotAccounts }) => {

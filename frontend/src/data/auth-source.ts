@@ -24,6 +24,9 @@ export interface MyCard {
   readonly seasonRating: { readonly rating: number; readonly tier: Tier } | null;
 }
 
+/** Ce que devient sa photo : montrée, retirée, absente chez Discord, ou pas copiée à cause d'une panne. */
+export type PhotoStatus = 'shown' | 'removed' | 'none' | 'unavailable';
+
 /** Discord a renvoyé le site ici, et la connexion n'a pas abouti. */
 export class SignInFailed extends Error {}
 
@@ -56,6 +59,8 @@ export interface AuthSource {
   myCustomization(): Promise<MyCustomization>;
   /** Personnalise sa carte. Un refus est un `CommandFailed`. */
   customizeCard(change: CustomizationChange): Promise<void>;
+  /** Remet sa photo Discord sur le site, ou l'en retire (ADR 0075). Un refus est un `CommandFailed`. */
+  changePhoto(shown: boolean): Promise<PhotoStatus>;
   /** Part se connecter chez Discord ; le site revient ensuite sur `/login`. */
   signIn(): Promise<void>;
   signOut(): Promise<void>;
@@ -76,6 +81,7 @@ export function lazyAuthSource(load: () => Promise<AuthSource>): AuthSource {
     unregister: async (editionId) => (await source()).unregister(editionId),
     myCustomization: async () => (await source()).myCustomization(),
     customizeCard: async (change) => (await source()).customizeCard(change),
+    changePhoto: async (shown) => (await source()).changePhoto(shown),
     signIn: async () => (await source()).signIn(),
     signOut: async () => (await source()).signOut(),
   };

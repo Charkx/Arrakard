@@ -38,6 +38,11 @@ export interface DataSource {
    * ne se lit pas manque, et la carte s'en passe.
    */
   loadCardDetails(playerIds: readonly string[]): Promise<ReadonlyMap<string, CardDetails>>;
+  /**
+   * L'adresse de la photo de chaque joueur qui en montre une ; null tant que la base en ligne n'a
+   * pas la fonction (ADR 0075).
+   */
+  loadPlayerPhotos(): Promise<ReadonlyMap<string, string> | null>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
   loadTeam(teamId: string): Promise<TeamPageData | null>;
   /**

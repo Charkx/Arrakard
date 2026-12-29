@@ -1,5 +1,6 @@
 import { OFFICIAL_SCORING } from '@arrakis/backend/domain';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { supabaseConfig } from '#src/data/supabase-config.ts';
 import { supabaseSource } from '#src/data/supabase-source.ts';
 
 afterEach(() => {
@@ -1810,5 +1811,38 @@ describe('lire les champions, le titre et le fond de quelques cartes (ADR 0055)'
 
     expect(await details).toEqual(new Map());
     expect(asked.size).toBe(0);
+  });
+});
+
+describe('lire les photos des joueurs', () => {
+  it('donne l’adresse publique de chaque image, que son nom au hasard suffit à former', async () => {
+    serveEdition({}, { player_photos: [{ player_id: 'p-1', file: 'abc.webp' }] });
+
+    const photos = await supabaseSource(
+      supabaseConfig({ url: 'https://base.test/' }),
+    ).loadPlayerPhotos();
+
+    expect([...(photos ?? [])]).toEqual([
+      ['p-1', 'https://base.test/storage/v1/object/public/player-photos/abc.webp'],
+    ]);
+  });
+
+  it.each([
+    ['n’en donne aucune tant que la base en ligne n’a pas la fonction', 'PGRST202', null],
+    ['échoue quand la base refuse, au lieu de la croire en retard', '42501', 'fails'],
+  ])('%s', async (_case, code, expected) => {
+    vi.stubGlobal('fetch', (input: string | URL) =>
+      Promise.resolve(
+        new URL(input).pathname.endsWith('/player_photos')
+          ? Response.json({ code, message: 'Refus' }, { status: 404 })
+          : Response.json([{ id: 'org-1' }]),
+      ),
+    );
+
+    const photos = await supabaseSource()
+      .loadPlayerPhotos()
+      .catch(() => 'fails');
+
+    expect(photos).toBe(expected);
   });
 });

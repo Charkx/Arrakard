@@ -17,11 +17,8 @@ import {
   type StoredLook,
 } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
-import { CommandFailed } from '../../data/admin-source.ts';
 import type { AuthSource } from '../../data/auth-source.ts';
 import { useAuthSource, type Loaded } from '../../data/DataContext.tsx';
-import { rememberReturnPath } from '../../data/discord-return.ts';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useEscape } from '../../shared/escape.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
@@ -33,6 +30,7 @@ import {
   backgroundKey,
   cleanRiotId,
   hiddenChoice,
+  reasonOf,
   requirementText,
   sameAccounts,
   titleKey,
@@ -41,6 +39,8 @@ import {
   type CustomizationChange,
   type MyCustomization,
 } from './customization.ts';
+import { PhotoChoice, type PhotoOwner } from './PhotoChoice.tsx';
+import { SignInAgain } from './SignInAgain.tsx';
 import './customizer.css';
 
 /** Ce que l'écran dit de chaque raison du serveur (ADR 0026). */
@@ -52,21 +52,20 @@ const FAILURES: Readonly<Record<string, TextKey>> = {
   forbidden: 'registration.notMember',
 };
 
-const reasonOf = (error: unknown): string =>
-  (error instanceof CommandFailed ? error.reason : undefined) ?? 'other';
-
 /**
  * Personnaliser sa carte (cas d'usage J2, ADR 0055), sur sa propre page. Le
  * panneau ne propose que ce que la carte permet, et le serveur le vérifie encore.
  */
 export function CardCustomizer({
   id,
+  owner,
   career,
   onPreview,
   onSaved,
   onClose,
 }: {
   readonly id: string;
+  readonly owner: PhotoOwner;
   readonly career: Career;
   /** Les choix en cours : la carte les montre avant qu'ils soient enregistrés. */
   readonly onPreview: (look: StoredLook) => void;
@@ -88,19 +87,22 @@ export function CardCustomizer({
         <LoadArea status={mine.status} error={t('customize.error')} onRetry={retry} part>
           {mine.status === 'expired' && <SignInAgain message={t('registration.expired')} />}
           {mine.status === 'ready' && (
-            <CustomizationForm
-              stored={mine.data}
-              career={career}
-              onPreview={onPreview}
-              onSave={(change) => {
-                sending.current = true;
-                return auth.customizeCard(change).finally(() => {
-                  sending.current = false;
-                });
-              }}
-              onSaved={onSaved}
-              onClose={onClose}
-            />
+            <>
+              <PhotoChoice owner={owner} />
+              <CustomizationForm
+                stored={mine.data}
+                career={career}
+                onPreview={onPreview}
+                onSave={(change) => {
+                  sending.current = true;
+                  return auth.customizeCard(change).finally(() => {
+                    sending.current = false;
+                  });
+                }}
+                onSaved={onSaved}
+                onClose={onClose}
+              />
+            </>
           )}
         </LoadArea>
       </Block>
@@ -136,32 +138,6 @@ function useMyCustomization(auth: AuthSource) {
       setAttempt((n) => n + 1);
     },
   };
-}
-
-function SignInAgain({ message }: { readonly message: string }) {
-  const { t } = useI18n();
-  const auth = useAuthSource();
-  const { pathname, search } = useLocation();
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className="cc-group">
-      <p className="reg-note reg-failure" role="alert">
-        {failed ? t('registration.failure.signIn') : message}
-      </p>
-      <button
-        type="button"
-        className="reg-button"
-        onClick={() => {
-          rememberReturnPath(`${pathname}${search}`);
-          auth.signIn().catch(() => {
-            setFailed(true);
-          });
-        }}
-      >
-        {t('registration.signInAgain')}
-      </button>
-    </div>
-  );
 }
 
 function CustomizationForm({

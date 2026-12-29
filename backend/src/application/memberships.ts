@@ -34,10 +34,18 @@ export interface DiscordAccount {
   readonly name: string;
 }
 
+/** La photo d'un compte Discord : son adresse chez Discord, ou null si la connexion n'en a pas donné. */
+export interface DiscordAvatar {
+  readonly discordUserId: string;
+  readonly url: string | null;
+}
+
 /** Les comptes avec lesquels un utilisateur s'est connecté (Supabase Auth). */
 export interface IdentityRepository {
   /** Son identifiant Discord, ou `undefined` s'il ne s'est pas connecté avec Discord. */
   discordUserId(userId: string): Promise<string | undefined>;
   /** Son compte Discord, ou `undefined` s'il n'en a pas ou si on n'en connaît pas le nom. */
   discordAccount(userId: string): Promise<DiscordAccount | undefined>;
+  /** Son identifiant Discord et l'adresse de sa photo telle que la connexion l'a reçue (ADR 0075). */
+  discordAvatar(userId: string): Promise<DiscordAvatar | undefined>;
 }

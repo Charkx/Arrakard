@@ -178,7 +178,7 @@ function Registration({
   const button = useRef<HTMLButtonElement>(null);
   return (
     <li className="admin-registration">
-      <PlayerAvatar nickname={nickname} tier={tier} />
+      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} />
       <div className="admin-registration-text">
         <PlayerName nickname={nickname} />
         {rating === null && (

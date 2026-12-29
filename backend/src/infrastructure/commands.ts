@@ -13,6 +13,7 @@ import {
   type IdentityRepository,
   type MembershipRepository,
   type PatchNoteRepository,
+  type PhotoRepository,
   type PlayerRepository,
   type PublicationRow,
   type RegistrationRepository,
@@ -62,6 +63,7 @@ export function postgresUnitOfWork(sql: Sql): UnitOfWork {
           players: postgresPlayers(tx),
           registrations: postgresRegistrations(tx),
           cards: postgresCards(tx),
+          photos: postgresPhotos(tx),
           patchNotes: postgresPatchNotes(tx),
           followedChannels: postgresFollowedChannels(tx),
           commandLog: postgresCommandLog(tx),
@@ -121,6 +123,14 @@ function postgresIdentities(tx: TransactionSql): IdentityRepository {
         from auth.identities
         where user_id = ${userId} and provider = 'discord'`;
       return account?.name ? { id: account.id, name: account.name } : undefined;
+    },
+    async discordAvatar(userId) {
+      // Réécrite par Supabase Auth à chaque connexion ; un utilisateur ne peut pas la changer.
+      const [avatar] = await tx<{ id: string; url: string | null }[]>`
+        select provider_id as id, identity_data ->> 'avatar_url' as url
+        from auth.identities
+        where user_id = ${userId} and provider = 'discord'`;
+      return avatar && { discordUserId: avatar.id, url: avatar.url };
     },
   };
 }
@@ -911,6 +921,68 @@ function postgresCards(tx: TransactionSql): CardRepository {
       await tx`
         update card_customizations set ${tx(changes)}
         where organization_id = ${organizationId} and player_id = ${playerId}`;
+    },
+  };
+}
+
+function postgresPhotos(tx: TransactionSql): PhotoRepository {
+  return {
+    async find(organizationId, discordUserId) {
+      const [photo] = await tx<
+        { file: string | null; avatar_hash: string | null; withdrawn: boolean }[]
+      >`
+        select file, avatar_hash, withdrawn from discord_photos
+        where organization_id = ${organizationId} and discord_user_id = ${discordUserId}`;
+      return (
+        photo && { file: photo.file, avatarHash: photo.avatar_hash, withdrawn: photo.withdrawn }
+      );
+    },
+    async save(organizationId, discordUserId, { file, avatarHash, withdrawn }) {
+      await tx`
+        insert into discord_photos (organization_id, discord_user_id, file, avatar_hash, withdrawn)
+        values (${organizationId}, ${discordUserId}, ${file}, ${avatarHash}, ${withdrawn})
+        on conflict (organization_id, discord_user_id)
+        do update set file = excluded.file, avatar_hash = excluded.avatar_hash,
+                      withdrawn = excluded.withdrawn`;
+    },
+    async scheduleDeletion(organizationId, files, from) {
+      await tx`
+        insert into photo_deletions (organization_id, file, delete_from)
+        select ${organizationId}::uuid, f.file, ${from}::timestamptz
+        from unnest(${[...files]}::text[]) as f (file)
+        on conflict (organization_id, file) do update set delete_from = excluded.delete_from`;
+    },
+    async unscheduleDeletion(organizationId, files) {
+      await tx`
+        delete from photo_deletions
+        where organization_id = ${organizationId} and file = any(${[...files]}::text[])`;
+    },
+    async releaseUnlinked(organizationId, now) {
+      const unlinked = await tx<{ discord_user_id: string; file: string }[]>`
+        select ph.discord_user_id, ph.file from discord_photos ph
+        where ph.organization_id = ${organizationId} and ph.file is not null
+          and not exists (
+            select 1 from players p
+            where p.organization_id = ph.organization_id
+              and p.discord_user_id = ph.discord_user_id
+              and p.merged_into is null and not p.archived)`;
+      if (unlinked.length === 0) return;
+      await this.scheduleDeletion(
+        organizationId,
+        unlinked.map((photo) => photo.file),
+        now,
+      );
+      await tx`
+        update discord_photos set file = null, avatar_hash = null
+        where organization_id = ${organizationId}
+          and discord_user_id = any(${unlinked.map((photo) => photo.discord_user_id)}::text[])`;
+    },
+    async dueForDeletion(organizationId, now) {
+      const rows = await tx<{ file: string }[]>`
+        select file from photo_deletions
+        where organization_id = ${organizationId} and delete_from <= ${now}::timestamptz
+        order by delete_from, file`;
+      return rows.map((row) => row.file);
     },
   };
 }

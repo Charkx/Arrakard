@@ -93,3 +93,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté, complété le 2026-12-28                       |
 | [0072](0072-la-nouvelle-maquette-precise-la-charte.md)       | La nouvelle maquette précise la charte                               | Accepté                                               |
 | [0073](0073-champion-pour-un-tournoi-gagne.md)               | « Champion » se gagne aussi dans un tournoi ou une LAN d'Arrakis     | Accepté                                               |
+| [0075](0075-les-photos-discord-sont-copiees.md)              | Les photos Discord sont copiées, sous un nom au hasard               | Accepté                                               |

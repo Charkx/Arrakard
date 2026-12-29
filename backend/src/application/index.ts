@@ -124,6 +124,23 @@ export type {
 export { customizeCard } from './commands/customize-card.ts';
 export type { CustomizeCardInput, CustomizeCardOutcome } from './commands/customize-card.ts';
 export type { CardRepository, CustomizationChange } from './cards.ts';
+export { changePhoto } from './commands/change-photo.ts';
+export type { ChangePhotoInput, ChangePhotoOutcome } from './commands/change-photo.ts';
+export {
+  avatarHashOf,
+  changeMyPhoto,
+  linkDiscordAccountAndPurge,
+  syncDiscordRoleAndPhoto,
+} from './photos.ts';
+export type {
+  DiscordPhoto,
+  PhotoFiles,
+  PhotoRepository,
+  PhotoServices,
+  PhotoSource,
+  PhotoStatus,
+  StoredPhoto,
+} from './photos.ts';
 export type { Registration, RegistrationRepository } from './registrations.ts';
 export type { ImportDirectory, PlayerRepository, PlayerState } from './players.ts';
 export { createTeam } from './commands/create-team.ts';

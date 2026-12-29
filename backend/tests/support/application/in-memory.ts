@@ -25,6 +25,7 @@ import type {
   MemberRole,
   Registration,
   SeasonStatus,
+  StoredPhoto,
 } from '#application/index.ts';
 import type {
   StoredCustomization,
@@ -60,7 +61,7 @@ interface StoredSeason {
 /** Une organisation telle que la mémoire la garde. */
 interface StoredOrganization {
   readonly rules: RatingRules;
-  readonly discord: DiscordConfig | undefined;
+  discord: DiscordConfig | undefined;
   /** Les faits publiés : ce que lit le recalcul. */
   facts: Facts;
   readonly members: Map<string, MemberRole>;
@@ -82,6 +83,10 @@ interface StoredOrganization {
   readonly imports: Map<string, string>;
   /** Les personnalisations, par joueur. */
   readonly customizations: Map<string, StoredCustomization>;
+  /** Les photos, par compte Discord. */
+  readonly photos: Map<string, StoredPhoto>;
+  /** Les images à supprimer, et à partir de quand. */
+  readonly photoDeletions: Map<string, string>;
   /** Les notes de saison qu'un test impose, par joueur : elles priment sur les projections. */
   readonly forcedRatings: Map<string, Career['seasonRating']>;
   /** Les inscriptions, par ordre d'arrivée. */
@@ -114,6 +119,12 @@ export interface InMemoryStore extends RecomputePorts {
   roleOf(organizationId: string, userId: string): MemberRole | undefined;
   /** L'utilisateur s'est connecté avec ce compte Discord. */
   addDiscordIdentity(userId: string, discordUserId: string, name?: string): void;
+  /** Donne ce serveur Discord à l'organisation. */
+  setDiscordServer(organizationId: string, discord: DiscordConfig): void;
+  /** L'adresse de la photo de cet utilisateur chez Discord. */
+  setDiscordAvatar(userId: string, url: string): void;
+  /** Les photos que lirait le public : joueur → image. */
+  shownPhotosOf(organizationId: string): ReadonlyMap<string, string>;
   /** Les inscriptions à une édition de l'organisation. */
   registrationsOf(organizationId: string, editionId: string): readonly StoredRegistration[];
   /** L'utilisateur n'a plus de compte Discord lié. */
@@ -181,6 +192,7 @@ export interface InMemoryStore extends RecomputePorts {
 export function inMemoryStore(): InMemoryStore {
   const organizations = new Map<string, StoredOrganization>();
   const discordIdentities = new Map<string, DiscordAccount>();
+  const discordAvatars = new Map<string, string>();
   const find = (organizationId: string): StoredOrganization => {
     const found = organizations.get(organizationId);
     if (!found) throw new Error(`Organisation ${organizationId} introuvable.`);
@@ -460,6 +472,14 @@ export function inMemoryStore(): InMemoryStore {
     identities: {
       discordUserId: (userId) => Promise.resolve(discordIdentities.get(userId)?.id),
       discordAccount: (userId) => Promise.resolve(discordIdentities.get(userId)),
+      discordAvatar(userId) {
+        const discordUserId = discordIdentities.get(userId)?.id;
+        return Promise.resolve(
+          discordUserId === undefined
+            ? undefined
+            : { discordUserId, url: discordAvatars.get(userId) ?? null },
+        );
+      },
     },
     seasons: {
       find(organizationId, seasonId) {
@@ -898,6 +918,39 @@ export function inMemoryStore(): InMemoryStore {
         return Promise.resolve();
       },
     },
+    photos: {
+      find: (organizationId, discordUserId) =>
+        Promise.resolve(find(organizationId).photos.get(discordUserId)),
+      save(organizationId, discordUserId, photo) {
+        find(organizationId).photos.set(discordUserId, photo);
+        return Promise.resolve();
+      },
+      scheduleDeletion(organizationId, files, from) {
+        for (const file of files) find(organizationId).photoDeletions.set(file, from);
+        return Promise.resolve();
+      },
+      unscheduleDeletion(organizationId, files) {
+        for (const file of files) find(organizationId).photoDeletions.delete(file);
+        return Promise.resolve();
+      },
+      releaseUnlinked(organizationId, now) {
+        // La mémoire n'archive pas les joueurs : ce cas se teste sur Postgres.
+        const { photos, photoDeletions, discordLinks } = find(organizationId);
+        const linked = new Set(discordLinks.values());
+        for (const [discordUserId, photo] of photos) {
+          if (linked.has(discordUserId) || photo.file === null) continue;
+          photoDeletions.set(photo.file, now);
+          photos.set(discordUserId, { ...photo, file: null, avatarHash: null });
+        }
+        return Promise.resolve();
+      },
+      dueForDeletion: (organizationId, now) =>
+        Promise.resolve(
+          [...find(organizationId).photoDeletions]
+            .filter(([, from]) => from <= now)
+            .map(([file]) => file),
+        ),
+    },
     commandLog: {
       append(entry) {
         return Promise.resolve().then(() => {
@@ -972,6 +1025,8 @@ export function inMemoryStore(): InMemoryStore {
         discordLinks: new Map(),
         aliases: new Map(),
         customizations: new Map(),
+        photos: new Map(),
+        photoDeletions: new Map(),
         forcedRatings: new Map(),
         registrations: [],
         commandLog: [],
@@ -988,6 +1043,21 @@ export function inMemoryStore(): InMemoryStore {
       find(organizationId).registrations.filter((r) => r.editionId === editionId),
     addDiscordIdentity(userId, id, name = 'Compte d’essai') {
       discordIdentities.set(userId, { id, name });
+    },
+    setDiscordServer(organizationId, discord) {
+      find(organizationId).discord = discord;
+    },
+    setDiscordAvatar(userId, url) {
+      discordAvatars.set(userId, url);
+    },
+    shownPhotosOf(organizationId) {
+      const { discordLinks, photos } = find(organizationId);
+      return new Map(
+        [...discordLinks].flatMap(([playerId, discordUserId]) => {
+          const file = photos.get(discordUserId)?.file;
+          return file == null ? [] : [[playerId, file] as const];
+        }),
+      );
     },
     removeDiscordIdentity(userId) {
       discordIdentities.delete(userId);

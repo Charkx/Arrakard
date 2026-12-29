@@ -247,7 +247,7 @@ dépôt, ni dans une conversation.
       la même ligne.
 
       ```sh
-      supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team rename-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
+      supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team rename-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match change-event-mvp import-edition register unregister remove-registration customize-card change-photo publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
       ```
 
    **Jamais une fonction avant la base.** Après chaque écriture, une commande relit les équipes
@@ -273,6 +273,7 @@ dépôt, ni dans une conversation.
    | Les nouveaux nommés dans les récaps ([ADR 0070](../adr/0070-le-recap-nomme-les-nouveaux.md))                                                                                                   | Les récaps disent combien ils sont, sans leurs noms, jusqu'à la première commande qui recalcule.                                                                     |
    | Un champion compté sous son nom officiel ([ADR 0071](../adr/0071-la-liste-des-champions-dans-le-domaine.md))                                                                                   | Les cartes, les classements d'édition et le badge du spécialiste gardent l'ancien compte, jusqu'à la première commande qui recalcule.                                |
    | « Champion » pour un tournoi ou une LAN d'Arrakis gagnés ([ADR 0073](../adr/0073-champion-pour-un-tournoi-gagne.md))                                                                           | Les badges gardent l'ancienne règle, tournois passés compris, jusqu'à la première commande qui recalcule. Un tournoi dont la finale n'est pas marquée ne donne rien. |
+   | Les photos Discord ([ADR 0075](../adr/0075-les-photos-discord-sont-copiees.md))                                                                                                                | Personne n'a de photo, et le bouton « Afficher ma photo Discord » échoue.                                                                                            |
 
    L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
    puis sa migration. **Ce n'est plus possible** : ces deux fonctions lisent maintenant les
@@ -297,7 +298,7 @@ dépôt, ni dans une conversation.
    ligne : une ancienne fonction recalculerait avec la formule d'origine.
 
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`, 39 au 2026-12-26.
+   dossiers de `supabase/functions/`, 40 au 2026-12-29.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 
@@ -313,6 +314,24 @@ dépôt, ni dans une conversation.
 5. **Vérifier.** Sur le site, **Connexion** → **Se connecter avec Discord** :
    la page dit « Tu es admin d'Arrakis. » pour un admin, « Tu es membre… » pour
    un joueur du serveur sans le rôle.
+
+### Vérifier les photos Discord
+
+À faire une fois, après l'envoi de la base et des fonctions : la CI n'a pas de vrai stockage
+([ADR 0075](../adr/0075-les-photos-discord-sont-copiees.md)). Il n'y a aucune clé à créer.
+
+1. Tableau de bord Supabase, projet `arrakard`, **Storage** : l'espace `player-photos` est là,
+   marqué **Public**. S'il manque, crée-le avec ce nom, public, limité à 512 Ko et au type
+   `image/webp`.
+2. Sur le site, déconnecte-toi puis reconnecte-toi, avec un compte lié à une carte : ta photo
+   remplace tes initiales, et une image apparaît dans `player-photos`.
+3. Ta fiche, **Personnaliser**, **Retirer ma photo** : tes initiales reviennent, et l'image a
+   disparu de `player-photos`.
+4. **Afficher ma photo Discord** la remet.
+
+Si la photo ne vient pas, la raison est dans **Edge Functions** → `sync-discord-role` → **Logs**, à
+la ligne `refreshPhoto` ou `purgePhotos`. Les autres joueurs ont leur photo à leur prochaine
+connexion.
 
 **Base en pause.** Un projet gratuit sans activité pendant 7 jours se met en
 pause, et le site n'affiche plus rien. Tableau de bord Supabase, projet

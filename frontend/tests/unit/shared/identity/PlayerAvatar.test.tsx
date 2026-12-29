@@ -8,37 +8,37 @@ afterEach(cleanup);
 // calcule aucun style. C'est la trace publique de la brique.
 describe('l’avatar d’un joueur', () => {
   it('montre les initiales du pseudo', () => {
-    render(<PlayerAvatar nickname="Grand Largue" tier="gold" />);
+    render(<PlayerAvatar playerId={null} nickname="Grand Largue" tier="gold" />);
 
     expect(screen.getByText('GL')).toBeDefined();
   });
 
   it('garde une initiale lisible pour un pseudo d’un seul caractère', () => {
-    render(<PlayerAvatar nickname="Ω" tier="bronze" />);
+    render(<PlayerAvatar playerId={null} nickname="Ω" tier="bronze" />);
 
     expect(screen.getByText('Ω')).toBeDefined();
   });
 
   it('ne garde que deux lettres d’un pseudo très long', () => {
-    render(<PlayerAvatar nickname="Lanternedesdunesdhiver" tier="silver" />);
+    render(<PlayerAvatar playerId={null} nickname="Lanternedesdunesdhiver" tier="silver" />);
 
     expect(screen.getByText('LA')).toBeDefined();
   });
 
   it('est détouré de la couleur du palier', () => {
-    render(<PlayerAvatar nickname="Lanterne" tier="elite" />);
+    render(<PlayerAvatar playerId={null} nickname="Lanterne" tier="elite" />);
 
     expect(screen.getByText('LA').className).toContain('ak-avatar--elite');
   });
 
   it('reste neutre pour un joueur sans note', () => {
-    render(<PlayerAvatar nickname="Lanterne" tier={null} />);
+    render(<PlayerAvatar playerId={null} nickname="Lanterne" tier={null} />);
 
     expect(screen.getByText('LA').className).toContain('ak-avatar--unrated');
   });
 
   it('est décoratif quand le nom du joueur est écrit à côté', () => {
-    render(<PlayerAvatar nickname="Lanterne" tier="gold" />);
+    render(<PlayerAvatar playerId={null} nickname="Lanterne" tier="gold" />);
 
     expect(screen.getByText('LA').getAttribute('aria-hidden')).toBe('true');
   });

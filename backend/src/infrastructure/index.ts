@@ -2,8 +2,10 @@
 export { postgresUnitOfWork, systemClock } from './commands.ts';
 export { discordGateway } from './discord.ts';
 export {
+  edgeChangePhotoHandler,
   edgeCommandHandler,
   edgeFollowChannelHandler,
+  edgeLinkDiscordAccountHandler,
   edgeLiveStatusHandler,
   edgePreviewPublicationHandler,
   edgePublishEditionHandler,

@@ -1,4 +1,4 @@
-import type { Tier } from '@arrakis/backend/domain';
+import type { Role, Tier } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { PlayerAvatar } from '../identity/PlayerAvatar.tsx';
 import { PlayerName } from '../identity/PlayerName.tsx';
@@ -11,6 +11,7 @@ export function PlayerTile({
   detail,
   rating,
   tier,
+  playedRole,
 }: {
   /** Null pour un inscrit sans carte ou un joueur archivé : son nom ne mène nulle part. */
   readonly playerId: string | null;
@@ -19,10 +20,12 @@ export function PlayerTile({
   readonly detail?: string;
   readonly rating: number | null;
   readonly tier: Tier | null;
+  /** Son rôle, en icône ; absent si on ne le connaît pas. */
+  readonly playedRole?: Role | undefined;
 }) {
   return (
     <li className={`ak-tile ak-tile--${tier ?? 'unrated'}`}>
-      <PlayerAvatar nickname={nickname} tier={tier} />
+      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={playedRole ?? null} />
       <div className="ak-tile-text">
         <span data-part="name">
           <PlayerName nickname={nickname}>

@@ -1,6 +1,7 @@
 import type {
   CommandLogEntry,
   DiscordAccount,
+  DiscordConfig,
   EditionDetails,
   NewPatchNote,
   CommandServices,
@@ -52,6 +53,12 @@ export interface CommandHarness {
   readonly seed: () => Promise<SeededOrganizations>;
   /** L'utilisateur s'est connecté avec ce compte Discord. */
   readonly connectDiscord: (userId: string, account: DiscordAccount) => Promise<void>;
+  /** Donne ce serveur Discord à l'organisation. */
+  readonly setDiscordServer: (organizationId: string, discord: DiscordConfig) => Promise<void>;
+  /** L'adresse de la photo que Discord a donnée à la dernière connexion de cet utilisateur. */
+  readonly setDiscordAvatar: (userId: string, url: string) => Promise<void>;
+  /** Les photos que lit le public : joueur → image. */
+  readonly shownPhotos: (organizationId: string) => Promise<ReadonlyMap<string, string>>;
   /** Les inscriptions à une édition, triées par pseudo. */
   readonly registrations: (
     organizationId: string,
