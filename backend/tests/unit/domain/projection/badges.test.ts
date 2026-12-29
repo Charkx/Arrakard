@@ -4,6 +4,7 @@ import type { EditionFact, MatchFact } from '#domain/facts.ts';
 import { project } from '#domain/projection/project.ts';
 import { V1_RATING_RULES } from '#domain/rating/rules.ts';
 import { anEdition, facts, type Part, type PerfSpec } from '#support/domain/facts.ts';
+import { aTeam } from '#support/domain/team-texts.ts';
 
 const win = (playerId: string, perf: Partial<PerfSpec> = {}): PerfSpec => ({ playerId, ...perf });
 const loss = (playerId: string, perf: Partial<PerfSpec> = {}): PerfSpec => ({
@@ -18,6 +19,9 @@ const loss = (playerId: string, perf: Partial<PerfSpec> = {}): PerfSpec => ({
 const inhouse = (id: string, matches: PerfSpec[][], overrides: Partial<EditionFact> = {}): Part =>
   anEdition(id, { type: 'inhouse', ...overrides }, matches);
 
+const tournament = (id: string, matches: PerfSpec[][]): Part =>
+  anEdition(id, { type: 'tournament' }, matches);
+
 /** Un événement externe et ses participants, sans match. */
 const external = (id: string, date: string, overrides: Partial<EditionFact> = {}): Part =>
   anEdition(id, { type: 'external_lan', date, participantIds: ['zephyr'], ...overrides }, []);
@@ -27,6 +31,10 @@ const withMatch = (part: Part, number: number, change: Partial<MatchFact>): Part
   ...part,
   matches: part.matches.map((m) => (m.matchNumber === number ? { ...m, ...change } : m)),
 });
+
+/** La même édition, dont ces matchs sont les manches de la finale. */
+const withFinals = (part: Part, ...numbers: number[]): Part =>
+  numbers.reduce((edition, number) => withMatch(edition, number, { isFinal: true }), part);
 
 /** Qui a gagné ce badge, dans quelle édition, combien de fois. */
 const winners = (kind: BadgeKind, ...parts: Part[]) =>
@@ -76,10 +84,75 @@ describe('les badges de participation', () => {
     ]);
   });
 
-  it('« Champion » ne se gagne pas avec la finale d’une ligue', () => {
-    const league = withMatch(anEdition('e1', {}, [[win('zephyr')]]), 1, { isFinal: true });
+  it('« Champion » : les joueurs de l’équipe qui gagne la finale d’un tournoi, pas ceux d’en face', () => {
+    const cup = withFinals(tournament('e1', [[win('zephyr'), loss('sirocco')]]), 1);
 
-    expect(winners('champion', league)).toEqual([]);
+    expect(winners('champion', cup)).toEqual([['zephyr', 'e1', 1]]);
+  });
+
+  it('« Champion » : une finale en trois manches se gagne à la dernière, et ne compte qu’une fois', () => {
+    const arkWins = [win('zephyr'), loss('sirocco')];
+    const blbWins = [loss('zephyr', { side: 'A', team: 'ARK' }), win('sirocco', { team: 'BLB' })];
+    const games = tournament('e1', [arkWins, blbWins, arkWins]);
+    const cup = withFinals(withMatch(games, 2, { winnerTeam: 'BLB' }), 1, 2, 3);
+
+    expect(winners('champion', cup)).toEqual([['zephyr', 'e1', 1]]);
+  });
+
+  it('« Champion » : un remplaçant qui n’a joué qu’avant la finale l’a aussi', () => {
+    const cup = withFinals(
+      tournament('e1', [
+        [win('mistral', { team: ' ark ' }), loss('ostro', { team: 'NOX' })],
+        [win('zephyr'), loss('sirocco')],
+      ]),
+      2,
+    );
+
+    expect(winners('champion', cup).map(([playerId]) => playerId)).toEqual(['mistral', 'zephyr']);
+  });
+
+  it('« Champion » : avoir joué un match pour l’équipe gagnante suffit, même en finale contre elle', () => {
+    const cup = withFinals(
+      tournament('e1', [
+        [win('mistral'), loss('ostro', { team: 'NOX' })],
+        [win('zephyr'), loss('mistral')],
+      ]),
+      2,
+    );
+
+    expect(winners('champion', cup).map(([playerId]) => playerId)).toEqual(['mistral', 'zephyr']);
+  });
+
+  it('« Champion » : la finale d’une LAN d’Arrakis le donne aussi', () => {
+    const lan = anEdition('e1', { type: 'lan' }, [[win('zephyr'), loss('sirocco')]]);
+
+    expect(winners('champion', withFinals(lan, 1))).toEqual([['zephyr', 'e1', 1]]);
+  });
+
+  it.each(['league_div1', 'league_div2', 'inhouse'] as const)(
+    '« Champion » ne se gagne jamais dans une édition %s, même avec une finale ou une victoire déclarée',
+    (type) => {
+      const edition = anEdition('e1', { type, arrakisWon: true }, [[win('zephyr')]]);
+
+      expect(winners('champion', withFinals(edition, 1))).toEqual([]);
+    },
+  );
+
+  it('« Champion » : une équipe permanente écrite par son tag puis par son nom reste la même', () => {
+    const cup = withFinals(
+      tournament('e1', [[win('mistral', { team: 'Arrakeen' })], [win('zephyr'), loss('sirocco')]]),
+      2,
+    );
+    const teams = [aTeam({ id: 't1', tag: 'ARK', name: 'Arrakeen' })];
+
+    const { badges } = project({ ...facts(cup), teams }, V1_RATING_RULES);
+
+    const champions = badges.filter(({ kind }) => kind === 'champion');
+    expect(champions.map(({ playerId }) => playerId)).toEqual(['mistral', 'zephyr']);
+  });
+
+  it('« Champion » : un tournoi sans finale publiée ne le donne à personne', () => {
+    expect(winners('champion', tournament('e1', [[win('zephyr')], [win('zephyr')]]))).toEqual([]);
   });
 
   it('« Vétéran » : une seule fois, à la dixième édition', () => {

@@ -1,9 +1,12 @@
 import { BADGE_KINDS, type BadgeKind } from '../badge/badge.ts';
 import { countBy } from '../counting.ts';
+import { editionWinner } from '../edition/final.ts';
 import { isExternal } from '../edition/status.ts';
-import type { EditionFact, EditionType } from '../facts.ts';
+import type { EditionFact, EditionType, TeamFact } from '../facts.ts';
+import { teamKey } from '../match/entry.ts';
 import type { EventStandingRow } from '../standings/event-standings.ts';
 import { computeTotals, type Totals } from '../stats/stats.ts';
+import { isSameTeam } from '../team/rename.ts';
 import { compareStrings, type Played } from './played.ts';
 import type { EditionStandings } from './project.ts';
 
@@ -43,6 +46,9 @@ const isLan = (type: EditionType): boolean => type === 'lan' || isExternal(type)
 /** Les seules éditions qui donnent les badges de soirée (règle v1). */
 const COMPARED_EDITION_TYPES: readonly EditionType[] = ['inhouse', 'tournament'];
 
+/** Les éditions dont la finale donne « Champion » (ADR 0073). */
+const WON_BY_FINAL_TYPES: readonly EditionType[] = ['tournament', 'lan'];
+
 /**
  * Les badges de tous les joueurs, par édition, puis dans l'ordre de `BADGE_KINDS`. Les
  * éditions arrivent de la plus ancienne à la plus récente. Une édition à venir compte ses
@@ -52,6 +58,7 @@ export function projectBadges(
   editions: readonly EditionFact[],
   played: readonly Played[],
   standings: readonly EditionStandings[],
+  teams: readonly TeamFact[],
 ): BadgeAward[] {
   const playedIn = Map.groupBy(played, (p) => p.edition.id);
   const standingsOf = new Map(standings.map(({ editionId, rows }) => [editionId, rows]));
@@ -68,7 +75,10 @@ export function projectBadges(
   const wins: Win[] = [
     ...award('attendee', attendees),
     ...award('lan', lanAttendees),
-    ...award('champion', all.filter((e) => e.edition.arrakisWon === true).flatMap(attendeesOf)),
+    ...award(
+      'champion',
+      all.flatMap((games) => championsOf(games, teams)),
+    ),
     ...award(
       'veteran',
       firstReached(attendees, (own) => own.length >= VETERAN_EDITIONS),
@@ -99,6 +109,22 @@ function attendeesOf({ edition, played }: EditionGames): Presence[] {
     ...(edition.participantIds ?? []),
   ]);
   return [...playerIds].map((playerId) => ({ playerId, editionId: edition.id }));
+}
+
+/** Ceux qui gagnent « Champion » dans cette édition (ADR 0073). */
+function championsOf(games: EditionGames, teams: readonly TeamFact[]): Presence[] {
+  const { edition, played } = games;
+  if (isExternal(edition.type)) return edition.arrakisWon === true ? attendeesOf(games) : [];
+  if (!WON_BY_FINAL_TYPES.includes(edition.type)) return [];
+  const winner = editionWinner(played.map((p) => p.match));
+  if (winner === null) return [];
+  const isWinner = (team: string) =>
+    teamKey(team) === teamKey(winner) || isSameTeam(teams, edition.type, [team, winner]);
+  const champions = played.filter((p) => isWinner(p.fact.team));
+  return [...new Set(champions.map((p) => p.fact.playerId))].map((playerId) => ({
+    playerId,
+    editionId: edition.id,
+  }));
 }
 
 /**
