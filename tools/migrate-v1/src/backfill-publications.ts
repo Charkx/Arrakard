@@ -5,10 +5,35 @@ import {
   readFacts,
   readProjectionRows,
   toProjectionRows,
+  writeFacts,
+  type FactTableRows,
 } from '@arrakis/backend/infrastructure';
-import type { Sql, TransactionSql } from 'postgres';
-import { formatBackfill, missingPublications, ratingChanges, type Backfill } from './backfill.ts';
-import type { V2Publication } from './v2.ts';
+import type { Sql } from 'postgres';
+import {
+  formatBackfill,
+  missingPublications,
+  ratingChanges,
+  seasonChanges,
+  type Backfill,
+} from './backfill.ts';
+
+/** Aucune ligne, dans aucune table de faits : `writeFacts` n'écrit que ce qu'on y ajoute. */
+const NO_FACTS: FactTableRows = {
+  seasons: [],
+  teams: [],
+  players: [],
+  player_aliases: [],
+  team_memberships: [],
+  editions: [],
+  matches: [],
+  performances: [],
+  publications: [],
+  scheduled_matches: [],
+  patch_notes: [],
+  edition_participants: [],
+  card_customizations: [],
+  registrations: [],
+};
 
 /**
  * Ajoute les publications qui manquent aux éditions de la v1 d'une organisation, puis recalcule
@@ -50,39 +75,32 @@ export async function backfillPublications(
         draftCount: matches.filter((m) => m.draft).length,
         missing,
       };
-      if (missing.length === 0) return { ...found, ratingChanges: [] };
+      if (missing.length === 0) {
+        return { ...found, ratingChanges: [], seasonChanges: { rewards: 0, reviews: 0 } };
+      }
 
       const before = await readProjectionRows(tx, organizationId);
       const ports = postgresRecomputePorts(tx);
-      if (!write) {
-        const added = missing.map((p) =>
-          toPublicationFact({ ...p, published_at: new Date(p.published_at) }),
-        );
-        const after = project(
-          { ...facts, publications: [...facts.publications, ...added] },
-          await ports.organizations.originRules(organizationId),
-        );
-        return { ...found, ratingChanges: ratingChanges(before, toProjectionRows(after)) };
-      }
+      const rules = await ports.organizations.originRules(organizationId);
+      const added = missing.map((p) =>
+        toPublicationFact({ ...p, published_at: new Date(p.published_at) }),
+      );
+      const without = toProjectionRows(project(facts, rules));
+      const complete = toProjectionRows(
+        project({ ...facts, publications: [...facts.publications, ...added] }, rules),
+      );
+      const expected = { ...found, seasonChanges: seasonChanges(without, complete) };
+      if (!write) return { ...expected, ratingChanges: ratingChanges(before, complete) };
 
-      await insertPublications(tx, organizationId, missing);
+      // Sans auteur : la v1 ne disait pas qui avait saisi un résultat (ADR 0045).
+      await writeFacts(tx, organizationId, { ...NO_FACTS, publications: missing });
       await recomputeProjections(ports, organizationId);
       const backfill = {
-        ...found,
+        ...expected,
         ratingChanges: ratingChanges(before, await readProjectionRows(tx, organizationId)),
       };
       if (backfill.ratingChanges.length > 0) throw new Error(formatBackfill(backfill));
       return backfill;
     },
   );
-}
-
-/** Sans auteur : la v1 ne disait pas qui avait saisi un résultat (ADR 0045). */
-async function insertPublications(
-  tx: TransactionSql,
-  organizationId: string,
-  publications: readonly V2Publication[],
-): Promise<void> {
-  const rows = publications.map((p) => ({ organization_id: organizationId, ...p }));
-  await tx`insert into publications ${tx(rows as never)}`;
 }

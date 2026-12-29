@@ -88,6 +88,14 @@ async function recordTwoMatchesSince(): Promise<{ published: string; draft: stri
   return { published, draft };
 }
 
+/** Une note écrite par un autre calcul que celui de ce dossier. */
+const writeForeignRating = () => sql`
+  update player_season_ratings set rating = 99
+  where (season_id, player_id) = (
+    select season_id, player_id from player_season_ratings
+    where organization_id = ${organizationId} and rating < 99
+    order by season_id, player_id limit 1)`;
+
 describe('ajouter les publications qui manquent aux éditions de la v1', () => {
   it('l’essai à blanc dit ce qui serait ajouté, sans rien écrire', async () => {
     const before = await contentOfBase();
@@ -140,18 +148,18 @@ describe('ajouter les publications qui manquent aux éditions de la v1', () => {
     expect(inPublications).not.toContain(draft);
   });
 
+  it('l’essai à blanc montre une note qui changerait', async () => {
+    await writeForeignRating();
+
+    const { ratingChanges } = await backfillPublications(sql, ORGANIZATION.slug, DRY_RUN);
+
+    expect(ratingChanges).toHaveLength(1);
+  });
+
   it('si une note doit changer, elle s’arrête et n’écrit rien', async () => {
-    // Une note écrite par un autre calcul que celui de ce dossier.
-    await sql`
-      update player_season_ratings set rating = 99
-      where (season_id, player_id) = (
-        select season_id, player_id from player_season_ratings
-        where organization_id = ${organizationId} and rating < 99
-        order by season_id, player_id limit 1)`;
+    await writeForeignRating();
     const before = await contentOfBase();
 
-    const dryRun = await backfillPublications(sql, ORGANIZATION.slug, DRY_RUN);
-    expect(dryRun.ratingChanges).toHaveLength(1);
     await expect(backfillPublications(sql, ORGANIZATION.slug, WRITE)).rejects.toThrow(
       '1 note(s) changeraient',
     );

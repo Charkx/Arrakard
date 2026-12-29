@@ -63,9 +63,32 @@ const describeRatings = (rows: RatingRows): ReadonlyMap<string, string> =>
     ]),
     ...rows.player_edition_history.map((h): [string, string] => [
       `joueur ${String(h.player_id)}, édition ${String(h.edition_id)}`,
-      `note de carrière ${String(h.career_rating)}`,
+      `historique de note ${String(h.career_rating)}`,
     ]),
   ]);
+
+/** Ce que la frise fait bouger dans l'album : elle grandit avec les publications. */
+export interface SeasonChanges {
+  readonly rewards: number;
+  readonly reviews: number;
+}
+
+type SeasonRows = Pick<ProjectionRows, 'season_rewards' | 'season_reviews'>;
+
+/** Combien de récompenses et de bilans de saison changent ou apparaissent entre deux calculs. */
+export const seasonChanges = (before: SeasonRows, after: SeasonRows): SeasonChanges => ({
+  rewards: changedRows(before.season_rewards, after.season_rewards),
+  reviews: changedRows(before.season_reviews, after.season_reviews),
+});
+
+function changedRows(before: readonly object[], after: readonly object[]): number {
+  const notIn = (rows: readonly object[], others: readonly object[]) => {
+    const known = new Set(others.map((row) => JSON.stringify(row)));
+    return rows.filter((row) => !known.has(JSON.stringify(row))).length;
+  };
+  // Une ligne changée manque des deux côtés : elle ne compte qu'une fois.
+  return Math.max(notIn(before, after), notIn(after, before));
+}
 
 export const BACKFILL_USAGE =
   'Usage : publications [--organization=arrakis-essai] [--write] [--confirm-hosted]';
@@ -102,6 +125,8 @@ export interface Backfill {
   readonly missing: readonly V2Publication[];
   /** Ce que le recalcul change aux notes et aux paliers. S'il y en a, rien ne s'écrit. */
   readonly ratingChanges: readonly RatingChange[];
+  /** Ce qu'il change à l'album : attendu, et annoncé. */
+  readonly seasonChanges: SeasonChanges;
 }
 
 const matchCount = (publications: readonly V2Publication[]): number =>
@@ -132,6 +157,7 @@ export function formatBackfill(backfill: Backfill): string {
     }),
     '',
     ...formatRatingChanges(backfill.ratingChanges),
+    `Dans l’album, ${String(backfill.seasonChanges.rewards)} récompense(s) et ${String(backfill.seasonChanges.reviews)} bilan(s) de saison changent : ils se lisent sur la frise, qui remonte plus loin.`,
   ].join('\n');
 }
 

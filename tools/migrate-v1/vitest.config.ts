@@ -15,7 +15,7 @@ export default defineConfig({
         'src/load-cli.ts',
         'src/backup-cli.ts',
         'src/champions-cli.ts',
-        'src/backfill-cli.ts',
+        'src/publications-cli.ts',
         'src/dump.ts',
         'src/load.ts',
         'src/backfill-publications.ts',

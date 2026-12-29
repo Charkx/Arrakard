@@ -18,7 +18,7 @@
     "load": "tsx src/load-cli.ts",
     "backup": "tsx src/backup-cli.ts",
     "champions": "tsx src/champions-cli.ts",
-    "publications": "tsx src/backfill-cli.ts",
+    "publications": "tsx src/publications-cli.ts",
     "test:db": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {

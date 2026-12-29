@@ -361,13 +361,7 @@ un palier devait changer, tout est annulé.
 **La sortie peut citer des éditions et des identifiants réels** : ne la colle ni dans une issue ni
 dans une PR. Donne seulement les nombres.
 
-1. **La base, puis les fonctions, d'abord.** La commande recalcule avec le code de ton dossier :
-   il doit être celui qui est en ligne. Suis
-   [Brancher la connexion Discord](#brancher-la-connexion-discord), point 3, jusqu'au bout. Sans la
-   base à jour, la commande échoue sans rien écrire. Avec d'anciennes fonctions, la prochaine
-   action d'un admin recalculerait avec d'anciennes règles.
-
-2. **Mets ton dossier à jour**, et garde ce terminal jusqu'à la fin :
+1. **Mets ton dossier à jour**, et garde ce terminal jusqu'à la fin :
 
    ```sh
    cd "$HOME/Cartes Arrakis/arrakis"
@@ -375,6 +369,11 @@ dans une PR. Donne seulement les nombres.
    git pull
    corepack pnpm install
    ```
+
+2. **La base, puis les fonctions.** La commande recalcule avec le code de ton dossier : il doit être
+   celui qui est en ligne. Suis [Brancher la connexion Discord](#brancher-la-connexion-discord),
+   point 3, jusqu'au bout. Sans la base à jour, la commande échoue sans rien écrire. Avec
+   d'anciennes fonctions, la prochaine action d'un admin recalculerait avec d'anciennes règles.
 
 3. **Fais une sauvegarde de la base en ligne.** Docker doit tourner. Le fichier contient des
    données réelles : il reste hors du dépôt.
@@ -385,7 +384,9 @@ dans une PR. Donne seulement les nombres.
    ls -lh "$V2_BACKUP"
    ```
 
-   La dernière ligne affiche la taille du fichier. S'il est absent ou vide, arrête-toi là.
+   La dernière ligne affiche la taille du fichier. S'il est absent ou vide, arrête-toi là. Il contient
+   les données du site, pas les comptes de connexion. Remettre cette sauvegarde en place n'a jamais
+   été essayé : en cas de besoin, demande de l'aide avant de lancer quoi que ce soit.
 
 4. **Fais un essai à blanc.** Sans option, la commande n'écrit rien : Postgres refuse toute écriture
    dans sa transaction. L'adresse de connexion est celle de
@@ -398,14 +399,19 @@ dans une PR. Donne seulement les nombres.
 
    Vérifie trois choses :
 
-   - la première ligne nomme la base en ligne. `127.0.0.1` veut dire la base locale, donc que
-     l'adresse n'a pas été donnée ;
+   - la première ligne nomme le serveur de Supabase (`….pooler.supabase.com`). `127.0.0.1` veut dire
+     la base locale, donc que l'adresse n'a pas été donnée ;
    - la liste montre les soirées de la v1, et elles seules ;
-   - elle finit par « Aucune note ni aucun palier ne change. »
+   - elle dit « Aucune note ni aucun palier ne change. »
 
-   Si des notes changeraient, l'écriture sera refusée. Vérifie le point 1. Si tout est à jour, les
-   notes en base datent d'un ancien calcul, et la prochaine action d'un admin les changerait de
-   toute façon : arrête-toi et cherche pourquoi avant de continuer.
+   La dernière ligne compte les récompenses et les bilans de saison qui changent dans l'album,
+   saisons closes comprises. C'est attendu : « Meilleure progression », la note de départ et la
+   meilleure édition se lisent sur la frise, qui remonte maintenant plus loin.
+
+   Si des notes changeraient, l'écriture sera refusée. Vérifie les points 1 et 2. Si tout est à
+   jour, les notes en base datent d'un ancien calcul, et la prochaine action d'un admin les changerait
+   de toute façon. Arrête-toi et cherche pourquoi. Si l'écart s'explique, une correction de match dans
+   l'espace admin remet les notes à jour : l'essai à blanc suivant n'en trouve plus.
 
 5. **Écris.** Les deux options sont obligatoires pour la base en ligne :
 
@@ -413,7 +419,8 @@ dans une PR. Donne seulement les nombres.
    corepack pnpm --filter @arrakis/migrate-v1 publications --write --confirm-hosted
    ```
 
-   Elle finit par « C'est écrit, et tout est recalculé. » Sinon, rien n'a été écrit.
+   Elle finit par « C'est écrit, et tout est recalculé. » Sinon, tout est annulé : relance
+   l'essai à blanc pour le vérifier.
 
 6. **Vérifie.** Relance la ligne de l'essai à blanc : elle répond « Rien à ajouter ». Puis ferme
    l'accès avec `unset DATABASE_URL`. Sur le site, une ancienne soirée a son récap, et la frise d'un

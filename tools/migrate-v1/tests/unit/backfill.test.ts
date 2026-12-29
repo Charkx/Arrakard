@@ -12,6 +12,7 @@ import {
   missingPublications,
   parseBackfillArgs,
   ratingChanges,
+  seasonChanges,
   type Backfill,
 } from '#src/backfill.ts';
 import { planFacts } from '#src/facts.ts';
@@ -145,7 +146,7 @@ describe('ratingChanges', () => {
     ['une note de saison', { rating: 73 }],
     ['un palier', { tier: 'gold' }],
     ['une sous-note', { impact: 71 }],
-    ['une note de carrière', { careerRating: 70 }],
+    ['un historique de note', { careerRating: 70 }],
   ])('voit changer %s', (_case, change) => {
     expect(ratingChanges(someRatings(), someRatings(change))).toHaveLength(1);
   });
@@ -155,6 +156,24 @@ describe('ratingChanges', () => {
 
     expect(ratingChanges(none, someRatings()).map((c) => c.before)).toEqual([null, null]);
     expect(ratingChanges(someRatings(), none).map((c) => c.after)).toEqual([null, null]);
+  });
+});
+
+describe('seasonChanges', () => {
+  it('compte une ligne changée une fois, et une ligne qui apparaît', () => {
+    const before = {
+      season_rewards: [{ kind: 'mostImproved', value: 3 }],
+      season_reviews: [{ player_id: 'p1', first_rating: null }],
+    };
+    const after = {
+      season_rewards: [{ kind: 'mostImproved', value: 9 }],
+      season_reviews: [
+        { player_id: 'p1', first_rating: null },
+        { player_id: 'p2', first_rating: 60 },
+      ],
+    };
+
+    expect(seasonChanges(before, after)).toEqual({ rewards: 1, reviews: 1 });
   });
 });
 
@@ -191,6 +210,7 @@ describe('formatBackfill', () => {
       draftCount: 1,
       missing: missingPublications(facts, new Map([['m1', 1]])),
       ratingChanges: [],
+      seasonChanges: { rewards: 1, reviews: 4 },
       ...overrides,
     };
   };
@@ -205,6 +225,7 @@ describe('formatBackfill', () => {
         '  - 2026-02-01, Ligue D1 #1 : 2 publication(s), 2 match(s)',
         '',
         'Aucune note ni aucun palier ne change.',
+        'Dans l’album, 1 récompense(s) et 4 bilan(s) de saison changent : ils se lisent sur la frise, qui remonte plus loin.',
       ].join('\n'),
     );
   });
