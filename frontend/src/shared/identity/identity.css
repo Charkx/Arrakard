@@ -117,7 +117,7 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: max(16px, 36%);
+  width: max(20px, 36%);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--surface-page);
@@ -127,8 +127,8 @@
 
 .ak-role-icon {
   display: block;
-  width: 62%;
-  height: 62%;
+  width: 70%;
+  height: 70%;
 }
 
 /* ── Écu d'équipe ── bouclier, et non hexagone : la forme seule suffit à le
