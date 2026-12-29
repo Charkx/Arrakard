@@ -15,7 +15,8 @@ export type FactTableRows = Readonly<
 /**
  * Écrit en masse les faits d'une organisation vide, table par table, dans
  * l'ordre des dépendances. Une opération propre à cet adaptateur : la
- * migration s'en sert, une commande n'écrit que les faits qu'elle modifie.
+ * migration s'en sert, une commande n'écrit que les faits qu'elle modifie. L'ajout des
+ * publications de la v1 aussi, avec les autres tables vides (ADR 0045).
  */
 export async function writeFacts(
   tx: TransactionSql,

@@ -2,7 +2,7 @@
   "name": "@arrakis/migrate-v1",
   "version": "0.0.0",
   "private": true,
-  "description": "Migration des données v1 vers le schéma v2, qui ne sert plus en ligne ; sa sauvegarde de démonstration sert aux tests (ADR 0065). Contient aussi le contrôle des champions en base (ADR 0071).",
+  "description": "Migration des données v1 vers le schéma v2, qui ne sert plus en ligne ; sa sauvegarde de démonstration sert aux tests (ADR 0065). Contient aussi le contrôle des champions en base (ADR 0071) et l'ajout des publications de la v1 (ADR 0045).",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -18,6 +18,7 @@
     "load": "tsx src/load-cli.ts",
     "backup": "tsx src/backup-cli.ts",
     "champions": "tsx src/champions-cli.ts",
+    "publications": "tsx src/publications-cli.ts",
     "test:db": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {

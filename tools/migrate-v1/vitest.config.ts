@@ -8,15 +8,17 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       // Les commandes et la lecture de fichiers n'ont pas de logique. L'écriture dans
-      // la base (`load.ts`) et la lecture des champions (`read-champions.ts`) sont couvertes
-      // par les tests d'intégration (`pnpm test:db`).
+      // la base (`load.ts`, `backfill-publications.ts`) et la lecture des champions
+      // (`read-champions.ts`) sont couvertes par les tests d'intégration (`pnpm test:db`).
       exclude: [
         'src/cli.ts',
         'src/load-cli.ts',
         'src/backup-cli.ts',
         'src/champions-cli.ts',
+        'src/publications-cli.ts',
         'src/dump.ts',
         'src/load.ts',
+        'src/backfill-publications.ts',
         'src/read-champions.ts',
       ],
       thresholds: { lines: 95, functions: 95, branches: 95, statements: 95 },

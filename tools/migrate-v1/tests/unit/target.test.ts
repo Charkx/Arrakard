@@ -1,6 +1,7 @@
+import { inspect } from 'node:util';
 import { LOCAL_DATABASE_URL } from '@arrakis/backend/infrastructure';
 import { describe, expect, it } from 'vitest';
-import { assertTargetAllowed } from '#src/target.ts';
+import { assertTargetAllowed, openDatabase } from '#src/target.ts';
 
 describe('assertTargetAllowed', () => {
   it.each([
@@ -42,4 +43,28 @@ describe('assertTargetAllowed', () => {
       assertTargetAllowed(hosted, true);
     }).not.toThrow();
   });
+});
+
+describe('openDatabase', () => {
+  it('nomme l’hôte de la base ouverte', () => {
+    expect(openDatabase(LOCAL_DATABASE_URL).host).toBe('127.0.0.1');
+  });
+
+  it.each(['fauxpa#ss', 'faux%zz', 'faux/pass'])(
+    'refuse une adresse au mot de passe mal encodé (%s), sans le citer',
+    (password) => {
+      const hosted = `postgresql://postgres:${password}@db.exemple.supabase.co:5432/postgres`;
+
+      let failure: unknown;
+      try {
+        openDatabase(hosted);
+      } catch (refusal) {
+        failure = refusal;
+      }
+
+      expect(failure).toBeInstanceOf(Error);
+      expect(inspect(failure)).toContain('mal écrite');
+      expect(inspect(failure)).not.toContain('faux');
+    },
+  );
 });
