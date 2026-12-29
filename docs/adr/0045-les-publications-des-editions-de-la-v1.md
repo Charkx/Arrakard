@@ -1,7 +1,24 @@
 # 0045 — Les publications des éditions de la v1
 
-- **Statut** : Accepté ; précise [0028](0028-brouillons-caches-par-les-droits.md), complété par [0048](0048-la-publication-designe-le-mvp.md)
+- **Statut** : Accepté ; précise [0028](0028-brouillons-caches-par-les-droits.md), complété par [0048](0048-la-publication-designe-le-mvp.md) ; complété le 2026-12-29 (la base déjà remplie)
 - **Date** : 2026-12-23
+
+> **Complété le 2026-12-29** (#299) : la base en ligne a été remplie avant cette décision, et la v1
+> ne se recharge plus ([ADR 0065](0065-la-v1-est-arretee-sans-bascule.md)). Une commande de l'outil
+> de migration, `publications`, ajoute donc les publications qui manquent à partir des matchs en
+> base, avec les règles ci-dessous (`planPublications`).
+>
+> - **Un match publié sans publication vient de la v1** : dans la v2, `publishEdition` rend un match
+>   public et écrit sa publication dans la même transaction. Aucune autre marque n'est nécessaire.
+> - **La seule écriture sur les faits est l'ajout de publications.** Une publication cite ses matchs
+>   (`match_ids`) : ils ne changent pas, ni la version de leur édition.
+> - **Si une publication de la v2 a déjà désigné le MVP** de l'édition, celle de la v1 ne le désigne
+>   pas : on ne sait plus qui il était alors.
+> - **Le recalcul est celui du serveur**, dans la même transaction. Si une note ou un palier change,
+>   tout est annulé.
+> - Comme le chargement, ce n'est pas une commande d'admin : elle n'a pas d'auteur, et n'entre pas au
+>   journal ([ADR 0023](0023-ecritures-en-trois-couches.md)). Elle n'annonce rien
+>   ([ADR 0046](0046-annoncer-apres-la-publication.md)).
 
 ## Contexte
 

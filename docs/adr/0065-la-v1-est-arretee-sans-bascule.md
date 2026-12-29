@@ -1,8 +1,14 @@
 # 0065 — La v1 est arrêtée, sans bascule
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; précisé le 2026-12-29 (l'outil de migration en ligne)
 - **Date** : 2026-12-25
 - **Amende** : [0002](0002-supabase-source-de-verite.md) (un staging dédié après la bascule), [0011](0011-livrer-par-tranches.md) (la fin de la tranche 2), [0020](0020-heberger-le-site-en-lecture.md) (recharger après un événement), [0021](0021-staging-jusqu-a-la-bascule.md) (le staging jusqu'à la bascule), [0040](0040-lots-de-la-maquette-et-tranches.md) (les critères de bascule)
+
+> **Précisé le 2026-12-29** (#299) : ce qui est interdit en ligne est de **recharger** la v1. L'outil
+> de migration y garde deux commandes qui partent de la base elle-même, sans la v1 : `champions`, en
+> lecture seule ([ADR 0071](0071-la-liste-des-champions-dans-le-domaine.md)), et `publications`, qui
+> ajoute les publications manquantes sans rien remplacer
+> ([ADR 0045](0045-les-publications-des-editions-de-la-v1.md)).
 
 ## Contexte
 

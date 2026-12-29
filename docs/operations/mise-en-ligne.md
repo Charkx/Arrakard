@@ -346,6 +346,81 @@ n'a pas été donnée. Pour l'organisation d'essai, ajoute `--organization=arrak
 La sortie ne cite aucun joueur. Relis-la quand même avant de la coller ailleurs : un pseudo tapé
 par erreur dans la case du champion y apparaîtrait.
 
+## Ajouter les publications de la v1
+
+À faire **une seule fois** (#299). La base en ligne a été remplie avant que l'outil de migration
+sache créer les publications ([ADR 0045](../adr/0045-les-publications-des-editions-de-la-v1.md)) :
+les soirées de la v1 n'ont donc ni récap, ni place dans la frise des joueurs. Cette commande ajoute
+les publications qui manquent, à partir des matchs déjà en base, puis recalcule. Elle ne relit pas
+la v1.
+
+Elle **ajoute** des lignes dans `publications`, et c'est tout : aucun match, brouillon, joueur ou
+édition n'est modifié, et rien n'est annoncé sur Discord. Tout se fait d'un bloc : si une note ou
+un palier devait changer, tout est annulé.
+
+**La sortie peut citer des éditions et des identifiants réels** : ne la colle ni dans une issue ni
+dans une PR. Donne seulement les nombres.
+
+1. **La base, puis les fonctions, d'abord.** La commande recalcule avec le code de ton dossier :
+   il doit être celui qui est en ligne. Suis
+   [Brancher la connexion Discord](#brancher-la-connexion-discord), point 3, jusqu'au bout. Sans la
+   base à jour, la commande échoue sans rien écrire. Avec d'anciennes fonctions, la prochaine
+   action d'un admin recalculerait avec d'anciennes règles.
+
+2. **Mets ton dossier à jour**, et garde ce terminal jusqu'à la fin :
+
+   ```sh
+   cd "$HOME/Cartes Arrakis/arrakis"
+   git switch main
+   git pull
+   corepack pnpm install
+   ```
+
+3. **Fais une sauvegarde de la base en ligne.** Docker doit tourner. Le fichier contient des
+   données réelles : il reste hors du dépôt.
+
+   ```sh
+   V2_BACKUP="$HOME/Cartes Arrakis/backups/v2-$(date +%F-%H%M).sql"
+   supabase db dump --remote --data-only -f "$V2_BACKUP"
+   ls -lh "$V2_BACKUP"
+   ```
+
+   La dernière ligne affiche la taille du fichier. S'il est absent ou vide, arrête-toi là.
+
+4. **Fais un essai à blanc.** Sans option, la commande n'écrit rien : Postgres refuse toute écriture
+   dans sa transaction. L'adresse de connexion est celle de
+   l'[étape 4](#4-charger-la-sauvegarde-dans-la-base-en-ligne).
+
+   ```sh
+   read -rs "DATABASE_URL?Adresse de connexion de la base arrakard (elle ne s'affiche pas) : " && export DATABASE_URL && echo
+   corepack pnpm --filter @arrakis/migrate-v1 publications
+   ```
+
+   Vérifie trois choses :
+
+   - la première ligne nomme la base en ligne. `127.0.0.1` veut dire la base locale, donc que
+     l'adresse n'a pas été donnée ;
+   - la liste montre les soirées de la v1, et elles seules ;
+   - elle finit par « Aucune note ni aucun palier ne change. »
+
+   Si des notes changeraient, l'écriture sera refusée. Vérifie le point 1. Si tout est à jour, les
+   notes en base datent d'un ancien calcul, et la prochaine action d'un admin les changerait de
+   toute façon : arrête-toi et cherche pourquoi avant de continuer.
+
+5. **Écris.** Les deux options sont obligatoires pour la base en ligne :
+
+   ```sh
+   corepack pnpm --filter @arrakis/migrate-v1 publications --write --confirm-hosted
+   ```
+
+   Elle finit par « C'est écrit, et tout est recalculé. » Sinon, rien n'a été écrit.
+
+6. **Vérifie.** Relance la ligne de l'essai à blanc : elle répond « Rien à ajouter ». Puis ferme
+   l'accès avec `unset DATABASE_URL`. Sur le site, une ancienne soirée a son récap, et la frise d'un
+   joueur remonte à ses premières soirées. L'accueil montre le récap de la dernière publication.
+
+Pour l'organisation d'essai, ajoute `--organization=arrakis-essai`.
+
 ## Annoncer les publications sur Discord
 
 Après chaque publication, le serveur poste le lien du récap dans un salon
