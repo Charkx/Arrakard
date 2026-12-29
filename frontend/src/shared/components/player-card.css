@@ -795,7 +795,7 @@
   text-transform: uppercase;
   color: var(--card-tier-light);
   padding: 6px 10px;
-  background: color-mix(in srgb, var(--card-tier) 16%, transparent);
+  background: color-mix(in srgb, var(--card-tier) 10%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-tier-light) 30%, transparent);
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
@@ -817,6 +817,8 @@
 
 .pch-team .ak-crest {
   --crest-size: 26px;
+  /* Sur une petite carte, un tag plus grand toucherait le bord de l'écu. */
+  font-size: 7px;
 }
 /* Un nom trop long s'arrête sur « … », comme le pseudo. */
 .pch-team-name,
