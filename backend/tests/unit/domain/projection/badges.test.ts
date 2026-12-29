@@ -4,6 +4,7 @@ import type { EditionFact, MatchFact } from '#domain/facts.ts';
 import { project } from '#domain/projection/project.ts';
 import { V1_RATING_RULES } from '#domain/rating/rules.ts';
 import { anEdition, facts, type Part, type PerfSpec } from '#support/domain/facts.ts';
+import { aTeam } from '#support/domain/team-texts.ts';
 
 const win = (playerId: string, perf: Partial<PerfSpec> = {}): PerfSpec => ({ playerId, ...perf });
 const loss = (playerId: string, perf: Partial<PerfSpec> = {}): PerfSpec => ({
@@ -110,6 +111,18 @@ describe('les badges de participation', () => {
     expect(winners('champion', cup).map(([playerId]) => playerId)).toEqual(['mistral', 'zephyr']);
   });
 
+  it('« Champion » : avoir joué un match pour l’équipe gagnante suffit, même en finale contre elle', () => {
+    const cup = withFinals(
+      tournament('e1', [
+        [win('mistral'), loss('ostro', { team: 'NOX' })],
+        [win('zephyr'), loss('mistral')],
+      ]),
+      2,
+    );
+
+    expect(winners('champion', cup).map(([playerId]) => playerId)).toEqual(['mistral', 'zephyr']);
+  });
+
   it('« Champion » : la finale d’une LAN d’Arrakis le donne aussi', () => {
     const lan = anEdition('e1', { type: 'lan' }, [[win('zephyr'), loss('sirocco')]]);
 
@@ -130,9 +143,7 @@ describe('les badges de participation', () => {
       tournament('e1', [[win('mistral', { team: 'Arrakeen' })], [win('zephyr'), loss('sirocco')]]),
       2,
     );
-    const teams = [
-      { id: 't1', tag: 'ARK', name: 'Arrakeen', archived: false, formerTags: [], formerNames: [] },
-    ];
+    const teams = [aTeam({ id: 't1', tag: 'ARK', name: 'Arrakeen' })];
 
     const { badges } = project({ ...facts(cup), teams }, V1_RATING_RULES);
 

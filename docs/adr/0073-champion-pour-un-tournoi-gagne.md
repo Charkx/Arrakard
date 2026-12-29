@@ -1,6 +1,6 @@
 # 0073 — « Champion » se gagne aussi dans un tournoi ou une LAN d'Arrakis
 
-- **Statut** : Accepté ; précise [0061](0061-les-badges-sont-une-projection-par-edition.md)
+- **Statut** : Accepté ; amende [0061](0061-les-badges-sont-une-projection-par-edition.md)
 - **Date** : 2026-12-29
 
 ## Contexte
@@ -22,7 +22,8 @@ Le type de l'édition dit qui gagne « Champion » :
 
 1. **« Les joueurs de l'équipe » sont ceux qui ont joué pour elle** au moins un match publié de
    l'édition, remplaçants compris, même absents de la finale. Un membre du roster qui n'a pas
-   joué ne l'a pas : les faits font foi ([ADR 0003](0003-faits-et-projections.md)).
+   joué ne l'a pas : les faits font foi ([ADR 0003](0003-faits-et-projections.md)). Celui qui a
+   dépanné deux équipes du même tournoi l'a si l'une d'elles gagne, même s'il finit dans l'autre.
 2. **Une équipe se reconnaît comme ailleurs dans le domaine** : par son nom, sans la casse ni les
    espaces autour. Dans un tournoi, le tag et le nom d'une équipe permanente la désignent tous
    les deux, anciens compris ([ADR 0068](0068-renommer-une-equipe.md), `isSameTeam`). Dans une
