@@ -69,8 +69,8 @@ partie → une partie → plusieurs → cas limites). Les exemples chiffrés de 
   (`DataSource`, son contexte React et son implémentation Supabase) est dans
   `frontend/src/data/`. `supabase-source.ts` l'assemble ; les lectures sont dans
   `supabase/`, un fichier par sujet. Un sujet n'en importe pas un autre : ce que
-  plusieurs partagent va dans `supabase/common/`.
-  Une page n'importe pas une autre : le lint l'impose
+  plusieurs partagent va dans `supabase/common/`. Une page non plus n'importe pas
+  une autre. Le lint impose les deux
   ([ADR 0029](adr/0029-le-site-par-fonctionnalite.md)).
   À part, `frontend/api/` contient les fonctions Vercel : chaque fichier y devient une
   adresse publique et n'importe rien

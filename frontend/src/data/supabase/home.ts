@@ -3,7 +3,8 @@ import type { PostgrestClient } from '@supabase/postgrest-js';
 import { toMatches } from '../../features/edition/edition.ts';
 import type { HomeData, HomeRecap } from '../../features/home/home.ts';
 import { finalScore } from '../../shared/final-score.ts';
-import { findActiveSeason, organizationId } from './common/api.ts';
+import { organizationId } from './common/api.ts';
+import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries } from './common/leaderboard.ts';
 import { loadRewards } from './common/season-rewards.ts';
 import {

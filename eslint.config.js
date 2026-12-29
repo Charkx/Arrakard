@@ -203,6 +203,23 @@ export default defineConfig([
       ),
     ),
   },
+  // Les lectures de la base, un fichier par sujet (ADR 0029) : ce que deux sujets
+  // partagent va dans `common/`, qui n'en importe aucun.
+  {
+    files: ['frontend/src/data/supabase/*.ts'],
+    rules: siteImports(
+      refuse(
+        '^\\./(?!common/)',
+        'Un sujet n’en importe pas un autre : ce que deux sujets partagent va dans `common/`.',
+      ),
+    ),
+  },
+  {
+    files: ['frontend/src/data/supabase/common/**/*.ts'],
+    rules: siteImports(
+      refuse('^\\.\\./(?!\\.\\./)', '`common/` sert à tous les sujets : il n’en importe aucun.'),
+    ),
+  },
   // Les fonctions Vercel (ADR 0057) : compilées une par une, sans regrouper leurs imports.
   {
     files: ['frontend/api/**/*.ts'],

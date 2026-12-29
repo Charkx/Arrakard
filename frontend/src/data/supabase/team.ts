@@ -1,7 +1,8 @@
 import { leagueDivision } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { TeamMember, TeamPageData } from '../../features/team/team.ts';
-import { findActiveSeason, organizationId, UUID } from './common/api.ts';
+import { organizationId, UUID } from './common/api.ts';
+import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries } from './common/leaderboard.ts';
 import { loadTeamColors, type TeamMatchViewRow, type TeamRow } from './common/teams.ts';
 import { loadOngoingLeague, toHeader, type EditionPageRow } from './common/editions.ts';

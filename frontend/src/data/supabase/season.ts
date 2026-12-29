@@ -3,7 +3,8 @@ import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '../../features/
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { GalleryData } from '../../features/gallery/gallery.ts';
 import type { LeaderboardData } from '../../features/leaderboard/leaderboard.ts';
-import { findActiveSeason, organizationId } from './common/api.ts';
+import { organizationId } from './common/api.ts';
+import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries, toEntry, type LeaderboardViewRow } from './common/leaderboard.ts';
 import { loadRewards } from './common/season-rewards.ts';
 import type { PlayerMatchViewRow } from './common/players.ts';
