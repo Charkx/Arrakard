@@ -6,7 +6,9 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { PhotosContext, photoStore } from '../shared/identity/player-photos.ts';
+import { imageStore } from '../shared/identity/image-store.ts';
+import { PhotosContext } from '../shared/identity/player-photos.ts';
+import { LogosContext } from '../shared/identity/team-logos.ts';
 import { accountStore, type AccountState, type AccountStore } from './account.ts';
 import type { AdminSource } from './admin-source.ts';
 import type { AuthSource } from './auth-source.ts';
@@ -30,7 +32,8 @@ export function DataProvider({
   readonly children: ReactNode;
 }) {
   const [account] = useState(() => accountStore(auth));
-  const [photos] = useState(() => photoStore(() => source.loadPlayerPhotos()));
+  const [photos] = useState(() => imageStore(() => source.loadPlayerPhotos()));
+  const [logos] = useState(() => imageStore(() => source.loadTeamLogos()));
 
   // La connexion recopie la photo du joueur (ADR 0075) : lues avant sa fin, elles sont à relire.
   useEffect(() => {
@@ -52,7 +55,9 @@ export function DataProvider({
       <AuthContext value={auth}>
         <AccountContext value={account}>
           <AdminContext value={admin}>
-            <PhotosContext value={photos}>{children}</PhotosContext>
+            <PhotosContext value={photos}>
+              <LogosContext value={logos}>{children}</LogosContext>
+            </PhotosContext>
           </AdminContext>
         </AccountContext>
       </AuthContext>

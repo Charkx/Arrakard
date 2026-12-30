@@ -183,9 +183,9 @@ export function ScheduledMatches({
                     {forfeit !== null &&
                       ` · ${t('admin.scheduled.forfeitOf', { team: forfeit.loser.name })}`}
                   </span>
-                  <MatchTeam name={a.name} tag={a.tag} />
+                  <MatchTeam name={a.name} tag={a.tag} teamId={a.id} />
                   <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
-                  <MatchTeam name={b.name} tag={b.tag} />
+                  <MatchTeam name={b.name} tag={b.tag} teamId={b.id} />
                   <span className="admin-match-actions">
                     {!closedSeason && ruling === null && (
                       <Button

@@ -189,7 +189,7 @@ function Header({
     <header>
       <Trail parent={{ to: '/leaderboard', label: t('lb.title') }} current={team.name} />
       <div className="tm-header">
-        <TeamCrest teamTag={team.tag} color={team.color ?? undefined} />
+        <TeamCrest teamTag={team.tag} color={team.color ?? undefined} teamId={team.teamId} />
         <div className="tm-identity">
           <p className="tm-meta">{about.filter(Boolean).join(' · ')}</p>
           <h1 className="tm-title">{team.name}</h1>

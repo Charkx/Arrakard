@@ -28,6 +28,7 @@ describe('l’équipe d’une carte', () => {
 
   it.each(['PHA', 'Les Phares'])('se retrouve par son tag ou par son nom : %s', (team) => {
     expect(cardTeam(teams, team)).toMatchObject({
+      id: 't-1',
       tag: 'PHA',
       name: 'Les Phares',
       color: '#3fb8c9',

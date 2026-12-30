@@ -16,8 +16,10 @@ export interface TeamWithColor {
 /** La couleur proposée à une équipe qui n'en a pas : celle de `--brand-violet-text`. */
 export const SUGGESTED_TEAM_COLOR = '#a09aea';
 
-/** L'équipe que montre une carte : son écu et son nom. */
-export type CardTeam = Pick<TeamWithColor, 'tag' | 'name' | 'color'>;
+/** L'équipe que montre une carte : son écu et son nom. Sans `id`, ce n'est pas une équipe permanente connue. */
+export type CardTeam = Pick<TeamWithColor, 'tag' | 'name' | 'color'> & {
+  readonly id?: string | undefined;
+};
 
 /**
  * L'équipe d'une carte, d'après son tag ou son nom ; null pour un joueur sans équipe. Une équipe

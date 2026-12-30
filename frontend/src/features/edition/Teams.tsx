@@ -53,7 +53,12 @@ function TeamBlock({
           </h2>
           {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
           <span aria-hidden="true">
-            <TeamCrest teamTag={crestTagOf(team)} color={permanent?.color ?? undefined} />
+            <TeamCrest
+              teamTag={crestTagOf(team)}
+              color={permanent?.color ?? undefined}
+              teamId={permanent?.id}
+              name={team}
+            />
           </span>
         </div>
         <ul className="ev-team-players">

@@ -15,6 +15,7 @@ import { loadCardDetails, loadPlayer } from './supabase/player.ts';
 import { loadHistoryGame, loadPlayerHistory } from './supabase/player-history.ts';
 import { loadEdition, loadEditions, loadRegistrations } from './supabase/edition.ts';
 import { loadTeam } from './supabase/team.ts';
+import { loadTeamLogos } from './supabase/team-logos.ts';
 import { loadCommentatorSheet } from './supabase/commentator-sheet.ts';
 import { loadRecap } from './supabase/recap.ts';
 import { loadFormulaNumber, loadPatchNotes } from './supabase/patch-notes.ts';
@@ -41,6 +42,7 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadHistoryGame: (game) => loadHistoryGame(client, game),
     loadCardDetails: (playerIds) => loadCardDetails(client, playerIds),
     loadPlayerPhotos: () => loadPlayerPhotos(client, config),
+    loadTeamLogos: () => loadTeamLogos(client, config),
     loadEditions: () => loadEditions(client, organizationSlug),
     loadTeam: (teamId) => loadTeam(client, organizationSlug, teamId),
     loadCommentatorSheet: (editionId, teamA, teamB) =>

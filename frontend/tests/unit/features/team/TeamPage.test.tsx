@@ -30,6 +30,13 @@ const figures = () =>
   [...document.querySelectorAll('.ak-key-figure')].map((figure) => figure.textContent);
 
 describe('la page d’une équipe', () => {
+  it('montre son logo dans l’en-tête', async () => {
+    openSite('/team/t-1', { teams: { 't-1': aTeam() }, logos: { 't-1': '/logo.webp' } });
+
+    const logo = await screen.findByRole('img', { name: aTeam().tag });
+    expect(logo.getAttribute('src')).toBe('/logo.webp');
+  });
+
   it('montre son nom, sa division, sa saison et la note moyenne de ses titulaires', async () => {
     openTeam({
       roster: [

@@ -282,7 +282,12 @@ export function PlayerCard(props: PlayerCardProps) {
                   <span className="pch-team">
                     {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
                     <span aria-hidden="true">
-                      <TeamCrest teamTag={team.tag} color={team.color ?? undefined} />
+                      <TeamCrest
+                        teamTag={team.tag}
+                        color={team.color ?? undefined}
+                        teamId={team.id}
+                        name={team.name}
+                      />
                     </span>
                     <span className="pch-team-name" title={team.name}>
                       {team.name}

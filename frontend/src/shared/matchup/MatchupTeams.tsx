@@ -66,7 +66,7 @@ export function MatchupSide({
         {won && <span className="sr-only"> {t('matchup.isWinner')}</span>}
       </span>
       <span aria-hidden="true">
-        <TeamCrest teamTag={tag} color={color ?? undefined} />
+        <TeamCrest teamTag={tag} color={color ?? undefined} teamId={teamId} name={team} />
       </span>
     </span>
   );

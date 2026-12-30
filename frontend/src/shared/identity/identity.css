@@ -151,6 +151,16 @@
   background: color-mix(in srgb, var(--crest-team) 18%, var(--surface-page));
 }
 
+/* Le logo ou l'emblème couvre la teinte, sous le contour. Un logo transparent la laisse voir. */
+.ak-crest > :is(img, svg, canvas) {
+  position: absolute;
+  inset: 1.5px;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  object-fit: cover;
+  clip-path: inherit;
+}
+
 /* ── Pseudo ── coupé par une ellipse ; le pseudo entier reste dans la page, donc
    lu en entier par un lecteur d'écran et montré au survol par `title`. Au
    clavier, où il n'y a pas d'infobulle, le focus du lien le déplie. */
