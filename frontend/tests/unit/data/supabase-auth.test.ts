@@ -561,6 +561,30 @@ describe('la formule en vigueur, lue par un admin (ADR 0060)', () => {
   });
 });
 
+describe('l’aperçu d’une publication', () => {
+  it('refusé pendant que la page cherche encore l’organisation, ne dit que ce refus', async () => {
+    let asked = 0;
+    record({
+      'preview-publication': () =>
+        Response.json({ error: 'forbidden', message: 'Réservé aux admins.' }, { status: 403 }),
+    });
+    const others = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input);
+      // La première lecture de l'organisation est celle de l'annuaire : elle répond après le refus.
+      if (pathname.endsWith('/organizations') && ++asked === 1) {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      return others(input, init);
+    });
+
+    // Un refus que personne n'attend encore ferait échouer Vitest.
+    await expect(supabaseSession(CONFIG).admin.publicationPreview('e-1')).rejects.toMatchObject({
+      reason: 'forbidden',
+    });
+  });
+});
+
 describe('simuler une formule, puis publier sa note de patch', () => {
   const PROFILES = [
     { player_id: 'p-1', nickname: 'Hauban', archived: false, team_tag: 'PHA' },

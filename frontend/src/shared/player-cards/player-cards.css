@@ -91,20 +91,23 @@
 }
 
 /* Un joueur sans carte garde sa place dans la rangée, à la taille d'une carte. */
-.ak-card-row > .ak-tile {
+:is(.ak-card-row, .ak-lineup) > .ak-tile {
   flex-direction: column;
   justify-content: center;
-  width: 147px;
-  height: 245px;
   text-align: center;
 }
 
-.ak-card-row > .ak-tile .ak-tile-text {
+.ak-card-row > .ak-tile {
+  width: 147px;
+  height: 245px;
+}
+
+:is(.ak-card-row, .ak-lineup) > .ak-tile .ak-tile-text {
   flex: none;
   max-width: 100%;
 }
 
-.ak-card-row > .ak-tile .ak-player-name {
+:is(.ak-card-row, .ak-lineup) > .ak-tile .ak-player-name {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -115,8 +118,53 @@
   z-index: 1;
 }
 
+/* Une équipe dans la bannière d'une page : cinq cartes de front ; trois puis deux sur un téléphone. */
+.ak-lineup {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ak-lineup > li {
+  position: relative;
+}
+
+.ak-lineup .pch-host {
+  display: block;
+  zoom: 1.1;
+}
+
+.ak-lineup > .ak-tile {
+  width: 162px;
+}
+
 .ak-card-link {
   display: grid;
   color: inherit;
   text-decoration: none;
+}
+
+@media (max-width: 1000px) {
+  .ak-lineup {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 599px) {
+  .ak-lineup {
+    gap: 28px var(--space-2);
+  }
+
+  .ak-lineup .pch-host {
+    zoom: 0.68;
+  }
+
+  .ak-lineup > .ak-tile {
+    width: 100px;
+    min-height: 167px;
+    padding: var(--space-2);
+  }
 }

@@ -1,11 +1,12 @@
 import { bannerPatternOf } from '@arrakis/backend/domain';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
+import { PageBackdrop } from '../../shared/banner/PageBackdrop.tsx';
 import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
 import type { EditionHeader } from './edition.ts';
 
 /**
- * Le fond de la bannière : le ciel étoilé de la charte (ADR 0076), puis le champion de l'événement ;
- * sans champion à montrer, le dessin de son motif. Un décor : un lecteur d'écran l'ignore.
+ * Le fond de la bannière : le champion de l'événement ; sans champion à montrer, le dessin de son
+ * motif.
  */
 export function Backdrop({
   edition,
@@ -16,12 +17,12 @@ export function Backdrop({
   readonly champion: string | null;
 }) {
   return (
-    <div className="ev-backdrop ak-sky" aria-hidden="true">
+    <PageBackdrop>
       {champion !== null ? (
         <ChampionSplash champion={champion} loading="eager" />
       ) : (
         edition && <EditionBanner pattern={bannerPatternOf(edition)} />
       )}
-    </div>
+    </PageBackdrop>
   );
 }

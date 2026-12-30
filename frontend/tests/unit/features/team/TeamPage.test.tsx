@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TeamMember, TeamPageData } from '#src/features/team/team.ts';
-import { aSeasonCard, aTeam, aTeamMatch, openSite } from '#support/render.tsx';
+import type { TeamMatch, TeamMember, TeamPageData } from '#src/features/team/team.ts';
+import { aSeasonCard, aTeam, aTeamMatch, aTeamPerformance, openSite } from '#support/render.tsx';
 import { aHeader, aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
@@ -49,18 +49,28 @@ describe('la page d’une équipe', () => {
     });
   });
 
-  it('montre son nom, sa division, sa saison et la note moyenne de ses titulaires', async () => {
+  it('montre son nom, sa division, sa première saison et la note moyenne de ses titulaires', async () => {
     openTeam({
       roster: [
         aMember('Vigie', { card: rated(70, 'SUP') }),
         aMember('Hauban', { card: rated(90, 'TOP') }),
         aMember('Banc', { status: 'sub', card: rated(60, 'TOP') }),
       ],
+      matches: [
+        aTeamMatch(),
+        aTeamMatch({
+          matchId: 'm-0',
+          editionId: 'e-0',
+          editionDate: '2024-05-01',
+          seasonId: 's-1',
+          seasonName: 'Saison 1',
+        }),
+      ],
     });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Les Phares' })).toBeDefined();
-    expect(screen.getByText('Div 1 · Saison 3')).toBeDefined();
-    expect(screen.getByText('Note moyenne 80')).toBeDefined();
+    expect(screen.getByText('Div 1 · depuis « Saison 1 »')).toBeDefined();
+    expect(figures()).toContain('Note80en moyenne');
   });
 
   it('range les titulaires par rôle, et les autres à part, coach en dernier', async () => {
@@ -94,7 +104,7 @@ describe('la page d’une équipe', () => {
       });
     openTeam({
       matches: [
-        aTeamMatch({ winnerTeam: 'MAR', won: false }),
+        aTeamMatch({ winnerTeam: 'MAR', won: false, matchday: 1 }),
         final(2, 'PHA'),
         final(3, 'MAR'),
         final(4, 'PHA'),
@@ -102,7 +112,7 @@ describe('la page d’une équipe', () => {
     });
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
 
-    expect(figures()).toEqual(['Victoires1', 'Défaites1', 'Titres1']);
+    expect(figures()).toEqual(['Victoires1sur 2 séries', 'Titres1']);
     expect(document.querySelectorAll('.tm-matches > li')).toHaveLength(2);
   });
 
@@ -127,8 +137,22 @@ describe('la page d’une équipe', () => {
     });
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
 
-    expect(figures()).toEqual(['Victoires1', 'Défaites0', 'Titres1']);
+    expect(figures()).toEqual(['Victoires1sur 1 série', 'Titres1']);
     expect(document.querySelector('.ak-score')?.textContent).toBe('2–0');
+  });
+
+  it('se reconnaît sous son tag et sous son nom même si la lecture des équipes échoue', async () => {
+    const byName = { teamB: 'Les Phares', teamA: 'MAR', winnerTeam: 'Les Phares' };
+    openTeam({
+      teamColors: [],
+      matches: [
+        aTeamMatch(),
+        aTeamMatch({ matchId: 'm-2', matchNumber: 2, matchday: 2, ...byName }),
+      ],
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(figures()[0]).toBe('Victoires2sur 2 séries');
   });
 
   it('met l’équipe à gauche, sous son nom et avec le tag de chacune', async () => {
@@ -187,6 +211,234 @@ describe('la page d’une équipe', () => {
     openSite('/team/inconnue');
 
     expect(await screen.findByRole('heading', { name: 'Équipe introuvable' })).toBeDefined();
+  });
+});
+
+describe('ce que la bannière d’une équipe raconte', () => {
+  const story = () => document.querySelector('.tm-story')?.textContent;
+  const aFinal = (editionName: string, overrides: Partial<TeamMatch> = {}) =>
+    aTeamMatch({
+      matchId: `f-${editionName}`,
+      editionId: `e-${editionName}`,
+      editionName,
+      isFinal: true,
+      ...overrides,
+    });
+
+  it('nomme ses titres, du plus récent au premier', async () => {
+    openTeam({
+      matches: [
+        aFinal('Coupe', { editionDate: '2025-05-01' }),
+        aFinal('Ligue de printemps', { editionDate: '2026-05-01' }),
+        aFinal('Perdue', { won: false, winnerTeam: 'MAR' }),
+      ],
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(story()).toBe('2 titres\u00a0: Ligue de printemps, Coupe.');
+  });
+
+  it('dit qu’elle n’a pas encore de titre', async () => {
+    openTeam({ matches: [aTeamMatch()] });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(story()).toBe('Pas encore de titre.');
+  });
+
+  it('ne dit pas « pas encore » d’une équipe archivée, qui ne jouera plus', async () => {
+    openTeam({ archived: true });
+    await screen.findByText('Équipe archivée');
+
+    expect(document.querySelector('.tm-story')).toBeNull();
+  });
+
+  it('montre le champion que ses joueurs ont le plus joué, pas celui de l’adversaire', async () => {
+    const opponent = { team: 'MAR', result: 'loss', champion: 'Ahri' } as const;
+    openTeam({
+      matches: [
+        aTeamMatch({
+          performances: [
+            aTeamPerformance('Hauban'),
+            aTeamPerformance('Amarre', opponent),
+            aTeamPerformance('Cabestan', opponent),
+          ],
+        }),
+      ],
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    const splash = document.querySelector('.ak-page-backdrop img');
+    expect(splash?.getAttribute('src')).toContain('Ornn');
+    expect(splash?.getAttribute('loading')).toBe('eager');
+  });
+
+  it('garde le ciel sans image quand elle n’a jamais joué', async () => {
+    openTeam();
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(document.querySelector('.ak-page-backdrop.ak-sky')).not.toBeNull();
+    expect(document.querySelector('.ak-page-backdrop img')).toBeNull();
+  });
+
+  it('ne donne ni nombre de séries ni note moyenne à une équipe neuve', async () => {
+    openTeam();
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(figures()).toEqual(['Victoires0', 'Titres0']);
+  });
+
+  const colorOf = () =>
+    document.querySelector<HTMLElement>('.tm-banner')?.style.getPropertyValue('--banner-color');
+
+  it('prend la couleur de l’équipe', async () => {
+    openTeam({ color: '#3fb8c9' });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(colorOf()).toBe('#3fb8c9');
+    expect(document.querySelector('.tm-banner--colored')).not.toBeNull();
+  });
+
+  it('garde celle du site pour une équipe sans couleur', async () => {
+    openTeam({ color: null });
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(colorOf()).toBe('');
+    expect(document.querySelector('.tm-banner--colored')).toBeNull();
+  });
+
+  it('passe un premier match sans saison pour dire depuis quand elle joue', async () => {
+    const before = { matchId: 'm-0', editionId: 'e-0', editionDate: '2024-05-01' };
+    openTeam({
+      matches: [aTeamMatch(), aTeamMatch({ ...before, seasonId: null, seasonName: null })],
+    });
+
+    expect(await screen.findByText('Div 1 · depuis « Saison 3 »')).toBeDefined();
+  });
+});
+
+describe('le passé d’une équipe qui perd', () => {
+  it('reste celui de ses joueurs, pas de ses vainqueurs', async () => {
+    openTeam({
+      teamColors: [aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' })],
+      matches: [
+        aTeamMatch({
+          won: false,
+          winnerTeam: 'MAR',
+          performances: [
+            aTeamPerformance('Vigie', { result: 'loss' }),
+            aTeamPerformance('Amarre', { team: 'MAR', champion: 'Ahri', kills: 20 }),
+          ],
+        }),
+      ],
+    });
+    const zone = await screen.findByRole('region', { name: 'Les grands moments' });
+
+    expect(zone.textContent).toContain('Vigie avec Ornn, contre Marées');
+    expect(document.querySelector('.ak-page-backdrop img')?.getAttribute('src')).toContain('Ornn');
+    expect(screen.getByRole('region', { name: 'Anciens joueurs' }).textContent).toContain('Vigie');
+    expect(document.body.textContent).not.toContain('Amarre');
+  });
+});
+
+describe('les grands moments d’une équipe', () => {
+  const values = (zone: HTMLElement) =>
+    [...zone.querySelectorAll('li')].map((tile) => [
+      tile.querySelector('h3')?.textContent,
+      tile.querySelector('.ak-highlight-value')?.textContent,
+    ]);
+  const lost = (nickname: string, overrides = {}) =>
+    aTeamPerformance(nickname, { team: 'MAR', result: 'loss', ...overrides });
+
+  it('ne retient que ceux de ses joueurs, avec le nom de l’adversaire', async () => {
+    openTeam({
+      teamColors: [aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' })],
+      matches: [
+        aTeamMatch({
+          performances: [aTeamPerformance('Hauban'), lost('Amarre', { kills: 30, assists: 30 })],
+        }),
+      ],
+    });
+
+    const zone = await screen.findByRole('region', { name: 'Les grands moments' });
+    expect(values(zone)).toEqual([['La plus belle partie', '3 / 1 / 7']]);
+    expect(zone.textContent).toContain('Hauban avec Ornn, contre Marées');
+  });
+
+  it('à égalité, garde le premier de tous, même si son match a un plus grand numéro', async () => {
+    const past = { matchId: 'm-0', matchNumber: 9, editionId: 'e-0', editionDate: '2025-05-01' };
+    openTeam({
+      matches: [
+        aTeamMatch({ performances: [aTeamPerformance('Hauban')] }),
+        aTeamMatch({ ...past, performances: [aTeamPerformance('Vigie')] }),
+      ],
+    });
+
+    const zone = await screen.findByRole('region', { name: 'Les grands moments' });
+    expect(within(zone).getAllByRole('link')[0]?.textContent).toBe('Vigie');
+  });
+
+  it('n’a pas de titre sans match', async () => {
+    openTeam();
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
+    expect(screen.queryByRole('region', { name: 'Les grands moments' })).toBeNull();
+  });
+});
+
+describe('les anciens joueurs d’une équipe', () => {
+  const former = async () => {
+    const zone = await screen.findByRole('region', { name: 'Anciens joueurs' });
+    return within(zone).getAllByRole('listitem');
+  };
+  const season = (n: number) => ({
+    matchId: `m-${String(n)}`,
+    editionId: `e-${String(n)}`,
+    editionDate: `${String(2023 + n)}-05-01`,
+    seasonId: `s-${String(n)}`,
+    seasonName: `Saison ${String(n)}`,
+  });
+
+  it('donne leur rôle, leurs saisons et leurs parties, sans le roster ni l’adversaire', async () => {
+    openTeam({
+      roster: [aMember('Hauban')],
+      matches: [1, 2].map((n) =>
+        aTeamMatch({
+          ...season(n),
+          performances: [
+            aTeamPerformance('Hauban'),
+            aTeamPerformance('Vigie', { role: 'SUP' }),
+            aTeamPerformance('Amarre', { team: 'MAR', result: 'loss' }),
+          ],
+        }),
+      ),
+    });
+
+    const [vigie, ...others] = await former();
+    expect(others).toEqual([]);
+    expect(vigie?.querySelector('[data-part="name"]')?.textContent).toBe('Vigie');
+    expect(vigie?.querySelector('[data-part="role"]')?.textContent).toBe(
+      'Support · Saison 1, Saison 2 · 2 parties',
+    );
+    expect(vigie?.querySelector('a')?.getAttribute('href')).toBe('/player/p-Vigie');
+  });
+
+  it('nomme sans lien un joueur archivé', async () => {
+    openTeam({
+      hiddenPlayerIds: new Set(['p-Vigie']),
+      matches: [aTeamMatch({ performances: [aTeamPerformance('Vigie')] })],
+    });
+
+    const [vigie] = await former();
+    expect(vigie?.textContent).toContain('Vigie');
+    expect(vigie?.querySelector('a')).toBeNull();
+  });
+
+  it('passe avant ses matchs', async () => {
+    openTeam({ matches: [aTeamMatch({ performances: [aTeamPerformance('Vigie')] })] });
+    await former();
+
+    const regions = screen.getAllByRole('region').map((zone) => zone.getAttribute('aria-label'));
+    expect(regions.slice(-2)).toEqual(['Anciens joueurs', 'Matchs']);
   });
 });
 
@@ -285,6 +537,52 @@ describe('la ligue en cours d’une équipe', () => {
       (figure) => figure.querySelector('dt')?.textContent === 'Victoires',
     );
     expect(wins?.querySelector('dd')?.textContent).toBe('0');
+  });
+
+  it.each([
+    ['en tête', [aTeamMatch()], 'En tête de Ligue D1 #3.'],
+    ['ailleurs', league.matches, 'Actuellement 3e de Ligue D1 #3.'],
+    ['sans série jouée', [], ''],
+  ])('dit dans la bannière où elle en est : %s', async (_case, matches, expected) => {
+    openTeam({ league: { ...league, matches } });
+    await screen.findByRole('region', { name: 'Classement de la ligue' });
+
+    expect(document.querySelector('.tm-story')?.textContent).toBe(
+      ['Pas encore de titre.', expected].filter(Boolean).join(' '),
+    );
+  });
+
+  it('dit qu’elle partage la première place', async () => {
+    const other = aTeamMatch({
+      matchId: 'm-2',
+      matchNumber: 2,
+      teamA: 'MAR',
+      teamB: 'BRI',
+      winnerTeam: 'MAR',
+    });
+    const beaten = aTeamMatch({ teamA: 'PHA', teamB: 'BRI', winnerTeam: 'PHA' });
+    openTeam({ league: { ...league, matches: [beaten, other] } });
+    await screen.findByRole('region', { name: 'Classement de la ligue' });
+
+    expect(document.querySelector('.tm-story')?.textContent).toContain(
+      'À égalité en tête de Ligue D1 #3.',
+    );
+  });
+
+  it('annonce sa prochaine série dans la bannière', async () => {
+    openTeam({ league });
+
+    expect(
+      await screen.findByText(/^Prochaine série\s: ven\. 18 déc\., 21:00, contre Marées$/),
+    ).toBeDefined();
+  });
+
+  it('n’annonce pas une série dont le jour est passé', async () => {
+    const past = aScheduledMatch({ startsAt: '2026-12-10T20:00:00.000Z' });
+    openTeam({ league: { ...league, scheduledMatches: [past] } });
+    await screen.findByRole('region', { name: 'Classement de la ligue' });
+
+    expect(screen.queryByText(/^Prochaine série/)).toBeNull();
   });
 
   it('sans ligue en cours, ni classement ni match à venir', async () => {

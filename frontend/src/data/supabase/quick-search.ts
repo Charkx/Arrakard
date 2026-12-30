@@ -6,8 +6,8 @@ import type {
   SearchableTeam,
 } from '../../features/search/search.ts';
 import { organizationId } from './common/api.ts';
+import { loadByLastSeason } from './common/last-season.ts';
 import type { LeaderboardViewRow } from './common/leaderboard.ts';
-import { loadSeasons } from './common/seasons.ts';
 
 type PlayerRow = Pick<
   LeaderboardViewRow,
@@ -28,41 +28,27 @@ export async function loadQuickSearch(
   return { players, teams, editions };
 }
 
-/**
- * Les joueurs, avec la note de leur dernière saison. Une lecture par saison : toutes ensemble,
- * elles dépasseraient les 1 000 lignes que l'API rend au plus.
- */
+/** Les joueurs, avec la note de leur dernière saison. */
 async function loadPlayers(
   client: PostgrestClient,
   organization: string,
 ): Promise<readonly SearchablePlayer[]> {
-  const seasons = await loadSeasons(client, organization);
-  const bySeason = await Promise.all(
-    seasons.map(async ({ id, name }) => {
-      const rows = await client
-        .from('gallery_view')
-        .select('player_id, nickname, aliases, dominant_role, rating, tier')
-        .eq('season_id', id)
-        .eq('archived', false)
-        .overrideTypes<PlayerRow[], { merge: false }>();
-      if (rows.error) throw rows.error;
-      return rows.data.map((row) => toPlayer(row, name));
-    }),
+  const seasons = await loadByLastSeason(
+    client,
+    organization,
+    ['player_id', 'nickname', 'aliases', 'dominant_role', 'rating', 'tier'],
+    toPlayer,
   );
-  // De la plus récente à la plus ancienne : la première ligne d'un joueur est la bonne.
-  const latest = new Map<string, SearchablePlayer>();
-  for (const player of bySeason.flat()) {
-    if (!latest.has(player.playerId)) latest.set(player.playerId, player);
-  }
-  return [...latest.values()];
+  return seasons.flatMap(({ name, players }) =>
+    players.map((player) => ({ ...player, seasonName: name })),
+  );
 }
 
-const toPlayer = (row: PlayerRow, seasonName: string): SearchablePlayer => ({
+const toPlayer = (row: PlayerRow): Omit<SearchablePlayer, 'seasonName'> => ({
   playerId: row.player_id,
   nickname: row.nickname,
   aliases: row.aliases,
   role: row.dominant_role,
-  seasonName,
   rating: row.rating,
   tier: row.tier,
 });

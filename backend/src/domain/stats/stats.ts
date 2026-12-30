@@ -55,12 +55,19 @@ export function totalsFrom({
     wins,
     losses: games - wins,
     winrate: games === 0 ? 0 : Math.round((wins / games) * 100),
-    kda: games === 0 ? 0 : Math.round(((kills + assists) / Math.max(deaths, 1)) * 100) / 100,
+    kda: games === 0 ? 0 : Math.round(exactKda({ kills, deaths, assists }) * 100) / 100,
     kills,
     deaths,
     assists,
   };
 }
+
+/** Le KDA de ces totaux, sans arrondi : pour l'arrondir autrement qu'au centième. */
+export const exactKda = ({
+  kills,
+  deaths,
+  assists,
+}: Pick<Totals, 'kills' | 'deaths' | 'assists'>): number => (kills + assists) / Math.max(deaths, 1);
 
 /**
  * Statistiques affichées d'un joueur. Les performances doivent être fournies

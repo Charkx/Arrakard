@@ -709,15 +709,8 @@ for (const { width } of VIEWPORTS) {
     await opens('/event/e-2', () => teamInSeries.first().click(), 'Les Phares');
 
     await opens('/leaderboard', () => team.click(), 'Les Phares');
-    await opens('/players', () => team.click(), 'Les Phares');
-    // La note est dans la carte, hors du lien du pseudo : elle ouvre quand même le profil.
-    const rating = async () => {
-      const card = main.locator('.gallery-card', { hasText: 'Lanterne' });
-      const box = await card.locator('.gallery-card-rating').boundingBox();
-      if (box === null) throw new Error('La note n’est pas affichée.');
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    };
-    await opens('/players', rating, 'Lanterne');
+    const card = main.getByRole('link', { name: 'Voir le profil de Lanterne' });
+    await opens('/players', () => card.click(), 'Lanterne');
   });
 }
 
@@ -1633,11 +1626,56 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   await page.screenshot({ path: 'screens/etroit/equipe.png', fullPage: true });
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
-  const names = page.locator('.tm-standing-name, .tm-league .ak-team-link');
+  const names = page.locator(
+    '.tm-standing-name, .tm-league .ak-team-link, .ak-page-banner-title, .tm-story, .ak-highlight-who, .ak-tile .ak-player-name',
+  );
   expect(await names.count()).toBeGreaterThan(0);
   expect(await names.evaluateAll(brokenTexts)).toEqual([]);
   const toSheet = page.getByRole('link', { name: /^Fiche de match/ }).first();
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
+/** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
+for (const width of [1320, 390, 320]) {
+  for (const { name, address, color } of [
+    { name: 'd’une équipe', address: '/team/t-PHA', color: null },
+    { name: 'd’une équipe blanche', address: '/team/t-PHA', color: '#ffffff' },
+    { name: 'd’une ligue', address: '/event/e-automne', color: null },
+    { name: 'd’un In House', address: '/event/e-1', color: null },
+  ]) {
+    test(`en ${String(width)} px, la bannière ${name} se lit sur une illustration blanche`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await openAt(page, baseURL, width, address, undefined, NEUTRAL_IMAGE.replace('#556', '#fff'));
+      await page.waitForLoadState('networkidle');
+      if (color !== null) {
+        await page.locator('.ak-page-banner').evaluate((banner: HTMLElement, value) => {
+          banner.style.setProperty('--banner-color', value);
+        }, color);
+      }
+
+      const problems = await accessibilityProblems(page);
+
+      expect(problems.filter((problem) => problem.startsWith('Contraste'))).toEqual([]);
+    });
+  }
+}
+
+test('en 1440 px, les cinq cartes d’une équipe tiennent de front dans sa bannière', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await openAt(page, baseURL, 1440, '/team/t-PHA');
+
+  await page.screenshot({ path: 'screens/large/equipe.png', fullPage: true });
+  const cards = await page
+    .locator('.tm-starters li')
+    .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+  expect(cards).toHaveLength(5);
+  expect(new Set(cards).size).toBe(1);
 });
 
 for (const address of [
@@ -1733,7 +1771,7 @@ for (const width of [320, 390]) {
 
 for (const [name, address, texts] of [
   ['equipes', '/event/e-1', '.ev-team-link, .ev-people .ak-player-name, .recap-list a'],
-  ['tableau', '/event/e-automne', '.ev-bracket-team, .ev-team-link, .ev-highlight-value'],
+  ['tableau', '/event/e-automne', '.ev-bracket-team, .ev-team-link, .ak-highlight-value'],
   [
     'hors-saison',
     '/event/e-hors-saison',
@@ -1751,11 +1789,11 @@ for (const [name, address, texts] of [
   });
 }
 
-test('en 390 px, la carte d’un joueur d’une équipe atteinte au clavier entre dans l’écran', async ({
+test('en 390 px, une carte en rangée atteinte au clavier entre dans l’écran', async ({
   page,
   baseURL,
 }) => {
-  await openAt(page, baseURL, 390, '/team/t-PHA');
+  await openAt(page, baseURL, 390, '/event/e-lan');
   const last = page.locator('.ak-card-row a').last();
   await expect(last).not.toBeInViewport({ ratio: 1 });
 
@@ -2287,50 +2325,61 @@ test('en 1320 px, les onglets tiennent sans fondu', async ({ page, baseURL }) =>
   await expect(page.getByRole('tablist')).toHaveClass('ak-tablist');
 });
 
-for (const width of [320, 390]) {
-  test(`en ${width} px, la galerie montre la recherche et replie ses filtres`, async ({
+for (const { width, perRow } of [
+  { width: 320, perRow: 2 },
+  { width: 360, perRow: 2 },
+  { width: 390, perRow: 2 },
+  { width: 1320, perRow: 6 },
+  { width: 1440, perRow: 6 },
+]) {
+  test(`en ${width} px, la page Joueurs range ${perRow} cartes par ligne, dans ses marges`, async ({
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/players?role=MID&tier=gold&q=a');
-    const toggle = page.getByRole('button', { name: 'Filtres · 2 actifs' });
-    const role = page.getByRole('combobox', { name: 'Rôle' });
+    await openAt(page, baseURL, width, '/players');
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const boxes = await page
+      .locator('.gallery-cards')
+      .first()
+      .locator('.ak-card-link')
+      .evaluateAll((cards) =>
+        cards.map((card) => card.getBoundingClientRect().toJSON() as DOMRect),
+      );
 
-    await expect(page.getByRole('searchbox')).toBeInViewport({ ratio: 1 });
-    await expect(role).toBeHidden();
-    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-
-    await toggle.focus();
-    await page.keyboard.press('Enter');
-
-    await expect(toggle).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(role).toBeFocused();
-    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
-    await page.screenshot({ path: `screens/mobile/joueurs-filtres-ouverts-${width}.png` });
-    expect(await accessibilityProblems(page)).toEqual([]);
+    const firstRow = boxes.filter((box) => box.top === boxes[0]?.top);
+    expect(firstRow).toHaveLength(perRow);
+    // La même marge des deux côtés : celle du titre.
+    const margin = title?.x ?? 0;
+    expect(firstRow[0]?.left).toBeCloseTo(margin, 0);
+    expect(firstRow.at(-1)?.right).toBeLessThanOrEqual(width - margin + 0.5);
+    firstRow.slice(1).forEach((box, i) => {
+      expect(box.left - (firstRow[i]?.right ?? 0)).toBeGreaterThanOrEqual(8);
+    });
   });
 }
 
-test('en 390 px, le premier joueur de la galerie arrive dans la première moitié de l’écran', async ({
+test('en 320 px, la page Joueurs se lit et tient', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 320, '/players');
+
+  await page.screenshot({ path: 'screens/etroit/joueurs.png', fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await accessibilityProblems(page)).toEqual([]);
+});
+
+test('en 390 px, « Voir les 2 autres » mène le clavier à la première carte ajoutée', async ({
   page,
   baseURL,
 }) => {
   await openAt(page, baseURL, 390, '/players');
+  const more = page.getByRole('button', { name: 'Voir les 2 autres' });
 
-  const first = await page.locator('.gallery-card').first().boundingBox();
-  expect(first?.y).toBeLessThan(420);
-});
+  await more.focus();
+  await page.keyboard.press('Enter');
 
-test('en 600 px, les filtres de la galerie restent affichés, sans bouton', async ({
-  page,
-  baseURL,
-}) => {
-  await openAt(page, baseURL, 600, '/players');
-
-  await expect(page.getByRole('combobox', { name: 'Rôle' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Filtres' })).toBeHidden();
+  await expect(more).toHaveCount(0);
+  await expect(page.locator('.gallery-cards').first().locator('li').nth(24)).toHaveText(/./);
+  expect(await page.evaluate(focusedStop)).toBeNull();
+  await expect(page.locator('.gallery-cards li:nth-child(25) a')).toBeFocused();
 });
 
 for (const width of [320, 390, 1320]) {

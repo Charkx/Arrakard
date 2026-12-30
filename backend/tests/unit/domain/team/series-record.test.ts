@@ -5,11 +5,31 @@ import {
   opponentRecords,
   teamSeries,
   teamSeriesRecord,
+  teamTitles,
   type Matchup,
   type RankedLeague,
   type TeamGame,
 } from '#domain/index.ts';
 import { aSeries, games, PHA, TEAMS } from '#support/domain/team-series.ts';
+
+describe('les titres d’une équipe', () => {
+  const titlesOf = (...played: readonly TeamGame[]) => teamTitles(teamSeries(PHA, played, TEAMS));
+  const aFinal = (results: string, editionId: string, editionDate: string) =>
+    games(results, { isFinal: true, editionId, editionDate });
+
+  it('nomme les éditions gagnées, de la plus récente à la première', () => {
+    const old = aFinal('VV', 'ancienne', '2025-05-01');
+    const recent = aFinal('VDV', 'récente', '2026-05-01');
+
+    expect(titlesOf(...old, ...recent)).toEqual(['récente', 'ancienne']);
+  });
+
+  it('n’en donne pas pour une finale perdue, ni pour une édition sans finale', () => {
+    const lost = aFinal('DD', 'perdue', '2026-05-01');
+
+    expect(titlesOf(...lost, ...games('VV'))).toEqual([]);
+  });
+});
 
 describe('le bilan d’une équipe en séries', () => {
   const recordOf = (...played: readonly TeamGame[]) =>

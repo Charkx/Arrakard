@@ -201,6 +201,8 @@ saisons, pour que la carte et son message tiennent toujours à l'écran.
 la page Joueurs montre le rôle, le palier et le tri dépliés, qui repoussent le premier joueur. Le
 ticket demande de les replier derrière un bouton sur téléphone (sous 600 px). Il ajoute aussi, à
 toutes les largeurs, un lien vers l'album à côté du titre des pages Joueurs et Classement.
+_Remplacé par #294, le 2026-12-30, pour la page Joueurs : la nouvelle maquette n'a plus ni palier ni
+tri, et montre le rôle et la période sans bouton._
 
 **E25 — La montée de palier** (#233, le 2026-12-26). La maquette ne montre ni l'animation ni son
 message. Charly a validé un aperçu avant le code : l'ancien palier reste 0,5 s sur la carte, le

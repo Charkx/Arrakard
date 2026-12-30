@@ -48,3 +48,8 @@ filtre ensuite dans le navigateur, avec la règle du domaine (`matchesSearch`).
 - La recherche ne connaît que les joueurs qui ont une note de saison. C'est tout le monde : une saison
   est une année, et il n'y a pas d'événement hors saison en pratique. Le modèle le permet toujours,
   mais la recherche ne prévoit rien pour ce cas.
+
+> **Complété le 2026-12-30** (#294) : la page Joueurs réunit toutes les saisons et lit aussi
+> `gallery_view` une saison à la fois. La règle « un joueur est rangé sous sa dernière saison » est
+> dans le domaine (`groupByLastSeason`), pour elle et pour la recherche. Ce que les cartes montrent en
+> plus de la note se lit pour les seules cartes affichées, par lots de 24.
