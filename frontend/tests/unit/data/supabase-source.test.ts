@@ -1250,6 +1250,7 @@ describe('lire les badges d’un joueur (ADR 0061)', () => {
     closed_at: null,
     has_published_results: true,
     has_published_final: false,
+    season_id: 's-3',
   };
 
   it('donne chaque badge avec l’édition d’où il vient', async () => {
@@ -1263,9 +1264,18 @@ describe('lire les badges d’un joueur (ADR 0061)', () => {
           editionId: 'e-1',
           editionName: 'IH #1',
           editionDate: '2026-11-20',
+          seasonId: 's-3',
         },
       ],
     });
+  });
+
+  it('les donne sans leur saison tant que la base en ligne n’a pas la colonne', async () => {
+    const { season_id: _, ...before } = flawless;
+
+    const page = await read([before]);
+
+    expect(page).toMatchObject({ badges: [{ kind: 'flawless', seasonId: null }] });
   });
 
   it('écarte ceux d’une édition à venir, selon la règle du domaine (ADR 0027)', async () => {
@@ -1408,6 +1418,20 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
   });
 });
 
+/** Un badge gagné, tel que la vue le donne. */
+const aBadgeRow = (kind: string, season_id: string | null, count = 1): Row => ({
+  kind,
+  count,
+  edition_id: `e-${String(season_id)}-${kind}`,
+  edition_name: 'IH #1',
+  edition_type: 'inhouse',
+  edition_date: '2026-01-20',
+  closed_at: null,
+  has_published_results: true,
+  has_published_final: false,
+  season_id,
+});
+
 describe('lire les champions d’une saison pour les cartes de l’album', () => {
   const played = (playerId: string, champion: string): Row => ({
     player_id: playerId,
@@ -1417,21 +1441,25 @@ describe('lire les champions d’une saison pour les cartes de l’album', () =>
     deaths: 1,
     assists: 1,
   });
-  const read = (rows: readonly Row[] | 'fails', ids: readonly string[] = ['p-1', 'p-2']) => {
-    const asked = serveEdition({}, { player_matches_view: rows });
-    return { asked, champions: supabaseSource().loadAlbumCardChampions('s-2', ids) };
+  const read = (
+    rows: readonly Row[] | 'fails',
+    ids: readonly string[] = ['p-1', 'p-2'],
+    badges: readonly Row[] | 'fails' = 'fails',
+  ) => {
+    const asked = serveEdition({}, { player_matches_view: rows, player_badges_view: badges });
+    return { asked, details: supabaseSource().loadSeasonCardDetails('s-2', ids) };
   };
 
   it('donne à chaque joueur ses trois plus joués, sur les seuls matchs de cette saison', async () => {
-    const { asked, champions } = read([
+    const { asked, details } = read([
       ...['Zyra', 'Ornn', 'Gnar', 'Ornn', 'Ashe'].map((champion) => played('p-1', champion)),
       played('p-2', 'Lux'),
     ]);
 
-    expect(await champions).toEqual(
+    expect(await details).toEqual(
       new Map([
-        ['p-1', ['Ornn', 'Ashe', 'Gnar']],
-        ['p-2', ['Lux']],
+        ['p-1', { champions: ['Ornn', 'Ashe', 'Gnar'] }],
+        ['p-2', { champions: ['Lux'] }],
       ]),
     );
     expect(asked.get('player_matches_view')?.get('season_id')).toBe('eq.s-2');
@@ -1439,27 +1467,40 @@ describe('lire les champions d’une saison pour les cartes de l’album', () =>
   });
 
   it('réunit un champion sous son nom officiel, quelle que soit son écriture', async () => {
-    const { champions } = read(
+    const { details } = read(
       ["Kai'sa", 'Ornn', "Kai'Sa"].map((champion) => played('p-1', champion)),
       ['p-1'],
     );
 
-    expect(await champions).toEqual(new Map([['p-1', ["Kai'Sa", 'Ornn']]]));
+    expect(await details).toEqual(new Map([['p-1', { champions: ["Kai'Sa", 'Ornn'] }]]));
   });
 
   it('dit qu’un joueur sans match n’a aucun champion', async () => {
-    expect(await read([], ['p-1']).champions).toEqual(new Map([['p-1', []]]));
+    expect(await read([], ['p-1']).details).toEqual(new Map([['p-1', { champions: [] }]]));
   });
 
   it('ne lit rien quand l’album ne montre aucune carte', async () => {
-    const { asked, champions } = read([], []);
+    const { asked, details } = read([], []);
 
-    expect(await champions).toEqual(new Map());
+    expect(await details).toEqual(new Map());
     expect(asked.size).toBe(0);
   });
 
   it('échoue si les matchs ne se lisent pas : l’album s’en passe', async () => {
-    await expect(read('fails').champions).rejects.toMatchObject({ code: 'PGRST205' });
+    await expect(read('fails').details).rejects.toMatchObject({ code: 'PGRST205' });
+  });
+
+  it('donne les badges gagnés dans cette saison, pas ceux d’une autre (ADR 0078)', async () => {
+    const { details } = read(
+      [],
+      ['p-1'],
+      [aBadgeRow('champion', 's-3'), aBadgeRow('lan', 's-2'), aBadgeRow('flawless', 's-2', 2)],
+    );
+
+    expect((await details).get('p-1')?.badges).toEqual([
+      { kind: 'flawless', count: 2 },
+      { kind: 'lan', count: 1 },
+    ]);
   });
 });
 
@@ -1766,7 +1807,7 @@ describe('lire les matchs à venir (ADR 0062)', () => {
   });
 });
 
-describe('lire les champions, le titre et le fond de quelques cartes (ADR 0055)', () => {
+describe('lire les champions, le titre, le fond et les badges de quelques cartes (ADR 0055)', () => {
   const aCardRow = (playerId: string, rating: number | null, row: Row = {}): Row => ({
     player_id: playerId,
     title: 'rookie',
@@ -1786,7 +1827,7 @@ describe('lire les champions, le titre et le fond de quelques cartes (ADR 0055)'
     ...row,
   });
   const read = (views: Parameters<typeof serveEdition>[1], ids: readonly string[] = ['p-1']) => {
-    const asked = serveEdition({}, views);
+    const asked = serveEdition({}, { player_badges_view: 'fails', ...views });
     return { asked, details: supabaseSource().loadCardDetails(ids) };
   };
 
@@ -1811,6 +1852,43 @@ describe('lire les champions, le titre et le fond de quelques cartes (ADR 0055)'
     );
     expect(asked.get('player_profile_view')?.get('player_id')).toBe('in.(p-1,p-2)');
     expect(asked.get('player_card_view')?.get('player_id')).toBe('in.(p-1,p-2)');
+  });
+
+  it('donne les badges choisis, sinon les plus rares de la saison active (ADR 0078)', async () => {
+    const badges = [
+      aBadgeRow('champion', 's-2'),
+      aBadgeRow('attendee', 's-3', 2),
+      aBadgeRow('lan', 's-3'),
+    ];
+    const badgesOf = async (selected: readonly string[] | undefined) => {
+      const { details } = read({
+        player_profile_view: [{ player_id: 'p-1', top_champions: [], season_id: 's-3' }],
+        player_card_view: [aCardRow('p-1', 60, { selected_badges: selected })],
+        player_badges_view: badges,
+      });
+      return (await details).get('p-1')?.badges?.map(({ kind }) => kind);
+    };
+
+    expect(await badgesOf(['attendee', 'champion'])).toEqual(['champion', 'attendee']);
+    expect(await badgesOf([])).toEqual(['lan', 'attendee']);
+    // La base en ligne n'a pas encore la colonne.
+    expect(await badgesOf(undefined)).toEqual(['lan', 'attendee']);
+  });
+
+  it('n’en donne aucun tant que la base en ligne ne dit pas leur saison', async () => {
+    const { season_id: _, ...before } = aBadgeRow('lan', 's-3');
+    const { details } = read({
+      player_profile_view: [{ player_id: 'p-1', top_champions: ['Ornn'], season_id: 's-3' }],
+      player_card_view: [aCardRow('p-1', 95)],
+      player_badges_view: [before],
+    });
+
+    expect((await details).get('p-1')).toEqual({
+      champions: ['Ornn'],
+      title: 'rookie',
+      background: 'void',
+      badges: [],
+    });
   });
 
   it('garde les champions sans titre ni fond quand les choix ne se lisent pas', async () => {

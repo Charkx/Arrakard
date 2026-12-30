@@ -2,6 +2,7 @@ import {
   OFFICIAL_SCORING,
   project,
   rankLeaderboard,
+  shownBadges,
   shownCustomization,
   topRiser,
   V1_RATING_RULES,
@@ -218,13 +219,14 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     const details = await source.loadCardDetails(ids);
 
     const profiles = await Promise.all(ids.map(async (id) => asPage(await source.loadPlayer(id))));
-    const expected = profiles.map(({ profile, customization }) => {
+    const expected = profiles.map(({ profile, customization, badges = [] }) => {
       if (!customization) throw new Error('La vue des cartes manque dans la base locale.');
       return [
         profile.playerId,
         {
           champions: profile.season?.topChampions,
           ...shownCustomization(customization.look, customization.career),
+          badges: shownBadges(badges, profile.seasonId, customization.chosenBadges),
         },
       ] as const;
     });
@@ -244,6 +246,7 @@ describe('lire le profil d’un joueur dans la base locale', () => {
           editionId,
           editionName: edition?.name,
           editionDate: edition?.date,
+          seasonId: edition?.season_id,
         };
       });
 
@@ -262,14 +265,15 @@ describe('lire le profil d’un joueur dans la base locale', () => {
   });
 });
 
-describe('lire les champions des cartes de l’album dans la base locale', () => {
+describe('lire ce que montrent les cartes de l’album dans la base locale', () => {
   const source = supabaseSource();
-  /** Les joueurs notés d'une saison, et leurs champions sur ses seuls matchs. */
-  const championsIn = async (seasonId: string) => {
+  /** Les joueurs notés d'une saison, et ce que leurs cartes en montrent. */
+  const detailsIn = async (seasonId: string) => {
     const ids = projections.seasonRatings
       .filter((r) => r.seasonId === seasonId)
       .map((r) => r.playerId);
-    return { ids, champions: await source.loadAlbumCardChampions(seasonId, ids) };
+    const details = await source.loadSeasonCardDetails(seasonId, ids);
+    return { ids, details };
   };
 
   it('donne ceux de la saison close, pas ceux de la saison en cours', async () => {
@@ -277,26 +281,28 @@ describe('lire les champions des cartes de l’album dans la base locale', () =>
     const editions = rows.editions.filter((e) => e.season_id === closed?.id).map((e) => e.id);
     const matches = rows.matches.filter((m) => editions.includes(m.edition_id)).map((m) => m.id);
 
-    const { ids, champions } = await championsIn(closed?.id ?? '');
+    const { ids, details } = await detailsIn(closed?.id ?? '');
 
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
       const played = rows.performances
         .filter((p) => p.player_id === id && matches.includes(p.match_id))
         .map((p) => p.champion);
-      const shown = champions.get(id) ?? [];
+      const shown = details.get(id)?.champions ?? [];
       expect(shown).toHaveLength(Math.min(3, new Set(played).size));
       expect(played).toEqual(expect.arrayContaining([...shown]));
     }
   });
 
   it('donne pour la saison en cours les mêmes champions que le profil', async () => {
-    const { ids, champions } = await championsIn(activeSeason?.id ?? '');
+    const { ids, details } = await detailsIn(activeSeason?.id ?? '');
 
     const profiles = await source.loadCardDetails(ids);
 
     expect(ids.length).toBeGreaterThan(0);
-    expect([...champions]).toEqual(ids.map((id) => [id, profiles.get(id)?.champions]));
+    expect(ids.map((id) => details.get(id)?.champions)).toEqual(
+      ids.map((id) => profiles.get(id)?.champions),
+    );
   });
 });
 

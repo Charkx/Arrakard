@@ -1,4 +1,11 @@
-import type { CardBackground, CardTitle, Career, RiotAccount } from '../domain/index.ts';
+import type {
+  BadgeKind,
+  CardBackground,
+  CardTitle,
+  Career,
+  OwnStatusFacts,
+  RiotAccount,
+} from '../domain/index.ts';
 
 /** Ce qu'un joueur change de sa personnalisation : ce qui est absent ne bouge pas. */
 export interface CustomizationChange {
@@ -6,8 +13,16 @@ export interface CustomizationChange {
   readonly title?: CardTitle | null | undefined;
   /** null remet le fond du palier. */
   readonly background?: CardBackground | null | undefined;
+  /** Les badges de sa carte ; une liste vide lui rend ses plus rares (ADR 0078). */
+  readonly badges?: readonly BadgeKind[] | undefined;
   /** Toute la liste des comptes, qui remplace la précédente. */
   readonly riotAccounts?: readonly RiotAccount[] | undefined;
+}
+
+/** Un badge que le recalcul a donné à un joueur, et l'édition d'où il vient. */
+export interface OwnBadge {
+  readonly kind: BadgeKind;
+  readonly edition: OwnStatusFacts;
 }
 
 /** Lit la carte d'un joueur et écrit sa personnalisation (ADR 0055). */
@@ -20,6 +35,8 @@ export interface CardRepository {
     organizationId: string,
     discordUserId: string,
   ): Promise<{ readonly playerId: string; readonly career: Career } | undefined>;
+  /** Les badges d'un joueur, ceux d'une édition à venir compris (ADR 0061). */
+  ownBadges(organizationId: string, playerId: string): Promise<readonly OwnBadge[]>;
   /** Écrit ces changements, et eux seuls. */
   customize(organizationId: string, playerId: string, change: CustomizationChange): Promise<void>;
 }

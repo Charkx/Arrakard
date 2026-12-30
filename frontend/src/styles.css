@@ -33,8 +33,10 @@
   /* Surfaces */
   --surface-page: #060310;
   --surface: #0d0b1e;
-  --surface-raised: #1a1634;
+  --surface-raised: #1b1442;
   --surface-inset: #0a091a;
+  /* L'intérieur sombre d'un badge, quel que soit le fond. */
+  --badge-fill: rgba(0, 0, 0, 0.35);
   --line: #272247;
   --line-strong: #6a62c0;
 
@@ -46,9 +48,10 @@
   /* Marque et accent : la lavande remplace l'or comme accent */
   --brand-violet: #7f77dd;
   --brand-violet-text: #a09aea;
-  /* Le violet sous un texte blanc : assez sombre pour 4,5:1 (4,8), et au survol davantage. */
-  --brand-violet-button: color-mix(in srgb, var(--brand-violet) 87%, var(--surface-page));
-  --brand-violet-button-hover: color-mix(in srgb, var(--brand-violet) 76%, var(--surface-page));
+  /* Le violet du logo, sous un texte blanc. Il se détache peu du fond de page : un filet
+     `--line-strong` entoure ces boutons (ADR 0076). */
+  --brand-violet-button: #3c2492;
+  --brand-violet-button-hover: #4d33ad;
   --accent: #b7b1f0;
   --accent-hover: #cecbf6;
   --on-accent: #16112e;
@@ -71,6 +74,14 @@
   --tier-silver-text: #e8edf2;
   --tier-bronze: #cd7f32;
   --tier-bronze-text: #e6a663;
+
+  /* Raretés des badges (ADR 0061) */
+  --rarity-legendary: #f5b731;
+  --rarity-epic: #b15cff;
+  /* Le violet du contour est trop sombre pour un petit texte. */
+  --rarity-epic-text: #bf7aff;
+  --rarity-rare: #3da4ff;
+  --rarity-common: #9aa6b2;
 
   /* Services tiers */
   --discord: #5865f2;

@@ -235,7 +235,7 @@ function Summary({
   readonly data: EditionPageData;
 }) {
   const { t } = useI18n();
-  const winner = winnerLabel({ ...edition, finalGames: matches }, t('site.name'));
+  const winner = winnerLabel({ ...edition, finalGames: matches }, t('community.name'));
   const final = finalOf(matches);
   const figures: KeyFigure[] = [
     ...(winner === null ? [] : [{ label: t('edition.winner'), value: winner }]),

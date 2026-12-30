@@ -15,7 +15,7 @@
   gap: var(--space-2);
   min-height: var(--size-touch);
   padding: 0 18px;
-  border: 0.5px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--brand-violet-button);
   color: var(--ink);
@@ -30,6 +30,7 @@
 }
 
 .auth-button-secondary {
+  border-color: var(--line);
   background: var(--surface-raised);
 }
 
@@ -40,6 +41,7 @@
 /* Inactif, un bouton reste lisible. */
 .auth-button:disabled,
 .auth-button[aria-disabled='true'] {
+  border-color: var(--line);
   background: var(--surface-raised);
   color: var(--ink-2);
   cursor: not-allowed;

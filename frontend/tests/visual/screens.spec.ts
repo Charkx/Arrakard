@@ -818,6 +818,40 @@ for (const [name, address, account] of [
   });
 }
 
+/** Les trophées (#286) : les deux listes dépliées, à comparer à `joueur-mousse-carriere`. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, les trophées se déplient au clavier et tout tient`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-lanterne?tab=trophies');
+    for (const title of ['D’où viennent ces badges', 'badges encore à gagner']) {
+      const fold = page.locator('.pp-more > summary', { hasText: title });
+      expect((await fold.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await fold.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.pp-more[open]', { hasText: title })).toBeVisible();
+    }
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+
+    await page.screenshot({
+      path: `screens/${folder}/profil-trophees-deplies.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    expect(await page.locator('.pp-how h3, .pp-origins a').evaluateAll(brokenTexts)).toEqual([]);
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+}
+
 /** Personnaliser sa carte (#110) : la carte de tous, le panneau, puis chaque fond avec le plus long titre. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
@@ -859,7 +893,7 @@ for (const { width, folder } of [
     await expect(panel.getByText(/^Ta photo est retirée/)).toBeVisible();
     await capture('personnaliser-photo-retiree');
     for (const target of await panel
-      .locator('.reg-role, .reg-button, summary, input[type=text]')
+      .locator('.reg-role, .cc-badge, .reg-button, summary, input[type=text]')
       .all()) {
       expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
@@ -923,10 +957,29 @@ for (const { width, folder } of [
     expect(await accessibilityProblems(page)).toEqual([]);
   });
 
+  test(`en ${width} px, un joueur sans carte cette saison choisit ses badges`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-goemon', 'goemon');
+    await page.getByRole('button', { name: 'Personnaliser' }).click();
+    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+    await expect(panel.getByText(/Tu n’as pas de carte en ce moment/)).toBeVisible();
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: `screens/${folder}/personnaliser-sans-carte.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+
   for (const [account, message] of [
     ['fanal-panne', /n’ont pas pu être chargés/],
     ['fanal-expire', /Ta connexion a expiré/],
-    ['fanal-refus', /ne permet plus ce titre ou ce fond/],
+    ['fanal-refus', /ne permet plus ce titre, ce fond ou ces badges/],
   ] as const) {
     test(`en ${width} px, le panneau « ${account} » dit ce qui ne va pas et tient`, async ({
       page,
@@ -997,6 +1050,7 @@ for (const { width, folder } of [
     'elite-sans-photo',
     'sans-equipe',
     'noms-longs',
+    'fond-badges-longs',
   ]) {
     test(`en ${width} px, la carte « ${state} » s’affiche sans déborder`, async ({
       page,
@@ -1021,6 +1075,15 @@ for (const { width, folder } of [
           .map((element) => element.outerHTML.slice(0, 80));
       });
       expect(outside).toEqual([]);
+      const [badges, panel] = [
+        await card.locator('.pch-badges').boundingBox(),
+        await card.locator('.pch-statpanel').boundingBox(),
+      ];
+      if (badges === null || panel === null) throw new Error('Les badges ou les notes manquent.');
+      expect(
+        panel.y - (badges.y + badges.height),
+        'Les badges collent aux notes',
+      ).toBeGreaterThanOrEqual(4);
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
       expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
@@ -1655,7 +1718,7 @@ test('en 390 px, la carte d’un champion atteinte au clavier entre dans l’éc
 for (const [tab, texts] of [
   ['timeline', '.pp-step'],
   ['statistics', '.pp-champion-name'],
-  ['trophies', '.pp-badge-name, .pp-origins a'],
+  ['trophies', '.pp-badges b'],
 ] as const) {
   test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un nom`, async ({
     page,
@@ -2183,6 +2246,35 @@ for (const width of [320, 600, 1320]) {
   });
 }
 
+test('en 360 px, le menu tient sur une ligne, dans les deux langues', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 360, '/leaderboard');
+  const links = page.locator('.bottom-bar a');
+  const expectOneLine = async () => {
+    const boxes = await links.evaluateAll((all) =>
+      all.map((link) => {
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        const { left, right } = text.getBoundingClientRect();
+        return { left, right, lines: text.getClientRects().length };
+      }),
+    );
+    expect(boxes.map(({ lines }) => lines)).toEqual([1, 1, 1, 1]);
+    // Chaque texte finit avant le suivant, et le dernier avant le bord de l'écran.
+    boxes.forEach(({ right }, index) => {
+      expect(right).toBeLessThan(boxes[index + 1]?.left ?? 360);
+    });
+    expect(boxes[0]?.left).toBeGreaterThanOrEqual(0);
+  };
+
+  await expectOneLine();
+  await page.screenshot({ path: 'screens/barres/360.png' });
+  await inEnglish(page);
+  await expect(links.last()).toHaveText('Seasons');
+
+  await expectOneLine();
+  await page.screenshot({ path: 'screens/barres/anglais-360.png' });
+});
+
 /** La barre sans débordement : ni la page ni la barre ne dépassent l'écran. */
 async function expectBarFits(page: Page, width: number) {
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -2200,7 +2292,7 @@ async function expectBarFits(page: Page, width: number) {
 
 const ACCOUNTS = ['carte', 'sans-carte', 'sans-note', 'pseudo-long', 'indisponible'];
 
-for (const width of [1320, 820, 600, 390, 320]) {
+for (const width of [1320, 820, 768, 600, 390, 360, 320]) {
   for (const account of ACCOUNTS) {
     test(`en ${width} px, la barre du compte « ${account} » et son menu tiennent`, async ({
       page,
@@ -2234,6 +2326,37 @@ for (const width of [320, 600, 1320]) {
     await page.screenshot({ path: `screens/compte/anglais-${width}.png` });
   });
 }
+
+/** Sur tablette, le nom du site laisse sa place au pseudo (#284). */
+for (const account of ['carte', 'pseudo-long']) {
+  test(`en 768 px, la pastille « ${account} » est aussi large qu’en 1320 px`, async ({
+    page,
+    baseURL,
+  }) => {
+    const pillWidth = async () => (await page.locator('.account-pill').boundingBox())?.width;
+    await openAt(page, baseURL, 1320, '/how-it-works', account);
+    const full = await pillWidth();
+
+    await page.setViewportSize({ width: 768, height: 844 });
+    const inFrench = await pillWidth();
+    await inEnglish(page);
+    const inEnglishToo = await pillWidth();
+
+    expect(full).toBeGreaterThan(100);
+    expect([inFrench, inEnglishToo]).toEqual([full, full]);
+    await expectBarFits(page, 768);
+    await page.screenshot({ path: `screens/compte/${account}-anglais-768.png` });
+  });
+}
+
+/** Le nom rétrécit à côté du compte, mais se lit encore. */
+test('en 320 px, le nom du site se lit à côté du compte', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 320, '/how-it-works', 'carte');
+
+  const name = await page.locator('.navbar .brand-wordmark').boundingBox();
+
+  expect(name?.width).toBeGreaterThanOrEqual(80);
+});
 
 test('la barre ne saute pas quand la carte arrive', async ({ page, baseURL }) => {
   await openAt(page, baseURL, 1320, '/how-it-works', 'en-attente');

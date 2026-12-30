@@ -64,7 +64,7 @@ describe('la fiche de match', () => {
     expect(screen.getByText('Fiche de match · Ligue D2 #4')).toBeDefined();
     // Le titre de l'onglet change juste après l'affichage.
     await waitFor(() => {
-      expect(document.title).toBe('Les Phares – Marées, fiche de match · Arrakis');
+      expect(document.title).toBe('Les Phares – Marées, fiche de match · Arrakard');
     });
     const trail = within(screen.getByRole('navigation', { name: 'Fil d’Ariane' }));
     expect(

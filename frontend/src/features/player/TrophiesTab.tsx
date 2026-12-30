@@ -1,22 +1,26 @@
 import {
   BADGE_KINDS,
-  BADGE_RARITIES,
   badgeRarity,
   collectBadges,
   type BadgeKind,
   type CollectedBadge,
 } from '@arrakis/backend/domain';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { BadgeIcon } from '../../shared/identity/BadgeIcon.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
-import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import type { BadgeWinView } from './player.ts';
 
 /** Les éditions montrées sous un badge ; les plus anciennes sont repliées. */
 const SHOWN_WINS = 3;
 
-/** L'onglet Trophées : les badges du joueur, d'où ils viennent, et comment gagner les autres. */
+/** Les badges à gagner montrés en gris avant d'ouvrir leur liste. */
+const SHOWN_MISSING = 9;
+
+/** L'onglet Trophées : les badges du joueur, d'où ils viennent, et ceux qu'il reste à gagner. */
 export function TrophiesTab({
   badges,
 }: {
@@ -32,50 +36,77 @@ export function TrophiesTab({
       </Block>
     );
   }
-  if (badges.length === 0) {
-    return (
-      <div className="pp-panel">
-        <EmptyState title={t('trophies.empty')}>{t('trophies.empty.message')}</EmptyState>
-        <section aria-label={t('trophies.all')}>
-          <SectionTitle>{t('trophies.all')}</SectionTitle>
-          <Block>
-            <HowToWin kinds={BADGE_KINDS} />
-          </Block>
-        </section>
-      </div>
-    );
-  }
 
   const collected = collectBadges(badges);
   const missing = BADGE_KINDS.filter((kind) => !collected.some((badge) => badge.kind === kind));
+  const title = t('trophies.count', { n: collected.length, total: BADGE_KINDS.length });
   return (
-    <div className="pp-panel">
-      <p className="pp-message">{t('trophies.night')}</p>
-      {BADGE_RARITIES.map((rarity) => {
-        const own = collected.filter(({ kind }) => badgeRarity(kind) === rarity);
-        if (own.length === 0) return null;
-        return (
-          <section key={rarity} aria-label={t(`rarity.${rarity}`)}>
-            <SectionTitle>{t(`rarity.${rarity}`)}</SectionTitle>
-            <Block>
-              <ul className="pp-badges">
-                {own.map((badge) => (
+    <div className="pp-trophies">
+      {collected.length === 0 ? (
+        <>
+          <h2 className="sr-only">{title}</h2>
+          <EmptyState title={t('trophies.empty')}>{t('trophies.empty.message')}</EmptyState>
+        </>
+      ) : (
+        <>
+          <Block>
+            <ModuleTitle level={2}>{title}</ModuleTitle>
+            <ul className="pp-badges" aria-label={t('trophies.list')}>
+              {collected.map(({ kind, count }) => (
+                <li key={kind} title={t(`rarity.${badgeRarity(kind)}`)}>
+                  <BadgeIcon kind={kind} />
+                  <b>{t(`badge.${kind}`)}</b>
+                  <span className="sr-only"> {t(`rarity.${badgeRarity(kind)}`)}</span>
+                  <small>
+                    {t(`trophies.times.${count === 1 ? 'one' : 'other'}`, { n: count })}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          </Block>
+          <Block>
+            <details className="pp-more">
+              <Summary title={t('trophies.origins')} hint={t('trophies.origins.hint')} />
+              <ul className="pp-how">
+                {collected.map((badge) => (
                   <li key={badge.kind}>
-                    <Badge badge={badge} />
+                    <BadgeIcon kind={badge.kind} />
+                    <div>
+                      <Rule kind={badge.kind} />
+                      <History badge={badge} />
+                    </div>
                   </li>
                 ))}
               </ul>
-            </Block>
-          </section>
-        );
-      })}
+            </details>
+          </Block>
+        </>
+      )}
       {missing.length > 0 && (
         <Block>
-          <details className="pp-fold">
-            <summary>
-              {t(`trophies.missing.${plural(missing.length)}`, { n: missing.length })}
-            </summary>
-            <HowToWin kinds={missing} />
+          {/* Sans aucun badge, la liste est ce qu'il y a de plus utile : elle est déjà ouverte. */}
+          <details className="pp-more" open={collected.length === 0}>
+            <Summary
+              title={t(`trophies.missing.${plural(missing.length)}`, { n: missing.length })}
+              hint={t('trophies.missing.hint')}
+            >
+              <span className="pp-more-icons">
+                {missing.slice(0, SHOWN_MISSING).map((kind) => (
+                  <BadgeIcon key={kind} kind={kind} missing />
+                ))}
+              </span>
+            </Summary>
+            <ul className="pp-how">
+              {missing.map((kind) => (
+                <li key={kind}>
+                  <BadgeIcon kind={kind} missing />
+                  <div>
+                    <Rule kind={kind} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className="pp-message">{t('trophies.night')}</p>
           </details>
         </Block>
       )}
@@ -83,19 +114,49 @@ export function TrophiesTab({
   );
 }
 
-function Badge({ badge }: { readonly badge: CollectedBadge<BadgeWinView> }) {
+function Summary({
+  title,
+  hint,
+  children,
+}: {
+  readonly title: string;
+  readonly hint: string;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <summary>
+      <span className="pp-more-title">
+        <b>{title}</b>
+        <small>{hint}</small>
+      </span>
+      {children}
+    </summary>
+  );
+}
+
+/** Un badge, sa rareté, et ce qu'il faut faire pour le gagner. */
+function Rule({ kind }: { readonly kind: BadgeKind }) {
+  const { t } = useI18n();
+  const rarity = badgeRarity(kind);
+  return (
+    <>
+      <h3>
+        {t(`badge.${kind}`)}{' '}
+        <span className={`pp-rarity ak-rarity--${rarity}`}>{t(`rarity.${rarity}`)}</span>
+      </h3>
+      <p>{t(`badge.${kind}.how`)}</p>
+    </>
+  );
+}
+
+/** Les éditions d'où vient un badge, les plus anciennes repliées. */
+function History({ badge: { kind, wins } }: { readonly badge: CollectedBadge<BadgeWinView> }) {
   const { t } = useI18n();
   const plural = usePluralForm();
-  const { kind, count, wins } = badge;
   const name = t(`badge.${kind}`);
   const older = wins.slice(SHOWN_WINS);
   return (
     <>
-      <h3 className="pp-badge-name">
-        {name}
-        {count > 1 && <span className="pp-badge-count"> ×{count}</span>}
-      </h3>
-      <p className="pp-message">{t(`badge.${kind}.how`)}</p>
       <Origins label={t('trophies.origin', { name })} wins={wins.slice(0, SHOWN_WINS)} />
       {older.length > 0 && (
         <details className="pp-fold">
@@ -134,23 +195,5 @@ function Origins({
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Des badges à gagner : leur nom, et ce qu'il faut faire. */
-function HowToWin({ kinds }: { readonly kinds: readonly BadgeKind[] }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <p className="pp-message">{t('trophies.night')}</p>
-      <dl className="pp-how">
-        {kinds.map((kind) => (
-          <div key={kind}>
-            <dt>{t(`badge.${kind}`)}</dt>
-            <dd>{t(`badge.${kind}.how`)}</dd>
-          </div>
-        ))}
-      </dl>
-    </>
   );
 }

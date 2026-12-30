@@ -8,7 +8,9 @@ import type {
   MyCustomization,
   PlayerCustomization,
 } from '#src/features/player/customization.ts';
+import type { BadgeWinView, PlayerPageData } from '#src/features/player/player.ts';
 import { aProfile, NOBODY, openSite } from '#support/render.tsx';
+import { aBadge } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -302,6 +304,152 @@ describe('choisir son titre et son fond', () => {
   });
 });
 
+describe('choisir les badges de sa carte (ADR 0078)', () => {
+  const BADGES = [
+    aBadge({ kind: 'champion', seasonId: 's-2' }),
+    aBadge({ kind: 'flawless' }),
+    aBadge({ kind: 'lan' }),
+    aBadge({ kind: 'attendee' }),
+    aBadge({ kind: 'podium' }),
+  ];
+  const onCard = () =>
+    [...(frame()?.querySelectorAll('.pch-badge') ?? [])].map((badge) => badge.textContent);
+  const box = (name: string) =>
+    screen.getByRole<HTMLInputElement>('checkbox', { name: new RegExp(`^${name}`) });
+  const checked = () =>
+    screen
+      .getAllByRole<HTMLInputElement>('checkbox')
+      .filter((input) => input.checked)
+      .map((input) => input.closest('label')?.querySelector('b')?.textContent);
+
+  async function openBadges(
+    chosenBadges: readonly string[] | undefined,
+    badges: readonly BadgeWinView[] | undefined = BADGES,
+    overrides: Partial<PlayerPageData> = {},
+  ) {
+    const customizeCard = vi.fn<(change: CustomizationChange) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
+    openSite('/player/p-lanterne', {
+      players: {
+        'p-lanterne': {
+          profile: aProfile(),
+          matches: [],
+          customization: aCustomization({ chosenBadges }),
+          badges,
+          ...overrides,
+        },
+      },
+      auth: owner({}, { customizeCard }),
+    });
+    return { form: await openPanel(), customizeCard };
+  }
+
+  it('sans choix, la carte montre ses trois plus rares de la saison, cochés dans le panneau', async () => {
+    const { customizeCard } = await openBadges([]);
+
+    expect(onCard()).toEqual(['Sans Faille', 'En LAN', 'Podium']);
+    expect(checked()).toEqual(['Sans Faille', 'En LAN', 'Podium']);
+
+    save();
+    await screen.findByText('Ta carte est à jour.');
+    expect(customizeCard).not.toHaveBeenCalled();
+  });
+
+  it('la carte montre le choix avant l’enregistrement, et lui seul part au serveur', async () => {
+    const { customizeCard } = await openBadges(['lan']);
+
+    fireEvent.click(box('Champion'));
+
+    expect(onCard()).toEqual(['Champion', 'En LAN']);
+    save();
+    await screen.findByText('Ta carte est à jour.');
+    expect(customizeCard.mock.calls).toEqual([[{ badges: ['lan', 'champion'] }]]);
+    expect(onCard()).toEqual(['Champion', 'En LAN']);
+  });
+
+  it('un quatrième badge remplace le dernier choisi', async () => {
+    await openBadges(['champion', 'flawless', 'lan']);
+
+    fireEvent.click(box('Présent'));
+
+    expect(checked()).toEqual(['Champion', 'Sans Faille', 'Présent']);
+    expect(screen.getByText(/^Sur ta carte/).textContent).toContain(
+      'Champion, Sans Faille, Présent',
+    );
+  });
+
+  it('tout décocher rend à la carte ses plus rares, et le dit', async () => {
+    const { customizeCard } = await openBadges(['champion']);
+
+    fireEvent.click(box('Champion'));
+
+    expect(checked()).toEqual([]);
+    expect(onCard()).toEqual(['Sans Faille', 'En LAN', 'Podium']);
+    expect(screen.getByText(/ta carte montre tes badges les plus rares/)).toBeDefined();
+    save();
+    await screen.findByText('Ta carte est à jour.');
+    expect(customizeCard.mock.calls).toEqual([[{ badges: [] }]]);
+  });
+
+  it('sans carte cette saison, il choisit quand même parmi ceux d’avant', async () => {
+    await openBadges([], [aBadge({ kind: 'champion', seasonId: 's-2' })], {
+      profile: aProfile({ season: null }),
+    });
+
+    expect(box('Champion').checked).toBe(false);
+  });
+
+  it('sans carte cette saison, ne dit pas ce qu’elle montre', async () => {
+    const { form } = await openBadges(['champion'], BADGES, {
+      profile: aProfile({ season: null }),
+    });
+
+    expect(box('Champion').checked).toBe(true);
+    expect(form.queryByText(/^Sur ta carte/)).toBeNull();
+    expect(form.getByText(/Tu n’as pas de carte en ce moment/)).toBeDefined();
+
+    fireEvent.click(box('Champion'));
+    expect(form.queryByText(/ta carte montre/)).toBeNull();
+  });
+
+  it('dit ce que fait un quatrième badge, à qui en a plus de trois', async () => {
+    const { form } = await openBadges([]);
+    expect(form.getByText('Un quatrième remplace le dernier coché.')).toBeDefined();
+    cleanup();
+
+    const few = await openBadges([], BADGES.slice(0, 3));
+    expect(few.form.queryByText(/Un quatrième/)).toBeNull();
+  });
+
+  it('sans aucun badge, le dit', async () => {
+    const { form } = await openBadges([], []);
+
+    expect(form.getByText(/Tu n’as pas encore gagné de badge/)).toBeDefined();
+  });
+
+  it.each([
+    ['la base en ligne ne montre pas les choix', undefined, BADGES],
+    ['les badges ne se lisent pas', [], undefined],
+  ] as const)('ne propose rien quand %s', async (_case, chosen, badges) => {
+    openSite('/player/p-lanterne', {
+      players: {
+        'p-lanterne': {
+          profile: aProfile(),
+          matches: [],
+          customization: aCustomization({ chosenBadges: chosen }),
+          badges,
+        },
+      },
+      auth: owner(),
+    });
+    const form = await openPanel();
+
+    expect(form.queryByText(/badges de ta carte/)).toBeNull();
+    expect(form.getByRole('radio', { name: 'Habitué' })).toBeDefined();
+  });
+});
+
 describe('ses comptes Riot', () => {
   const ACCOUNTS = [
     { riotId: 'Lanterne#EUW', main: true },
@@ -485,7 +633,7 @@ describe('ce qui peut mal se passer', () => {
   });
 
   it.each([
-    ['option_locked', /ne permet plus ce titre ou ce fond/],
+    ['option_locked', /ne permet plus ce titre, ce fond ou ces badges/],
     ['conflict', /comptes Riot n’est pas valide/],
     ['not_found', /Aucune carte n’est plus liée/],
     ['forbidden', /Discord/],
