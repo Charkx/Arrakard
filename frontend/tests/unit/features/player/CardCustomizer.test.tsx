@@ -400,6 +400,28 @@ describe('choisir les badges de sa carte (ADR 0078)', () => {
     expect(box('Champion').checked).toBe(false);
   });
 
+  it('sans carte cette saison, ne dit pas ce qu’elle montre', async () => {
+    const { form } = await openBadges(['champion'], BADGES, {
+      profile: aProfile({ season: null }),
+    });
+
+    expect(box('Champion').checked).toBe(true);
+    expect(form.queryByText(/^Sur ta carte/)).toBeNull();
+    expect(form.getByText(/Tu n’as pas de carte en ce moment/)).toBeDefined();
+
+    fireEvent.click(box('Champion'));
+    expect(form.queryByText(/ta carte montre/)).toBeNull();
+  });
+
+  it('dit ce que fait un quatrième badge, à qui en a plus de trois', async () => {
+    const { form } = await openBadges([]);
+    expect(form.getByText('Un quatrième remplace le dernier coché.')).toBeDefined();
+    cleanup();
+
+    const few = await openBadges([], BADGES.slice(0, 3));
+    expect(few.form.queryByText(/Un quatrième/)).toBeNull();
+  });
+
   it('sans aucun badge, le dit', async () => {
     const { form } = await openBadges([], []);
 

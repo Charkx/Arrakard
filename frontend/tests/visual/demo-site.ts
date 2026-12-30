@@ -124,6 +124,9 @@ const MOUSSE = aProfile({
   },
 });
 
+/** Absent cette saison, mais il a gagné des badges avant. */
+const GOEMON = aProfile({ playerId: 'p-goemon', nickname: 'Goémon', season: null });
+
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */
 const aDemoCareer = ({ season }: PlayerProfile): Career => ({
   games: 24,
@@ -1035,6 +1038,17 @@ export const DEMO_SITE: SiteData = {
       matches: [],
       badges: [],
     },
+    'p-goemon': {
+      profile: GOEMON,
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonScope !== 'active'),
+      customization: {
+        look: NO_LOOK,
+        chosenBadges: ['champion', 'lan'],
+        mainRiotId: null,
+        career: aDemoCareer(GOEMON),
+      },
+      badges: BADGES.map((badge) => ({ ...badge, seasonId: 's-2' })),
+    },
     'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
     // Une carte Bronze dont le joueur a déjà débloqué des titres.
     'p-mousse': {
@@ -1508,6 +1522,13 @@ export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
         nickname: 'Mousse',
         seasonRating: { rating: 66, tier: 'bronze' },
       }),
+    ),
+    myCustomization: () => Promise.resolve({ look: NO_LOOK, riotAccounts: [] }),
+  },
+  /** Il n'a pas de carte cette saison. */
+  goemon: {
+    ...signedInWith(() =>
+      Promise.resolve({ playerId: 'p-goemon', nickname: 'Goémon', seasonRating: null }),
     ),
     myCustomization: () => Promise.resolve({ look: NO_LOOK, riotAccounts: [] }),
   },

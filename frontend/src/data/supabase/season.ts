@@ -5,7 +5,7 @@ import type { GalleryData } from '../../features/gallery/gallery.ts';
 import type { LeaderboardData } from '../../features/leaderboard/leaderboard.ts';
 import type { SeasonCardDetails } from '../../shared/components/PlayerCard.tsx';
 import { organizationId } from './common/api.ts';
-import { loadBadgeWins } from './common/badges.ts';
+import { loadBadgeWinsOf } from './common/badges.ts';
 import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries, toEntry, type LeaderboardViewRow } from './common/leaderboard.ts';
 import { loadRewards } from './common/season-rewards.ts';
@@ -144,14 +144,14 @@ export async function loadSeasonCardDetails(
         })[],
         { merge: false }
       >(),
-    Promise.all(playerIds.map((id) => loadBadgeWins(client, id))),
+    loadBadgeWinsOf(client, playerIds),
   ]);
   if (played.error) throw played.error;
   const rows = played.data.map((row) => ({ ...row, champion: championName(row.champion) }));
   const byPlayer = Map.groupBy(rows, (row) => row.player_id);
   return new Map(
-    playerIds.map((id, i) => {
-      const wins = badges[i];
+    playerIds.map((id) => {
+      const wins = badges.get(id);
       return [
         id,
         {

@@ -16,7 +16,7 @@ import type {
 } from '../../features/player/player.ts';
 import { permanentTeam } from '../../shared/identity/team-colors.ts';
 import { organizationId, UUID } from './common/api.ts';
-import { loadBadgeWins } from './common/badges.ts';
+import { loadBadgeWins, loadBadgeWinsOf } from './common/badges.ts';
 import {
   toLook,
   type LookRow,
@@ -235,13 +235,13 @@ export async function loadCardDetails(
       .select('*')
       .in('player_id', playerIds)
       .overrideTypes<(PlayerCardViewRow & { player_id: string })[], { merge: false }>(),
-    Promise.all(playerIds.map((id) => loadBadgeWins(client, id))),
+    loadBadgeWinsOf(client, playerIds),
   ]);
   const profileOf = new Map(profiles.data?.map((row) => [row.player_id, row]));
   const cardOf = new Map(cards.data?.map((row) => [row.player_id, toCustomization(row)]));
   return new Map(
-    playerIds.map((id, i) => {
-      const [profile, card, wins] = [profileOf.get(id), cardOf.get(id), badges[i]];
+    playerIds.map((id) => {
+      const [profile, card, wins] = [profileOf.get(id), cardOf.get(id), badges.get(id)];
       return [
         id,
         {

@@ -205,6 +205,9 @@ const fr = {
   'customize.photo.result.unavailable':
     'Ta photo n’a pas pu être copiée. Réessaie dans quelques minutes.',
   'customize.badges': 'Les badges de ta carte, trois au plus',
+  'customize.badges.fourth': 'Un quatrième remplace le dernier coché.',
+  'customize.badges.noCard':
+    'Tu n’as pas de carte en ce moment. Tes badges s’y verront dès ta prochaine note.',
   'customize.badges.shown': 'Sur ta carte\u00a0: {badges}.',
   'customize.badges.auto': 'Sans choix, ta carte montre tes badges les plus rares de la saison.',
   'customize.badges.empty':
@@ -1506,6 +1509,9 @@ const en: Record<TextKey, string> = {
   'customize.photo.result.unavailable':
     'Your photo could not be copied. Try again in a few minutes.',
   'customize.badges': 'The badges on your card, three at most',
+  'customize.badges.fourth': 'A fourth one replaces the last one you ticked.',
+  'customize.badges.noCard':
+    'You have no card right now. Your badges will show on it from your next rating.',
   'customize.badges.shown': 'On your card: {badges}.',
   'customize.badges.auto': 'Without a choice, your card shows your rarest badges of the season.',
   'customize.badges.empty':

@@ -69,6 +69,8 @@ interface OwnBadges {
   readonly won: readonly BadgeWinView[] | undefined;
   /** La saison de sa carte. */
   readonly seasonId: string | null;
+  /** Faux s'il n'a pas de note cette saison : aucune carte n'est affichée. */
+  readonly hasCard: boolean;
   /** Undefined tant que la base en ligne ne montre pas les choix. */
   readonly chosen: readonly string[] | undefined;
 }
@@ -183,7 +185,7 @@ function CustomizationForm({
   const { t } = useI18n();
   const known = withOneMain(stored.riotAccounts);
   /** Seulement ce qu'il a touché : un choix gardé mais non affiché n'est pas renvoyé. */
-  const [look, setLook] = useState<Omit<CustomizationChange, 'riotAccounts'>>({});
+  const [changes, setChanges] = useState<Omit<CustomizationChange, 'riotAccounts'>>({});
   const [accounts, setAccounts] = useState(known);
   const [typed, setTyped] = useState('');
   const [accountError, setAccountError] = useState<string | null>(null);
@@ -191,14 +193,14 @@ function CustomizationForm({
   const [failure, setFailure] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
 
-  const change = (changed: typeof look) => {
-    const next = { ...look, ...changed };
-    setLook(next);
+  const change = (changed: typeof changes) => {
+    const next = { ...changes, ...changed };
+    setChanges(next);
     onPreview(draftOf(next));
   };
 
-  const draftOf = ({ badges: picked, ...next }: typeof look): CardDraft => ({
-    look: { ...stored.look, ...next },
+  const draftOf = ({ badges: picked, ...look }: typeof changes): CardDraft => ({
+    look: { ...stored.look, ...look },
     chosenBadges: picked ?? badges.chosen,
   });
 
@@ -237,12 +239,12 @@ function CustomizationForm({
       refuse(t('customize.accounts.malformedKept', { name: malformed.riotId }));
       return;
     }
-    const saved = { ...draftOf(look), riotAccounts };
-    if (Object.keys(look).length > 0 || accountsChanged) {
+    const saved = { ...draftOf(changes), riotAccounts };
+    if (Object.keys(changes).length > 0 || accountsChanged) {
       setPending(true);
       setFailure(null);
       try {
-        await onSave({ ...look, ...(accountsChanged && { riotAccounts }) });
+        await onSave({ ...changes, ...(accountsChanged && { riotAccounts }) });
       } catch (error) {
         setPending(false);
         setFailure(reasonOf(error));
@@ -268,8 +270,9 @@ function CustomizationForm({
           <BadgeChoice
             won={badges.won}
             seasonId={badges.seasonId}
+            hasCard={badges.hasCard}
             stored={badges.chosen}
-            picked={look.badges}
+            picked={changes.badges}
             onChoose={(kinds) => {
               change({ badges: kinds });
             }}
@@ -277,7 +280,7 @@ function CustomizationForm({
         )}
         <TitleChoice
           stored={stored.look}
-          chosen={look.title}
+          chosen={changes.title}
           career={career}
           onChoose={(title) => {
             change({ title });
@@ -285,7 +288,7 @@ function CustomizationForm({
         />
         <BackgroundChoice
           stored={stored.look}
-          chosen={look.background}
+          chosen={changes.background}
           career={career}
           onChoose={(background) => {
             change({ background });
@@ -343,12 +346,14 @@ function CustomizationForm({
 function BadgeChoice({
   won,
   seasonId,
+  hasCard,
   stored,
   picked,
   onChoose,
 }: {
   readonly won: readonly BadgeWinView[];
   readonly seasonId: string | null;
+  readonly hasCard: boolean;
   readonly stored: readonly string[];
   /** Le choix en cours, dans l'ordre des clics ; absent tant qu'il n'y a pas touché. */
   readonly picked: readonly BadgeKind[] | undefined;
@@ -359,6 +364,11 @@ function BadgeChoice({
   const own = collectBadges(won);
   const onCard = shownBadges(won, seasonId, chosen).map(({ kind }) => kind);
   const isChoice = own.some(({ kind }) => chosen.includes(kind));
+  const shownText = isChoice
+    ? t('customize.badges.shown', {
+        badges: onCard.map((kind) => t(`badge.${kind}`)).join(', '),
+      })
+    : t('customize.badges.auto');
   // Au départ, les badges que montre déjà sa carte.
   const checked = picked ?? onCard;
   return (
@@ -368,6 +378,9 @@ function BadgeChoice({
         <p className="reg-note">{t('customize.badges.empty')}</p>
       ) : (
         <>
+          {own.length > MAX_CARD_BADGES && (
+            <p className="reg-note">{t('customize.badges.fourth')}</p>
+          )}
           <div className="cc-badges">
             {own.map(({ kind }) => (
               <label key={kind} className="cc-badge">
@@ -389,11 +402,7 @@ function BadgeChoice({
             ))}
           </div>
           <p className="reg-note" aria-live="polite">
-            {isChoice
-              ? t('customize.badges.shown', {
-                  badges: onCard.map((kind) => t(`badge.${kind}`)).join(', '),
-                })
-              : t('customize.badges.auto')}
+            {hasCard ? shownText : t('customize.badges.noCard')}
           </p>
         </>
       )}

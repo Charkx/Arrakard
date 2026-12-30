@@ -35,6 +35,8 @@
   --surface: #0d0b1e;
   --surface-raised: #1a1634;
   --surface-inset: #0a091a;
+  /* L'intérieur sombre d'un badge, quel que soit le fond. */
+  --badge-fill: rgba(0, 0, 0, 0.35);
   --line: #272247;
   --line-strong: #6a62c0;
 

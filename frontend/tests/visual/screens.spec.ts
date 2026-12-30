@@ -962,6 +962,25 @@ for (const { width, folder } of [
     expect(await accessibilityProblems(page)).toEqual([]);
   });
 
+  test(`en ${width} px, un joueur sans carte cette saison choisit ses badges`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-goemon', 'goemon');
+    await page.getByRole('button', { name: 'Personnaliser' }).click();
+    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+    await expect(panel.getByText(/Tu n’as pas de carte en ce moment/)).toBeVisible();
+
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: `screens/${folder}/personnaliser-sans-carte.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+
   for (const [account, message] of [
     ['fanal-panne', /n’ont pas pu être chargés/],
     ['fanal-expire', /Ta connexion a expiré/],
@@ -1066,9 +1085,10 @@ for (const { width, folder } of [
         await card.locator('.pch-statpanel').boundingBox(),
       ];
       if (badges === null || panel === null) throw new Error('Les badges ou les notes manquent.');
-      expect(badges.y + badges.height, 'Les badges touchent les notes').toBeLessThanOrEqual(
-        panel.y,
-      );
+      expect(
+        panel.y - (badges.y + badges.height),
+        'Les badges collent aux notes',
+      ).toBeGreaterThanOrEqual(4);
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
       expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);

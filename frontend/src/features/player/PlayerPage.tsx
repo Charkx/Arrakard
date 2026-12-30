@@ -289,6 +289,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           badges={{
             won: wonBadges,
             seasonId: profile.seasonId,
+            hasCard: season !== null,
             chosen: saved.chosenBadges,
           }}
           onPreview={setDraft}

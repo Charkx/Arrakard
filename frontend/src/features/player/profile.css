@@ -584,9 +584,7 @@
   .pp-more-icons {
     display: none;
   }
-}
 
-@media (max-width: 760px) {
   .pp-timeline {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;

@@ -41,6 +41,17 @@ export async function loadBadgeWins(
   }));
 }
 
+/** Les badges de plusieurs joueurs ; sans ceux dont la lecture a échoué. */
+export async function loadBadgeWinsOf(
+  client: PostgrestClient,
+  playerIds: readonly string[],
+): Promise<ReadonlyMap<string, readonly BadgeWinView[]>> {
+  const all = await Promise.all(
+    playerIds.map(async (id) => ({ id, wins: await loadBadgeWins(client, id) })),
+  );
+  return new Map(all.flatMap(({ id, wins }) => (wins ? [[id, wins] as const] : [])));
+}
+
 const isAlreadyWon = (row: PlayerBadgeViewRow): boolean =>
   givesBadges(
     {
