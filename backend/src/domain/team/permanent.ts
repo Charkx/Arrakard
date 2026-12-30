@@ -23,3 +23,10 @@ export function permanentTeam<T extends NamedPermanentTeam>(
     named[0]
   );
 }
+
+/**
+ * Le tag de l'équipe permanente que ce texte désigne, sinon le texte. Le tag est unique : une équipe
+ * écrite par son nom puis par son tag reste la même.
+ */
+export const tagOrText = (teams: readonly NamedPermanentTeam[], text: string): string =>
+  permanentTeam(teams, text)?.tag ?? text;

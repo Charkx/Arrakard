@@ -6,49 +6,6 @@
 }
 
 /* ── Bannière ── */
-.ev-banner {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: 10px 28px 28px;
-  border-radius: var(--radius-block);
-}
-
-.ev-banner::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 38%, transparent);
-  pointer-events: none;
-}
-
-.ev-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-
-/* Le texte est à gauche : l'illustration y laisse voir le ciel. */
-.ev-backdrop > * {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.4;
-  mask-image: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--ink) 12%, transparent),
-    var(--ink) 62%,
-    color-mix(in srgb, var(--ink) 35%, transparent)
-  );
-}
-
-.ev-banner .ak-trail,
-.ev-banner .ak-key-figure dt {
-  color: var(--ink-2);
-}
-
 .ev-meta {
   display: flex;
   flex-wrap: wrap;
@@ -66,15 +23,6 @@
 .ev-status-upcoming,
 .ev-status-ongoing {
   color: var(--positive);
-}
-
-.ev-title {
-  margin: 0;
-  font: 400 clamp(44px, 5vw, 60px) / 1 var(--font-display);
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-  color: var(--ink);
 }
 
 .ev-about,
@@ -110,11 +58,7 @@
   color: var(--ink-2);
 }
 
-.ev-banner .ak-key-figures {
-  margin-top: 18px;
-}
-
-.ev-banner > .ak-button {
+.ak-page-banner > .ak-button {
   margin-top: var(--space-4);
 }
 
@@ -164,41 +108,6 @@
   display: inline-grid;
   margin-right: var(--space-3);
   vertical-align: middle;
-}
-
-.ev-lineup-cards {
-  display: flex;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ev-lineup-cards > li {
-  position: relative;
-}
-
-.ev-lineup-cards .pch-host {
-  display: block;
-  zoom: 1.1;
-}
-
-/* Un joueur sans carte garde sa place dans la rangée, à la taille d'une carte. */
-.ev-lineup-cards > .ak-tile {
-  flex-direction: column;
-  justify-content: center;
-  width: 162px;
-  text-align: center;
-}
-
-.ev-lineup-cards > .ak-tile .ak-tile-text {
-  flex: none;
-  max-width: 100%;
-}
-
-.ev-lineup-cards > .ak-tile .ak-player-name {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .ev-mvp-tag {
@@ -258,84 +167,6 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--ink);
-}
-
-/* ── Exploits ── chacun sur l'illustration de son champion. */
-.ev-highlights {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ev-highlights > li {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  box-sizing: border-box;
-  min-height: 200px;
-  padding: var(--space-3) 14px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 22%, transparent);
-}
-
-.ev-highlights .ak-champion-splash {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  object-position: 50% 25%;
-  mask-image: linear-gradient(var(--ink) 15%, color-mix(in srgb, var(--ink) 8%, transparent) 55%);
-}
-
-.ev-highlights h3 {
-  margin: 0;
-  font: 600 14px / 20px var(--font-sans);
-  color: var(--accent-hover);
-}
-
-.ev-highlight-value {
-  margin: 2px 0;
-  font: 700 18px / 24px var(--font-sans);
-  color: var(--ink);
-}
-
-.ev-highlight-who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 46px;
-  margin: var(--space-1) 0 0;
-  font-size: 14px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-}
-
-.ev-highlight-who .ak-avatar {
-  --avatar-size: 38px;
-}
-
-/* Plus gros, le rôle toucherait les initiales. */
-.ev-highlight-who .ak-face-role {
-  width: 16px;
-}
-
-.ev-highlight-who a {
-  display: inline-block;
-  margin-block: -2px;
-  padding-block: 2px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.ev-highlight-who a:hover {
-  text-decoration: underline;
 }
 
 /* ── Tableau final ── une colonne par étape. */
@@ -623,15 +454,6 @@
   .ev-champions {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .ev-lineup-cards {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .ev-highlights {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* ── Séries ── une ligne par série, qui s'ouvre sur ses manches. */
@@ -825,7 +647,7 @@
   color: var(--ink);
 }
 
-/* ── Classement de soirée ── les mesures du tableau de la page Classement. */
+/* ── Classement de soirée ── les mesures du tableau de la page Saisons. */
 .ev-soiree-scroll {
   overflow-x: auto;
 }
@@ -910,51 +732,9 @@
 }
 
 @media (max-width: 599px) {
-  .ev-banner {
-    padding: 6px var(--space-4) var(--space-5);
-  }
-
-  /* Quatre petits chiffres sur une ligne, comme dans la maquette. */
-  .ev-banner .ak-key-figures {
-    display: flex;
-    gap: var(--space-3) 0;
-  }
-
-  .ev-banner .ak-key-figure {
-    padding: 0 var(--space-3);
-    border-left: 1px solid var(--line);
-  }
-
-  .ev-banner .ak-key-figure:first-child {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .ev-banner .ak-key-figure-value {
-    font-size: 28px;
-  }
-
-  .ev-lineup-cards {
-    gap: 28px var(--space-2);
-  }
-
-  .ev-lineup-cards .pch-host {
-    zoom: 0.68;
-  }
-
   /* La carte est petite : plus haut, l'étiquette couvrirait son pied. */
   .ev-mvp-tag {
     bottom: -20px;
-  }
-
-  .ev-lineup-cards > .ak-tile {
-    width: 100px;
-    min-height: 167px;
-    padding: var(--space-2);
-  }
-
-  .ev-highlight-who .ak-face-role {
-    display: none;
   }
 
   .ev-bracket {

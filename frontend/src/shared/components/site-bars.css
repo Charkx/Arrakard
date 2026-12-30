@@ -23,7 +23,7 @@
   height: 38px;
 }
 
-/* Le nom rétrécit s'il manque de place : sur un petit téléphone, à côté du compte. */
+/* Le nom rétrécit s'il manque de place : sur téléphone, à côté de la recherche et du compte. */
 .brand-wordmark {
   width: 170px;
   min-width: 0;
@@ -138,8 +138,9 @@
   }
 }
 
-/* Entre le téléphone et l'ordinateur, le blason seul : la place va aux liens et au pseudo. */
-@media (min-width: 600px) and (max-width: 1023px) {
+/* Le blason seul : entre le téléphone et l'ordinateur, la place va aux liens et au pseudo ; sur un
+   petit téléphone, à la recherche et au compte, sans quoi le nom serait illisible. */
+@media (max-width: 359px), (min-width: 600px) and (max-width: 1023px) {
   .navbar .brand-wordmark {
     display: none;
   }

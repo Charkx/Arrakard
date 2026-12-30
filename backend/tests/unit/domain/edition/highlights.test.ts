@@ -67,6 +67,17 @@ describe('highlights', () => {
     expect(read(games)[0]).toEqual(['bestGame', 1, 'ahri']);
   });
 
+  it('à égalité entre deux éditions, garde le premier match dans l’ordre donné', () => {
+    const later = { ...aGame(1, [played('vi', '5/1/5')]), editionDate: '2026-12-01' };
+    const earlier = { ...aGame(2, [played('ahri', '5/1/5')]), editionDate: '2026-10-01' };
+
+    const [first] = highlights([later, earlier], (a, b) =>
+      a.editionDate.localeCompare(b.editionDate),
+    );
+
+    expect(first?.performance?.playerId).toBe('ahri');
+  });
+
   it('une défaite compte moitié moins pour la plus belle partie', () => {
     const games = [aGame(1, [played('ahri', '10/1/5', { result: 'loss' }), played('vi', '5/1/4')])];
 

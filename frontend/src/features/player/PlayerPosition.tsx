@@ -1,6 +1,6 @@
 import {
   LEADERBOARD_MIN_GAMES,
-  leaderboardPosition,
+  seasonPosition,
   type LeaderboardPlayer,
 } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
@@ -11,16 +11,31 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { playerPath } from './player.ts';
 
-const loadLeaderboard = (source: DataSource) => source.loadLeaderboard();
+/** Les joueurs de la saison en cours, ou d'une saison close. */
+const loadRanked = async (
+  source: DataSource,
+  closedSeasonId: string | null,
+): Promise<readonly LeaderboardPlayer[]> =>
+  closedSeasonId === null
+    ? (await source.loadLeaderboard()).entries
+    : (await source.loadSeasonPage(closedSeasonId)).players;
 
 /**
  * La position du joueur au classement. Elle se charge à part : si le classement
  * ne répond pas, le reste du profil s'affiche quand même.
  */
-export function PlayerPosition({ playerId }: { readonly playerId: string }) {
+export function PlayerPosition({
+  playerId,
+  closedSeasonId,
+}: {
+  readonly playerId: string;
+  /** Null : la saison en cours. */
+  readonly closedSeasonId: string | null;
+}) {
   const { t } = useI18n();
-  const loaded = useLoaded(loadLeaderboard, null);
+  const loaded = useLoaded(loadRanked, closedSeasonId);
 
   return (
     <LoadArea
@@ -31,7 +46,9 @@ export function PlayerPosition({ playerId }: { readonly playerId: string }) {
       onRetry={loaded.retry}
       loading={<EmptyBlock size="small" />}
     >
-      {loaded.status === 'ready' && <Position entries={loaded.data.entries} playerId={playerId} />}
+      {loaded.status === 'ready' && (
+        <Position entries={loaded.data} playerId={playerId} closedSeasonId={closedSeasonId} />
+      )}
     </LoadArea>
   );
 }
@@ -39,16 +56,24 @@ export function PlayerPosition({ playerId }: { readonly playerId: string }) {
 function Position({
   entries,
   playerId,
+  closedSeasonId,
 }: {
   readonly entries: readonly LeaderboardPlayer[];
   readonly playerId: string;
+  readonly closedSeasonId: string | null;
 }) {
   const { t } = useI18n();
 
   // Le rang, les voisins et la moyenne viennent du domaine ; la page les affiche.
-  const position = leaderboardPosition(entries, playerId);
+  const position = seasonPosition(entries, playerId, { isClosed: closedSeasonId !== null });
   if (position === null) {
-    return <p className="pp-message">{t('position.unranked', { n: LEADERBOARD_MIN_GAMES })}</p>;
+    return (
+      <p className="pp-message">
+        {t(closedSeasonId === null ? 'position.unranked' : 'position.unranked.closed', {
+          n: LEADERBOARD_MIN_GAMES,
+        })}
+      </p>
+    );
   }
 
   const above = entries.find((entry) => entry.playerId === position.aboveId);
@@ -60,12 +85,12 @@ function Position({
       </Row>
       {above && (
         <Row label={t('position.above')}>
-          <Neighbour player={above} />
+          <Neighbour player={above} closedSeasonId={closedSeasonId} />
         </Row>
       )}
       {below && (
         <Row label={t('position.below')}>
-          <Neighbour player={below} />
+          <Neighbour player={below} closedSeasonId={closedSeasonId} />
         </Row>
       )}
       <Row label={t('position.tierAverage')}>{position.tierAverage}</Row>
@@ -82,11 +107,23 @@ function Row({ label, children }: { readonly label: string; readonly children: R
   );
 }
 
-function Neighbour({ player }: { readonly player: LeaderboardPlayer }) {
+/** Un voisin de classement : son lien reste dans la saison du classement. */
+function Neighbour({
+  player,
+  closedSeasonId,
+}: {
+  readonly player: LeaderboardPlayer;
+  readonly closedSeasonId: string | null;
+}) {
   return (
     <>
       <PlayerName nickname={player.nickname}>
-        <Link to={`/player/${player.playerId}`}>{player.nickname}</Link>
+        {/* Un joueur archivé n'a plus de page. */}
+        {player.archived ? (
+          player.nickname
+        ) : (
+          <Link to={playerPath(player.playerId, closedSeasonId)}>{player.nickname}</Link>
+        )}
       </PlayerName>
       <span className="pp-neighbour-rating">· {player.rating}</span>
     </>

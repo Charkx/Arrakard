@@ -42,8 +42,8 @@ La seconde commande demande le réseau et le navigateur de Playwright
 si une page déborde. Ses captures se regardent avant d'être commitées.
 
 Le blason et le nom sont copiés de `frontend/public/brand/`. Son menu a cinq liens, la cible :
-« Équipes » arrivera sur le site avec #291. Le ciel étoilé derrière les bannières n'y est pas encore :
-il viendra avec leurs pages (#290, #291, #292 et #295).
+« Équipes » arrivera sur le site avec #291. Le ciel étoilé derrière les bannières n'y est pas : le
+site l'a déjà pour un événement (#292) et une équipe (#291), il viendra avec les pages de #290 et #295.
 
 ## Quelle capture suivre
 

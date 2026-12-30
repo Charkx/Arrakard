@@ -10,7 +10,10 @@ export interface TitleMatch extends FinalGame {
 }
 
 /** Un titre gagné (glossaire) : l'édition d'où il vient. */
-export type PlayerTitle = StoryEdition;
+export interface PlayerTitle extends StoryEdition {
+  /** L'équipe permanente avec qui il l'a gagné ; null avec une équipe d'un soir. */
+  readonly teamTag: string | null;
+}
 
 /** Un événement externe déjà passé dont le joueur était un participant. */
 export interface AttendedEdition extends StoryEdition {
@@ -35,17 +38,19 @@ export function playerTitles(
   const played = [...Map.groupBy(games, ({ editionId }) => editionId)].flatMap(
     ([editionId, own]) => {
       const winner = editionWinner(matchesOf.get(editionId) ?? []);
-      return winner !== null && own.some((game) => isPlayedFor(winner, game, teams))
-        ? own.slice(0, 1)
-        : [];
+      const game = own.find((g) => winner !== null && isPlayedFor(winner, g, teams));
+      return game === undefined
+        ? []
+        : toTitle(game, permanentTeamIn(teams, game, game.team)?.tag ?? null);
     },
   );
-  return [...played, ...attended.filter(({ arrakisWon }) => arrakisWon)]
-    .map(toTitle)
-    .sort(
-      (a, b) =>
-        compareStrings(b.editionDate, a.editionDate) || compareStrings(b.editionId, a.editionId),
-    );
+  const external = attended
+    .filter(({ arrakisWon }) => arrakisWon)
+    .map((edition) => toTitle(edition, null));
+  return [...played, ...external].sort(
+    (a, b) =>
+      compareStrings(b.editionDate, a.editionDate) || compareStrings(b.editionId, a.editionId),
+  );
 }
 
 /**
@@ -63,9 +68,13 @@ function isPlayedFor(
   return team !== undefined && permanentTeamIn(teams, game, game.team) === team;
 }
 
-const toTitle = ({ editionId, editionType, editionDate, seasonId }: StoryEdition): PlayerTitle => ({
+const toTitle = (
+  { editionId, editionType, editionDate, seasonId }: StoryEdition,
+  teamTag: string | null,
+): PlayerTitle => ({
   editionId,
   editionType,
   editionDate,
   seasonId,
+  teamTag,
 });

@@ -14,6 +14,7 @@ const TITLE: PlayerTitle = {
   editionType: 'tournament',
   editionDate: '2026-03-01',
   seasonId: 's1',
+  teamTag: null,
 };
 
 /** Toute une carrière, sauf si le test dit le contraire. */

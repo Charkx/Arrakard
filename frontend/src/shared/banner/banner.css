@@ -67,15 +67,12 @@
 .ak-sky {
   --star: color-mix(in srgb, var(--ink) 80%, transparent);
   --star-far: color-mix(in srgb, var(--accent) 45%, transparent);
+  --sky-middle: var(--surface-raised);
+  --sky-end: color-mix(in srgb, var(--brand-violet-button) 70%, var(--surface));
   background:
     radial-gradient(circle at 18% 22%, var(--star) 0 1px, transparent 1.5px) 0 0 / 331px 287px,
     radial-gradient(circle at 71% 64%, var(--star) 0 1px, transparent 1.5px) 40px 30px / 419px 353px,
     radial-gradient(circle at 42% 81%, var(--star-far) 0 0.8px, transparent 1.3px) 0 0 / 257px 211px,
     radial-gradient(circle at 86% 12%, var(--star-far) 0 0.8px, transparent 1.3px) 0 0 / 173px 149px,
-    linear-gradient(
-      120deg,
-      var(--surface),
-      var(--surface-raised) 55%,
-      color-mix(in srgb, var(--brand-violet-button) 70%, var(--surface))
-    );
+    linear-gradient(120deg, var(--surface), var(--sky-middle) 55%, var(--sky-end));
 }

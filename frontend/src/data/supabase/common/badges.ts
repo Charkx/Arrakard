@@ -2,6 +2,7 @@ import { givesBadges, type BadgeKind, type EditionType } from '@arrakis/backend/
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { BadgeWinView } from '../../../features/player/player.ts';
 import { todayInParis } from '../../../shared/today.ts';
+import { allRows } from './api.ts';
 
 /** Une ligne de la vue `player_badges_view` (migration 20261225110000_player_badges.sql). */
 interface PlayerBadgeViewRow {
@@ -18,10 +19,7 @@ interface PlayerBadgeViewRow {
   readonly season_id?: string | null;
 }
 
-/**
- * Les badges déjà gagnés par un joueur, une ligne par édition ; undefined s'ils ne se lisent pas.
- * Un joueur par lecture : ensemble, ils dépasseraient les 1000 lignes de l'API.
- */
+/** Les badges déjà gagnés par un joueur, une ligne par édition ; undefined s'ils ne se lisent pas. */
 export async function loadBadgeWins(
   client: PostgrestClient,
   playerId: string,
@@ -31,25 +29,41 @@ export async function loadBadgeWins(
     .select('*')
     .eq('player_id', playerId)
     .overrideTypes<PlayerBadgeViewRow[], { merge: false }>();
-  return data?.filter(isAlreadyWon).map((row) => ({
-    kind: row.kind,
-    count: row.count,
-    editionId: row.edition_id,
-    editionName: row.edition_name,
-    editionDate: row.edition_date,
-    seasonId: row.season_id ?? null,
-  }));
+  return data?.filter(isAlreadyWon).map(toWin);
 }
 
-/** Les badges de plusieurs joueurs ; sans ceux dont la lecture a échoué. */
+const toWin = (row: PlayerBadgeViewRow): BadgeWinView => ({
+  kind: row.kind,
+  count: row.count,
+  editionId: row.edition_id,
+  editionName: row.edition_name,
+  editionType: row.edition_type,
+  editionDate: row.edition_date,
+  seasonId: row.season_id ?? null,
+});
+
+/**
+ * Les badges de plusieurs joueurs, lus ensemble : une page de cartes ferait sinon une lecture par
+ * carte. Aucun joueur s'ils ne se lisent pas.
+ */
 export async function loadBadgeWinsOf(
   client: PostgrestClient,
   playerIds: readonly string[],
 ): Promise<ReadonlyMap<string, readonly BadgeWinView[]>> {
-  const all = await Promise.all(
-    playerIds.map(async (id) => ({ id, wins: await loadBadgeWins(client, id) })),
-  );
-  return new Map(all.flatMap(({ id, wins }) => (wins ? [[id, wins] as const] : [])));
+  const rows = await allRows((from, to) =>
+    client
+      .from('player_badges_view')
+      .select('*')
+      .in('player_id', playerIds)
+      .order('player_id')
+      .order('kind')
+      .order('edition_id')
+      .range(from, to)
+      .overrideTypes<(PlayerBadgeViewRow & { player_id: string })[], { merge: false }>(),
+  ).catch(() => null);
+  if (rows === null) return new Map();
+  const wins = Map.groupBy(rows.filter(isAlreadyWon), (row) => row.player_id);
+  return new Map(playerIds.map((id) => [id, (wins.get(id) ?? []).map(toWin)]));
 }
 
 const isAlreadyWon = (row: PlayerBadgeViewRow): boolean =>

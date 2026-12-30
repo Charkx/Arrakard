@@ -3,12 +3,13 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import { seriesPlace } from '../../shared/matchup/series-place.ts';
 import type { SheetTeams } from './commentator-sheet.ts';
 import { Sentence } from './Sentence.tsx';
 
 /** Les confrontations des deux équipes (glossaire), de la plus récente à la plus ancienne. */
-export function PastMatchups({
-  headToHead: { neverMet, wins, matchups },
+export function PastSeriesList({
+  headToHead: { neverMet, wins, series },
   teams,
   unread,
 }: {
@@ -37,18 +38,17 @@ export function PastMatchups({
               })}
             />
           </p>
-          <ol className="cs-matchups">
-            {matchups.map((matchup, i) => {
-              const when = matchup.isFinal
-                ? t('edition.final')
-                : matchup.matchday !== null && t('edition.matchday', { n: matchup.matchday });
+          <ol className="cs-series">
+            {series.map((one, i) => {
+              const about = [
+                one.editionName,
+                seriesPlace(t, one.editionType, one),
+                one.winner === null && t('history.unfinished'),
+              ];
               return (
                 <li key={i}>
-                  <MatchupTeams score={{ ...matchup, teams: [a.name, b.name] }} colors={teams} />
-                  <MatchupNote
-                    about={[matchup.editionName, when].filter(Boolean).join(' · ')}
-                    games={[]}
-                  />
+                  <MatchupTeams score={{ ...one, teams: [a.name, b.name] }} colors={teams} />
+                  <MatchupNote about={about.filter(Boolean).join(' · ')} games={[]} />
                 </li>
               );
             })}

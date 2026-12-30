@@ -1,6 +1,6 @@
 # 0081 — L'histoire d'un joueur se calcule à la lecture
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -81,6 +81,12 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 
 - Aucune migration, aucun recalcul : une correction de match se voit au prochain chargement.
 - La page lit plus de lignes : les dix joueurs de chacun de ses matchs, page par page au-delà de 1 000.
+
+  > **Complément du 2026-12-30.** La page lit tous les matchs de ses éditions, pas seulement les siens :
+  > un titre demande la finale, et un remplaçant peut en être absent. Lire à part ses matchs et les
+  > finales ferait deux lectures, et mettrait une centaine d'identifiants dans l'adresse. Seuls les dix
+  > joueurs de ses matchs sont gardés.
+
 - Un match annulé ou un forfait n'a pas de performance : il ne donne ni titre, ni rencontre, ni
   victoire ([ADR 0064](0064-match-annule-et-forfait.md)).
 - Après une fusion, les matchs du profil absorbé comptent pour le profil conservé, sans code en plus.

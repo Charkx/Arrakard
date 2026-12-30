@@ -2,6 +2,7 @@ import { OFFICIAL_SCORING } from '@arrakis/backend/domain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabaseConfig } from '#src/data/supabase-config.ts';
 import { supabaseSource } from '#src/data/supabase-source.ts';
+import { teamPast } from '#src/features/team/team.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -336,7 +337,7 @@ describe('lire les couleurs des équipes', () => {
   });
 });
 
-describe('lire les équipes du classement et de la galerie', () => {
+describe('lire les équipes du classement', () => {
   const active = { seasons: [{ id: 's-1', name: 'Saison 3', planned_end_date: null }] };
   const teams = [
     { id: 't-1', tag: 'PHA', name: 'Phares', color: null, divisions: [], archived_at: null },
@@ -349,25 +350,24 @@ describe('lire les équipes du classement et de la galerie', () => {
     divisions: [],
     archived: false,
   };
-  const pages = [
-    ['le classement', () => supabaseSource().loadLeaderboard()],
-    ['la galerie', () => supabaseSource().loadGallery()],
-  ] as const;
 
-  it.each(pages)('%s : les équipes sont lues, pour mener à leur page', async (_page, load) => {
+  it('sont lues, pour mener à leur page', async () => {
     serveEdition({}, { ...active, teams });
 
-    expect(await load()).toMatchObject({ seasonName: 'Saison 3', teamColors: [phares] });
+    expect(await supabaseSource().loadLeaderboard()).toMatchObject({
+      seasonName: 'Saison 3',
+      teamColors: [phares],
+    });
   });
 
-  it.each(pages)(
-    '%s : la page reste entière si les équipes ne se lisent pas',
-    async (_page, load) => {
-      serveEdition({}, { ...active, teams: 'fails' });
+  it('manquent sans vider la page si elles ne se lisent pas', async () => {
+    serveEdition({}, { ...active, teams: 'fails' });
 
-      expect(await load()).toMatchObject({ seasonName: 'Saison 3', teamColors: [] });
-    },
-  );
+    expect(await supabaseSource().loadLeaderboard()).toMatchObject({
+      seasonName: 'Saison 3',
+      teamColors: [],
+    });
+  });
 });
 
 describe('lire le barème d’une édition', () => {
@@ -734,7 +734,6 @@ describe('lire le dernier récap pour l’accueil', () => {
       final: { winner: 'Demacia', loser: 'Targon', wins: 2, losses: 1 },
       eventMvp: { playerId: 'p-1', nickname: 'Hauban' },
       eventMvpRole: 'JGL',
-      tierChangeCount: 3,
       newcomerCount: 1,
     });
     expect(last?.risers.map((r) => r.playerId)).toEqual(['p-a', 'p-b']);
@@ -891,35 +890,231 @@ describe('lire le champion d’un ancien match, écrit autrement (ADR 0071)', ()
   });
 });
 
-describe('lire la portée de saison des matchs d’un joueur', () => {
+describe('lire les saisons d’un joueur', () => {
   const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
-  /** La portée de chaque match, selon la saison de son édition. */
-  const scopes = async (activeSeasonId: string | null, seasonIds: readonly (string | null)[]) => {
-    serveEdition(
+  const seasons = [
+    { id: 's-1', name: 'Saison 1', year: 2025, status: 'closed' },
+    { id: 's-3', name: 'Saison 3', year: 2026, status: 'open' },
+    { id: 's-2', name: 'Saison 2', year: 2026, status: 'closed' },
+  ];
+  const aRating = (season_id: string, rating: number) => ({
+    season_id,
+    dominant_role: 'JGL',
+    rating,
+    tier: 'silver',
+    kda: '3.50',
+    breakdown: { games: 3 },
+  });
+  const aPlayed = (edition_id: string, season_id: string | null, champion: string) => ({
+    match_id: `${edition_id}-${champion}`,
+    edition_id,
+    season_id,
+    champion,
+    result: 'win',
+    kills: 1,
+    deaths: 1,
+    assists: 1,
+  });
+  const read = async (views: Parameters<typeof serveEdition>[1]) => {
+    const asked = serveEdition(
       {},
-      {
-        player_profile_view: [{ player_id: PLAYER_ID, season_id: activeSeasonId, rating: null }],
-        player_matches_view: seasonIds.map((season_id) => ({ season_id, champion: 'Ornn' })),
-      },
+      { player_profile_view: [{ player_id: PLAYER_ID, season_id: 's-3' }], seasons, ...views },
     );
     const page = await supabaseSource().loadPlayer(PLAYER_ID);
-    return page && 'matches' in page ? page.matches.map((m) => m.seasonScope) : null;
+    if (page === null || 'mergedInto' in page) throw new Error('Le joueur a une page.');
+    return { page, asked };
   };
 
-  it('distingue la saison active, une saison clôturée et hors saison', async () => {
-    expect(await scopes('s-3', ['s-3', 's-2', null])).toEqual(['active', 'closed', 'offSeason']);
+  it('ne donne que celles où il a une note, de la plus récente à la première', async () => {
+    const { page, asked } = await read({
+      player_season_ratings: [aRating('s-1', 71), aRating('s-3', 80)],
+    });
+
+    expect(page.seasons.map(({ name, rating }) => [name, rating.rating])).toEqual([
+      ['Saison 3', 80],
+      ['Saison 1', 71],
+    ]);
+    expect(asked.get('player_season_ratings')?.get('player_id')).toBe(`eq.${PLAYER_ID}`);
   });
 
-  it('donne la saison du profil, pour savoir de quelle saison est sa note', async () => {
-    serveEdition({}, { player_profile_view: [{ player_id: PLAYER_ID, season_id: 's-3' }] });
+  it('compte les éditions et les champions d’une saison sur ses matchs, sous leur nom officiel', async () => {
+    const { page } = await read({
+      player_season_ratings: [aRating('s-1', 71)],
+      player_matches_view: [
+        aPlayed('e-1', 's-1', "Kai'sa"),
+        aPlayed('e-1', 's-1', 'Ahri'),
+        aPlayed('e-2', 's-1', "Kai'Sa"),
+        aPlayed('e-3', 's-3', 'Zyra'),
+      ],
+    });
 
-    expect(await supabaseSource().loadPlayer(PLAYER_ID)).toMatchObject({
-      profile: { seasonId: 's-3' },
+    expect(page.seasons[0]?.rating).toMatchObject({
+      kda: 3.5,
+      editionsPlayed: 2,
+      topChampions: ["Kai'Sa", 'Ahri'],
     });
   });
 
-  it('entre deux saisons, aucun match n’est dans la saison active', async () => {
-    expect(await scopes(null, ['s-3', null])).toEqual(['closed', 'offSeason']);
+  it('dit de quelle saison est chaque match, ou qu’il est hors saison', async () => {
+    const { page } = await read({
+      player_matches_view: [aPlayed('e-1', 's-1', 'Ahri'), aPlayed('e-2', null, 'Ahri')],
+    });
+
+    expect(page.profile.seasonId).toBe('s-3');
+    expect(page.matches.map((match) => match.seasonId)).toEqual(['s-1', null]);
+  });
+});
+
+describe('lire l’histoire d’un joueur (ADR 0081)', () => {
+  const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
+  const seasons = [
+    { id: 's-1', name: 'Saison 1', year: 2025, status: 'closed' },
+    { id: 's-3', name: 'Saison 3', year: 2026, status: 'open' },
+  ];
+  const aPlayed = (match_id: string, edition_id: string, overrides: Row = {}) => ({
+    match_id,
+    edition_id,
+    edition_name: `Édition ${edition_id}`,
+    edition_type: 'inhouse',
+    edition_date: '2026-11-21',
+    season_id: 's-3',
+    team: 'Zaun',
+    champion: 'Vi',
+    result: 'win',
+    ...overrides,
+  });
+  const aLine = (match_id: string, edition_id: string, player_id: string, overrides: Row = {}) => ({
+    match_id,
+    edition_id,
+    match_number: 1,
+    is_final: true,
+    winner_team: 'Zaun',
+    side: 'A',
+    player_id,
+    nickname: player_id === PLAYER_ID ? 'Lanterne' : 'Vigie',
+    role: 'JGL',
+    result: 'win',
+    ...overrides,
+  });
+  const views = {
+    player_profile_view: [{ player_id: PLAYER_ID, season_id: 's-3' }],
+    seasons,
+    player_matches_view: [aPlayed('m-1', 'e-1')],
+    edition_matches_view: [aLine('m-1', 'e-1', PLAYER_ID), aLine('m-1', 'e-1', 'p-vigie')],
+  };
+  const load = async () => {
+    const page = await supabaseSource().loadPlayer(PLAYER_ID);
+    if (page === null || 'mergedInto' in page) throw new Error('Le joueur a une page.');
+    return page;
+  };
+  const read = async (overrides: Parameters<typeof serveEdition>[1] = {}) => {
+    const asked = serveEdition({}, { ...views, ...overrides });
+    return { page: await load(), asked };
+  };
+
+  it('donne ses titres, même quand la finale s’est jouée sans lui', async () => {
+    const { page, asked } = await read({
+      edition_matches_view: [
+        aLine('m-1', 'e-1', PLAYER_ID, { is_final: false }),
+        aLine('m-2', 'e-1', 'p-vigie', { match_number: 2 }),
+      ],
+    });
+
+    expect(page.story?.titles).toEqual([
+      { editionId: 'e-1', name: 'Édition e-1', seasonId: 's-3', teamTag: null },
+    ]);
+    expect(asked.get('edition_matches_view')?.get('edition_id')).toBe('in.(e-1)');
+  });
+
+  it('compte un événement externe gagné, que dit son badge « Champion »', async () => {
+    const badge = {
+      kind: 'champion',
+      count: 1,
+      edition_id: 'e-lan',
+      edition_name: 'LAN d’été',
+      edition_type: 'external_lan',
+      edition_date: '2026-07-11',
+      closed_at: null,
+      season_id: null,
+    };
+    const { page } = await read({
+      player_badges_view: [
+        badge,
+        { ...badge, kind: 'attendee', edition_id: 'e-perdu' },
+        // Un tournoi joué se compte par sa finale, pas une deuxième fois par son badge.
+        { ...badge, edition_id: 'e-1', edition_name: 'Édition e-1', edition_type: 'tournament' },
+      ],
+    });
+
+    expect(page.story?.titles.map(({ name }) => name)).toEqual(['Édition e-1', 'LAN d’été']);
+  });
+
+  it('ne donne les dix joueurs que de ses matchs', async () => {
+    const { page } = await read({
+      edition_matches_view: [...views.edition_matches_view, aLine('m-2', 'e-1', 'p-vigie')],
+    });
+
+    expect(page.story?.lineups).toEqual([
+      {
+        matchId: 'm-1',
+        side: 'A',
+        playerId: PLAYER_ID,
+        nickname: 'Lanterne',
+        role: 'JGL',
+        result: 'win',
+      },
+      expect.objectContaining({ matchId: 'm-1', nickname: 'Vigie' }),
+    ]);
+  });
+
+  it('lit la suite quand l’API coupe la réponse à 1000 lignes', async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) => aLine('m-1', 'e-1', `p-${String(i)}`));
+    serveEdition({}, views);
+    const others = globalThis.fetch;
+    const orders: (string | null)[] = [];
+    vi.stubGlobal('fetch', (input: string | URL) => {
+      const { pathname, searchParams } = new URL(input);
+      if (!pathname.endsWith('/edition_matches_view')) return others(input);
+      orders.push(searchParams.get('order'));
+      const from = Number(searchParams.get('offset') ?? 0);
+      return Promise.resolve(Response.json(rows.slice(from, from + 1000)));
+    });
+
+    expect((await load()).story?.lineups).toHaveLength(1001);
+    expect(orders).toEqual(Array(2).fill('match_id.asc,line.asc,side.asc'));
+  });
+
+  it('garde la page quand ces matchs ou le classement ne se lisent pas', async () => {
+    const { page } = await read({
+      edition_matches_view: 'fails',
+      leaderboard_view: 'fails',
+      player_season_ratings: [{ season_id: 's-3', rating: 80 }],
+    });
+
+    expect(page.matches).toHaveLength(1);
+    expect(page.story).toBeUndefined();
+    expect(page.seasons[0]?.ranking).toBeUndefined();
+  });
+
+  it.each([
+    ['garde les archivés au rang d’une saison close', 's-1', { rank: 2, rankedCount: 2 }],
+    ['les retire du rang de la saison en cours', 's-3', { rank: 1, rankedCount: 1 }],
+  ])('%s', async (_case, season_id, position) => {
+    const ranked = { games: 5, winrate: 50, kda: '3', tier: 'gold' };
+    const { page, asked } = await read({
+      player_season_ratings: [{ season_id, rating: 80 }],
+      leaderboard_view: [
+        { ...ranked, player_id: PLAYER_ID, nickname: 'Lanterne', rating: 80, archived: false },
+        { ...ranked, player_id: 'p-vigie', nickname: 'Vigie', rating: 90, archived: true },
+      ],
+    });
+
+    expect(page.seasons[0]?.ranking?.position).toMatchObject(position);
+    expect(page.seasons[0]?.ranking?.players.get('p-vigie')).toEqual({
+      tier: 'gold',
+      archived: true,
+    });
+    expect(asked.get('leaderboard_view')?.get('season_id')).toBe(`eq.${season_id}`);
   });
 });
 
@@ -982,22 +1177,120 @@ describe('lire la page d’une équipe', () => {
     { tag: 'PHA', name: 'Phares', color: null, divisions: ['div1'], archived_at: null },
   ];
 
-  it('donne son roster sans les joueurs archivés, et ses matchs avec leur saison', async () => {
-    const aStint = (playerId: string, archived: boolean) => ({
-      player_id: playerId,
-      status: 'starter',
-      players: { nickname: playerId, archived },
+  /** Un match de la ligue `edition`, joué par une équipe de la page et par une autre. */
+  const aMatch = (id: string, edition = 'e-1') => ({
+    team_matches_view: { match_id: id, edition_id: edition, season_id: 's-2', won: true },
+    edition_matches_view: (['A', 'B'] as const).map((side) => ({
+      match_id: id,
+      winner_team: 'PHA',
+      line: 0,
+      side,
+      player_id: side === 'A' ? 'p-parti' : 'p-adverse',
+      nickname: side,
+      team: side === 'A' ? 'PHA' : 'MAR',
+      role: 'TOP',
+      champion: 'MonkeyKing',
+      result: side === 'A' ? 'win' : 'loss',
+      duration_seconds: 1800,
+    })),
+  });
+  const LEAGUE_ROW = { edition_id: 'e-1', type: 'league_div1', season_name: 'Saison 2' };
+  const aStint = (playerId: string, archived: boolean) => ({
+    player_id: playerId,
+    status: 'starter',
+    players: { nickname: playerId, archived },
+  });
+
+  it('donne ses matchs avec leur saison, leur sorte d’édition et leurs joueurs', async () => {
+    const own = aMatch('m-1');
+    const asked = serveEdition(LEAGUE_ROW, {
+      teams,
+      team_matches_view: [own.team_matches_view],
+      // Un match de la même ligue entre deux autres équipes ne la regarde pas.
+      edition_matches_view: [...own.edition_matches_view, ...aMatch('m-2').edition_matches_view],
+      players: [{ id: 'p-parti' }],
     });
+
+    const page = await supabaseSource().loadTeam(EDITION_ID);
+
+    expect(page?.matches).toMatchObject([
+      {
+        matchId: 'm-1',
+        editionType: 'league_div1',
+        seasonId: 's-2',
+        seasonName: 'Saison 2',
+        durationSeconds: 1800,
+        won: true,
+        teamA: 'PHA',
+        teamB: 'MAR',
+        performances: [
+          { playerId: 'p-parti', team: 'PHA', role: 'TOP', champion: 'Wukong', result: 'win' },
+          { playerId: 'p-adverse', team: 'MAR', result: 'loss' },
+        ],
+      },
+    ]);
+    expect(page?.hiddenPlayerIds).toEqual(new Set(['p-parti']));
+    // Dix lignes par match : cette lecture se fait page par page.
+    expect(asked.get('edition_matches_view')?.get('limit')).toBe('1000');
+  });
+
+  it('donne le palier des joueurs notés, sauf des archivés, qui n’ont plus de carte', async () => {
+    serveEdition(
+      {},
+      {
+        teams,
+        seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: null }],
+        leaderboard_view: [
+          { player_id: 'p-vigie', tier: 'gold', archived: false },
+          { player_id: 'p-parti', tier: 'elite', archived: true },
+        ],
+      },
+    );
+
+    const page = await supabaseSource().loadTeam(EDITION_ID);
+
+    expect(page?.tiers).toEqual(new Map([['p-vigie', 'gold']]));
+  });
+
+  it('compte parmi ses anciens joueurs un archivé dont le passage dure encore', async () => {
+    const own = aMatch('m-1');
+    serveEdition(LEAGUE_ROW, {
+      teams,
+      team_memberships: [aStint('p-parti', true)],
+      team_matches_view: [own.team_matches_view],
+      edition_matches_view: own.edition_matches_view,
+    });
+
+    const page = await supabaseSource().loadTeam(EDITION_ID);
+
+    expect(page && teamPast(page).formerPlayers.map(({ playerId }) => playerId)).toEqual([
+      'p-parti',
+    ]);
+  });
+
+  it.each([
+    ['ses joueurs ne se lisent pas', { edition_matches_view: 'fails' as const }],
+    ['un match n’a aucun joueur', { edition_matches_view: [] }],
+    ['l’édition d’un match manque', { edition_page_view: [] }],
+  ])('échoue quand %s : la page ne croit pas son passé vide', async (_case, missing) => {
+    const own = aMatch('m-1');
+    serveEdition(LEAGUE_ROW, {
+      teams,
+      team_matches_view: [own.team_matches_view],
+      edition_matches_view: own.edition_matches_view,
+      ...missing,
+    });
+
+    await expect(supabaseSource().loadTeam(EDITION_ID)).rejects.toBeDefined();
+  });
+
+  it('donne son roster sans les joueurs archivés', async () => {
     serveEdition(
       {},
       {
         teams,
         seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: null }],
         team_memberships: [aStint('p-vigie', false), aStint('p-parti', true)],
-        team_matches_view: [
-          { match_id: 'm-1', season_id: 's-3', won: true },
-          { match_id: 'm-2', season_id: 's-2', won: false },
-        ],
       },
     );
 
@@ -1007,7 +1300,6 @@ describe('lire la page d’une équipe', () => {
     expect(page?.roster).toEqual([
       { playerId: 'p-vigie', nickname: 'p-vigie', status: 'starter', card: null },
     ]);
-    expect(page?.matches.map((match) => match.inActiveSeason)).toEqual([true, false]);
   });
 
   it('ne donne rien pour une adresse mal formée', async () => {
@@ -1053,11 +1345,12 @@ describe('lire la fiche de match de deux équipes', () => {
       { player_id: 'vigie', edition_id: 'e-1', edition_date: '2026-11-01', champion: 'Thresh' },
     ],
     team_matches_view: [
-      { team_id: PHA, match_id: 'm-1', edition_name: 'Ligue D2 #3', won: true },
-      { team_id: MAR, match_id: 'm-1', edition_name: 'Ligue D2 #3', won: false },
-      { team_id: MAR, match_id: 'm-2', edition_name: 'Ligue D2 #3', won: false },
+      { team_id: PHA, match_id: 'm-1', edition_id: 'e-1', edition_name: 'Ligue D2 #3', won: true },
+      { team_id: MAR, match_id: 'm-1', edition_id: 'e-1', edition_name: 'Ligue D2 #3', won: false },
+      { team_id: MAR, match_id: 'm-2', edition_id: 'e-1', edition_name: 'Ligue D2 #3', won: false },
     ],
     editions: [{ event_mvp_player_id: 'vigie' }, { event_mvp_player_id: 'vigie' }],
+    editions_view: [{ edition_id: 'e-1', type: 'league_div2' }],
   };
   const read = (
     views: Readonly<Record<string, readonly Row[] | 'fails'>> = {},
@@ -1108,6 +1401,32 @@ describe('lire la fiche de match de deux équipes', () => {
     ]);
   });
 
+  it('donne à chaque match la série et le type de son édition', async () => {
+    const [match] = VIEWS.team_matches_view;
+    const series = { series_id: 's-1', round: null, best_of: 3, matchday: 2 };
+
+    const sheet = await read({ team_matches_view: [{ ...match, ...series }] }).sheet;
+
+    expect(sheet?.teams[0].matches).toMatchObject([
+      { editionType: 'league_div2', series: { id: 's-1', round: null, matchday: 2, bestOf: 3 } },
+    ]);
+  });
+
+  it('dit que les confrontations manquent si le type des éditions ne se lit pas', async () => {
+    const sheet = await read({ editions_view: 'fails' }).sheet;
+
+    expect(sheet).toMatchObject({ matchesUnread: true });
+  });
+
+  it('dit que les confrontations manquent si le type d’une seule de leurs éditions manque', async () => {
+    const [match] = VIEWS.team_matches_view;
+    const unknown = { ...match, match_id: 'm-3', edition_id: 'e-inconnue' };
+
+    const sheet = await read({ team_matches_view: [...VIEWS.team_matches_view, unknown] }).sheet;
+
+    expect(sheet).toMatchObject({ matchesUnread: true });
+  });
+
   it('ne lit que les titulaires actuels, la saison active et la communauté', async () => {
     const { asked, sheet } = read();
     await sheet;
@@ -1138,6 +1457,7 @@ describe('lire la fiche de match de deux équipes', () => {
       'player_matches_view',
       'team_matches_view',
       'editions',
+      'editions_view',
     ]) {
       expect([view, ...filters(view, 'organization_id')]).toEqual([view, 'eq.org-1']);
     }
@@ -1249,14 +1569,17 @@ describe('lire la frise d’un joueur (ADR 0056)', () => {
     return supabaseSource().loadPlayer(EDITION_ID);
   };
 
-  it('garde les étapes de la saison active', async () => {
+  it('donne les étapes de toutes ses saisons, chacune avec la sienne', async () => {
     const page = await read([
       { season_id: 's-2', publication_id: 'pub-1', edition_name: 'IH #1', rating: 70 },
       { season_id: 's-3', publication_id: 'pub-2', edition_name: 'IH #2', rating: 81 },
     ]);
 
     expect(page).toMatchObject({
-      timeline: [{ publicationId: 'pub-2', editionName: 'IH #2', rating: 81 }],
+      timeline: [
+        { seasonId: 's-2', publicationId: 'pub-1', editionName: 'IH #1', rating: 70 },
+        { seasonId: 's-3', publicationId: 'pub-2', editionName: 'IH #2', rating: 81 },
+      ],
     });
   });
 
@@ -1527,7 +1850,8 @@ describe('lire la page d’une saison', () => {
 });
 
 /** Un badge gagné, tel que la vue le donne. */
-const aBadgeRow = (kind: string, season_id: string | null, count = 1): Row => ({
+const aBadgeRow = (kind: string, season_id: string | null, count = 1, player_id = 'p-1'): Row => ({
+  player_id,
   kind,
   count,
   edition_id: `e-${String(season_id)}-${kind}`,
@@ -1598,25 +1922,53 @@ describe('lire les champions d’une saison pour ses cartes', () => {
     await expect(read('fails').details).rejects.toMatchObject({ code: 'PGRST205' });
   });
 
-  it('lit toutes les parties, au-delà des 1000 lignes que l’API rend à la fois', async () => {
-    const pages: (string | null)[] = [];
+  /** L'API ne rend jamais plus de 1 000 lignes à la fois ; ici, la 1 001e est à `p-2`. */
+  const readLong = (view: 'player_matches_view' | 'player_badges_view', rows: readonly Row[]) => {
+    const asked = new Map<string, URLSearchParams>();
     vi.stubGlobal('fetch', (input: string | URL) => {
       const { pathname, searchParams } = new URL(input);
-      if (!pathname.endsWith('player_matches_view')) return Promise.resolve(Response.json([]));
-      pages.push(searchParams.get('offset'));
-      return Promise.resolve(
-        Response.json(
-          pages.length === 1
-            ? Array.from({ length: 1000 }, () => played('p-1', 'Ornn'))
-            : [played('p-2', 'Lux')],
-        ),
-      );
+      const name = pathname.split('/').at(-1) ?? '';
+      asked.set(name, searchParams);
+      const from = Number(searchParams.get('offset') ?? 0);
+      return Promise.resolve(Response.json(name === view ? rows.slice(from, from + 1000) : []));
     });
+    return { asked, details: supabaseSource().loadSeasonCardDetails('s-2', ['p-1', 'p-2']) };
+  };
 
-    const details = await supabaseSource().loadSeasonCardDetails('s-2', ['p-1', 'p-2']);
+  it('lit les matchs au-delà des 1 000 premières lignes', async () => {
+    const { asked, details } = readLong('player_matches_view', [
+      ...Array.from({ length: 1000 }, () => played('p-1', 'Ornn')),
+      played('p-2', 'Lux'),
+    ]);
 
-    expect(details.get('p-2')?.champions).toEqual(['Lux']);
-    expect(pages).toEqual(['0', '1000']);
+    expect((await details).get('p-2')?.champions).toEqual(['Lux']);
+    // Sans ordre fixe, une ligne pourrait être sur deux pages, et une autre sur aucune.
+    expect(asked.get('player_matches_view')?.get('order')).toBe('match_id.asc,player_id.asc');
+  });
+
+  it('lit les badges au-delà des 1 000 premières lignes', async () => {
+    const { asked, details } = readLong('player_badges_view', [
+      ...Array.from({ length: 1000 }, () => aBadgeRow('lan', 's-2')),
+      aBadgeRow('champion', 's-2', 1, 'p-2'),
+    ]);
+
+    expect((await details).get('p-2')?.badges).toEqual([{ kind: 'champion', count: 1 }]);
+    expect(asked.get('player_badges_view')?.get('order')).toBe(
+      'player_id.asc,kind.asc,edition_id.asc',
+    );
+  });
+
+  it('lit d’un coup les badges de tous ces joueurs, et rend à chacun les siens', async () => {
+    const { asked, details } = read(
+      [],
+      ['p-1', 'p-2'],
+      [aBadgeRow('lan', 's-2'), aBadgeRow('champion', 's-2', 1, 'p-2')],
+    );
+
+    const found = await details;
+    expect(found.get('p-1')?.badges?.map(({ kind }) => kind)).toEqual(['lan']);
+    expect(found.get('p-2')?.badges?.map(({ kind }) => kind)).toEqual(['champion']);
+    expect(asked.get('player_badges_view')?.get('player_id')).toBe('in.(p-1,p-2)');
   });
 
   it('donne les badges gagnés dans cette saison, pas ceux d’une autre (ADR 0078)', async () => {
@@ -2295,5 +2647,144 @@ describe('lire les dix joueurs d’une partie de l’historique', () => {
     serveEdition({});
 
     expect(await supabaseSource().loadHistoryGame(GAME)).toBeNull();
+  });
+});
+
+/** Un joueur noté, tel que `gallery_view` le donne. */
+const aRatedRow = (player_id: string, rating: number, overrides: Row = {}): Row => ({
+  player_id,
+  nickname: player_id,
+  aliases: [],
+  dominant_role: 'MID',
+  rating,
+  tier: 'silver',
+  archived: false,
+  ...overrides,
+});
+/** Deux saisons : la 3 en cours, la 2 close ; et les joueurs notés de chacune. */
+const serveSeasons = (bySeason: Readonly<Record<string, readonly Row[]>>, others = {}) => {
+  const views: Readonly<Record<string, readonly Row[]>> = {
+    organizations: [{ id: 'org-1' }],
+    seasons: [
+      { id: 's-2', name: 'Saison 2', year: 2026, status: 'closed', start_date: '2026-01-05' },
+      { id: 's-3', name: 'Saison 3', year: 2026, status: 'open', start_date: '2026-09-01' },
+    ],
+    ...others,
+  };
+  vi.stubGlobal('fetch', (input: string | URL) => {
+    const { pathname, searchParams } = new URL(input);
+    const view = pathname.split('/').at(-1) ?? '';
+    const season = searchParams.get('season_id')?.replace('eq.', '') ?? '';
+    const rows = (view === 'gallery_view' ? bySeason[season] : views[view]) ?? [];
+    const shown =
+      searchParams.get('archived') === 'eq.false' ? rows.filter((r) => !r.archived) : rows;
+    return Promise.resolve(Response.json(shown));
+  });
+};
+
+describe('lire ce que trouve la recherche rapide', () => {
+  it('donne à chaque joueur la note de la dernière saison où il a joué', async () => {
+    serveSeasons({
+      's-3': [aRatedRow('p-present', 80)],
+      's-2': [aRatedRow('p-present', 71), aRatedRow('p-absent', 86)],
+    });
+
+    const { players } = await supabaseSource().loadQuickSearch();
+
+    expect(players.map((p) => [p.playerId, p.seasonName, p.rating])).toEqual([
+      ['p-present', 'Saison 3', 80],
+      ['p-absent', 'Saison 2', 86],
+    ]);
+  });
+
+  it('laisse de côté un joueur archivé, qui n’a plus de carte publique', async () => {
+    serveSeasons({
+      's-3': [aRatedRow('p-parti', 80, { archived: true }), aRatedRow('p-present', 75)],
+    });
+
+    const { players } = await supabaseSource().loadQuickSearch();
+
+    expect(players.map((p) => p.playerId)).toEqual(['p-present']);
+  });
+
+  it('donne les équipes permanentes, avec les tags et les noms qu’elles ont portés', async () => {
+    const teams = [
+      {
+        id: 't-1',
+        tag: 'PHA',
+        name: 'Les Phares',
+        color: '#3fb8c9',
+        former_tags: ['FEU'],
+        former_names: ['Les Feux'],
+      },
+    ];
+    serveSeasons({}, { teams });
+
+    expect((await supabaseSource().loadQuickSearch()).teams).toEqual([
+      {
+        teamId: 't-1',
+        tag: 'PHA',
+        name: 'Les Phares',
+        color: '#3fb8c9',
+        formerNames: ['FEU', 'Les Feux'],
+      },
+    ]);
+  });
+
+  it('donne les éditions, avec leur date', async () => {
+    serveSeasons(
+      {},
+      { editions_view: [{ edition_id: 'e-1', name: 'Ligue D1 #2', date: '2026-10-03' }] },
+    );
+
+    expect((await supabaseSource().loadQuickSearch()).editions).toEqual([
+      { editionId: 'e-1', name: 'Ligue D1 #2', date: '2026-10-03' },
+    ]);
+  });
+});
+
+describe('lire la page Joueurs', () => {
+  it('range chaque joueur sous sa dernière saison, avec sa note d’alors', async () => {
+    serveSeasons({
+      's-3': [aRatedRow('p-present', 80)],
+      's-2': [aRatedRow('p-present', 71), aRatedRow('p-absent', 86)],
+    });
+
+    const { seasons } = await supabaseSource().loadGallery();
+
+    expect(
+      seasons.map(({ name, closed, players }) => [
+        name,
+        closed,
+        players.map((p) => [p.playerId, p.rating]),
+      ]),
+    ).toEqual([
+      ['Saison 3', false, [['p-present', 80]]],
+      ['Saison 2', true, [['p-absent', 86]]],
+    ]);
+  });
+
+  it('laisse de côté un joueur archivé', async () => {
+    serveSeasons({ 's-3': [aRatedRow('p-parti', 80, { archived: true }), aRatedRow('p-1', 75)] });
+
+    const { seasons } = await supabaseSource().loadGallery();
+
+    expect(seasons.flatMap(({ players }) => players.map((p) => p.playerId))).toEqual(['p-1']);
+  });
+
+  it('garde ses cartes si les équipes ne se lisent pas', async () => {
+    serveEdition(
+      {},
+      {
+        seasons: [{ id: 's-3', name: 'Saison 3', year: 2026, status: 'open' }],
+        gallery_view: [aRatedRow('p-1', 75)],
+        teams: 'fails',
+      },
+    );
+
+    expect(await supabaseSource().loadGallery()).toMatchObject({
+      seasons: [{ seasonId: 's-3', players: [{ playerId: 'p-1' }] }],
+      teamColors: [],
+    });
   });
 });

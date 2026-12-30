@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aLeaderboardPlayer } from '#support/domain/builders.ts';
-import { leaderboardPosition } from '#domain/leaderboard/position.ts';
+import { leaderboardPosition, seasonPosition } from '#domain/leaderboard/position.ts';
 
 describe('leaderboardPosition', () => {
   it('un joueur absent du classement n’y a pas de position', () => {
@@ -91,5 +91,28 @@ describe('leaderboardPosition', () => {
       tierAverage: 84,
     });
     expect(leaderboardPosition(players, 'archivé-haut')).toBeNull();
+  });
+});
+
+describe('seasonPosition', () => {
+  const players = [
+    aLeaderboardPlayer({ playerId: 'archivé', rating: 90, archived: true }),
+    aLeaderboardPlayer({ playerId: 'joueur', rating: 80 }),
+  ];
+
+  it('dans la saison en cours, laisse de côté les joueurs archivés', () => {
+    expect(seasonPosition(players, 'joueur', { isClosed: false })).toMatchObject({
+      rank: 1,
+      rankedCount: 1,
+      aboveId: null,
+    });
+  });
+
+  it('dans une saison close, les garde : ils y ont joué', () => {
+    expect(seasonPosition(players, 'joueur', { isClosed: true })).toMatchObject({
+      rank: 2,
+      rankedCount: 2,
+      aboveId: 'archivé',
+    });
   });
 });

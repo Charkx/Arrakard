@@ -4,10 +4,8 @@ import {
   isExternal,
   isOnePerPlayer,
   shownBadges,
-  type SeasonRewardRules,
 } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
-import type { GalleryData } from '../../features/gallery/gallery.ts';
 import type { LeaderboardData } from '../../features/leaderboard/leaderboard.ts';
 import type {
   PlayerSeasonReview,
@@ -21,69 +19,29 @@ import { todayInParis } from '../../shared/today.ts';
 import { allRows, organizationId } from './common/api.ts';
 import { loadBadgeWinsOf } from './common/badges.ts';
 import type { EditionPageRow } from './common/editions.ts';
-import { findActiveSeason } from './common/seasons.ts';
-import { loadEntries, toEntry, type LeaderboardViewRow } from './common/leaderboard.ts';
+import { findActiveSeason, loadSeasons, type SeasonRow } from './common/seasons.ts';
+import { loadEntries } from './common/leaderboard.ts';
 import { loadRewards } from './common/season-rewards.ts';
 import type { PlayerMatchViewRow } from './common/players.ts';
 import { loadTeamColors } from './common/teams.ts';
 
-/** La saison active de l'organisation du site, ses joueurs, et les équipes permanentes. */
-async function loadSeasonPlayers<Player>(
-  client: PostgrestClient,
-  slug: string,
-  loadPlayers: (seasonId: string) => Promise<readonly Player[]>,
-) {
-  // La saison et ses joueurs se lisent en même temps que l'organisation et ses
-  // équipes : un aller-retour de moins sur mobile. L'organisation reste vérifiée,
-  // pour qu'un slug faux soit une erreur et non une page vide.
-  const [{ seasonName, players }, teamColors] = await Promise.all([
-    findActiveSeason(client, slug).then(async (season) =>
-      season
-        ? { seasonName: season.name, players: await loadPlayers(season.id) }
-        : { seasonName: null, players: [] },
-    ),
-    organizationId(client, slug).then((organization) => loadTeamColors(client, organization)),
-  ]);
-  return { seasonName, players, teamColors };
-}
-
+/** Le classement de la saison active, et les équipes permanentes. */
 export async function loadLeaderboard(
   client: PostgrestClient,
   slug: string,
 ): Promise<LeaderboardData> {
-  const { players, ...season } = await loadSeasonPlayers(client, slug, (seasonId) =>
-    loadEntries(client, seasonId),
-  );
-  return { ...season, entries: players };
-}
-
-/** Une ligne de la vue `gallery_view` (migration 20261223040000_gallery.sql). */
-interface GalleryViewRow extends LeaderboardViewRow {
-  readonly aliases: readonly string[];
-}
-
-export async function loadGallery(client: PostgrestClient, slug: string): Promise<GalleryData> {
-  return loadSeasonPlayers(client, slug, async (seasonId) => {
-    const rows = await client
-      .from('gallery_view')
-      .select('*')
-      .eq('season_id', seasonId)
-      .overrideTypes<GalleryViewRow[], { merge: false }>();
-    if (rows.error) throw rows.error;
-    return rows.data.map((row) => ({ ...toEntry(row), aliases: row.aliases }));
-  });
-}
-
-interface SeasonRow {
-  readonly id: string;
-  readonly name: string;
-  readonly year: number;
-  readonly status: 'open' | 'closed';
-  readonly start_date?: string | null;
-  /** Peut manquer à la base en ligne. */
-  readonly planned_end_date?: string | null;
-  /** Peut manquer à la base en ligne : la règle n'y est alors pas appliquée. */
-  readonly reward_rules?: SeasonRewardRules | null;
+  // La saison et ses joueurs se lisent en même temps que l'organisation et ses
+  // équipes : un aller-retour de moins sur mobile. L'organisation reste vérifiée,
+  // pour qu'un slug faux soit une erreur et non une page vide.
+  const [season, teamColors] = await Promise.all([
+    findActiveSeason(client, slug).then(async (active) =>
+      active
+        ? { seasonName: active.name, entries: await loadEntries(client, active.id) }
+        : { seasonName: null, entries: [] },
+    ),
+    organizationId(client, slug).then((organization) => loadTeamColors(client, organization)),
+  ]);
+  return { ...season, teamColors };
 }
 
 export async function loadSeasonPage(
@@ -92,14 +50,7 @@ export async function loadSeasonPage(
   seasonId: string | null,
 ): Promise<SeasonPageData> {
   const organization = await organizationId(client, slug);
-  const rows = await client
-    .from('seasons')
-    .select('*')
-    .eq('organization_id', organization)
-    .overrideTypes<SeasonRow[], { merge: false }>();
-  if (rows.error) throw rows.error;
-
-  const seasons = rows.data.toSorted(compareLatestSeasonFirst).map(toSummary);
+  const seasons = (await loadSeasons(client, organization)).map(toSummary);
   const season = seasonId === null ? seasons[0] : seasons.find((s) => s.seasonId === seasonId);
   if (!season) {
     return {
@@ -166,16 +117,6 @@ async function loadSeasonEvents(
     next: next?.name ?? null,
   };
 }
-
-/**
- * La saison en cours d'abord, puis de la plus récente à la plus ancienne : par année, par
- * date de début (facultative), et par nom (« Saison 10 » après « Saison 9 »).
- */
-const compareLatestSeasonFirst = (a: SeasonRow, b: SeasonRow): number =>
-  Number(b.status === 'open') - Number(a.status === 'open') ||
-  b.year - a.year ||
-  (b.start_date ?? '').localeCompare(a.start_date ?? '') ||
-  b.name.localeCompare(a.name, 'fr', { numeric: true });
 
 const toSummary = (row: SeasonRow): SeasonSummary => ({
   seasonId: row.id,
