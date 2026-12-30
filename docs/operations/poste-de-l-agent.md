@@ -29,6 +29,9 @@ Avant de revenir sur `main`, l'avancer d'abord : `git fetch origin main:main`, p
 Deux sessions en même temps ne partagent pas le même dossier : la seconde prend une
 copie de travail (`git worktree add`).
 
+Un seul `pnpm screens` complet à la fois sur la machine. Pour quelques captures ciblées (`--grep`),
+chaque copie prend son port, sinon l'une teste le site de l'autre : `SCREENS_PORT=5211`.
+
 ## Base locale
 
 - Docker doit tourner. S'il est arrêté, `pnpm test:db` ne passe qu'en CI : le dire

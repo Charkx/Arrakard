@@ -55,8 +55,9 @@ const nearBottom = (page: Page) =>
 /** Le classement est affiché en entier. */
 const leaderboardReady = (page: Page) =>
   expect(page.getByRole('main').getByRole('link', { name: 'Lanterne' }).first()).toBeVisible();
-/** Le profil de Lanterne est affiché. */
-const profileReady = (page: Page) => expect(page.getByText('Les Phares').first()).toBeVisible();
+/** Le profil de Lanterne est affiché. Son titre : le nom de son équipe est aussi au classement. */
+const profileReady = (page: Page) =>
+  expect(page.getByRole('heading', { level: 1, name: 'Lanterne' })).toBeVisible();
 
 /** Du bas du classement au bas d'un profil : Retour puis Avancer y ramènent. */
 async function expectHeightsFoundAgain(page: Page, baseURL: string | undefined, address: string) {
@@ -130,15 +131,23 @@ for (const viewport of VIEWPORTS) {
       page,
       baseURL,
     }) => {
-      await openSite(page, baseURL, '/leaderboard?data=lente');
+      await openSite(page, baseURL, '/leaderboard?data=retenue');
       await leaderboardReady(page);
       await wheelTo(page, await nearBottom(page));
       await follow(page, 'Lanterne');
       await profileReady(page);
 
+      // Le chargement dure jusqu'à ce que le test le termine : une machine lente ne le rate pas.
+      await page.evaluate(() => {
+        document.documentElement.dataset.holdReads = '';
+      });
       await page.goBack();
       await expect(page.locator('.ak-loading')).toBeVisible();
       await wheelTo(page, 40);
+      await page.evaluate(() => {
+        delete document.documentElement.dataset.holdReads;
+        window.dispatchEvent(new Event('release-reads'));
+      });
       await leaderboardReady(page);
       await settled(page);
 
