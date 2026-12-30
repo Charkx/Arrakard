@@ -137,6 +137,29 @@ export function describePlayerContract(name: string, harness: () => CommandHarne
       expect((await seasonRatings(organizationId, SEASON_ID)).has(BRISE_ID)).toBe(false);
     });
 
+    it('après une fusion, le conservé ne garde qu’une récompense, et l’absorbé aucune', async () => {
+      const { services, seed, addPublishedMatch, seasonRewards } = harness();
+      const { organizationId, adminId } = await seed();
+      const actor = { userId: adminId, organizationId };
+      for (let game = 0; game < 5; game += 1) {
+        await addPublishedMatch(organizationId, LEAGUE_ID, BRISE_ID);
+      }
+      await executeCommand(services, actor, closeEdition, { editionId: OFF_SEASON_ID, version: 1 });
+      expect(await seasonRewards(organizationId, SEASON_ID)).toEqual([
+        ['seasonChampion', BRISE_ID],
+        ['mostEventMvps', ZEPHYR_ID],
+      ]);
+
+      await executeCommand(services, actor, mergePlayers, {
+        absorbedId: BRISE_ID,
+        keptId: ZEPHYR_ID,
+      });
+
+      expect(await seasonRewards(organizationId, SEASON_ID)).toEqual([
+        ['seasonChampion', ZEPHYR_ID],
+      ]);
+    });
+
     it('un simple membre ne fusionne pas de profils', async () => {
       const { services, seed, profile } = harness();
       const { organizationId, memberId } = await seed();

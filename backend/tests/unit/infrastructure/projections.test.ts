@@ -200,6 +200,7 @@ describe('toProjectionRows', () => {
           ratingAfter: 82,
         },
         { seasonId: SEASON_ID, kind: 'breakthrough', playerId: ZEPHYR_ID },
+        { seasonId: SEASON_ID, kind: 'mostGames', playerId: ZEPHYR_ID },
         { seasonId: SEASON_ID, kind: 'mostEventMvps', playerId: ZEPHYR_ID, titles: 3 },
         {
           seasonId: SEASON_ID,
@@ -215,6 +216,7 @@ describe('toProjectionRows', () => {
       { ...empty, kind: 'seasonChampion' },
       { ...empty, kind: 'mostImproved', rating_before: 68, rating_after: 82 },
       { ...empty, kind: 'breakthrough' },
+      { ...empty, kind: 'mostGames' },
       { ...empty, kind: 'mostEventMvps', titles: 3 },
       { ...empty, kind: 'bestDuo', partner_id: SIROCCO_ID, games: 6, wins: 5 },
     ]);
