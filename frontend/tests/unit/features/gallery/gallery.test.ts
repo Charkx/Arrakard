@@ -1,77 +1,65 @@
 import { describe, expect, it } from 'vitest';
 import { galleryGroups, type GalleryOptions } from '#src/features/gallery/gallery.ts';
-import { aGalleryPlayer } from '#support/site-data.ts';
+import { aGalleryPlayer, aGallerySeason } from '#support/site-data.ts';
 
-/** Les pseudos de chaque palier affiché, dans l'ordre. */
+/** Les pseudos de chaque saison affichée, dans l'ordre. */
 const shown = (
-  players: readonly ReturnType<typeof aGalleryPlayer>[],
+  seasons: readonly ReturnType<typeof aGallerySeason>[],
   options: GalleryOptions = {},
 ) =>
-  galleryGroups(players, options).map(({ tier, players: cards }) => [
-    tier,
-    cards.map((p) => p.nickname),
+  galleryGroups(seasons, options).map(({ name, players }) => [
+    name,
+    players.map((p) => p.nickname),
   ]);
 
-describe('les cartes de la galerie', () => {
-  it('se groupent par palier, du plus haut au plus bas, sans palier vide', () => {
-    const players = [
-      aGalleryPlayer({ nickname: 'Amarre', rating: 65, tier: 'bronze' }),
-      aGalleryPlayer({ nickname: 'Boussole', rating: 93, tier: 'elite' }),
-      aGalleryPlayer({ nickname: 'Cabestan', rating: 82, tier: 'gold' }),
-    ];
+/** Les pseudos affichés, dans une seule saison. */
+const cards = (players: readonly ReturnType<typeof aGalleryPlayer>[], options?: GalleryOptions) =>
+  shown([aGallerySeason({ players })], options).flatMap(([, nicknames]) => nicknames);
 
-    expect(shown(players)).toEqual([
-      ['elite', ['Boussole']],
-      ['gold', ['Cabestan']],
-      ['bronze', ['Amarre']],
+const TWO_SEASONS = [
+  aGallerySeason({ players: [aGalleryPlayer({ nickname: 'Amarre', role: 'MID' })] }),
+  aGallerySeason({
+    seasonId: 's-1',
+    name: 'Saison 1',
+    closed: true,
+    players: [aGalleryPlayer({ nickname: 'Vigie', role: 'JGL' })],
+  }),
+];
+
+describe('les cartes de la page Joueurs', () => {
+  it('se rangent par saison, de la plus récente à la plus ancienne', () => {
+    expect(shown(TWO_SEASONS)).toEqual([
+      ['Saison 3', ['Amarre']],
+      ['Saison 1', ['Vigie']],
     ]);
   });
 
-  it('se rangent comme le classement dans un palier : la note, puis son départage', () => {
+  it('se rangent comme le classement dans une saison : la note, puis son départage', () => {
     const players = [
       aGalleryPlayer({ nickname: 'Amarre', rating: 74, winrate: 50 }),
       aGalleryPlayer({ nickname: 'Boussole', rating: 74, winrate: 60 }),
       aGalleryPlayer({ nickname: 'Cabestan', rating: 78, winrate: 40 }),
     ];
 
-    expect(shown(players)).toEqual([['silver', ['Cabestan', 'Boussole', 'Amarre']]]);
+    expect(cards(players)).toEqual(['Cabestan', 'Boussole', 'Amarre']);
   });
 
-  it('comptent un joueur dès sa première partie, mais jamais un joueur archivé', () => {
-    const players = [
-      aGalleryPlayer({ nickname: 'Amarre', games: 1 }),
-      aGalleryPlayer({ nickname: 'Épave', archived: true }),
-    ];
-
-    expect(shown(players)).toEqual([['silver', ['Amarre']]]);
+  it('comptent un joueur dès sa première partie', () => {
+    expect(cards([aGalleryPlayer({ nickname: 'Mousse', games: 1 })])).toEqual(['Mousse']);
   });
 
-  it('se rangent par pseudo sur demande, accents et casse ignorés', () => {
-    const players = [
-      aGalleryPlayer({ nickname: 'zoé', rating: 79 }),
-      aGalleryPlayer({ nickname: 'Écume', rating: 71 }),
-      aGalleryPlayer({ nickname: 'amarre', rating: 75 }),
-    ];
-
-    expect(shown(players, { sort: 'nickname' })).toEqual([['silver', ['amarre', 'Écume', 'zoé']]]);
+  it('ne gardent que le rôle choisi, sans saison vide', () => {
+    expect(shown(TWO_SEASONS, { role: 'JGL' })).toEqual([['Saison 1', ['Vigie']]]);
   });
 
-  it('ne gardent que le rôle choisi', () => {
-    const players = [
-      aGalleryPlayer({ nickname: 'Amarre', role: 'SUP' }),
-      aGalleryPlayer({ nickname: 'Boussole', role: 'MID' }),
-    ];
-
-    expect(shown(players, { role: 'SUP' })).toEqual([['silver', ['Amarre']]]);
+  it('ne gardent que la saison la plus récente, ou que les passées', () => {
+    expect(shown(TWO_SEASONS, { period: 'current' })).toEqual([['Saison 3', ['Amarre']]]);
+    expect(shown(TWO_SEASONS, { period: 'past' })).toEqual([['Saison 1', ['Vigie']]]);
   });
 
-  it('ne gardent que le palier choisi', () => {
-    const players = [
-      aGalleryPlayer({ nickname: 'Amarre', tier: 'gold' }),
-      aGalleryPlayer({ nickname: 'Boussole', tier: 'silver' }),
-    ];
-
-    expect(shown(players, { tier: 'gold' })).toEqual([['gold', ['Amarre']]]);
+  it('restent dans les saisons passées quand le filtre vide la plus récente', () => {
+    expect(shown(TWO_SEASONS, { role: 'JGL', period: 'current' })).toEqual([]);
+    expect(shown(TWO_SEASONS, { role: 'JGL', period: 'past' })).toEqual([['Saison 1', ['Vigie']]]);
   });
 
   it('se cherchent par un morceau du pseudo, sans tenir compte des accents ni de la casse', () => {
@@ -80,7 +68,7 @@ describe('les cartes de la galerie', () => {
       aGalleryPlayer({ nickname: 'Boussole' }),
     ];
 
-    expect(shown(players, { search: ' ECU ' })).toEqual([['silver', ['Écume']]]);
+    expect(cards(players, { search: ' ECU ' })).toEqual(['Écume']);
   });
 
   it('se cherchent aussi par un alias : un ancien pseudo retrouve le joueur', () => {
@@ -89,12 +77,12 @@ describe('les cartes de la galerie', () => {
       aGalleryPlayer({ nickname: 'Boussole' }),
     ];
 
-    expect(shown(players, { search: 'Bouee' })).toEqual([['silver', ['Amarre']]]);
+    expect(cards(players, { search: 'Bouee' })).toEqual(['Amarre']);
   });
 
   it('se cherchent comme dans la recherche rapide : « jean luc » trouve « Jean-Luc »', () => {
-    const players = [aGalleryPlayer({ nickname: 'Jean-Luc' })];
-
-    expect(shown(players, { search: 'jean luc' })).toEqual([['silver', ['Jean-Luc']]]);
+    expect(cards([aGalleryPlayer({ nickname: 'Jean-Luc' })], { search: 'jean luc' })).toEqual([
+      'Jean-Luc',
+    ]);
   });
 });

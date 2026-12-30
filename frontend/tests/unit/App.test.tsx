@@ -157,7 +157,8 @@ const EDITION = {
   cards: [],
   teamColors: [],
 };
-const SEASON = { seasonName: 'Saison 3', entries: [], players: [], teamColors: [] };
+const SEASON = { seasonName: 'Saison 3', entries: [], teamColors: [] };
+const GALLERY = { seasons: [], teamColors: [] };
 const HOME = {
   editions: [],
   players: [],
@@ -175,7 +176,7 @@ const PLAYER = aPlayerPage({ profile: aProfile(), matches: [] });
 const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown][] = [
   ['l’accueil', '/', 'loadHome', 'Accueil', /Aucun événement à venir/, HOME],
   ['le classement', '/leaderboard', 'loadLeaderboard', 'Classement', /La saison commence/, SEASON],
-  ['les joueurs', '/players', 'loadGallery', 'Joueurs', /La saison commence/, SEASON],
+  ['les joueurs', '/players', 'loadGallery', 'Joueurs', /La saison commence/, GALLERY],
   ['l’album', '/album', 'loadAlbum', 'Album de la saison', /Aucune carte/, anAlbum()],
   ['un profil', '/player/p-1', 'loadPlayer', 'Profil', /Les Phares/, PLAYER],
   ['une équipe', '/team/t-1', 'loadTeam', 'Équipe', /Les Phares/, aTeam()],

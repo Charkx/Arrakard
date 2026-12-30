@@ -15,7 +15,7 @@ import type {
 } from '#src/features/commentator-sheet/commentator-sheet.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
-import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
+import type { GalleryData, GalleryPlayer, GallerySeason } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
 import type { CardDetails, SeasonCardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
@@ -70,6 +70,15 @@ export function anEntry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardE
 export function aGalleryPlayer(overrides: Partial<GalleryPlayer> = {}): GalleryPlayer {
   return { ...anEntry(), playerId: overrides.nickname ?? 'p-lanterne', aliases: [], ...overrides };
 }
+
+/** Une saison de la galerie : la Saison 3, en cours. */
+export const aGallerySeason = (overrides: Partial<GallerySeason> = {}): GallerySeason => ({
+  seasonId: 's-3',
+  name: 'Saison 3',
+  closed: false,
+  players: [],
+  ...overrides,
+});
 
 /** Un joueur de la recherche rapide. Sans identifiant précisé, son pseudo en tient lieu. */
 export const aSearchablePlayer = (overrides: Partial<SearchablePlayer> = {}): SearchablePlayer => ({
@@ -644,7 +653,7 @@ export const REFUSED: AdminSource = {
 export function inMemorySource({
   home = {},
   leaderboard = { seasonName: 'Saison 3', entries: [], teamColors: [] },
-  gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
+  gallery = { seasons: [], teamColors: [] },
   quickSearch = {},
   listedEditions = [],
   players = {},

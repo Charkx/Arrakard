@@ -21,7 +21,7 @@ export interface DataSource {
   /** Les chaînes suivies en direct, dans l'ordre. Échoue si on n'a pas pu le savoir. */
   loadLiveStatus(): Promise<readonly LiveStream[]>;
   loadLeaderboard(): Promise<LeaderboardData>;
-  /** Les joueurs de la saison en cours avec leurs alias, sans les profils fusionnés. */
+  /** Tous les joueurs avec leurs alias, chacun dans sa dernière saison ; ni archivés ni fusionnés. */
   loadGallery(): Promise<GalleryData>;
   /** Les joueurs notés de toutes les saisons, les équipes et les éditions : la recherche rapide. */
   loadQuickSearch(): Promise<QuickSearchData>;

@@ -1,28 +1,63 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DataSource } from '#src/data/data-source.ts';
 import type { GalleryPlayer } from '#src/features/gallery/gallery.ts';
-import { aGalleryPlayer, aPermanentTeam, goBack, openSite } from '#support/render.tsx';
+import {
+  aGalleryPlayer,
+  aGallerySeason,
+  aPermanentTeam,
+  goBack,
+  openSite,
+} from '#support/render.tsx';
 
 const gallery = (...players: GalleryPlayer[]) => ({
-  gallery: { seasonName: 'Saison 3', players, teamColors: [aPermanentTeam()] },
+  gallery: { seasons: [aGallerySeason({ players })], teamColors: [aPermanentTeam()] },
 });
 
-/** Une petite galerie : deux cartes Or, une Argent. */
-const THREE_PLAYERS = gallery(
-  aGalleryPlayer({ nickname: 'Écume', role: 'SUP', rating: 88, tier: 'gold', aliases: ['bouée'] }),
-  aGalleryPlayer({ nickname: 'Amarre', role: 'MID', rating: 82, tier: 'gold' }),
-  aGalleryPlayer({ nickname: 'Boussole', role: 'MID', rating: 74, tier: 'silver' }),
+/** Deux joueurs cette saison, et Vigie, absente depuis la saison 1. */
+const THREE_PLAYERS = {
+  gallery: {
+    seasons: [
+      aGallerySeason({
+        players: [
+          aGalleryPlayer({ nickname: 'Écume', role: 'SUP', rating: 88, aliases: ['bouée'] }),
+          aGalleryPlayer({ nickname: 'Amarre', role: 'MID', rating: 82, teamTag: 'PHA' }),
+        ],
+      }),
+      aGallerySeason({
+        seasonId: 's-1',
+        name: 'Saison 1',
+        closed: true,
+        players: [aGalleryPlayer({ nickname: 'Vigie', role: 'MID', rating: 86 })],
+      }),
+    ],
+    teamColors: [aPermanentTeam()],
+  },
+};
+
+/** Trente joueurs, du mieux noté au moins bien noté : J01, J02… */
+const THIRTY_PLAYERS = gallery(
+  ...Array.from({ length: 30 }, (_, i) =>
+    aGalleryPlayer({ nickname: `J${String(i + 1).padStart(2, '0')}`, rating: 99 - i }),
+  ),
 );
 
-/** Les cartes d'un palier : le texte de chacune, dans l'ordre. */
-const cardsOf = async (tier: string) =>
-  within(await screen.findByRole('list', { name: tier }))
-    .getAllByRole('listitem')
-    .map((card) => card.textContent);
+/** La carte d'un joueur : le lien vers son profil. */
+const card = (nickname: string) =>
+  screen.findByRole('link', { name: `Voir le profil de ${nickname}` });
+const CARD = /^Voir le profil de /;
 
-/** Les pseudos affichés, tous paliers confondus. */
+/** Les pseudos affichés, toutes saisons confondues. */
 const nicknames = () =>
-  screen.getAllByRole('listitem').map((item) => item.querySelector('[title]')?.textContent);
+  screen
+    .queryAllByRole('link', { name: CARD })
+    .map((link) => link.getAttribute('aria-label')?.replace(CARD, ''));
+
+/** Les pseudos d'une saison. */
+const nicknamesIn = async (title: string) =>
+  within(await screen.findByRole('region', { name: title }))
+    .getAllByRole('link', { name: CARD })
+    .map((link) => link.getAttribute('aria-label')?.replace(CARD, ''));
 
 const searchBox = () => screen.findByRole<HTMLInputElement>('searchbox');
 const search = async (text: string) => {
@@ -41,44 +76,49 @@ afterEach(() => {
 });
 
 describe('la page Joueurs', () => {
-  it('montre une carte par joueur, groupées par palier', async () => {
+  it('range les cartes par saison, et garde un absent dans sa dernière', async () => {
     openSite('/players', THREE_PLAYERS);
 
-    expect(await cardsOf('Or')).toEqual(['ÉCÉcumeSupport · PHA88', 'AMAmarreMid · PHA82']);
-    expect(await cardsOf('Argent')).toEqual(['BOBoussoleMid · PHA74']);
-    expect(screen.queryByRole('heading', { name: /Élite/ })).toBeNull();
+    expect(await nicknamesIn('Cette saison')).toEqual(['Écume', 'Amarre']);
+    expect(await nicknamesIn('Dernière fois en Saison 1')).toEqual(['Vigie']);
   });
 
-  it('chaque carte ouvre le profil du joueur', async () => {
-    openSite('/players', gallery(aGalleryPlayer({ playerId: 'p-1', nickname: 'Amarre' })));
+  it('chaque carte porte sa note, son équipe et sa saison, et ouvre le profil', async () => {
+    openSite('/players', THREE_PLAYERS);
 
-    fireEvent.click(await screen.findByRole('link', { name: /Amarre/ }));
+    const amarre = await card('Amarre');
+    expect(amarre.querySelector('.pch-ovr')?.textContent).toBe('82');
+    expect(amarre.querySelector('.pch-team-name')?.textContent).toBe('Les Phares');
+    expect(amarre.querySelector('.pch-season')?.textContent).toBe('Saison 3');
+    expect((await card('Vigie')).querySelector('.pch-season')?.textContent).toBe('Saison 1');
 
-    expect(address()).toBe('/player/p-1');
+    fireEvent.click(amarre);
+    expect(address()).toBe('/player/Amarre');
   });
 
-  it('l’équipe d’une carte ouvre sa page, par un lien à part', async () => {
-    openSite('/players', gallery(aGalleryPlayer({ nickname: 'Amarre', teamTag: 'PHA' })));
-
-    fireEvent.click(await screen.findByRole('link', { name: 'PHA' }));
-
-    expect(address()).toBe('/team/t-1');
-    goBack();
-    expect(address()).toBe('/players');
-    await screen.findByRole('link', { name: 'Amarre' });
-    expect(document.querySelector('a a')).toBeNull();
-  });
-
-  it('compte les joueurs affichés, au total et par palier', async () => {
+  it('compte les joueurs de chaque saison, et annonce le total', async () => {
     openSite('/players', THREE_PLAYERS);
     await searchBox();
 
-    expect(screen.getByText('3 joueurs')).toBeDefined();
-    expect(screen.getByText('2 joueurs')).toBeDefined();
-    expect(screen.getByText('1 joueur')).toBeDefined();
+    expect(screen.getByRole('region', { name: 'Cette saison' }).textContent).toContain('2 joueurs');
+    expect(document.querySelector('.gallery-count')?.textContent).toBe('3 joueurs');
   });
 
-  it('la recherche réduit les cartes et le compteur, et s’inscrit dans l’adresse', async () => {
+  it('au début d’une saison sans joueur, la dernière jouée se nomme', async () => {
+    const closed = aGallerySeason({
+      seasonId: 's-2',
+      name: 'Saison 2',
+      closed: true,
+      players: [aGalleryPlayer({ nickname: 'Amarre' })],
+    });
+    openSite('/players', { gallery: { seasons: [closed], teamColors: [] } });
+
+    expect(await nicknamesIn('Saison 2')).toEqual(['Amarre']);
+    expect(screen.getByRole('button', { name: 'Saison 2' })).toBeDefined();
+    expect(screen.queryByText('Cette saison')).toBeNull();
+  });
+
+  it('la recherche réduit les cartes et le total, et s’inscrit dans l’adresse', async () => {
     openSite('/players', THREE_PLAYERS);
 
     await search('ecu');
@@ -102,70 +142,57 @@ describe('la page Joueurs', () => {
 
     fireEvent.change(await screen.findByLabelText('Rôle'), { target: { value: 'MID' } });
 
-    expect(nicknames()).toEqual(['Amarre', 'Boussole']);
+    expect(nicknames()).toEqual(['Amarre', 'Vigie']);
     expect(address()).toBe('/players?role=MID');
   });
 
-  it('le filtre de palier réduit les cartes, et « Tous » les rend', async () => {
+  it('le filtre de période garde les absents, et « Tous » rend tout le monde', async () => {
     openSite('/players', THREE_PLAYERS);
-    const tiers = within(await screen.findByRole('group', { name: 'Palier' }));
+    const period = within(await screen.findByRole('group', { name: 'Période' }));
 
-    fireEvent.click(tiers.getByRole('button', { name: 'Argent' }));
+    fireEvent.click(period.getByRole('button', { name: 'Saisons passées' }));
 
-    expect(nicknames()).toEqual(['Boussole']);
-    expect(address()).toBe('/players?tier=silver');
+    expect(nicknames()).toEqual(['Vigie']);
+    expect(address()).toBe('/players?period=past');
 
-    fireEvent.click(tiers.getByRole('button', { name: 'Tous' }));
+    fireEvent.click(period.getByRole('button', { name: 'Tous' }));
 
     expect(nicknames()).toHaveLength(3);
     expect(address()).toBe('/players');
   });
 
-  it('le tri par pseudo range les cartes de chaque palier', async () => {
-    openSite('/players', THREE_PLAYERS);
+  it('retrouve sa recherche et ses filtres au retour arrière', async () => {
+    openSite('/players?q=a&role=MID&period=current', THREE_PLAYERS);
+    fireEvent.click(await card('Amarre'));
 
-    fireEvent.change(await screen.findByLabelText('Trier'), { target: { value: 'nickname' } });
-
-    expect(nicknames()).toEqual(['Amarre', 'Écume', 'Boussole']);
-    expect(address()).toBe('/players?sort=nickname');
-  });
-
-  it('une adresse partagée rouvre la page avec sa recherche, ses filtres et son tri', async () => {
-    openSite('/players?q=a&role=MID&tier=gold&sort=nickname', THREE_PLAYERS);
+    goBack();
 
     expect((await searchBox()).value).toBe('a');
     expect(screen.getByLabelText<HTMLSelectElement>('Rôle').value).toBe('MID');
-    expect(screen.getByRole('button', { name: 'Or' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByLabelText<HTMLSelectElement>('Trier').value).toBe('nickname');
+    expect(screen.getByRole('button', { name: 'Cette saison' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     expect(nicknames()).toEqual(['Amarre']);
   });
 
-  it('sans résultat, un bouton efface la recherche et les filtres, et garde le tri', async () => {
-    openSite('/players?q=introuvable&role=MID&tier=gold&sort=nickname', THREE_PLAYERS);
+  it('sans résultat, un bouton efface la recherche et les filtres', async () => {
+    openSite('/players?q=introuvable&role=MID&period=past', THREE_PLAYERS);
 
     expect(await screen.findByText('Aucun joueur trouvé')).toBeDefined();
-    expect(screen.getByText('0 joueur')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Effacer la recherche et les filtres' }));
 
     expect(nicknames()).toHaveLength(3);
-    expect(address()).toBe('/players?sort=nickname');
+    expect(address()).toBe('/players');
     // Le bouton a disparu : le clavier repart du champ de recherche, vidé.
     expect((await searchBox()).value).toBe('');
     expect(document.activeElement).toBe(await searchBox());
   });
 
-  it('au début d’une saison, un message remplace la recherche et les cartes', async () => {
-    openSite('/players', gallery());
+  it('sans aucun joueur, un message remplace la recherche et les cartes', async () => {
+    openSite('/players', { gallery: { seasons: [], teamColors: [] } });
 
     expect(await screen.findByText('La saison commence')).toBeDefined();
     expect(screen.queryByRole('searchbox')).toBeNull();
-  });
-
-  it('dit quand aucune saison n’est en cours', async () => {
-    openSite('/players', { gallery: { seasonName: null, players: [], teamColors: [] } });
-
-    expect(await screen.findByText('Aucune saison en cours')).toBeDefined();
-    expect(screen.queryByText('La saison commence')).toBeNull();
   });
 
   it('dit que la page charge, puis quand les joueurs n’ont pas pu être chargés', async () => {
@@ -175,38 +202,111 @@ describe('la page Joueurs', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('n’ont pas pu être chargés');
   });
 
-  it('le bouton des filtres les déplie, le dit, puis les replie', async () => {
-    openSite('/players', THREE_PLAYERS);
-    const toggle = await screen.findByRole('button', { name: 'Filtres' });
-    const filters = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
-
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(filters?.contains(screen.getByLabelText('Rôle'))).toBe(true);
-    expect(filters?.contains(await searchBox())).toBe(false);
-
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it.each([
-    ['?q=a&sort=nickname', 'Filtres'],
-    ['?role=MID', 'Filtres · 1 actif'],
-    ['?q=a&role=MID&tier=gold', 'Filtres · 2 actifs'],
-    ['?role=inconnu', 'Filtres'],
-  ])('avec « %s », le bouton des filtres annonce « %s »', async (query, name) => {
-    openSite(`/players${query}`, THREE_PLAYERS);
-
-    expect(await screen.findByRole('button', { name })).toBeDefined();
-  });
-
   it('le haut de la page mène à l’album', () => {
     openSite('/players', THREE_PLAYERS);
 
     fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: /Album/ }));
 
     expect(address()).toBe('/album');
+  });
+});
+
+describe('une saison de plus de 24 joueurs', () => {
+  const showAll = () => screen.findByRole('button', { name: 'Voir les 6 autres' });
+
+  it('montre les 24 premiers, puis tous sur demande', async () => {
+    openSite('/players', THIRTY_PLAYERS);
+
+    fireEvent.click(await showAll());
+
+    expect(nicknames()).toHaveLength(30);
+    expect(screen.queryByRole('button', { name: /^Voir les/ })).toBeNull();
+    // Le bouton a disparu : le clavier repart de la première carte ajoutée.
+    expect(document.activeElement).toBe(await card('J25'));
+  });
+
+  it('ne montre pas de bouton pour 24 joueurs', async () => {
+    const [season] = THIRTY_PLAYERS.gallery.seasons;
+    openSite('/players', gallery(...(season?.players.slice(0, 24) ?? [])));
+
+    await card('J24');
+
+    expect(screen.queryByRole('button', { name: /^Voir/ })).toBeNull();
+  });
+
+  it('reste dépliée au retour arrière', async () => {
+    openSite('/players', THIRTY_PLAYERS);
+    fireEvent.click(await showAll());
+    fireEvent.click(await card('J30'));
+
+    goBack();
+
+    expect(await card('J30')).toBeDefined();
+  });
+});
+
+describe('ce que les cartes montrent en plus de la note', () => {
+  const championsOf = async (nickname: string) =>
+    [...(await card(nickname)).querySelectorAll('.pch-champ-img')].map((img) =>
+      img.getAttribute('alt'),
+    );
+  /** Laisse finir ce que la page lit encore. */
+  const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)));
+
+  it('vient d’aujourd’hui pour la saison en cours, et de sa saison pour un absent', async () => {
+    openSite('/players', {
+      ...THREE_PLAYERS,
+      cardDetails: { Amarre: { champions: ['Ornn'], title: 'rookie' } },
+      seasonCardDetails: { 's-1/Vigie': { champions: ['Zyra'] } },
+    });
+
+    await waitFor(async () => {
+      expect(await championsOf('Amarre')).toEqual(['Ornn']);
+      expect(await championsOf('Vigie')).toEqual(['Zyra']);
+    });
+    expect((await card('Amarre')).querySelector('.pch-title')?.textContent).toBe('Recrue');
+  });
+
+  /** Les joueurs demandés à chaque lecture. */
+  const spied = () => {
+    const loadCardDetails = vi.fn<DataSource['loadCardDetails']>((ids) =>
+      Promise.resolve(new Map(ids.map((id) => [id, { champions: ['Ornn'] }]))),
+    );
+    return { loadCardDetails, sizes: () => loadCardDetails.mock.calls.map(([ids]) => ids.length) };
+  };
+
+  it('se lit par 24 cartes au plus, et seulement pour les cartes affichées', async () => {
+    const { loadCardDetails, sizes } = spied();
+    openSite('/players', { ...THIRTY_PLAYERS, source: { loadCardDetails } });
+    await card('J24');
+    await settled();
+    expect(sizes().filter((size) => size > 0)).toEqual([24]);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir les 6 autres' }));
+    await settled();
+
+    expect(sizes().filter((size) => size > 0)).toEqual([24, 6]);
+    expect(await championsOf('J30')).toEqual(['Ornn']);
+  });
+
+  it('ne se relit pas quand la recherche réduit la liste', async () => {
+    const { loadCardDetails, sizes } = spied();
+    openSite('/players', { ...THIRTY_PLAYERS, source: { loadCardDetails } });
+    await card('J24');
+    await settled();
+
+    await search('J0');
+    await settled();
+
+    expect(sizes().filter((size) => size > 0)).toEqual([24]);
+    expect(await championsOf('J09')).toEqual(['Ornn']);
+  });
+
+  it('laisse les cartes entières si elle ne se lit pas', async () => {
+    openSite('/players', { ...THREE_PLAYERS, cardDetails: 'fails', seasonCardDetails: 'fails' });
+    await settled();
+
+    expect(nicknames()).toEqual(['Écume', 'Amarre', 'Vigie']);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
