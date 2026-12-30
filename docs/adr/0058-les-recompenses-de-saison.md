@@ -1,6 +1,6 @@
 # 0058 — Les récompenses de saison : cinq règles, un seul gagnant chacune
 
-- **Statut** : Accepté, amendé par [0060](0060-une-formule-par-note-de-patch.md), complété par [0063](0063-le-bilan-de-saison.md), précisé par [0083](0083-une-seule-recompense-par-personne.md) ; précise [0003](0003-faits-et-projections.md) et [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)
+- **Statut** : Accepté, amendé par [0060](0060-une-formule-par-note-de-patch.md) et [0083](0083-une-seule-recompense-par-personne.md), complété par [0063](0063-le-bilan-de-saison.md) ; précise [0003](0003-faits-et-projections.md) et [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)
 - **Date** : 2026-12-24
 
 ## Contexte
@@ -34,6 +34,11 @@ ne départage deux joueurs à égalité. #90 a besoin de règles écrites.
 4. **Une récompense sans candidat n'existe pas** : elle manque, on n'affiche pas de
    case vide.
 5. **Un joueur peut en gagner plusieurs.**
+
+   > **Amendé par [0083](0083-une-seule-recompense-par-personne.md)** (2026-12-30) : une seule par
+   > personne, sans compter le duo, et une récompense de plus, Fidélité. Les saisons closes avant
+   > gardent la règle d'ici.
+
 6. **Un joueur archivé reste candidat** : l'archivage dit qu'il ne joue plus, pas qu'il
    n'a pas gagné. Les rangs des récompenses se calculent donc avec les archivés, alors que
    le classement affiché les cache : le champion peut différer du premier affiché.

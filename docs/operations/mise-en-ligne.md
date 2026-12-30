@@ -302,6 +302,10 @@ dépôt, ni dans une conversation.
    ([ADR 0060](../adr/0060-une-formule-par-note-de-patch.md)), toute la liste doit être en
    ligne : une ancienne fonction recalculerait avec la formule d'origine.
 
+   **Après la clôture d'une saison** ([ADR 0083](../adr/0083-une-seule-recompense-par-personne.md)),
+   ne redéploie pas d'anciennes fonctions : leur premier recalcul rétablirait les cumuls de récompenses.
+   Renvoyer les fonctions à jour, puis recalculer, répare.
+
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
    dossiers de `supabase/functions/`, 42 au 2026-12-30.
 

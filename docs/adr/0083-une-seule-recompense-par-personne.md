@@ -1,6 +1,6 @@
 # 0083 — Une seule récompense de saison par personne
 
-- **Statut** : Accepté ; précise [0058](0058-les-recompenses-de-saison.md) et [0063](0063-le-bilan-de-saison.md)
+- **Statut** : Accepté ; amende [0058](0058-les-recompenses-de-saison.md) (points 1 et 5)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -35,7 +35,7 @@ comprises. Changer la règle dans le code changerait donc aussi les gagnants des
    cumuls restent, sans Fidélité. La migration ne remplit donc aucune saison.
 5. **La saison ouverte suit la nouvelle règle**, en aperçu.
 6. **« Roi des MVP » devient « MVP »** : le gagnant n'est plus toujours celui qui a le plus de titres.
-   L'accueil, qui montre un record, lit maintenant les titres dans `season_reviews`. À égalité, il
+   L'accueil, qui montre un record, compte maintenant les titres sur les éditions de la saison (`event_mvp_player_id`). À égalité, il
    montre le mieux classé, comme pour ses autres records.
 
 ## Options écartées
@@ -45,6 +45,8 @@ comprises. Changer la règle dans le code changerait donc aussi les gagnants des
   de gagnants après coup.
 - **Enregistrer les gagnants à la clôture** : l'ADR 0058 l'a déjà écarté ; une correction de match ne
   s'y verrait plus.
+- **Lire le record de l'accueil dans les bilans** (`season_reviews`) : un joueur sans note de saison
+  n'en a pas. Avec la formule `e1_e2`, un MVP qui n'a joué que des In House y manquerait.
 - **La progression avant le MVP**, comme dans la maquette : peu de joueurs ont un titre de MVP, presque
   tous peuvent progresser. L'ordre inverse laisserait plus souvent une récompense sans gagnant.
 
@@ -53,8 +55,9 @@ comprises. Changer la règle dans le code changerait donc aussi les gagnants des
 - Avec peu de joueurs, des récompenses manquent, comme dans l'ADR 0058 (point 4).
 - Une correction, un MVP changé ou une fusion peut toujours changer un gagnant d'une saison close. Un
   seul changement peut maintenant en déplacer plusieurs, puisque chacune dépend des précédentes.
-- À égalité de titres, l'accueil et l'album peuvent nommer deux joueurs différents. L'accueil ne voit
-  pas un MVP sans note de saison, qui n'a pas de bilan.
+- À égalité de titres, l'accueil et l'album peuvent nommer deux joueurs différents.
 - La migration part **avant** les fonctions : le recalcul lit la colonne. Une saison close par une
   ancienne fonction garde l'ancienne règle.
+- **Ne pas redéployer d'anciennes fonctions après une clôture** : elles ne connaissent pas la règle, et
+  leur premier recalcul rétablirait les cumuls. Renvoyer les fonctions à jour, puis recalculer, répare.
 - Recharger la sauvegarde de la v1 (`load --replace`) laisse la colonne vide.
