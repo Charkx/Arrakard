@@ -7,6 +7,7 @@ import type { GalleryData } from '../features/gallery/gallery.ts';
 import type { HomeData } from '../features/home/home.ts';
 import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
 import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
+import type { HistoryGame, HistorySeries, OpenedGame } from '../features/player/history.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
 import type { TeamPageData } from '../features/team/team.ts';
 import type { CardDetails, SeasonCardDetails } from '../shared/components/PlayerCard.tsx';
@@ -33,6 +34,10 @@ export interface DataSource {
   loadSeasonReview(seasonId: string, playerId: string): Promise<PlayerSeasonReview | null>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
+  /** Les séries d'un joueur, toutes saisons confondues, de la plus récente à la première. */
+  loadPlayerHistory(playerId: string): Promise<readonly HistorySeries[]>;
+  /** Les dix joueurs d'une de ses parties ; null si le match n'existe plus. */
+  loadHistoryGame(game: Pick<HistoryGame, 'matchId' | 'seasonId'>): Promise<OpenedGame | null>;
   /**
    * Ce que montrent les cartes de ces joueurs au-delà de leur note, comme sur leur profil. Ce qui
    * ne se lit pas manque, et la carte s'en passe.

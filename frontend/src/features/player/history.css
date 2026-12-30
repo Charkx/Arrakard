@@ -1,0 +1,267 @@
+/* L'historique d'un joueur (maquette : `joueur-lanterne-historique`). */
+.pp-history {
+  margin-top: var(--space-12);
+}
+
+.pp-history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px var(--space-5);
+  margin-bottom: 10px;
+}
+
+.pp-history-champion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+}
+
+.pp-history-champion select {
+  min-height: var(--size-touch);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  font: 400 16px / 1 var(--font-sans);
+  color: var(--ink);
+}
+
+.pp-history-summary {
+  margin: 0 0 0 auto;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.pp-history-summary strong {
+  color: var(--ink);
+}
+
+.pp-history-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Une ligne ── une série, ou une manche dans une série ouverte. */
+.pp-history-line {
+  --tone: var(--ink-3);
+  border-left: 3px solid var(--tone);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+.pp-history-line--win {
+  --tone: var(--positive);
+}
+
+.pp-history-line--loss {
+  --tone: var(--negative);
+}
+
+.pp-history-line > button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 78px 56px minmax(0, 1.5fr) minmax(0, 0.7fr) 112px 84px 16px;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2) 14px;
+  border: 0;
+  background: none;
+  font: 400 15px / 21px var(--font-sans);
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.pp-history-line > button:hover {
+  background: var(--surface-raised);
+}
+
+.pp-history-line > button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Le signe que la ligne s'ouvre. */
+.pp-history-line > button::after {
+  content: '';
+  justify-self: center;
+  width: 7px;
+  height: 7px;
+  border: solid var(--ink-2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.pp-history-line > button[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.pp-history-result {
+  font-weight: 700;
+  color: var(--tone);
+}
+
+.pp-history-champions {
+  display: flex;
+}
+
+.pp-history-champions .ak-champion {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+
+.pp-history-champions .ak-champion + .ak-champion {
+  margin-left: -24px;
+  box-shadow: -2px 0 0 var(--surface);
+}
+
+.pp-history-what {
+  overflow-wrap: anywhere;
+}
+
+.pp-history-what > *,
+.pp-history-kda > * {
+  display: block;
+}
+
+.pp-history-what > span,
+.pp-history-middle,
+.pp-history-length {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.pp-history-kda {
+  font-variant-numeric: tabular-nums;
+}
+
+.pp-history-kda > span {
+  font-size: 14px;
+}
+
+.pp-history-results {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.pp-history-results > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-block);
+  font: 700 12px / 1 var(--font-sans);
+  color: var(--surface-page);
+}
+
+.pp-history-win {
+  background: var(--positive);
+}
+
+.pp-history-loss {
+  background: var(--negative);
+}
+
+/* ── Une ligne ouverte ── */
+.pp-history-panel {
+  padding: 2px 14px 14px;
+}
+
+.pp-history-panel .pp-history-line {
+  margin-bottom: 6px;
+  background: var(--surface-inset);
+}
+
+.pp-history-link {
+  margin: 0;
+}
+
+.pp-history-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pp-history-link a:hover {
+  color: var(--ink);
+}
+
+/* ── Les pages ── */
+.pp-history-pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.pp-history-pages button {
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  box-shadow: var(--shadow-inset);
+  font: 600 15px / 1 var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.pp-history-pages button:hover:enabled {
+  background: var(--surface-raised);
+}
+
+.pp-history-pages button[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.pp-history-pages button:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+/* Sur téléphone, le trait de couleur dit le résultat ; un lecteur d'écran lit encore le reste. */
+@media (max-width: 700px) {
+  .pp-history-summary {
+    flex-basis: 100%;
+  }
+
+  .pp-history-line > button {
+    grid-template-columns: 42px minmax(0, 1fr) auto 14px;
+    gap: 10px;
+    padding: var(--space-2) 10px;
+  }
+
+  .pp-history-champions .ak-champion + .ak-champion {
+    display: none;
+  }
+
+  .pp-history-kda {
+    text-align: right;
+  }
+
+  .pp-history-result,
+  .pp-history-middle,
+  .pp-history-length {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

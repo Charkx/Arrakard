@@ -14,8 +14,8 @@ import { Navigate, type Location, useLocation, useParams, useSearchParams } from
 import { Bar } from './Bar.tsx';
 import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
 import { Delta } from './Delta.tsx';
-import { MatchesTab } from './MatchesTab.tsx';
 import { FormulaMention } from './FormulaMention.tsx';
+import { PlayerHistory } from './PlayerHistory.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { TimelineTab } from './TimelineTab.tsx';
@@ -42,7 +42,6 @@ import { Trail } from '../../shared/layout/Trail.tsx';
 import { NO_LOOK, opggUrl, type PlayerCustomization } from './customization.ts';
 import {
   type MergedPlayer,
-  mostRecentFirst,
   type PlayedMatch,
   type PlayerPageData,
   type PlayerProfile,
@@ -307,12 +306,14 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
 
       <ProfileTabs
         profile={profile}
-        matches={mostRecentFirst(player.matches)}
+        matches={player.matches}
         timeline={player.timeline}
         wonBadges={wonBadges}
         look={look}
         badges={badges}
       />
+
+      <PlayerHistory playerId={profile.playerId} />
     </>
   );
 }
@@ -352,7 +353,7 @@ function MainRiotAccount({ customization }: { readonly customization: PlayerCust
   );
 }
 
-const TABS = ['note', 'timeline', 'matches', 'statistics', 'trophies'] as const;
+const TABS = ['note', 'timeline', 'statistics', 'trophies'] as const;
 
 /** Les onglets du profil. Celui qui est ouvert vit dans l'adresse, comme sur une édition. */
 function ProfileTabs({
@@ -374,6 +375,7 @@ function ProfileTabs({
 }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation() as Location<unknown>;
   // Frise absente, ou vide pour un joueur noté : la base en ligne n'est pas prête (ADR 0056).
   const hasTimeline = timeline !== undefined && (timeline.length > 0 || profile.season === null);
   const shown = TABS.filter((id) => id !== 'timeline' || hasTimeline);
@@ -385,14 +387,17 @@ function ProfileTabs({
       tabs={shown.map((id) => ({ id, label: t(`profile.tab.${id}`) }))}
       selected={selected}
       onSelect={(id) => {
-        setParams(id === 'note' ? {} : { tab: id }, { replace: true });
+        // Les filtres et les lignes ouvertes de l'historique restent.
+        const next = new URLSearchParams(params);
+        if (id === 'note') next.delete('tab');
+        else next.set('tab', id);
+        setParams(next, { replace: true, state });
       }}
     >
       {selected === 'note' && <NoteTab profile={profile} />}
       {selected === 'timeline' && timeline !== undefined && (
         <TimelineTab profile={profile} steps={timeline} look={look} badges={badges} />
       )}
-      {selected === 'matches' && <MatchesTab seasonName={profile.seasonName} matches={matches} />}
       {selected === 'statistics' && (
         <StatisticsTab seasonName={profile.seasonName} matches={matches} />
       )}

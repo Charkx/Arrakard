@@ -1,0 +1,113 @@
+/* Une manche : ses deux équipes, le vainqueur d'abord (maquette : `evenement-serie-ouverte`). */
+.ak-game-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+}
+
+/* Contient son en-tête masqué, posé en absolu. */
+.ak-game-side {
+  position: relative;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ak-game-side caption {
+  padding: var(--space-2) 0;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.ak-game-won {
+  color: var(--positive);
+}
+
+.ak-game-lost {
+  color: var(--negative);
+}
+
+.ak-game-side td {
+  height: 36px;
+  padding: 4px 0 4px var(--space-2);
+  border-top: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.ak-game-side .ak-game-role {
+  padding-left: 0;
+  color: var(--ink-2);
+}
+
+.ak-game-role .ak-role-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.ak-game-side .ak-champion {
+  display: block;
+  /* Le pseudo prend toute la largeur : sans cela, l'image se réduirait à un trait. */
+  max-width: none;
+}
+
+/* Le pseudo prend la place qui reste, sans élargir le tableau. */
+.ak-game-side .ak-game-player {
+  width: 100%;
+  max-width: 0;
+  text-align: left;
+}
+
+.ak-game-player > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ak-game-player .ak-avatar {
+  --avatar-size: 24px;
+}
+
+.ak-game-player .ak-player-name {
+  font-weight: 500;
+  line-height: 18px;
+  /* Un long pseudo passe à la ligne plutôt que d'être coupé. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Assez haut pour le doigt, sans écarter les lignes. */
+.ak-game-player a {
+  display: inline-block;
+  padding-block: 4px;
+}
+
+.ak-game-side .ak-game-highlighted td {
+  background: var(--surface-raised);
+  font-weight: 700;
+}
+
+.ak-game-highlighted .ak-game-player .ak-player-name {
+  font-weight: 700;
+}
+
+@media (min-width: 1000px) {
+  .ak-game-sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ak-game-side td {
+    padding-left: var(--space-5);
+  }
+}
+
+@media (max-width: 374px) {
+  /* Une manche y laisse l'or et les avatars, pour que les pseudos se lisent en entier. */
+  .ak-game-player .ak-avatar,
+  .ak-game-side td:nth-child(6) {
+    display: none;
+  }
+}

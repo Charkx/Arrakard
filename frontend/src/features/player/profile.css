@@ -763,26 +763,7 @@
   font: 400 30px / 1 var(--font-display);
 }
 
-/* ── Onglet Matchs ── une édition : son nom, sa date, ses matchs. */
-.pp-editions {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pp-message + .pp-editions {
-  margin-top: var(--space-2);
-}
-
-/* Contient les textes réservés aux lecteurs d'écran, posés en absolu. */
-.pp-edition {
-  position: relative;
-}
-
-.pp-edition + .pp-edition {
-  margin-top: var(--space-4);
-}
-
+/* ── Une édition ── son nom, puis sa date. */
 .pp-edition-head {
   display: flex;
   flex-wrap: wrap;
@@ -812,7 +793,7 @@
   text-decoration: underline;
 }
 
-/* ── Tableaux du profil ── les matchs d'une édition, les champions. */
+/* ── Tableau des champions ── */
 .pp-table {
   width: 100%;
   border-collapse: collapse;
@@ -827,11 +808,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-3);
-}
-
-/* Les colonnes d'un match n'ont pas de titre visible : leur ligne ne prend pas de place. */
-.pp-edition .pp-table th {
-  padding: 0;
 }
 
 .pp-table td {
@@ -858,12 +834,6 @@
 .pp-champion-name {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.pp-match-number,
-.pp-match-role {
-  font-size: 13px;
-  color: var(--ink-3);
 }
 
 @media (max-width: 859px) {
@@ -895,22 +865,8 @@
   }
 }
 
-/* Sur téléphone, le rôle laisse sa place, mais un lecteur d'écran le lit encore. */
 @media (max-width: 599px) {
   .pp-table {
     table-layout: auto;
-  }
-
-  .pp-table .pp-match-role {
-    width: 0;
-    padding: 0;
-  }
-
-  .pp-match-role > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }

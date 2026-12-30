@@ -15,7 +15,7 @@ import {
 import type { ListedEdition } from '../../features/editions/editions.ts';
 import type { RegisteredPlayer } from '../../shared/registration/registration.ts';
 import { organizationId, UNKNOWN_VIEW, UUID } from './common/api.ts';
-import { toEntry, type LeaderboardViewRow } from './common/leaderboard.ts';
+import { loadSeasonCards } from './common/leaderboard.ts';
 import { loadTeamColors } from './common/teams.ts';
 import {
   rowsOf,
@@ -148,7 +148,7 @@ export async function loadEdition(
     })),
     loadEventMvpProfileId(client, organization, editionId),
     // Sans les cartes non plus : null, et la page dit qu'elles manquent.
-    loadSeasonCards(client, header).catch(() => null),
+    loadEditionCards(client, header).catch(() => null),
     loadTeamColors(client, organization),
     loadScheduledMatches(client, organization, editionId),
   ]);
@@ -167,22 +167,15 @@ export async function loadEdition(
 }
 
 /**
- * Les cartes de la saison de l'édition, telles qu'elle les a laissées si elle est
- * close. Un joueur archivé n'a plus de carte publique (glossaire).
+ * Les cartes de la saison de l'édition, telles qu'elle les a laissées si elle est close.
  */
-async function loadSeasonCards(
+async function loadEditionCards(
   client: PostgrestClient,
   { season_id: seasonId, match_count: matchCount, type }: EditionPageRow,
 ): Promise<readonly SeasonCard[]> {
   // Sans match, personne à montrer, sauf les participants d'un événement externe.
   if (seasonId === null || (matchCount === 0 && !isExternal(type))) return [];
-  const rows = await client
-    .from('leaderboard_view')
-    .select('*')
-    .eq('season_id', seasonId)
-    .overrideTypes<LeaderboardViewRow[], { merge: false }>();
-  if (rows.error) throw rows.error;
-  return rows.data.map(toEntry).filter((entry) => !entry.archived);
+  return loadSeasonCards(client, seasonId);
 }
 
 /** Une ligne de la vue `edition_registrations_view` (migration 20261224100000_registration.sql). */

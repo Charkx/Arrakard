@@ -263,13 +263,13 @@ describe('le profil d’un joueur', () => {
   });
 
   it('garde l’onglet demandé en menant au joueur qui le remplace', async () => {
-    openSite('/player/p-ancien?tab=matches', {
+    openSite('/player/p-ancien?tab=statistics', {
       players: { 'p-lanterne': lanterne },
       merged: { 'p-ancien': 'p-lanterne' },
     });
 
-    expect(await screen.findByRole('tab', { name: 'Matchs', selected: true })).toBeDefined();
-    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=matches');
+    expect(await screen.findByRole('tab', { name: 'Statistiques', selected: true })).toBeDefined();
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=statistics');
   });
 
   it('le bouton Retour revient à la page d’avant, pas sur l’ancien lien', async () => {
@@ -341,7 +341,7 @@ describe('partager une fiche', () => {
   it('copie l’adresse de la fiche, sans l’onglet ouvert, et le dit', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     withClipboard({ writeText });
-    openSite('/player/p-lanterne?tab=matches', { players: { 'p-lanterne': lanterne } });
+    openSite('/player/p-lanterne?tab=statistics', { players: { 'p-lanterne': lanterne } });
 
     await share();
 
@@ -602,13 +602,12 @@ describe('les onglets du profil', () => {
     openSite(address, { players: { 'p-lanterne': lanterne } });
   const selectedTab = () => screen.getByRole('tab', { selected: true }).textContent;
 
-  it('sont Note, Matchs, Statistiques et Trophées ; Note s’ouvre en premier', async () => {
+  it('sont Note, Statistiques et Trophées ; Note s’ouvre en premier', async () => {
     open();
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Note',
-      'Matchs',
       'Statistiques',
       'Trophées',
     ]);
@@ -618,10 +617,7 @@ describe('les onglets du profil', () => {
   it('vivent dans l’adresse, sauf Note, l’onglet par défaut', async () => {
     open();
 
-    fireEvent.click(await screen.findByRole('tab', { name: 'Matchs' }));
-    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=matches');
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Statistiques' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
     expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=statistics');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Note' }));
@@ -629,7 +625,8 @@ describe('les onglets du profil', () => {
   });
 
   it.each([
-    ['?tab=matches', 'Matchs'],
+    // L'onglet Matchs d'avant : ses parties sont en bas de la page.
+    ['?tab=matches', 'Note'],
     ['?tab=statistics', 'Statistiques'],
     ['?tab=inconnu', 'Note'],
   ])('à l’adresse %s, ouvrent %s', async (query, expected) => {
@@ -637,134 +634,6 @@ describe('les onglets du profil', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
     expect(selectedTab()).toBe(expected);
-  });
-});
-
-describe('l’onglet Matchs', () => {
-  const open = (page: PlayerPageData) =>
-    openSite('/player/p-lanterne?tab=matches', { players: { 'p-lanterne': page } });
-  const texts = (selector: string, root: ParentNode = document) =>
-    [...root.querySelectorAll(selector)].map((element) => element.textContent);
-
-  it('liste les matchs du plus récent au plus ancien, sous leur édition', async () => {
-    const recent = {
-      editionId: 'e-new',
-      editionName: 'In House #1',
-      editionDate: '2026-03-01',
-    };
-    open({
-      profile: aProfile(),
-      matches: [
-        aMatch({
-          matchId: 'a',
-          editionName: 'Ligue D1 #1',
-          editionDate: '2026-02-10',
-          matchday: 3,
-        }),
-        aMatch({ ...recent, matchId: 'b', matchNumber: 1, champion: 'Gnar' }),
-        aMatch({
-          ...recent,
-          matchId: 'c',
-          matchNumber: 2,
-          champion: 'Garen',
-          result: 'loss',
-          kills: 1,
-          deaths: 6,
-          assists: 2,
-        }),
-      ],
-    });
-
-    const season = await screen.findByRole('region', { name: 'Saison 3' });
-    expect(texts('.pp-edition-head', season)).toEqual([
-      'In House #11 mars 2026',
-      'Ligue D1 #110 févr. 2026',
-    ]);
-    expect(within(season).getByRole('link', { name: 'In House #1' }).getAttribute('href')).toBe(
-      '/event/e-new',
-    );
-    expect(texts('.pp-edition tbody tr', season)).toEqual([
-      'Match 2GarenTOP1/6/2Défaite',
-      'Match 1GnarTOP3/1/7Victoire',
-      'J3 · Match 1OrnnTOP3/1/7Victoire',
-    ]);
-    expect(screen.getAllByRole('region')).toHaveLength(1);
-  });
-
-  it('met à part, et marque, ce qui ne compte pas dans la note : saison clôturée ou hors saison', async () => {
-    open({
-      profile: aProfile(),
-      matches: [
-        aMatch({ matchId: 'a', editionId: 'e-a', editionName: 'Active' }),
-        aMatch({
-          matchId: 'b',
-          editionId: 'e-b',
-          editionName: 'Ancienne',
-          editionDate: '2025-05-02',
-          seasonScope: 'closed',
-        }),
-        aMatch({
-          matchId: 'c',
-          editionId: 'e-c',
-          editionName: 'Amicale',
-          editionDate: '2026-06-03',
-          seasonScope: 'offSeason',
-        }),
-      ],
-    });
-
-    const others = await screen.findByRole('region', { name: 'Hors de la saison en cours' });
-    expect(others.textContent).toContain('Ces matchs ne comptent pas dans la note actuelle.');
-    expect(texts('.pp-edition-head', others)).toEqual([
-      'Amicale3 juin 2026 · Hors saison',
-      'Ancienne2 mai 2025 · Saison clôturée',
-    ]);
-    const season = screen.getByRole('region', { name: 'Saison 3' });
-    expect(texts('.pp-edition-head', season)).toEqual(['Active9 févr. 2026']);
-  });
-
-  it('dit qu’un ancien joueur n’a pas encore joué cette saison', async () => {
-    open({ profile: aProfile({ season: null }), matches: [aMatch({ seasonScope: 'closed' })] });
-
-    const season = await screen.findByRole('region', { name: 'Saison 3' });
-    expect(season.textContent).toContain('Pas encore de partie cette saison');
-    expect(screen.getByRole('region', { name: 'Hors de la saison en cours' })).toBeDefined();
-  });
-
-  it.each([
-    ['fr-FR', 'Tous les matchs', 'Aucune saison n’est en cours pour l’instant.'],
-    ['en-GB', 'All matches', 'No season is in progress for now.'],
-  ])(
-    'entre deux saisons, ne parle ni de saison en cours ni de note actuelle (%s)',
-    async (language, title, note) => {
-      vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
-      open({
-        profile: aProfile({ seasonName: null, season: null }),
-        matches: [aMatch({ seasonScope: 'closed' })],
-      });
-
-      const all = await screen.findByRole('region', { name: title });
-      expect(within(all).getByText(note)).toBeDefined();
-      expect(screen.getAllByRole('region')).toHaveLength(1);
-    },
-  );
-
-  it('nomme ses colonnes pour un lecteur d’écran', async () => {
-    open(lanterne);
-
-    const table = await screen.findByRole('table', { name: 'Ligue D1 #2' });
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .map((th) => th.textContent),
-    ).toEqual(['Match', 'Champion', 'Rôle', 'K/D/A', 'Résultat']);
-  });
-
-  it('dit qu’un joueur n’a aucun match', async () => {
-    open({ profile: aProfile({ season: null }), matches: [] });
-
-    const panel = await screen.findByRole('tabpanel', { name: 'Matchs' });
-    expect(panel.textContent).toBe('Aucun match enregistré pour ce joueur.');
   });
 });
 

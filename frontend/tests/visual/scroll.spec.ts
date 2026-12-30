@@ -55,9 +55,14 @@ const nearBottom = (page: Page) =>
 /** Le classement est affiché en entier. */
 const leaderboardReady = (page: Page) =>
   expect(page.getByRole('main').getByRole('link', { name: 'Lanterne' }).first()).toBeVisible();
-/** Le profil de Lanterne est affiché. Son titre : le nom de son équipe est aussi au classement. */
-const profileReady = (page: Page) =>
-  expect(page.getByRole('heading', { level: 1, name: 'Lanterne' })).toBeVisible();
+/**
+ * Le profil de Lanterne est affiché, son historique aussi. Son titre : le nom de son équipe est
+ * aussi au classement.
+ */
+async function profileReady(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Lanterne' })).toBeVisible();
+  await expect(page.locator('.ak-loading')).toHaveCount(0);
+}
 
 /** Du bas du classement au bas d'un profil : Retour puis Avancer y ramènent. */
 async function expectHeightsFoundAgain(page: Page, baseURL: string | undefined, address: string) {
@@ -155,7 +160,7 @@ for (const viewport of VIEWPORTS) {
     });
 
     for (const [name, id] of [
-      ['Matchs', 'matches'],
+      ['Statistiques', 'statistics'],
       ['Trophées', 'trophies'],
     ] as const) {
       test(`choisir l’onglet « ${name} » ne fait pas sauter la page`, async ({ page, baseURL }) => {
@@ -168,6 +173,41 @@ for (const viewport of VIEWPORTS) {
         await settled(page);
 
         expect(await height(page)).toBe(200);
+      });
+    }
+
+    for (const [speed, data] of [
+      ['tout de suite', ''],
+      ['une seconde après', '&data=lente'],
+    ] as const) {
+      test(`Retour garde la page, le filtre et la position de l’historique (données ${speed})`, async ({
+        page,
+        baseURL,
+      }) => {
+        await openSite(page, baseURL, `/player/p-lanterne?type=league&page=2${data}`);
+        await profileReady(page);
+        const history = page.getByRole('region', { name: 'Historique' });
+        const line = history.getByRole('button', { name: /Ligue des Récifs/ }).first();
+        await clickInPlace(line);
+        const tenPlayers = history.getByRole('table');
+        await expect(tenPlayers).toHaveCount(2);
+        const onProfile = await nearBottom(page);
+        await wheelTo(page, onProfile);
+
+        await clickInPlace(history.getByRole('link', { name: /^Voir / }));
+        const target = page.locator('.ev-match', { has: page.locator('[aria-expanded="true"]') });
+        await expect(target).toHaveCount(1);
+        await settled(page);
+        await expect(target).toBeInViewport();
+
+        await page.goBack();
+        await profileReady(page);
+        await expect(tenPlayers).toHaveCount(2);
+        await settled(page);
+
+        await expect(page).toHaveURL(/type=league&page=2/);
+        await expect(line).toHaveAttribute('aria-expanded', 'true');
+        expect(await height(page)).toBe(onProfile);
       });
     }
 
