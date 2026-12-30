@@ -127,7 +127,7 @@ export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
-export { compareRisers, topRiser } from './projection/recap.ts';
+export { compareRisers } from './projection/recap.ts';
 export type { Newcomer, Recap, Riser } from './projection/recap.ts';
 export type { TimelineStep } from './projection/timeline.ts';
 export type { BadgeAward } from './projection/badges.ts';
@@ -189,6 +189,14 @@ export { championLineup, editionWinner, matchupConflict, matchupScore } from './
 export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
+export { highlights } from './edition/highlights.ts';
+export type { Highlight, HighlightKind } from './edition/highlights.ts';
+export { finalBracket, isLeagueTeam } from './edition/final-bracket.ts';
+export type { BracketCell } from './edition/final-bracket.ts';
+export { nightRecords } from './edition/night-records.ts';
+export type { NightRecord } from './edition/night-records.ts';
+export { bestKdas } from './edition/best-kdas.ts';
+export type { PlayerTotals } from './edition/best-kdas.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export { imageTypeOf, MAX_LOGO_BYTES, readLogo } from './team/logo.ts';
 export type { ImageType, LogoProblem, LogoReading } from './team/logo.ts';
@@ -245,3 +253,23 @@ export type { Anecdote } from './match/anecdotes.ts';
 export { channelLogin } from './stream/channel.ts';
 export { liveInOrder } from './stream/live.ts';
 export type { LiveStream } from './stream/live.ts';
+export { encounters } from './player-story/encounters.ts';
+export type { Encounter, LineupLine } from './player-story/encounters.ts';
+export { moments } from './player-story/moments.ts';
+export type { Moment, StoryScope } from './player-story/moments.ts';
+export { longestWinStreak, playerRecords } from './player-story/records.ts';
+export type { PlayerRecords, SeasonBest, RecordSeason } from './player-story/records.ts';
+export { roleAverage } from './player-story/role-average.ts';
+export type { RolePeer, RoleAverage } from './player-story/role-average.ts';
+export { seasonTeam } from './player-story/season-team.ts';
+export type { PlayedSeason } from './player-story/season-team.ts';
+export { seasonTeammates } from './player-story/season-teammates.ts';
+export type { SeasonLineups, SeasonTeammates } from './player-story/season-teammates.ts';
+export type { StoryEdition, StoryGame } from './player-story/story.ts';
+export { playerTitles } from './player-story/titles.ts';
+export type {
+  AttendedEdition,
+  TitleMatch,
+  PlayerTitle,
+  TitleFacts,
+} from './player-story/titles.ts';

@@ -1,12 +1,17 @@
+import type { Round } from '@arrakis/backend/domain';
 import { describe, expect, it } from 'vitest';
 import {
-  attendance,
-  byMatchday,
-  finalOf,
+  bannerChampion,
+  editionNightRecords,
+  editionTotals,
+  latestFirst,
+  replaySite,
   toMatches,
+  type HistoryLine,
   type MatchPlayerRow,
 } from '#src/features/edition/edition.ts';
 import { seriesRows } from '#src/shared/matchup/series-rows.ts';
+import { aScheduledMatch } from '#support/site-data.ts';
 
 function aRow(overrides: Partial<MatchPlayerRow> = {}): MatchPlayerRow {
   return {
@@ -78,76 +83,128 @@ describe('toMatches', () => {
   });
 });
 
-describe('byMatchday', () => {
-  /** Une manche de PHA contre MAR, réduite à un joueur par côté. */
-  const aGame = (matchNumber: number, overrides: Partial<MatchPlayerRow> = {}) =>
-    (['A', 'B'] as const).map((side) =>
-      aRow({
-        matchId: `m${String(matchNumber)}`,
-        matchNumber,
-        side,
-        team: side === 'A' ? 'PHA' : 'MAR',
-        ...overrides,
+/** Une manche de PHA contre MAR, réduite à un joueur par côté. */
+const aGame = (matchNumber: number, overrides: Partial<MatchPlayerRow> = {}) =>
+  (['A', 'B'] as const).map((side) =>
+    aRow({
+      matchId: `m${String(matchNumber)}`,
+      matchNumber,
+      side,
+      playerId: `p-${side}`,
+      team: side === 'A' ? 'PHA' : 'MAR',
+      ...overrides,
+    }),
+  );
+
+const aSeries = (matchNumber: number, id: string, round: Round) =>
+  aGame(matchNumber, { series: { id, round, matchday: null, bestOf: 5 } });
+
+describe('latestFirst', () => {
+  const games = (lines: readonly HistoryLine[]) =>
+    lines.map((line) =>
+      line.kind === 'series'
+        ? line.row.games.map((game) => game.matchNumber)
+        : line.match.scheduledMatchId,
+    );
+
+  it('range la phase finale, puis les journées de la dernière à la première', () => {
+    const matches = toMatches([
+      ...aGame(1, { matchday: 1 }),
+      ...aGame(2, { matchday: 2 }),
+      ...aSeries(3, 's-1', 'winnerFinal'),
+      ...aSeries(4, 's-2', 'grandFinal'),
+      ...aSeries(5, 's-2', 'grandFinal'),
+    ]);
+
+    expect(games(latestFirst(seriesRows('league_div1', matches, []), []))).toEqual([
+      [4, 5],
+      [3],
+      [2],
+      [1],
+    ]);
+  });
+
+  it('met un match annulé ou perdu par forfait dans sa journée, même sans match joué', () => {
+    const matches = toMatches([...aGame(1, { matchday: 1 }), ...aGame(2, { matchday: 3 })]);
+    const ruled = [1, 2].map((matchday) =>
+      aScheduledMatch({
+        scheduledMatchId: `annulé-${String(matchday)}`,
+        matchday,
+        ruling: { kind: 'cancelled' },
       }),
     );
 
-  it('range les lignes d’une ligue par journée, et la phase finale à part, à la fin', () => {
-    const matches = toMatches([
-      ...aGame(1, { matchday: 2 }),
-      ...aGame(2, { matchday: 1 }),
-      ...aGame(3, { matchday: 2, isFinal: true }),
-      ...aGame(4, { matchday: 3, isFinal: true }),
-      ...aGame(5),
-    ]);
-
-    const days = byMatchday(seriesRows('league_div1', matches, []));
-
-    expect(
-      days.map((day) => [day.matchday, day.rows.map((r) => r.games.map((g) => g.matchNumber))]),
-    ).toEqual([
-      [1, [[2]]],
-      [2, [[1]]],
-      [null, [[5]]],
-      ['finals', [[3, 4]]],
+    expect(games(latestFirst(seriesRows('league_div1', matches, []), ruled))).toEqual([
+      [2],
+      'annulé-2',
+      [1],
+      'annulé-1',
     ]);
   });
 });
 
-describe('finalOf', () => {
-  it('écrit le vainqueur d’abord, quel que soit son côté', () => {
-    expect(
-      finalOf([
-        { matchNumber: 1, isFinal: false, winnerTeam: 'ZAU', teamA: 'ZAU', teamB: 'MAR' },
-        { matchNumber: 2, isFinal: true, winnerTeam: 'PHA', teamA: 'PHA', teamB: 'MAR' },
-        { matchNumber: 3, isFinal: true, winnerTeam: 'MAR', teamA: 'PHA', teamB: 'MAR' },
-        { matchNumber: 4, isFinal: true, winnerTeam: 'MAR', teamA: 'MAR', teamB: 'PHA' },
-      ]),
-    ).toBe('MAR 2–1 PHA');
-  });
+describe('editionTotals', () => {
+  it('compte chaque joueur une fois, et arrondit la durée moyenne à la minute', () => {
+    const matches = toMatches([
+      ...aGame(1, { kills: 4, durationSeconds: 1800 }),
+      ...aGame(2, { kills: 5, durationSeconds: 2000 }),
+    ]);
 
-  it('manque sans finale', () => {
-    expect(finalOf([])).toBeNull();
-  });
-
-  it('manque quand les manches connues font égalité, comme sur l’accueil', () => {
-    expect(
-      finalOf([
-        { matchNumber: 1, isFinal: true, winnerTeam: 'PHA', teamA: 'PHA', teamB: 'MAR' },
-        { matchNumber: 2, isFinal: true, winnerTeam: 'MAR', teamA: 'PHA', teamB: 'MAR' },
-      ]),
-    ).toBeNull();
+    expect(editionTotals(matches)).toEqual({ players: 2, games: 2, kills: 18, minutes: 32 });
+    expect(editionTotals([])).toEqual({ players: 0, games: 0, kills: 0, minutes: 0 });
   });
 });
 
-describe('attendance', () => {
-  it('compte les équipes et les joueurs des matchs, chacun une fois', () => {
-    const matches = toMatches([
-      aRow({ matchId: 'm1', side: 'A', team: 'PHA', playerId: 'p1' }),
-      aRow({ matchId: 'm1', side: 'B', team: 'MAR', playerId: 'p2' }),
-      aRow({ matchId: 'm2', side: 'A', team: 'pha ', playerId: 'p1' }),
-      aRow({ matchId: 'm2', side: 'B', team: 'VAG', playerId: 'p3' }),
+describe('editionNightRecords', () => {
+  it('compte les kills de chaque équipe, quel que soit son côté', () => {
+    const [match] = toMatches([
+      aRow({ side: 'A', team: 'PHA', kills: 9 }),
+      aRow({ side: 'B', team: 'MAR', kills: 4 }),
     ]);
 
-    expect(attendance(matches)).toEqual({ teams: 3, players: 3 });
+    expect(editionNightRecords(match ? [match] : [])).toEqual([
+      { rank: 1, team: 'PHA', wins: 1, losses: 0, killDifference: 5 },
+      { rank: 2, team: 'MAR', wins: 0, losses: 1, killDifference: -5 },
+    ]);
+  });
+});
+
+describe('bannerChampion', () => {
+  const matches = toMatches([
+    aRow({ matchId: 'm1', matchNumber: 1, champion: 'Ornn' }),
+    aRow({ matchId: 'm2', matchNumber: 2, champion: 'Gnar' }),
+    aRow({ matchId: 'm3', matchNumber: 3, champion: 'Gnar' }),
+    aRow({
+      matchId: 'm3',
+      matchNumber: 3,
+      side: 'B',
+      playerId: 'p2',
+      champion: 'Ahri',
+      kills: 20,
+    }),
+  ]);
+
+  it('est le champion que le MVP a le plus joué, quel que soit son pseudo du moment', () => {
+    expect(bannerChampion({ eventMvpId: 'p1', matches })).toBe('Gnar');
+  });
+
+  it('sans MVP, est celui de la plus belle partie ; sans match, il n’y en a pas', () => {
+    expect(bannerChampion({ eventMvpId: null, matches })).toBe('Ahri');
+    expect(bannerChampion({ eventMvpId: null, matches: [] })).toBeNull();
+  });
+});
+
+describe('replaySite', () => {
+  it.each([
+    ['https://www.twitch.tv/videos/123456', 'Twitch'],
+    ['https://www.youtube.com/watch?v=abc', 'YouTube'],
+    ['https://youtube.com/playlist?list=abc', 'YouTube'],
+    ['https://youtu.be/abc', 'YouTube'],
+    ['https://www.twitch.tv/une-chaine', null],
+    ['https://www.youtube.com/@une-chaine', null],
+    ['https://twitch.tv.example/videos/123456', null],
+    ['https://lan.example/videos/1', null],
+  ])('reconnaît une rediffusion, pas une chaîne : %s', (url, site) => {
+    expect(replaySite(new URL(url))).toBe(site);
   });
 });

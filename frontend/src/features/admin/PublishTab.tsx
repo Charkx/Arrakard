@@ -106,17 +106,15 @@ export function PublishTab({
 /** La publication est faite : son récap, et ce qu'est devenue l'annonce (ADR 0046). */
 export function Published({ published }: { readonly published: JustPublished }) {
   const { t } = useI18n();
-  const { editionName, publicationId, announcement } = published;
+  const { editionName, announcement } = published;
   return (
     <Block>
       <div role="status" className="admin-published">
         <p>{t('admin.publish.done', { edition: editionName })}</p>
         <p>{t(`admin.publish.announcement.${announcement}`)}</p>
-        {announcement === 'failed' && (
-          <p className="admin-published-url">{recapUrl(publicationId)}</p>
-        )}
+        {announcement === 'failed' && <p className="admin-published-url">{recapUrl(published)}</p>}
       </div>
-      <Link className="admin-back" to={recapPath(publicationId)}>
+      <Link className="admin-back" to={recapPath(published)}>
         {t('admin.publish.recap')}
       </Link>
     </Block>

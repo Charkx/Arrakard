@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { championImageId } from '#src/shared/champions.ts';
+import { championImageId, championSplashUrl } from '#src/shared/champions.ts';
 
 describe('championImageId', () => {
   it.each([
@@ -16,4 +16,10 @@ describe('championImageId', () => {
   ])('%s → %s', (name, id) => {
     expect(championImageId(name)).toBe(id);
   });
+});
+
+it('l’illustration d’un champion suit le même nom de fichier que son icône', () => {
+  expect(championSplashUrl('Wukong')).toBe(
+    'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/MonkeyKing_0.jpg',
+  );
 });
