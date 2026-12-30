@@ -1,4 +1,6 @@
 import type { PhotoFiles, PhotoSource } from '../application/index.ts';
+import { imageTypeOf } from '../domain/index.ts';
+import { bucket, type StorageAccess } from './storage.ts';
 
 const DISCORD_CDN = 'https://cdn.discordapp.com';
 
@@ -40,7 +42,8 @@ export function discordPhotos(fetchFn: typeof fetch = fetch): PhotoSource {
         throw new Error('Photo Discord : pas de réponse à temps.');
       }
       if (image === undefined) throw new Error('Photo Discord : refusée, ou trop lourde.');
-      if (!isWebp(image)) throw new Error('Photo Discord : ce n’est pas une image WebP.');
+      if (imageTypeOf(image) !== 'webp')
+        throw new Error('Photo Discord : ce n’est pas une image WebP.');
       return image;
     },
   };
@@ -73,50 +76,12 @@ async function readAtMost(
   return whole;
 }
 
-/** Les premiers octets d'un WebP : « RIFF », une taille, « WEBP ». Le type annoncé ne prouve rien. */
-function isWebp(image: Uint8Array): boolean {
-  const text = (start: number) => String.fromCharCode(...image.subarray(start, start + 4));
-  return text(0) === 'RIFF' && text(8) === 'WEBP';
-}
-
-export interface StorageAccess {
-  readonly supabaseUrl: string;
-  /** La clé du serveur, que Supabase donne à chaque Edge Function. Sans elle, le site marche sans photo. */
-  readonly serviceKey: string | undefined;
-}
-
-/** Les images dans Supabase Storage, par son API : seul le serveur y écrit. */
-export function storedPhotos(
-  { supabaseUrl, serviceKey }: StorageAccess,
-  fetchFn: typeof fetch = fetch,
-): PhotoFiles {
-  const bucket = `${supabaseUrl.replace(/\/+$/, '')}/storage/v1/object/${BUCKET}`;
-  const send = async (
-    method: string,
-    url: string,
-    type: string,
-    body: string | Uint8Array<ArrayBuffer>,
-  ) => {
-    if (!serviceKey) throw new Error('Variable SUPABASE_SERVICE_ROLE_KEY manquante.');
-    const response = await fetchFn(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        apikey: serviceKey,
-        'Content-Type': type,
-        'Cache-Control': `max-age=${String(CACHE_SECONDS)}`,
-      },
-      body,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!response.ok) {
-      throw new Error(`Stockage des photos : ${method} a répondu ${String(response.status)}.`);
-    }
-  };
+/** Les images dans Supabase Storage : seul le serveur y écrit. */
+export function storedPhotos(access: StorageAccess, fetchFn: typeof fetch = fetch): PhotoFiles {
+  const photos = bucket(access, { name: BUCKET, cacheSeconds: CACHE_SECONDS }, fetchFn);
   return {
     newName: () => `${crypto.randomUUID()}.webp`,
-    put: (file, image) => send('POST', `${bucket}/${file}`, 'image/webp', image),
-    remove: (files) =>
-      send('DELETE', bucket, 'application/json', JSON.stringify({ prefixes: files })),
+    put: (file, image) => photos.put(file, 'image/webp', image),
+    remove: (files) => photos.remove(files),
   };
 }
