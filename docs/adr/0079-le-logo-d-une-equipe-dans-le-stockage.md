@@ -2,7 +2,7 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-12-30
-- **Amende** : [0015](0015-logos-hors-de-la-base.md) (la colonne qui désigne le logo, et le moment de sa reprise)
+- **Amende** : [0015](0015-logos-hors-de-la-base.md) (la colonne qui désigne le logo, et le moment de sa reprise), [0041](0041-charte-de-la-maquette-v2.md) (les couleurs des emblèmes de région) et [0065](0065-la-v1-est-arretee-sans-bascule.md) (une troisième commande de l'outil de migration en ligne)
 - **Complète** : [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (l'écu d'une équipe)
 
 ## Contexte
@@ -33,7 +33,7 @@ un nom tiré de son contenu, et l'équipe ne garde que ce nom.**
    commande, et le serveur la vérifie comme toute entrée.
 5. **Une commande, `changeTeamLogo`**, pour donner, remplacer ou retirer. L'image est déposée pendant
    la transaction, 3 secondes au plus : une équipe ne désigne jamais une image absente. L'ancienne est
-   supprimée après.
+   supprimée après, sous un second verrou, si aucun admin ne l'a remise entre-temps.
 6. **Sans logo, ou s'il ne charge pas, l'écu montre le tag** sur la couleur de l'équipe.
 7. **Demacia, Noxus, Ionia et Zaun ont un emblème dessiné pour le site**, dans un seul fichier
    (`region-emblems.tsx`). Il se reconnaît au nom d'une équipe qui n'est pas permanente. Les autres
@@ -58,9 +58,15 @@ un nom tiré de son contenu, et l'équipe ne garde que ce nom.**
 - Coût : 0 €, aucune dépendance, aucune clé à créer pour le site.
 - La migration part avant les fonctions, puis vient la reprise. Sans la migration, le site montre les
   écus au tag et cache le formulaire.
+- Les couleurs des quatre emblèmes sont écrites en dur dans `region-emblems.tsx`. C'est une exception de
+  plus à l'ADR 0041 : ce sont les teintes d'un dessin, pas celles du site, et aucun jeton ne les porte.
 - Recadrer demande d'envoyer de nouveau le fichier.
 - Un logo de la v1 est un carré : l'écu en rogne les bords. S'il est coupé, on l'envoie de nouveau.
 - Les logos de la v1 en SVG ne sont pas repris. La commande les liste ; un admin les envoie en PNG.
+- La reprise vide `logo_url` pour chaque équipe qui a son logo, repris ou donné par un admin : une fois
+  passée, celui de la v1 ne revient plus.
+- Dans l'espace admin, les brouillons d'une ligue ou d'un tournoi ne connaissent l'équipe que par son
+  nom : leur écu garde le tag.
 - Une équipe de tournoi non permanente qui porterait le nom d'une région en aurait l'emblème.
 - La base locale et la CI n'ont pas de stockage : le dépôt et la suppression réels se vérifient en
   ligne ([mise en ligne](../operations/mise-en-ligne.md#vérifier-les-logos-déquipe)).

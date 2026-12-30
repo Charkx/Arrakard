@@ -60,7 +60,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0038](0038-importer-un-fichier-excel.md)                    | Importer le fichier Excel d'une édition                              | Accepté, complété par 0039, précisé par 0071          |
 | [0039](0039-decider-a-l-import.md)                           | Décider à l'import, et ne jamais importer deux fois                  | Accepté, précisé par 0047, amendé par 0049            |
 | [0040](0040-lots-de-la-maquette-et-tranches.md)              | Les lots de la maquette V2 et les tranches                           | Accepté, amendé par 0065                              |
-| [0041](0041-charte-de-la-maquette-v2.md)                     | La charte de la maquette V2                                          | Accepté, amendé par 0072 et 0076                      |
+| [0041](0041-charte-de-la-maquette-v2.md)                     | La charte de la maquette V2                                          | Accepté, amendé par 0072, 0076 et 0079                |
 | [0042](0042-l-apercu-se-lit-par-une-edge-function.md)        | L'aperçu d'une publication se lit par une Edge Function              | Accepté, complété par 0059                            |
 | [0043](0043-l-agent-seul-jusqu-a-la-bascule.md)              | L'agent seul jusqu'à la bascule, et le modèle selon le mode          | Accepté, amendé par 0051 et 0066                      |
 | [0044](0044-le-recap-est-une-projection-publique.md)         | Le récap d'une publication est une projection publique               | Accepté, complété par 0047 et 0048, amendé par 0070   |
@@ -84,7 +84,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0062](0062-les-matchs-a-venir.md)                           | Les matchs à venir : un fait à part, joué par déduction              | Accepté, complété par 0064, précisé par 0068 et 0074  |
 | [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté                                               |
 | [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté, précisé par 0074                             |
-| [0065](0065-la-v1-est-arretee-sans-bascule.md)               | La v1 est arrêtée, sans bascule                                      | Accepté, précisé le 2026-12-29                        |
+| [0065](0065-la-v1-est-arretee-sans-bascule.md)               | La v1 est arrêtée, sans bascule                                      | Accepté, précisé le 2026-12-29, amendé par 0079       |
 | [0066](0066-autonomie-par-milestone.md)                      | L'autonomie se donne milestone par milestone, sans mode Ensemble     | Accepté                                               |
 | [0067](0067-l-heure-de-debut-est-une-heure-de-paris.md)      | L'heure de début est une heure de Paris, à côté de la date           | Accepté                                               |
 | [0068](0068-renommer-une-equipe.md)                          | Une équipe renommée garde ses anciens noms, et ses matchs avec       | Accepté                                               |

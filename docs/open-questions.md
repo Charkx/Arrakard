@@ -15,7 +15,7 @@ Décisions **produit** en attente. Chaque réponse donne lieu à un ADR et à de
 | Q9  | Comment savoir qu'une édition est à venir ?    | Statut déduit, jamais saisi ; règle validée le 2026-11-19                  | [ADR 0013](adr/0013-statut-d-edition-deduit.md)        |
 | Q10 | Résultats de tournoi sans match (M4) ?         | Abandonnés : ni migrés ni comptés, annoncés                                | [ADR 0022](adr/0022-perimetre-de-la-tranche-2.md)      |
 | Q11 | Garder la bio des cartes ?                     | Non                                                                        | [ADR 0016](adr/0016-perimetre-repris-de-la-v1.md)      |
-| Q12 | Où stocker les logos d'équipe ?                | Dans le stockage de fichiers ; la table ne garde que l'adresse             | [ADR 0015](adr/0015-logos-hors-de-la-base.md)          |
+| Q12 | Où stocker les logos d'équipe ?                | Dans le stockage de fichiers ; la table ne garde que le nom du fichier     | [ADR 0015](adr/0015-logos-hors-de-la-base.md)          |
 | Q13 | Garder la composition des équipes d'In House ? | Non migrée : ces équipes n'existent que le temps d'une soirée              | [ADR 0016](adr/0016-perimetre-repris-de-la-v1.md)      |
 | Q16 | Saisir un match à la main ?                    | Oui, dès la tranche 2 (cas d'usage A14), en plus de l'import               | [ADR 0022](adr/0022-perimetre-de-la-tranche-2.md)      |
 | Q17 | Où héberger le site en lecture ?               | Nouveau projet Supabase gratuit et nouveau projet Vercel, séparés de la v1 | [ADR 0020](adr/0020-heberger-le-site-en-lecture.md)    |

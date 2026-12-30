@@ -6,7 +6,12 @@ commande les dépose dans le stockage de fichiers, où le site les lit
 rejoue sans doublon.
 
 **Fais-la juste après l'envoi de la base et des fonctions.** Un logo déjà donné par un admin n'est pas
-touché. Mais si un admin en donne un puis le retire avant la reprise, elle remettra celui de la v1.
+touché, et la commande oublie alors celui de la v1 : il ne reviendra pas si l'admin retire le sien.
+Seul cas à éviter : un logo donné puis retiré **avant** la reprise. Elle remettrait celui de la v1.
+
+**Commence par l'organisation d'essai**, `arrakis-essai` : fais les points 4 à 6 avec
+`--organization=arrakis-essai` à la fin de chaque commande `logos`, sans fermer l'accès. Si tout va bien,
+refais-les sans cette option, pour la vraie.
 
 1. **Mets ton dossier à jour**, et garde ce terminal jusqu'à la fin :
 
@@ -30,7 +35,8 @@ touché. Mais si un admin en donne un puis le retire avant la reprise, elle reme
    ls -lh "$V2_BACKUP"
    ```
 
-   S'il est absent ou vide, arrête-toi là.
+   S'il est absent ou vide, arrête-toi là. Restaurer cette sauvegarde n'a jamais été essayé : en cas de
+   besoin, demande de l'aide avant de lancer quoi que ce soit.
 
 4. **Fais un essai à blanc.** Il n'écrit rien. L'adresse est celle de
    l'[étape 4 de la mise en ligne](mise-en-ligne.md#4-charger-la-sauvegarde-dans-la-base-en-ligne),
@@ -45,6 +51,7 @@ touché. Mais si un admin en donne un puis le retire avant la reprise, elle reme
      la base locale, donc que l'adresse n'a pas été donnée.
    - Puis viennent les tags des logos à reprendre, le nombre d'équipes sans logo, et les logos **à
      envoyer à la main**, avec la raison. Garde cette dernière liste.
+   - Ne colle pas la sortie ailleurs (issue, PR, Discord) sans la relire.
 
 5. **Écris.** Il faut la clé du stockage : tableau de bord Supabase, projet `arrakard`, **Project
    Settings** → **API Keys**, clé `service_role`. **C'est un secret qui ouvre toute la base** : ne la
@@ -55,8 +62,8 @@ touché. Mais si un admin en donne un puis le retire avant la reprise, elle reme
    corepack pnpm --filter @arrakis/migrate-v1 logos --write --confirm-hosted
    ```
 
-   Elle finit par « C'est fait. » Si elle s'arrête en route, relance la même ligne : les logos déjà
-   repris le restent.
+   Elle dit combien de logos sont repris, et finit par « C'est fait. » Si elle s'arrête en route,
+   relance la même ligne : les logos déjà repris le restent.
 
 6. **Vérifie.** Relance la ligne de l'essai à blanc : elle répond « Rien à reprendre. » Puis ferme
    l'accès :
@@ -69,5 +76,3 @@ touché. Mais si un admin en donne un puis le retire avant la reprise, elle reme
 
 7. **Termine à la main**, dans l'espace admin, **Équipes et rosters** : envoie les logos de la liste du
    point 4, exportés en PNG, et ceux que l'écu coupe mal.
-
-Pour l'organisation d'essai, ajoute `--organization=arrakis-essai`.
