@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { compareScheduled, nextScheduledMatch } from '#src/shared/scheduled-matches.ts';
+import {
+  comingMatches,
+  compareScheduled,
+  nextScheduledMatch,
+} from '#src/shared/scheduled-matches.ts';
 import { aScheduledMatch } from '#support/site-data.ts';
 
 /** Vendredi 18 décembre, 21 h à Paris, puis la semaine d'après. */
@@ -50,6 +54,23 @@ describe('le prochain match', () => {
   it('n’existe pas quand tout est joué', () => {
     expect(at('2026-12-26T12:00:00.000Z')).toBeUndefined();
   });
+});
+
+it('les matchs à venir sont ceux d’un jour non passé, du plus proche au plus lointain', () => {
+  const forgotten = aScheduledMatch({
+    scheduledMatchId: 'oubli',
+    startsAt: '2026-12-17T20:00:00.000Z',
+  });
+
+  const coming = comingMatches(
+    [NEXT_WEEK, forgotten, TONIGHT],
+    new Date('2026-12-18T21:00:00.000Z'),
+  );
+
+  expect(coming.map(({ scheduledMatchId }) => scheduledMatchId)).toEqual([
+    'ce-soir',
+    'semaine-suivante',
+  ]);
 });
 
 it('à la même heure, les matchs à venir suivent leur journée, puis leur identifiant', () => {
