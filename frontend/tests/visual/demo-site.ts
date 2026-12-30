@@ -26,6 +26,9 @@ import {
   anEntry,
   aProfile,
   aCommentatorSheet,
+  aSearchableEdition,
+  aSearchablePlayer,
+  aSearchableTeam,
   aSeasonCard,
   aStarter,
   aStep,
@@ -1074,6 +1077,26 @@ const SITE = {
     seasonName: 'Saison 3',
     players: entries.map((e) => ({ ...e, aliases: [] })),
     teamColors: LEAGUE_TEAMS,
+  },
+  // Les joueurs de la saison, Matelot, et un absent depuis la saison 1.
+  quickSearch: {
+    players: [
+      ...entries.map((e) => aSearchablePlayer({ ...e, seasonName: 'Saison 3' })),
+      aSearchablePlayer({ playerId: 'p-matelot', nickname: 'Matelot', role: 'JGL', rating: 78 }),
+      aSearchablePlayer({
+        playerId: 'p-vigie',
+        nickname: 'Vigie',
+        role: 'JGL',
+        rating: 86,
+        tier: 'gold',
+        seasonName: 'Saison 1',
+      }),
+    ],
+    teams: LEAGUE_TEAMS.map(({ id, ...team }) => aSearchableTeam({ ...team, teamId: id })),
+    editions: [
+      aSearchableEdition({ editionId: 'e-2', name: 'Ligue des Marées', date: '2026-12-04' }),
+      aSearchableEdition({ editionId: 'e-1' }),
+    ],
   },
   listedEditions: [
     aListedEdition({

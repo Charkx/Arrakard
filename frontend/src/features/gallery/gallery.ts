@@ -1,5 +1,5 @@
 import {
-  normalizeAlias,
+  matchesSearch,
   rankLeaderboard,
   TIER_RANGES,
   type LeaderboardPlayer,
@@ -49,9 +49,8 @@ export function galleryGroups(
   players: readonly GalleryPlayer[],
   { search = '', role, tier, sort = 'rating' }: GalleryOptions = {},
 ): readonly GalleryGroup[] {
-  const wanted = normalizeAlias(search);
   const found = players.filter(({ nickname, aliases }) =>
-    [nickname, ...aliases].some((name) => normalizeAlias(name).includes(wanted)),
+    matchesSearch(search, [nickname, ...aliases]),
   );
   const byId = new Map(found.map((player) => [player.playerId, player]));
   const cards = rankLeaderboard(found, {

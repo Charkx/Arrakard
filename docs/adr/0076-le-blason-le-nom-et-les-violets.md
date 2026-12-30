@@ -1,7 +1,8 @@
 # 0076 — Le blason, le nom et les violets du logo
 
 - **Statut** : Accepté ; amende [0041](0041-charte-de-la-maquette-v2.md) (couleurs) et
-  [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (logo, Kiona, police de la carte)
+  [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (logo, Kiona, police de la carte) ;
+  amendé par [0084](0084-la-recherche-filtre-dans-le-navigateur.md) (le blason seul sous 360 px)
 - **Date** : 2026-12-30
 
 ## Contexte
