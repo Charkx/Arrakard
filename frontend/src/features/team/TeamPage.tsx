@@ -229,7 +229,7 @@ function Starters({
             key={member.playerId}
             player={{ ...member, role: member.card.role }}
             card={member.card}
-            team={team}
+            team={{ id: team.teamId, tag: team.tag, name: team.name, color: team.color }}
             season={team.seasonName}
             details={details.get(member.playerId)}
           />

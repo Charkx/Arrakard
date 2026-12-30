@@ -37,6 +37,18 @@ describe('la page d’une équipe', () => {
     expect(logo.getAttribute('src')).toBe('/logo.webp');
   });
 
+  it('montre son logo sur la carte de ses titulaires', async () => {
+    openSite('/team/t-1', {
+      teams: { 't-1': aTeam({ roster: [aMember('Hauban', { card: rated(90, 'TOP') })] }) },
+      logos: { 't-1': '/logo.webp' },
+    });
+
+    const card = await screen.findByRole('link', { name: /Hauban/ });
+    await vi.waitFor(() => {
+      expect(card.querySelector('.ak-crest img')?.getAttribute('src')).toBe('/logo.webp');
+    });
+  });
+
   it('montre son nom, sa division, sa saison et la note moyenne de ses titulaires', async () => {
     openTeam({
       roster: [

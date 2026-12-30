@@ -36,7 +36,12 @@ describe('l’équipe d’une carte', () => {
   });
 
   it('inconnue, garde son nom et un écu neutre', () => {
-    expect(cardTeam(teams, 'Demacia')).toEqual({ tag: 'DEM', name: 'Demacia', color: null });
+    expect(cardTeam(teams, 'Demacia')).toEqual({
+      id: null,
+      tag: 'DEM',
+      name: 'Demacia',
+      color: null,
+    });
   });
 
   it('n’existe pas pour un joueur sans équipe', () => {

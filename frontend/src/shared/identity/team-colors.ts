@@ -16,9 +16,9 @@ export interface TeamWithColor {
 /** La couleur proposée à une équipe qui n'en a pas : celle de `--brand-violet-text`. */
 export const SUGGESTED_TEAM_COLOR = '#a09aea';
 
-/** L'équipe que montre une carte : son écu et son nom. Sans `id`, ce n'est pas une équipe permanente connue. */
+/** L'équipe que montre une carte : son écu et son nom. `id` null : pas une équipe permanente connue. */
 export type CardTeam = Pick<TeamWithColor, 'tag' | 'name' | 'color'> & {
-  readonly id?: string | undefined;
+  readonly id: string | null;
 };
 
 /**
@@ -27,5 +27,5 @@ export type CardTeam = Pick<TeamWithColor, 'tag' | 'name' | 'color'> & {
  */
 export function cardTeam(teams: readonly TeamWithColor[], team: string | null): CardTeam | null {
   if (team === null) return null;
-  return permanentTeam(teams, team) ?? { tag: crestTagOf(team), name: team, color: null };
+  return permanentTeam(teams, team) ?? { id: null, tag: crestTagOf(team), name: team, color: null };
 }

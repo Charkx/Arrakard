@@ -35,7 +35,7 @@ export interface PlayerProfile {
 export const teamOf = ({ teamTag, teamName, teamId, teamColor }: PlayerProfile): CardTeam | null =>
   teamTag === null
     ? null
-    : { id: teamId ?? undefined, tag: teamTag, name: teamName ?? teamTag, color: teamColor };
+    : { id: teamId, tag: teamTag, name: teamName ?? teamTag, color: teamColor };
 
 export interface SeasonRatingView {
   readonly role: Role;

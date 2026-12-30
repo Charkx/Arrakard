@@ -23,7 +23,7 @@ const PLAYER: PlayerCardProps = {
   initials: 'KI',
   rating: 82,
   tier: 'gold',
-  team: { tag: 'PHA', name: 'Les Phares', color: '#3fb8c9' },
+  team: { id: null, tag: 'PHA', name: 'Les Phares', color: '#3fb8c9' },
   season: 'Saison 3',
   role: 'MID',
   impact: 84,

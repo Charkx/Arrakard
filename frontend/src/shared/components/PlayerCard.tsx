@@ -61,7 +61,12 @@ const CARD_WIDTH = 320;
 const CARD_HEIGHT = 532;
 
 /** Ce que porte la carte d'un joueur sans équipe. */
-const NO_TEAM: CardTeam = { tag: 'A', name: 'Arrakis', color: 'var(--brand-violet-text)' };
+const NO_TEAM: CardTeam = {
+  id: null,
+  tag: 'A',
+  name: 'Arrakis',
+  color: 'var(--brand-violet-text)',
+};
 
 /** Icône du champion, avec ses trois premières lettres si l'image ne charge pas (comme en v1). */
 function ChampionIcon({ name }: { readonly name: string }) {
@@ -285,7 +290,7 @@ export function PlayerCard(props: PlayerCardProps) {
                       <TeamCrest
                         teamTag={team.tag}
                         color={team.color ?? undefined}
-                        teamId={team.id}
+                        teamId={team.id ?? undefined}
                         name={team.name}
                       />
                     </span>
