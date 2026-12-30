@@ -52,7 +52,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0030](0030-le-role-admin-vient-de-discord.md)               | Le rôle admin vient de Discord, à chaque connexion                   | Accepté, amendé par 0053                              |
 | [0031](0031-lectures-admin-par-fonctions.md)                 | L’espace admin lit par des fonctions réservées                       | Accepté, complété par 0042 et 0053                    |
 | [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)     | Une saison clôturée ne reçoit plus de match                          | Accepté, amendé par 0049 et 0060                      |
-| [0033](0033-transferts-dates-du-jour.md)                     | Les transferts sont datés du jour, l'archivage libère les joueurs    | Accepté, précisé par 0068                             |
+| [0033](0033-transferts-dates-du-jour.md)                     | Les transferts sont datés du jour, l'archivage libère les joueurs    | Accepté, précisé par 0068, complété par 0082          |
 | [0034](0034-fusionner-deux-profils.md)                       | Fusionner deux profils, lier une carte à Discord                     | Accepté, amendé par 0036, complété par 0053 et 0054   |
 | [0035](0035-editions-saisies-par-l-admin.md)                 | Les éditions saisies par l'admin, et leur archivage                  | Accepté                                               |
 | [0036](0036-la-fusion-suit-le-plan-du-domaine.md)            | La fusion suit le plan du domaine                                    | Accepté                                               |
@@ -99,3 +99,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
 | [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté                                               |
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
+| [0082](0082-les-anciens-joueurs-viennent-des-matchs.md)      | Les anciens joueurs d'une équipe se déduisent de ses matchs          | Accepté                                               |
