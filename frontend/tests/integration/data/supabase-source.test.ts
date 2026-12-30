@@ -121,14 +121,15 @@ describe('lire le record de MVP dans la base locale', () => {
 });
 
 describe('lire la galerie dans la base locale', () => {
-  it('donne les mêmes joueurs que le classement, chacun avec ses alias', async () => {
+  it('donne les joueurs du classement dans la saison en cours, chacun avec ses alias', async () => {
     const source = supabaseSource();
     const { entries } = await source.loadLeaderboard();
 
-    const { seasonName, players } = await source.loadGallery();
+    const { seasons } = await source.loadGallery();
 
-    expect(seasonName).toBe(activeSeason?.name);
-    expect(players.map((p) => p.playerId).sort()).toEqual(entries.map((e) => e.playerId).sort());
+    const players = seasons.find((s) => s.seasonId === activeSeason?.id)?.players ?? [];
+    const present = entries.filter((e) => !e.archived);
+    expect(players.map((p) => p.playerId).sort()).toEqual(present.map((e) => e.playerId).sort());
     const lanterne = players.find((p) => p.nickname === 'Lanterne');
     const expected = rows.player_aliases
       .filter((a) => a.player_id === lanterne?.playerId)
@@ -137,10 +138,12 @@ describe('lire la galerie dans la base locale', () => {
     expect([...(lanterne?.aliases ?? [])].sort()).toEqual(expected.sort());
   });
 
-  it('marque le joueur archivé, que la page écarte', async () => {
-    const { players } = await supabaseSource().loadGallery();
+  it('donne chaque joueur une seule fois, sans l’archivé', async () => {
+    const { seasons } = await supabaseSource().loadGallery();
 
-    expect(players.find((p) => p.nickname === 'Épave')?.archived).toBe(true);
+    const all = seasons.flatMap(({ players }) => players);
+    expect(new Set(all.map((p) => p.playerId)).size).toBe(all.length);
+    expect(all.map((p) => p.nickname)).not.toContain('Épave');
   });
 });
 

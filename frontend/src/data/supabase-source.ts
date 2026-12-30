@@ -2,11 +2,11 @@ import { PostgrestClient } from '@supabase/postgrest-js';
 import type { DataSource } from './data-source.ts';
 import { loadLiveStatus } from './live-status.ts';
 import { supabaseConfig } from './supabase-config.ts';
+import { loadGallery } from './supabase/gallery.ts';
 import { loadHome } from './supabase/home.ts';
 import {
   loadAlbum,
   loadSeasonCardDetails,
-  loadGallery,
   loadLeaderboard,
   loadSeasonReview,
 } from './supabase/season.ts';

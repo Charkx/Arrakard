@@ -743,12 +743,14 @@ export function supabaseSession(
     },
     async publicationPreview(editionId) {
       const db = rest(await accessToken());
+      // Lue avant : un refus de la commande arriverait sinon pendant que personne ne l'attend.
+      const organization = await organizationId(db, organizationSlug);
       const [outcome, directory] = await Promise.all([
         command('preview-publication', { editionId }),
         db
           .from('import_directory')
           .select('player_id, nickname')
-          .eq('organization_id', await organizationId(db, organizationSlug))
+          .eq('organization_id', organization)
           .overrideTypes<{ player_id: string; nickname: string }[], { merge: false }>(),
       ]);
       if (directory.error) throw directory.error;

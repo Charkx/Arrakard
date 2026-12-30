@@ -32,6 +32,8 @@ import {
   aProfile,
   aCommentatorSheet,
   aSearchableEdition,
+  aGalleryPlayer,
+  aGallerySeason,
   aSearchablePlayer,
   aSearchableTeam,
   aSeasonCard,
@@ -893,6 +895,47 @@ const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
   'p-MAR-0': { champions: ['Gnar', 'Ornn', 'Sett'], title: 'regular' },
 };
 
+/** Des joueurs inventés de la page Joueurs, de cette note en descendant. */
+const galleryPlayers = (nicknames: readonly string[], best: number, games: number) =>
+  nicknames.map((nickname, i) => {
+    const rating = best - i;
+    const role = ROLES[i % ROLES.length] ?? 'TOP';
+    const teamTag = [null, 'PHA', 'MAR', 'VNT', 'GGL'][i % 5] ?? null;
+    const tier = tierOf(rating);
+    return aGalleryPlayer({ nickname, rating, tier, role, teamTag, games });
+  });
+
+/** Assez de joueurs cette saison pour en replier deux, et des absents depuis une ou deux saisons. */
+const GALLERY_SEASONS = [
+  aGallerySeason({
+    players: [
+      ...entries.map((entry) => aGalleryPlayer(entry)),
+      ...galleryPlayers(
+        ['Matelot', 'Embrun', 'Tribord', 'Artimon', 'Foc', 'Proue', 'Tangon', 'Grappin'],
+        78,
+        12,
+      ),
+      ...galleryPlayers(
+        ['Drisse', 'Corsaire', 'Écoutille', 'Balise', 'Noroît', 'Perroquet', 'Gréement', 'Vergue'],
+        68,
+        3,
+      ),
+    ],
+  }),
+  aGallerySeason({
+    seasonId: 's-2',
+    name: 'Saison 2',
+    closed: true,
+    players: galleryPlayers(['Sextant', 'Mousse'], 70, 9),
+  }),
+  aGallerySeason({
+    seasonId: 's-1',
+    name: 'Saison 1',
+    closed: true,
+    players: galleryPlayers(['Sirocco', 'Goéland'], 86, 24),
+  }),
+];
+
 /** Une photo inventée : deux formes et deux couleurs, dans l'adresse même, sans rien charger. */
 const aDemoPhoto = (sky: string, sea: string) =>
   `data:image/svg+xml,${encodeURIComponent(
@@ -1088,6 +1131,8 @@ const SITE = {
   seasonCardDetails: {
     's-3/p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], badges: ON_CARD },
     's-3/p-lanterne': { champions: ['Thresh', 'Leona'], badges: ON_CARD },
+    's-2/Sextant': { champions: ['Ahri', 'Syndra'], badges: ON_CARD.slice(1) },
+    's-1/Sirocco': { champions: ['Thresh', 'Leona', 'Lulu'], badges: ON_CARD },
   },
   reviews: {
     's-3/p-lanterne': {
@@ -1097,11 +1142,7 @@ const SITE = {
       eventMvpTitles: 1,
     },
   },
-  gallery: {
-    seasonName: 'Saison 3',
-    players: entries.map((e) => ({ ...e, aliases: [] })),
-    teamColors: LEAGUE_TEAMS,
-  },
+  gallery: { seasons: GALLERY_SEASONS, teamColors: LEAGUE_TEAMS },
   // Les joueurs de la saison, Matelot, et un absent depuis la saison 1.
   quickSearch: {
     players: [
