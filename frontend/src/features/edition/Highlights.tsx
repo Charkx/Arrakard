@@ -1,8 +1,8 @@
 import { teamKey, type Tier } from '@arrakis/backend/domain';
+import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
 import { toMinutes } from '../../shared/duration.ts';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
-import { ChampionSplash } from './ChampionSplash.tsx';
 import type { editionHighlights } from './edition.ts';
 import { PlayerLink } from './PlayerLink.tsx';
 

@@ -1,6 +1,10 @@
-import { championSplashUrl } from '../../shared/champions.ts';
+import { championSplashUrl } from '../champions.ts';
+import './champion-splash.css';
 
-/** La grande illustration d'un champion, en décor. Si elle manque, elle se masque. */
+/**
+ * La grande illustration d'un champion, en décor : la page lui donne sa place et sa taille. Si elle
+ * manque, elle se masque.
+ */
 export function ChampionSplash({
   champion,
   loading,
@@ -11,7 +15,7 @@ export function ChampionSplash({
 }) {
   return (
     <img
-      className="ev-splash"
+      className="ak-champion-splash"
       src={championSplashUrl(champion)}
       alt=""
       loading={loading}

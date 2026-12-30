@@ -1579,7 +1579,7 @@ describe('ce que l’événement a donné', () => {
 
     await screen.findByRole('region', { name: /^Les exploits/ });
     const loadings = (area: string) =>
-      [...document.querySelectorAll(`${area} .ev-splash`)].map((img) =>
+      [...document.querySelectorAll(`${area} .ak-champion-splash`)].map((img) =>
         img.getAttribute('loading'),
       );
     expect(loadings('.ev-backdrop')).toEqual(['eager']);

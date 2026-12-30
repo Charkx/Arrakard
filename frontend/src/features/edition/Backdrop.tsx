@@ -1,6 +1,6 @@
 import { bannerPatternOf } from '@arrakis/backend/domain';
 import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
-import { ChampionSplash } from './ChampionSplash.tsx';
+import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
 import type { EditionHeader } from './edition.ts';
 
 /**
