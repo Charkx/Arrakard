@@ -150,6 +150,12 @@ export function nameSides(
   return { ...players, teamA, teamB, winnerTeam: hasAWon ? teamA : teamB };
 }
 
+/** Les séries d'une saison. */
+export const historyOf = (
+  history: readonly HistorySeries[],
+  seasonId: string,
+): readonly HistorySeries[] => history.filter(({ games }) => games[0]?.seasonId === seasonId);
+
 /** Les types du filtre, dans l'ordre de la page. Les deux divisions n'en font qu'un. */
 export const HISTORY_TYPES = ['inhouse', 'league', 'tournament', 'lan'] as const;
 export type HistoryType = (typeof HISTORY_TYPES)[number];

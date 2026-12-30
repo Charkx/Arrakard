@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '#src/data/data-source.ts';
 import { adminAuth } from '#support/edition-matches.ts';
 import { announced, down, forever, pageTitle, retryButton } from '#support/page-states.ts';
-import { anAlbum, aHeader, aProfile, aTeam, openSite, REFUSED } from '#support/render.tsx';
+import {
+  anAlbum,
+  aHeader,
+  aPlayerPage,
+  aProfile,
+  aTeam,
+  openSite,
+  REFUSED,
+} from '#support/render.tsx';
 
 function givenBrowserLanguage(language: string) {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
@@ -161,7 +169,7 @@ const HOME = {
   seasonUnread: false,
   leagueUnread: false,
 };
-const PLAYER = { profile: aProfile(), matches: [] };
+const PLAYER = aPlayerPage({ profile: aProfile(), matches: [] });
 
 /** Chaque page publique qui lit la base : son titre en attendant, un texte une fois lue, la réponse. */
 const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown][] = [

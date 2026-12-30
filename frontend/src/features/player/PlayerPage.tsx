@@ -17,6 +17,7 @@ import { Delta } from './Delta.tsx';
 import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerHistory } from './PlayerHistory.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
+import { SeasonLinks } from './SeasonLinks.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { TimelineTab } from './TimelineTab.tsx';
 import { RisingCard, TierRiseMessage } from './TierRise.tsx';
@@ -46,7 +47,9 @@ import {
   type PlayedMatch,
   type PlayerPageData,
   type PlayerProfile,
+  type PlayerSeason,
   playerUrl,
+  profileIn,
   type SeasonRatingView,
   teamOf,
 } from './player.ts';
@@ -133,7 +136,12 @@ function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
       <div className={isLoading ? 'pp-header pp-header--card' : 'pp-header'}>
         <div className="pp-info">
           <h1 className="pp-name">{t('profile.title')}</h1>
-          {isLoading && <div className="pp-identity pp-identity--waiting" aria-hidden="true" />}
+          {isLoading && (
+            <>
+              <div className="pp-identity pp-identity--waiting" aria-hidden="true" />
+              <div className="pp-seasons pp-seasons--waiting" aria-hidden="true" />
+            </>
+          )}
         </div>
         {isLoading && (
           <>
@@ -152,14 +160,28 @@ function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
 
 function Profile({ player }: { readonly player: PlayerPageData }) {
   const { t } = useI18n();
-  const { profile } = player;
+  const [params] = useSearchParams();
+  const { seasons } = player;
+  /** La saison choisie ; null : sa carrière, qui montre la carte de sa dernière saison. */
+  const selected =
+    seasons.length > 1
+      ? (seasons.find(({ seasonId }) => seasonId === params.get('season')) ?? null)
+      : null;
+  const profile = profileIn(player, selected ?? seasons[0] ?? null);
+  const isCurrent = profile.seasonId === player.profile.seasonId;
   const { nickname, season } = profile;
   const ownership = useOwnership(profile.playerId);
   const isMine = ownership === 'mine';
-  const { rise, isClosed, close } = useTierRise(profile, ownership);
+  // Une saison passée ne fête rien, et ne fait pas oublier la montée de la saison en cours.
+  const {
+    rise: risen,
+    isClosed,
+    close,
+  } = useTierRise(player.profile, isCurrent ? ownership : 'unknown');
+  const rise = isCurrent ? risen : null;
   // « Fermer » disparaît avec son message : le focus passe à la carte, juste avant ses boutons.
   const cardArea = useLostFocus<HTMLDivElement>(isClosed);
-  const url = playerUrl(profile.playerId);
+  const url = playerUrl(profile.playerId, selected);
   const share = useCopy(url);
   /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
   const [saved, setSaved] = useState(player.customization);
@@ -168,15 +190,19 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const [justSaved, setJustSaved] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const figuresId = useId();
   // Sans les données de la carte, la base en ligne n'est pas prête : rien à proposer (ADR 0055).
   const customizable = isMine && saved !== undefined;
   const isOpen = customizable && draft !== null;
   const shown = (isOpen && draft) || saved;
-  const look = saved && shown ? shownCustomization(shown.look, saved.career) : NO_LOOK;
+  // Le titre et le fond d'une ancienne carte ne sont pas gardés (ADR 0081).
+  const look = isCurrent && saved && shown ? shownCustomization(shown.look, saved.career) : NO_LOOK;
   // Qui a joué a au moins « Présent » : sans aucun badge, le recalcul reste à faire (ADR 0061).
   const wonBadges =
     player.badges?.length === 0 && player.matches.length > 0 ? undefined : player.badges;
-  const badges = wonBadges && shownBadges(wonBadges, profile.seasonId, shown?.chosenBadges);
+  const badges =
+    wonBadges &&
+    shownBadges(wonBadges, profile.seasonId, isCurrent ? shown?.chosenBadges : undefined);
   const oldLook =
     saved && rise ? shownCustomization(saved.look, careerAt(saved.career, rise.from)) : NO_LOOK;
 
@@ -226,6 +252,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             <h1 className="pp-name">{nickname}</h1>
             <Identity profile={profile} />
             {saved && <MainRiotAccount customization={saved} />}
+            <SeasonLinks seasons={seasons} selected={selected} />
             {!season && actions}
           </div>
           {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
@@ -267,9 +294,13 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                 )}
                 {actions}
               </div>
-              <div className="pp-figures">
-                <SeasonFigures season={season} />
-              </div>
+              <section className="pp-figures" aria-labelledby={figuresId}>
+                {/* Sous « Carrière » aussi, ce sont ceux d'une seule saison. */}
+                <h2 id={figuresId} className="pp-figures-title">
+                  {t('profile.figures', { season: profile.seasonName ?? '' })}
+                </h2>
+                <SeasonFigures season={season} isCurrent={isCurrent} />
+              </section>
             </>
           )}
         </div>
@@ -281,14 +312,14 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           owner={{
             playerId: profile.playerId,
             nickname,
-            tier: season?.tier ?? null,
-            role: season?.role ?? null,
+            tier: player.profile.season?.tier ?? null,
+            role: player.profile.season?.role ?? null,
           }}
           career={saved.career}
           badges={{
             won: wonBadges,
-            seasonId: profile.seasonId,
-            hasCard: season !== null,
+            seasonId: player.profile.seasonId,
+            hasCard: player.profile.season !== null,
             chosen: saved.chosenBadges,
           }}
           onPreview={setDraft}
@@ -306,14 +337,16 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
 
       <ProfileTabs
         profile={profile}
+        isCurrent={isCurrent}
+        season={selected}
         matches={player.matches}
-        timeline={player.timeline}
+        timeline={player.timeline?.filter(({ seasonId }) => seasonId === profile.seasonId)}
         wonBadges={wonBadges}
         look={look}
         badges={badges}
       />
 
-      <PlayerHistory playerId={profile.playerId} />
+      <PlayerHistory playerId={profile.playerId} season={selected} />
     </>
   );
 }
@@ -358,6 +391,8 @@ const TABS = ['note', 'timeline', 'statistics', 'trophies'] as const;
 /** Les onglets du profil. Celui qui est ouvert vit dans l'adresse, comme sur une édition. */
 function ProfileTabs({
   profile,
+  isCurrent,
+  season,
   matches,
   timeline,
   wonBadges,
@@ -365,6 +400,10 @@ function ProfileTabs({
   badges,
 }: {
   readonly profile: PlayerProfile;
+  /** Sa carte est celle de la saison en cours. */
+  readonly isCurrent: boolean;
+  /** La saison choisie ; null : sa carrière. */
+  readonly season: PlayerSeason | null;
   readonly matches: readonly PlayedMatch[];
   readonly timeline: PlayerPageData['timeline'];
   /** Undefined : pas lus, ou pas encore calculés. */
@@ -394,20 +433,35 @@ function ProfileTabs({
         setParams(next, { replace: true, state });
       }}
     >
-      {selected === 'note' && <NoteTab profile={profile} />}
+      {selected === 'note' && <NoteTab profile={profile} isCurrent={isCurrent} />}
       {selected === 'timeline' && timeline !== undefined && (
-        <TimelineTab profile={profile} steps={timeline} look={look} badges={badges} />
+        <TimelineTab
+          key={profile.seasonId}
+          profile={profile}
+          steps={timeline}
+          look={look}
+          badges={badges}
+        />
       )}
       {selected === 'statistics' && (
-        <StatisticsTab seasonName={profile.seasonName} matches={matches} />
+        <StatisticsTab
+          isAllTime={season === null}
+          matches={matches.filter((match) => season === null || match.seasonId === season.seasonId)}
+        />
       )}
-      {selected === 'trophies' && <TrophiesTab badges={wonBadges} />}
+      {selected === 'trophies' && <TrophiesTab badges={wonBadges} season={season} />}
     </Tabs>
   );
 }
 
 /** L'onglet Note : d'où elle vient, et où elle situe le joueur. */
-function NoteTab({ profile }: { readonly profile: PlayerProfile }) {
+function NoteTab({
+  profile,
+  isCurrent,
+}: {
+  readonly profile: PlayerProfile;
+  readonly isCurrent: boolean;
+}) {
   const { t } = useI18n();
   const { nickname, season } = profile;
   return (
@@ -426,8 +480,12 @@ function NoteTab({ profile }: { readonly profile: PlayerProfile }) {
           </section>
           <section aria-label={t('position.title', { name: nickname })}>
             <SectionTitle>{t('position.title', { name: nickname })}</SectionTitle>
-            <PlayerPosition playerId={profile.playerId} />
-            <FormulaMention />
+            <PlayerPosition
+              playerId={profile.playerId}
+              closedSeasonId={isCurrent ? null : profile.seasonId}
+            />
+            {/* La formule du jour n'est pas forcément celle d'une saison close. */}
+            {isCurrent && <FormulaMention />}
           </section>
         </div>
       )}
@@ -456,12 +514,19 @@ function Identity({ profile }: { readonly profile: PlayerProfile }) {
   );
 }
 
-function SeasonFigures({ season }: { readonly season: SeasonRatingView }) {
+function SeasonFigures({
+  season,
+  isCurrent,
+}: {
+  readonly season: SeasonRatingView;
+  /** Une saison close n'a plus ni dernière édition, ni palier à atteindre. */
+  readonly isCurrent: boolean;
+}) {
   const { t, language } = useI18n();
   const plural = usePluralForm();
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
-  const delta = ratingDelta(season);
-  const nextTier = nextTierOf(season.breakdown);
+  const delta = isCurrent ? ratingDelta(season) : 0;
+  const nextTier = isCurrent ? nextTierOf(season.breakdown) : null;
 
   return (
     <>

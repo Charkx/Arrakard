@@ -12,7 +12,7 @@ import { BadgeIcon } from '../../shared/identity/BadgeIcon.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
-import type { BadgeWinView } from './player.ts';
+import type { BadgeWinView, PlayerSeason } from './player.ts';
 
 /** Les éditions montrées sous un badge ; les plus anciennes sont repliées. */
 const SHOWN_WINS = 3;
@@ -22,14 +22,20 @@ const SHOWN_MISSING = 9;
 
 /** L'onglet Trophées : les badges du joueur, d'où ils viennent, et ceux qu'il reste à gagner. */
 export function TrophiesTab({
-  badges,
+  badges: all,
+  season,
 }: {
   /** Undefined : ils n'ont pas pu être lus, ce qui n'est pas « aucun badge ». */
   readonly badges: readonly BadgeWinView[] | undefined;
+  /** Null : toute sa carrière, la seule à dire ce qu'il lui reste à gagner. */
+  readonly season: PlayerSeason | null;
 }) {
   const { t } = useI18n();
   const plural = usePluralForm();
-  if (badges === undefined) {
+  const badges = all?.filter((win) => season === null || win.seasonId === season.seasonId);
+  // Qui a une note dans une saison y a au moins « Présent » : sans aucun badge, c'est que la base
+  // en ligne ne dit pas encore leur saison (ADR 0078).
+  if (badges === undefined || (season !== null && badges.length === 0)) {
     return (
       <Block>
         <p className="pp-message">{t('trophies.unavailable')}</p>
@@ -82,7 +88,7 @@ export function TrophiesTab({
           </Block>
         </>
       )}
-      {missing.length > 0 && (
+      {season === null && missing.length > 0 && (
         <Block>
           {/* Sans aucun badge, la liste est ce qu'il y a de plus utile : elle est déjà ouverte. */}
           <details className="pp-more" open={collected.length === 0}>
