@@ -264,6 +264,14 @@ export type { Anecdote } from './match/anecdotes.ts';
 export { channelLogin } from './stream/channel.ts';
 export { liveInOrder } from './stream/live.ts';
 export type { LiveStream } from './stream/live.ts';
+export { comparePlayers } from './player-story/comparison.ts';
+export type {
+  Ahead,
+  ComparedPlayer,
+  ComparisonKind,
+  ComparisonLine,
+  PlayerComparison,
+} from './player-story/comparison.ts';
 export { encounters } from './player-story/encounters.ts';
 export type { Encounter, LineupLine } from './player-story/encounters.ts';
 export { moments } from './player-story/moments.ts';
@@ -276,6 +284,8 @@ export { seasonTeam } from './player-story/season-team.ts';
 export type { PlayedSeason } from './player-story/season-team.ts';
 export { seasonTeammates } from './player-story/season-teammates.ts';
 export type { SeasonLineups, SeasonTeammates } from './player-story/season-teammates.ts';
+export { sharedGames } from './player-story/shared-games.ts';
+export type { SharedGames } from './player-story/shared-games.ts';
 export type { StoryEdition, StoryGame } from './player-story/story.ts';
 export { playerTitles } from './player-story/titles.ts';
 export type {
