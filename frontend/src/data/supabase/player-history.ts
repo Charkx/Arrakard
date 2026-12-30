@@ -11,6 +11,7 @@ import {
 } from '../../features/player/history.ts';
 import { organizationId, UUID } from './common/api.ts';
 import { seriesField, toMatchPlayer, type MatchViewRow } from './common/editions.ts';
+import { loadSeasonCards } from './common/leaderboard.ts';
 import type { PlayerMatchViewRow } from './common/players.ts';
 import { loadTeamColors } from './common/teams.ts';
 
@@ -133,10 +134,6 @@ async function loadTiers(
   seasonId: string | null,
 ): Promise<ReadonlyMap<string, Tier>> {
   if (seasonId === null) return new Map();
-  const cards = await client
-    .from('leaderboard_view')
-    .select('player_id, tier')
-    .eq('season_id', seasonId)
-    .overrideTypes<{ player_id: string; tier: Tier }[], { merge: false }>();
-  return new Map(cards.data?.map((card) => [card.player_id, card.tier]));
+  const cards = await loadSeasonCards(client, seasonId).catch(() => []);
+  return new Map(cards.map((card) => [card.playerId, card.tier]));
 }

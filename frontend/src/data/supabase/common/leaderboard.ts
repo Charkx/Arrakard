@@ -37,6 +37,10 @@ export async function loadEntries(
   return rows.data.map(toEntry);
 }
 
+/** Les cartes d'une saison. Un joueur archivé n'a plus de carte publique (glossaire). */
+export const loadSeasonCards = async (client: PostgrestClient, seasonId: string) =>
+  (await loadEntries(client, seasonId)).filter((entry) => !entry.archived);
+
 export function toEntry(row: LeaderboardViewRow): LeaderboardEntry {
   return {
     playerId: row.player_id,

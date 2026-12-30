@@ -2018,12 +2018,35 @@ describe('lire les dix joueurs d’une partie de l’historique', () => {
     expect(asked.get('leaderboard_view')?.get('season_id')).toBe('eq.s-2');
   });
 
-  it('se passe des paliers hors saison, ou s’ils ne se lisent pas', async () => {
-    const asked = serveEdition({}, { edition_matches_view: [player], leaderboard_view: 'fails' });
+  it('ne donne pas le palier d’un joueur archivé : il n’a plus de carte publique', async () => {
+    serveEdition(
+      {},
+      {
+        edition_matches_view: [player],
+        leaderboard_view: [{ player_id: 'p-1', tier: 'gold', archived: true }],
+      },
+    );
 
-    expect((await supabaseSource().loadHistoryGame(GAME))?.tiers.size).toBe(0);
-    asked.clear();
+    const opened = await supabaseSource().loadHistoryGame(GAME);
+
+    expect(opened?.players.lines[0]?.a?.playerId).toBe('p-1');
+    expect(opened?.tiers.size).toBe(0);
+  });
+
+  it('se passe des paliers s’ils ne se lisent pas', async () => {
+    serveEdition({}, { edition_matches_view: [player], leaderboard_view: 'fails' });
+
+    const opened = await supabaseSource().loadHistoryGame(GAME);
+
+    expect(opened?.players.teamA).toBe('PHA');
+    expect(opened?.tiers.size).toBe(0);
+  });
+
+  it('ne demande aucun palier hors saison', async () => {
+    const asked = serveEdition({}, { edition_matches_view: [player] });
+
     const offSeason = await supabaseSource().loadHistoryGame({ ...GAME, seasonId: null });
+
     expect(offSeason?.tiers.size).toBe(0);
     expect(asked.has('leaderboard_view')).toBe(false);
   });
