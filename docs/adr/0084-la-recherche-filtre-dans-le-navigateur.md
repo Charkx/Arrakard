@@ -1,6 +1,6 @@
 # 0084 — La recherche rapide filtre dans le navigateur
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; amende [0076](0076-le-blason-le-nom-et-les-violets.md) (le nom du site sous 360 px)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -15,14 +15,22 @@ cette limite, sans erreur : des joueurs manqueraient en silence.
 ## Décision
 
 À l'ouverture de la fenêtre, et pas avant, le site lit tous les noms ; chaque lettre tapée les
-filtre ensuite dans le navigateur, avec la règle d'alias du domaine (`normalizeAlias`).
+filtre ensuite dans le navigateur, avec la règle du domaine (`matchesSearch`).
 
 - Les joueurs se lisent **une saison à la fois**, par `gallery_view`. Le premier résultat, de la
   saison la plus récente à la plus ancienne, donne la dernière saison d'un joueur.
-- Six résultats au plus par sorte. D'abord les noms qui commencent par le texte, puis les autres ;
-  à égalité, les joueurs et les équipes par ordre alphabétique, les éditions de la plus récente à
-  la plus ancienne.
+- **Une seule règle de recherche** sur le site : la galerie et les notes de patch la suivent aussi.
+  Elle ignore les accents et les majuscules, confond apostrophes, tirets et espaces, et rapproche
+  « œ » de « oe » et « æ » de « ae ». Elle est à part de `normalizeAlias`, qui dit à l'import si deux
+  graphies sont le même joueur : l'élargir confondrait deux personnes.
+- Six résultats au plus par sorte ; la fenêtre dit combien d'autres existent. D'abord l'équipe dont
+  le tag est exactement le texte, car c'est ainsi qu'on les nomme ; puis les noms affichés qui
+  commencent par le texte ; puis les autres. À égalité, les joueurs et les équipes par ordre
+  alphabétique, les éditions de la plus récente à la plus ancienne. Les sortes gardent leur ordre :
+  joueurs, équipes, événements.
 - Un joueur archivé ou fusionné n'y est pas. Une équipe archivée y est : sa page existe toujours.
+- **Sous 360 px de large, l'en-tête ne garde que le blason** : à côté de la loupe et du compte, le nom
+  « ARRAKARD » n'y serait plus lisible. C'est une exception à l'ADR 0076, choisie par Charly.
 
 ## Options écartées
 
@@ -37,5 +45,6 @@ filtre ensuite dans le navigateur, avec la règle d'alias du domaine (`normalize
 
 - Aucune migration, et une réponse immédiate une fois les noms lus.
 - Chaque ouverture relit les noms : les résultats sont à jour, au prix d'une courte attente.
-- Un joueur sans aucune note de saison (il n'a joué que dans des éditions hors saison) ne se trouve
-  pas : il n'a pas de carte.
+- La recherche ne connaît que les joueurs qui ont une note de saison. C'est tout le monde : une saison
+  est une année, et il n'y a pas d'événement hors saison en pratique. Le modèle le permet toujours,
+  mais la recherche ne prévoit rien pour ce cas.
