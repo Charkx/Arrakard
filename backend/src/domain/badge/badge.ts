@@ -1,7 +1,7 @@
-import { editionStatus, type EditionStatusFacts } from '../edition/status.ts';
+import { editionStatus, type OwnStatusFacts } from '../edition/status.ts';
 import { compareStrings } from '../projection/played.ts';
 
-/** À quel point un badge est rare : elle range les badges, rien d'autre. */
+/** À quel point un badge est rare : elle les range et colore leur contour et son nom, rien d'autre. */
 export type BadgeRarity = 'legendary' | 'epic' | 'rare' | 'common';
 
 /** Les raretés, de la plus rare à la plus commune. */
@@ -88,10 +88,8 @@ const rank = (kind: BadgeKind): number => BADGE_RARITIES.indexOf(badgeRarity(kin
  * Une édition donne-t-elle ses badges au jour `today` ? À venir, pas encore : le recalcul compte
  * déjà ses participants (ADR 0061). La clôture de sa saison n'y change rien (ADR 0069).
  */
-export const givesBadges = (
-  edition: Omit<EditionStatusFacts, 'seasonClosed'>,
-  today: string,
-): boolean => editionStatus({ ...edition, seasonClosed: false }, today) !== 'upcoming';
+export const givesBadges = (edition: OwnStatusFacts, today: string): boolean =>
+  editionStatus({ ...edition, seasonClosed: false }, today) !== 'upcoming';
 
 /** Combien de badges porte une carte, au plus. */
 export const MAX_CARD_BADGES = 3;

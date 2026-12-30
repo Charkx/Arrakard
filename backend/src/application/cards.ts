@@ -3,7 +3,7 @@ import type {
   CardBackground,
   CardTitle,
   Career,
-  EditionStatusFacts,
+  OwnStatusFacts,
   RiotAccount,
 } from '../domain/index.ts';
 
@@ -20,9 +20,9 @@ export interface CustomizationChange {
 }
 
 /** Un badge que le recalcul a donné à un joueur, et l'édition d'où il vient. */
-export interface AwardedBadge {
+export interface OwnBadge {
   readonly kind: BadgeKind;
-  readonly edition: Omit<EditionStatusFacts, 'seasonClosed'>;
+  readonly edition: OwnStatusFacts;
 }
 
 /** Lit la carte d'un joueur et écrit sa personnalisation (ADR 0055). */
@@ -36,7 +36,7 @@ export interface CardRepository {
     discordUserId: string,
   ): Promise<{ readonly playerId: string; readonly career: Career } | undefined>;
   /** Les badges d'un joueur, ceux d'une édition à venir compris (ADR 0061). */
-  awardedBadges(organizationId: string, playerId: string): Promise<readonly AwardedBadge[]>;
+  ownBadges(organizationId: string, playerId: string): Promise<readonly OwnBadge[]>;
   /** Écrit ces changements, et eux seuls. */
   customize(organizationId: string, playerId: string, change: CustomizationChange): Promise<void>;
 }

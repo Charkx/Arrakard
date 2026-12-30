@@ -948,7 +948,7 @@ function postgresCards(tx: TransactionSql): CardRepository {
       const seasonRating = rating === null ? null : { rating, impact, consistency, clutch };
       return { playerId, career: { ...totals, eventMvps, seasonRating } };
     },
-    async awardedBadges(organizationId, playerId) {
+    async ownBadges(organizationId, playerId) {
       const rows = await tx<
         {
           kind: BadgeKind;

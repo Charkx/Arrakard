@@ -55,7 +55,7 @@ export const customizeCard: Command<CustomizeCardInput, CustomizeCardOutcome> = 
     }
     if (badges.length > 0) {
       const today = dayInParis(context.now);
-      const awarded = await cards.awardedBadges(organizationId, card.playerId);
+      const awarded = await cards.ownBadges(organizationId, card.playerId);
       const own = awarded.filter(({ edition }) => givesBadges(edition, today));
       if (
         !canShowBadges(

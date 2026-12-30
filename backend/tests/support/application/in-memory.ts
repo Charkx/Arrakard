@@ -960,7 +960,7 @@ export function inMemoryStore(): InMemoryStore {
         }
         return Promise.resolve({ playerId, career: careerOf(organization, playerId) });
       },
-      awardedBadges(organizationId, playerId) {
+      ownBadges(organizationId, playerId) {
         const { facts, projections, editions } = find(organizationId);
         const own = projections?.badges.filter((badge) => badge.playerId === playerId) ?? [];
         return Promise.resolve(
