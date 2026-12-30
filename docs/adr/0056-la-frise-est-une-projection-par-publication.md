@@ -1,6 +1,6 @@
 # 0056 — La frise d'un joueur est une projection par publication
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0044](0044-le-recap-est-une-projection-publique.md)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0044](0044-le-recap-est-une-projection-publique.md) ; point 3 complété le 2026-12-30 (la frise d'une saison passée)
 - **Date** : 2026-12-24
 
 ## Contexte
@@ -20,6 +20,12 @@ l'écart E16 l'a refusé : l'historique se recalcule.
 3. **Une étape garde ce que la carte montrait** : note, sous-notes, palier, rôle,
    parties, éditions, champions. Le titre, le fond et l'équipe sont ceux
    d'aujourd'hui : aucun fait ne dit ce qu'ils étaient.
+
+   > **Complété le 2026-12-30** (#290) : la page montre aussi les saisons passées. La frise d'une
+   > saison passée porte l'équipe d'alors, déduite des matchs
+   > ([ADR 0081](0081-l-histoire-d-un-joueur-a-la-lecture.md), règle 2), et ni titre ni fond. Celle
+   > de la saison en cours ne change pas.
+
 4. **Les baisses y paraissent** : l'ADR 0044 les laisse au profil.
 
 ## Options écartées

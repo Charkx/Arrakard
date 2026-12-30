@@ -242,6 +242,7 @@ export const aCommentatorSheet = ({
 
 /** Une étape de la frise d'un joueur : sa première note de la saison, par défaut. */
 export const aStep = (overrides: Partial<TimelineStepView> = {}): TimelineStepView => ({
+  seasonId: 's-3',
   publicationId: 'pub-1',
   publishedAt: '2026-11-20T21:00:00.000Z',
   editionName: 'IH #1',
@@ -313,6 +314,20 @@ export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile 
   };
 }
 
+/** Une page de joueur ; ses saisons, si le test n'en dit rien, sont celle de son profil. */
+export type PlayerPageDraft = Omit<PlayerPageData, 'seasons' | 'teams'> &
+  Partial<Pick<PlayerPageData, 'seasons' | 'teams'>>;
+
+export const aPlayerPage = (page: PlayerPageDraft): PlayerPageData => {
+  const { seasonId, seasonName, season } = page.profile;
+  const isRated = seasonId !== null && seasonName !== null && season !== null;
+  return {
+    seasons: isRated ? [{ seasonId, name: seasonName, rating: season }] : [],
+    teams: [],
+    ...page,
+  };
+};
+
 /** Un match d'un joueur. */
 export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
   return {
@@ -322,7 +337,10 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
     editionDate: '2026-02-09',
     matchNumber: 1,
     matchday: null,
-    seasonScope: 'active',
+    seasonId: 's-3',
+    editionType: 'league_div1',
+    team: 'PHA',
+    durationSeconds: 1800,
     role: 'TOP',
     champion: 'Ornn',
     result: 'win',
@@ -453,7 +471,7 @@ export interface SiteData {
   /** La liste des événements. */
   readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
-  readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
+  readonly players?: Readonly<Record<string, PlayerPageDraft>> | 'fails';
   /** L'historique des joueurs, par identifiant ; par défaut, aucune partie. */
   readonly histories?: Readonly<Record<string, readonly HistorySeries[]>> | 'fails';
   /** Les parties ouvertes, par match. */
@@ -635,8 +653,9 @@ export function inMemorySource({
     loadEditions: () => (listedEditions === 'fails' ? fails() : Promise.resolve(listedEditions)),
     loadPlayer: (id) => {
       if (players === 'fails') return fails();
-      const into = merged[id];
-      return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
+      const [into, page] = [merged[id], players[id]];
+      if (into !== undefined) return Promise.resolve({ mergedInto: into });
+      return Promise.resolve(page === undefined ? null : aPlayerPage(page));
     },
     loadPlayerHistory: (id) =>
       histories === 'fails' ? fails() : Promise.resolve(histories[id] ?? []),

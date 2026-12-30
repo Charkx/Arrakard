@@ -11,12 +11,14 @@ import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import {
   filterHistory,
   HISTORY_TYPES,
+  historyOf,
   isOfType,
   recordOf,
   type HistoryFilter,
   type HistorySeries,
 } from './history.ts';
 import { HistoryLine } from './HistoryLine.tsx';
+import type { PlayerSeason } from './player.ts';
 import './history.css';
 
 const ALL = 'all';
@@ -27,15 +29,27 @@ const GAMES_FOR_A_RECORD = 5;
 const loadHistory = (source: DataSource, playerId: string): Promise<readonly HistorySeries[]> =>
   source.loadPlayerHistory(playerId);
 
-/** La fin de la page d'un joueur : toutes ses parties (maquette : `joueur-lanterne-historique`). */
-export function PlayerHistory({ playerId }: { readonly playerId: string }) {
+/** La fin de la page d'un joueur : ses parties d'une saison, ou toutes (maquette : `joueur-lanterne-historique`). */
+export function PlayerHistory({
+  playerId,
+  season,
+}: {
+  readonly playerId: string;
+  /** Null : toute sa carrière. */
+  readonly season: PlayerSeason | null;
+}) {
   const { t } = useI18n();
   const loaded = useLoaded(loadHistory, playerId);
   const titleId = useId();
+  const all = loaded.status === 'ready' ? loaded.data : [];
+  const history = season === null ? all : historyOf(all, season.seasonId);
   return (
     <section className="pp-history" aria-labelledby={titleId}>
       <SectionTitle>
-        <span id={titleId}>{t('history.title')}</span>
+        <span id={titleId}>
+          {t('history.title')}
+          {season !== null && ` · ${season.name}`}
+        </span>
       </SectionTitle>
       <LoadArea
         status={loaded.status}
@@ -45,10 +59,10 @@ export function PlayerHistory({ playerId }: { readonly playerId: string }) {
         quiet
       >
         {loaded.status === 'ready' &&
-          (loaded.data.length === 0 ? (
+          (history.length === 0 ? (
             <p className="pp-message">{t('history.empty')}</p>
           ) : (
-            <History playerId={playerId} history={loaded.data} />
+            <History playerId={playerId} history={history} />
           ))}
       </LoadArea>
     </section>
