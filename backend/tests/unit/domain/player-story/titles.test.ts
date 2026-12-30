@@ -21,7 +21,13 @@ describe('les titres gagnés d’un joueur', () => {
     const titles = playerTitles({ games: [aGame()], matches: [aFinal()] }, TEAMS);
 
     expect(titles).toEqual([
-      { editionId: 'ligue', editionType: 'league_div1', editionDate: '2026-01-10', seasonId: 's1' },
+      {
+        editionId: 'ligue',
+        editionType: 'league_div1',
+        editionDate: '2026-01-10',
+        seasonId: 's1',
+        teamTag: 'PHA',
+      },
     ]);
   });
 
@@ -71,6 +77,15 @@ describe('les titres gagnés d’un joueur', () => {
     expect(editionsOf(inhouse(false), TEAMS)).toEqual([]);
   });
 
+  it('ne reviennent à aucune équipe permanente quand il gagne avec celle d’un soir', () => {
+    const lan = {
+      games: [aGame({ editionType: 'lan', team: 'Les Phares' })],
+      matches: [aFinal({ winnerTeam: 'Les Phares' })],
+    };
+
+    expect(playerTitles(lan, TEAMS)).toMatchObject([{ editionId: 'ligue', teamTag: null }]);
+  });
+
   it('comptent un événement externe où il était, si l’admin le déclare gagné', () => {
     const external = (editionId: string, arrakisWon: boolean) => ({
       editionId,
@@ -87,6 +102,7 @@ describe('les titres gagnés d’un joueur', () => {
         editionType: 'external_lan',
         editionDate: '2026-03-01',
         seasonId: null,
+        teamTag: null,
       },
     ]);
   });

@@ -36,6 +36,7 @@ const RANKING: SeasonRanking = {
   players: new Map([
     ['Hauban', { tier: 'gold', archived: false }],
     ['Vigie', { tier: 'silver', archived: true }],
+    ['Récif', { tier: 'gold', archived: false }],
   ]),
 };
 
@@ -59,9 +60,9 @@ const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({
   teams: TEAMS,
   story: {
     titles: [
-      { editionId: 'e-1', name: 'Tournoi de Noël', seasonId: 's-3' },
-      { editionId: 'e-lan', name: 'LAN d’été', seasonId: null },
-      { editionId: 'e-0', name: 'Ligue de printemps', seasonId: 's-1' },
+      { editionId: 'e-1', name: 'Tournoi de Noël', seasonId: 's-3', teamTag: 'PHA' },
+      { editionId: 'e-lan', name: 'LAN d’été', seasonId: null, teamTag: null },
+      { editionId: 'e-0', name: 'Ligue de printemps', seasonId: 's-1', teamTag: 'MAR' },
     ],
     lineups: [
       aLine('m-1', 'p-lanterne'),
@@ -102,6 +103,27 @@ describe('la bannière d’un joueur', () => {
     expect(text('.pp-rank')).toBe('N° 3 en Saison 1');
   });
 
+  it('mène de son rang au classement de la saison montrée', async () => {
+    const link = () => document.querySelector('.pp-rank a')?.getAttribute('href');
+    await open();
+    expect(link()).toBe('/leaderboard');
+
+    cleanup();
+    await open('?season=s-1');
+    expect(link()).toBe('/album/s-1');
+  });
+
+  it('prend la couleur de son équipe, si elle en a une', async () => {
+    const color = () =>
+      document.querySelector<HTMLElement>('.pp-banner')?.style.getPropertyValue('--banner-color');
+    await open('', page({ profile: aProfile({ teamColor: '#2dd4bf' }) }));
+    expect(color()).toBe('#2dd4bf');
+
+    cleanup();
+    await open('', page({ profile: aProfile({ teamColor: null }) }));
+    expect(color()).toBe('');
+  });
+
   it('ne donne pas de rang à qui n’est pas classé', async () => {
     const [first] = aPlayerPage(page()).seasons;
     if (first === undefined) throw new Error('La fiche de test a une saison.');
@@ -123,13 +145,22 @@ describe('la bannière d’un joueur', () => {
 describe('les titres d’un joueur', () => {
   const titles = () => screen.getByRole('list', { name: 'Titres gagnés' });
 
-  it('mènent à leur édition, les deux derniers d’abord, puis tous', async () => {
+  it('se limitent d’abord aux deux derniers', async () => {
     await open();
 
     expect(names(titles())).toEqual(['Tournoi de Noël', 'LAN d’été']);
+  });
+
+  it('mènent à leur édition', async () => {
+    await open();
+
     expect(
       within(titles()).getByRole('link', { name: 'Tournoi de Noël' }).getAttribute('href'),
     ).toBe('/event/e-1');
+  });
+
+  it('se voient tous d’un clic', async () => {
+    await open();
 
     const more = screen.getByRole('button', { name: 'Voir l’autre titre' });
     fireEvent.click(more);
@@ -154,7 +185,7 @@ describe('l’équipe et les coéquipiers d’un joueur', () => {
   it('sont ceux de la saison en cours, de TOP à SUP, sans lien vers un archivé', async () => {
     await open();
 
-    expect(text('.pp-crew-team')).toBe('PHALes PharesSon équipe');
+    expect(text('.pp-crew-team')).toBe('PHALes PharesSon équipe · 1 titre');
     const mates = screen.getByRole('list', { name: 'Ses coéquipiers' });
     expect(within(mates).getAllByRole('listitem')).toHaveLength(2);
     expect(names(mates)).toEqual(['Hauban, Top']);
@@ -164,9 +195,52 @@ describe('l’équipe et les coéquipiers d’un joueur', () => {
   it('sont ceux de la saison choisie, et leur lien y reste', async () => {
     await open('?season=s-1');
 
-    expect(text('.pp-crew-team')).toBe('MARMaréesÉquipe, Saison 1');
+    expect(text('.pp-crew-team')).toBe('MARMaréesÉquipe, Saison 1 · 1 titre');
     const mates = screen.getByRole('list', { name: 'Ses coéquipiers' });
     expect(within(mates).getByRole('link').getAttribute('href')).toBe('/player/Récif?season=s-1');
+  });
+
+  it('restent sans lien quand on ne sait pas s’ils ont encore une page', async () => {
+    // Écume n'a pas de note dans cette saison ; ensuite, le classement entier manque.
+    const unrated = page({
+      story: { titles: [], lineups: [aLine('m-1', 'p-lanterne'), aLine('m-1', 'Écume')] },
+    });
+    await open('', unrated);
+    const mates = () => screen.getByRole('list', { name: 'Ses coéquipiers' });
+    expect(within(mates()).getByRole('img', { name: 'Écume, Support' })).toBeDefined();
+    expect(names(mates())).toEqual([]);
+
+    cleanup();
+    await open('', page({ seasons: [{ seasonId: 's-3', name: 'Saison 3', rating: season }] }));
+    expect(within(mates()).getAllByRole('listitem')).toHaveLength(2);
+    expect(names(mates())).toEqual([]);
+  });
+
+  it('disent combien de titres il a gagnés avec cette équipe', async () => {
+    const [won] = page().story?.titles ?? [];
+    if (won === undefined) throw new Error('La fiche de test a un titre.');
+    await open();
+    expect(text('.pp-crew-team')).toBe('PHALes PharesSon équipe · 1 titre');
+
+    cleanup();
+    const titles = [won, { ...won, editionId: 'e-9' }];
+    await open('', page({ story: { titles, lineups: [] } }));
+    expect(text('.pp-crew-team')).toBe('PHALes PharesSon équipe · 2 titres');
+  });
+
+  it('sans équipe ni note, sont ceux de toutes ses parties', async () => {
+    await open(
+      '',
+      page({
+        profile: aProfile({ teamTag: null, teamName: null, season: null }),
+        matches: [aMatch({ editionType: 'inhouse', team: 'Zaun', seasonId: null })],
+        seasons: [],
+      }),
+    );
+
+    expect(text('.pp-crew-team')).toBe('AArrakisJoue en In House');
+    const mates = screen.getByRole('list', { name: 'A joué avec' });
+    expect(within(mates).getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('sans équipe, ceux avec qui il a joué, et la page le dit', async () => {
@@ -185,7 +259,7 @@ describe('l’équipe et les coéquipiers d’un joueur', () => {
   it('ne présentent pas des partenaires d’un soir comme ceux de son équipe', async () => {
     await open('', page({ matches: [aMatch({ editionType: 'inhouse', team: 'Zaun' })] }));
 
-    expect(text('.pp-crew-team')).toBe('PHALes PharesSon équipe');
+    expect(text('.pp-crew-team')).toBe('PHALes PharesSon équipe · 1 titre');
     expect(screen.getByRole('list', { name: 'A joué avec' })).toBeDefined();
     expect(screen.getByText('A joué avec')).toBeDefined();
   });

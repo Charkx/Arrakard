@@ -16,8 +16,6 @@ export function SeasonLinks({
 }) {
   const { t } = useI18n();
   const [params] = useSearchParams();
-  // Une seule saison : elle est toute sa carrière.
-  if (seasons.length < 2) return null;
 
   const searchOf = (seasonId: string | null) => {
     const tab = params.get('tab');

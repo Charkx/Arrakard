@@ -42,3 +42,17 @@ export function leaderboardPosition(
     tierAverage: Math.round(tierRatings.reduce((a, b) => a + b, 0) / tierRatings.length),
   };
 }
+
+/**
+ * Sa position dans une saison. Le classement d'une saison close garde les joueurs archivés : ne plus
+ * jouer n'efface pas ce qu'on y a gagné (ADR 0081).
+ */
+export const seasonPosition = (
+  players: readonly LeaderboardPlayer[],
+  playerId: string,
+  { isClosed }: { readonly isClosed: boolean },
+): LeaderboardPosition | null =>
+  leaderboardPosition(
+    isClosed ? players.map((player) => ({ ...player, archived: false })) : players,
+    playerId,
+  );

@@ -1,6 +1,6 @@
 import {
   LEADERBOARD_MIN_GAMES,
-  leaderboardPosition,
+  seasonPosition,
   type LeaderboardPlayer,
 } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
@@ -13,23 +13,14 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { playerPath } from './player.ts';
 
-interface RankedPlayer extends LeaderboardPlayer {
-  /** Un joueur archivé n'a plus de page. */
-  readonly hasProfile: boolean;
-}
-
-/** Les joueurs de la saison en cours, ou d'une saison close, dont le rang garde les archivés (ADR 0081). */
+/** Les joueurs de la saison en cours, ou d'une saison close. */
 const loadRanked = async (
   source: DataSource,
   closedSeasonId: string | null,
-): Promise<readonly RankedPlayer[]> =>
+): Promise<readonly LeaderboardPlayer[]> =>
   closedSeasonId === null
-    ? (await source.loadLeaderboard()).entries.map((entry) => ({ ...entry, hasProfile: true }))
-    : (await source.loadAlbum(closedSeasonId)).players.map((player) => ({
-        ...player,
-        archived: false,
-        hasProfile: !player.archived,
-      }));
+    ? (await source.loadLeaderboard()).entries
+    : (await source.loadAlbum(closedSeasonId)).players;
 
 /**
  * La position du joueur au classement. Elle se charge à part : si le classement
@@ -67,14 +58,14 @@ function Position({
   playerId,
   closedSeasonId,
 }: {
-  readonly entries: readonly RankedPlayer[];
+  readonly entries: readonly LeaderboardPlayer[];
   readonly playerId: string;
   readonly closedSeasonId: string | null;
 }) {
   const { t } = useI18n();
 
   // Le rang, les voisins et la moyenne viennent du domaine ; la page les affiche.
-  const position = leaderboardPosition(entries, playerId);
+  const position = seasonPosition(entries, playerId, { isClosed: closedSeasonId !== null });
   if (position === null) {
     return (
       <p className="pp-message">
@@ -121,16 +112,17 @@ function Neighbour({
   player,
   closedSeasonId,
 }: {
-  readonly player: RankedPlayer;
+  readonly player: LeaderboardPlayer;
   readonly closedSeasonId: string | null;
 }) {
   return (
     <>
       <PlayerName nickname={player.nickname}>
-        {player.hasProfile ? (
-          <Link to={playerPath(player.playerId, closedSeasonId)}>{player.nickname}</Link>
-        ) : (
+        {/* Un joueur archivé n'a plus de page. */}
+        {player.archived ? (
           player.nickname
+        ) : (
+          <Link to={playerPath(player.playerId, closedSeasonId)}>{player.nickname}</Link>
         )}
       </PlayerName>
       <span className="pp-neighbour-rating">· {player.rating}</span>

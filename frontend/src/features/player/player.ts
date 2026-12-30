@@ -92,6 +92,8 @@ export interface WonTitle {
   readonly name: string;
   /** Null hors saison. */
   readonly seasonId: string | null;
+  /** L'équipe permanente avec qui il l'a gagné, ou null. */
+  readonly teamTag: string | null;
 }
 
 /** Un des dix joueurs d'un de ses matchs. */
@@ -204,17 +206,26 @@ export interface ShownTeammate {
   readonly role: Role;
   /** Null s'il n'a pas de note dans cette saison, ou si le classement n'a pas pu être lu. */
   readonly tier: Tier | null;
+  /** Faux aussi quand on ne sait pas : son lien pourrait mener à « introuvable » (ADR 0081). */
   readonly hasProfile: boolean;
 }
 
-/** Avec qui il a joué dans la saison que montre ce profil ; null sans saison ou sans ses matchs. */
+/** Les parties que raconte ce profil : celles de sa saison, ou toutes s'il n'a jamais eu de note. */
+export const gamesTold = (
+  matches: readonly PlayedMatch[],
+  { season, seasonId }: PlayerProfile,
+): readonly PlayedMatch[] =>
+  season === null ? matches : matches.filter((match) => match.seasonId === seasonId);
+
+/** Avec qui il a joué dans ce que montre ce profil ; null sans ses matchs. */
 export function teammatesIn(
   { story, matches, teams }: Pick<PlayerPageData, 'story' | 'matches' | 'teams'>,
-  { playerId, seasonId, teamTag }: PlayerProfile,
+  profile: PlayerProfile,
   ranking: SeasonRanking | undefined,
 ): { readonly playedFor: 'team' | 'anyTeam'; readonly teammates: readonly ShownTeammate[] } | null {
-  if (story === undefined || seasonId === null) return null;
-  const games = matches.filter((match) => match.seasonId === seasonId);
+  if (story === undefined) return null;
+  const { playerId, teamTag } = profile;
+  const games = gamesTold(matches, profile);
   const played = new Set(games.map(({ matchId }) => matchId));
   const lines = story.lineups.filter(({ matchId }) => played.has(matchId));
   const team = teamTag === null ? null : (permanentTeam(teams, teamTag) ?? null);
@@ -229,7 +240,7 @@ export function teammatesIn(
         nickname: nicknames.get(mate.playerId) ?? '',
         role: mate.role,
         tier: ranked?.tier ?? null,
-        hasProfile: ranked?.archived !== true,
+        hasProfile: ranked?.archived === false,
       };
     }),
   };

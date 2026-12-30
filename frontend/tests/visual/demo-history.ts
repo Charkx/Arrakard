@@ -90,9 +90,10 @@ export const demoStory = (
         .map((badge) => ({ ...badge, arrakisWon: badge.kind === 'champion' })),
     },
     teams,
-  ).map(({ editionId, seasonId }) => ({
+  ).map(({ editionId, seasonId, teamTag }) => ({
     editionId,
     seasonId,
+    teamTag,
     name: [...games, ...badges].find((source) => source.editionId === editionId)?.editionName ?? '',
   })),
   lineups: Object.values(editions).flatMap(({ matches }) =>

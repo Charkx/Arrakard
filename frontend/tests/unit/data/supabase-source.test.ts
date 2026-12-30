@@ -1022,7 +1022,7 @@ describe('lire l’histoire d’un joueur (ADR 0081)', () => {
     });
 
     expect(page.story?.titles).toEqual([
-      { editionId: 'e-1', name: 'Édition e-1', seasonId: 's-3' },
+      { editionId: 'e-1', name: 'Édition e-1', seasonId: 's-3', teamTag: null },
     ]);
     expect(asked.get('edition_matches_view')?.get('edition_id')).toBe('in.(e-1)');
   });

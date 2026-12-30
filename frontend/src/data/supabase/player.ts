@@ -1,8 +1,12 @@
 import {
   cardChampions,
   championName,
+  isExternal,
+  playerTitles,
+  seasonPosition,
   shownBadges,
   shownCustomization,
+  type LineupLine,
   type Role,
   type Tier,
 } from '@arrakis/backend/domain';
@@ -13,12 +17,15 @@ import type {
   MergedPlayer,
   PlayedMatch,
   PlayerPageData,
+  PlayerStory,
+  SeasonRanking,
   SeasonRatingView,
   TimelineStepView,
 } from '../../features/player/player.ts';
 import { permanentTeam } from '../../shared/identity/team-colors.ts';
-import { organizationId, UUID } from './common/api.ts';
+import { allRows, organizationId, UUID } from './common/api.ts';
 import { loadBadgeWins, loadBadgeWinsOf } from './common/badges.ts';
+import type { MatchViewRow } from './common/editions.ts';
 import {
   toLook,
   type LookRow,
@@ -26,7 +33,7 @@ import {
   type PlayerProfileViewRow,
   type SeasonRatingRow,
 } from './common/players.ts';
-import { loadRanking, loadStory } from './common/player-story.ts';
+import { loadEntries } from './common/leaderboard.ts';
 import { loadSeasons } from './common/seasons.ts';
 import { loadTeamColors } from './common/teams.ts';
 
@@ -269,6 +276,101 @@ export async function loadPlayer(
     teams,
     story,
   };
+}
+
+const STORY_COLUMNS =
+  'match_id, edition_id, match_number, is_final, winner_team, line, side, player_id, nickname, role, result';
+
+type StoryRow = Pick<
+  MatchViewRow,
+  'match_id' | 'match_number' | 'is_final' | 'winner_team' | 'player_id' | 'nickname'
+> &
+  Pick<LineupLine, 'side' | 'role' | 'result'> & { readonly edition_id: string };
+
+/**
+ * Ses titres et les dix joueurs de ses matchs, en une lecture : tous les matchs de ses éditions,
+ * parce qu'une finale peut se jouer sans lui (ADR 0081). Undefined si elle échoue.
+ */
+async function loadStory(
+  client: PostgrestClient,
+  organization: string,
+  { matches, teams, badges = [] }: Pick<PlayerPageData, 'matches' | 'teams' | 'badges'>,
+): Promise<PlayerStory | undefined> {
+  const editionIds = [...new Set(matches.map(({ editionId }) => editionId))];
+  const rows =
+    editionIds.length === 0
+      ? []
+      : await allRows((from, to) =>
+          client
+            .from('edition_matches_view')
+            .select(STORY_COLUMNS)
+            .eq('organization_id', organization)
+            .in('edition_id', editionIds)
+            .order('match_id')
+            .order('line')
+            .order('side')
+            .range(from, to)
+            .overrideTypes<StoryRow[], { merge: false }>(),
+        ).catch(() => undefined);
+  if (rows === undefined) return undefined;
+
+  const names = new Map(
+    [...matches, ...badges].map(({ editionId, editionName }) => [editionId, editionName]),
+  );
+  const titles = playerTitles(
+    {
+      games: matches,
+      matches: [...Map.groupBy(rows, (row) => row.match_id).values()].flatMap(([row]) =>
+        row === undefined
+          ? []
+          : {
+              editionId: row.edition_id,
+              matchNumber: row.match_number,
+              isFinal: row.is_final,
+              winnerTeam: row.winner_team,
+            },
+      ),
+      // Un événement externe n'a pas de match : son badge « Champion » dit qu'il est gagné.
+      attended: badges
+        .filter(({ kind, editionType }) => kind === 'champion' && isExternal(editionType))
+        .map((badge) => ({ ...badge, arrakisWon: true })),
+    },
+    teams,
+  );
+  const own = new Set(matches.map(({ matchId }) => matchId));
+  return {
+    titles: titles.map(({ editionId, seasonId, teamTag }) => ({
+      editionId,
+      name: names.get(editionId) ?? '',
+      seasonId,
+      teamTag,
+    })),
+    lineups: rows
+      .filter((row) => own.has(row.match_id))
+      .map((row) => ({
+        matchId: row.match_id,
+        side: row.side,
+        playerId: row.player_id,
+        nickname: row.nickname,
+        role: row.role,
+        result: row.result,
+      })),
+  };
+}
+
+/** Son rang dans une saison, et le palier de chacun ; undefined s'ils ne se lisent pas. */
+async function loadRanking(
+  client: PostgrestClient,
+  playerId: string,
+  { seasonId, isActive }: { readonly seasonId: string; readonly isActive: boolean },
+): Promise<SeasonRanking | undefined> {
+  const entries = await loadEntries(client, seasonId).catch(() => undefined);
+  return (
+    entries && {
+      position: seasonPosition(entries, playerId, { isClosed: !isActive }),
+      players: new Map(entries.map((e) => [e.playerId, { tier: e.tier, archived: e.archived }])),
+    }
+  );
 }
 
 /**

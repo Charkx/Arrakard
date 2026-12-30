@@ -1,5 +1,5 @@
 import { computeTotals, mostPlayedChampions } from '@arrakis/backend/domain';
-import { type ReactNode, useId, useState } from 'react';
+import { type CSSProperties, type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
@@ -12,6 +12,7 @@ import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import {
+  gamesTold,
   playerPath,
   teammatesIn,
   type PlayedMatch,
@@ -27,8 +28,12 @@ import { SeasonLinks } from './SeasonLinks.tsx';
 /** Les titres montrés avant d'ouvrir leur liste. */
 const SHOWN_TITLES = 2;
 
-/** En dessous, un pourcentage de victoires ne dit rien. */
-const ENOUGH_GAMES = 5;
+/**
+ * À partir de combien de parties la bannière montre un pourcentage de victoires ; en dessous, un seul
+ * match le ferait bondir, et elle montre le nombre de champions (maquette). Un choix d'affichage, pas
+ * le minimum du classement (`LEADERBOARD_MIN_GAMES`), même s'il vaut cinq lui aussi.
+ */
+const GAMES_FOR_WINRATE = 5;
 
 /** La bannière tant qu'on ne sait pas de qui est la page : chaque chose y a déjà sa place. */
 export function WaitingBanner() {
@@ -80,17 +85,26 @@ export function Banner({
   );
 
   return (
-    <header className={isBrief ? 'pp-banner pp-banner--brief' : 'pp-banner'}>
+    <header
+      className={isBrief ? 'pp-banner pp-banner--brief' : 'pp-banner'}
+      style={
+        profile.teamColor === null
+          ? undefined
+          : ({ '--banner-color': profile.teamColor } as CSSProperties)
+      }
+    >
       <Backdrop champion={mostPlayedChampions(told)[0]?.champion ?? null} />
-      <Trail parent={{ to: '/players', label: t('nav.players') }} current={nickname} />
+      <div className="pp-banner-trail ak-banner-text">
+        <Trail parent={{ to: '/players', label: t('nav.players') }} current={nickname} />
+      </div>
       <div className="pp-banner-main">
         <PlayerAvatar playerId={playerId} nickname={nickname} tier={season?.tier ?? null} />
-        <div className="pp-who">
+        <div className="pp-who ak-banner-text">
           <h1 className="pp-name">{nickname}</h1>
           <Identity profile={profile} isCurrent={isCurrent} ranking={ranking} />
           {children}
         </div>
-        <div className="pp-crew">
+        <div className="pp-crew ak-banner-text">
           <Crew
             player={player}
             profile={profile}
@@ -98,13 +112,18 @@ export function Banner({
             isCurrent={isCurrent}
             ranking={ranking}
           />
-          <CareerFigures matches={matches} seasonCount={seasons.length} />
+          <AllTimeFigures matches={matches} seasonCount={seasons.length} />
         </div>
       </div>
       <div className="pp-banner-foot">
         {/* La clé referme la liste quand on change de saison. */}
         {titles && titles.length > 0 && <Titles key={selected?.seasonId} titles={titles} />}
-        <SeasonLinks seasons={seasons} selected={selected} />
+        {/* Une seule saison : elle est toute sa carrière. */}
+        {seasons.length > 1 && (
+          <div className="ak-banner-text">
+            <SeasonLinks seasons={seasons} selected={selected} />
+          </div>
+        )}
       </div>
     </header>
   );
@@ -121,7 +140,7 @@ function Backdrop({ champion }: { readonly champion: string | null }) {
 
 /** Son palier, son rôle et son rang ; ce qui manque ne laisse pas de trou. */
 function Identity({
-  profile: { season, seasonName },
+  profile: { season, seasonId, seasonName },
   isCurrent,
   ranking,
 }: {
@@ -143,19 +162,24 @@ function Identity({
       </span>
       {position && (
         <span className="pp-rank">
-          <b>{t('profile.rank', { rank: position.rank })}</b>{' '}
-          <small>
-            {isCurrent
-              ? t('profile.rank.of', { n: position.rankedCount })
-              : t('profile.rank.in', { season: seasonName ?? '' })}
-          </small>
+          <Link to={isCurrent ? '/leaderboard' : `/album/${seasonId ?? ''}`}>
+            <b>{t('profile.rank', { rank: position.rank })}</b>{' '}
+            <small>
+              {isCurrent
+                ? t('profile.rank.of', { n: position.rankedCount })
+                : t('profile.rank.in', { season: seasonName ?? '' })}
+            </small>
+          </Link>
         </span>
       )}
     </p>
   );
 }
 
-/** Son équipe dans la saison montrée, et ses coéquipiers ; sans équipe, ceux avec qui il a joué. */
+/**
+ * Son équipe dans la saison montrée, et ses coéquipiers ; sans équipe, ceux avec qui il a joué, sous
+ * l'écu d'Arrakis. La maquette y écrit « Joue en In House » : la page ne le dit que s'il y a joué.
+ */
 function Crew({
   player,
   profile,
@@ -170,12 +194,18 @@ function Crew({
   readonly ranking: SeasonRanking | undefined;
 }) {
   const { t } = useI18n();
-  const { teamTag, teamName, teamId, teamColor, seasonId, season } = profile;
-  if (teamTag === null && season === null) return null;
-  const hasInHouse = player.matches.some(
-    (match) => match.seasonId === seasonId && match.editionType === 'inhouse',
+  const plural = usePluralForm();
+  const { teamTag, teamName, teamId, teamColor } = profile;
+  if (teamTag === null && profile.season === null && player.matches.length === 0) return null;
+  const playsInHouse = gamesTold(player.matches, profile).some(
+    ({ editionType }) => editionType === 'inhouse',
   );
-  const kind = teamTag !== null ? 'team' : hasInHouse ? 'inhouse' : 'none';
+  const kind = teamTag !== null ? 'team' : playsInHouse ? 'inhouse' : 'none';
+  // Toutes saisons confondues, comme dans la maquette.
+  const teamTitles =
+    teamTag === null
+      ? 0
+      : (player.story?.titles.filter((title) => title.teamTag === teamTag).length ?? 0);
   const crew = teammatesIn(player, profile, ranking);
   return (
     <div className="pp-crew-row">
@@ -201,6 +231,14 @@ function Crew({
             {isCurrent
               ? t(`profile.crew.${kind}`)
               : t(`profile.crew.${kind}.past`, { season: profile.seasonName ?? '' })}
+            {teamTitles > 0 && (
+              <>
+                {' · '}
+                <span className="pp-crew-titles">
+                  {t(`profile.crew.titles.${plural(teamTitles)}`, { n: teamTitles })}
+                </span>
+              </>
+            )}
           </small>
         </span>
       </div>
@@ -245,7 +283,7 @@ function Mate({
 }
 
 /** Ses totaux de carrière, hors saison compris : les mêmes sous chaque saison, donc nommés. */
-function CareerFigures({
+function AllTimeFigures({
   matches,
   seasonCount,
 }: {
@@ -259,13 +297,13 @@ function CareerFigures({
   const { games, winrate, kda } = computeTotals(matches);
   return (
     <section aria-labelledby={titleId}>
-      <h2 id={titleId} className="pp-career">
-        {t('profile.career')}
+      <h2 id={titleId} className="pp-all-time">
+        {t('profile.allTime.figures')}
       </h2>
       <KeyFigures
         figures={[
           { label: t('profile.m.games'), value: games },
-          games < ENOUGH_GAMES
+          games < GAMES_FOR_WINRATE
             ? { label: t('profile.champions'), value: mostPlayedChampions(matches).length }
             : {
                 label: t('profile.stats.wins'),
@@ -292,7 +330,7 @@ function Titles({ titles }: { readonly titles: readonly WonTitle[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const hidden = titles.length - SHOWN_TITLES;
   return (
-    <ul className="pp-titles" aria-label={t('profile.titles')}>
+    <ul className="pp-titles ak-banner-text" aria-label={t('profile.titles')}>
       {titles.slice(0, isOpen ? undefined : SHOWN_TITLES).map(({ editionId, name }) => (
         <li key={editionId}>
           <Link to={`/event/${editionId}`}>
