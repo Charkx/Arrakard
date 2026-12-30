@@ -1,6 +1,7 @@
 import { defaultBestOf, type EditionType, type TeamFact } from '@arrakis/backend/domain';
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { EditionMatch } from './edition-matches.ts';
@@ -86,16 +87,15 @@ export function EditionSeries({
                     · {matchNumbers.map((n) => t('admin.entry.match', { n })).join(', ')}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="auth-button auth-button-secondary"
+                <Button
+                  variant="quiet"
                   aria-label={t('admin.series.changeLabel', {
                     place: placeText(t, type, series),
                     a,
                     b,
                   })}
                   aria-expanded={correcting === series.id}
-                  onClick={(event) => {
+                  onClick={(event: MouseEvent<HTMLButtonElement>) => {
                     opener.current = event.currentTarget;
                     clearFailure();
                     setDone(null);
@@ -103,7 +103,7 @@ export function EditionSeries({
                   }}
                 >
                   {t('admin.series.change')}
-                </button>
+                </Button>
                 {correcting === series.id && (
                   <SeriesForm
                     type={type}
@@ -174,19 +174,18 @@ function SeriesForm({
           }));
         }}
       />
-      <button type="submit" className="auth-button" aria-disabled={busy}>
+      <Button type="submit" aria-disabled={busy}>
         {t('admin.series.save')}
-      </button>
-      <button
-        type="button"
-        className="auth-button auth-button-secondary"
+      </Button>
+      <Button
+        variant="quiet"
         aria-disabled={busy}
         onClick={() => {
           if (!busy) onCancel();
         }}
       >
         {t('admin.cancel')}
-      </button>
+      </Button>
     </form>
   );
 }

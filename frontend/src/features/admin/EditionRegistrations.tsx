@@ -7,6 +7,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { CommandFailed } from '../../data/admin-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
@@ -189,17 +190,17 @@ function Registration({
       </div>
       {rating !== null && <span className="admin-registration-rating">{rating}</span>}
       {removable && (
-        <button
+        <Button
           ref={button}
-          type="button"
-          className="auth-button auth-button-secondary admin-registration-remove"
+          variant="quiet"
+          className="admin-registration-remove"
           aria-label={t('admin.registrations.removeLabel', { name: nickname })}
           onClick={() => {
             onConfirming(true);
           }}
         >
           {t('admin.registrations.remove')}
-        </button>
+        </Button>
       )}
       {confirming && (
         <RemovalConfirmation

@@ -2,6 +2,7 @@ import { useCallback, useState, type SyntheticEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
@@ -485,9 +486,9 @@ function EditionFields({
               ))}
             </fieldset>
           )}
-          <button type="submit" className="auth-button" aria-disabled={busy}>
+          <Button type="submit" aria-disabled={busy}>
             {t(editionId === null ? 'admin.edition.create' : 'admin.edition.save')}
-          </button>
+          </Button>
         </form>
         {editionId !== null && version !== undefined && (
           <div className="admin-panel-body admin-edition-actions">
@@ -502,27 +503,25 @@ function EditionFields({
             {confirming === null ? (
               <div className="auth-actions">
                 {closedAt === null && (
-                  <button
+                  <Button
                     ref={closeButton}
-                    type="button"
-                    className="auth-button auth-button-secondary"
+                    variant="quiet"
                     onClick={() => {
                       setConfirming('close');
                     }}
                   >
                     {t('admin.edition.close')}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
                   ref={archiveButton}
-                  type="button"
-                  className="auth-button auth-button-secondary"
+                  variant="quiet"
                   onClick={() => {
                     setConfirming('archive');
                   }}
                 >
                   {t('admin.edition.archive')}
-                </button>
+                </Button>
               </div>
             ) : (
               <Confirmation

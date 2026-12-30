@@ -92,6 +92,18 @@ describe('la barre d’un visiteur', () => {
     expect(fetched).not.toHaveBeenCalled();
   });
 
+  it('« Se connecter » se dit page courante sur la page de connexion, et nulle part ailleurs', () => {
+    const current = () =>
+      bar().getByRole('link', { name: 'Se connecter' }).getAttribute('aria-current');
+
+    openSite('/how-it-works', {});
+    expect(current()).toBeNull();
+    cleanup();
+
+    openSite('/login', {});
+    expect(current()).toBe('page');
+  });
+
   it('charge la connexion dès qu’une session est enregistrée dans le navigateur', async () => {
     localStorage.setItem('arrakis_auth', '{}');
     const load = vi.fn(() => Promise.resolve<AuthSource>(savedAuth()));

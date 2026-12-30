@@ -3,8 +3,9 @@ import {
   type EditionType,
   type ScheduledMatchRuling,
 } from '@arrakis/backend/domain';
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
+import { Button } from '../../shared/components/Button.tsx';
 import { focusArea, useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { compareScheduled, forfeitOf, useKickoffText } from '../../shared/scheduled-matches.ts';
@@ -187,31 +188,29 @@ export function ScheduledMatches({
                   <MatchTeam name={b.name} tag={b.tag} />
                   <span className="admin-match-actions">
                     {!closedSeason && ruling === null && (
-                      <button
-                        type="button"
-                        className="auth-button auth-button-secondary"
+                      <Button
+                        variant="quiet"
                         aria-label={t('admin.scheduled.correctLabel', names)}
-                        onClick={(event) => {
+                        onClick={(event: MouseEvent<HTMLButtonElement>) => {
                           open(match, event.currentTarget);
                         }}
                       >
                         {t('admin.matches.correct')}
-                      </button>
+                      </Button>
                     )}
                     {actions.map((asked) => (
-                      <button
+                      <Button
                         key={asked}
-                        type="button"
-                        className="auth-button auth-button-secondary"
+                        variant="quiet"
                         aria-label={t(`admin.scheduled.${asked}Label`, names)}
-                        onClick={(event) => {
+                        onClick={(event: MouseEvent<HTMLButtonElement>) => {
                           ask(scheduledMatchId, asked, event.currentTarget);
                         }}
                       >
                         {t(
                           asked === 'delete' ? 'admin.matches.delete' : `admin.scheduled.${asked}`,
                         )}
-                      </button>
+                      </Button>
                     ))}
                   </span>
                   {confirming?.scheduledMatchId === scheduledMatchId && (
@@ -301,13 +300,12 @@ export function ScheduledMatches({
                 }}
               />
             </label>
-            <button type="submit" className="auth-button" aria-disabled={busy || sameTeam}>
+            <Button type="submit" aria-disabled={busy || sameTeam}>
               {t(correcting === null ? 'admin.scheduled.add' : 'admin.matches.saveCorrection')}
-            </button>
+            </Button>
             {correcting !== null && (
-              <button
-                type="button"
-                className="auth-button auth-button-secondary"
+              <Button
+                variant="quiet"
                 aria-disabled={busy}
                 onClick={() => {
                   if (busy) return;
@@ -316,7 +314,7 @@ export function ScheduledMatches({
                 }}
               >
                 {t('admin.cancel')}
-              </button>
+              </Button>
             )}
           </form>
         )}

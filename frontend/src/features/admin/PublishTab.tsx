@@ -3,6 +3,7 @@ import { isNewcomer, ratingChange } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { CommandFailed } from '../../data/admin-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n, usePluralForm, type Translate } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
@@ -277,16 +278,14 @@ function EditionPreview({
                       </select>
                     </label>
                   </div>
-                  <button
+                  <Button
                     ref={publishButton}
-                    type="button"
-                    className="auth-button"
                     onClick={() => {
                       setConfirming(true);
                     }}
                   >
                     {t('admin.publish.send')}
-                  </button>
+                  </Button>
                 </>
               )}
               {closedSeason === null && failure !== null && (

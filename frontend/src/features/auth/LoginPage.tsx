@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAccount, useAuthSource } from '../../data/DataContext.tsx';
 import type { SignedInUser } from '../../data/auth-source.ts';
 import { forgetReturnPath, returnPath, withoutDiscordReturn } from '../../data/discord-return.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
@@ -57,15 +58,15 @@ export function LoginPage() {
   };
 
   const signIn = (
-    <button type="button" className="auth-button" onClick={startSignIn}>
+    <Button onClick={startSignIn}>
       <DiscordLogo />
       {t('auth.signIn')}
-    </button>
+    </Button>
   );
   const signOut = (
-    <button type="button" className="auth-button auth-button-secondary" onClick={startSignOut}>
+    <Button variant="quiet" onClick={startSignOut}>
       {t('auth.signOut')}
-    </button>
+    </Button>
   );
 
   if (back !== null && account.status === 'signedIn' && !returnFailed) {
@@ -105,9 +106,7 @@ export function LoginPage() {
             ) : (
               <div className="auth-actions">
                 {account.user.role === 'admin' && (
-                  <Link to="/admin" className="auth-button">
-                    {t('auth.openAdmin')}
-                  </Link>
+                  <Button to="/admin">{t('auth.openAdmin')}</Button>
                 )}
                 {signOut}
               </div>

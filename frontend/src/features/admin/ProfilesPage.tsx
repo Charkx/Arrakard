@@ -2,6 +2,7 @@ import { useState, type SyntheticEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { CommandFailed, type AdminSource } from '../../data/admin-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -176,9 +177,9 @@ function RenamePanel({
                 }}
               />
             </label>
-            <button ref={renameButton} type="submit" className="auth-button" aria-disabled={busy}>
+            <Button ref={renameButton} type="submit" aria-disabled={busy}>
               {t('admin.profiles.renameButton')}
-            </button>
+            </Button>
           </form>
         )}
         {question === null && <p>{t('admin.profiles.renameEffect')}</p>}
@@ -252,14 +253,9 @@ function MergePanel({
               value={keptId}
               onChange={setKept}
             />
-            <button
-              ref={mergeButton}
-              type="submit"
-              className="auth-button"
-              aria-disabled={absorbedId === keptId}
-            >
+            <Button ref={mergeButton} type="submit" aria-disabled={absorbedId === keptId}>
               {t('admin.profiles.mergeButton')}
-            </button>
+            </Button>
           </form>
         )}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
@@ -322,9 +318,9 @@ function DiscordPanel({
               }}
             />
           </label>
-          <button type="submit" className="auth-button" aria-disabled={busy}>
+          <Button type="submit" aria-disabled={busy}>
             {t('admin.profiles.link')}
-          </button>
+          </Button>
         </form>
         <p>
           {linked === null
@@ -332,16 +328,15 @@ function DiscordPanel({
             : t('admin.profiles.linked', { id: linked })}
         </p>
         {linked !== null && (
-          <button
-            type="button"
-            className="auth-button auth-button-secondary admin-archive"
+          <Button
+            variant="quiet"
             aria-disabled={busy}
             onClick={() => {
               send(() => admin.linkDiscordAccount(playerId, null));
             }}
           >
             {t('admin.profiles.unlink')}
-          </button>
+          </Button>
         )}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>

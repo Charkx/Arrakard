@@ -11,6 +11,7 @@ import {
 } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { ImportSummary } from '../../data/admin-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { MissingSheet, readStatsSheet } from './excel.ts';
 import {
@@ -131,14 +132,13 @@ export function ImportPanel({
             decisions={decisions}
             onChange={setDecisions}
           />
-          <button
+          <Button
             type="submit"
-            className="auth-button"
             disabled={!everythingDecided(review, decisions)}
             aria-disabled={busy}
           >
             {t('admin.import.send')}
-          </button>
+          </Button>
         </>
       )}
       <div aria-live="polite">

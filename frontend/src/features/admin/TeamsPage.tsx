@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { isTeamColor, type Division } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { AdminSource } from '../../data/admin-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { SUGGESTED_TEAM_COLOR } from '../../shared/identity/team-colors.ts';
@@ -132,9 +133,9 @@ function CreateTeamPanel({ onChanged }: { readonly onChanged: () => void }) {
             />
           </label>
           <DivisionChecks divisions={divisions} onChange={setDivisions} />
-          <button type="submit" className="auth-button" aria-disabled={busy}>
+          <Button type="submit" aria-disabled={busy}>
             {t('admin.teams.createButton')}
-          </button>
+          </Button>
         </form>
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
@@ -265,14 +266,9 @@ function RenameTeamPanel({
                 }}
               />
             </label>
-            <button
-              ref={renameButton}
-              type="submit"
-              className="auth-button"
-              aria-disabled={!changed}
-            >
+            <Button ref={renameButton} type="submit" aria-disabled={!changed}>
               {t('admin.teams.renameButton')}
-            </button>
+            </Button>
           </form>
         )}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
@@ -402,14 +398,9 @@ function TransferPanel({
               ))}
             </select>
           </label>
-          <button
-            type="submit"
-            className="auth-button"
-            disabled={playerId === ''}
-            aria-disabled={busy}
-          >
+          <Button type="submit" disabled={playerId === ''} aria-disabled={busy}>
             {t('admin.teams.transferButton')}
-          </button>
+          </Button>
         </form>
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
@@ -475,16 +466,15 @@ function TeamCard({
             <p>{t('admin.teams.confirm', { team: team.tag })}</p>
           </Confirmation>
         ) : (
-          <button
+          <Button
             ref={archiveButton}
-            type="button"
-            className="auth-button auth-button-secondary admin-archive"
+            variant="quiet"
             onClick={() => {
               setConfirming(true);
             }}
           >
             {t('admin.teams.archive')}
-          </button>
+          </Button>
         )}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
       </div>
@@ -524,9 +514,9 @@ function TeamDivisionsForm({
             setChosen(next);
           }}
         />
-        <button type="submit" className="auth-button" aria-disabled={busy || !changed}>
+        <Button type="submit" aria-disabled={busy || !changed}>
           {t('admin.teams.divisionsSave')}
-        </button>
+        </Button>
       </form>
       {changed && <p className="admin-lead">{t('admin.teams.divisionsEffect')}</p>}
       {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
@@ -582,17 +572,12 @@ function TeamColorForm({
             }}
           />
         </label>
-        <button
-          type="submit"
-          className="auth-button"
-          aria-disabled={busy || !changed || unreadable}
-        >
+        <Button type="submit" aria-disabled={busy || !changed || unreadable}>
           {t('admin.teams.colorSave')}
-        </button>
+        </Button>
         {team.color !== null && (
-          <button
-            type="button"
-            className="auth-button auth-button-secondary"
+          <Button
+            variant="quiet"
             aria-disabled={busy}
             onClick={() => {
               setChosen(null);
@@ -600,7 +585,7 @@ function TeamColorForm({
             }}
           >
             {t('admin.teams.colorRemove')}
-          </button>
+          </Button>
         )}
       </form>
       {unreadable && <p role="alert">{t('admin.teams.colorTooDark')}</p>}
@@ -665,17 +650,16 @@ function ArchivedTeam({
           <p>{t('admin.teams.restoreConfirm', { team: team.tag })}</p>
         </Confirmation>
       ) : (
-        <button
+        <Button
           ref={restoreButton}
-          type="button"
-          className="auth-button auth-button-secondary"
+          variant="quiet"
           aria-label={t('admin.teams.restoreLabel', { team: team.tag })}
           onClick={() => {
             setConfirming(true);
           }}
         >
           {t('admin.teams.restore')}
-        </button>
+        </Button>
       )}
       {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}
     </li>
