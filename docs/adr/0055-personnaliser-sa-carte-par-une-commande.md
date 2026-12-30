@@ -1,6 +1,6 @@
 # 0055 — Personnaliser sa carte par une commande, titres jugés par le domaine
 
-- **Statut** : Accepté, précisé par [0077](0077-le-fond-choisi-passe-devant-la-photo.md)
+- **Statut** : Accepté, précisé par [0077](0077-le-fond-choisi-passe-devant-la-photo.md), complété par [0078](0078-les-badges-affiches-sur-une-carte.md) (les badges)
 - **Date** : 2026-12-24
 - **Amende** : [0005](0005-ecritures-par-commandes.md) (la personnalisation ne s'écrit plus directement)
 - **Complète** : [0009](0009-serialiser-et-journaliser-les-commandes.md) (une commande peut taire une partie de son entrée au journal), [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md) (les lectures privées d'un joueur) et [0054](0054-s-inscrire-par-une-commande.md) (les commandes ouvertes aux membres)

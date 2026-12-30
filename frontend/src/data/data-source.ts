@@ -9,7 +9,7 @@ import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
 import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
 import type { TeamPageData } from '../features/team/team.ts';
-import type { CardDetails } from '../shared/components/PlayerCard.tsx';
+import type { CardDetails, SeasonCardDetails } from '../shared/components/PlayerCard.tsx';
 import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 
@@ -24,11 +24,11 @@ export interface DataSource {
   loadGallery(): Promise<GalleryData>;
   /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
   loadAlbum(seasonId: string | null): Promise<AlbumData>;
-  /** Les champions que montrent les cartes de ces joueurs dans l'album de cette saison. */
-  loadAlbumCardChampions(
+  /** Les champions et les badges que montrent les cartes de ces joueurs pour cette saison. */
+  loadSeasonCardDetails(
     seasonId: string,
     playerIds: readonly string[],
-  ): Promise<ReadonlyMap<string, readonly string[]>>;
+  ): Promise<ReadonlyMap<string, SeasonCardDetails>>;
   /** Le bilan d'un joueur dans une saison ; null tant que le recalcul n'en a pas écrit. */
   loadSeasonReview(seasonId: string, playerId: string): Promise<PlayerSeasonReview | null>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */

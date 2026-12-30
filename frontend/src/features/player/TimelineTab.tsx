@@ -1,4 +1,4 @@
-import { tierOf, type CardLook } from '@arrakis/backend/domain';
+import { tierOf, type CardBadge, type CardLook } from '@arrakis/backend/domain';
 import { useId, useState } from 'react';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
@@ -16,11 +16,14 @@ export function TimelineTab({
   profile,
   steps,
   look,
+  badges,
 }: {
   readonly profile: PlayerProfile;
   /** De la plus ancienne à la plus récente. */
   readonly steps: readonly TimelineStepView[];
   readonly look: CardLook;
+  /** Ceux de sa carte d'aujourd'hui, comme le titre et le fond. */
+  readonly badges: readonly CardBadge[] | undefined;
 }) {
   const { t, language } = useI18n();
   const rangeId = useId();
@@ -68,6 +71,7 @@ export function TimelineTab({
           champions={step.topChampions}
           title={look.title}
           background={look.background}
+          badges={badges}
           scale={CARD_SCALE}
         />
         <div className="pp-timeline-side">

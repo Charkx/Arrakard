@@ -1,25 +1,22 @@
 import {
   championName,
-  editionStatus,
   seasonScope,
+  shownBadges,
   shownCustomization,
-  type BadgeKind,
-  type EditionType,
   type Role,
   type Tier,
 } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { CardDetails } from '../../shared/components/PlayerCard.tsx';
-import { todayInParis } from '../../shared/today.ts';
 import type { PlayerCustomization } from '../../features/player/customization.ts';
 import type {
-  BadgeWinView,
   MergedPlayer,
   PlayerPageData,
   TimelineStepView,
 } from '../../features/player/player.ts';
 import { permanentTeam } from '../../shared/identity/team-colors.ts';
 import { organizationId, UUID } from './common/api.ts';
+import { loadBadgeWins, loadBadgeWinsOf } from './common/badges.ts';
 import {
   toLook,
   type LookRow,
@@ -31,6 +28,8 @@ import { loadTeamColors } from './common/teams.ts';
 /** Une ligne de la vue `player_card_view` (migration 20261224150000_card_customization.sql). */
 interface PlayerCardViewRow extends LookRow {
   readonly main_riot_id: string | null;
+  /** Absents avant la migration 20261230000000_card_badges.sql. */
+  readonly selected_badges?: readonly string[];
   readonly games: number;
   readonly wins: number;
   readonly kills: number;
@@ -83,6 +82,7 @@ const toStep = (row: PlayerTimelineViewRow): TimelineStepView => ({
 const toCustomization = (row: PlayerCardViewRow): PlayerCustomization => ({
   look: toLook(row),
   mainRiotId: row.main_riot_id,
+  chosenBadges: row.selected_badges,
   career: {
     games: row.games,
     wins: row.wins,
@@ -102,43 +102,6 @@ const toCustomization = (row: PlayerCardViewRow): PlayerCustomization => ({
             clutch: row.clutch,
           },
   },
-});
-
-/** Une ligne de la vue `player_badges_view` (migration 20261225110000_player_badges.sql). */
-interface PlayerBadgeViewRow {
-  readonly kind: BadgeKind;
-  readonly count: number;
-  readonly edition_id: string;
-  readonly edition_name: string;
-  readonly edition_type: EditionType;
-  readonly edition_date: string;
-  readonly closed_at: string | null;
-  readonly has_published_results: boolean;
-  readonly has_published_final: boolean;
-}
-
-/** Une édition à venir ne donne encore rien : le recalcul compte déjà ses participants (ADR 0061). */
-const isAlreadyWon = (row: PlayerBadgeViewRow): boolean =>
-  editionStatus(
-    {
-      type: row.edition_type,
-      date: row.edition_date,
-      closedAt: row.closed_at,
-      // La vue ne dit pas la saison. Seul « à venir » compte ici, et la saison n'y changerait que
-      // les éditions à la date future : leurs badges attendent le jour dit (ADR 0069).
-      seasonClosed: false,
-      hasPublishedResults: row.has_published_results,
-      hasPublishedFinal: row.has_published_final,
-    },
-    todayInParis(),
-  ) !== 'upcoming';
-
-const toBadgeWin = (row: PlayerBadgeViewRow): BadgeWinView => ({
-  kind: row.kind,
-  count: row.count,
-  editionId: row.edition_id,
-  editionName: row.edition_name,
-  editionDate: row.edition_date,
 });
 
 export async function loadPlayer(
@@ -181,12 +144,7 @@ export async function loadPlayer(
       .order('published_at')
       .order('publication_id')
       .overrideTypes<PlayerTimelineViewRow[], { merge: false }>(),
-    client
-      .from('player_badges_view')
-      .select('*')
-      .eq('organization_id', organization)
-      .eq('player_id', playerId)
-      .overrideTypes<PlayerBadgeViewRow[], { merge: false }>(),
+    loadBadgeWins(client, playerId),
     loadTeamColors(client, organization),
   ]);
   if (profile.error) throw profile.error;
@@ -203,7 +161,7 @@ export async function loadPlayer(
     ...(timeline.data && {
       timeline: timeline.data.filter((step) => step.season_id === row.season_id).map(toStep),
     }),
-    ...(badges.data && { badges: badges.data.filter(isAlreadyWon).map(toBadgeWin) }),
+    ...(badges && { badges }),
     profile: {
       playerId: row.player_id,
       nickname: row.nickname,
@@ -254,22 +212,22 @@ export async function loadPlayer(
 }
 
 /**
- * Les champions, le titre et le fond de quelques cartes, lus là où le profil les lit : les mêmes
- * champions, et la même règle du domaine sur les choix. Les identifiants viennent d'une page déjà
- * limitée à l'organisation du site.
+ * Les champions, le titre, le fond et les badges de quelques cartes, lus là où le profil les lit :
+ * les mêmes champions, et les mêmes règles du domaine sur les choix. Les identifiants viennent
+ * d'une page déjà limitée à l'organisation du site.
  */
 export async function loadCardDetails(
   client: PostgrestClient,
   playerIds: readonly string[],
 ): Promise<ReadonlyMap<string, CardDetails>> {
   if (playerIds.length === 0) return new Map();
-  const [profiles, cards] = await Promise.all([
+  const [profiles, cards, badges] = await Promise.all([
     client
       .from('player_profile_view')
-      .select('player_id, top_champions')
+      .select('player_id, top_champions, season_id')
       .in('player_id', playerIds)
       .overrideTypes<
-        Pick<PlayerProfileViewRow, 'player_id' | 'top_champions'>[],
+        Pick<PlayerProfileViewRow, 'player_id' | 'top_champions' | 'season_id'>[],
         { merge: false }
       >(),
     client
@@ -277,16 +235,24 @@ export async function loadCardDetails(
       .select('*')
       .in('player_id', playerIds)
       .overrideTypes<(PlayerCardViewRow & { player_id: string })[], { merge: false }>(),
+    loadBadgeWinsOf(client, playerIds),
   ]);
-  const champions = new Map(profiles.data?.map((row) => [row.player_id, row.top_champions]));
-  const looks = new Map(
-    cards.data?.map((row) => {
-      const { look, career } = toCustomization(row);
-      return [row.player_id, shownCustomization(look, career)];
-    }),
-  );
+  const profileOf = new Map(profiles.data?.map((row) => [row.player_id, row]));
+  const cardOf = new Map(cards.data?.map((row) => [row.player_id, toCustomization(row)]));
   return new Map(
-    playerIds.map((id) => [id, { champions: champions.get(id) ?? [], ...looks.get(id) }]),
+    playerIds.map((id) => {
+      const [profile, card, wins] = [profileOf.get(id), cardOf.get(id), badges.get(id)];
+      return [
+        id,
+        {
+          champions: profile?.top_champions ?? [],
+          ...(card && shownCustomization(card.look, card.career)),
+          ...(wins && {
+            badges: shownBadges(wins, profile?.season_id ?? null, card?.chosenBadges),
+          }),
+        },
+      ];
+    }),
   );
 }
 

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { CARD_BACKGROUNDS } from '@arrakis/backend/domain';
+import { BADGE_RARITIES, CARD_BACKGROUNDS } from '@arrakis/backend/domain';
 import { describe, expect, it } from 'vitest';
 
 /*
@@ -158,6 +158,9 @@ describe('le contraste du texte sur les fonds au choix', () => {
       4.5,
     );
     expect(lightest(colors, token('ink-3'), veil('.pch-statpanel'))).toBeGreaterThanOrEqual(4.5);
+    expect(
+      lightest(colors, token('tier-elite-text'), veil('.pch-badge-name')),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -216,6 +219,10 @@ describe('le contraste du texte sur la photo en plein cadre d’un Élite', () =
 
   it('le titre atteint 4,5:1', () => {
     expect(weakest(token('tier-elite-text'), [20, 300], [308, 342])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('le nom des badges atteint 4,5:1', () => {
+    expect(weakest(token('tier-elite-text'), [20, 300], [380, 412])).toBeGreaterThanOrEqual(4.5);
   });
 
   it('les sous-notes et la saison atteignent 4,5:1', () => {
@@ -287,6 +294,18 @@ describe('le bouton discret', () => {
   it('son texte se lit aussi au survol', () => {
     expect(rule(BUTTON, '.ak-button:hover')).toContain('background: var(--line);');
     expect(contrast(textOf(BUTTON, '.ak-button'), token('line'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('les couleurs de rareté', () => {
+  const IDENTITY = read('shared/identity/identity.css');
+
+  it.each(BADGE_RARITIES)('%s : le mot se lit à 4,5:1 sur un bloc, le contour à 3:1', (rarity) => {
+    const word = rule(IDENTITY, `.ak-rarity--${rarity}`);
+    const name = /color: var\(--([\w-]+)\)/.exec(word)?.[1] ?? '';
+
+    expect(contrast(token(name), dimmedBlock)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token(`rarity-${rarity}`), dimmedBlock)).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -35,6 +35,8 @@
   --surface: #0d0b1e;
   --surface-raised: #1b1442;
   --surface-inset: #0a091a;
+  /* L'intérieur sombre d'un badge, quel que soit le fond. */
+  --badge-fill: rgba(0, 0, 0, 0.35);
   --line: #272247;
   --line-strong: #6a62c0;
 
@@ -72,6 +74,14 @@
   --tier-silver-text: #e8edf2;
   --tier-bronze: #cd7f32;
   --tier-bronze-text: #e6a663;
+
+  /* Raretés des badges (ADR 0061) */
+  --rarity-legendary: #f5b731;
+  --rarity-epic: #b15cff;
+  /* Le violet du contour est trop sombre pour un petit texte. */
+  --rarity-epic-text: #bf7aff;
+  --rarity-rare: #3da4ff;
+  --rarity-common: #9aa6b2;
 
   /* Services tiers */
   --discord: #5865f2;

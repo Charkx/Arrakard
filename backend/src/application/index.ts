@@ -126,7 +126,7 @@ export type {
 } from './commands/remove-registration.ts';
 export { customizeCard } from './commands/customize-card.ts';
 export type { CustomizeCardInput, CustomizeCardOutcome } from './commands/customize-card.ts';
-export type { CardRepository, CustomizationChange } from './cards.ts';
+export type { CardRepository, CustomizationChange, OwnBadge } from './cards.ts';
 export { changePhoto } from './commands/change-photo.ts';
 export type { ChangePhotoInput, ChangePhotoOutcome } from './commands/change-photo.ts';
 export {

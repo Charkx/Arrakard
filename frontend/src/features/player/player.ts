@@ -103,6 +103,8 @@ export interface BadgeWinView {
   readonly editionName: string;
   /** Date ISO (AAAA-MM-JJ). */
   readonly editionDate: string;
+  /** La saison de l'édition ; null hors saison, ou tant que la base en ligne ne la dit pas. */
+  readonly seasonId: string | null;
 }
 
 /** Un joueur fusionné dans un autre : son ancien lien mène au joueur conservé. */

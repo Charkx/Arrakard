@@ -1,6 +1,7 @@
 import {
   sameRiotId,
   shownCustomization,
+  type BadgeKind,
   type CardBackground,
   type CardLook,
   type CardTitle,
@@ -16,6 +17,8 @@ import type { Translate } from '../../shared/i18n/i18n.tsx';
 /** Ce que le public lit d'une carte : ses choix, et le parcours qui les permet (vue `player_card_view`). */
 export interface PlayerCustomization {
   readonly look: StoredLook;
+  /** Les badges choisis pour sa carte. Absents tant que la base en ligne ne les montre pas (ADR 0078). */
+  readonly chosenBadges?: readonly string[] | undefined;
   /** Le seul compte Riot public ; null si le joueur n'en montre aucun. */
   readonly mainRiotId: string | null;
   readonly career: Career;
@@ -31,6 +34,8 @@ export interface MyCustomization {
 export interface CustomizationChange {
   readonly title?: CardTitle | null;
   readonly background?: CardBackground | null;
+  /** Vide : la carte reprend ses badges les plus rares. */
+  readonly badges?: readonly BadgeKind[];
   readonly riotAccounts?: readonly RiotAccount[];
 }
 

@@ -2,16 +2,17 @@ import {
   isRiotId,
   nextTierOf,
   RATING_FORMULA,
+  shownBadges,
   shownCustomization,
+  type CardBadge,
   type CardLook,
   type Career,
   type NextTier,
-  type StoredLook,
 } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Bar } from './Bar.tsx';
-import { CardCustomizer } from './CardCustomizer.tsx';
+import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
 import { Delta } from './Delta.tsx';
 import { MatchesTab } from './MatchesTab.tsx';
 import { FormulaMention } from './FormulaMention.tsx';
@@ -164,14 +165,19 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
   const [saved, setSaved] = useState(player.customization);
   /** Les choix en cours, tant que le panneau est ouvert ; null : fermé. */
-  const [draft, setDraft] = useState<StoredLook | null>(null);
+  const [draft, setDraft] = useState<CardDraft | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   // Sans les données de la carte, la base en ligne n'est pas prête : rien à proposer (ADR 0055).
   const customizable = isMine && saved !== undefined;
   const isOpen = customizable && draft !== null;
-  const look = saved ? shownCustomization((isOpen && draft) || saved.look, saved.career) : NO_LOOK;
+  const shown = (isOpen && draft) || saved;
+  const look = saved && shown ? shownCustomization(shown.look, saved.career) : NO_LOOK;
+  // Qui a joué a au moins « Présent » : sans aucun badge, le recalcul reste à faire (ADR 0061).
+  const wonBadges =
+    player.badges?.length === 0 && player.matches.length > 0 ? undefined : player.badges;
+  const badges = wonBadges && shownBadges(wonBadges, profile.seasonId, shown?.chosenBadges);
   const oldLook =
     saved && rise ? shownCustomization(saved.look, careerAt(saved.career, rise.from)) : NO_LOOK;
 
@@ -194,7 +200,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             aria-controls={isOpen ? panelId : undefined}
             onClick={() => {
               setJustSaved(false);
-              setDraft(isOpen ? null : saved.look);
+              setDraft(isOpen ? null : saved);
             }}
           >
             {t('customize.open')}
@@ -246,6 +252,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                     champions: season.topChampions,
                     title: look.title,
                     background: look.background,
+                    badges,
                     scale: CARD_SCALE,
                     animated: true,
                   }}
@@ -279,10 +286,16 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             role: season?.role ?? null,
           }}
           career={saved.career}
+          badges={{
+            won: wonBadges,
+            seasonId: profile.seasonId,
+            hasCard: season !== null,
+            chosen: saved.chosenBadges,
+          }}
           onPreview={setDraft}
-          onSaved={({ look: newLook, riotAccounts }) => {
+          onSaved={({ riotAccounts, ...choices }) => {
             const mainRiotId = riotAccounts.find((account) => account.main)?.riotId ?? null;
-            setSaved({ ...saved, look: newLook, mainRiotId });
+            setSaved({ ...saved, ...choices, mainRiotId });
             setDraft(null);
             setJustSaved(true);
           }}
@@ -296,8 +309,9 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         profile={profile}
         matches={mostRecentFirst(player.matches)}
         timeline={player.timeline}
-        badges={player.badges}
+        wonBadges={wonBadges}
         look={look}
+        badges={badges}
       />
     </>
   );
@@ -345,21 +359,23 @@ function ProfileTabs({
   profile,
   matches,
   timeline,
-  badges,
+  wonBadges,
   look,
+  badges,
 }: {
   readonly profile: PlayerProfile;
   readonly matches: readonly PlayedMatch[];
   readonly timeline: PlayerPageData['timeline'];
-  readonly badges: PlayerPageData['badges'];
+  /** Undefined : pas lus, ou pas encore calculés. */
+  readonly wonBadges: PlayerPageData['badges'];
   readonly look: CardLook;
+  /** Ceux que porte sa carte. */
+  readonly badges: readonly CardBadge[] | undefined;
 }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   // Frise absente, ou vide pour un joueur noté : la base en ligne n'est pas prête (ADR 0056).
   const hasTimeline = timeline !== undefined && (timeline.length > 0 || profile.season === null);
-  // Qui a joué a au moins « Présent » : sans aucun badge, le recalcul reste à faire (ADR 0061).
-  const hasBadges = badges !== undefined && (badges.length > 0 || matches.length === 0);
   const shown = TABS.filter((id) => id !== 'timeline' || hasTimeline);
   const selected = shown.find((id) => id === params.get('tab')) ?? 'note';
 
@@ -374,13 +390,13 @@ function ProfileTabs({
     >
       {selected === 'note' && <NoteTab profile={profile} />}
       {selected === 'timeline' && timeline !== undefined && (
-        <TimelineTab profile={profile} steps={timeline} look={look} />
+        <TimelineTab profile={profile} steps={timeline} look={look} badges={badges} />
       )}
       {selected === 'matches' && <MatchesTab seasonName={profile.seasonName} matches={matches} />}
       {selected === 'statistics' && (
         <StatisticsTab seasonName={profile.seasonName} matches={matches} />
       )}
-      {selected === 'trophies' && <TrophiesTab badges={hasBadges ? badges : undefined} />}
+      {selected === 'trophies' && <TrophiesTab badges={wonBadges} />}
     </Tabs>
   );
 }

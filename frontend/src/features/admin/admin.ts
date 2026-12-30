@@ -3,6 +3,7 @@ import {
   editionStatus,
   type EditionStatus,
   type EditionStatusFacts,
+  type OwnStatusFacts,
   type RatingRulesName,
 } from '@arrakis/backend/domain';
 import type { SignedInUser } from '../../data/auth-source.ts';
@@ -23,7 +24,7 @@ export interface AdminSeason {
 }
 
 /** Une édition telle que l'espace admin la liste (`admin_editions`). */
-export interface AdminEdition extends Omit<EditionStatusFacts, 'seasonClosed'> {
+export interface AdminEdition extends OwnStatusFacts {
   readonly editionId: string;
   readonly name: string;
   /** Sa saison, ou null pour une édition hors saison. */

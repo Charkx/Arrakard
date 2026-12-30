@@ -205,6 +205,14 @@ const fr = {
   'customize.photo.result.none': 'Il n’y a pas de photo sur ton compte Discord.',
   'customize.photo.result.unavailable':
     'Ta photo n’a pas pu être copiée. Réessaie dans quelques minutes.',
+  'customize.badges': 'Les badges de ta carte, trois au plus',
+  'customize.badges.fourth': 'Un quatrième remplace le dernier coché.',
+  'customize.badges.noCard':
+    'Tu n’as pas de carte en ce moment. Tes badges s’y verront dès ta prochaine note.',
+  'customize.badges.shown': 'Sur ta carte\u00a0: {badges}.',
+  'customize.badges.auto': 'Sans choix, ta carte montre tes badges les plus rares de la saison.',
+  'customize.badges.empty':
+    'Tu n’as pas encore gagné de badge. Le premier vient avec ta première édition.',
   'customize.titles': 'Titre sous ton nom',
   'customize.titles.none': 'Aucun titre',
   'customize.titles.empty': 'Tu n’as encore débloqué aucun titre.',
@@ -239,7 +247,7 @@ const fr = {
   'customize.accounts.duplicate': 'Ce compte est déjà dans ta liste.',
   'customize.accounts.tooMany': 'Tu peux enregistrer {n} comptes au plus.',
   'customize.failure.locked':
-    'Ta carte ne permet plus ce titre ou ce fond. Recharge la page pour voir ce qui est débloqué.',
+    'Ta carte ne permet plus ce titre, ce fond ou ces badges. Recharge la page pour voir ce qui est débloqué.',
   'customize.failure.accounts':
     'Un de tes comptes Riot n’est pas valide. Vérifie la liste, puis réessaie.',
   'customize.failure.noCard': 'Aucune carte n’est plus liée à ton compte. Demande à un admin.',
@@ -274,9 +282,15 @@ const fr = {
     'Le premier se gagne en participant à une édition : une In House, une ligue, un tournoi ou une LAN.',
   'trophies.night':
     'Les badges « de la soirée » ne se gagnent que dans une In House ou un tournoi.',
-  'trophies.all': 'Tous les badges à gagner',
-  'trophies.missing.one': 'L’autre badge, et comment le gagner',
-  'trophies.missing.other': 'Les {n} autres badges, et comment les gagner',
+  'trophies.count': 'Ses trophées · {n} sur {total}',
+  'trophies.list': 'Ses trophées',
+  'trophies.times.one': 'une fois',
+  'trophies.times.other': '× {n}',
+  'trophies.origins': 'D’où viennent ces badges',
+  'trophies.origins.hint': 'Voir leurs règles et leurs éditions',
+  'trophies.missing.one': '{n} badge encore à gagner',
+  'trophies.missing.other': '{n} badges encore à gagner',
+  'trophies.missing.hint': 'Voir comment les obtenir',
   'trophies.origin': 'D’où vient « {name} »',
   'trophies.origin.older': 'D’où vient « {name} », éditions plus anciennes',
   'trophies.older.one': '{n} autre édition',
@@ -1158,9 +1172,9 @@ const fr = {
   'how.tiers.title': 'Ta carte change de palier',
   'how.tiers.text':
     'Ta note donne son palier à ta carte, et chaque palier a ses couleurs. Monter de palier débloque aussi de quoi la personnaliser, depuis ta page de joueur.',
-  'how.tiers.bronze': 'La carte de départ.',
+  'how.tiers.bronze': 'La carte de départ, avec jusqu’à trois badges.',
   'how.tiers.silver': 'Un titre sous ton nom.',
-  'how.tiers.gold': 'Bientôt : jusqu’à trois badges.',
+  'how.tiers.gold': 'Un cadre doré.',
   'how.tiers.elite': 'Un fond au choix.',
   'how.season.title': 'La saison se termine',
   'how.season.text':
@@ -1496,6 +1510,14 @@ const en: Record<TextKey, string> = {
   'customize.photo.result.none': 'There is no photo on your Discord account.',
   'customize.photo.result.unavailable':
     'Your photo could not be copied. Try again in a few minutes.',
+  'customize.badges': 'The badges on your card, three at most',
+  'customize.badges.fourth': 'A fourth one replaces the last one you ticked.',
+  'customize.badges.noCard':
+    'You have no card right now. Your badges will show on it from your next rating.',
+  'customize.badges.shown': 'On your card: {badges}.',
+  'customize.badges.auto': 'Without a choice, your card shows your rarest badges of the season.',
+  'customize.badges.empty':
+    'You have not won a badge yet. The first one comes with your first event.',
   'customize.titles': 'Title under your name',
   'customize.titles.none': 'No title',
   'customize.titles.empty': 'You have not unlocked any title yet.',
@@ -1529,7 +1551,7 @@ const en: Record<TextKey, string> = {
   'customize.accounts.duplicate': 'This account is already in your list.',
   'customize.accounts.tooMany': 'You can save {n} accounts at most.',
   'customize.failure.locked':
-    'Your card no longer allows this title or background. Reload the page to see what is unlocked.',
+    'Your card no longer allows this title, this background or these badges. Reload the page to see what is unlocked.',
   'customize.failure.accounts':
     'One of your Riot accounts is not valid. Check the list, then try again.',
   'customize.failure.noCard': 'No card is linked to your account any more. Ask an admin.',
@@ -1563,9 +1585,15 @@ const en: Record<TextKey, string> = {
   'trophies.empty.message':
     'The first one comes with taking part in an event: an In House, a league, a tournament or a LAN.',
   'trophies.night': 'Badges “of the night” can only be won in an In House or a tournament.',
-  'trophies.all': 'All badges to win',
-  'trophies.missing.one': 'The other badge, and how to win it',
-  'trophies.missing.other': 'The {n} other badges, and how to win them',
+  'trophies.count': 'Trophies · {n} of {total}',
+  'trophies.list': 'Trophies',
+  'trophies.times.one': 'once',
+  'trophies.times.other': '× {n}',
+  'trophies.origins': 'Where these badges come from',
+  'trophies.origins.hint': 'See their rules and their events',
+  'trophies.missing.one': '{n} badge left to win',
+  'trophies.missing.other': '{n} badges left to win',
+  'trophies.missing.hint': 'See how to get them',
   'trophies.origin': 'Where “{name}” comes from',
   'trophies.origin.older': 'Where “{name}” comes from, older events',
   'trophies.older.one': '{n} other event',
@@ -2428,9 +2456,9 @@ const en: Record<TextKey, string> = {
   'how.tiers.title': 'Your card changes tier',
   'how.tiers.text':
     'Your rating gives your card its tier, and each tier has its own colours. Moving up a tier also unlocks ways to customise it, from your player page.',
-  'how.tiers.bronze': 'The starting card.',
+  'how.tiers.bronze': 'The starting card, with up to three badges.',
   'how.tiers.silver': 'A title under your name.',
-  'how.tiers.gold': 'Coming soon: up to three badges.',
+  'how.tiers.gold': 'A golden frame.',
   'how.tiers.elite': 'A background of your choice.',
   'how.season.title': 'The season ends',
   'how.season.text':
