@@ -20,6 +20,7 @@ HTMLCanvasElement.prototype.getContext = () => null;
 // jsdom ne met rien en page : il ne défile pas, écrit une erreur à chaque appel, et ne suit
 // la taille d'aucun élément.
 window.scrollTo = () => undefined;
+Element.prototype.scrollIntoView = () => undefined;
 window.ResizeObserver = class {
   observe = () => undefined;
   unobserve = () => undefined;

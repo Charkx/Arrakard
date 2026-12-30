@@ -26,6 +26,7 @@ import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.t
 import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
 import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RecapData } from '#src/shared/recap/recap.ts';
+import type { HistoryGame, HistorySeries, OpenedGame } from '#src/features/player/history.ts';
 import type {
   BadgeWinView,
   TimelineStepView,
@@ -332,6 +333,51 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
   };
 }
 
+/** Une partie de l'historique d'un joueur. */
+export const aHistoryGame = (overrides: Partial<HistoryGame> = {}): HistoryGame => ({
+  matchId: 'm-1',
+  editionId: 'e-1',
+  editionName: 'ArrakIn House #5',
+  editionType: 'inhouse',
+  editionDate: '2026-11-21',
+  seasonId: 's-3',
+  durationSeconds: 1920,
+  team: 'Noxus',
+  teamA: 'Noxus',
+  teamB: 'Zaun',
+  champion: 'Sejuani',
+  result: 'win',
+  kills: 9,
+  deaths: 4,
+  assists: 8,
+  number: 1,
+  ...overrides,
+});
+
+/** Une ligne de l'historique : un match simple d'In House, gagné contre Zaun, par défaut. */
+export function aHistorySeries(overrides: Partial<HistorySeries> = {}): HistorySeries {
+  const games = overrides.games ?? [aHistoryGame()];
+  const { matchId, editionId, editionName, editionType, editionDate, team, result } =
+    games[0] ?? aHistoryGame();
+  return {
+    id: matchId,
+    editionId,
+    editionName,
+    editionType,
+    editionDate,
+    team,
+    opponent: 'Zaun',
+    score: result === 'win' ? [1, 0] : [0, 1],
+    result,
+    round: null,
+    matchday: null,
+    bestOf: 1,
+    isSingle: true,
+    games,
+    ...overrides,
+  };
+}
+
 /** Un récap : une soirée gagnée par Demacia, avec un MVP et un joueur qui monte. */
 export const aRecap = (overrides: Partial<RecapData> = {}): RecapData => ({
   publicationId: 'r-1',
@@ -409,6 +455,10 @@ export interface SiteData {
   readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
   readonly players?: Readonly<Record<string, PlayerPageData>> | 'fails';
+  /** L'historique des joueurs, par identifiant ; par défaut, aucune partie. */
+  readonly histories?: Readonly<Record<string, readonly HistorySeries[]>> | 'fails';
+  /** Les parties ouvertes, par match. */
+  readonly historyGames?: Readonly<Record<string, OpenedGame>> | 'fails';
   /** Ce que montre la carte d'un joueur au-delà de sa note, par identifiant ; par défaut, rien. */
   readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
   /** Les photos, par joueur ; null : la base ne les connaît pas encore. Par défaut, aucune. */
@@ -529,6 +579,8 @@ export function inMemorySource({
   gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
   listedEditions = [],
   players = {},
+  histories = {},
+  historyGames = {},
   cardDetails = {},
   photos = {},
   merged = {},
@@ -583,6 +635,10 @@ export function inMemorySource({
       const into = merged[id];
       return Promise.resolve(into === undefined ? (players[id] ?? null) : { mergedInto: into });
     },
+    loadPlayerHistory: (id) =>
+      histories === 'fails' ? fails() : Promise.resolve(histories[id] ?? []),
+    loadHistoryGame: ({ matchId }) =>
+      historyGames === 'fails' ? fails() : Promise.resolve(historyGames[matchId] ?? null),
     loadCardDetails: (ids) =>
       cardDetails === 'fails'
         ? fails()
