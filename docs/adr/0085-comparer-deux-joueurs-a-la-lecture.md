@@ -1,6 +1,6 @@
 # 0085 — Comparer deux joueurs se calcule à la lecture
 
-- **Statut** : Accepté ; précise [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md) (une seconde page qui lit ces calculs)
+- **Statut** : Accepté ; amende [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md) (quand un élément devient une projection)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -20,9 +20,10 @@ Avec environ 260 joueurs, il y a plus de 33 000 paires possibles.
 **Des fonctions pures du domaine (`comparePlayers`, `sharedGames`) comparent les deux joueurs quand la
 page s'ouvre. Rien n'est enregistré, et les titres gagnés restent calculés à la lecture.**
 
-L'ADR 0081 craint une règle écrite deux fois ou une lecture trop lourde. Ici, les deux pages appellent
-la même fonction, et on ne lit que les matchs de deux joueurs. Un élément devient une projection quand
-une commande en dépend, ou quand une page en a besoin pour beaucoup de joueurs à la fois.
+L'ADR 0081 fait d'un élément une projection dès qu'une commande **ou une autre page** en dépend. Cette
+décision change ce critère : une seconde page ne suffit plus, tant qu'elle appelle la même fonction du
+domaine et ne lit que les matchs de quelques joueurs. Un élément devient une projection quand une
+commande en dépend, ou quand une page en a besoin pour beaucoup de joueurs à la fois.
 
 ### Les règles
 
@@ -30,8 +31,8 @@ une commande en dépend, ou quand une page en a besoin pour beaucoup de joueurs 
    note, même s'il est absent de la saison active. Le reste : toutes ses parties publiées. La page le
    dit sous son titre, comme la maquette.
 2. **Le plus grand chiffre est devant**, sur les dix lignes, parties et titres compris.
-3. **On compare ce qui s'affiche.** Le KDA et les moyennes par partie sont arrondis au dixième avant
-   d'être comparés : deux « 4,8 » sont à égalité.
+3. **On compare ce qui s'affiche.** Le KDA et les moyennes par partie sont arrondis au dixième, une
+   seule fois et depuis leur valeur exacte, avant d'être comparés : deux « 4,8 » sont à égalité.
 4. **Une égalité ne compte pour personne.** Celui qui est devant sur le plus de lignes est devant ;
    autant de lignes chacun, personne ne l'est.
 5. **Un chiffre qui manque n'est pas un zéro.** Sans note, ou sans partie pour un winrate ou une
@@ -41,6 +42,21 @@ une commande en dépend, ou quand une page en a besoin pour beaucoup de joueurs 
 7. **« L'un contre l'autre » compte toutes les parties dans des équipes opposées**, quel que soit le
    rôle, comme la maquette. Sur la page d'un joueur, « En face » ne compte que l'adversaire du même
    rôle.
+8. **Un joueur ne se compare pas à lui-même.** La page l'empêche, comme la maquette : le joueur choisi
+   d'un côté ne peut pas l'être de l'autre. Le domaine ne le vérifie pas.
+9. **Un joueur archivé ne se compare pas.** Sa page répond déjà « Joueur introuvable », car la lecture
+   du profil l'écarte (`loadPlayer`, `frontend/src/data/supabase/player.ts`). La comparaison fait de
+   même, et ne le propose pas dans ses listes.
+
+### Les choix de l'agent, à relire par Charly
+
+Ni le ticket ni Charly n'ont tranché ces trois points. L'agent les a proposés :
+
+- **aucun minimum de parties** (règle 6), d'après la maquette, qui n'en montre pas ;
+- **les titres gagnés restent calculés à la lecture**, ce qui amende l'ADR 0081 ;
+- **le bouton de la page d'un joueur**, que la suite du ticket construira : « Comparer avec moi » pour
+  un membre dont la carte est liée ; « Comparer », avec le second joueur à choisir, pour un visiteur ou
+  un compte sans carte ; aucun bouton sur sa propre page.
 
 ## Options écartées
 
@@ -60,5 +76,8 @@ une commande en dépend, ou quand une page en a besoin pour beaucoup de joueurs 
 - La même paire peut montrer plus de parties ici que sous « En face », sur la page d'un joueur.
 - Les sous-notes comptent chacune pour une ligne, en plus de la note qu'elles composent : être devant
   sur le plus de lignes ne veut pas dire être le mieux noté.
+- L'historique d'un joueur montre aussi son KDA au dixième, mais l'arrondit depuis le centième : pour
+  17/11, il écrit 1,6 et la comparaison 1,5. L'écart reste tant que cette page n'arrondit pas, elle
+  aussi, depuis la valeur exacte (`exactKda`).
 - Un match annulé ou un forfait n'a pas de performance : il ne compte nulle part
   ([ADR 0064](0064-match-annule-et-forfait.md)).
