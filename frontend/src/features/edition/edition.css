@@ -179,6 +179,7 @@
 }
 
 .ev-lineup-cards .pch-host {
+  display: block;
   zoom: 1.1;
 }
 
