@@ -415,12 +415,13 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           name: string;
           divisions: Division[];
           color: string | null;
+          logo_file: string | null;
           archived_at: Date | null;
           former_tags: string[];
           former_names: string[];
         }[]
       >`
-        select tag, name, divisions, color, archived_at, former_tags, former_names from teams
+        select tag, name, divisions, color, logo_file, archived_at, former_tags, former_names from teams
         where organization_id = ${organizationId} and id = ${teamId}`;
       return (
         team && {
@@ -428,6 +429,7 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
           name: team.name,
           divisions: team.divisions,
           color: team.color,
+          logoFile: team.logo_file,
           archivedAt: team.archived_at?.toISOString() ?? null,
           formerTags: team.former_tags,
           formerNames: team.former_names,

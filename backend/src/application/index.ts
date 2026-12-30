@@ -152,6 +152,10 @@ export { transferPlayer } from './commands/transfer-player.ts';
 export type { TransferPlayerInput, TransferPlayerOutcome } from './commands/transfer-player.ts';
 export { changeTeamColor } from './commands/change-team-color.ts';
 export type { ChangeTeamColorInput, ChangeTeamColorOutcome } from './commands/change-team-color.ts';
+export { changeTeamLogo } from './commands/change-team-logo.ts';
+export type { ChangeTeamLogoInput, ChangeTeamLogoOutcome } from './commands/change-team-logo.ts';
+export { changeTeamLogoAndPurge } from './team-logos.ts';
+export type { TeamLogoFiles, TeamLogoServices } from './team-logos.ts';
 export { changeTeamDivisions } from './commands/change-team-divisions.ts';
 export type {
   ChangeTeamDivisionsInput,

@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerCard, type PlayerCardProps } from '#src/shared/components/PlayerCard.tsx';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
-import { PhotosContext, photoStore } from '#src/shared/identity/player-photos.ts';
+import { imageStore } from '#src/shared/identity/image-store.ts';
+import { PhotosContext } from '#src/shared/identity/player-photos.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -22,7 +23,7 @@ const PLAYER: PlayerCardProps = {
   initials: 'KI',
   rating: 82,
   tier: 'gold',
-  team: { tag: 'PHA', name: 'Les Phares', color: '#3fb8c9' },
+  team: { id: null, tag: 'PHA', name: 'Les Phares', color: '#3fb8c9' },
   season: 'Saison 3',
   role: 'MID',
   impact: 84,
@@ -41,7 +42,7 @@ function renderCard(props: Partial<PlayerCardProps> = {}) {
 
 /** La même carte, pour un joueur qui a une photo. */
 async function renderWithPhoto(props: Partial<PlayerCardProps> = {}) {
-  const store = photoStore(() => Promise.resolve(new Map([['p-1', '/photo.webp']])));
+  const store = imageStore(() => Promise.resolve(new Map([['p-1', '/photo.webp']])));
   const rendered = render(
     <PhotosContext value={store}>
       <I18nProvider>

@@ -36,6 +36,38 @@ describe('les matchs d’une édition, dans l’espace admin', () => {
     expect(rows[2]?.textContent).toContain('Brouillon');
   });
 
+  it('montre le logo d’une équipe permanente, même nommée comme une région', async () => {
+    const noxus = { id: 't-nox', tag: 'NOX', name: 'Noxus', archived: false };
+    openSite('/admin/editions/e-1', {
+      auth: adminAuth,
+      admin: {
+        ...servingMatches(),
+        importDirectory: () =>
+          Promise.resolve({
+            players: [],
+            teams: [{ ...noxus, formerTags: [], formerNames: [] }],
+          }),
+      },
+      logos: { 't-nox': '/logo.webp' },
+    });
+
+    const [row] = within(await screen.findByRole('list', { name: 'Matchs' })).getAllByRole(
+      'listitem',
+    );
+
+    await waitFor(() => {
+      expect(row?.querySelector('.ak-crest img')?.getAttribute('src')).toBe('/logo.webp');
+    });
+  });
+
+  it('ne donne pas l’emblème d’une région à une équipe de ligue du même nom', async () => {
+    openEdition(servingMatches());
+
+    const list = await screen.findByRole('list', { name: 'Matchs' });
+
+    expect(list.querySelector('.ak-crest svg')).toBeNull();
+  });
+
   it('« Corriger » ouvre la feuille du match', async () => {
     openEdition(servingMatches());
 

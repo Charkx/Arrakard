@@ -1,5 +1,6 @@
 import {
   changeMyPhoto,
+  changeTeamLogoAndPurge,
   followChannel,
   linkDiscordAccountAndPurge,
   liveStatus,
@@ -12,6 +13,7 @@ import {
 } from '../application/index.ts';
 import {
   changePhotoRequest,
+  changeTeamLogoRequest,
   followChannelRequest,
   linkDiscordAccountRequest,
   publishEditionRequest,
@@ -27,7 +29,9 @@ import { commandHandler, requestHandler, type CommandContract } from './http.ts'
 import { liveStatusHandler, withinDatabaseLimit } from './live-status.ts';
 import { discordPhotos, storedPhotos } from './photos.ts';
 import { readFollowedChannels } from './read.ts';
+import type { StorageAccess } from './storage.ts';
 import { supabaseAuthenticator } from './supabase-auth.ts';
+import { storedTeamLogos } from './team-logos.ts';
 import { twitchChannels, twitchStreams, type TwitchKey } from './twitch.ts';
 
 /** Les variables d'une Edge Function dont une commande a besoin. */
@@ -95,16 +99,18 @@ export function edgeLiveStatusHandler(env: Env): (request: Request) => Promise<R
   );
 }
 
+const storageAccess = (env: Env): StorageAccess => ({
+  supabaseUrl: required(env, 'SUPABASE_URL'),
+  // Sans elle, seule l'image échoue : on se connecte quand même.
+  serviceKey: env.SUPABASE_SERVICE_ROLE_KEY,
+});
+
 /** Ce qu'il faut pour copier et supprimer les photos (ADR 0075). */
 const photoServices = (env: Env): PhotoServices => ({
   unitOfWork: postgresUnitOfWork(database(env)),
   clock: systemClock,
   source: discordPhotos(),
-  files: storedPhotos({
-    supabaseUrl: required(env, 'SUPABASE_URL'),
-    // Sans elle, seule la photo échoue : on se connecte quand même.
-    serviceKey: env.SUPABASE_SERVICE_ROLE_KEY,
-  }),
+  files: storedPhotos(storageAccess(env)),
   reportError,
 });
 
@@ -128,6 +134,23 @@ export function edgeChangePhotoHandler(env: Env): (request: Request) => Promise<
     authenticator(env),
     (userId, { organizationId, ...input }) =>
       changeMyPhoto(services, { userId, organizationId }, input),
+  );
+}
+
+/** Le gestionnaire HTTP de « changer le logo d'une équipe » (ADR 0079). */
+export function edgeChangeTeamLogoHandler(env: Env): (request: Request) => Promise<Response> {
+  const services = {
+    unitOfWork: postgresUnitOfWork(database(env)),
+    clock: systemClock,
+    files: storedTeamLogos(storageAccess(env)),
+    reportError,
+  };
+  return requestHandler(
+    'changeTeamLogo',
+    changeTeamLogoRequest,
+    authenticator(env),
+    (userId, { organizationId, ...input }) =>
+      changeTeamLogoAndPurge(services, { userId, organizationId }, input),
   );
 }
 

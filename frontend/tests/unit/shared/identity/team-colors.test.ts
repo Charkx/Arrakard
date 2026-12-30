@@ -28,6 +28,7 @@ describe('l’équipe d’une carte', () => {
 
   it.each(['PHA', 'Les Phares'])('se retrouve par son tag ou par son nom : %s', (team) => {
     expect(cardTeam(teams, team)).toMatchObject({
+      id: 't-1',
       tag: 'PHA',
       name: 'Les Phares',
       color: '#3fb8c9',
@@ -35,7 +36,12 @@ describe('l’équipe d’une carte', () => {
   });
 
   it('inconnue, garde son nom et un écu neutre', () => {
-    expect(cardTeam(teams, 'Demacia')).toEqual({ tag: 'DEM', name: 'Demacia', color: null });
+    expect(cardTeam(teams, 'Demacia')).toEqual({
+      id: null,
+      tag: 'DEM',
+      name: 'Demacia',
+      color: null,
+    });
   });
 
   it('n’existe pas pour un joueur sans équipe', () => {

@@ -10,7 +10,7 @@ import {
 } from '#src/features/edition/edition.ts';
 import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
-import { aProfile, openSite } from '#support/render.tsx';
+import { aProfile, openSite, type SiteData } from '#support/render.tsx';
 import {
   aHistorySeries,
   aListedEdition,
@@ -127,9 +127,11 @@ function openEdition(
   header: Partial<EditionHeader>,
   data: Partial<EditionPageData> = {},
   query = '',
+  site: SiteData = {},
 ) {
   const base = anEdition();
   return openSite(`/event/e-1${query}`, {
+    ...site,
     editions: { 'e-1': { ...base, ...data, edition: { ...base.edition, ...header } } },
   });
 }
@@ -1154,6 +1156,20 @@ describe('les couleurs des équipes', () => {
     await theMatch();
 
     expect(crestColors()).toEqual(['', '']);
+  });
+
+  it('laissent le logo d’une équipe permanente à ses matchs de ligue', async () => {
+    const site = { logos: { 't-1': '/logo.webp' } };
+    openEdition({ type: 'league_div1' }, { matches, teamColors }, '', site);
+
+    await theMatch();
+    const logo = await screen.findByAltText(matches[0]?.teamA ?? '');
+    expect(logo.getAttribute('src')).toBe('/logo.webp');
+    cleanup();
+
+    openEdition({ type: 'inhouse' }, { matches, teamColors }, '', site);
+    await theMatch();
+    expect(document.querySelector('.ak-crest img')).toBeNull();
   });
 });
 

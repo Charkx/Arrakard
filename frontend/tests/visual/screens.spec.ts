@@ -1501,6 +1501,56 @@ for (const { width, folder } of [
   });
 }
 
+/** Cadrer un logo (#288) : au clavier, dans un vrai navigateur, jusqu'à la règle du serveur. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, l’admin cadre un logo au clavier et l’envoie`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/admin/teams', 'carte');
+    // Un logo inventé, plus large que haut, sur fond transparent.
+    const drawn = await page.evaluate(() => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 800, height: 500 });
+      const pen = canvas.getContext('2d');
+      if (!pen) throw new Error('Pas de canevas.');
+      pen.fillStyle = '#f4d58a';
+      pen.fillRect(0, 200, 800, 100);
+      pen.fillStyle = '#c2553a';
+      pen.arc(400, 250, 220, 0, 2 * Math.PI);
+      pen.fill();
+      return canvas.toDataURL('image/png').replace(/^.*,/, '');
+    });
+    const team = page.getByRole('region', { name: 'PHA · Phares' });
+    await expect(team.getByRole('button', { name: 'Retirer le logo' })).toBeVisible();
+    await team.getByLabel('Logo (PNG, JPEG ou WebP)').setInputFiles({
+      name: 'logo.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(drawn, 'base64'),
+    });
+    const size = team.getByRole('slider', { name: 'Taille' });
+    await size.focus();
+    for (let i = 0; i < 20; i += 1) await page.keyboard.press('ArrowLeft');
+    await expect(size).toHaveValue('80');
+    await page.screenshot({ path: `screens/${folder}/admin-equipes-logo.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
+
+    await team.getByRole('button', { name: 'Enregistrer le logo' }).press('Enter');
+    await expect(size).toHaveCount(0);
+    await expect(team.getByRole('alert')).toHaveCount(0);
+
+    await team.getByRole('button', { name: 'Retirer le logo' }).press('Enter');
+    await expect(page.locator('.admin-confirm:focus')).toContainText('Retirer le logo de PHA');
+    await page.keyboard.press('Escape');
+    await expect(team.getByRole('button', { name: 'Retirer le logo' })).toBeFocused();
+  });
+}
+
 /** Les inscrits dans l'espace admin (#120) : la confirmation, et les deux autres états en 320 px. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },

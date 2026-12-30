@@ -41,5 +41,8 @@ export async function allRows<Row>(
 /** Le code de l'API pour une vue que la base n'a pas. */
 export const UNKNOWN_VIEW = 'PGRST205';
 
+/** Le code de Postgres pour une colonne que la base n'a pas. */
+export const UNKNOWN_COLUMN = '42703';
+
 /** Le code de l'API pour une fonction que la base n'a pas. */
 export const UNKNOWN_FUNCTION = 'PGRST202';

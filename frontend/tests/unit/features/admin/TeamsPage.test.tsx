@@ -60,6 +60,7 @@ function serving(rosters: Rosters = ROSTERS) {
     createTeam: vi.fn(() => Promise.resolve()),
     transferPlayer: vi.fn(() => Promise.resolve()),
     changeTeamColor: vi.fn(() => Promise.resolve()),
+    changeTeamLogo: vi.fn(() => Promise.resolve()),
     changeTeamDivisions: vi.fn(() => Promise.resolve()),
     archiveTeam: vi.fn(() => Promise.resolve()),
     renameTeam: vi.fn(() => Promise.resolve()),

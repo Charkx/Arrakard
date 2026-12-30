@@ -625,6 +625,12 @@ function postgresFollowedChannels(tx: TransactionSql): FollowedChannelRepository
 }
 
 function postgresTeams(tx: TransactionSql): TeamRepository {
+  const logoFile = async (organizationId: string, teamId: string) => {
+    const [team] = await tx<{ logo_file: string | null }[]>`
+      select logo_file from teams
+      where organization_id = ${organizationId} and id = ${teamId}`;
+    return team?.logo_file ?? null;
+  };
   return {
     async find(organizationId, teamId) {
       const [team] = await tx<{ archived: boolean; divisions: Division[] }[]>`
@@ -652,6 +658,14 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
       await tx`
         update teams set color = ${color}
         where organization_id = ${organizationId} and id = ${teamId}`;
+    },
+    logoFile,
+    async changeLogo(organizationId, teamId, file) {
+      const previous = await logoFile(organizationId, teamId);
+      await tx`
+        update teams set logo_file = ${file}
+        where organization_id = ${organizationId} and id = ${teamId}`;
+      return previous;
     },
     async changeDivisions(organizationId, teamId, divisions) {
       await tx`

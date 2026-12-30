@@ -22,6 +22,7 @@ import { describePatchNoteContract } from '#support/application/patch-note-contr
 import { describeSimulateRulesContract } from '#support/application/simulate-rules-contract.ts';
 import { describeRenameTeamContract } from '#support/application/rename-team-contract.ts';
 import { describeTeamContract } from '#support/application/team-contract.ts';
+import { describeTeamLogoContract } from '#support/application/team-logo-contract.ts';
 import { describePlayerContract } from '#support/application/player-contract.ts';
 import { describeEditionContract } from '#support/application/edition-contract.ts';
 import { describeRegistrationContract } from '#support/application/registration-contract.ts';
@@ -71,6 +72,7 @@ describeFollowedChannelsContract('Postgres', () => harness);
 describeSimulateRulesContract('Postgres', () => harness);
 describeTeamContract('Postgres', () => harness);
 describeRenameTeamContract('Postgres', () => harness);
+describeTeamLogoContract('Postgres', () => harness);
 describePlayerContract('Postgres', () => harness);
 describeEditionContract('Postgres', () => harness);
 describeRecordMatchContract('Postgres', () => harness);

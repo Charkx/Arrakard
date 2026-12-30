@@ -197,6 +197,8 @@ export type { NightRecord } from './edition/night-records.ts';
 export { bestKdas } from './edition/best-kdas.ts';
 export type { PlayerTotals } from './edition/best-kdas.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
+export { imageTypeOf, MAX_LOGO_BYTES, readLogo } from './team/logo.ts';
+export type { ImageType, LogoProblem, LogoReading } from './team/logo.ts';
 export { permanentTeam } from './team/permanent.ts';
 export {
   currentTeamText,

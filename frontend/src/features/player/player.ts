@@ -32,8 +32,10 @@ export interface PlayerProfile {
 }
 
 /** L'équipe que montre sa carte ; null s'il n'en a pas. */
-export const teamOf = ({ teamTag, teamName, teamColor }: PlayerProfile): CardTeam | null =>
-  teamTag === null ? null : { tag: teamTag, name: teamName ?? teamTag, color: teamColor };
+export const teamOf = ({ teamTag, teamName, teamId, teamColor }: PlayerProfile): CardTeam | null =>
+  teamTag === null
+    ? null
+    : { id: teamId, tag: teamTag, name: teamName ?? teamTag, color: teamColor };
 
 export interface SeasonRatingView {
   readonly role: Role;
