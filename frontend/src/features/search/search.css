@@ -1,0 +1,148 @@
+/* La recherche rapide : son bouton dans la barre du haut et sa fenêtre (maquette :
+   `fenetre-recherche`). Jetons de la charte seulement (ADR 0041). */
+
+.search-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  font: 500 15px / 1 var(--font-sans);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.search-open:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.search-open svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+/* Tant que les liens de la barre ne laissent pas la place d'un mot : la loupe seule. */
+@media (max-width: 1023px) {
+  .search-open {
+    padding: 0;
+  }
+
+  .search-open-text {
+    display: none;
+  }
+}
+
+.search-window {
+  width: min(560px, 100% - 32px);
+  max-width: none;
+  max-height: 80vh;
+  margin: 9vh auto auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.search-window::backdrop {
+  background: color-mix(in srgb, var(--surface-page) 78%, transparent);
+}
+
+/* Les marges sont ici, et non sur la fenêtre : un clic dans une marge n'est pas un clic à côté. */
+.search-content {
+  padding: var(--space-5) var(--space-6);
+}
+
+.search-content form {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.search-content input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface-inset);
+  /* 16 px : en dessous, un iPhone agrandit la page quand le champ prend le focus. */
+  font: 500 16px / 1 var(--font-sans);
+  color: var(--ink);
+}
+
+.search-content input::placeholder {
+  color: var(--ink-3);
+}
+
+.search-message {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+.search-content section + section {
+  margin-top: var(--space-5);
+}
+
+.search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-results li + li {
+  border-top: 1px solid var(--line);
+}
+
+.search-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.search-result:hover b {
+  text-decoration: underline;
+}
+
+.search-result .ak-avatar {
+  --avatar-size: 38px;
+}
+
+.search-result .ak-crest {
+  --crest-size: 36px;
+}
+
+.search-result-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-result-text small {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.search-result-rating {
+  font-weight: 700;
+}

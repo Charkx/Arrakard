@@ -2342,7 +2342,7 @@ async function expectBarFits(page: Page, width: number) {
 
 const ACCOUNTS = ['carte', 'sans-carte', 'sans-note', 'pseudo-long', 'indisponible'];
 
-for (const width of [1320, 820, 768, 600, 390, 360, 320]) {
+for (const width of [1320, 1024, 820, 768, 600, 390, 360, 320]) {
   for (const account of ACCOUNTS) {
     test(`en ${width} px, la barre du compte « ${account} » et son menu tiennent`, async ({
       page,
@@ -2399,13 +2399,19 @@ for (const account of ['carte', 'pseudo-long']) {
   });
 }
 
-/** Le nom rétrécit à côté du compte, mais se lit encore. */
-test('en 320 px, le nom du site se lit à côté du compte', async ({ page, baseURL }) => {
-  await openAt(page, baseURL, 320, '/how-it-works', 'carte');
+/** Le nom rétrécit à côté de la recherche et du compte. Illisible, il laisse le blason seul. */
+test('en 360 px, le nom du site se lit à côté du compte ; en 320 px, le blason reste seul', async ({
+  page,
+  baseURL,
+}) => {
+  const name = page.locator('.navbar .brand-wordmark');
+  await openAt(page, baseURL, 360, '/how-it-works', 'carte');
+  expect((await name.boundingBox())?.width).toBeGreaterThanOrEqual(80);
 
-  const name = await page.locator('.navbar .brand-wordmark').boundingBox();
+  await page.setViewportSize({ width: 320, height: 844 });
 
-  expect(name?.width).toBeGreaterThanOrEqual(80);
+  await expect(name).toBeHidden();
+  await expect(page.locator('.navbar .brand-emblem')).toBeVisible();
 });
 
 test('la barre ne saute pas quand la carte arrive', async ({ page, baseURL }) => {
@@ -2644,4 +2650,74 @@ function clickOn(page: Page, name: string) {
 
 function inEnglish(page: Page) {
   return clickOn(page, 'Switch to English');
+}
+
+/** La recherche rapide (#294), sans la souris : à comparer à `fenetre-recherche`. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 768, folder: 'etroit' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, la recherche s’ouvre, trouve et se ferme au clavier`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+    await openAt(page, baseURL, width, '/', 'carte');
+    // La fenêtre à l'écran, et non la page entière : la capture de la maquette est prise ainsi.
+    await page.setViewportSize({ width, height: 900 });
+    const opener = page.getByRole('button', { name: 'Rechercher', exact: true });
+    const field = page.getByRole('searchbox', { name: 'Rechercher', exact: true });
+    const capture = (name: string) =>
+      page.screenshot({ path: `screens/${folder}/${name}-${width}.png`, animations: 'disabled' });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    await capture('recherche-bouton');
+
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(field).toBeFocused();
+    await expect(page.getByText('Un joueur, une équipe ou un événement.')).toBeVisible();
+    await capture('recherche-vide');
+
+    await page.keyboard.type('MÂ');
+    await expect(page.getByRole('dialog').getByRole('link')).toHaveText([
+      /Matelot/,
+      /Amarre/,
+      /Marées/,
+      /Ligue des Marées/,
+    ]);
+    await capture('recherche');
+
+    // De Tab en Tab : « Fermer », puis chaque résultat, dans l'ordre affiché.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Fermer' })).toBeFocused();
+    for (const link of await page.getByRole('dialog').getByRole('link').all()) {
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+      expect(await page.evaluate(focusedStop)).toBeNull();
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opener, 'Le focus revient au bouton').toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('hauban');
+    await expect(page.getByRole('dialog').getByRole('link', { name: /^Hauban/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('main'), 'Le clavier repart de la nouvelle page').toBeFocused();
+
+    await opener.click();
+    await page.keyboard.type('ma');
+    await expect(page.getByRole('dialog').getByRole('link')).toHaveCount(4);
+    // Derrière elle, la page assombrie ne se lit plus : seule la fenêtre se mesure, sans titre h1.
+    await page.addStyleTag({
+      content: 'body { visibility: hidden; } dialog { visibility: visible; }',
+    });
+    const inDialog = await accessibilityProblems(page);
+    expect(inDialog.filter((problem) => !problem.startsWith('Titre'))).toEqual([]);
+  });
 }
