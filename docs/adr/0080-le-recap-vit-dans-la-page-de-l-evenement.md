@@ -29,8 +29,9 @@ sont déjà partis sur Discord.
    l'événement.
 5. **Le récap ne nomme toujours que ceux qui montent et les nouveaux.** Quatre de chaque se voient,
    les autres se déplient. Le reste de la page montre ce que chacun a joué, jamais une baisse de note.
-   **Elle ne dit plus combien de joueurs changent de palier** : à côté de ceux qui montent, ce
-   nombre laisse deviner combien descendent. L'accueil le dit encore, et la base le garde.
+   **Ni elle ni l'accueil ne disent plus combien de joueurs changent de palier** : à côté de ceux
+   qui montent, ce nombre laisse deviner combien descendent. L'admin le lit encore avant de publier,
+   et la base le garde.
 6. **La page déduit le reste des matchs publiés** : exploits, équipes du soir, meilleurs KDA,
    tableau final. Ce sont des fonctions du domaine ; rien n'est enregistré.
 7. **La rediffusion est le lien externe de l'édition**, qui existe déjà. Une fois des matchs
