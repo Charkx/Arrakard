@@ -3,6 +3,7 @@ import {
   announcedEditions,
   communityFigures,
   followedLeague,
+  mostTitledMvp,
   seasonRecords,
   topThree,
   type HomeEdition,
@@ -182,9 +183,9 @@ describe('les records de la saison', () => {
     seasonRecords(...args).map(({ kind, nickname, value }) => [kind, nickname, value]);
 
   it('donne le meilleur de chaque mesure ; à égalité, le mieux classé', () => {
-    const king = { playerId: 'p-2', nickname: 'Hauban', archived: false, titles: 2 };
+    const mvp = { playerId: 'p-2', nickname: 'Hauban', archived: false, titles: 2 };
 
-    expect(recordsOf([HAUBAN, LANTERNE], king)).toEqual([
+    expect(recordsOf([HAUBAN, LANTERNE], mvp)).toEqual([
       ['kda', 'Lanterne', 5],
       ['eventMvps', 'Hauban', 2],
       ['winrate', 'Lanterne', 60],
@@ -202,10 +203,10 @@ describe('les records de la saison', () => {
     expect(recordsOf(players, null)[0]).toEqual(['kda', 'Lanterne', 5]);
   });
 
-  it('nomme le roi des MVP de l’album, même sans note de saison', () => {
-    const king = { playerId: 'p-9', nickname: 'Vigie', archived: false, titles: 3 };
+  it('nomme qui a le plus de titres de MVP, même hors du classement', () => {
+    const mvp = { playerId: 'p-9', nickname: 'Vigie', archived: false, titles: 3 };
 
-    expect(seasonRecords([], king)).toEqual([
+    expect(seasonRecords([], mvp)).toEqual([
       { kind: 'eventMvps', playerId: 'p-9', nickname: 'Vigie', value: 3 },
     ]);
   });
@@ -213,6 +214,38 @@ describe('les records de la saison', () => {
   it('tait un record que personne ne tient', () => {
     expect(recordsOf([LANTERNE], null).map(([kind]) => kind)).toEqual(['kda', 'winrate']);
     expect(recordsOf([], null)).toEqual([]);
+  });
+});
+
+describe('qui a le plus de titres de MVP', () => {
+  const placed = (playerId: string, rating: number, games = 5) =>
+    anEntry({ playerId, nickname: playerId, rating, games });
+
+  it('est celui dont le nom revient le plus', () => {
+    expect(mostTitledMvp(['a', 'b', 'b'], [placed('a', 90), placed('b', 70)])).toEqual({
+      playerId: 'b',
+      titles: 2,
+    });
+  });
+
+  it('est, à égalité, le mieux classé, archivé compris', () => {
+    const players = [placed('a', 70), { ...placed('b', 90), archived: true }];
+
+    expect(mostTitledMvp(['a', 'b'], players)?.playerId).toBe('b');
+  });
+
+  it('passe, à égalité, devant un joueur sous cinq parties ou sans note', () => {
+    const players = [placed('a', 99, 4), placed('c', 70)];
+
+    expect(mostTitledMvp(['a', 'b', 'c'], players)?.playerId).toBe('c');
+  });
+
+  it('reste le même entre deux joueurs sans rang, dans tous les ordres', () => {
+    expect(mostTitledMvp(['b', 'a'], [])).toEqual(mostTitledMvp(['a', 'b'], []));
+  });
+
+  it('manque sans titre', () => {
+    expect(mostTitledMvp([], [placed('a', 90)])).toBeNull();
   });
 });
 

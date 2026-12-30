@@ -4,7 +4,7 @@ import type { PostgrestClient } from '@supabase/postgrest-js';
 
 /** Une ligne de la table `season_rewards` (migration 20261224190000_season_rewards.sql). */
 type SeasonRewardRow = { readonly player_id: string } & (
-  | { readonly kind: 'seasonChampion' | 'breakthrough' }
+  | { readonly kind: 'seasonChampion' | 'breakthrough' | 'mostGames' }
   | {
       readonly kind: 'mostImproved';
       readonly rating_before: number;
@@ -63,6 +63,7 @@ function toReward(row: SeasonRewardRow): AlbumReward {
   switch (row.kind) {
     case 'seasonChampion':
     case 'breakthrough':
+    case 'mostGames':
       return { kind: row.kind, playerId };
     case 'mostImproved':
       return {

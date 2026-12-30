@@ -100,6 +100,7 @@ export type {
   ScheduledMatchFact,
   ScheduledMatchRuling,
   SeasonFact,
+  SeasonRewardRules,
   SeriesFact,
   TeamFact,
 } from './facts.ts';
@@ -139,7 +140,7 @@ export {
   shownBadges,
 } from './badge/badge.ts';
 export type { BadgeKind, BadgeRarity, CardBadge, CollectedBadge } from './badge/badge.ts';
-export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
+export { CURRENT_REWARD_RULES, SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
 export type { SeasonReview } from './projection/season-reviews.ts';
 export { compareRules } from './projection/patch-notes.ts';
