@@ -1873,3 +1873,164 @@ describe('lire les photos des joueurs', () => {
     expect(photos).toBe(expected);
   });
 });
+
+describe('lire l’historique d’un joueur', () => {
+  const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
+  const played = (match_id: string, overrides: Row = {}) => ({
+    match_id,
+    edition_id: 'e-1',
+    edition_name: 'Ligue des Marées',
+    edition_type: 'league_div1',
+    edition_date: '2026-12-04',
+    season_id: 's-2',
+    duration_seconds: 1800,
+    team: 'PHA',
+    champion: 'MonkeyKing',
+    result: 'win',
+    kills: 4,
+    deaths: 2,
+    assists: 6,
+    ...overrides,
+  });
+  /** Les deux joueurs d'une ligne de rôle, un par côté. */
+  const lineOf = (match_id: string, match_number: number, overrides: Row = {}) =>
+    [
+      { side: 'A', team: 'PHA' },
+      { side: 'B', team: 'MAR' },
+    ].map((side) => ({
+      match_id,
+      match_number,
+      edition_id: 'e-1',
+      matchday: 1,
+      is_final: false,
+      winner_team: 'PHA',
+      champion: 'Vi',
+      ...side,
+      ...overrides,
+    }));
+
+  it('range ses parties dans leurs séries, avec tous les matchs de ses éditions', async () => {
+    const series = { series_id: 'serie-1', round: 'winnerFinal', best_of: 5 };
+    const asked = serveEdition(
+      {},
+      {
+        player_matches_view: [played('m-1')],
+        edition_matches_view: [...lineOf('m-1', 1, series), ...lineOf('m-2', 2, series)],
+        teams: [{ id: 't-1', tag: 'PHA', name: 'Les Phares', archived_at: null }],
+      },
+    );
+
+    const history = await supabaseSource().loadPlayerHistory(PLAYER_ID);
+
+    expect(history).toMatchObject([
+      {
+        editionId: 'e-1',
+        editionName: 'Ligue des Marées',
+        team: 'Les Phares',
+        opponent: 'MAR',
+        score: [2, 0],
+        result: null,
+        round: 'winnerFinal',
+        bestOf: 5,
+        games: [{ matchId: 'm-1', number: 1, seasonId: 's-2', champion: 'Wukong' }],
+      },
+    ]);
+    expect(asked.get('player_matches_view')?.get('player_id')).toBe(`eq.${PLAYER_ID}`);
+    expect(asked.get('player_matches_view')?.get('organization_id')).toBe('eq.org-1');
+    expect(asked.get('edition_matches_view')?.get('edition_id')).toBe('in.(e-1)');
+    expect(asked.get('edition_matches_view')?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it('se passe des séries tant que la base en ligne n’a pas leurs colonnes', async () => {
+    serveEdition(
+      {},
+      {
+        player_matches_view: [played('m-1'), played('m-2')],
+        edition_matches_view: [...lineOf('m-1', 1), ...lineOf('m-2', 2)],
+      },
+    );
+
+    const history = await supabaseSource().loadPlayerHistory(PLAYER_ID);
+
+    expect(history).toMatchObject([{ score: [2, 0], result: 'win', bestOf: 3 }]);
+  });
+
+  it('lit la suite quand l’API coupe la réponse à 1000 lignes', async () => {
+    const rows = Array.from({ length: 501 }, (_, i) =>
+      lineOf(`m-${String(i)}`, i, { matchday: i }),
+    ).flat();
+    vi.stubGlobal('fetch', (input: string | URL) => {
+      const { pathname, searchParams } = new URL(input);
+      const from = Number(searchParams.get('offset') ?? 0);
+      const answers: Readonly<Record<string, readonly Row[]>> = {
+        organizations: [{ id: 'org-1' }],
+        player_matches_view: [played('m-0'), played('m-500')],
+        edition_matches_view: rows.slice(from, from + 1000),
+      };
+      return Promise.resolve(Response.json(answers[pathname.split('/').at(-1) ?? ''] ?? []));
+    });
+
+    const history = await supabaseSource().loadPlayerHistory(PLAYER_ID);
+
+    expect(history.map((series) => series.id)).toEqual(['m-500', 'm-0']);
+  });
+
+  it('est vide, sans rien demander d’autre, pour qui n’a pas joué', async () => {
+    const asked = serveEdition({});
+
+    expect(await supabaseSource().loadPlayerHistory(PLAYER_ID)).toEqual([]);
+    expect(asked.has('edition_matches_view')).toBe(false);
+  });
+});
+
+describe('lire les dix joueurs d’une partie de l’historique', () => {
+  const GAME = { matchId: 'm-1', seasonId: 's-2' };
+  const player = {
+    match_id: 'm-1',
+    match_number: 1,
+    winner_team: 'PHA',
+    line: 0,
+    side: 'A',
+    player_id: 'p-1',
+    nickname: 'Lanterne',
+    team: 'PHA',
+    role: 'TOP',
+    champion: 'Vi',
+  };
+
+  it('donne les deux équipes et le palier de chacun dans la saison de l’édition', async () => {
+    const asked = serveEdition(
+      {},
+      {
+        edition_matches_view: [player, { ...player, side: 'B', team: 'MAR', player_id: 'p-2' }],
+        leaderboard_view: [{ player_id: 'p-1', tier: 'gold' }],
+      },
+    );
+
+    const opened = await supabaseSource().loadHistoryGame(GAME);
+
+    expect(opened?.players).toMatchObject({ teamA: 'PHA', teamB: 'MAR', winnerTeam: 'PHA' });
+    expect(opened?.players.lines).toMatchObject([
+      { role: 'TOP', a: { playerId: 'p-1' }, b: { playerId: 'p-2' } },
+    ]);
+    expect(opened?.tiers).toEqual(new Map([['p-1', 'gold']]));
+    expect(asked.get('edition_matches_view')?.get('match_id')).toBe('eq.m-1');
+    expect(asked.get('leaderboard_view')?.get('season_id')).toBe('eq.s-2');
+  });
+
+  it('se passe des paliers hors saison, ou s’ils ne se lisent pas', async () => {
+    const asked = serveEdition({}, { edition_matches_view: [player], leaderboard_view: 'fails' });
+
+    expect((await supabaseSource().loadHistoryGame(GAME))?.tiers.size).toBe(0);
+    asked.clear();
+    const offSeason = await supabaseSource().loadHistoryGame({ ...GAME, seasonId: null });
+    expect(offSeason?.tiers.size).toBe(0);
+    expect(asked.has('leaderboard_view')).toBe(false);
+  });
+
+  it('n’en donne aucun pour un match supprimé depuis', async () => {
+    serveEdition({});
+
+    expect(await supabaseSource().loadHistoryGame(GAME)).toBeNull();
+  });
+});

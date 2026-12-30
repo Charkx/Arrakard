@@ -126,26 +126,3 @@ export interface PlayerPageData {
    */
   readonly badges?: readonly BadgeWinView[] | undefined;
 }
-
-/** Les matchs du plus récent au plus ancien : par date d'édition, puis par numéro de match. */
-export function mostRecentFirst(matches: readonly PlayedMatch[]): PlayedMatch[] {
-  return [...matches].sort(
-    (a, b) =>
-      b.editionDate.localeCompare(a.editionDate) ||
-      b.editionId.localeCompare(a.editionId) ||
-      b.matchNumber - a.matchNumber,
-  );
-}
-
-/** Les matchs regroupés par édition, dans l'ordre où ils arrivent. */
-export function byEdition(
-  matches: readonly PlayedMatch[],
-): { readonly editionId: string; readonly matches: readonly PlayedMatch[] }[] {
-  const groups: { editionId: string; matches: PlayedMatch[] }[] = [];
-  for (const match of matches) {
-    const last = groups.at(-1);
-    if (last?.editionId === match.editionId) last.matches.push(match);
-    else groups.push({ editionId: match.editionId, matches: [match] });
-  }
-  return groups;
-}

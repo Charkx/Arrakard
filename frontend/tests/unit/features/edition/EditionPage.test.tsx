@@ -1,5 +1,5 @@
 import { OFFICIAL_SCORING } from '@arrakis/backend/domain';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   toMatches,
@@ -10,8 +10,13 @@ import {
 } from '#src/features/edition/edition.ts';
 import { EditionBanner } from '#src/shared/banner/EditionBanner.tsx';
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
-import { aMatch, aProfile, openSite } from '#support/render.tsx';
-import { aPermanentTeam, aScheduledMatch, aSeasonCard } from '#support/site-data.ts';
+import { aProfile, openSite } from '#support/render.tsx';
+import {
+  aHistorySeries,
+  aPermanentTeam,
+  aScheduledMatch,
+  aSeasonCard,
+} from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -116,9 +121,13 @@ function anEdition(overrides: Partial<EditionPageData> = {}): EditionPageData {
 }
 
 /** Ouvre la page d'une édition dont l'en-tête et les données sont précisés. */
-function openEdition(header: Partial<EditionHeader>, data: Partial<EditionPageData> = {}) {
+function openEdition(
+  header: Partial<EditionHeader>,
+  data: Partial<EditionPageData> = {},
+  query = '',
+) {
   const base = anEdition();
-  return openSite('/event/e-1', {
+  return openSite(`/event/e-1${query}`, {
     editions: { 'e-1': { ...base, ...data, edition: { ...base.edition, ...header } } },
   });
 }
@@ -148,14 +157,16 @@ const tabs = () => screen.queryAllByRole('tab').map((tab) => tab.textContent);
 
 describe('la page d’une édition', () => {
   it('s’ouvre depuis l’historique d’un joueur', async () => {
-    openSite('/player/p-lanterne?tab=matches', {
-      players: { 'p-lanterne': { profile: aProfile(), matches: [aMatch({ editionId: 'e-1' })] } },
+    openSite('/player/p-lanterne', {
+      players: { 'p-lanterne': { profile: aProfile(), matches: [] } },
+      histories: { 'p-lanterne': [aHistorySeries()] },
       editions: { 'e-1': anEdition() },
     });
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Ligue D1 #2' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Noxus/ }));
+    fireEvent.click(screen.getByRole('link', { name: /^Voir le match/ }));
 
-    expect(screen.getByTestId('address').textContent).toBe('/event/e-1');
+    expect(screen.getByTestId('address').textContent).toBe('/event/e-1?series=m-1');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ligue D1 #2' })).toBeDefined();
   });
 
@@ -295,6 +306,26 @@ describe('la page d’une édition', () => {
 
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
       expect(screen.queryAllByRole('table')).toEqual([]);
+    });
+
+    it('s’ouvre et vient à l’écran quand l’adresse la désigne par une de ses manches', async () => {
+      const shown = vi.spyOn(Element.prototype, 'scrollIntoView');
+      const matches = [
+        ...games(['PHA', 'PHA', 'PHA']),
+        ...toMatches(aFullMatch(9, { series: { ...series, id: 's-2', round: 'grandFinal' } })),
+      ];
+      openEdition({ type: 'tournament' }, { matches }, '?series=m2');
+
+      await waitFor(() => {
+        expect(shown).toHaveBeenCalledTimes(1);
+      });
+
+      const toggles = [...document.querySelectorAll('.ev-match-toggle')];
+      expect(toggles.map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual([
+        'true',
+        'false',
+      ]);
+      expect(shown.mock.contexts[0]).toBe(document.querySelector('.ev-match'));
     });
 
     it('se range à part des journées d’une ligue, sous « Phase finale »', async () => {
