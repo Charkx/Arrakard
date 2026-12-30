@@ -20,7 +20,8 @@ export function matchupConflict(matchups: readonly Matchup[]): readonly [Matchup
 
 const keyOf = (matchup: Matchup): string => JSON.stringify(matchup.map(teamKey).sort());
 
-type FinalGame = Pick<MatchFact, 'matchNumber' | 'winnerTeam' | 'isFinal'>;
+/** Ce qu'un match dit de la finale de son édition. */
+export type FinalGame = Pick<MatchFact, 'matchNumber' | 'winnerTeam' | 'isFinal'>;
 
 /** La dernière manche de la finale : celle qui fait le vainqueur. */
 const lastFinalGame = <M extends FinalGame>(matches: readonly M[]): M | undefined =>

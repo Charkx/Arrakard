@@ -50,7 +50,8 @@ fonction. La note, le palier et les badges restent des projections : cette page 
    deuxième comme le premier. Sous cinq parties, le tout premier match peut aussi être un record. À
    égalité, le premier match garde le record.
 5. **Les records et la moyenne du rôle demandent cinq parties** dans la saison, comme le classement.
-   À égalité, la première saison garde le record.
+   À égalité, la première saison garde le record. Un joueur seul classé à son rôle n'a pas de moyenne :
+   il se comparerait à lui-même.
 
 ### Les faits qui manquent
 
