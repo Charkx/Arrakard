@@ -1,0 +1,106 @@
+/* La bannière en haut d'une page (maquette V2, `.top`) : un événement, une équipe. Jetons de la
+   charte seulement (ADR 0041). */
+.ak-page-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 10px 28px 28px;
+  border-radius: var(--radius-block);
+}
+
+.ak-page-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--banner-color, var(--brand-violet)) 38%, transparent);
+  pointer-events: none;
+}
+
+.ak-page-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* Le texte est à gauche : l'illustration y laisse voir le ciel. */
+.ak-page-backdrop > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+  mask-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 12%, transparent),
+    var(--ink) 62%,
+    color-mix(in srgb, var(--ink) 35%, transparent)
+  );
+}
+
+/* Un texte de la bannière et le voile sombre qui le suit : il se lit même sur une illustration
+   blanche, qui reste vive autour de lui. */
+.ak-banner-text {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.ak-banner-text::before {
+  content: '';
+  position: absolute;
+  inset: -48px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--surface-page) 55%, transparent);
+  filter: blur(24px);
+}
+
+/* Une tuile laisse voir ce qui est derrière elle : ici, une illustration. */
+.ak-page-banner .ak-tile {
+  background-color: color-mix(in srgb, var(--surface-inset) 88%, transparent);
+}
+
+.ak-page-banner .ak-trail,
+.ak-page-banner .ak-key-figure dt {
+  color: var(--ink-2);
+}
+
+.ak-page-banner-title {
+  margin: 0;
+  font: 400 clamp(44px, 5vw, 60px) / 1 var(--font-display);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.ak-page-banner .ak-key-figures {
+  margin-top: 18px;
+}
+
+@media (max-width: 599px) {
+  .ak-page-banner {
+    padding: 6px var(--space-4) var(--space-5);
+  }
+
+  /* Quatre petits chiffres sur une ligne, comme dans la maquette. */
+  .ak-page-banner .ak-key-figures {
+    display: flex;
+    gap: var(--space-3) 0;
+  }
+
+  .ak-page-banner .ak-key-figure {
+    padding: 0 var(--space-3);
+    border-left: 1px solid var(--line);
+  }
+
+  .ak-page-banner .ak-key-figure:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .ak-page-banner .ak-key-figure-value {
+    font-size: 28px;
+  }
+}

@@ -234,10 +234,14 @@ export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
   editionId: 'e-ligue',
   editionName: 'Ligue des Phares',
   editionDate: '2026-10-03',
-  inActiveSeason: true,
+  editionType: 'league_div1',
+  seasonId: 's-3',
+  seasonName: 'Saison 3',
+  durationSeconds: 1800,
   teamA: 'PHA',
   teamB: 'MAR',
   won: true,
+  performances: [],
   ...overrides,
 });
 
@@ -252,9 +256,28 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   seasonName: 'Saison 3',
   roster: [],
   cardsUnread: false,
+  tiers: new Map(),
+  hiddenPlayerIds: new Set(),
   matches: [],
   teamColors: [],
   league: null,
+  ...overrides,
+});
+
+/** Un joueur d'un match d'équipe : TOP des Phares avec Ornn, vainqueur par défaut. */
+export const aTeamPerformance = (
+  nickname: string,
+  overrides: Partial<TeamMatch['performances'][number]> = {},
+): TeamMatch['performances'][number] => ({
+  playerId: `p-${nickname}`,
+  nickname,
+  role: 'TOP',
+  team: 'PHA',
+  champion: 'Ornn',
+  result: 'win',
+  kills: 3,
+  deaths: 1,
+  assists: 7,
   ...overrides,
 });
 

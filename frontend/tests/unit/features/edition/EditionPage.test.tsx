@@ -935,7 +935,9 @@ describe('le statut d’une édition (ADR 0013)', () => {
       await screen.findByText('Terminée');
       expect(mvp()?.querySelectorAll('dd')).toHaveLength(3);
       expect(screen.getByText('Mid · MVP')).toBeDefined();
-      expect(document.querySelector('.ev-backdrop img')?.getAttribute('src')).toContain('Ahri');
+      expect(document.querySelector('.ak-page-backdrop img')?.getAttribute('src')).toContain(
+        'Ahri',
+      );
     });
 
     it.each([
@@ -1198,11 +1200,9 @@ describe('les couleurs des équipes', () => {
       );
 
       await waitFor(() => {
-        expect(
-          crestsIn(['.ev-lineup h2', '.ev-lineup-cards', '.ev-bracket', '.ev-team-table']),
-        ).toEqual([
+        expect(crestsIn(['.ev-lineup h2', '.ak-lineup', '.ev-bracket', '.ev-team-table'])).toEqual([
           ['.ev-lineup h2', 1, 1],
-          ['.ev-lineup-cards', 1, 1],
+          ['.ak-lineup', 1, 1],
           // Les deux équipes entrées d'office, puis deux séries.
           ['.ev-bracket', 3, 6],
           ['.ev-team-table', 1, 2],
@@ -1605,7 +1605,7 @@ describe('ce que l’événement a donné', () => {
     expect(
       tiles.map((tile) => [
         tile.querySelector('h3')?.textContent,
-        tile.querySelector('.ev-highlight-value')?.textContent,
+        tile.querySelector('.ak-highlight-value')?.textContent,
         tile.querySelector('a')?.getAttribute('href'),
       ]),
     ).toEqual([
@@ -1654,9 +1654,7 @@ describe('ce que l’événement a donné', () => {
     fireEvent.click(within(await theMatch()).getByRole('button', { expanded: false }));
 
     expect(document.querySelector('a[href="/player/p-A0"]')).toBeNull();
-    expect(document.querySelector('.ev-lineup-cards .pch-frame')?.textContent).toMatch(
-      /Phare TOP/i,
-    );
+    expect(document.querySelector('.ak-lineup .pch-frame')?.textContent).toMatch(/Phare TOP/i);
     for (const area of ['.ev-games', '.ev-soiree-table', '.recap-players']) {
       expect(document.querySelector(area)?.textContent).toContain('Phare TOP');
     }
@@ -1672,8 +1670,8 @@ describe('ce que l’événement a donné', () => {
       [...document.querySelectorAll(`${area} .ak-champion-splash`)].map((img) =>
         img.getAttribute('loading'),
       );
-    expect(loadings('.ev-backdrop')).toEqual(['eager']);
-    expect(loadings('.ev-highlights')).toEqual(['lazy']);
+    expect(loadings('.ak-page-backdrop')).toEqual(['eager']);
+    expect(loadings('.ak-highlights')).toEqual(['lazy']);
   });
 
   it('montre le tableau final quand il y en a un, avec le vainqueur de chaque série', async () => {

@@ -10,6 +10,9 @@
 > reste hors du bilan et des confrontations ([ADR 0064](0064-match-annule-et-forfait.md)) ; il compte
 > dans le bilan de chaque ligue, qui vient du classement. La page d'équipe garde l'ancien compte jusqu'à
 > sa refonte.
+>
+> **Complément du 2026-12-30 (#291)** : la bannière de la page d'équipe compte maintenant des séries.
+> Sa liste de matchs garde l'ancien compte ; elle suivra avec le bas de la page.
 
 ## Contexte
 

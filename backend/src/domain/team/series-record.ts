@@ -16,12 +16,14 @@ export interface TeamSeriesRecord {
 
 /** Le bilan d'une équipe d'après ses séries, toutes saisons confondues. */
 export function teamSeriesRecord(series: readonly TeamSeries[]): TeamSeriesRecord {
-  const editions = [...Map.groupBy(series, ({ editionId }) => editionId).values()];
-  return {
-    ...winsAndLosses(series),
-    titles: editions.filter(isWon).length,
-  };
+  return { ...winsAndLosses(series), titles: teamTitles(series).length };
 }
+
+/** Les titres d'une équipe (glossaire) : les éditions gagnées, dans l'ordre de ses séries. */
+export const teamTitles = (series: readonly TeamSeries[]): string[] =>
+  [...Map.groupBy(series, ({ editionId }) => editionId)]
+    .filter(([, edition]) => isWon(edition))
+    .map(([editionId]) => editionId);
 
 /** L'équipe des séries de cette édition l'a-t-elle gagnée ? Une édition n'a qu'un vainqueur. */
 function isWon(edition: readonly TeamSeries[]): boolean {

@@ -9,6 +9,7 @@ import {
 import type { ListedEdition } from '../../features/editions/editions.ts';
 import type { RegisteredPlayer } from '../../shared/registration/registration.ts';
 import { organizationId, UNKNOWN_VIEW, UUID } from './common/api.ts';
+import { loadHiddenPlayerIds } from './common/hidden-players.ts';
 import { loadSeasonCards } from './common/leaderboard.ts';
 import { loadTeamColors } from './common/teams.ts';
 import {
@@ -243,20 +244,6 @@ async function loadEventMvpId(
     .eq('id', editionId)
     .overrideTypes<{ event_mvp_player_id: string | null }[], { merge: false }>();
   return editions.data?.[0]?.event_mvp_player_id ?? null;
-}
-
-/** Les joueurs sans fiche : archivés ou fusionnés. Null si la lecture échoue. */
-async function loadHiddenPlayerIds(
-  client: PostgrestClient,
-  organization: string,
-): Promise<ReadonlySet<string> | null> {
-  const players = await client
-    .from('players')
-    .select('id')
-    .eq('organization_id', organization)
-    .or('archived.eq.true,merged_into.not.is.null')
-    .overrideTypes<{ id: string }[], { merge: false }>();
-  return players.error ? null : new Set(players.data.map(({ id }) => id));
 }
 
 const toStanding = (r: StandingViewRow): StandingRow => ({
