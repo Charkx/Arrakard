@@ -1018,11 +1018,12 @@ describe('lire la fiche de match de deux équipes', () => {
       { player_id: 'vigie', edition_id: 'e-1', edition_date: '2026-11-01', champion: 'Thresh' },
     ],
     team_matches_view: [
-      { team_id: PHA, match_id: 'm-1', edition_name: 'Ligue D2 #3', won: true },
-      { team_id: MAR, match_id: 'm-1', edition_name: 'Ligue D2 #3', won: false },
-      { team_id: MAR, match_id: 'm-2', edition_name: 'Ligue D2 #3', won: false },
+      { team_id: PHA, match_id: 'm-1', edition_id: 'e-1', edition_name: 'Ligue D2 #3', won: true },
+      { team_id: MAR, match_id: 'm-1', edition_id: 'e-1', edition_name: 'Ligue D2 #3', won: false },
+      { team_id: MAR, match_id: 'm-2', edition_id: 'e-1', edition_name: 'Ligue D2 #3', won: false },
     ],
     editions: [{ event_mvp_player_id: 'vigie' }, { event_mvp_player_id: 'vigie' }],
+    editions_view: [{ edition_id: 'e-1', type: 'league_div2' }],
   };
   const read = (
     views: Readonly<Record<string, readonly Row[] | 'fails'>> = {},
@@ -1073,6 +1074,23 @@ describe('lire la fiche de match de deux équipes', () => {
     ]);
   });
 
+  it('donne à chaque match la série et le type de son édition', async () => {
+    const [match] = VIEWS.team_matches_view;
+    const series = { series_id: 's-1', round: null, best_of: 3, matchday: 2 };
+
+    const sheet = await read({ team_matches_view: [{ ...match, ...series }] }).sheet;
+
+    expect(sheet?.teams[0].matches).toMatchObject([
+      { editionType: 'league_div2', series: { id: 's-1', round: null, matchday: 2, bestOf: 3 } },
+    ]);
+  });
+
+  it('dit que les confrontations manquent si le type des éditions ne se lit pas', async () => {
+    const sheet = await read({ editions_view: 'fails' }).sheet;
+
+    expect(sheet).toMatchObject({ matchesUnread: true });
+  });
+
   it('ne lit que les titulaires actuels, la saison active et la communauté', async () => {
     const { asked, sheet } = read();
     await sheet;
@@ -1103,6 +1121,7 @@ describe('lire la fiche de match de deux équipes', () => {
       'player_matches_view',
       'team_matches_view',
       'editions',
+      'editions_view',
     ]) {
       expect([view, ...filters(view, 'organization_id')]).toEqual([view, 'eq.org-1']);
     }

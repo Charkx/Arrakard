@@ -1178,7 +1178,7 @@ const fr = {
     'La copie n’a pas marché\u00a0: les phrases sont sélectionnées, copie-les à la main.',
   'sheet.headToHead': 'Confrontations',
   'sheet.headToHead.never': 'Elles ne se sont jamais affrontées.',
-  'sheet.headToHead.wins': 'Affiches gagnées\u00a0: **{teamA} {winsA}**, **{teamB} {winsB}**.',
+  'sheet.headToHead.wins': 'Séries gagnées\u00a0: **{teamA} {winsA}**, **{teamB} {winsB}**.',
   'sheet.headToHead.unread': 'Les confrontations n’ont pas pu être chargées.',
 
   'how.title': 'Comment ça marche',
@@ -2485,7 +2485,7 @@ const en: Record<TextKey, string> = {
   'sheet.copy.failed': 'Copying did not work: the sentences are selected, copy them by hand.',
   'sheet.headToHead': 'Head to head',
   'sheet.headToHead.never': 'They have never met.',
-  'sheet.headToHead.wins': 'Matchups won: **{teamA} {winsA}**, **{teamB} {winsB}**.',
+  'sheet.headToHead.wins': 'Series won: **{teamA} {winsA}**, **{teamB} {winsB}**.',
   'sheet.headToHead.unread': 'The past matchups could not be loaded.',
 
   'how.title': 'How it works',

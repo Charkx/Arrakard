@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headToHead, type TeamMatchFact } from '#domain/index.ts';
+import { headToHead, type SeriesFact, type TeamMatchFact } from '#domain/index.ts';
 
 const aMatch = (matchId: string, overrides: Partial<TeamMatchFact> = {}): TeamMatchFact => ({
   matchId,
@@ -9,6 +9,7 @@ const aMatch = (matchId: string, overrides: Partial<TeamMatchFact> = {}): TeamMa
   editionId: 'ligue',
   editionName: 'Ligue',
   editionDate: '2026-12-01',
+  editionType: 'league_div1',
   won: true,
   ...overrides,
 });
@@ -16,6 +17,24 @@ const aMatch = (matchId: string, overrides: Partial<TeamMatchFact> = {}): TeamMa
 /** Les mêmes matchs, vus par l'adversaire. */
 const seenByOpponent = (matches: readonly TeamMatchFact[]): TeamMatchFact[] =>
   matches.map((match) => ({ ...match, won: !match.won }));
+
+const aSeries = (overrides: Partial<SeriesFact> = {}): SeriesFact => ({
+  id: 'serie',
+  round: null,
+  matchday: 1,
+  bestOf: 3,
+  ...overrides,
+});
+
+/** Les manches d'une affiche, numérotées à partir de 1 : « VDV », deux gagnées et une perdue. */
+const games = (results: string, overrides: Partial<TeamMatchFact> = {}): TeamMatchFact[] =>
+  Array.from(results, (result, i) =>
+    aMatch(`${overrides.editionId ?? 'ligue'}-${String(i + 1)}`, {
+      matchNumber: i + 1,
+      won: result === 'V',
+      ...overrides,
+    }),
+  );
 
 describe('les confrontations de deux équipes', () => {
   it('sont vides, et le disent, si elles ne se sont jamais affrontées', () => {
@@ -40,8 +59,9 @@ describe('les confrontations de deux équipes', () => {
           editionId: 'ligue',
           editionName: 'Ligue',
           editionDate: '2026-12-01',
+          editionType: 'league_div1',
+          round: null,
           matchday: 3,
-          isFinal: false,
           wins: [1, 0],
           winner: 0,
         },
@@ -59,7 +79,34 @@ describe('les confrontations de deux équipes', () => {
     const history = headToHead(games, seenByOpponent(games));
 
     expect(history.wins).toEqual([0, 1]);
-    expect(history.matchups).toMatchObject([{ isFinal: true, wins: [1, 2], winner: 1 }]);
+    expect(history.matchups).toMatchObject([{ round: 'grandFinal', wins: [1, 2], winner: 1 }]);
+  });
+
+  it('comptent une série en plusieurs manches une seule fois, avec son score', () => {
+    const played = games('VDV', { series: aSeries() });
+
+    const history = headToHead(played, seenByOpponent(played));
+
+    expect(history.wins).toEqual([1, 0]);
+    expect(history.matchups).toMatchObject([{ matchday: 1, wins: [2, 1], winner: 0 }]);
+  });
+
+  it('réunissent les manches d’une journée d’avant les séries', () => {
+    const played = games('DVD', { matchday: 2 });
+
+    expect(headToHead(played, seenByOpponent(played)).matchups).toMatchObject([
+      { matchday: 2, wins: [1, 2], winner: 1 },
+    ]);
+  });
+
+  it('montrent une série inachevée sans la donner à personne', () => {
+    const played = games('V', { series: aSeries() });
+
+    expect(headToHead(played, seenByOpponent(played))).toMatchObject({
+      neverMet: false,
+      wins: [0, 0],
+      matchups: [{ wins: [1, 0], winner: null }],
+    });
   });
 
   it('séparent les finales de deux éditions, et la finale des autres matchs', () => {

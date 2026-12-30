@@ -3,6 +3,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import { seriesPlace } from '../../shared/matchup/series-place.ts';
 import type { SheetTeams } from './commentator-sheet.ts';
 import { Sentence } from './Sentence.tsx';
 
@@ -39,9 +40,7 @@ export function PastMatchups({
           </p>
           <ol className="cs-matchups">
             {matchups.map((matchup, i) => {
-              const when = matchup.isFinal
-                ? t('edition.final')
-                : matchup.matchday !== null && t('edition.matchday', { n: matchup.matchday });
+              const when = seriesPlace(t, matchup.editionType, matchup);
               return (
                 <li key={i}>
                   <MatchupTeams score={{ ...matchup, teams: [a.name, b.name] }} colors={teams} />

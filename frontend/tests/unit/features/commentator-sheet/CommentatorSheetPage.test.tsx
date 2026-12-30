@@ -314,6 +314,7 @@ describe('les confrontations', () => {
     editionId: 'e-0',
     editionName: 'Ligue D2 #3',
     editionDate: '2026-05-01',
+    editionType: 'league_div2',
     won: true,
     ...overrides,
   });
@@ -331,7 +332,7 @@ describe('les confrontations', () => {
     expect(region('Confrontations').getByText('Elles ne se sont jamais affrontées.')).toBeDefined();
   });
 
-  it('comptent les affiches de chacune, puis les montrent de la plus récente à la plus ancienne', async () => {
+  it('comptent les séries de chacune, puis les montrent de la plus récente à la plus ancienne', async () => {
     const final = { isFinal: true, matchday: null, editionId: 'e-1', editionName: 'Coupe' };
     await openWithMatches(
       aFact(),
@@ -340,15 +341,26 @@ describe('les confrontations', () => {
     );
 
     const list = region('Confrontations');
-    expect(list.getByText(/^Affiches gagnées/).textContent).toBe(
-      'Affiches gagnées\u00a0: Les Phares 1, Marées 1.',
+    expect(list.getByText(/^Séries gagnées/).textContent).toBe(
+      'Séries gagnées\u00a0: Les Phares 1, Marées 1.',
     );
     const rows = list.getAllByRole('listitem');
     expect(rows.map((row) => row.querySelector('.ak-score')?.textContent)).toEqual(['0–2', '1–0']);
     expect(rows.map((row) => row.querySelector('.ak-matchup-note')?.textContent)).toEqual([
-      'Coupe · Finale',
+      'Coupe · Grande finale',
       'Ligue D2 #3 · Journée 2',
     ]);
+  });
+
+  it('montrent une série inachevée sans la compter', async () => {
+    const series = { id: 's-1', round: null, matchday: 2, bestOf: 3 } as const;
+    await openWithMatches(aFact({ series }));
+
+    const list = region('Confrontations');
+    expect(list.getByText(/^Séries gagnées/).textContent).toBe(
+      'Séries gagnées\u00a0: Les Phares 0, Marées 0.',
+    );
+    expect(list.getByRole('listitem').querySelector('.win')).toBeNull();
   });
 
   it('mènent à la page des deux équipes', async () => {
@@ -362,7 +374,7 @@ describe('les confrontations', () => {
   });
 
   it.each([
-    ['Matchups won: Les Phares 1, Marées 0.', [aFact()]],
+    ['Series won: Les Phares 1, Marées 0.', [aFact()]],
     ['They have never met.', []],
   ])('se disent aussi en anglais : « %s »', async (sentence, matches) => {
     speak('en-GB');
