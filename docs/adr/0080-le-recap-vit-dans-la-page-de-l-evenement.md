@@ -1,9 +1,10 @@
 # 0080 — Le récap vit dans la page de l'événement
 
-- **Statut** : Accepté ; amende [0044](0044-le-recap-est-une-projection-publique.md) (point 4),
+- **Statut** : Accepté ; amende [0044](0044-le-recap-est-une-projection-publique.md) (points 3 et 4),
   [0046](0046-annoncer-apres-la-publication.md) (le lien annoncé),
-  [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) (la page aperçue) et
-  [0070](0070-le-recap-nomme-les-nouveaux.md) (point 4)
+  [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) (la page aperçue),
+  [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md) (la journée en
+  cours), et [0070](0070-le-recap-nomme-les-nouveaux.md) (points 3 et 4)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -24,13 +25,20 @@ sont déjà partis sur Discord.
 3. **`/recap/:id` reste une adresse**, sans page : le site y retrouve l'édition et y mène. L'aperçu
    Discord de cette ancienne adresse marche aussi, et donne la nouvelle.
 4. **Toute page d'événement a son aperçu de lien** : le nom de l'édition, puis son vainqueur, ou
-   « Récap » si elle en a un, ou sa date.
+   « Récap » si elle en a un, ou sa date. L'ancienne adresse d'un récap vidé donne celui de
+   l'événement.
 5. **Le récap ne nomme toujours que ceux qui montent et les nouveaux.** Quatre de chaque se voient,
    les autres se déplient. Le reste de la page montre ce que chacun a joué, jamais une baisse de note.
+   **Elle ne dit plus combien de joueurs changent de palier** : à côté de ceux qui montent, ce
+   nombre laisse deviner combien descendent. L'accueil le dit encore, et la base le garde.
 6. **La page déduit le reste des matchs publiés** : exploits, équipes du soir, meilleurs KDA,
    tableau final. Ce sont des fonctions du domaine ; rien n'est enregistré.
 7. **La rediffusion est le lien externe de l'édition**, qui existe déjà. Une fois des matchs
-   publiés, si ce lien mène à une vidéo Twitch ou YouTube, la page propose de la revoir.
+   publiés, ou l'événement externe terminé, si ce lien mène à une vidéo Twitch ou YouTube, la page
+   propose de la revoir.
+8. **Trois choses disparaissent de la page** : la « Journée en cours » d'une ligue, dont les
+   prochains matchs et la liste des séries prennent la place ; la note de chaque équipe ; la liste
+   des équipes d'un tournoi. Une équipe se lit dans ses séries, ou dans son classement s'il y en a un.
 
 ## Options écartées
 
