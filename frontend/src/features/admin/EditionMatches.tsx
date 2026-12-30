@@ -1,4 +1,4 @@
-import type { EditionType } from '@arrakis/backend/domain';
+import { permanentTeam, type EditionType, type TeamFact } from '@arrakis/backend/domain';
 import { useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
@@ -19,6 +19,7 @@ export function EditionMatches({
   editionId,
   version,
   type,
+  teams,
   matches,
   closedSeason,
   onDeleted,
@@ -27,6 +28,8 @@ export function EditionMatches({
   readonly editionId: string;
   readonly version: number;
   readonly type: EditionType;
+  /** Les équipes permanentes ; vide si l'édition ne se joue pas en séries. */
+  readonly teams: readonly TeamFact[];
   readonly matches: readonly EditionMatch[];
   /** La saison de l'édition est clôturée : ses notes vont bouger. */
   readonly closedSeason: boolean;
@@ -56,6 +59,19 @@ export function EditionMatches({
     );
   };
 
+  /** Une équipe permanente se montre sous son nom d'aujourd'hui, comme sur le site. */
+  const shown = (team: string) => {
+    const permanent = permanentTeam(teams, team);
+    return (
+      <MatchTeam
+        name={permanent?.name ?? team}
+        tag={permanent?.tag}
+        teamId={permanent?.id}
+        inhouse={type === 'inhouse'}
+      />
+    );
+  };
+
   return (
     <>
       {matches.length > 0 && (
@@ -77,9 +93,9 @@ export function EditionMatches({
                         : match.isFinal && ` · ${t('admin.entry.final')}`}
                       {match.draft && ` · ${t('admin.matches.draft')}`}
                     </span>
-                    <MatchTeam name={teamA} />
+                    {shown(teamA)}
                     <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
-                    <MatchTeam name={teamB} />
+                    {shown(teamB)}
                     <span className="admin-draft-winner">
                       <span className="admin-card-label">{t('admin.entry.winner')}</span>
                       <strong>{match.winnerTeam}</strong>

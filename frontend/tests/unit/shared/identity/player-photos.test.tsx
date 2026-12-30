@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '#src/shared/identity/PlayerAvatar.tsx';
-import { PhotosContext, photoStore } from '#src/shared/identity/player-photos.ts';
+import { imageStore } from '#src/shared/identity/image-store.ts';
+import { PhotosContext } from '#src/shared/identity/player-photos.ts';
 
 afterEach(cleanup);
 
@@ -11,7 +12,7 @@ const photo = () => document.querySelector('img');
 
 /** L'avatar de Lanterne, avec les photos que rend cette lecture. */
 async function show(load: () => Promise<ReadonlyMap<string, string> | null>) {
-  const store = photoStore(load);
+  const store = imageStore(load);
   render(
     <I18nProvider>
       <PhotosContext value={store}>
@@ -80,7 +81,7 @@ describe('la photo d’un joueur dans son avatar', () => {
 
   it('n’est lue qu’une fois pour toute la page', async () => {
     let reads = 0;
-    const store = photoStore(() => {
+    const store = imageStore(() => {
       reads += 1;
       return withPhoto();
     });

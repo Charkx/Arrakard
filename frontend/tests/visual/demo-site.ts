@@ -1,5 +1,6 @@
 import {
   explainRating,
+  readLogo,
   tierOf,
   type CardBackground,
   type Career,
@@ -67,7 +68,7 @@ const DELTAS = [1, 3, 14, 2, 0, -2, 5, 0, -1, 1] as const;
 const FORMS = ['up', 'stable', 'up', 'down', 'stable'] as const;
 
 /** Le profil photographié ; le classement en reprend la note. */
-const LANTERNE = aProfile();
+const LANTERNE = aProfile({ teamId: 't-PHA' });
 
 /** L'explication d'une note inventée : les mêmes K/D/A à chaque partie, les victoires d'abord. */
 const breakdownOf = (
@@ -562,7 +563,7 @@ const CARDS = [
 
 /** Une équipe en couleur ; les autres gardent un écu neutre. */
 const TEAM_COLORS = [
-  { id: 't-1', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', divisions: [], archived: false },
+  { id: 't-PHA', tag: 'PHA', name: 'Les Phares', color: '#3fb8c9', divisions: [], archived: false },
 ];
 
 const NO_RESULT = {
@@ -767,6 +768,24 @@ const DEMO_PHOTOS: Readonly<Record<string, string>> = {
   'p-MAR-3': aDemoPhoto('#8a4b2a', '#33406b'),
 };
 
+/** Des logos inventés, repris de la maquette. Le Grand Large n'en a pas : son tag le remplace. */
+const aDemoLogo = (drawing: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">${drawing}</svg>`,
+  )}`;
+const DEMO_LOGOS: Readonly<Record<string, string>> = {
+  't-PHA': aDemoLogo(
+    '<path fill="#0f3b33" d="M0 0h100v112H0z"/><path fill="#f4d58a" d="M50 27 0 8v32zM50 27l50-19v32zM46 23h8v9h-8z"/><path fill="#eafaf4" d="M42 36h16l7 48H35zM38 20l12-10 12 10v14H41V20z"/><path fill="#5dcaa5" d="M40.5 47h19l1.5 11H39zM37.5 69h25l1.5 11H36z"/>',
+  ),
+  't-MAR': aDemoLogo(
+    '<path fill="#4a1830" d="M0 0h100v112H0z"/><circle cx="50" cy="32" r="19" fill="#fbdbe6"/><path fill="#ed93b1" d="M0 48q12-13 25 0t25 0 25 0 25 0v64H0z"/><path fill="#b9527a" d="M0 64q12-13 25 0t25 0 25 0 25 0v48H0z"/><path fill="#7c2d4f" d="M0 80q12-13 25 0t25 0 25 0 25 0v32H0z"/>',
+  ),
+  // Sur fond transparent : la teinte de l'équipe se voit derrière.
+  't-VNT': aDemoLogo(
+    '<g fill="none" stroke="#f7c46a" stroke-width="8" stroke-linecap="round"><path d="M16 38h42a12 12 0 1 0-12-12M16 54h58a12 12 0 1 1-12 12M28 70h18a10 10 0 1 1-10 10"/></g>',
+  ),
+};
+
 /** Une page par état de la grande carte (#285), à l'adresse `/player/p-carte-<nom>`. */
 const aCardState = (
   name: string,
@@ -830,6 +849,7 @@ const VIGIE_BETWEEN_SEASONS = { Vigie: { playerId: 'p-vigie', nickname: 'Vigie' 
 
 const SITE = {
   photos: DEMO_PHOTOS,
+  logos: DEMO_LOGOS,
   cardDetails: CARD_DETAILS,
   patchNotes: PATCH_NOTES,
   sheets: {
@@ -1041,7 +1061,12 @@ const SITE = {
       badges: BADGES,
     },
     'p-embrun': {
-      profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
+      profile: aProfile({
+        playerId: 'p-embrun',
+        nickname: 'Embrun',
+        season: null,
+        teamId: 't-PHA',
+      }),
       matches: [],
       badges: [],
     },
@@ -1752,6 +1777,11 @@ export const DEMO_ADMIN: AdminSource = {
         place: { teamId: 't-PHA', status: 'starter' as const },
       })),
     }),
+  // La vraie règle du serveur, sur ce que le navigateur envoie vraiment.
+  changeTeamLogo: (_teamId, image) =>
+    image !== null && 'problem' in readLogo(Uint8Array.from(atob(image), (c) => c.charCodeAt(0)))
+      ? Promise.reject(new CommandFailed('Logo refusé.'))
+      : Promise.resolve(),
   renameTeam: () =>
     Promise.reject(new CommandFailed('« MAR » est déjà le tag de l’équipe MAR · Marées.')),
   profiles: () =>

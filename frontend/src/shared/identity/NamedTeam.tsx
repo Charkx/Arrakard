@@ -21,6 +21,8 @@ export function NamedTeam({
         <TeamCrest
           teamTag={permanent?.tag ?? crestTagOf(team)}
           color={permanent?.color ?? undefined}
+          teamId={permanent?.id}
+          name={team}
         />
       </span>
       <TeamLink teamId={permanent?.id} className={className}>

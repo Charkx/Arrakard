@@ -251,6 +251,8 @@ erDiagram
     text[] divisions
     text[] former_tags
     text[] former_names
+    text color
+    text logo_file
   }
   team_memberships {
     uuid id PK

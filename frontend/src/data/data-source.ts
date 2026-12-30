@@ -48,6 +48,11 @@ export interface DataSource {
    * pas la fonction (ADR 0075).
    */
   loadPlayerPhotos(): Promise<ReadonlyMap<string, string> | null>;
+  /**
+   * L'adresse du logo de chaque équipe qui en a un, archivées comprises ; null tant que la base en
+   * ligne n'a pas la colonne (ADR 0079).
+   */
+  loadTeamLogos(): Promise<ReadonlyMap<string, string> | null>;
   /** Une équipe, archivée ou non : son roster et ses matchs ; null si elle n'existe pas. */
   loadTeam(teamId: string): Promise<TeamPageData | null>;
   /**

@@ -463,6 +463,8 @@ export interface SiteData {
   readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
   /** Les photos, par joueur ; null : la base ne les connaît pas encore. Par défaut, aucune. */
   readonly photos?: Readonly<Record<string, string>> | null | 'fails';
+  /** Les logos, par équipe ; null : la base ne les connaît pas encore. Par défaut, aucun. */
+  readonly logos?: Readonly<Record<string, string>> | null | 'fails';
   /** Les joueurs fusionnés : ancien identifiant → joueur conservé. */
   readonly merged?: Readonly<Record<string, string>>;
   /** Les éditions, par identifiant. */
@@ -540,6 +542,7 @@ export const REFUSED: AdminSource = {
   createTeam: refused,
   transferPlayer: refused,
   changeTeamColor: refused,
+  changeTeamLogo: refused,
   changeTeamDivisions: refused,
   archiveTeam: refused,
   renameTeam: refused,
@@ -583,6 +586,7 @@ export function inMemorySource({
   historyGames = {},
   cardDetails = {},
   photos = {},
+  logos = {},
   merged = {},
   editions = {},
   teams = {},
@@ -647,6 +651,8 @@ export function inMemorySource({
           ),
     loadPlayerPhotos: () =>
       photos === 'fails' ? fails() : Promise.resolve(photos && new Map(Object.entries(photos))),
+    loadTeamLogos: () =>
+      logos === 'fails' ? fails() : Promise.resolve(logos && new Map(Object.entries(logos))),
     loadTeam: (id) => (teams === 'fails' ? fails() : Promise.resolve(teams[id] ?? null)),
     loadCommentatorSheet: (...ids) =>
       sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),

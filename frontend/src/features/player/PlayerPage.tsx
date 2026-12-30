@@ -443,7 +443,9 @@ function Identity({ profile }: { readonly profile: PlayerProfile }) {
   return (
     <p className="pp-identity">
       {season && <TierLabel tier={season.tier} />}
-      {teamTag !== null && <TeamCrest teamTag={teamTag} color={teamColor ?? undefined} />}
+      {teamTag !== null && (
+        <TeamCrest teamTag={teamTag} color={teamColor ?? undefined} teamId={teamId ?? undefined} />
+      )}
       {teamName !== null && (
         <span className="pp-team">
           <TeamLink teamId={teamId ?? undefined}>{teamName}</TeamLink>

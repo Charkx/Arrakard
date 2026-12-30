@@ -1,6 +1,6 @@
 # 0015 — Stocker les logos d'équipe hors de la base
 
-- **Statut** : Accepté
+- **Statut** : Accepté, amendé par [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md) (la colonne est `logo_file`)
 - **Date** : 2026-11-11
 
 ## Contexte

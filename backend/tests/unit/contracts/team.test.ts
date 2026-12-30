@@ -3,11 +3,13 @@ import {
   archiveTeamRequest,
   changeTeamColorRequest,
   changeTeamDivisionsRequest,
+  changeTeamLogoRequest,
   createTeamRequest,
   renameTeamRequest,
   restoreTeamRequest,
   transferPlayerRequest,
 } from '#contracts/team.ts';
+import { MAX_LOGO_BYTES } from '#domain/index.ts';
 
 const ORGANIZATION = '00000000-0000-4000-8000-000000000001';
 const ID = '00000000-0000-4000-8000-000000000002';
@@ -135,5 +137,33 @@ describe('archiveTeamRequest', () => {
     expect(
       archiveTeamRequest.safeParse({ organizationId: ORGANIZATION, teamId: 'ARK' }).success,
     ).toBe(false);
+  });
+});
+
+describe('changeTeamLogoRequest', () => {
+  const parse = (image: unknown) =>
+    changeTeamLogoRequest.safeParse({ organizationId: ORGANIZATION, teamId: ID, image });
+
+  it('rend les octets de l’image envoyée en base64', () => {
+    expect(parse('iVBORw==').data?.image).toEqual(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+  });
+
+  it('laisse passer une image à peine trop lourde : la commande dira pourquoi elle la refuse', () => {
+    const image = Buffer.alloc(MAX_LOGO_BYTES + 1).toString('base64');
+
+    expect(parse(image).data?.image).toHaveLength(MAX_LOGO_BYTES + 1);
+  });
+
+  it('accepte de retirer le logo', () => {
+    expect(parse(null).data?.image).toBeNull();
+  });
+
+  it.each([
+    ['un texte qui n’est pas du base64', 'pas une image !'],
+    ['une adresse', 'https://exemple.test/logo.png'],
+    ['aucune image', undefined],
+    ['une image démesurée, avant de la décoder', 'A'.repeat(700_004)],
+  ])('refuse %s', (_case, image) => {
+    expect(parse(image).success).toBe(false);
   });
 });

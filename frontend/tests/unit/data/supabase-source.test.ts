@@ -1952,6 +1952,39 @@ describe('lire les photos des joueurs', () => {
   });
 });
 
+describe('lire les logos des équipes', () => {
+  it('donne l’adresse publique du logo de chaque équipe qui en a un', async () => {
+    serveEdition({}, { teams: [{ id: 't-1', logo_file: 't-1/abc.webp' }] });
+
+    const logos = await supabaseSource(
+      supabaseConfig({ url: 'https://base.test/' }),
+    ).loadTeamLogos();
+
+    expect([...(logos ?? [])]).toEqual([
+      ['t-1', 'https://base.test/storage/v1/object/public/team-logos/t-1/abc.webp'],
+    ]);
+  });
+
+  it.each([
+    ['n’en donne aucun tant que la base en ligne n’a pas la colonne', '42703', null],
+    ['échoue quand la base refuse, au lieu de la croire en retard', '42501', 'fails'],
+  ])('%s', async (_case, code, expected) => {
+    vi.stubGlobal('fetch', (input: string | URL) =>
+      Promise.resolve(
+        new URL(input).pathname.endsWith('/teams')
+          ? Response.json({ code, message: 'Refus' }, { status: 400 })
+          : Response.json([{ id: 'org-1' }]),
+      ),
+    );
+
+    const logos = await supabaseSource()
+      .loadTeamLogos()
+      .catch(() => 'fails');
+
+    expect(logos).toBe(expected);
+  });
+});
+
 describe('lire l’historique d’un joueur', () => {
   const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
   const played = (match_id: string, overrides: Row = {}) => ({

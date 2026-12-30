@@ -1,6 +1,6 @@
 # 0065 — La v1 est arrêtée, sans bascule
 
-- **Statut** : Accepté ; précisé le 2026-12-29 (l'outil de migration en ligne)
+- **Statut** : Accepté ; précisé le 2026-12-29 (l'outil de migration en ligne) ; amendé par [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md) (la commande `logos`)
 - **Date** : 2026-12-25
 - **Amende** : [0002](0002-supabase-source-de-verite.md) (un staging dédié après la bascule), [0011](0011-livrer-par-tranches.md) (la fin de la tranche 2), [0020](0020-heberger-le-site-en-lecture.md) (recharger après un événement), [0021](0021-staging-jusqu-a-la-bascule.md) (le staging jusqu'à la bascule), [0040](0040-lots-de-la-maquette-et-tranches.md) (les critères de bascule)
 
@@ -9,6 +9,10 @@
 > lecture seule ([ADR 0071](0071-la-liste-des-champions-dans-le-domaine.md)), et `publications`, qui
 > ajoute les publications manquantes sans rien remplacer
 > ([ADR 0045](0045-les-publications-des-editions-de-la-v1.md)).
+>
+> **Amendé le 2026-12-30** (#288) : une troisième commande y reste, `logos`. Elle part aussi de la base :
+> elle dépose dans le stockage les logos que la migration y a recopiés, sans toucher à ceux des admins
+> ([ADR 0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)).
 
 ## Contexte
 

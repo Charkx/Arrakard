@@ -158,6 +158,31 @@
   cursor: pointer;
 }
 
+/* Cadrer un logo (#288) : l'écu passe en grand, à la taille de la page d'une équipe. */
+.admin-logo .ak-crest {
+  --crest-size: 64px;
+}
+
+.admin-logo .ak-crest:has(canvas) {
+  --crest-size: 128px;
+}
+
+.admin-form input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--brand-violet-text);
+}
+
+.admin-logo label,
+.admin-logo input[type='file'] {
+  max-width: 100%;
+}
+
+.admin-form input[type='file'] {
+  padding-block: 11px;
+}
+
 .admin-form select,
 .admin-card-choice {
   min-height: var(--size-touch);

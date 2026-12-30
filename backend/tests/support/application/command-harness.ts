@@ -240,6 +240,7 @@ export interface TeamRecord {
   readonly name: string;
   readonly divisions: readonly Division[];
   readonly color: string | null;
+  readonly logoFile: string | null;
   /** Instant ISO de son archivage, ou null. */
   readonly archivedAt: string | null;
   readonly formerTags: readonly string[];

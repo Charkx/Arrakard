@@ -52,6 +52,7 @@ function serving(profiles: AdminProfile[] = PROFILES) {
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamLogo: refused,
     changeTeamDivisions: refused,
     archiveTeam: refused,
     renameTeam: refused,

@@ -247,7 +247,7 @@ dépôt, ni dans une conversation.
       la même ligne.
 
       ```sh
-      supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-divisions archive-team restore-team rename-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match correct-series change-event-mvp import-edition register unregister remove-registration customize-card change-photo publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
+      supabase functions deploy sync-discord-role open-season close-season plan-season-end close-edition publish-edition preview-publication create-team transfer-player change-team-color change-team-logo change-team-divisions archive-team restore-team rename-team merge-players link-discord-account rename-player create-edition update-edition archive-edition record-match correct-match delete-match correct-series change-event-mvp import-edition register unregister remove-registration customize-card change-photo publish-patch-note simulate-rules schedule-match correct-scheduled-match rule-scheduled-match delete-scheduled-match follow-channel unfollow-channel reorder-followed-channels live-status
       ```
 
    **Jamais une fonction avant la base.** Après chaque écriture, une commande relit les équipes
@@ -277,6 +277,7 @@ dépôt, ni dans une conversation.
    | Les séries ([ADR 0074](../adr/0074-les-series-en-bo1-bo3-et-bo5.md))                                                                                                                           | Rien ne casse. Le classement de ligue compte en séries dès la fusion, sans attendre la base. Saisir ou corriger un match de ligue, de tournoi ou de LAN échoue, avec un message : l'ancienne fonction refuse la série. L'or des matchs s'affiche dès que la base est à jour. |
    | Les photos Discord ([ADR 0075](../adr/0075-les-photos-discord-sont-copiees.md))                                                                                                                | Personne n'a de photo, et le bouton « Afficher ma photo Discord » échoue.                                                                                                                                                                                                    |
    | Les badges d'une carte ([ADR 0078](../adr/0078-les-badges-affiches-sur-une-carte.md))                                                                                                          | Les cartes montrent les plus rares. Choisir ses badges échoue, avec un message : l'ancienne fonction ne connaît pas ce choix. Avant la migration, les cartes n'ont pas de badge et le choix ne s'affiche pas.                                                                |
+   | Les logos d'équipe ([ADR 0079](../adr/0079-le-logo-d-une-equipe-dans-le-stockage.md))                                                                                                          | Les écus gardent leur tag. Envoyer un logo échoue, avec un message. Avant la migration, le formulaire ne s'affiche pas.                                                                                                                                                      |
 
    L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
    puis sa migration. **Ce n'est plus possible** : ces deux fonctions lisent maintenant les
@@ -301,7 +302,7 @@ dépôt, ni dans une conversation.
    ligne : une ancienne fonction recalculerait avec la formule d'origine.
 
    Chaque commande ajoutée plus tard a sa fonction : la liste est celle des
-   dossiers de `supabase/functions/`, 41 au 2026-12-29.
+   dossiers de `supabase/functions/`, 42 au 2026-12-30.
 
 4. **En local**, crée `supabase/.env`, que git ignore :
 
@@ -335,6 +336,20 @@ dépôt, ni dans une conversation.
 Si la photo ne vient pas, la raison est dans **Edge Functions** → `sync-discord-role` → **Logs**, à
 la ligne `refreshPhoto` ou `purgePhotos`. Les autres joueurs ont leur photo à leur prochaine
 connexion.
+
+### Vérifier les logos d'équipe
+
+À faire une fois, après l'envoi de la base et des fonctions, pour la même raison
+([ADR 0079](../adr/0079-le-logo-d-une-equipe-dans-le-stockage.md)).
+
+1. **Storage** : l'espace `team-logos` est là, marqué **Public**. S'il manque, crée-le avec ce nom,
+   public, limité à 512 Ko et aux types `image/png`, `image/jpeg` et `image/webp`.
+2. Espace admin, **Équipes et rosters** : donne un logo à une équipe. Son écu le montre, et une image
+   apparaît dans `team-logos`.
+3. Donne-lui un autre logo : il n'y a toujours qu'une image pour cette équipe.
+4. Retire-le : le tag revient, et l'image a disparu.
+
+Puis [reprends les logos de la v1](reprendre-les-logos.md).
 
 **Base en pause.** Un projet gratuit sans activité pendant 7 jours se met en
 pause, et le site n'affiche plus rien. Tableau de bord Supabase, projet

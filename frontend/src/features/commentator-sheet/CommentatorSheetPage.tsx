@@ -117,7 +117,7 @@ function Team({ team: { id, tag, name, color, archived } }: { readonly team: Tea
     <span className="cs-team">
       {/* L'écu répète le nom : un lecteur d'écran l'ignore. */}
       <span aria-hidden="true">
-        <TeamCrest teamTag={tag} color={color ?? undefined} />
+        <TeamCrest teamTag={tag} color={color ?? undefined} teamId={id} />
       </span>
       <span className="cs-team-name">
         <TeamLink teamId={id}>{name}</TeamLink>

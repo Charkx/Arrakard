@@ -461,6 +461,9 @@ verify_jwt = false
 [functions.change-team-divisions]
 verify_jwt = false
 
+[functions.change-team-logo]
+verify_jwt = false
+
 [functions.archive-team]
 verify_jwt = false
 

@@ -12,6 +12,7 @@ import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import { listedOr } from './listed.ts';
+import { TeamLogoForm } from './TeamLogoForm.tsx';
 import {
   ROSTER_STATUSES,
   rosterOf,
@@ -26,7 +27,7 @@ import { useCommand } from './useCommand.ts';
 
 const readRosters = (admin: AdminSource) => admin.rosters();
 
-/** Les équipes et leurs rosters : créer, renommer, modifier, transférer, archiver, restaurer (cas d'usage A4, ADR 0033 et 0068). */
+/** Les équipes et leurs rosters : créer, renommer, modifier, donner un logo, transférer, archiver, restaurer (cas d'usage A4, ADR 0033 et 0068). */
 export function TeamsPage() {
   const { t } = useI18n();
   const { state, reload, reread } = useAdminData(readRosters);
@@ -454,6 +455,7 @@ function TeamCard({
         )}
         <TeamDivisionsForm team={team} onChanged={onChanged} />
         <TeamColorForm team={team} onChanged={onChanged} />
+        <TeamLogoForm team={team} />
         {confirming ? (
           <Confirmation
             confirmLabel={t('admin.teams.confirmYes')}
