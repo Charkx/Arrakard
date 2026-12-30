@@ -8,6 +8,7 @@ import {
 /** Une annonce (glossaire) : ce que le salon doit dire d'une publication. Il en écrit le texte. */
 export interface Announcement {
   readonly organizationSlug: string;
+  readonly editionId: string;
   readonly publicationId: string;
   readonly editionName: string;
 }
@@ -84,6 +85,7 @@ function readAnnouncement(
     if (!edition) throw new Error(`Édition ${editionId} introuvable.`);
     return {
       organizationSlug: await organizations.slug(organizationId),
+      editionId,
       publicationId,
       editionName: edition.name,
     };

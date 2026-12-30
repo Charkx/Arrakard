@@ -130,131 +130,163 @@ describe('lire la liste des événements', () => {
   });
 });
 
-describe('lire la plus grosse progression d’une édition', () => {
-  const aRiser = (nickname: string, before: number, after: number, playerId = nickname) => ({
+describe('lire les récaps d’une édition', () => {
+  const aRiser = (publication: string, playerId: string, before: number, after: number) => ({
+    publication_id: publication,
     player_id: playerId,
-    nickname,
+    nickname: playerId,
     rating_before: before,
     rating_after: after,
   });
-  const recap_view = [{ publication_id: 'p-1' }, { publication_id: 'p-2' }];
-
-  it('garde le plus grand gain, toutes publications confondues', async () => {
-    serveEdition(
-      { edition_id: EDITION_ID },
-      {
-        recap_view,
-        recap_risers_view: [
-          aRiser('Vigie', 80, 83),
-          aRiser('Misaine', 72, 86),
-          aRiser('Récif', 60, 65),
-        ],
-      },
-    );
-
+  const aNewcomer = (publication: string, playerId: string) => ({
+    publication_id: publication,
+    player_id: playerId,
+    nickname: playerId,
+    rating: 74,
+  });
+  const recap_view = [
+    { publication_id: 'r-3', emptied: true },
+    { publication_id: 'r-2', emptied: false },
+    { publication_id: 'r-1', emptied: false },
+  ];
+  const recapsWith = async (views: Parameters<typeof serveEdition>[1]) => {
+    const asked = serveEdition({ edition_id: EDITION_ID, name: 'Ligue D1 #2' }, views);
     const page = await supabaseSource().loadEdition(EDITION_ID);
-
-    expect(page?.topRiser).toMatchObject({ nickname: 'Misaine', gain: 14 });
-  });
-
-  it('départage deux gains égaux comme le récap, par identifiant de joueur', async () => {
-    serveEdition(
-      { edition_id: EDITION_ID },
-      {
-        recap_view,
-        recap_risers_view: [aRiser('Vigie', 80, 85, 'p-b'), aRiser('Récif', 60, 65, 'p-a')],
-      },
-    );
-
-    const page = await supabaseSource().loadEdition(EDITION_ID);
-
-    expect(page?.topRiser?.nickname).toBe('Récif');
-  });
-
-  it.each([
-    ['aucun récap', {}],
-    ['personne ne monte', { recap_view }],
-    ['la vue des récaps manque', { recap_view: 'fails' }],
-    ['la vue des hausses manque', { recap_view, recap_risers_view: 'fails' }],
-  ] as const)('manque, sans bloquer la page : %s', async (_case, views) => {
-    serveEdition({ edition_id: EDITION_ID, name: 'Ligue D1 #2' }, views);
-
-    const page = await supabaseSource().loadEdition(EDITION_ID);
-
-    expect(page).toMatchObject({ edition: { name: 'Ligue D1 #2' }, topRiser: null });
-  });
-});
-
-describe('lire à quoi mène la page d’une édition', () => {
-  const aPlayer = (overrides: Row = {}) => ({
-    id: 'p-1',
-    archived: false,
-    merged_into: null,
-    ...overrides,
-  });
-  const riser = { player_id: 'p-1', nickname: 'Misaine', rating_before: 72, rating_after: 86 };
-  const views = {
-    editions: [{ event_mvp_player_id: 'p-1' }],
-    recap_view: [{ publication_id: 'r-1' }],
-    recap_risers_view: [riser],
-  };
-  const load = async (more: Parameters<typeof serveEdition>[1], row: Row = {}) => {
-    const asked = serveEdition(
-      { edition_id: EDITION_ID, event_mvp_nickname: 'Misaine', ...row },
-      { ...views, ...more },
-    );
-    return { page: await supabaseSource().loadEdition(EDITION_ID), asked };
+    expect(page?.edition.name).toBe('Ligue D1 #2');
+    return { recaps: page?.recaps, asked };
   };
 
-  it('donne le profil du MVP et de la plus grosse progression', async () => {
-    const { page } = await load({ players: [aPlayer()] });
+  it('les donne du plus récent au plus ancien, sans celui dont il ne reste aucun match', async () => {
+    const { recaps, asked } = await recapsWith({ recap_view });
 
-    expect(page?.eventMvpProfileId).toBe('p-1');
-    expect(page?.topRiser).toEqual({ profileId: 'p-1', nickname: 'Misaine', gain: 14 });
+    expect(recaps?.map((recap) => recap.publicationId)).toEqual(['r-2', 'r-1']);
+    expect(asked.get('recap_view')?.get('order')).toBe('published_at.desc,publication_id.desc');
   });
 
-  it.each([
-    ['archivé', { players: [aPlayer({ archived: true })] }],
-    ['fusionné', { players: [aPlayer({ merged_into: 'p-2' })] }],
-    ['illisible', { players: 'fails' }],
-  ] as const)('garde le nom d’un joueur %s, sans profil', async (_case, players) => {
-    const { page } = await load(players);
-
-    expect(page?.edition.eventMvp).toBe('Misaine');
-    expect(page?.eventMvpProfileId).toBeNull();
-    expect(page?.topRiser).toEqual({ profileId: null, nickname: 'Misaine', gain: 14 });
-  });
-
-  it.each([
-    ['aucun n’est désigné', { editions: [{ event_mvp_player_id: null }] }],
-    ['sa lecture échoue', { editions: 'fails' }],
-  ] as const)('ne donne pas de profil de MVP quand %s', async (_case, editions) => {
-    const { page } = await load({ players: [aPlayer()], ...editions });
-
-    expect(page?.eventMvpProfileId).toBeNull();
-  });
-
-  it('donne le récap le plus récent dont il reste un match', async () => {
-    const { page, asked } = await load({
-      recap_view: [
-        { publication_id: 'r-3', emptied: true },
-        { publication_id: 'r-2', emptied: false },
-        { publication_id: 'r-1', emptied: false },
+  it('rend à chacun ses joueurs, dans l’ordre du récap', async () => {
+    const { recaps } = await recapsWith({
+      recap_view,
+      recap_risers_view: [
+        aRiser('r-1', 'p-vigie', 80, 83),
+        aRiser('r-2', 'p-recif', 60, 65),
+        aRiser('r-2', 'p-misaine', 72, 86),
+        aRiser('r-2', 'p-ancre', 70, 75),
       ],
+      recap_newcomers_view: [aNewcomer('r-1', 'p-mousse')],
     });
 
-    expect(page?.lastRecapId).toBe('r-2');
-    expect(asked.get('recap_view')?.get('order')).toBe('published_at.desc,publication_id.desc');
+    expect(recaps?.map((recap) => recap.risers.map((riser) => riser.playerId))).toEqual([
+      // À gain égal, par identifiant.
+      ['p-misaine', 'p-ancre', 'p-recif'],
+      ['p-vigie'],
+    ]);
+    expect(recaps?.map((recap) => recap.newcomers.map((player) => player.playerId))).toEqual([
+      [],
+      ['p-mousse'],
+    ]);
+  });
+
+  it('se passe des nouveaux tant que la base en ligne n’a pas leur vue', async () => {
+    const { recaps } = await recapsWith({ recap_view, recap_newcomers_view: 'fails' });
+
+    expect(recaps?.map((recap) => recap.newcomers)).toEqual([[], []]);
   });
 
   it.each([
     ['rien n’est publié', { recap_view: [] }],
     ['tous ses matchs ont été retirés', { recap_view: [{ publication_id: 'r-1', emptied: true }] }],
     ['la vue des récaps manque', { recap_view: 'fails' }],
-  ] as const)('ne donne aucun récap quand %s', async (_case, recaps) => {
-    const { page } = await load(recaps);
+    ['la vue des hausses manque', { recap_view, recap_risers_view: 'fails' }],
+  ] as const)('n’en donne aucun, sans bloquer la page, quand %s', async (_case, views) => {
+    expect((await recapsWith(views)).recaps).toEqual([]);
+  });
+});
 
-    expect(page?.lastRecapId).toBeNull();
+describe('suivre l’ancienne adresse d’un récap', () => {
+  const RECAP_ID = '30000000-0000-4000-8000-000000000001';
+
+  it('donne l’édition de sa publication', async () => {
+    const asked = serveEdition({}, { recap_view: [{ edition_id: EDITION_ID }] });
+
+    expect(await supabaseSource().loadRecapEdition(RECAP_ID)).toBe(EDITION_ID);
+    expect(asked.get('recap_view')?.get('publication_id')).toBe(`eq.${RECAP_ID}`);
+  });
+
+  it.each([RECAP_ID, 'pas-un-uuid'])(
+    'n’en donne pas pour une adresse inconnue : %s',
+    async (id) => {
+      serveEdition({}, { recap_view: [] });
+
+      expect(await supabaseSource().loadRecapEdition(id)).toBeNull();
+    },
+  );
+});
+
+describe('lire les matchs d’une édition', () => {
+  /** L'API ne rend jamais plus de 1 000 lignes : 100 parties de dix joueurs. */
+  it('continue au-delà des 1 000 premières lignes', async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
+      match_id: `m-${String(Math.floor(i / 10))}`,
+      match_number: Math.floor(i / 10) + 1,
+      line: Math.floor((i % 10) / 2),
+      side: i % 2 === 0 ? 'A' : 'B',
+      champion: 'Ornn',
+    }));
+    const asked = serveEdition({ edition_id: EDITION_ID });
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(input);
+      if (!url.pathname.endsWith('/edition_matches_view')) return answer(input);
+      await answer(input);
+      const from = Number(url.searchParams.get('offset') ?? 0);
+      return Response.json(rows.slice(from, from + 1000));
+    });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.matches).toHaveLength(101);
+    // Sans ordre fixe, une ligne pourrait être sur deux pages, et une autre sur aucune.
+    expect(asked.get('edition_matches_view')?.get('order')).toBe('match_id.asc,line.asc,side.asc');
+  });
+});
+
+describe('lire à quoi mène la page d’une édition', () => {
+  const load = async (views: Parameters<typeof serveEdition>[1], row: Row = {}) => {
+    const asked = serveEdition(
+      { edition_id: EDITION_ID, event_mvp_nickname: 'Misaine', ...row },
+      views,
+    );
+    return { asked, page: await supabaseSource().loadEdition(EDITION_ID) };
+  };
+
+  it('donne l’identifiant du MVP', async () => {
+    const { page } = await load({ editions: [{ event_mvp_player_id: 'p-1' }] });
+
+    expect(page?.eventMvpId).toBe('p-1');
+  });
+
+  it.each([
+    ['aucun n’est désigné', { editions: [{ event_mvp_player_id: null }] }],
+    ['sa lecture échoue', { editions: 'fails' }],
+  ] as const)('n’en donne pas quand %s, et garde son nom', async (_case, editions) => {
+    const { page } = await load(editions);
+
+    expect(page?.eventMvpId).toBeNull();
+    expect(page?.edition.eventMvp).toBe('Misaine');
+  });
+
+  it('donne les joueurs sans fiche : archivés ou fusionnés', async () => {
+    const { asked, page } = await load({ players: [{ id: 'p-1' }, { id: 'p-2' }] });
+
+    expect(page?.hiddenPlayerIds).toEqual(new Set(['p-1', 'p-2']));
+    expect(asked.get('players')?.get('or')).toBe('(archived.eq.true,merged_into.not.is.null)');
+    expect(asked.get('players')?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it('dit qu’il ne les connaît pas quand leur lecture échoue', async () => {
+    const { page } = await load({ players: 'fails' });
+
+    expect(page?.hiddenPlayerIds).toBeNull();
   });
 
   it.each(['https://lan.example/inscription', null])(
@@ -642,6 +674,7 @@ describe('lire le dernier récap pour l’accueil', () => {
     emptied: false,
   };
   const riser = (player_id: string, rating_after: number) => ({
+    publication_id: 'r-9',
     player_id,
     nickname: player_id,
     rating_before: 70,
@@ -664,7 +697,9 @@ describe('lire le dernier récap pour l’accueil', () => {
   const views = {
     recap_view: [recap],
     recap_risers_view: [riser('p-b', 72), riser('p-a', 79)],
-    recap_newcomers_view: [{ player_id: 'p-c', nickname: 'Vigie', rating: 74, tier: 'silver' }],
+    recap_newcomers_view: [
+      { publication_id: 'r-9', player_id: 'p-c', nickname: 'Vigie', rating: 74, tier: 'silver' },
+    ],
     edition_standings_view: [{ role: 'JGL' }],
     edition_matches_view: [
       ...finalGame(5, 'Demacia'),
@@ -703,7 +738,7 @@ describe('lire le dernier récap pour l’accueil', () => {
       newcomerCount: 1,
     });
     expect(last?.risers.map((r) => r.playerId)).toEqual(['p-a', 'p-b']);
-    expect(asked.get('recap_risers_view')?.get('publication_id')).toBe('eq.r-9');
+    expect(asked.get('recap_risers_view')?.get('publication_id')).toBe('in.(r-9)');
     expect(asked.get('edition_standings_view')?.get('player_id')).toBe('eq.p-1');
     expect(asked.get('edition_matches_view')?.get('is_final')).toBe('eq.true');
   });
@@ -715,7 +750,7 @@ describe('lire le dernier récap pour l’accueil', () => {
       { playerId: 'p-c', nickname: 'Vigie', rating: 74, tier: 'silver' },
     ]);
     const filters = asked.get('recap_newcomers_view');
-    expect(filters?.get('publication_id')).toBe('eq.r-9');
+    expect(filters?.get('publication_id')).toBe('in.(r-9)');
     // De la meilleure note à la plus basse, comme le domaine.
     expect(filters?.get('order')).toBe('rating.desc,player_id.asc');
   });

@@ -26,7 +26,7 @@ export function LastRecap({
 }) {
   const { t } = useI18n();
   const writeDate = useDateText(today);
-  const url = recapUrl(recap.publicationId);
+  const url = recapUrl(recap);
   const share = useCopy(url);
   const date = writeDate(todayInParis(new Date(recap.publishedAt)), {
     day: 'numeric',
@@ -53,7 +53,7 @@ export function LastRecap({
             final={recap.final}
             mvpDetails={{ tier: mvpTier, role: recap.eventMvpRole }}
           />
-          <RecapPlayers recap={recap} level={3} shown={SHOWN_PLAYERS} />
+          <RecapPlayers recap={recap} shown={SHOWN_PLAYERS} />
         </div>
       </Block>
     </section>
