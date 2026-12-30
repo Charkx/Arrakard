@@ -398,7 +398,7 @@ describe('la page des équipes', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Restaurer NOX' }));
     expect(
-      screen.getByText(/Restaurer NOX \? .*son historique, mais sans ses anciens joueurs/),
+      screen.getByText(/Restaurer NOX \? .*son historique, mais avec un roster vide/),
     ).toBeTruthy();
     expect(admin.restoreTeam).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Oui, restaurer' }));
