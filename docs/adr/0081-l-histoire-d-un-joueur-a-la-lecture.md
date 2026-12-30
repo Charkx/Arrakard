@@ -44,7 +44,11 @@ fonction. La note, le palier et les badges restent des projections : cette page 
    sans finale marquée n'en donne pas : le plus de points n'est pas une finale.
 2. **L'équipe d'une saison passée se déduit des matchs** de ligue et de tournoi : la plus jouée, et à
    égalité la dernière. Dans la saison active, c'est celle d'aujourd'hui, comme sur la carte : un
-   joueur qui a quitté son équipe n'en a plus.
+   joueur qui a quitté son équipe n'en a plus. **Ses coéquipiers** sont ceux des matchs joués pour
+   elle. S'il n'en a joué aucun (seulement des In House ou des LAN, ou un transfert tout récent), ce
+   sont ceux avec qui il a le plus joué dans la saison, comme pour un joueur sans équipe. Le résultat
+   dit lequel des deux cas s'applique (`playedFor`) : la page ne présente jamais des partenaires d'un
+   soir comme les coéquipiers de son équipe.
 3. **« En face », c'est l'adversaire direct** : le joueur du même rôle, dans ce match.
 4. **Un moment par match.** Un record déjà montré par son match est passé, plutôt que de présenter le
    deuxième comme le premier. Sous cinq parties, le tout premier match peut aussi être un record. À
@@ -52,6 +56,10 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 5. **Les records et la moyenne du rôle demandent cinq parties** dans la saison, comme le classement.
    À égalité, la première saison garde le record. Un joueur seul classé à son rôle n'a pas de moyenne :
    il se comparerait à lui-même.
+6. **La moyenne du rôle laisse de côté les joueurs archivés ; le rang d'une saison les garde.** La
+   moyenne situe un joueur parmi ceux que montre le classement affiché, sans les archivés. Le rang est
+   celui du classement de la saison (`rankSeason`) : l'archivage dit qu'un joueur ne joue plus, pas
+   qu'il n'a pas gagné ([ADR 0058](0058-les-recompenses-de-saison.md)).
 
 ### Les faits qui manquent
 
@@ -78,7 +86,8 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 - Après une fusion, les matchs du profil absorbé comptent pour le profil conservé, sans code en plus.
 - Un joueur archivé reste dans les rencontres : elles ont eu lieu. La page le nomme sans lien.
 - Un coéquipier de la saison peut avoir changé d'équipe depuis.
-- Un joueur transféré qui n'a pas encore joué pour sa nouvelle équipe n'y a aucun coéquipier à montrer.
+- Un joueur transféré qui n'a pas encore joué pour sa nouvelle équipe voit ses partenaires de la saison,
+  souvent ceux de l'ancienne, sans le nom de la nouvelle.
 - Une grande finale publiée à 1–0 donne déjà un titre, comme elle donne déjà un vainqueur
   ([ADR 0074](0074-les-series-en-bo1-bo3-et-bo5.md)).
 - « La plus belle partie » manque encore aux moments : sa règle arrive avec les exploits d'une édition
