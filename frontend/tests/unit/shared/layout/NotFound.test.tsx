@@ -14,5 +14,5 @@ it('dit ce qui est introuvable, et mène au classement', () => {
 
   expect(screen.getByRole('heading', { level: 1, name: 'Joueur introuvable' })).toBeDefined();
   expect(screen.getByText('Ce lien ne mène à rien.')).toBeDefined();
-  expect(screen.getByRole('link', { name: 'Retour' }).getAttribute('href')).toBe('/leaderboard');
+  expect(screen.getByRole('link', { name: 'Retour' }).getAttribute('href')).toBe('/seasons');
 });

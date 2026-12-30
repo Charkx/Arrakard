@@ -1,11 +1,19 @@
-import { cardChampions, championName, shownBadges } from '@arrakis/backend/domain';
-import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '../../features/album/album.ts';
+import { cardChampions, championName, isExternal, shownBadges } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { GalleryData } from '../../features/gallery/gallery.ts';
 import type { LeaderboardData } from '../../features/leaderboard/leaderboard.ts';
+import type {
+  PlayerSeasonReview,
+  SeasonEvents,
+  SeasonPageData,
+  SeasonSummary,
+} from '../../features/season/season.ts';
 import type { SeasonCardDetails } from '../../shared/components/PlayerCard.tsx';
-import { organizationId } from './common/api.ts';
+import { compareEditions } from '../../shared/edition-order.ts';
+import { todayInParis } from '../../shared/today.ts';
+import { allRows, organizationId } from './common/api.ts';
 import { loadBadgeWinsOf } from './common/badges.ts';
+import type { EditionPageRow } from './common/editions.ts';
 import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries, toEntry, type LeaderboardViewRow } from './common/leaderboard.ts';
 import { loadRewards } from './common/season-rewards.ts';
@@ -67,13 +75,15 @@ interface SeasonRow {
   readonly start_date?: string | null;
   /** Peut manquer à la base en ligne. */
   readonly planned_end_date?: string | null;
+  /** Peut manquer à la base en ligne : la règle n'y est alors pas appliquée. */
+  readonly reward_rules?: string | null;
 }
 
-export async function loadAlbum(
+export async function loadSeasonPage(
   client: PostgrestClient,
   slug: string,
   seasonId: string | null,
-): Promise<AlbumData> {
+): Promise<SeasonPageData> {
   const organization = await organizationId(client, slug);
   const rows = await client
     .from('seasons')
@@ -82,26 +92,71 @@ export async function loadAlbum(
     .overrideTypes<SeasonRow[], { merge: false }>();
   if (rows.error) throw rows.error;
 
-  const seasons = rows.data.toSorted(compareLatestSeasonFirst).map(toAlbumSeason);
+  const seasons = rows.data.toSorted(compareLatestSeasonFirst).map(toSummary);
   const season = seasonId === null ? seasons[0] : seasons.find((s) => s.seasonId === seasonId);
   if (!season) {
-    return { seasons, season: null, players: [], teamColors: [], rewards: [], winners: new Map() };
+    return {
+      seasons,
+      season: null,
+      players: [],
+      teamColors: [],
+      events: null,
+      rewards: [],
+      winners: new Map(),
+      previous: null,
+    };
   }
 
-  const [players, rewards, teamColors] = await Promise.all([
+  const [players, rewards, teamColors, events] = await Promise.all([
     loadEntries(client, season.seasonId),
-    // Sans elles, l'album garde ses cartes. C'est aussi ce qui arrive tant que la base en
+    // Sans elles, la page garde ses cartes. C'est aussi ce qui arrive tant que la base en
     // ligne n'a pas la table.
     loadRewards(client, organization, season.seasonId).catch(() => null),
     loadTeamColors(client, organization),
+    loadSeasonEvents(client, organization, season.seasonId).catch(() => null),
   ]);
+  const before = seasons[seasons.indexOf(season) + 1];
   return {
     seasons,
     season,
     players,
     teamColors,
+    events,
     rewards: rewards?.rewards ?? null,
     winners: rewards?.winners ?? new Map(),
+    previous:
+      players.length === 0 && !season.closed && before
+        ? {
+            season: before,
+            // Un rappel : sans lui, la page dit quand même que la saison commence.
+            players: await loadEntries(client, before.seasonId).catch(() => []),
+          }
+        : null,
+  };
+}
+
+/** Ce que la saison a joué, et le prochain événement qui comptera. */
+async function loadSeasonEvents(
+  client: PostgrestClient,
+  organization: string,
+  seasonId: string,
+): Promise<SeasonEvents> {
+  const rows = await client
+    .from('edition_page_view')
+    .select('*')
+    .eq('organization_id', organization)
+    .eq('season_id', seasonId)
+    .overrideTypes<EditionPageRow[], { merge: false }>();
+  if (rows.error) throw rows.error;
+  const played = rows.data.filter((row) => row.match_count > 0);
+  const today = todayInParis();
+  const [next] = rows.data
+    .filter((row) => row.match_count === 0 && row.date >= today && !isExternal(row.type))
+    .toSorted(compareEditions);
+  return {
+    played: played.length,
+    games: played.reduce((sum, row) => sum + row.match_count, 0),
+    next: next?.name ?? null,
   };
 }
 
@@ -115,11 +170,14 @@ const compareLatestSeasonFirst = (a: SeasonRow, b: SeasonRow): number =>
   (b.start_date ?? '').localeCompare(a.start_date ?? '') ||
   b.name.localeCompare(a.name, 'fr', { numeric: true });
 
-const toAlbumSeason = (row: SeasonRow): AlbumSeason => ({
+const toSummary = (row: SeasonRow): SeasonSummary => ({
   seasonId: row.id,
   name: row.name,
   closed: row.status === 'closed',
   plannedEndDate: row.planned_end_date ?? null,
+  oneRewardEach:
+    row.reward_rules !== undefined &&
+    (row.status === 'open' || row.reward_rules === 'onePerPlayer'),
 });
 
 /**
@@ -133,21 +191,26 @@ export async function loadSeasonCardDetails(
 ): Promise<ReadonlyMap<string, SeasonCardDetails>> {
   if (playerIds.length === 0) return new Map();
   const [played, badges] = await Promise.all([
-    client
-      .from('player_matches_view')
-      .select('player_id, champion, result, kills, deaths, assists')
-      .eq('season_id', seasonId)
-      .in('player_id', playerIds)
-      .overrideTypes<
-        (Pick<PlayerMatchViewRow, 'champion' | 'result' | 'kills' | 'deaths' | 'assists'> & {
-          player_id: string;
-        })[],
-        { merge: false }
-      >(),
+    // Un lot de cartes peut avoir plus de parties que l'API n'en rend à la fois.
+    allRows((from, to) =>
+      client
+        .from('player_matches_view')
+        .select('player_id, champion, result, kills, deaths, assists')
+        .eq('season_id', seasonId)
+        .in('player_id', playerIds)
+        .order('match_id')
+        .order('player_id')
+        .range(from, to)
+        .overrideTypes<
+          (Pick<PlayerMatchViewRow, 'champion' | 'result' | 'kills' | 'deaths' | 'assists'> & {
+            player_id: string;
+          })[],
+          { merge: false }
+        >(),
+    ),
     loadBadgeWinsOf(client, playerIds),
   ]);
-  if (played.error) throw played.error;
-  const rows = played.data.map((row) => ({ ...row, champion: championName(row.champion) }));
+  const rows = played.map((row) => ({ ...row, champion: championName(row.champion) }));
   const byPlayer = Map.groupBy(rows, (row) => row.player_id);
   return new Map(
     playerIds.map((id) => {

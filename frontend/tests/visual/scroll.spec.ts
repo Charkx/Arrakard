@@ -97,7 +97,7 @@ for (const viewport of VIEWPORTS) {
       ['une seconde après', '?data=lente'],
     ] as const) {
       test(`un lien ouvre la page en haut (données ${speed})`, async ({ page, baseURL }) => {
-        await openSite(page, baseURL, `/leaderboard${data}`);
+        await openSite(page, baseURL, `/seasons${data}`);
         await leaderboardReady(page);
         await wheelTo(page, 300);
 
@@ -112,7 +112,7 @@ for (const viewport of VIEWPORTS) {
         page,
         baseURL,
       }) => {
-        await expectHeightsFoundAgain(page, baseURL, `/leaderboard${data}`);
+        await expectHeightsFoundAgain(page, baseURL, `/seasons${data}`);
       });
     }
 
@@ -129,14 +129,14 @@ for (const viewport of VIEWPORTS) {
         });
       });
 
-      await expectHeightsFoundAgain(page, baseURL, '/leaderboard?data=lente');
+      await expectHeightsFoundAgain(page, baseURL, '/seasons?data=lente');
     });
 
     test('qui défile pendant le chargement garde la main après un Retour', async ({
       page,
       baseURL,
     }) => {
-      await openSite(page, baseURL, '/leaderboard?data=retenue');
+      await openSite(page, baseURL, '/seasons?data=retenue');
       await leaderboardReady(page);
       await wheelTo(page, await nearBottom(page));
       await follow(page, 'Lanterne');
@@ -215,7 +215,7 @@ for (const viewport of VIEWPORTS) {
       page,
       baseURL,
     }) => {
-      await openSite(page, baseURL, '/leaderboard?data=lente');
+      await openSite(page, baseURL, '/seasons?data=lente');
       await leaderboardReady(page);
       const onLeaderboard = await nearBottom(page);
       await wheelTo(page, onLeaderboard);
@@ -236,7 +236,7 @@ for (const viewport of VIEWPORTS) {
     });
 
     test('recharger la page garde la hauteur', async ({ page, baseURL }) => {
-      await openSite(page, baseURL, '/leaderboard');
+      await openSite(page, baseURL, '/seasons');
       await leaderboardReady(page);
       await wheelTo(page, 200);
 

@@ -35,9 +35,11 @@ import {
   aShift,
   NOBODY,
   REFUSED,
+  SEASON_2,
   type SiteData,
 } from '#support/site-data.ts';
 import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
+import type { SeasonPageData, SeasonSummary } from '#src/features/season/season.ts';
 import type { HomeData } from '#src/features/home/home.ts';
 import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
@@ -248,11 +250,12 @@ const APPRENTI_MATCHES = (['win', 'loss', 'loss'] as const).map((result, i) =>
   }),
 );
 
-const ALBUM_SEASON = {
+const SHOWN_SEASON: SeasonSummary = {
   seasonId: 's-3',
   name: 'Saison 3',
   closed: false,
   plannedEndDate: '2027-01-04',
+  oneRewardEach: true,
 };
 
 const entries = PLAYERS.map(({ playerId, nickname, team, role }, i) => {
@@ -1002,27 +1005,10 @@ const SITE = {
   },
   registrations: () => Promise.resolve(REGISTERED),
   leaderboard: { seasonName: 'Saison 3', entries, teamColors: LEAGUE_TEAMS },
-  album: {
-    seasons: [ALBUM_SEASON, { ...ALBUM_SEASON, seasonId: 's-2', name: 'Saison 2', closed: true }],
-    season: ALBUM_SEASON,
-    players: entries,
-    teamColors: LEAGUE_TEAMS,
-    rewards: [
-      { kind: 'seasonChampion', playerId: 'p-PHA-0' },
-      { kind: 'mostImproved', playerId: 'p-lanterne', ratingBefore: 61, ratingAfter: 80 },
-      { kind: 'breakthrough', playerId: 'p-PHA-2' },
-      { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
-      { kind: 'bestDuo', playerIds: ['p-PHA-0', 'p-lanterne'], games: 6, wins: 5 },
-    ],
-    winners: new Map([
-      ...entries.map((e) => [e.playerId, { nickname: e.nickname, archived: false }] as const),
-      ['p-epave', { nickname: 'Épave', archived: false }],
-    ]),
-  },
   // La révélation n'en a aucun : sa carte reste propre.
   seasonCardDetails: {
-    's-3/p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], badges: ON_CARD },
-    's-3/p-lanterne': { champions: ['Thresh', 'Leona'], badges: ON_CARD },
+    's-2/p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], badges: ON_CARD },
+    's-2/p-lanterne': { champions: ['Thresh', 'Leona'], badges: ON_CARD },
   },
   reviews: {
     's-3/p-lanterne': {
@@ -1408,6 +1394,53 @@ const SITE = {
   },
   recapEditions: { 'r-1': 'e-1', 'r-premiere': 'e-premiere' },
 } satisfies SiteData;
+
+const SEASON_3_PAGE: SeasonPageData = {
+  seasons: [SHOWN_SEASON, SEASON_2],
+  season: SHOWN_SEASON,
+  players: entries,
+  events: { played: 3, games: 40, next: 'Tournoi de Noël' },
+  previous: null,
+  teamColors: LEAGUE_TEAMS,
+  rewards: [
+    { kind: 'seasonChampion', playerId: 'p-PHA-0' },
+    { kind: 'mostImproved', playerId: 'p-lanterne', ratingBefore: 61, ratingAfter: 80 },
+    { kind: 'breakthrough', playerId: 'p-PHA-2' },
+    { kind: 'mostEventMvps', playerId: 'p-epave', titles: 2 },
+    { kind: 'bestDuo', playerIds: ['p-PHA-0', 'p-lanterne'], games: 6, wins: 5 },
+  ],
+  winners: new Map([
+    ...entries.map((e) => [e.playerId, { nickname: e.nickname, archived: false }] as const),
+    ['p-epave', { nickname: 'Épave', archived: false }],
+  ]),
+};
+
+const SEASON_4: SeasonSummary = {
+  ...SHOWN_SEASON,
+  seasonId: 's-4',
+  name: 'Saison 4',
+  plannedEndDate: null,
+};
+
+/** La page de chaque saison : en cours, close avec un archivé depuis, et sans match. */
+export const DEMO_SEASONS: Readonly<Record<string, SeasonPageData>> = {
+  's-3': SEASON_3_PAGE,
+  's-2': {
+    ...SEASON_3_PAGE,
+    season: SEASON_2,
+    players: entries.map((e) => (e.nickname === 'Misaine' ? { ...e, archived: true } : e)),
+    events: { played: 4, games: 63, next: null },
+  },
+  's-4': {
+    ...SEASON_3_PAGE,
+    seasons: [SEASON_4, { ...SHOWN_SEASON, closed: true }, SEASON_2],
+    season: SEASON_4,
+    players: [],
+    events: { played: 0, games: 0, next: 'ArrakIn House #6' },
+    rewards: [],
+    previous: { season: { ...SHOWN_SEASON, closed: true }, players: entries },
+  },
+};
 
 const { editions: EDITIONS } = SITE;
 const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne');

@@ -4,10 +4,10 @@ import { loadLiveStatus } from './live-status.ts';
 import { supabaseConfig } from './supabase-config.ts';
 import { loadHome } from './supabase/home.ts';
 import {
-  loadAlbum,
   loadSeasonCardDetails,
   loadGallery,
   loadLeaderboard,
+  loadSeasonPage,
   loadSeasonReview,
 } from './supabase/season.ts';
 import { loadPlayerPhotos } from './supabase/photos.ts';
@@ -33,7 +33,7 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadLiveStatus: () => loadLiveStatus(config),
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
-    loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
+    loadSeasonPage: (seasonId) => loadSeasonPage(client, organizationSlug, seasonId),
     loadSeasonCardDetails: (seasonId, playerIds) =>
       loadSeasonCardDetails(client, seasonId, playerIds),
     loadSeasonReview: (seasonId, playerId) => loadSeasonReview(client, seasonId, playerId),

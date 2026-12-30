@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { BottomBar } from './shared/components/BottomBar.tsx';
 import { ErrorBoundary } from './shared/components/ErrorBoundary.tsx';
 import { Footer } from './shared/components/Footer.tsx';
@@ -15,7 +15,6 @@ import { MatchCorrectionPage } from './features/admin/MatchCorrectionPage.tsx';
 import { MatchEntryPage } from './features/admin/MatchEntryPage.tsx';
 import { ProfilesPage } from './features/admin/ProfilesPage.tsx';
 import { TeamsPage } from './features/admin/TeamsPage.tsx';
-import { AlbumPage } from './features/album/AlbumPage.tsx';
 import { AccountArea } from './features/auth/AccountArea.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { CommentatorSheetPage } from './features/commentator-sheet/CommentatorSheetPage.tsx';
@@ -24,11 +23,11 @@ import { EditionsPage } from './features/editions/EditionsPage.tsx';
 import { GalleryPage } from './features/gallery/GalleryPage.tsx';
 import { HomePage } from './features/home/HomePage.tsx';
 import { HowItWorksPage } from './features/how-it-works/HowItWorksPage.tsx';
-import { LeaderboardPage } from './features/leaderboard/LeaderboardPage.tsx';
 import { NotFoundPage } from './features/not-found/NotFoundPage.tsx';
 import { PatchNotesPage } from './features/patch-notes/PatchNotesPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
 import { RecapPage } from './features/recap/RecapPage.tsx';
+import { SeasonPage } from './features/season/SeasonPage.tsx';
 import { TeamPage } from './features/team/TeamPage.tsx';
 
 /** Le site : ses barres, la page de l'adresse et le pied de page. Adresses de la v1. */
@@ -67,7 +66,8 @@ export function App() {
         <ErrorBoundary resetKey={pathname}>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/seasons" element={<SeasonPage />} />
+            <Route path="/seasons/:seasonId" element={<SeasonPage />} />
             <Route path="/players" element={<GalleryPage />} />
             <Route path="/player/:id" element={<PlayerPage />} />
             <Route path="/team/:id" element={<TeamPage />} />
@@ -75,8 +75,10 @@ export function App() {
             <Route path="/event/:id" element={<EditionPage />} />
             <Route path="/event/:id/sheet/:teamA/:teamB" element={<CommentatorSheetPage />} />
             <Route path="/recap/:id" element={<RecapPage />} />
-            <Route path="/album" element={<AlbumPage />} />
-            <Route path="/album/:seasonId" element={<AlbumPage />} />
+            {/* Les adresses d'avant la page Saisons : des liens partagés y mènent encore. */}
+            <Route path="/leaderboard" element={<ToSeason />} />
+            <Route path="/album" element={<ToSeason />} />
+            <Route path="/album/:seasonId" element={<ToSeason />} />
             <Route path="/patch-notes" element={<PatchNotesPage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -100,5 +102,14 @@ export function App() {
       <Footer />
       <BottomBar />
     </div>
+  );
+}
+
+/** Mène à la même saison, avec le rôle et le tri de l'ancien lien. */
+function ToSeason() {
+  const { seasonId } = useParams();
+  const { search } = useLocation();
+  return (
+    <Navigate to={`/seasons${seasonId === undefined ? '' : `/${seasonId}`}${search}`} replace />
   );
 }

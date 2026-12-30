@@ -229,7 +229,7 @@ function TopThree({
         ))}
       </ol>
       <h2>
-        <Link to="/leaderboard">
+        <Link to="/seasons">
           {t('home.top3')} <span aria-hidden="true">→</span>
         </Link>
       </h2>
@@ -278,7 +278,7 @@ function Agenda({
               : t(seasonEndsIn === 1 ? 'home.seasonEnd.one' : 'home.seasonEnd.other', {
                   n: seasonEndsIn,
                 })}
-            <Link to="/album">{t('home.seasonEnd.album')}</Link>
+            <Link to="/seasons">{t('home.seasonEnd.season')}</Link>
           </p>
         )}
       </Block>

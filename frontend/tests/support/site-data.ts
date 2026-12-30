@@ -8,7 +8,6 @@ import {
 } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
-import type { AlbumData, PlayerSeasonReview } from '#src/features/album/album.ts';
 import type {
   CommentatorSheetData,
   SheetPageTeam,
@@ -21,6 +20,11 @@ import type { CardDetails, SeasonCardDetails } from '#src/shared/components/Play
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
+import type {
+  PlayerSeasonReview,
+  SeasonPageData,
+  SeasonSummary,
+} from '#src/features/season/season.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
 import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
@@ -476,9 +480,9 @@ export interface SiteData {
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** L'édition de chaque récap, par identifiant de publication. */
   readonly recapEditions?: Readonly<Record<string, string>> | 'fails';
-  /** L'album rendu pour toute saison ; par défaut, aucune saison. */
-  readonly album?: AlbumData | 'fails';
-  /** Ce que montrent les cartes de l'album, par `saison/joueur`. */
+  /** La page rendue pour toute saison ; par défaut, aucune saison. */
+  readonly seasonPage?: SeasonPageData | 'fails';
+  /** Ce que montrent les cartes d'une saison close, par `saison/joueur`. */
   readonly seasonCardDetails?: Readonly<Record<string, SeasonCardDetails>> | 'fails';
   /** Les bilans de saison, par `saison/joueur`. */
   readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
@@ -492,19 +496,30 @@ export interface SiteData {
   readonly admin?: AdminSource;
 }
 
-const NO_ALBUM: AlbumData = {
+const NO_SEASON_PAGE: SeasonPageData = {
   seasons: [],
   season: null,
   players: [],
   teamColors: [],
+  events: null,
   rewards: [],
   winners: new Map(),
+  previous: null,
 };
 
-/** L'album de la saison 2, close, sans carte ni récompense. */
-export const anAlbum = (overrides: Partial<AlbumData> = {}): AlbumData => {
-  const season = { seasonId: 's-2', name: 'Saison 2', closed: true, plannedEndDate: null };
-  return { ...NO_ALBUM, seasons: [season], season, ...overrides };
+/** Une saison close, la 2. */
+export const SEASON_2: SeasonSummary = {
+  seasonId: 's-2',
+  name: 'Saison 2',
+  closed: true,
+  plannedEndDate: null,
+  oneRewardEach: true,
+};
+
+/** La page de la saison 2, close, sans joueur ni récompense. */
+export const aSeasonPage = (overrides: Partial<SeasonPageData> = {}): SeasonPageData => {
+  const season = SEASON_2;
+  return { ...NO_SEASON_PAGE, seasons: [season], season, ...overrides };
 };
 
 export const NOBODY: AuthSource = {
@@ -592,7 +607,7 @@ export function inMemorySource({
   sheets = {},
   registrations = () => Promise.resolve([]),
   recapEditions = {},
-  album = NO_ALBUM,
+  seasonPage = NO_SEASON_PAGE,
   seasonCardDetails = {},
   reviews = {},
   patchNotes = [],
@@ -621,7 +636,7 @@ export function inMemorySource({
     loadLiveStatus: () => Promise.resolve([]),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
-    loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
+    loadSeasonPage: () => (seasonPage === 'fails' ? fails() : Promise.resolve(seasonPage)),
     loadSeasonCardDetails: (seasonId, ids) =>
       seasonCardDetails === 'fails'
         ? fails()

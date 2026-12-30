@@ -1,6 +1,5 @@
 import type { LeaderboardPlayer, RecentForm, Tier } from '@arrakis/backend/domain';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
-import { ratingDelta } from '../../shared/rating-delta.ts';
 
 /**
  * Un joueur du classement, tel que la base le donne (vue `leaderboard_view`).
@@ -22,12 +21,4 @@ export interface LeaderboardData {
   readonly entries: readonly LeaderboardEntry[];
   /** Les équipes permanentes ; aucune si leur lecture a échoué. */
   readonly teamColors: readonly TeamWithColor[];
-}
-
-/** Les trois joueurs dont la note a le plus monté ; à égalité, l'ordre reçu (celui du classement). */
-export function biggestGains(ranked: readonly LeaderboardEntry[]): readonly LeaderboardEntry[] {
-  return ranked
-    .filter((entry) => ratingDelta(entry) > 0)
-    .sort((a, b) => ratingDelta(b) - ratingDelta(a))
-    .slice(0, 3);
 }

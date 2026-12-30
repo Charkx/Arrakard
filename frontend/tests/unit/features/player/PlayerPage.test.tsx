@@ -10,6 +10,7 @@ import {
   anUpcomingInhouse,
   aPatchNote,
   aProfile,
+  aSeasonPage,
   goBack,
   openSite,
 } from '#support/render.tsx';
@@ -46,16 +47,14 @@ const lanterne = { profile: aProfile(), matches: [aMatch()] };
 
 describe('le profil d’un joueur', () => {
   it('s’ouvre depuis le classement, à l’adresse de la v1', async () => {
-    openSite('/leaderboard', {
-      leaderboard: {
-        seasonName: 'Saison 3',
-        entries: [anEntry({ playerId: 'p-lanterne' })],
-        teamColors: [],
-      },
+    openSite('/seasons', {
+      seasonPage: aSeasonPage({ players: [anEntry({ playerId: 'p-lanterne' })] }),
       players: { 'p-lanterne': lanterne },
     });
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Lanterne' }));
+    fireEvent.click(
+      within(await screen.findByRole('table')).getByRole('link', { name: 'Lanterne' }),
+    );
 
     expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne');
     expect(await screen.findByRole('heading', { level: 1, name: 'Lanterne' })).toBeDefined();

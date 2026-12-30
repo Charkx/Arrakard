@@ -1,16 +1,21 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lazyAuthSource, type AuthSource, type MyCard } from '#src/data/auth-source.ts';
-import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '#src/features/album/album.ts';
-import { anAlbum, anEntry, NOBODY, openSite, type SiteData } from '#support/render.tsx';
+import type {
+  PlayerSeasonReview,
+  SeasonPageData,
+  SeasonSummary,
+} from '#src/features/season/season.ts';
+import {
+  anEntry,
+  aSeasonPage,
+  NOBODY,
+  openSite,
+  SEASON_2,
+  type SiteData,
+} from '#support/render.tsx';
 
-const SEASON_2: AlbumSeason = {
-  seasonId: 's-2',
-  name: 'Saison 2',
-  closed: true,
-  plannedEndDate: null,
-};
-const SEASON_3: AlbumSeason = { ...SEASON_2, seasonId: 's-3', name: 'Saison 3', closed: false };
+const SEASON_3: SeasonSummary = { ...SEASON_2, seasonId: 's-3', name: 'Saison 3', closed: false };
 
 const LANTERNE = anEntry({ playerId: 'p-1', nickname: 'Lanterne', rating: 91, tier: 'elite' });
 const HAUBAN = anEntry({ playerId: 'p-2', nickname: 'Hauban', rating: 77, editionsPlayed: 5 });
@@ -20,8 +25,8 @@ const WINNERS = new Map([
   ['p-2', { nickname: 'Hauban', archived: false }],
 ]);
 
-const openAlbum = (album: Partial<AlbumData>, address = '/album') =>
-  openSite(address, { album: anAlbum(album) });
+const openSeason = (page: Partial<SeasonPageData>, address = '/seasons') =>
+  openSite(address, { seasonPage: aSeasonPage(page) });
 
 /** Le bloc de la récompense de ce nom. */
 const reward = async (name: string) => {
@@ -44,152 +49,268 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-describe('la saison de l’album', () => {
-  it('nomme la saison close et montre ses cartes figées', async () => {
-    openAlbum({ players: [HAUBAN, LANTERNE] });
+/** Le texte d'une zone, avec des espaces simples. */
+const textOf = (element: Element) => element.textContent.replace(/\s/g, ' ');
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Album : Saison 2' }),
-    ).toBeDefined();
-    const cards = screen.getByRole('list', { name: 'Les cartes figées' });
-    expect(
-      within(cards)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Lanterne', 'Hauban']);
+describe('le bandeau d’une saison', () => {
+  const banner = async (name: string) => {
+    const title = await screen.findByRole('heading', { level: 1, name });
+    const header = title.closest('header');
+    if (header === null) throw new Error('Le titre n’est pas dans un bandeau.');
+    return header;
+  };
+
+  it('d’une saison close, dit qui la termine en tête', async () => {
+    openSeason({ players: [HAUBAN, LANTERNE], events: { played: 4, games: 63, next: null } });
+
+    const text = textOf(await banner('Saison 2'));
+    expect(text).toContain('Saison terminée, cartes figées');
+    expect(text).toContain('4 événements et 63 parties. Lanterne termine en tête avec 91.');
+    expect(text).toContain('Joueurs2');
+    expect(text).toContain('Parties63');
+    expect(text).not.toContain('se clôt');
   });
 
-  it('garde la carte d’un joueur archivé depuis, sans lien vers sa page retirée', async () => {
-    openAlbum({ players: [{ ...HAUBAN, archived: true }] });
-
-    const cards = await screen.findByRole('list', { name: 'Les cartes figées' });
-    expect(within(cards).getByText('Hauban')).toBeDefined();
-    expect(within(cards).queryByRole('link')).toBeNull();
-  });
-
-  it('marque la saison en cours comme un aperçu, avec sa fin prévue', async () => {
+  it('d’une saison en cours, dit qui mène et quand elle se clôt', async () => {
     const season = { ...SEASON_3, plannedEndDate: '2027-01-04' };
-    openAlbum({ seasons: [season, SEASON_2], season });
+    openSeason({ season, players: [LANTERNE], events: { played: 1, games: 1, next: null } });
 
-    expect(
-      await screen.findByText(/Aperçu : la saison se clôt le 4 janvier 2027, dans 11 jours\./),
-    ).toBeDefined();
-    expect(screen.queryByText(/Aucune saison n’est encore close/)).toBeNull();
+    const text = textOf(await banner('Saison 3'));
+    expect(text).toContain('Saison en cours');
+    expect(text).toContain(
+      '1 événement et 1 partie. Lanterne mène avec 91. La saison se clôt le 4 janvier 2027.',
+    );
   });
 
-  it('dit que la saison est en cours quand sa fin n’est pas prévue', async () => {
-    openAlbum({ seasons: [SEASON_3], season: SEASON_3 });
+  it('n’annonce ni une clôture dépassée, ni un meneur quand personne n’est classé', async () => {
+    const season = { ...SEASON_3, plannedEndDate: '2026-12-01' };
+    openSeason({
+      season,
+      players: [{ ...LANTERNE, games: 4 }],
+      events: { played: 1, games: 4, next: null },
+    });
 
-    expect(await screen.findByText(/Aperçu : la saison est en cours\./)).toBeDefined();
+    const text = textOf(await banner('Saison 3'));
+    expect(text).toContain('1 événement et 4 parties.');
+    expect(text).not.toMatch(/mène|se clôt/);
   });
 
-  it('dit qu’aucune saison n’est encore close', async () => {
-    openAlbum({ seasons: [SEASON_3], season: SEASON_3 });
+  it('se passe de ses chiffres quand les événements ne se lisent pas', async () => {
+    openSeason({ players: [LANTERNE], events: null });
 
-    expect(await screen.findByText(/Aucune saison n’est encore close\./)).toBeDefined();
+    const text = textOf(await banner('Saison 2'));
+    expect(text).toContain('Lanterne termine en tête avec 91.');
+    expect(text).not.toContain('Parties');
   });
 
-  it('marque, dans la liste des saisons, celle qui est ouverte', async () => {
-    openAlbum({ seasons: [SEASON_3, SEASON_2], season: SEASON_2 }, '/album/s-2');
+  it('montre les joueurs de la saison ; au-delà de 24, il compte les autres', async () => {
+    openSeason({
+      players: Array.from({ length: 30 }, (_, i) =>
+        anEntry({ playerId: `p-${String(i)}`, nickname: `Joueur ${String(i)}`, archived: i === 0 }),
+      ),
+    });
 
-    const seasons = await screen.findByRole('navigation', { name: 'Saisons' });
-    const links = within(seasons).getAllByRole('link');
+    const crowd = within(await banner('Saison 2')).getByRole('list', { name: 'Joueurs' });
+    // Un archivé garde sa place, sans lien.
+    expect(within(crowd).getAllByRole('link')).toHaveLength(23);
+    expect(textOf(crowd)).toMatch(/\+6 autres$/);
+  });
+});
+
+describe('les adresses des saisons', () => {
+  const seasons = [SEASON_3, SEASON_2];
+
+  it('marque la saison ouverte et mène aux autres', async () => {
+    openSeason({ seasons, season: SEASON_2, players: [LANTERNE] }, '/seasons/s-2');
+
+    const nav = await screen.findByRole('navigation', { name: 'Saisons' });
+    const links = within(nav).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('aria-current')])).toEqual([
       ['Saison 3', null],
       ['Saison 2', 'page'],
     ]);
+
+    fireEvent.click(within(nav).getByRole('link', { name: 'Saison 3' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/seasons/s-3');
   });
 
-  it('mène aux autres saisons', async () => {
-    openAlbum({ seasons: [SEASON_3, SEASON_2], season: SEASON_2 }, '/album/s-2');
+  it.each([
+    ['/leaderboard', '/seasons', null],
+    ['/leaderboard?role=SUP&sort=kda', '/seasons?role=SUP&sort=kda', null],
+    ['/album', '/seasons', null],
+    ['/album/s-2', '/seasons/s-2', 's-2'],
+  ])('l’ancienne adresse %s mène à %s', async (old, address, seasonId) => {
+    const loadSeasonPage = vi.fn(() => Promise.resolve(aSeasonPage()));
+    openSite(old, { source: { loadSeasonPage } });
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Saison 3' }));
-
-    expect(screen.getByTestId('address').textContent).toBe('/album/s-3');
-  });
-
-  it('demande la saison de l’adresse', async () => {
-    const loadAlbum = vi.fn(() => Promise.resolve(anAlbum()));
-    openSite('/album/s-2', { source: { loadAlbum } });
-
-    await screen.findByRole('heading', { level: 1, name: 'Album : Saison 2' });
-    expect(loadAlbum).toHaveBeenCalledWith('s-2');
+    await screen.findByRole('heading', { level: 1, name: 'Saison 2' });
+    expect(screen.getByTestId('address').textContent).toBe(address);
+    expect(loadSeasonPage).toHaveBeenCalledWith(seasonId);
   });
 
   it('dit qu’une saison inconnue est introuvable, et garde la liste', async () => {
-    openAlbum({ season: null }, '/album/inconnue');
+    openSeason({ season: null }, '/seasons/inconnue');
 
     expect(await screen.findByText('Saison introuvable')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Saison 2' })).toBeDefined();
   });
 
   it('dit qu’il n’y a encore aucune saison', async () => {
-    openAlbum({ seasons: [], season: null });
+    openSeason({ seasons: [], season: null });
 
     expect(await screen.findByText('Aucune saison pour l’instant')).toBeDefined();
   });
 
-  it('dit qu’une saison n’a pas de carte', async () => {
-    openAlbum({});
+  it('dit qu’elle n’a pas pu être chargée', async () => {
+    openSite('/seasons', { seasonPage: 'fails' });
 
-    expect(await screen.findByText(/Aucune carte pour cette saison/)).toBeDefined();
-  });
-
-  it('dit qu’il n’a pas pu être chargé', async () => {
-    openSite('/album', { album: 'fails' });
-
-    expect((await screen.findByRole('alert')).textContent).toContain('L’album n’a pas pu être');
+    expect((await screen.findByRole('alert')).textContent).toContain('La saison n’a pas pu être');
   });
 });
 
-describe('les récompenses de l’album', () => {
-  const rewarded = (...rewards: NonNullable<AlbumData['rewards']>) => ({
+describe('une saison sans match', () => {
+  const previous = {
+    season: SEASON_2,
+    players: [
+      LANTERNE,
+      HAUBAN,
+      anEntry({ playerId: 'p-3', nickname: 'Misaine', rating: 60 }),
+      anEntry({ playerId: 'p-4', nickname: 'Vigie', rating: 50 }),
+    ],
+  };
+  const start = (page: Partial<SeasonPageData> = {}) =>
+    openSeason({
+      seasons: [SEASON_3, SEASON_2],
+      season: SEASON_3,
+      events: { played: 0, games: 0, next: 'ArrakIn House #6' },
+      previous,
+      ...page,
+    });
+
+  it('annonce l’événement qui ouvrira le classement et renvoie au podium d’avant', async () => {
+    start();
+
+    expect(
+      await screen.findByText('Le classement s’ouvre après « ArrakIn House #6 »'),
+    ).toBeDefined();
+    const podium = screen.getByRole('list', { name: 'Podium : Saison 2' });
+    expect(
+      within(podium)
+        .getAllByRole('listitem')
+        .map((place) => place.querySelector('.pch-nm')?.textContent),
+    ).toEqual(['Lanterne', 'Hauban', 'Misaine']);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Classement final : Saison 2' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/seasons/s-2');
+  });
+
+  it('ne montre ni classement, ni bilan, ni récompense', async () => {
+    start();
+
+    await screen.findByText(/Le classement s’ouvre/);
+    expect(screen.queryByRole('group', { name: 'Rôle' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: /récompenses/ })).toBeNull();
+    expect(screen.queryByText(/bilan/)).toBeNull();
+  });
+
+  it('sans événement annoncé ni saison d’avant, le dit simplement', async () => {
+    start({ events: null, previous: null, seasons: [SEASON_3] });
+
+    expect(await screen.findByText('Le classement s’ouvre au premier événement')).toBeDefined();
+    expect(screen.queryByRole('list', { name: /Podium/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Classement final/ })).toBeNull();
+  });
+
+  it('close, dit qu’elle n’a pas de carte', async () => {
+    openSeason({});
+
+    expect(await screen.findByText(/Aucune carte pour cette saison/)).toBeDefined();
+  });
+});
+
+describe('les récompenses d’une saison', () => {
+  const rewarded = (...rewards: NonNullable<SeasonPageData['rewards']>) => ({
     players: [LANTERNE, HAUBAN],
     winners: WINNERS,
     rewards,
   });
 
   it('montre la note finale du champion', async () => {
-    openAlbum(rewarded({ kind: 'seasonChampion', playerId: 'p-1' }));
+    openSeason(rewarded({ kind: 'seasonChampion', playerId: 'p-1' }));
 
     const champion = await reward('Champion de la saison');
-    expect(champion.getByText('Note finale 91')).toBeDefined();
+    expect(champion.getByText('91 après 10 parties')).toBeDefined();
     expect(champion.getByRole('link').getAttribute('href')).toBe('/player/p-1');
   });
 
-  it('parle de note actuelle tant que la saison est en cours', async () => {
-    openAlbum({
+  it('les range comme la maquette : Champion, Progression, MVP, puis Révélation', async () => {
+    openSeason(
+      rewarded(
+        { kind: 'seasonChampion', playerId: 'p-1' },
+        { kind: 'mostImproved', playerId: 'p-2', ratingBefore: 59, ratingAfter: 77 },
+        { kind: 'breakthrough', playerId: 'p-2' },
+        { kind: 'mostEventMvps', playerId: 'p-2', titles: 1 },
+      ),
+    );
+
+    await reward('Révélation');
+    expect(screen.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual([
+      'Champion de la saison',
+      'Meilleure progression',
+      'MVP',
+      'Révélation',
+    ]);
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('dit « une seule par personne » si la saison suit cette règle : %s', async (one, count) => {
+    openSeason({
       ...rewarded({ kind: 'seasonChampion', playerId: 'p-1' }),
-      seasons: [SEASON_3],
+      season: { ...SEASON_2, oneRewardEach: one },
+    });
+
+    await reward('Champion de la saison');
+    expect(screen.queryAllByText(/^Une seule par personne/)).toHaveLength(count);
+  });
+
+  it('les annonce « pour l’instant » tant que la saison est en cours', async () => {
+    openSeason({
+      ...rewarded({ kind: 'seasonChampion', playerId: 'p-1' }),
       season: SEASON_3,
     });
 
-    expect((await reward('Champion de la saison')).getByText('Note actuelle 91')).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { name: 'Les récompenses, pour l’instant' }),
+    ).toBeDefined();
   });
 
   it('montre le chemin de la meilleure progression', async () => {
-    openAlbum(
+    openSeason(
       rewarded({ kind: 'mostImproved', playerId: 'p-2', ratingBefore: 59, ratingAfter: 77 }),
     );
 
-    expect((await reward('Meilleure progression')).getByText('59 → 77')).toBeDefined();
+    expect((await reward('Meilleure progression')).getByText('de 59 à 77')).toBeDefined();
   });
 
-  it('montre la note et les éditions de la révélation', async () => {
-    openAlbum(rewarded({ kind: 'breakthrough', playerId: 'p-2' }));
+  it('montre la note de la révélation', async () => {
+    openSeason(rewarded({ kind: 'breakthrough', playerId: 'p-2' }));
 
-    expect((await reward('Révélation')).getByText('77 en 5 éditions')).toBeDefined();
+    expect((await reward('Révélation')).getByText('77 pour sa première saison')).toBeDefined();
   });
 
   it('montre les parties de Fidélité', async () => {
-    openAlbum(rewarded({ kind: 'mostGames', playerId: 'p-2' }));
+    openSeason(rewarded({ kind: 'mostGames', playerId: 'p-2' }));
 
     // Sur sa carte, et sous elle.
     expect((await reward('Fidélité')).getAllByText('10 parties')).toHaveLength(2);
   });
 
   it('nomme un MVP qui n’a pas de note de saison', async () => {
-    openAlbum({
+    openSeason({
       ...rewarded({ kind: 'mostEventMvps', playerId: 'p-9', titles: 3 }),
       winners: new Map([['p-9', { nickname: 'Vigie', archived: false }]]),
     });
@@ -203,7 +324,7 @@ describe('les récompenses de l’album', () => {
     ['avec sa carte', 'p-2'],
     ['sans carte', 'p-9'],
   ])('nomme un gagnant archivé %s, sans lien vers sa page retirée', async (_case, playerId) => {
-    openAlbum({
+    openSeason({
       players: [{ ...HAUBAN, archived: true }],
       winners: new Map([[playerId, { nickname: 'Hauban', archived: true }]]),
       rewards: [{ kind: 'mostEventMvps', playerId, titles: 3 }],
@@ -215,7 +336,7 @@ describe('les récompenses de l’album', () => {
   });
 
   it('montre les deux joueurs du duo et leur bilan ensemble', async () => {
-    openAlbum(rewarded({ kind: 'bestDuo', playerIds: ['p-1', 'p-2'], games: 6, wins: 5 }));
+    openSeason(rewarded({ kind: 'bestDuo', playerIds: ['p-1', 'p-2'], games: 6, wins: 5 }));
 
     const duo = await screen.findByRole('list', { name: 'Meilleur duo' });
     expect(
@@ -227,7 +348,7 @@ describe('les récompenses de l’album', () => {
   });
 
   it('ne montre pas une récompense que personne n’a gagnée', async () => {
-    openAlbum(rewarded({ kind: 'seasonChampion', playerId: 'p-1' }));
+    openSeason(rewarded({ kind: 'seasonChampion', playerId: 'p-1' }));
 
     await reward('Champion de la saison');
     expect(screen.queryByRole('heading', { name: 'Révélation' })).toBeNull();
@@ -235,15 +356,15 @@ describe('les récompenses de l’album', () => {
   });
 
   it('dit qu’il n’y en a aucune', async () => {
-    openAlbum(rewarded());
+    openSeason({ ...rewarded() });
 
     expect(await screen.findByText('Aucune récompense à montrer pour cette saison.')).toBeDefined();
   });
 
   it('dit qu’elles n’ont pas pu être lues, sans emporter les cartes', async () => {
-    openAlbum({ players: [LANTERNE], rewards: null });
+    openSeason({ players: [LANTERNE], rewards: null });
 
-    expect(await screen.findByRole('link', { name: 'Lanterne' })).toBeDefined();
+    expect(await screen.findByRole('table')).toBeDefined();
     expect(
       screen.getByText('Les récompenses ne sont pas disponibles pour l’instant.'),
     ).toBeDefined();
@@ -258,9 +379,9 @@ const championsIn = (part: Element) =>
 /** Laisse finir ce que la page lit encore. */
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve)));
 
-describe('les champions des cartes de l’album', () => {
+describe('les champions des cartes d’une saison', () => {
   // Hauban a gagné deux récompenses : la même carte, deux fois.
-  const album = anAlbum({
+  const page = aSeasonPage({
     players: [LANTERNE, HAUBAN],
     rewards: [
       { kind: 'seasonChampion', playerId: 'p-1' },
@@ -277,8 +398,8 @@ describe('les champions des cartes de l’album', () => {
   };
 
   it('sont ceux de la saison close, pas ceux d’aujourd’hui', async () => {
-    openSite('/album', {
-      album,
+    openSite('/seasons', {
+      seasonPage: page,
       seasonCardDetails: {
         's-2/p-1': { champions: ['Ornn', 'Gnar', 'Ashe'] },
         's-2/p-2': { champions: ['Lux'] },
@@ -295,8 +416,8 @@ describe('les champions des cartes de l’album', () => {
   });
 
   it('viennent sans le titre ni le fond que le joueur a choisis aujourd’hui', async () => {
-    openSite('/album', {
-      album,
+    openSite('/seasons', {
+      seasonPage: page,
       seasonCardDetails: { 's-2/p-1': { champions: ['Ornn'] } },
       cardDetails: { 'p-1': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
     });
@@ -310,8 +431,8 @@ describe('les champions des cartes de l’album', () => {
     expect(card.hasAttribute('data-background')).toBe(false);
   });
 
-  it('portent la saison de l’album', async () => {
-    openSite('/album', { album });
+  it('portent la saison de la page', async () => {
+    openSite('/seasons', { seasonPage: page });
 
     const card = await cardOf('Champion de la saison');
 
@@ -319,7 +440,7 @@ describe('les champions des cartes de l’album', () => {
   });
 
   it('ne laissent ni icône ni place vide sur la carte d’un joueur sans champion', async () => {
-    openSite('/album', { album });
+    openSite('/seasons', { seasonPage: page });
 
     const card = await cardOf('Champion de la saison');
     await waitFor(() => {
@@ -330,7 +451,7 @@ describe('les champions des cartes de l’album', () => {
   });
 
   it('manquent sans bruit quand leur lecture échoue', async () => {
-    openSite('/album', { album, seasonCardDetails: 'fails' });
+    openSite('/seasons', { seasonPage: page, seasonCardDetails: 'fails' });
 
     const card = await cardOf('Champion de la saison');
     await settled();
@@ -367,10 +488,10 @@ describe('le bilan de saison du joueur connecté', () => {
   const THEO_ACCOUNT = signedIn(() =>
     Promise.resolve<MyCard>({ playerId: 'p-9', nickname: 'Théo', seasonRating: null }),
   );
-  const openReview = (site: SiteData & { readonly season?: AlbumSeason } = {}) => {
+  const openReview = (site: SiteData & { readonly season?: SeasonSummary } = {}) => {
     const { season = SEASON_2, ...data } = site;
-    return openSite('/album', {
-      album: anAlbum({ season, players: [LANTERNE, THEO] }),
+    return openSite('/seasons', {
+      seasonPage: aSeasonPage({ season, players: [LANTERNE, THEO] }),
       auth: THEO_ACCOUNT,
       reviews: { [`${season.seasonId}/p-9`]: REVIEW },
       ...data,
@@ -480,7 +601,7 @@ describe('le bilan de saison du joueur connecté', () => {
   });
 
   it('dit à qui n’a pas joué la saison qu’il n’a pas de bilan', async () => {
-    openReview({ album: anAlbum({ players: [LANTERNE] }) });
+    openReview({ seasonPage: aSeasonPage({ players: [LANTERNE] }) });
 
     expect(
       (await review()).getByText(/^Tu n’as pas de bilan : tu n’as joué aucune partie/),
@@ -488,7 +609,7 @@ describe('le bilan de saison du joueur connecté', () => {
   });
 
   it('dit pendant la saison qu’il n’a pas encore de bilan', async () => {
-    openReview({ album: anAlbum({ season: SEASON_3, players: [LANTERNE] }) });
+    openReview({ seasonPage: aSeasonPage({ season: SEASON_3, players: [LANTERNE] }) });
 
     expect((await review()).getByText(/^Tu n’as pas encore de bilan/)).toBeDefined();
   });
@@ -499,7 +620,7 @@ describe('le bilan de saison du joueur connecté', () => {
 
     await screen.findByRole('heading', { name: 'Les récompenses' });
     await vi.waitFor(() => {
-      expect(container.querySelector('.album-review')).toBeNull();
+      expect(container.querySelector('.season-review')).toBeNull();
     });
     expect(container.textContent).not.toMatch(/ton bilan de saison/i);
   });
@@ -546,18 +667,18 @@ describe('le bilan de saison du joueur connecté', () => {
 
     await screen.findByRole('heading', { name: 'Les récompenses' });
     await vi.waitFor(() => {
-      expect(container.querySelector('.album-review')).toBeNull();
+      expect(container.querySelector('.season-review')).toBeNull();
     });
   });
 
-  it('mène à la connexion, et retient l’album', async () => {
+  it('mène à la connexion, et retient la saison', async () => {
     const signIn = vi.fn(() => Promise.resolve());
     openReview({ auth: { ...NOBODY, signIn } });
 
     fireEvent.click(await signInButton());
 
     expect(signIn).toHaveBeenCalledOnce();
-    expect(sessionStorage.getItem('arrakis_return')).toBe('/album');
+    expect(sessionStorage.getItem('arrakis_return')).toBe('/seasons');
   });
 
   it('dit que la connexion a échoué', async () => {
@@ -573,6 +694,6 @@ describe('le bilan de saison du joueur connecté', () => {
     const { container } = openReview({ auth: signedIn(() => new Promise(() => undefined)) });
 
     await screen.findByRole('heading', { name: 'Les récompenses' });
-    expect(container.querySelector('.album-review .ak-empty-block')).not.toBeNull();
+    expect(container.querySelector('.season-review .ak-empty-block')).not.toBeNull();
   });
 });

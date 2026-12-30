@@ -1,5 +1,5 @@
 import { SEASON_REWARD_KINDS } from '@arrakis/backend/domain';
-import type { AlbumReward, RewardWinner } from '../../../features/album/album.ts';
+import type { RewardWinner, ShownReward } from '../../../features/season/season.ts';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 
 /** Une ligne de la table `season_rewards` (migration 20261224190000_season_rewards.sql). */
@@ -19,13 +19,13 @@ type SeasonRewardRow = { readonly player_id: string } & (
     }
 );
 
-/** Les récompenses d'une saison, dans l'ordre de l'album, et leurs gagnants. */
+/** Les récompenses d'une saison, dans l'ordre du domaine, et leurs gagnants. */
 export async function loadRewards(
   client: PostgrestClient,
   organization: string,
   seasonId: string,
 ): Promise<{
-  readonly rewards: readonly AlbumReward[];
+  readonly rewards: readonly ShownReward[];
   readonly winners: ReadonlyMap<string, RewardWinner>;
 }> {
   const rows = await client
@@ -58,7 +58,7 @@ export async function loadRewards(
 }
 
 /** Les contraintes de la table garantissent les valeurs propres à chaque récompense. */
-function toReward(row: SeasonRewardRow): AlbumReward {
+function toReward(row: SeasonRewardRow): ShownReward {
   const playerId = row.player_id;
   switch (row.kind) {
     case 'seasonChampion':

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import './shared/components/site-bars.css';
 @import './shared/components/player-card.css';
-@import './features/leaderboard/leaderboard.css';
+@import './features/season/leaderboard.css';
 @import './features/player/profile.css';
 @import './features/auth/auth.css';
 @import './features/admin/admin.css';

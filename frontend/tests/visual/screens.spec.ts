@@ -35,26 +35,27 @@ const PAGES: readonly {
     shows: '19 autres joueurs',
   },
   { name: 'accueil-en-direct', address: '/?home=en-direct', shows: 'Regarder sur Twitch' },
-  { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
-  { name: 'classement-connecte', address: '/leaderboard', shows: 'Ma place', account: 'carte' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
-  { name: 'album', address: '/album', shows: 'Connecte-toi pour voir ton bilan' },
+  { name: 'saison', address: '/seasons', shows: 'Connecte-toi pour voir ton bilan' },
+  { name: 'saison-cartes', address: '/seasons?view=cards', shows: 'Connecte-toi pour voir ton' },
+  { name: 'saison-terminee', address: '/seasons/s-2', shows: 'Le classement final' },
+  { name: 'saison-debut', address: '/seasons/s-4', shows: 'Le classement s’ouvre après' },
   {
-    name: 'album-bilan',
-    address: '/album',
+    name: 'saison-connecte',
+    address: '/seasons',
     shows: 'Ta meilleure édition : ArrakIn House #5 (+14)',
     account: 'carte',
   },
   {
-    name: 'album-sans-bilan',
-    address: '/album',
+    name: 'saison-sans-bilan',
+    address: '/seasons',
     shows: 'Tu n’as pas encore de bilan',
     account: 'mousse',
   },
   {
-    name: 'album-sans-carte',
-    address: '/album',
+    name: 'saison-sans-carte',
+    address: '/seasons',
     shows: 'Un admin peut lier ta carte.',
     account: 'sans-carte',
   },
@@ -327,9 +328,8 @@ const STATES: readonly {
 }[] = [
   ...(['attente', 'panne'] as const).flatMap((state) => [
     { name: `accueil-${state}`, address: '/', state },
-    { name: `classement-${state}`, address: '/leaderboard', state },
     { name: `joueurs-${state}`, address: '/players', state },
-    { name: `album-${state}`, address: '/album', state },
+    { name: `saison-${state}`, address: '/seasons', state },
     { name: `notes-de-patch-${state}`, address: '/patch-notes', state },
     { name: `profil-${state}`, address: '/player/p-lanterne', state },
     { name: `evenements-${state}`, address: '/events', state },
@@ -351,8 +351,8 @@ const STATES: readonly {
     data: 'sans-note-de-patch',
   },
   {
-    name: 'album-bilan-panne',
-    address: '/album',
+    name: 'saison-bilan-panne',
+    address: '/seasons',
     state: { shows: 'Le reste de ton bilan n’est pas disponible' },
     account: 'carte',
     data: 'bilan-panne',
@@ -407,9 +407,8 @@ for (const { width, folder } of [
   }
 
   for (const [name, address] of [
-    ['classement', '/leaderboard'],
     ['joueurs', '/players'],
-    ['album', '/album'],
+    ['saison', '/seasons'],
     ['notes de patch', '/patch-notes'],
     ['profil', '/player/p-lanterne'],
     ['evenements', '/events'],
@@ -509,7 +508,7 @@ test('en 390 px, le classement garde rang, joueur et note quand le reste défile
   if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(demoUrl('/leaderboard'));
+  await page.goto(demoUrl('/seasons'));
   await clickOn(page, 'Toutes les colonnes');
   const lastColumn = page.getByRole('columnheader', { name: 'Évol.' });
   await expect(lastColumn).not.toBeInViewport({ ratio: 1 });
@@ -528,7 +527,7 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
   if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(demoUrl('/leaderboard'));
+  await page.goto(demoUrl('/seasons'));
   await clickOn(page, 'Toutes les colonnes');
   await page.getByRole('button', { name: 'Parties' }).focus();
   await page.getByRole('columnheader', { name: 'Évol.' }).scrollIntoViewIfNeeded();
@@ -550,7 +549,7 @@ for (const width of [320, 390]) {
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    await openAt(page, baseURL, width, '/seasons', 'carte');
     // Le pire cas : un pseudo sans espace, sur la ligne qui porte aussi « Toi ».
     await page.locator('.lb-mine .lb-name').evaluate((name) => {
       name.textContent = 'Apprentitimonierdugrandlarge';
@@ -576,7 +575,7 @@ for (const width of [320, 390]) {
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    await openAt(page, baseURL, width, '/seasons', 'carte');
 
     await clickOn(page, 'Toutes les colonnes');
 
@@ -603,7 +602,7 @@ for (const { name, width } of VIEWPORTS) {
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    await openAt(page, baseURL, width, '/seasons', 'carte');
     // Une fenêtre basse : la ligne est hors de l'écran au départ.
     await page.setViewportSize({ width, height: 420 });
     const link = page.getByRole('link', { name: 'Ma place' });
@@ -703,7 +702,7 @@ for (const { width } of VIEWPORTS) {
     await expect(match.getByRole('link', { name: 'PHA', exact: true })).toBeFocused();
     await opens('/event/e-2', () => teamInSeries.first().click(), 'Les Phares');
 
-    await opens('/leaderboard', () => team.click(), 'Les Phares');
+    await opens('/seasons', () => team.click(), 'Les Phares');
     await opens('/players', () => team.click(), 'Les Phares');
     // La note est dans la carte, hors du lien du pseudo : elle ouvre quand même le profil.
     const rating = async () => {
@@ -2248,13 +2247,13 @@ test('en 600 px, les filtres de la galerie restent affichés, sans bouton', asyn
 });
 
 for (const width of [320, 390, 1320]) {
-  for (const address of ['/players', '/leaderboard']) {
-    test(`en ${width} px, l’album s’ouvre depuis le haut de « ${address} »`, async ({
+  for (const address of ['/players']) {
+    test(`en ${width} px, les saisons s’ouvrent depuis le haut de « ${address} »`, async ({
       page,
       baseURL,
     }) => {
       await openAt(page, baseURL, width, address);
-      const link = page.getByRole('main').getByRole('link', { name: 'Album de la saison' });
+      const link = page.getByRole('main').getByRole('link', { name: 'Saisons' });
 
       await expect(link).toBeInViewport({ ratio: 1 });
       const box = await link.boundingBox();
@@ -2265,12 +2264,12 @@ for (const width of [320, 390, 1320]) {
 }
 
 for (const width of [320, 390]) {
-  test(`en ${width} px, le titre du classement garde sa hauteur quand la police arrive`, async ({
+  test(`en ${width} px, le titre des joueurs garde sa hauteur quand la police arrive`, async ({
     page,
     baseURL,
   }) => {
     const title = page.locator('.ak-page-title');
-    await openAt(page, baseURL, width, '/leaderboard');
+    await openAt(page, baseURL, width, '/players');
     const withFont = (await title.boundingBox())?.height;
 
     // Le titre s'affiche d'abord dans la police de secours, bien plus large.
@@ -2313,7 +2312,7 @@ for (const { width, shown, hidden } of [
   { width: 600, shown: 'Navigation principale', hidden: 'Navigation mobile' },
 ]) {
   test(`en ${width} px, seule la « ${shown} » est affichée`, async ({ page, baseURL }) => {
-    await openAt(page, baseURL, width, '/leaderboard');
+    await openAt(page, baseURL, width, '/seasons');
 
     await expect(page.getByRole('navigation', { name: shown })).toBeVisible();
     await expect(page.getByRole('navigation', { name: hidden })).toHaveCount(0);
@@ -2337,7 +2336,7 @@ for (const width of [320, 600, 1320]) {
 }
 
 test('en 360 px, le menu tient sur une ligne, dans les deux langues', async ({ page, baseURL }) => {
-  await openAt(page, baseURL, 360, '/leaderboard');
+  await openAt(page, baseURL, 360, '/seasons');
   const links = page.locator('.bottom-bar a');
   const expectOneLine = async () => {
     const boxes = await links.evaluateAll((all) =>
@@ -2543,10 +2542,9 @@ async function waitForFlux(page: Page) {
 for (const { width, height } of VIEWPORTS) {
   for (const [name, address, account] of [
     ['accueil', '/', undefined],
-    ['classement', '/leaderboard', undefined],
-    ['classement connecté', '/leaderboard', 'carte'],
+    ['classement', '/seasons', undefined],
+    ['classement connecté', '/seasons', 'carte'],
     ['joueurs', '/players', undefined],
-    ['album', '/album', undefined],
     ['notes de patch', '/patch-notes', undefined],
     ['profil', '/player/p-lanterne', undefined],
     ['édition', '/event/e-1', undefined],
@@ -2611,7 +2609,7 @@ function focusedStop(): string | null {
 }
 
 test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ page, baseURL }) => {
-  await openAt(page, baseURL, 390, '/leaderboard');
+  await openAt(page, baseURL, 390, '/seasons');
 
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Aller au contenu' });
@@ -2621,13 +2619,13 @@ test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ 
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
 
-  // Le premier lien du contenu : l'album, à côté du titre.
-  await expect(page.locator('main :focus')).toHaveAttribute('href', '/album');
+  // Le premier lien du contenu : un joueur de la saison.
+  await expect(page.locator('main :focus')).toHaveAttribute('href', /^\/player\//);
 });
 
 for (const [name, address, account] of [
   ['accueil', '/', undefined],
-  ['classement', '/leaderboard', undefined],
+  ['classement', '/seasons', undefined],
   ['profil', '/player/p-lanterne', undefined],
   ['edition', '/event/e-1', undefined],
   ['admin', '/admin', 'carte'],
@@ -2663,7 +2661,7 @@ for (const { width } of VIEWPORTS) {
       (page: Page) => page.locator('main .ak-button--primary').first().hover(),
     ],
     ['accueil en anglais', '/', undefined, inEnglish],
-    ['classement en anglais', '/leaderboard', undefined, inEnglish],
+    ['classement en anglais', '/seasons', undefined, inEnglish],
     ['profil en anglais', '/player/p-lanterne', undefined, inEnglish],
     ['fiche de match en anglais', '/event/e-2/sheet/t-PHA/t-MAR', undefined, inEnglish],
   ] as const) {

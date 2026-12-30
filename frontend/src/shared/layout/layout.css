@@ -305,6 +305,13 @@
   transition: color 0.15s var(--ease-out);
 }
 
+.ak-tab-icon {
+  display: inline-block;
+  width: 20px;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}
+
 .ak-tab:hover {
   color: var(--ink);
 }

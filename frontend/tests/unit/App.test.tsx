@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '#src/data/data-source.ts';
 import { adminAuth } from '#support/edition-matches.ts';
 import { announced, down, forever, pageTitle, retryButton } from '#support/page-states.ts';
-import { anAlbum, aHeader, aProfile, aTeam, openSite, REFUSED } from '#support/render.tsx';
+import { aSeasonPage, aHeader, aProfile, aTeam, openSite, REFUSED } from '#support/render.tsx';
 
 function givenBrowserLanguage(language: string) {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
@@ -55,7 +55,7 @@ describe('le site', () => {
 
   it.each([
     ['plein sur l’accueil', '/', 'full'],
-    ['atténué sur une autre page', '/leaderboard', 'dimmed'],
+    ['atténué sur une autre page', '/seasons', 'dimmed'],
   ])('a un fond Flux %s, dès le premier rendu', (_case, address, intensity) => {
     const seen: string[] = [];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
@@ -73,23 +73,23 @@ describe('le site', () => {
   it('s’affiche en français pour un navigateur en français', () => {
     givenBrowserLanguage('fr-FR');
 
-    openSite('/leaderboard');
+    openSite('/seasons');
 
-    expect(pageTitle()).toBe('Classement');
+    expect(pageTitle()).toBe('Saisons');
   });
 
   it('s’affiche en anglais pour un navigateur dans une autre langue', () => {
     givenBrowserLanguage('de-DE');
 
-    openSite('/leaderboard');
+    openSite('/seasons');
 
-    expect(pageTitle()).toBe('Leaderboard');
+    expect(pageTitle()).toBe('Seasons');
   });
 
   it('déclare sa langue dès le premier affichage', () => {
     givenBrowserLanguage('de-DE');
 
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     expect(document.documentElement.lang).toBe('en');
   });
@@ -98,16 +98,16 @@ describe('le site', () => {
 describe('le bouton de langue', () => {
   it('passe le site du français à l’anglais', () => {
     givenBrowserLanguage('fr-FR');
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     switchLanguage();
 
-    expect(pageTitle()).toBe('Leaderboard');
+    expect(pageTitle()).toBe('Seasons');
   });
 
   it('change aussi la langue que la page déclare', () => {
     givenBrowserLanguage('fr-FR');
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     switchLanguage();
 
@@ -117,23 +117,23 @@ describe('le bouton de langue', () => {
   // Un vrai rechargement est simulé : le site est retiré, puis affiché de nouveau.
   it('garde le choix au rechargement de la page', () => {
     givenBrowserLanguage('fr-FR');
-    const firstVisit = openSite('/leaderboard');
+    const firstVisit = openSite('/seasons');
     switchLanguage();
     firstVisit.unmount();
 
-    openSite('/leaderboard');
+    openSite('/seasons');
 
-    expect(pageTitle()).toBe('Leaderboard');
+    expect(pageTitle()).toBe('Seasons');
   });
 
   it('fonctionne même si le navigateur refuse de garder le choix', () => {
     givenBrowserLanguage('fr-FR');
     givenStorageIsBlocked();
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     switchLanguage();
 
-    expect(pageTitle()).toBe('Leaderboard');
+    expect(pageTitle()).toBe('Seasons');
   });
 });
 
@@ -166,9 +166,8 @@ const PLAYER = { profile: aProfile(), matches: [] };
 /** Chaque page publique qui lit la base : son titre en attendant, un texte une fois lue, la réponse. */
 const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown][] = [
   ['l’accueil', '/', 'loadHome', 'Accueil', /Aucun événement à venir/, HOME],
-  ['le classement', '/leaderboard', 'loadLeaderboard', 'Classement', /La saison commence/, SEASON],
   ['les joueurs', '/players', 'loadGallery', 'Joueurs', /La saison commence/, SEASON],
-  ['l’album', '/album', 'loadAlbum', 'Album de la saison', /Aucune carte/, anAlbum()],
+  ['une saison', '/seasons', 'loadSeasonPage', 'Saisons', /Aucune carte/, aSeasonPage()],
   ['un profil', '/player/p-1', 'loadPlayer', 'Profil', /Les Phares/, PLAYER],
   ['une équipe', '/team/t-1', 'loadTeam', 'Équipe', /Les Phares/, aTeam()],
   ['les événements', '/events', 'loadEditions', 'Événements', /Aucun événement/, []],
@@ -183,7 +182,7 @@ describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () 
   });
 
   it.each([
-    ['/leaderboard', 'Classement · Arrakard'],
+    ['/seasons', 'Saisons · Arrakard'],
     ['/players', 'Joueurs · Arrakard'],
     ['/events', 'Événements · Arrakard'],
     ['/login', 'Connexion · Arrakard'],
@@ -202,12 +201,12 @@ describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () 
   });
 
   it('« Aller au contenu » saute les menus, sans changer l’adresse', () => {
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     fireEvent.click(screen.getByRole('link', { name: 'Aller au contenu' }));
 
     expect(document.activeElement).toBe(screen.getByRole('main'));
-    expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
+    expect(screen.getByTestId('address').textContent).toBe('/seasons');
   });
 
   it('repart du contenu quand le lien suivi a disparu avec sa page', async () => {
