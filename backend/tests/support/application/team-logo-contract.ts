@@ -198,10 +198,10 @@ export function describeTeamLogoContract(name: string, harness: () => CommandHar
 
       const { file } = await change(anImage('webp', 32, 1));
 
-      const last = (await journal()).at(-1);
-      expect(last).toMatchObject({ command: 'changeTeamLogo', input: { teamId } });
-      expect(JSON.stringify(last?.input)).toBe(JSON.stringify({ teamId }));
-      expect(last?.outcome).toMatchObject({ file });
+      // L'horloge des tests est fixe : l'ordre du journal ne dit pas quelle commande est la dernière.
+      const entry = (await journal()).find(({ command }) => command === 'changeTeamLogo');
+      expect(entry?.input).toEqual({ teamId });
+      expect(entry?.outcome).toMatchObject({ file });
     });
   });
 }
