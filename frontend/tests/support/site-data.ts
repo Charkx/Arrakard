@@ -483,7 +483,6 @@ export const aRecap = (overrides: Partial<RecapData> = {}): RecapData => ({
       tierUp: true,
     },
   ],
-  tierChangeCount: 3,
   newcomerCount: 0,
   newcomers: [],
   ...overrides,

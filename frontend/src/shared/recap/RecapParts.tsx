@@ -42,8 +42,7 @@ export function RecapResults({
   readonly mvpDetails?: MvpDetails | null;
 }) {
   const { t } = useI18n();
-  const form = usePluralForm();
-  const { winnerTeam, eventMvp, tierChangeCount } = recap;
+  const { winnerTeam, eventMvp } = recap;
   const newcomerCountText = useNewcomerCountText(recap);
   const summary = [
     final !== null &&
@@ -51,7 +50,6 @@ export function RecapResults({
         score: `${String(final.wins)}–${String(final.losses)}`,
         loser: final.loser,
       }),
-    tierChangeCount > 0 && t(`recap.tierChanges.${form(tierChangeCount)}`, { n: tierChangeCount }),
     newcomerCountText,
   ].filter((sentence) => typeof sentence === 'string');
   // Rien à dire à gauche : « Qui monte » prend toute la place.
