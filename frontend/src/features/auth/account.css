@@ -11,6 +11,7 @@
   padding: 0 var(--space-5);
   border-radius: var(--radius-pill);
   background: var(--brand-violet-button);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   font: 700 14px / 1 var(--font-sans);
   color: var(--ink);
   text-decoration: none;
@@ -179,7 +180,7 @@
 
 /* Sur téléphone, et tant que les liens de la barre ne laissent pas la place d'un
    pseudo : l'avatar et la flèche. Le nom accessible du lien dit le reste. */
-@media (max-width: 819px) {
+@media (max-width: 767px) {
   /* « Se connecter » ne garde que le logo ; son texte est encore lu aux lecteurs d'écran. */
   .navbar-sign-in {
     padding: 0;

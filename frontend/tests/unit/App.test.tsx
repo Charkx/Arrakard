@@ -234,7 +234,7 @@ describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () 
   it('laisse le focus au lien de la barre qu’on vient de suivre', () => {
     openSite('/');
     const bar = screen.getByRole('navigation', { name: 'Navigation principale' });
-    const link = within(bar).getByRole('link', { name: 'Classement' });
+    const link = within(bar).getByRole('link', { name: 'Saisons' });
     link.focus();
 
     fireEvent.click(link);

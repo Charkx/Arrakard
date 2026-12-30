@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 78">
+  <!-- ARRAKARD dans les lettres du logo ARRAKIS : le second R est le miroir du premier. -->
+  <g fill="none" stroke-width="8" stroke-miterlimit="10">
+    <g stroke="#a09aea">
+      <svg x="0" width="72"><path d="M-1 87 36 7 73 87" /></svg>
+      <svg x="98" width="56"><path d="M3.5 80V3.5H33A19.5 19.5 0 0 1 33 42.5H15L55 82" /></svg>
+      <svg x="180" width="56"><path d="M52.5 80V3.5H23A19.5 19.5 0 0 0 23 42.5H41L1 82" /></svg>
+      <svg x="262" width="72"><path d="M-1 87 36 7 73 87" /></svg>
+    </g>
+    <g stroke="#ffffff">
+      <svg x="360" width="62"><path d="M3.5 -2V74L58 -4M27 41 61 82" /></svg>
+      <svg x="448" width="72"><path d="M-1 87 36 7 73 87" /></svg>
+      <svg x="546" width="56"><path d="M3.5 80V3.5H33A19.5 19.5 0 0 1 33 42.5H15L55 82" /></svg>
+      <svg x="628" width="62"><path d="M3.5 3.5V74.5H23A35.5 35.5 0 0 0 23 3.5Z" /></svg>
+    </g>
+  </g>
+</svg>
