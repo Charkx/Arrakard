@@ -261,6 +261,8 @@ const fr = {
     'Ce lien ne mène à aucun joueur. Il a peut-être été fusionné avec un autre profil.',
   'profile.error': 'Le profil n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
   'profile.tabs': 'Profil de {name}',
+  'profile.allTime': 'Carrière',
+  'profile.figures': 'Ses chiffres · {season}',
   'profile.tab.note': 'Note',
   'profile.tab.timeline': 'Frise',
   'timeline.slide': 'Glisse pour remonter le temps',
@@ -400,6 +402,7 @@ const fr = {
   'history.next': 'Suivant',
   'profile.col.champion': 'Champion',
   'profile.stats.totals': 'Totaux de la saison',
+  'profile.stats.allTime': 'Totaux de sa carrière',
   'profile.stats.wins': 'Victoires',
   'profile.stats.losses': 'Défaites',
   'profile.stats.kills': 'Kills',
@@ -604,6 +607,7 @@ const fr = {
   'position.patchNotes': 'notes de patch',
   'position.unranked':
     'Pas encore classé : il faut {n} parties dans la saison pour apparaître au classement.',
+  'position.unranked.closed': 'Non classé : il fallait {n} parties dans la saison.',
   'why.title': 'D’où vient la note',
   'why.intro':
     'La note mélange trois sous-notes. Voici les points que chacune apporte, et ce que chaque règle a changé.',
@@ -881,7 +885,7 @@ const fr = {
   'admin.teams.restore': 'Restaurer',
   'admin.teams.restoreLabel': 'Restaurer {team}',
   'admin.teams.restoreConfirm':
-    'Restaurer {team} ? Elle revient avec son historique, mais sans ses anciens joueurs : il faudra les y transférer.',
+    'Restaurer {team} ? Elle revient avec son historique, mais avec un roster vide : il faudra y transférer ses joueurs.',
   'admin.teams.restoreYes': 'Oui, restaurer',
   'admin.profiles.nav': 'Profils et Discord →',
   'admin.profiles.title': 'Profils et Discord',
@@ -1219,7 +1223,7 @@ const fr = {
     'La copie n’a pas marché\u00a0: les phrases sont sélectionnées, copie-les à la main.',
   'sheet.headToHead': 'Confrontations',
   'sheet.headToHead.never': 'Elles ne se sont jamais affrontées.',
-  'sheet.headToHead.wins': 'Affiches gagnées\u00a0: **{teamA} {winsA}**, **{teamB} {winsB}**.',
+  'sheet.headToHead.wins': 'Séries gagnées\u00a0: **{teamA} {winsA}**, **{teamB} {winsB}**.',
   'sheet.headToHead.unread': 'Les confrontations n’ont pas pu être chargées.',
 
   'how.title': 'Comment ça marche',
@@ -1367,7 +1371,8 @@ const fr = {
   'album.reward.seasonChampion': 'Champion de la saison',
   'album.reward.mostImproved': 'Meilleure progression',
   'album.reward.breakthrough': 'Révélation',
-  'album.reward.mostEventMvps': 'Roi des MVP',
+  'album.reward.mostGames': 'Fidélité',
+  'album.reward.mostEventMvps': 'MVP',
   'album.reward.bestDuo': 'Meilleur duo',
   'album.champion.closed': 'Note finale {n}',
   'album.champion.preview': 'Note actuelle {n}',
@@ -1643,6 +1648,8 @@ const en: Record<TextKey, string> = {
     'This link leads to no player. It may have been merged into another profile.',
   'profile.error': 'The profile could not be loaded. Check your connection, then try again.',
   'profile.tabs': '{name}’s profile',
+  'profile.allTime': 'Career',
+  'profile.figures': 'Key figures · {season}',
   'profile.tab.note': 'Rating',
   'profile.tab.timeline': 'Timeline',
   'timeline.slide': 'Slide to go back in time',
@@ -1779,6 +1786,7 @@ const en: Record<TextKey, string> = {
   'history.next': 'Next',
   'profile.col.champion': 'Champion',
   'profile.stats.totals': 'Season totals',
+  'profile.stats.allTime': 'Career totals',
   'profile.stats.wins': 'Wins',
   'profile.stats.losses': 'Losses',
   'profile.stats.kills': 'Kills',
@@ -1982,6 +1990,7 @@ const en: Record<TextKey, string> = {
   'position.patchNotes': 'patch notes',
   'position.unranked':
     'Not ranked yet: it takes {n} games in the season to appear on the leaderboard.',
+  'position.unranked.closed': 'Not ranked: it took {n} games in the season.',
   'why.title': 'Where the rating comes from',
   'why.intro':
     'The rating blends three sub-ratings. Here are the points each one brings, and what each rule changed.',
@@ -2250,7 +2259,7 @@ const en: Record<TextKey, string> = {
   'admin.teams.restore': 'Restore',
   'admin.teams.restoreLabel': 'Restore {team}',
   'admin.teams.restoreConfirm':
-    'Restore {team}? It comes back with its history, but without its former players: you will have to transfer them back.',
+    'Restore {team}? It comes back with its history, but with an empty roster: you will have to transfer its players back.',
   'admin.teams.restoreYes': 'Yes, restore it',
   'admin.profiles.nav': 'Profiles and Discord →',
   'admin.profiles.title': 'Profiles and Discord',
@@ -2581,8 +2590,8 @@ const en: Record<TextKey, string> = {
   'sheet.copy.failed': 'Copying did not work: the sentences are selected, copy them by hand.',
   'sheet.headToHead': 'Head to head',
   'sheet.headToHead.never': 'They have never met.',
-  'sheet.headToHead.wins': 'Matchups won: **{teamA} {winsA}**, **{teamB} {winsB}**.',
-  'sheet.headToHead.unread': 'The past matchups could not be loaded.',
+  'sheet.headToHead.wins': 'Series won: **{teamA} {winsA}**, **{teamB} {winsB}**.',
+  'sheet.headToHead.unread': 'The past series could not be loaded.',
 
   'how.title': 'How it works',
   'how.intro':
@@ -2726,7 +2735,8 @@ const en: Record<TextKey, string> = {
   'album.reward.seasonChampion': 'Season champion',
   'album.reward.mostImproved': 'Most improved',
   'album.reward.breakthrough': 'Breakthrough',
-  'album.reward.mostEventMvps': 'MVP king',
+  'album.reward.mostGames': 'Loyalty',
+  'album.reward.mostEventMvps': 'MVP',
   'album.reward.bestDuo': 'Best duo',
   'album.champion.closed': 'Final rating {n}',
   'album.champion.preview': 'Current rating {n}',

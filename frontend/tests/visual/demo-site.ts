@@ -131,7 +131,42 @@ const MOUSSE = aProfile({
 });
 
 /** Absent cette saison, mais il a gagné des badges avant. */
+const VIGIE = aProfile({
+  playerId: 'p-vigie',
+  nickname: 'Vigie',
+  seasonId: null,
+  seasonName: null,
+  season: null,
+});
 const GOEMON = aProfile({ playerId: 'p-goemon', nickname: 'Goémon', season: null });
+
+/** Une saison passée inventée : sa note est celle que donne son calcul. */
+const aPastSeason = (
+  seasonId: string,
+  name: string,
+  record: { readonly games: number; readonly wins: number },
+  topChampions: readonly string[],
+) => {
+  const [kda, base] = [{ kills: 4, deaths: 3, assists: 8 }, LANTERNE.season];
+  if (base === null) throw new Error('Lanterne a une note cette saison.');
+  const breakdown = breakdownOf('JGL', record, kda);
+  const { games, wins } = record;
+  const rating = {
+    ...base,
+    ...breakdown.result,
+    tier: tierOf(breakdown.result.rating),
+    games,
+    wins,
+    losses: games - wins,
+    winrate: Math.round((wins / games) * 100),
+    kda: 4,
+    topChampions,
+    breakdown,
+  };
+  return { seasonId, name, rating };
+};
+const SEASON_2 = aPastSeason('s-2', 'Saison 2', { games: 16, wins: 11 }, ['Garen', 'Vi']);
+const SEASON_1 = aPastSeason('s-1', 'Saison 1', { games: 6, wins: 2 }, ['Garen']);
 
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */
 const aDemoCareer = ({ season }: PlayerProfile): Career => ({
@@ -215,7 +250,9 @@ const LANTERNE_MATCHES = [
     editionId: 'e-amical',
     editionName: 'Soirée amicale du grand large',
     editionDate: '2026-08-14',
-    seasonScope: 'offSeason',
+    seasonId: null,
+    editionType: 'inhouse',
+    team: 'Demacia',
     role: 'JGL',
     champion: 'Aurelion Sol',
     kills: 12,
@@ -227,7 +264,7 @@ const LANTERNE_MATCHES = [
     editionId: 'e-ancien',
     editionName: 'Ligue des Phares',
     editionDate: '2025-10-03',
-    seasonScope: 'closed',
+    seasonId: 's-2',
     matchday: 2,
     matchNumber: 11,
     role: 'TOP',
@@ -782,6 +819,7 @@ const aPastMatch = (matchNumber: number, won: boolean, isFinal = false) => ({
   editionId: 'e-finie',
   editionName: 'Ligue des Gardiens du Grand Large',
   editionDate: '2026-10-03',
+  editionType: 'league_div2' as const,
   won,
 });
 const PAST_MATCHES = [aPastMatch(1, false), aPastMatch(2, true), aPastMatch(3, true, true)];
@@ -1143,6 +1181,14 @@ const SITE = {
     'p-lanterne': {
       profile: LANTERNE,
       matches: LANTERNE_MATCHES,
+      seasons: [
+        ...(LANTERNE.season
+          ? [{ seasonId: 's-3', name: 'Saison 3', rating: LANTERNE.season }]
+          : []),
+        SEASON_2,
+        SEASON_1,
+      ],
+      teams: TEAM_COLORS,
       timeline: TIMELINE,
       badges: BADGES,
     },
@@ -1169,7 +1215,7 @@ const SITE = {
     },
     'p-goemon': {
       profile: GOEMON,
-      matches: LANTERNE_MATCHES.filter((match) => match.seasonScope !== 'active'),
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonId !== 's-3'),
       customization: {
         look: NO_LOOK,
         chosenBadges: ['champion', 'lan'],
@@ -1193,8 +1239,10 @@ const SITE = {
     },
     // Ce que montre un profil entre deux saisons.
     'p-vigie': {
-      profile: aProfile({ playerId: 'p-vigie', nickname: 'Vigie', seasonName: null, season: null }),
-      matches: LANTERNE_MATCHES.filter((match) => match.seasonScope !== 'active'),
+      profile: VIGIE,
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonId !== 's-3'),
+      seasons: [SEASON_2],
+      teams: TEAM_COLORS,
     },
   },
   editions: {
@@ -1433,7 +1481,13 @@ const SITE = {
 } satisfies SiteData;
 
 const { editions: EDITIONS } = SITE;
-const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne');
+/** Ses parties d'avant novembre sont de la saison 2. */
+const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne').map((series) => ({
+  ...series,
+  games: series.games.map((game) =>
+    game.seasonId !== null && game.editionDate < '2026-11-01' ? { ...game, seasonId: 's-2' } : game,
+  ),
+}));
 export const DEMO_SITE: SiteData = {
   ...SITE,
   histories: {

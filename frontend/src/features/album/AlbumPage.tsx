@@ -279,6 +279,8 @@ function RewardDetail({
         return t(`album.mvps.${form(reward.titles)}`, { n: reward.titles });
       case 'seasonChampion':
         return card && t(`album.champion.${closed ? 'closed' : 'preview'}`, { n: card.rating });
+      case 'mostGames':
+        return card && t(`album.review.games.${form(card.games)}`, { n: card.games });
       case 'breakthrough':
         return (
           card &&

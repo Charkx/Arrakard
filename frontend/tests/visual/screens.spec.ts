@@ -60,6 +60,11 @@ const PAGES: readonly {
   },
   { name: 'notes-de-patch', address: '/patch-notes', shows: 'Les joueurs les plus touchés' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
+  {
+    name: 'profil-saison',
+    address: '/player/p-lanterne?season=s-2',
+    shows: 'Historique · Saison 2',
+  },
   { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },
   { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
   { name: 'profil-trophees', address: '/player/p-lanterne?tab=trophies', shows: 'Bourreau' },
@@ -82,7 +87,7 @@ const PAGES: readonly {
   {
     name: 'profil-statistiques-aucune',
     address: '/player/p-embrun?tab=statistics',
-    shows: 'Pas encore de partie',
+    shows: 'Aucun match enregistré',
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
@@ -1432,7 +1437,7 @@ for (const { width, folder } of [
     await restore.focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.locator('.admin-confirm:focus')).toContainText('sans ses anciens joueurs');
+    await expect(page.locator('.admin-confirm:focus')).toContainText('avec un roster vide');
     await page.screenshot({
       path: `screens/${folder}/admin-equipes-restaurer.png`,
       fullPage: true,

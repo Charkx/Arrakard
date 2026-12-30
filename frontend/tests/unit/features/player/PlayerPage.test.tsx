@@ -1,17 +1,22 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { explainRating } from '@arrakis/backend/domain';
-import type { PlayerPageData, SeasonRatingView } from '#src/features/player/player.ts';
+import type { SeasonRatingView } from '#src/features/player/player.ts';
 import { withClipboard } from '#support/clipboard.ts';
 import { announced, forever, retryButton } from '#support/page-states.ts';
 import {
+  aBadge,
+  aHistoryGame,
+  aHistorySeries,
   aMatch,
   anEntry,
   anUpcomingInhouse,
   aPatchNote,
+  aPlayerPage,
   aProfile,
   goBack,
   openSite,
+  type PlayerPageDraft,
 } from '#support/render.tsx';
 
 beforeEach(() => {
@@ -43,6 +48,12 @@ function calculatedAt(ratingBeforeFloor: number) {
 }
 
 const lanterne = { profile: aProfile(), matches: [aMatch()] };
+
+/** Deux saisons jouées : celle en cours, et la première. */
+const TWO_SEASONS = [
+  { seasonId: 's-3', name: 'Saison 3', rating: aSeason() },
+  { seasonId: 's-1', name: 'Saison 1', rating: { ...aSeason(), rating: 71, tier: 'silver' } },
+] as const;
 
 describe('le profil d’un joueur', () => {
   it('s’ouvre depuis le classement, à l’adresse de la v1', async () => {
@@ -538,7 +549,7 @@ describe('où se situe le joueur', () => {
   });
 
   it('« Réessayer » ne relit que le classement', async () => {
-    const loadPlayer = vi.fn(() => Promise.resolve(lanterne));
+    const loadPlayer = vi.fn(() => Promise.resolve(aPlayerPage(lanterne)));
     const loadLeaderboard = vi
       .fn(() => Promise.resolve({ seasonName: 'Saison 3', entries: [], teamColors: [] }))
       .mockRejectedValueOnce(new Error('Base injoignable'));
@@ -638,18 +649,18 @@ describe('les onglets du profil', () => {
 });
 
 describe('l’onglet Statistiques', () => {
-  const open = (page: PlayerPageData) =>
-    openSite('/player/p-lanterne?tab=statistics', { players: { 'p-lanterne': page } });
+  const open = (page: PlayerPageDraft, query = '') =>
+    openSite(`/player/p-lanterne?tab=statistics${query}`, { players: { 'p-lanterne': page } });
   const matches = [
     aMatch({ matchId: 'a', kills: 4, deaths: 1, assists: 6 }),
     aMatch({ matchId: 'b', result: 'loss', kills: 2, deaths: 5, assists: 3 }),
     aMatch({ matchId: 'c', champion: 'Gnar', kills: 9, deaths: 0, assists: 9 }),
-    aMatch({ matchId: 'd', champion: 'Zyra', kills: 50, seasonScope: 'closed' }),
-    aMatch({ matchId: 'e', champion: 'Zyra', kills: 50, seasonScope: 'offSeason' }),
+    aMatch({ matchId: 'd', champion: 'Zyra', kills: 50, seasonId: 's-2' }),
+    aMatch({ matchId: 'e', champion: 'Zyra', kills: 50, seasonId: null }),
   ];
 
-  it('donne les totaux de la saison, sans les matchs hors de la saison en cours', async () => {
-    open({ profile: aProfile(), matches });
+  it('d’une saison, donne ses totaux, sans les matchs des autres', async () => {
+    open({ profile: aProfile(), matches, seasons: TWO_SEASONS }, '&season=s-3');
 
     const totals = await screen.findByRole('region', { name: 'Totaux de la saison' });
     expect([...totals.querySelectorAll('.ak-key-figure')].map((f) => f.textContent)).toEqual([
@@ -662,8 +673,15 @@ describe('l’onglet Statistiques', () => {
     ]);
   });
 
-  it('range les champions de la saison, avec un KDA calculé sur les totaux', async () => {
+  it('dans la carrière, compte tous ses matchs, même hors saison', async () => {
     open({ profile: aProfile(), matches });
+
+    const totals = await screen.findByRole('region', { name: 'Totaux de sa carrière' });
+    expect(totals.querySelector('.ak-key-figure')?.textContent).toBe('Parties5');
+  });
+
+  it('range les champions de la saison, avec un KDA calculé sur les totaux', async () => {
+    open({ profile: aProfile(), matches, seasons: TWO_SEASONS }, '&season=s-3');
 
     const table = await screen.findByRole('table', { name: 'Champions les plus joués' });
     const rows = within(table).getAllByRole('row').slice(1);
@@ -675,20 +693,259 @@ describe('l’onglet Statistiques', () => {
     ]);
   });
 
-  it.each([
-    ['n’a aucun match', []],
-    ['n’a joué que hors de la saison en cours', matches.slice(3)],
-  ])('reste vide pour un joueur qui %s', async (_case, played) => {
-    open({ profile: aProfile({ season: null }), matches: played });
+  it('reste vide pour un joueur sans aucun match', async () => {
+    open({ profile: aProfile({ season: null }), matches: [] });
 
     const panel = await screen.findByRole('tabpanel', { name: 'Statistiques' });
-    expect(panel.textContent).toMatch(/^Pas encore de partie cette saison/);
+    expect(panel.textContent).toBe('Aucun match enregistré pour ce joueur.');
+  });
+});
+
+describe('les saisons d’un joueur', () => {
+  const MAREES = {
+    id: 't-MAR',
+    tag: 'MAR',
+    name: 'Marées',
+    color: null,
+    divisions: [],
+    archived: false,
+  };
+  /** Deux saisons jouées : la 3, en cours, avec Les Phares ; la 1, close, avec Marées. */
+  const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({
+    profile: aProfile(),
+    matches: [
+      aMatch(),
+      aMatch({ matchId: 'm-0', editionId: 'e-0', seasonId: 's-1', team: 'MAR', champion: 'Ahri' }),
+    ],
+    seasons: TWO_SEASONS,
+    teams: [MAREES],
+    badges: [aBadge(), aBadge({ kind: 'flawless', editionId: 'e-0', seasonId: 's-1' })],
+    ...overrides,
+  });
+  const open = async (query = '', data = page()) => {
+    openSite(`/player/p-lanterne${query}`, {
+      players: { 'p-lanterne': data },
+      histories: {
+        'p-lanterne': [
+          aHistorySeries({ id: 'h-3', opponent: 'Piltover', games: [aHistoryGame()] }),
+          aHistorySeries({
+            id: 'h-1',
+            opponent: 'Zaun',
+            games: [aHistoryGame({ matchId: 'm-0', seasonId: 's-1' })],
+          }),
+        ],
+      },
+    });
+    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
+  };
+  const nav = () => within(screen.getByRole('navigation', { name: 'Saisons' }));
+  const current = () =>
+    nav()
+      .getAllByRole('link')
+      .find((link) => link.getAttribute('aria-current') === 'page')?.textContent;
+  const card = (selector: string) => document.querySelector(`.pch-frame ${selector}`)?.textContent;
+
+  it('se choisissent sous son nom, la carrière d’abord, puis de la plus récente à la première', async () => {
+    await open();
+
+    expect(
+      nav()
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Carrière', '/player/p-lanterne'],
+      ['Saison 3', '/player/p-lanterne?season=s-3'],
+      ['Saison 1', '/player/p-lanterne?season=s-1'],
+    ]);
+    expect(current()).toBe('Carrière');
   });
 
-  it('entre deux saisons, dit qu’aucune saison n’est en cours', async () => {
-    open({ profile: aProfile({ seasonName: null, season: null }), matches: matches.slice(3) });
+  it('ne se choisissent pas quand il n’y en a qu’une', async () => {
+    await open('?season=s-3', page({ seasons: TWO_SEASONS.slice(0, 1) }));
 
-    const panel = await screen.findByRole('tabpanel', { name: 'Statistiques' });
-    expect(panel.textContent).toBe('Aucune saison en cours');
+    expect(screen.queryByRole('navigation', { name: 'Saisons' })).toBeNull();
+  });
+
+  it('s’ouvrent par leur lien : la carte, l’équipe et la note de cette saison', async () => {
+    await open('?season=s-1');
+
+    expect(current()).toBe('Saison 1');
+    expect(card('.pch-season')).toBe('Saison 1');
+    expect(card('.pch-ovr')).toBe('71');
+    expect(card('.pch-team-name')).toBe('Marées');
+    expect(document.querySelector('.pp-identity')?.textContent).toContain('Marées');
+  });
+
+  it.each([
+    ['la carrière, dont la carte est celle de la dernière saison', '', 'Saison 3'],
+    ['une saison choisie', '?season=s-1', 'Saison 1'],
+  ])('disent de quelle saison sont les chiffres : %s', async (_case, query, season) => {
+    await open(query);
+
+    const figures = screen.getByRole('region', { name: `Ses chiffres · ${season}` });
+    expect(figures.querySelector('.ak-key-figure')?.textContent).toContain('Note');
+  });
+
+  it('un lien vers une saison qu’il n’a pas jouée ouvre sa carrière', async () => {
+    await open('?season=s-2');
+
+    expect(current()).toBe('Carrière');
+    expect(card('.pch-season')).toBe('Saison 3');
+  });
+
+  it('un joueur absent cette saison garde la carte de sa dernière saison', async () => {
+    await open('', page({ profile: aProfile({ season: null }), seasons: TWO_SEASONS.slice(1) }));
+
+    expect(card('.pch-season')).toBe('Saison 1');
+    expect(screen.queryByText(/Pas encore de partie cette saison/)).toBeNull();
+  });
+
+  it('une saison close ne parle ni du prochain palier, ni de la dernière édition', async () => {
+    const loadFormulaNumber = vi.fn(() => Promise.resolve(1));
+    openSite('/player/p-lanterne?season=s-1', {
+      players: { 'p-lanterne': page() },
+      source: { loadFormulaNumber },
+    });
+    // La formule arrive après le reste : on attend le classement, puis tout ce qui est en route.
+    await screen.findByText(/Non classé/);
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+
+    expect(loadFormulaNumber).not.toHaveBeenCalled();
+    expect(screen.queryByText(/pour passer/)).toBeNull();
+    expect(screen.queryByText(/depuis la dernière édition/)).toBeNull();
+    expect(screen.queryByText(/Formule v/)).toBeNull();
+  });
+
+  /** La page de Lanterne en saison 1, avec ce classement final. */
+  const openRanked = (neighbour: { readonly archived: boolean }) => {
+    const loadAlbum = vi.fn(() =>
+      Promise.resolve({
+        seasons: [],
+        season: null,
+        players: [
+          { ...anEntry({ rating: 71 }), archived: false },
+          { ...anEntry({ playerId: 'p-2', nickname: 'Vigie' }), ...neighbour },
+        ],
+        teamColors: [],
+        rewards: [],
+        winners: new Map(),
+      }),
+    );
+    openSite('/player/p-lanterne?season=s-1', {
+      players: { 'p-lanterne': page() },
+      source: { loadAlbum },
+    });
+    return loadAlbum;
+  };
+
+  it('situent le joueur au classement de cette saison', async () => {
+    const loadAlbum = openRanked({ archived: false });
+
+    expect(await screen.findByText('2 / 2')).toBeDefined();
+    expect(loadAlbum).toHaveBeenCalledWith('s-1');
+  });
+
+  it('mènent aux voisins de classement dans cette même saison', async () => {
+    openRanked({ archived: false });
+
+    const link = await screen.findByRole('link', { name: 'Vigie' });
+    expect(link.getAttribute('href')).toBe('/player/p-2?season=s-1');
+  });
+
+  it('comptent un joueur archivé au classement, et le nomment sans lien : il n’a plus de page', async () => {
+    openRanked({ archived: true });
+
+    expect(await screen.findByText('2 / 2')).toBeDefined();
+    expect(screen.getByText('Vigie')).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Vigie' })).toBeNull();
+  });
+
+  it('dit qu’il n’a pas été classé dans une saison close', async () => {
+    await open('?season=s-1');
+
+    expect(
+      await screen.findByText('Non classé : il fallait 5 parties dans la saison.'),
+    ).toBeDefined();
+  });
+
+  it('la carte d’une saison close porte ses badges d’alors, sans les choix d’aujourd’hui', async () => {
+    const customization = {
+      look: { title: 'shadowblade' as const, background: 'void' as const },
+      chosenBadges: ['executioner'],
+      mainRiotId: null,
+      career: {
+        games: 90,
+        wins: 60,
+        kills: 900,
+        deaths: 90,
+        assists: 900,
+        roles: ['JGL' as const],
+        teams: ['PHA'],
+        eventMvps: 5,
+        seasonRating: aSeason(),
+      },
+    };
+    await open('?season=s-1', page({ customization }));
+
+    expect(document.querySelector('.pch-frame')?.textContent).toContain('Sans Faille');
+    expect(document.querySelector('.pch-frame')?.textContent).not.toContain('Bourreau');
+    expect(card('.pch-title')).toBeUndefined();
+  });
+
+  it('ne gardent que les trophées de cette saison, sans ceux qui restent à gagner', async () => {
+    await open('?season=s-1&tab=trophies');
+
+    const list = await screen.findByRole('list', { name: 'Ses trophées' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByText(/encore à gagner/)).toBeNull();
+  });
+
+  it('ne disent pas « aucun badge » quand la saison des badges n’est pas connue', async () => {
+    await open('?season=s-1&tab=trophies', page({ badges: [aBadge({ seasonId: null })] }));
+
+    expect(await screen.findByText(/Les trophées ne sont pas disponibles/)).toBeDefined();
+    expect(screen.queryByText(/Aucun badge/)).toBeNull();
+  });
+
+  it('ne gardent que l’historique de cette saison, et le disent', async () => {
+    await open('?season=s-1');
+
+    const history = within(await screen.findByRole('region', { name: 'Historique · Saison 1' }));
+    expect(await history.findByText(/contre Zaun/)).toBeDefined();
+    expect(history.queryByText(/contre Piltover/)).toBeNull();
+  });
+
+  it('changer de saison garde l’onglet, mais ni la page ni les filtres de l’historique', async () => {
+    await open('?tab=statistics&page=2&type=inhouse');
+
+    fireEvent.click(nav().getByRole('link', { name: 'Saison 1' }));
+
+    expect(screen.getByTestId('address').textContent).toBe(
+      '/player/p-lanterne?tab=statistics&season=s-1',
+    );
+    goBack();
+    expect(current()).toBe('Carrière');
+  });
+
+  it('se partagent avec leur lien', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    withClipboard({ writeText });
+    await open('?season=s-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Partager' }));
+    await act(() => Promise.resolve());
+
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/player/p-lanterne?season=s-1`,
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it('se nomment aussi en anglais', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    openSite('/player/p-lanterne', { players: { 'p-lanterne': page() } });
+
+    const seasons = within(await screen.findByRole('navigation', { name: 'Seasons' }));
+    expect(seasons.getByRole('link', { name: 'Career' })).toBeDefined();
   });
 });

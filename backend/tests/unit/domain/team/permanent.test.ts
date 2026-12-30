@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { permanentTeam } from '#domain/team/permanent.ts';
+import { permanentTeam, tagOrText } from '#domain/team/permanent.ts';
 
 const team = (id: string, tag: string, name: string, archived = false) => ({
   id,
@@ -40,5 +40,15 @@ describe('l’équipe permanente qu’un match nomme', () => {
 
   it('n’existe pas si aucune équipe ne porte ce nom', () => {
     expect(permanentTeam([ARK], 'Mystère')).toBeUndefined();
+  });
+});
+
+describe('le texte d’une équipe dans une série', () => {
+  it('est le tag d’une équipe permanente, écrite par son tag ou par son nom', () => {
+    expect(['ark ', 'Arrakeen'].map((text) => tagOrText([ARK], text))).toEqual(['ARK', 'ARK']);
+  });
+
+  it('reste tel quel pour une autre équipe', () => {
+    expect(tagOrText([ARK], 'Invités')).toBe('Invités');
   });
 });

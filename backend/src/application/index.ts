@@ -175,7 +175,13 @@ export type {
   TeamRepository,
   TeamState,
 } from './teams.ts';
-export type { NewSeason, SeasonRepository, SeasonState, SeasonStatus } from './seasons.ts';
+export type {
+  NewSeason,
+  SeasonClosing,
+  SeasonRepository,
+  SeasonState,
+  SeasonStatus,
+} from './seasons.ts';
 export type { PublishEditionInput, PublishEditionOutcome } from './commands/publish-edition.ts';
 export { rulingOf, toFacts, toPublicationFact, toTeamFact } from './facts.ts';
 export type {
