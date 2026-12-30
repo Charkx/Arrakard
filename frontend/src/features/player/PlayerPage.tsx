@@ -11,13 +11,13 @@ import {
 } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Banner, WaitingBanner } from './Banner.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
 import { Delta } from './Delta.tsx';
 import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerHistory } from './PlayerHistory.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
-import { SeasonLinks } from './SeasonLinks.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { TimelineTab } from './TimelineTab.tsx';
 import { RisingCard, TierRiseMessage } from './TierRise.tsx';
@@ -30,8 +30,6 @@ import { Button } from '../../shared/components/Button.tsx';
 import { useCopy } from '../../shared/copy.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
-import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
-import { TeamLink } from '../../shared/identity/TeamLink.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
@@ -40,7 +38,6 @@ import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import { Trail } from '../../shared/layout/Trail.tsx';
 import { NO_LOOK, opggUrl, type PlayerCustomization } from './customization.ts';
 import {
   type MergedPlayer,
@@ -127,34 +124,22 @@ function useRedirection(id: string, player: PlayerPageData | MergedPlayer | null
   );
 }
 
-/** L'en-tête tant qu'on ne sait pas de qui est le profil ; en chargement, la place de sa carte. */
+/** Le haut de la page tant qu'on ne sait pas de qui elle est ; en chargement, la place de la carte. */
 function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
-  const { t } = useI18n();
   return (
-    <header>
-      <Trail parent={{ to: '/players', label: t('nav.players') }} current={t('profile.title')} />
-      <div className={isLoading ? 'pp-header pp-header--card' : 'pp-header'}>
-        <div className="pp-info">
-          <h1 className="pp-name">{t('profile.title')}</h1>
-          {isLoading && (
-            <>
-              <div className="pp-identity pp-identity--waiting" aria-hidden="true" />
-              <div className="pp-seasons pp-seasons--waiting" aria-hidden="true" />
-            </>
-          )}
+    <>
+      <WaitingBanner />
+      {isLoading && (
+        <div className="pp-header pp-header--waiting">
+          <div className="pp-card">
+            <EmptyBlock size="card" />
+          </div>
+          <div className="pp-figures">
+            <EmptyBlock />
+          </div>
         </div>
-        {isLoading && (
-          <>
-            <div className="pp-card">
-              <EmptyBlock size="card" />
-            </div>
-            <div className="pp-figures">
-              <EmptyBlock />
-            </div>
-          </>
-        )}
-      </div>
-    </header>
+      )}
+    </>
   );
 }
 
@@ -167,7 +152,8 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
     seasons.length > 1
       ? (seasons.find(({ seasonId }) => seasonId === params.get('season')) ?? null)
       : null;
-  const profile = profileIn(player, selected ?? seasons[0] ?? null);
+  const shownSeason = selected ?? seasons[0] ?? null;
+  const profile = profileIn(player, shownSeason);
   const isCurrent = profile.seasonId === player.profile.seasonId;
   const { nickname, season } = profile;
   const ownership = useOwnership(profile.playerId);
@@ -244,67 +230,66 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
 
   return (
     <>
-      <header>
-        <Trail parent={{ to: '/players', label: t('nav.players') }} current={nickname} />
+      <Banner
+        player={player}
+        profile={profile}
+        selected={selected}
+        isCurrent={isCurrent}
+        ranking={shownSeason?.ranking}
+        isBrief={rise !== null || isClosed}
+      >
+        {saved && <MainRiotAccount customization={saved} />}
+        {!season && actions}
+      </Banner>
 
-        <div className={season ? 'pp-header pp-header--card' : 'pp-header'}>
-          <div className="pp-info">
-            <h1 className="pp-name">{nickname}</h1>
-            <Identity profile={profile} />
-            {saved && <MainRiotAccount customization={saved} />}
-            <SeasonLinks seasons={seasons} selected={selected} />
-            {!season && actions}
+      {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
+      {season && (
+        <div className="pp-header">
+          <div ref={cardArea} className="pp-card">
+            <RisingCard
+              rise={rise}
+              oldLook={oldLook}
+              card={{
+                playerId: profile.playerId,
+                nickname,
+                initials: initialsOf(nickname),
+                rating: season.rating,
+                tier: season.tier,
+                team: teamOf(profile),
+                season: profile.seasonName,
+                role: season.role,
+                impact: season.impact,
+                consistency: season.consistency,
+                clutch: season.clutch,
+                games: season.games,
+                champions: season.topChampions,
+                title: look.title,
+                background: look.background,
+                badges,
+                scale: CARD_SCALE,
+                animated: true,
+              }}
+            />
+            {rise && (
+              <TierRiseMessage
+                from={rise.from}
+                tier={season.tier}
+                rating={season.rating}
+                isAnnounced={rise.isAnnounced}
+                onClose={close}
+              />
+            )}
+            {actions}
           </div>
-          {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
-          {season && (
-            <>
-              <div ref={cardArea} className="pp-card">
-                <RisingCard
-                  rise={rise}
-                  oldLook={oldLook}
-                  card={{
-                    playerId: profile.playerId,
-                    nickname,
-                    initials: initialsOf(nickname),
-                    rating: season.rating,
-                    tier: season.tier,
-                    team: teamOf(profile),
-                    season: profile.seasonName,
-                    role: season.role,
-                    impact: season.impact,
-                    consistency: season.consistency,
-                    clutch: season.clutch,
-                    games: season.games,
-                    champions: season.topChampions,
-                    title: look.title,
-                    background: look.background,
-                    badges,
-                    scale: CARD_SCALE,
-                    animated: true,
-                  }}
-                />
-                {rise && (
-                  <TierRiseMessage
-                    from={rise.from}
-                    tier={season.tier}
-                    rating={season.rating}
-                    isAnnounced={rise.isAnnounced}
-                    onClose={close}
-                  />
-                )}
-                {actions}
-              </div>
-              <section className="pp-figures" aria-labelledby={figuresId}>
-                {/* Sous « Carrière » aussi, ce sont ceux d'une seule saison. */}
-                <h2 id={figuresId} className="pp-figures-title">
-                  {t('profile.figures', { season: profile.seasonName ?? '' })}
-                </h2>
-                <SeasonFigures season={season} isCurrent={isCurrent} />
-              </section>
-            </>
-          )}
+          <section className="pp-figures" aria-labelledby={figuresId}>
+            {/* Sous « Carrière » aussi, ce sont ceux d'une seule saison. */}
+            <h2 id={figuresId} className="pp-figures-title">
+              {t('profile.figures', { season: profile.seasonName ?? '' })}
+            </h2>
+            <SeasonFigures season={season} isCurrent={isCurrent} />
+          </section>
         </div>
-      </header>
+      )}
 
       {isOpen && (
         <CardCustomizer
@@ -490,27 +475,6 @@ function NoteTab({
         </div>
       )}
     </Block>
-  );
-}
-
-/** Palier, équipe et rôle, sur une ligne ; ce qui manque ne laisse pas de trou. */
-function Identity({ profile }: { readonly profile: PlayerProfile }) {
-  const { t } = useI18n();
-  const { season, teamTag, teamName, teamId, teamColor } = profile;
-  if (season === null && teamTag === null) return null;
-  return (
-    <p className="pp-identity">
-      {season && <TierLabel tier={season.tier} />}
-      {teamTag !== null && (
-        <TeamCrest teamTag={teamTag} color={teamColor ?? undefined} teamId={teamId ?? undefined} />
-      )}
-      {teamName !== null && (
-        <span className="pp-team">
-          <TeamLink teamId={teamId ?? undefined}>{teamName}</TeamLink>
-        </span>
-      )}
-      {season && <span>· {t(`lb.role.${season.role}`)}</span>}
-    </p>
   );
 }
 

@@ -26,6 +26,7 @@ import {
   type PlayerProfileViewRow,
   type SeasonRatingRow,
 } from './common/players.ts';
+import { loadRanking, loadStory } from './common/player-story.ts';
 import { loadSeasons } from './common/seasons.ts';
 import { loadTeamColors } from './common/teams.ts';
 
@@ -216,6 +217,17 @@ export async function loadPlayer(
   const matchesOf = Map.groupBy(played, ({ seasonId }) => seasonId);
   const ratingOf = new Map(ratings.data.map((rating) => [rating.season_id, rating]));
   const team = permanentTeam(teams, row.team_tag ?? '');
+  const rated = seasons.flatMap((season) => {
+    const rating = ratingOf.get(season.id);
+    return rating === undefined ? [] : [{ ...season, rating }];
+  });
+  // La bannière attend cette deuxième lecture : sans elle, la page bougerait sous les yeux.
+  const [story, ...rankings] = await Promise.all([
+    loadStory(client, organization, { matches: played, teams, badges }),
+    ...rated.map(({ id }) =>
+      loadRanking(client, playerId, { seasonId: id, isActive: id === row.season_id }),
+    ),
+  ]);
   return {
     // Sans elle, la page reste entière : la carte garde l'allure de son palier. C'est
     // aussi ce qui arrive tant que la base en ligne n'a pas la vue (ticket #38).
@@ -248,13 +260,14 @@ export async function loadPlayer(
             ),
     },
     matches: played,
-    seasons: seasons.flatMap(({ id, name }) => {
-      const rating = ratingOf.get(id);
-      return rating === undefined
-        ? []
-        : [{ seasonId: id, name, rating: toRating(rating, countedOn(matchesOf.get(id) ?? [])) }];
-    }),
+    seasons: rated.map(({ id, name, rating }, i) => ({
+      seasonId: id,
+      name,
+      rating: toRating(rating, countedOn(matchesOf.get(id) ?? [])),
+      ranking: rankings[i],
+    })),
     teams,
+    story,
   };
 }
 

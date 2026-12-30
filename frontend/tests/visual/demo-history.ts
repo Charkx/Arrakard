@@ -1,10 +1,11 @@
+import { playerTitles } from '@arrakis/backend/domain';
 import type { EditionMatch, EditionPageData, MatchPlayer } from '#src/features/edition/edition.ts';
 import {
   playerHistory,
-  type HistoryPerformance,
   type HistorySeries,
   type OpenedGame,
 } from '#src/features/player/history.ts';
+import type { PlayedMatch, PlayerPageData, PlayerStory } from '#src/features/player/player.ts';
 
 /**
  * Les mêmes matchs servent à plusieurs éditions inventées : ici, chacun a son identifiant, des
@@ -37,16 +38,15 @@ export function ownMatches(
   });
 }
 
-/** L'historique d'un joueur, tiré des éditions inventées : ses liens y mènent vraiment. */
-export function demoHistory(
-  editions: Readonly<Record<string, EditionPageData>>,
-  playerId: string,
-): HistorySeries[] {
-  const played = Object.values(editions).flatMap(({ edition, matches }) =>
-    matches.flatMap((match): HistoryPerformance[] => {
-      const sides = match.lines.flatMap(({ a, b }) => [
-        { player: a, team: match.teamA },
-        { player: b, team: match.teamB },
+type Editions = Readonly<Record<string, EditionPageData>>;
+
+/** Les parties d'un joueur, tirées des éditions inventées : sa page et son historique s'accordent. */
+export const demoMatches = (editions: Editions, playerId: string): PlayedMatch[] =>
+  Object.values(editions).flatMap(({ edition, matches }) =>
+    matches.flatMap((match): PlayedMatch[] => {
+      const sides = match.lines.flatMap(({ role, a, b }) => [
+        { role, player: a, team: match.teamA },
+        { role, player: b, team: match.teamB },
       ]);
       const own = sides.find(({ player }) => player?.playerId === playerId);
       if (!own?.player) return [];
@@ -54,6 +54,9 @@ export function demoHistory(
       return [
         {
           matchId: match.matchId,
+          matchNumber: match.matchNumber,
+          matchday: match.matchday,
+          role: own.role,
           editionId: edition.editionId,
           editionName: edition.name,
           editionType: edition.type,
@@ -70,8 +73,47 @@ export function demoHistory(
       ];
     }),
   );
+
+/** Ses titres, et les dix joueurs de chaque match inventé. */
+export const demoStory = (
+  editions: Editions,
+  { matches: games, teams, badges = [] }: Pick<PlayerPageData, 'matches' | 'teams' | 'badges'>,
+): PlayerStory => ({
+  titles: playerTitles(
+    {
+      games,
+      matches: Object.entries(editions).flatMap(([editionId, { matches }]) =>
+        matches.map((match) => ({ ...match, editionId })),
+      ),
+      attended: badges
+        .filter(({ editionType }) => editionType === 'external_lan')
+        .map((badge) => ({ ...badge, arrakisWon: badge.kind === 'champion' })),
+    },
+    teams,
+  ).map(({ editionId, seasonId }) => ({
+    editionId,
+    seasonId,
+    name: [...games, ...badges].find((source) => source.editionId === editionId)?.editionName ?? '',
+  })),
+  lineups: Object.values(editions).flatMap(({ matches }) =>
+    matches.flatMap(({ matchId, teamA, winnerTeam, lines }) =>
+      lines.flatMap(({ role, a, b }) =>
+        (['A', 'B'] as const).flatMap((side) => {
+          const player = side === 'A' ? a : b;
+          if (player === null) return [];
+          const { playerId, nickname } = player;
+          const hasWon = (side === 'A') === (winnerTeam === teamA);
+          return { matchId, side, playerId, nickname, role, result: hasWon ? 'win' : 'loss' };
+        }),
+      ),
+    ),
+  ),
+});
+
+/** L'historique d'un joueur, tiré des éditions inventées : ses liens y mènent vraiment. */
+export function demoHistory(editions: Editions, playerId: string): HistorySeries[] {
   return playerHistory(
-    played,
+    demoMatches(editions, playerId),
     Object.entries(editions).flatMap(([editionId, { matches }]) =>
       matches.map((match) => ({ ...match, editionId })),
     ),

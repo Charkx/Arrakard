@@ -1,9 +1,195 @@
 /* Profil d'un joueur (maquette : `joueur-theo`). Jetons de la charte seulement
    (ADR 0041). */
 
-/* La place des saisons pendant la lecture : la carte ne descend pas quand elles arrivent. */
-.pp-seasons--waiting {
-  height: calc(var(--size-touch) + 1px);
+/* ── Bannière ── (`joueur-lanterne-carriere`) qui il est à gauche, avec qui il joue à droite ; les
+   saisons et les titres au pied. Ses hauteurs sont gardées pendant la lecture. */
+.pp-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 10px 28px 0;
+  border-radius: var(--radius-block);
+}
+
+.pp-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 38%, transparent);
+  pointer-events: none;
+}
+
+.pp-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* Le texte est à gauche et à droite : l'illustration se voit surtout au milieu. */
+.pp-backdrop > * {
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+  mask-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 12%, transparent),
+    var(--ink) 50%,
+    color-mix(in srgb, var(--ink) 45%, transparent)
+  );
+}
+
+.pp-banner :is(.ak-trail, .ak-key-figure dt, .ak-tab, small) {
+  color: var(--ink-2);
+}
+
+.pp-banner .ak-tab[aria-current] {
+  color: var(--ink);
+}
+
+.pp-banner-main {
+  display: flex;
+  gap: var(--space-5);
+  align-items: flex-start;
+  min-height: 187px;
+  padding: var(--space-3) 0 var(--space-4);
+}
+
+.pp-banner-main > .ak-avatar {
+  --avatar-size: 116px;
+  flex: none;
+}
+
+.pp-who {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.pp-crew {
+  display: grid;
+  flex: none;
+  gap: var(--space-4);
+  max-width: 480px;
+}
+
+.pp-crew-row,
+.pp-crew-team {
+  display: flex;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+}
+
+.pp-crew-team {
+  flex: 1;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pp-crew-team .ak-crest {
+  --crest-size: 60px;
+  flex: none;
+}
+
+.pp-crew-team > span:last-child {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.pp-crew-team b {
+  font: 400 32px / 1 var(--font-display);
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.pp-crew-team a {
+  color: inherit;
+}
+
+/* `small` dit l'ordre d'importance ; sa taille reste lisible. */
+.pp-banner small {
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.pp-mates {
+  flex: none;
+}
+
+.pp-mates ul {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-mates .ak-avatar {
+  --avatar-size: 40px;
+}
+
+/* Le rôle descend sous l'avatar : à cette taille, il couvrirait les initiales. */
+.pp-mates .ak-face-role {
+  bottom: -8px;
+  width: 16px;
+}
+
+.pp-career {
+  margin: 0 0 var(--space-1);
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-2);
+}
+
+/* À droite les titres, à gauche les saisons ; sur téléphone, les saisons touchent le bord du bas. */
+.pp-banner-foot {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  gap: 0 var(--space-6);
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(var(--size-touch) + 1px);
+}
+
+.pp-titles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-titles :is(a, button) {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--tier-gold-text);
+}
+
+.pp-titles button {
+  min-width: var(--size-touch);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.pp-titles svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+.pp-seasons {
+  border: 0;
 }
 
 .pp-seasons .ak-tab {
@@ -12,15 +198,13 @@
   text-decoration: none;
 }
 
-/* ── En-tête ── la carte à gauche ; sur téléphone, entre l'identité et les chiffres. */
-.pp-header--card {
+/* ── Sa carte ── et ses chiffres de la saison à côté ; dessous sur téléphone. */
+.pp-header {
   display: grid;
-  grid-template:
-    'card info' auto
-    'card figures' 1fr
-    / auto minmax(0, 1fr);
+  grid-template: 'card figures' auto / auto minmax(0, 1fr);
   gap: var(--space-5) var(--space-12);
   align-items: start;
+  margin-top: var(--space-8);
 }
 
 .pp-card {
@@ -28,21 +212,13 @@
   justify-self: center;
 }
 
-.pp-info,
 .pp-figures {
+  grid-area: figures;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
   max-width: 560px;
-}
-
-.pp-header--card .pp-info {
-  grid-area: info;
-}
-
-.pp-figures {
-  grid-area: figures;
 }
 
 .pp-figures-title {
@@ -54,7 +230,7 @@
 
 .pp-name {
   margin: 0;
-  font: 400 clamp(36px, 5vw, 48px) / 0.95 var(--font-display);
+  font: 400 clamp(36px, 5vw, 60px) / 0.95 var(--font-display);
   letter-spacing: 1.5px;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -64,27 +240,37 @@
 .pp-identity {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-1) 0;
   align-items: center;
-  gap: var(--space-2);
-  margin: calc(-1 * var(--space-2)) 0 0;
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--ink-2);
-}
-
-/* La place du palier et de l'équipe : la carte ne saute pas quand ils arrivent. */
-.pp-identity--waiting {
-  min-height: 34px;
-}
-
-.pp-team {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  margin: 0;
   color: var(--ink);
 }
 
-.pp-team a {
-  color: inherit;
+.pp-identity > * + * {
+  margin-left: var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--brand-violet);
+}
+
+.pp-identity :is(.ak-tier, .pp-role, b) {
+  font: 400 26px / 1 var(--font-display);
+  text-transform: uppercase;
+}
+
+.pp-role {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pp-role svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.pp-rank {
+  white-space: nowrap;
 }
 
 .pp-up {
@@ -167,12 +353,10 @@
 
 /* ── Compte Riot principal ── un lien vers OP.GG, sous l'identité. */
 .pp-riot {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--space-1);
-  min-height: var(--size-touch);
+  /* 44 px à toucher sur une ligne ; un long compte passe à la ligne comme un texte. */
   margin: calc(-1 * var(--space-4)) 0;
+  padding: var(--space-3) 0;
+  line-height: 20px;
   overflow-wrap: anywhere;
   color: var(--ink-2);
   text-decoration: underline;
@@ -365,9 +549,8 @@
 
 /* Le temps du message, la carte, lui et les boutons se placent un par un : à côté de
    la carte sur grand écran, sous elle sur téléphone, sans changer l'ordre du document. */
-.pp-header--card:has(.pp-rise) {
+.pp-header:has(.pp-rise) {
   grid-template:
-    'card info' auto
     'card rise' auto
     'card figures' auto
     'actions figures' 1fr
@@ -856,13 +1039,19 @@
 }
 
 @media (max-width: 859px) {
-  .pp-header--card {
-    grid-template: 'info' 'card' 'figures' / minmax(0, 1fr);
+  .pp-header {
+    grid-template: 'card' 'figures' / minmax(0, 1fr);
     gap: var(--space-6);
+    margin-top: var(--space-6);
   }
 
-  .pp-header--card:has(.pp-rise) {
-    grid-template: 'info' 'card' 'rise' 'actions' 'figures' / minmax(0, 1fr);
+  .pp-header:has(.pp-rise) {
+    grid-template: 'card' 'rise' 'actions' 'figures' / minmax(0, 1fr);
+  }
+
+  /* La hauteur de la bannière dépend de ce qu'on lit encore : rien n'attend dessous. */
+  .pp-header--waiting {
+    display: none;
   }
 
   /* Plus près de la carte : il reste au-dessus de la barre du bas, même si son texte s'allonge. */
@@ -875,7 +1064,7 @@
   }
 
   /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place du reste. */
-  header:has(+ .cc) :is(.pp-rise, .pp-figures) {
+  .pp-header:has(+ .cc) :is(.pp-rise, .pp-figures) {
     display: none;
   }
 
@@ -901,5 +1090,123 @@
     align-items: flex-start;
     gap: var(--space-1);
     padding: var(--space-1) 0;
+  }
+}
+
+/* ── Bannière étroite ── l'équipe passe sous le joueur. */
+@media (max-width: 1099px) {
+  .pp-banner-main {
+    flex-wrap: wrap;
+  }
+
+  .pp-crew {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 859px) {
+  /* Sans titre ni saison à choisir, le pied ne laisse pas de vide. */
+  .pp-banner-foot {
+    min-height: 0;
+  }
+
+  /* Une montée de palier se voit sans défiler, avec son message. */
+  .pp-banner--brief :is(.ak-trail, .pp-crew, .pp-titles) {
+    display: none;
+  }
+
+  .pp-banner--brief + .pp-header {
+    margin-top: var(--space-2);
+  }
+}
+
+@media (max-width: 599px) {
+  .pp-banner {
+    padding: 6px var(--space-4) 0;
+  }
+
+  .pp-banner-main {
+    gap: var(--space-4) var(--space-3);
+    min-height: 0;
+    padding-top: var(--space-2);
+  }
+
+  .pp-banner-main > .ak-avatar {
+    --avatar-size: 64px;
+  }
+
+  .pp-identity :is(.ak-tier, .pp-role, b) {
+    font-size: 20px;
+  }
+
+  /* Les avatars passent dessous quand le nom de l'équipe ne leur laisse pas la place. */
+  .pp-crew-row {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .pp-crew-team {
+    flex: 0 1 auto;
+  }
+
+  .pp-crew-team .ak-crest {
+    --crest-size: 48px;
+  }
+
+  .pp-crew-team b {
+    font-size: 28px;
+  }
+
+  .pp-mates .ak-avatar {
+    --avatar-size: 32px;
+  }
+
+  .pp-mates li + li {
+    margin-left: -6px;
+  }
+
+  /* Quatre petits chiffres sur une ligne, comme dans la maquette. */
+  .pp-banner .ak-key-figures {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+
+  .pp-banner .ak-key-figure {
+    padding: 0 var(--space-2);
+    border-left: 1px solid var(--line);
+  }
+
+  .pp-banner .ak-key-figure:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .pp-banner .ak-key-figure-value {
+    font-size: 28px;
+  }
+
+  .pp-banner-foot {
+    flex-flow: column nowrap;
+    align-items: flex-start;
+  }
+
+  .pp-titles {
+    gap: 0 var(--space-2);
+  }
+
+  .pp-titles :is(a, button) {
+    gap: var(--space-1);
+    font-size: 13px;
+  }
+}
+
+/* Petits téléphones : le rang passe à la ligne, sans filet devant lui. */
+@media (max-width: 374px) {
+  .pp-identity .pp-rank {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
   }
 }
