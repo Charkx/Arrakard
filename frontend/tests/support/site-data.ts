@@ -1,4 +1,3 @@
-import type { ComparedMatch } from '#src/features/compare/compare.ts';
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import {
   explainRating,
@@ -9,14 +8,13 @@ import {
 } from '@arrakis/backend/domain';
 import type { AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource } from '#src/data/auth-source.ts';
-import type { AlbumData, PlayerSeasonReview } from '#src/features/album/album.ts';
 import type {
   CommentatorSheetData,
   SheetPageTeam,
 } from '#src/features/commentator-sheet/commentator-sheet.ts';
 import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
-import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
+import type { GalleryData, GalleryPlayer, GallerySeason } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
 import type { CardDetails, SeasonCardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
@@ -28,6 +26,11 @@ import type {
   SearchablePlayer,
   SearchableTeam,
 } from '#src/features/search/search.ts';
+import type {
+  PlayerSeasonReview,
+  SeasonPageData,
+  SeasonSummary,
+} from '#src/features/season/season.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
 import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
@@ -71,6 +74,15 @@ export function anEntry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardE
 export function aGalleryPlayer(overrides: Partial<GalleryPlayer> = {}): GalleryPlayer {
   return { ...anEntry(), playerId: overrides.nickname ?? 'p-lanterne', aliases: [], ...overrides };
 }
+
+/** Une saison de la galerie : la Saison 3, en cours. */
+export const aGallerySeason = (overrides: Partial<GallerySeason> = {}): GallerySeason => ({
+  seasonId: 's-3',
+  name: 'Saison 3',
+  closed: false,
+  players: [],
+  ...overrides,
+});
 
 /** Un joueur de la recherche rapide. Sans identifiant précisé, son pseudo en tient lieu. */
 export const aSearchablePlayer = (overrides: Partial<SearchablePlayer> = {}): SearchablePlayer => ({
@@ -226,10 +238,14 @@ export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
   editionId: 'e-ligue',
   editionName: 'Ligue des Phares',
   editionDate: '2026-10-03',
-  inActiveSeason: true,
+  editionType: 'league_div1',
+  seasonId: 's-3',
+  seasonName: 'Saison 3',
+  durationSeconds: 1800,
   teamA: 'PHA',
   teamB: 'MAR',
   won: true,
+  performances: [],
   ...overrides,
 });
 
@@ -244,9 +260,28 @@ export const aTeam = (overrides: Partial<TeamPageData> = {}): TeamPageData => ({
   seasonName: 'Saison 3',
   roster: [],
   cardsUnread: false,
+  tiers: new Map(),
+  hiddenPlayerIds: new Set(),
   matches: [],
   teamColors: [],
   league: null,
+  ...overrides,
+});
+
+/** Un joueur d'un match d'équipe : TOP des Phares avec Ornn, vainqueur par défaut. */
+export const aTeamPerformance = (
+  nickname: string,
+  overrides: Partial<TeamMatch['performances'][number]> = {},
+): TeamMatch['performances'][number] => ({
+  playerId: `p-${nickname}`,
+  nickname,
+  role: 'TOP',
+  team: 'PHA',
+  champion: 'Ornn',
+  result: 'win',
+  kills: 3,
+  deaths: 1,
+  assists: 7,
   ...overrides,
 });
 
@@ -312,6 +347,7 @@ export const aBadge = (overrides: Partial<BadgeWinView> = {}): BadgeWinView => (
   count: 1,
   editionId: 'e-1',
   editionName: 'IH #1',
+  editionType: 'inhouse',
   editionDate: '2026-11-20',
   seasonId: 's-3',
   ...overrides,
@@ -461,7 +497,6 @@ export const aRecap = (overrides: Partial<RecapData> = {}): RecapData => ({
       tierUp: true,
     },
   ],
-  tierChangeCount: 3,
   newcomerCount: 0,
   newcomers: [],
   ...overrides,
@@ -527,8 +562,6 @@ export interface SiteData {
   readonly historyGames?: Readonly<Record<string, OpenedGame>> | 'fails';
   /** Ce que montre la carte d'un joueur au-delà de sa note, par identifiant ; par défaut, rien. */
   readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
-  /** Les matchs de deux joueurs à comparer ; par défaut, aucun. */
-  readonly comparedMatches?: readonly ComparedMatch[] | 'fails';
   /** Les photos, par joueur ; null : la base ne les connaît pas encore. Par défaut, aucune. */
   readonly photos?: Readonly<Record<string, string>> | null | 'fails';
   /** Les logos, par équipe ; null : la base ne les connaît pas encore. Par défaut, aucun. */
@@ -545,9 +578,9 @@ export interface SiteData {
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
   /** L'édition de chaque récap, par identifiant de publication. */
   readonly recapEditions?: Readonly<Record<string, string>> | 'fails';
-  /** L'album rendu pour toute saison ; par défaut, aucune saison. */
-  readonly album?: AlbumData | 'fails';
-  /** Ce que montrent les cartes de l'album, par `saison/joueur`. */
+  /** La page rendue pour toute saison ; par défaut, aucune saison. */
+  readonly seasonPage?: SeasonPageData | 'fails';
+  /** Ce que montrent les cartes d'une saison close, par `saison/joueur`. */
   readonly seasonCardDetails?: Readonly<Record<string, SeasonCardDetails>> | 'fails';
   /** Les bilans de saison, par `saison/joueur`. */
   readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
@@ -561,19 +594,30 @@ export interface SiteData {
   readonly admin?: AdminSource;
 }
 
-const NO_ALBUM: AlbumData = {
+const NO_SEASON_PAGE: SeasonPageData = {
   seasons: [],
   season: null,
   players: [],
   teamColors: [],
+  events: null,
   rewards: [],
   winners: new Map(),
+  previous: null,
 };
 
-/** L'album de la saison 2, close, sans carte ni récompense. */
-export const anAlbum = (overrides: Partial<AlbumData> = {}): AlbumData => {
-  const season = { seasonId: 's-2', name: 'Saison 2', closed: true, plannedEndDate: null };
-  return { ...NO_ALBUM, seasons: [season], season, ...overrides };
+/** Une saison close, la 2. */
+export const SEASON_2: SeasonSummary = {
+  seasonId: 's-2',
+  name: 'Saison 2',
+  closed: true,
+  plannedEndDate: null,
+  oneRewardEach: true,
+};
+
+/** La page de la saison 2, close, sans joueur ni récompense. */
+export const aSeasonPage = (overrides: Partial<SeasonPageData> = {}): SeasonPageData => {
+  const season = SEASON_2;
+  return { ...NO_SEASON_PAGE, seasons: [season], season, ...overrides };
 };
 
 export const NOBODY: AuthSource = {
@@ -647,14 +691,13 @@ export const REFUSED: AdminSource = {
 export function inMemorySource({
   home = {},
   leaderboard = { seasonName: 'Saison 3', entries: [], teamColors: [] },
-  gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
+  gallery = { seasons: [], teamColors: [] },
   quickSearch = {},
   listedEditions = [],
   players = {},
   histories = {},
   historyGames = {},
   cardDetails = {},
-  comparedMatches = [],
   photos = {},
   logos = {},
   merged = {},
@@ -663,7 +706,7 @@ export function inMemorySource({
   sheets = {},
   registrations = () => Promise.resolve([]),
   recapEditions = {},
-  album = NO_ALBUM,
+  seasonPage = NO_SEASON_PAGE,
   seasonCardDetails = {},
   reviews = {},
   patchNotes = [],
@@ -694,7 +737,7 @@ export function inMemorySource({
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadQuickSearch: () =>
       quickSearch === 'fails' ? fails() : Promise.resolve(searchData(quickSearch)),
-    loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
+    loadSeasonPage: () => (seasonPage === 'fails' ? fails() : Promise.resolve(seasonPage)),
     loadSeasonCardDetails: (seasonId, ids) =>
       seasonCardDetails === 'fails'
         ? fails()
@@ -716,8 +759,6 @@ export function inMemorySource({
       histories === 'fails' ? fails() : Promise.resolve(histories[id] ?? []),
     loadHistoryGame: ({ matchId }) =>
       historyGames === 'fails' ? fails() : Promise.resolve(historyGames[matchId] ?? null),
-    loadComparedMatches: () =>
-      comparedMatches === 'fails' ? fails() : Promise.resolve(comparedMatches),
     loadCardDetails: (ids) =>
       cardDetails === 'fails'
         ? fails()

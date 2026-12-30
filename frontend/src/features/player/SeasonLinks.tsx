@@ -16,8 +16,6 @@ export function SeasonLinks({
 }) {
   const { t } = useI18n();
   const [params] = useSearchParams();
-  // Une seule saison : elle est toute sa carrière.
-  if (seasons.length < 2) return null;
 
   const searchOf = (seasonId: string | null) => {
     const tab = params.get('tab');
@@ -28,7 +26,7 @@ export function SeasonLinks({
     return `?${search.toString()}`;
   };
   return (
-    <nav className="ak-filters pp-seasons" aria-label={t('album.seasons')}>
+    <nav className="ak-filters pp-seasons" aria-label={t('nav.seasons')}>
       {[{ seasonId: null, name: t('profile.allTime') }, ...seasons].map(({ seasonId, name }) => (
         <Link
           key={seasonId}

@@ -1,7 +1,5 @@
 import type { LiveStream } from '@arrakis/backend/domain';
-import type { AlbumData, PlayerSeasonReview } from '../features/album/album.ts';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
-import type { ComparedMatch } from '../features/compare/compare.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
@@ -11,6 +9,7 @@ import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts'
 import type { HistoryGame, HistorySeries, OpenedGame } from '../features/player/history.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
 import type { QuickSearchData } from '../features/search/search.ts';
+import type { PlayerSeasonReview, SeasonPageData } from '../features/season/season.ts';
 import type { TeamPageData } from '../features/team/team.ts';
 import type { CardDetails, SeasonCardDetails } from '../shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
@@ -22,12 +21,12 @@ export interface DataSource {
   /** Les chaînes suivies en direct, dans l'ordre. Échoue si on n'a pas pu le savoir. */
   loadLiveStatus(): Promise<readonly LiveStream[]>;
   loadLeaderboard(): Promise<LeaderboardData>;
-  /** Les joueurs de la saison en cours avec leurs alias, sans les profils fusionnés. */
+  /** Tous les joueurs avec leurs alias, chacun dans sa dernière saison ; ni archivés ni fusionnés. */
   loadGallery(): Promise<GalleryData>;
   /** Les joueurs notés de toutes les saisons, les équipes et les éditions : la recherche rapide. */
   loadQuickSearch(): Promise<QuickSearchData>;
-  /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
-  loadAlbum(seasonId: string | null): Promise<AlbumData>;
+  /** La page d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
+  loadSeasonPage(seasonId: string | null): Promise<SeasonPageData>;
   /** Les champions et les badges que montrent les cartes de ces joueurs pour cette saison. */
   loadSeasonCardDetails(
     seasonId: string,
@@ -41,11 +40,6 @@ export interface DataSource {
   loadPlayerHistory(playerId: string): Promise<readonly HistorySeries[]>;
   /** Les dix joueurs d'une de ses parties ; null si le match n'existe plus. */
   loadHistoryGame(game: Pick<HistoryGame, 'matchId' | 'seasonId'>): Promise<OpenedGame | null>;
-  /** De quoi comparer deux joueurs, dans toutes les éditions où l'un des deux a joué (ADR 0085). */
-  loadComparedMatches(
-    editionIds: readonly string[],
-    playerIds: readonly [string, string],
-  ): Promise<readonly ComparedMatch[]>;
   /**
    * Ce que montrent les cartes de ces joueurs au-delà de leur note, comme sur leur profil. Ce qui
    * ne se lit pas manque, et la carte s'en passe.

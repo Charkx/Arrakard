@@ -1,22 +1,16 @@
 import {
   comparePlayers,
-  playerTitles,
   seasonTeam,
   sharedGames,
   shownBadges,
   shownCustomization,
   type ComparedPlayer,
-  type LineupLine,
   type PlayerComparison,
   type SharedGames,
-  type TitleMatch,
 } from '@arrakis/backend/domain';
 import type { DataSource } from '../../data/data-source.ts';
 import type { PlayerCardProps } from '../../shared/components/PlayerCard.tsx';
 import { initialsOf } from '../../shared/identity/initials.ts';
-
-/** Une ligne d'un match des éditions de deux joueurs : de quoi trouver titres et rencontres. */
-export type ComparedMatch = TitleMatch & LineupLine;
 
 /** Un joueur tel que le lit sa page. */
 type PlayerPage = Extract<
@@ -52,16 +46,12 @@ export async function loadComparison(
   // Aussi le cas d'un joueur et de son ancien profil, fusionné dans le sien.
   if (ids[0] === ids[1]) return { places: [first, { status: 'samePlayer' }], result: null };
 
-  const editionIds = new Set(players.flatMap(({ matches }) => matches.map((m) => m.editionId)));
-  const matches = await source.loadComparedMatches([...editionIds], ids);
   return {
     places: [first, second],
     result: {
-      comparison: comparePlayers([
-        toCompared(players[0], matches),
-        toCompared(players[1], matches),
-      ]),
-      shared: sharedGames(matches, ids),
+      comparison: comparePlayers([toCompared(players[0]), toCompared(players[1])]),
+      // Une partie commune est dans les matchs de l'un comme de l'autre.
+      shared: sharedGames(storyOf(players[0]).lineups, ids),
     },
   };
 }
@@ -78,20 +68,16 @@ async function loadPlace(source: DataSource, playerId: string): Promise<Place> {
 }
 
 /** Sa note de la dernière saison où il en a une, et tout le reste sur sa carrière (ADR 0085). */
-function toCompared(
-  { seasons, matches: games, teams, badges = [] }: PlayerPage,
-  matches: readonly ComparedMatch[],
-): ComparedPlayer {
-  const played = new Set(games.map(({ editionId }) => editionId));
-  // Un événement externe n'a pas de match : seul son badge « Champion » dit qu'il est gagné.
-  const attended = badges
-    .filter(({ kind, editionId }) => kind === 'champion' && !played.has(editionId))
-    .map((badge) => ({ ...badge, editionType: 'external_event' as const, arrakisWon: true }));
-  return {
-    rating: seasons[0]?.rating ?? null,
-    games,
-    titles: playerTitles({ games, matches, attended }, teams).length,
-  };
+const toCompared = (player: PlayerPage): ComparedPlayer => ({
+  rating: player.seasons[0]?.rating ?? null,
+  games: player.matches,
+  titles: storyOf(player).titles.length,
+});
+
+/** Sa page se passe de ses titres et de ses équipiers ; la comparaison compterait zéro. */
+function storyOf({ story }: PlayerPage): NonNullable<PlayerPage['story']> {
+  if (story === undefined) throw new Error('Les matchs du joueur n’ont pas pu être lus.');
+  return story;
 }
 
 /** Sa carte de la dernière saison où il a une note ; null s'il n'en a jamais eu. */

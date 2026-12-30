@@ -1,68 +1,71 @@
 import {
   matchesSearch,
   rankLeaderboard,
-  TIER_RANGES,
   type LeaderboardPlayer,
   type Role,
-  type Tier,
 } from '@arrakis/backend/domain';
+import type { Language } from '../../shared/i18n/dictionary.ts';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
+import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 
-/** Un joueur de la galerie : sa note de saison, son palier et ses graphies connues. */
-export interface GalleryPlayer extends LeaderboardPlayer {
+/** Un joueur de la galerie : sa carte, son équipe et ses graphies connues. */
+export interface GalleryPlayer extends LeaderboardPlayer, ShownCard {
   readonly teamTag: string | null;
-  readonly tier: Tier;
   readonly aliases: readonly string[];
 }
 
-export interface GalleryData {
-  /** Nom de la saison en cours ; null s'il n'y en a pas. */
-  readonly seasonName: string | null;
+/** Une saison, et les joueurs dont c'est la dernière. */
+export interface GallerySeason {
+  readonly seasonId: string;
+  readonly name: string;
+  readonly closed: boolean;
   readonly players: readonly GalleryPlayer[];
+}
+
+export interface GalleryData {
+  /** De la plus récente à la plus ancienne ; aucune ne va sans joueur. */
+  readonly seasons: readonly GallerySeason[];
   /** Les équipes permanentes ; aucune si leur lecture a échoué. */
   readonly teamColors: readonly TeamWithColor[];
 }
 
-export const GALLERY_SORTS = ['rating', 'nickname'] as const;
-export type GallerySort = (typeof GALLERY_SORTS)[number];
+/** La saison la plus récente à avoir des joueurs, close ou non, ou toutes les autres. */
+export const GALLERY_PERIODS = ['latest', 'past'] as const;
+export type GalleryPeriod = (typeof GALLERY_PERIODS)[number];
 
 export interface GalleryOptions {
   readonly search?: string;
   readonly role?: Role | undefined;
-  readonly tier?: Tier | undefined;
-  readonly sort?: GallerySort;
+  readonly period?: GalleryPeriod | undefined;
 }
 
-/** Les cartes d'un palier. */
-export interface GalleryGroup {
-  readonly tier: Tier;
-  readonly players: readonly GalleryPlayer[];
+export interface GalleryGroup extends GallerySeason {
+  readonly period: GalleryPeriod;
 }
 
-/** Les paliers, du plus haut au plus bas : l'ordre de la galerie. */
-export const GALLERY_TIERS: readonly Tier[] = TIER_RANGES.map(({ tier }) => tier).reverse();
-
-const byNickname = new Intl.Collator('fr', { sensitivity: 'base' });
-
-/** Les cartes à montrer, groupées par palier. */
+/** Les cartes à montrer, par saison ; dans chacune, dans l'ordre du classement. */
 export function galleryGroups(
-  players: readonly GalleryPlayer[],
-  { search = '', role, tier, sort = 'rating' }: GalleryOptions = {},
+  seasons: readonly GallerySeason[],
+  { search = '', role, period }: GalleryOptions = {},
 ): readonly GalleryGroup[] {
-  const found = players.filter(({ nickname, aliases }) =>
-    matchesSearch(search, [nickname, ...aliases]),
-  );
-  const byId = new Map(found.map((player) => [player.playerId, player]));
-  const cards = rankLeaderboard(found, {
-    minGames: 0,
-    ...(role !== undefined && { role }),
-  }).flatMap(({ playerId }) => byId.get(playerId) ?? []);
-  if (sort === 'nickname') cards.sort((a, b) => byNickname.compare(a.nickname, b.nickname));
-
-  return GALLERY_TIERS.filter((shown) => tier === undefined || shown === tier)
-    .map((shown) => ({
-      tier: shown,
-      players: cards.filter((player) => player.tier === shown),
-    }))
-    .filter((group) => group.players.length > 0);
+  return seasons
+    .map((season, index): GalleryGroup => {
+      const found = season.players.filter(({ nickname, aliases }) =>
+        matchesSearch(search, [nickname, ...aliases]),
+      );
+      const byId = new Map(found.map((player) => [player.playerId, player]));
+      const ranked = rankLeaderboard(found, { minGames: 0, ...(role !== undefined && { role }) });
+      return {
+        ...season,
+        period: index === 0 ? 'latest' : 'past',
+        players: ranked.flatMap(({ playerId }) => byId.get(playerId) ?? []),
+      };
+    })
+    .filter(
+      (group) => group.players.length > 0 && (period === undefined || group.period === period),
+    );
 }
+
+/** « Saison 2 » devient « saison 2 » dans une phrase ; un nom libre reste comme l'admin l'a écrit. */
+export const seasonInSentence = (name: string, language: Language): string =>
+  language === 'fr' ? name.replace(/^Saison (?=\d)/, 'saison ') : name;

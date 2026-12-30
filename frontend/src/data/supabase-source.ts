@@ -2,16 +2,15 @@ import { PostgrestClient } from '@supabase/postgrest-js';
 import type { DataSource } from './data-source.ts';
 import { loadLiveStatus } from './live-status.ts';
 import { supabaseConfig } from './supabase-config.ts';
+import { loadGallery } from './supabase/gallery.ts';
 import { loadHome } from './supabase/home.ts';
 import {
-  loadAlbum,
   loadSeasonCardDetails,
-  loadGallery,
   loadLeaderboard,
+  loadSeasonPage,
   loadSeasonReview,
 } from './supabase/season.ts';
 import { loadPlayerPhotos } from './supabase/photos.ts';
-import { loadComparedMatches } from './supabase/compared-matches.ts';
 import { loadCardDetails, loadPlayer } from './supabase/player.ts';
 import { loadHistoryGame, loadPlayerHistory } from './supabase/player-history.ts';
 import { loadEdition, loadEditions, loadRegistrations } from './supabase/edition.ts';
@@ -36,15 +35,13 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
     loadQuickSearch: () => loadQuickSearch(client, organizationSlug),
-    loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
+    loadSeasonPage: (seasonId) => loadSeasonPage(client, organizationSlug, seasonId),
     loadSeasonCardDetails: (seasonId, playerIds) =>
       loadSeasonCardDetails(client, seasonId, playerIds),
     loadSeasonReview: (seasonId, playerId) => loadSeasonReview(client, seasonId, playerId),
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadPlayerHistory: (playerId) => loadPlayerHistory(client, organizationSlug, playerId),
     loadHistoryGame: (game) => loadHistoryGame(client, game),
-    loadComparedMatches: (editionIds, playerIds) =>
-      loadComparedMatches(client, editionIds, playerIds),
     loadCardDetails: (playerIds) => loadCardDetails(client, playerIds),
     loadPlayerPhotos: () => loadPlayerPhotos(client, config),
     loadTeamLogos: () => loadTeamLogos(client, config),

@@ -3,7 +3,6 @@ import { act, render } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { App } from '#src/App.tsx';
 import { DataProvider } from '#src/data/DataContext.tsx';
-import type { LeaderboardData } from '#src/features/leaderboard/leaderboard.ts';
 import { I18nProvider } from '#src/shared/i18n/i18n.tsx';
 import { inMemorySource, NOBODY, REFUSED, type SiteData } from './site-data.ts';
 
@@ -32,8 +31,7 @@ function Address() {
 }
 
 /** Ouvre le site à une adresse, avec ses données. */
-export function openSite(address: string, data: LeaderboardData | 'fails' | SiteData = {}) {
-  const site: SiteData = data === 'fails' || 'entries' in data ? { leaderboard: data } : data;
+export function openSite(address: string, site: SiteData = {}) {
   return render(
     <MemoryRouter initialEntries={[address]}>
       <I18nProvider>

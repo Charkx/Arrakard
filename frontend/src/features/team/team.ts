@@ -1,13 +1,24 @@
 import {
   averageRating,
+  comparePlayingOrder,
   compareRoles,
+  firstTeamSeason,
+  formerPlayers,
+  highlights,
+  mostPlayedChampions,
+  playedForTeam,
   teamKey,
-  teamRecord,
+  teamSeries,
+  teamSeriesRecord,
+  teamTitles,
   type Division,
+  type EditionType,
   type Role,
   type RosterStatus,
-  type TeamRecord,
+  type TeamSeriesRecord,
+  type Tier,
 } from '@arrakis/backend/domain';
+import type { ShownHighlight } from '../../shared/highlights/Highlights.tsx';
 import type { LeagueFacts } from '../../shared/league-table.ts';
 import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { toRows, type ListedMatch, type MatchupRow } from '../../shared/matchup/rows.ts';
@@ -21,7 +32,10 @@ export interface TeamMember {
   readonly card: (ShownCard & { readonly role: Role }) | null;
 }
 
-/** Un match publié de l'équipe (vue `team_matches_view`). */
+/** Ce qu'un des dix joueurs a fait dans un match. */
+type TeamPerformance = ShownHighlight['game']['performances'][number];
+
+/** Un match publié de l'équipe (vue `team_matches_view`), et ses dix joueurs. */
 export interface TeamMatch extends ListedMatch {
   readonly matchId: string;
   readonly mvp: string | null;
@@ -29,9 +43,14 @@ export interface TeamMatch extends ListedMatch {
   readonly editionName: string;
   /** Date ISO (AAAA-MM-JJ). */
   readonly editionDate: string;
-  readonly inActiveSeason: boolean;
+  readonly editionType: EditionType;
+  /** Sa saison et son nom ; null hors saison. */
+  readonly seasonId: string | null;
+  readonly seasonName: string | null;
+  readonly durationSeconds: number;
   /** L'équipe de la page l'a-t-elle gagné ? */
   readonly won: boolean;
+  readonly performances: readonly TeamPerformance[];
 }
 
 /** La ligue en cours de la division de l'équipe, de quoi la classer, et ce qu'il y reste à jouer. */
@@ -55,6 +74,10 @@ export interface TeamPageData {
   readonly roster: readonly TeamMember[];
   /** La lecture des notes a échoué : on ne sait pas qui en a une. */
   readonly cardsUnread: boolean;
+  /** Le palier de chaque joueur noté de la saison active ; vide si les notes ne se lisent pas. */
+  readonly tiers: ReadonlyMap<string, Tier>;
+  /** Les joueurs sans fiche : archivés ou fusionnés. Null si leur lecture échoue. */
+  readonly hiddenPlayerIds: ReadonlySet<string> | null;
   readonly matches: readonly TeamMatch[];
   readonly teamColors: readonly TeamWithColor[];
   /** Null sans ligue en cours dans sa division, ou si sa lecture échoue. */
@@ -101,19 +124,65 @@ export function teamEditions(team: TeamPageData): TeamEdition[] {
     .map(({ first, rows }) => ({ editionId: first.editionId, name: first.editionName, rows }));
 }
 
-/** Le bilan de l'équipe (glossaire). */
-export const recordOf = (editions: readonly TeamEdition[]): TeamRecord =>
-  teamRecord(
-    editions.flatMap(({ rows }) => {
-      // Une édition n'a qu'un vainqueur : la dernière affiche de finale le désigne.
-      const decider = rows.findLast((row) => row.isFinal);
-      return rows.map((row) => ({
-        won: row.score.winner === 0,
-        isFinal: row === decider,
-        inActiveSeason: row.games.every((game) => game.inActiveSeason),
-      }));
-    }),
+/** Un ancien joueur (glossaire), prêt à afficher. */
+export interface ShownFormerPlayer {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly role: Role;
+  readonly games: number;
+  /** Le nom de ses saisons, de la première à la dernière. */
+  readonly seasons: readonly string[];
+}
+
+/** Ce que l'équipe a vécu, toutes saisons confondues. */
+export interface TeamPast {
+  readonly record: TeamSeriesRecord;
+  /** Les éditions gagnées, de la plus récente à la première. */
+  readonly titles: readonly string[];
+  /** Le nom de sa première saison (glossaire) ; null sans match dans une saison. */
+  readonly firstSeason: string | null;
+  /** Le champion que ses joueurs ont le plus joué pour elle ; null sans match. */
+  readonly champion: string | null;
+  readonly highlights: readonly ShownHighlight[];
+  readonly formerPlayers: readonly ShownFormerPlayer[];
+}
+
+/** Ce que l'équipe a vécu, d'après ses matchs publiés. Les règles sont celles du domaine. */
+export function teamPast(team: TeamPageData): TeamPast {
+  const { matches, roster } = team;
+  const own = matches.map((match) => ({
+    ...match,
+    performances: match.performances.filter((performance) => playedForTeam(match, performance)),
+  }));
+  const performances = own.flatMap((match) =>
+    match.performances.map((performance) => ({ ...performance, matchId: match.matchId })),
   );
+  const series = teamSeries(
+    team,
+    matches.map((match) => ({ ...match, teams: [match.teamA, match.teamB] as const })),
+    // Elle d'abord : elle se reconnaît même si la lecture des équipes a échoué.
+    [team, ...team.teamColors],
+  );
+  const editionNames = new Map(matches.map((match) => [match.editionId, match.editionName]));
+  const seasonNames = new Map(matches.map((match) => [match.seasonId, match.seasonName]));
+  const nicknames = new Map(performances.map((p) => [p.playerId, p.nickname]));
+  return {
+    record: teamSeriesRecord(series),
+    titles: teamTitles(series).map((editionId) => editionNames.get(editionId) ?? ''),
+    firstSeason: seasonNames.get(firstTeamSeason(matches)) ?? null,
+    champion: mostPlayedChampions(performances)[0]?.champion ?? null,
+    highlights: highlights<TeamPerformance, TeamMatch>(own, comparePlayingOrder),
+    formerPlayers: formerPlayers({
+      games: matches,
+      performances,
+      rosterIds: roster.map(({ playerId }) => playerId),
+    }).map(({ seasonIds, ...player }) => ({
+      ...player,
+      nickname: nicknames.get(player.playerId) ?? '',
+      seasons: seasonIds.toReversed().flatMap((id) => seasonNames.get(id) ?? []),
+    })),
+  };
+}
 
 const isStarter = (member: TeamMember) => member.status === 'starter';
 

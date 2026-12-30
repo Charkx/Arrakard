@@ -20,22 +20,21 @@ function linksOf(navigation: string) {
 }
 
 describe('le pied de page', () => {
-  it('reprend les liens des barres, puis « Comment ça marche », l’album et les notes de patch', () => {
-    openSite('/leaderboard');
+  it('reprend les liens des barres, puis « Comment ça marche » et les notes de patch', () => {
+    openSite('/seasons');
 
     expect(linksOf('Pied de page')).toEqual([
       ['Hub', '/'],
       ['Événements', '/events'],
       ['Joueurs', '/players'],
-      ['Saisons', '/leaderboard'],
+      ['Saisons', '/seasons'],
       ['Comment ça marche', '/how-it-works'],
-      ['Album de la saison', '/album'],
       ['Notes de patch', '/patch-notes'],
     ]);
   });
 
   it('mène aux sites d’Arrakis', () => {
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     expect(linksOf('Réseaux')).toEqual([
       ['Arrakis Esport', 'https://www.arrakis-esport.fr/'],
@@ -45,7 +44,7 @@ describe('le pied de page', () => {
   });
 
   it('dit que les images de League of Legends sont à Riot Games', () => {
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     expect(
       within(screen.getByRole('contentinfo')).getByText(/using assets owned by Riot Games/),
@@ -55,15 +54,14 @@ describe('le pied de page', () => {
   it('s’écrit en anglais pour un visiteur anglophone', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
 
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     expect(linksOf('Footer')).toEqual([
       ['Hub', '/'],
       ['Events', '/events'],
       ['Players', '/players'],
-      ['Seasons', '/leaderboard'],
+      ['Seasons', '/seasons'],
       ['How it works', '/how-it-works'],
-      ['Season album', '/album'],
       ['Patch notes', '/patch-notes'],
     ]);
   });

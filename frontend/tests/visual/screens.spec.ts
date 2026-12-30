@@ -35,26 +35,27 @@ const PAGES: readonly {
     shows: '19 autres joueurs',
   },
   { name: 'accueil-en-direct', address: '/?home=en-direct', shows: 'Regarder sur Twitch' },
-  { name: 'classement', address: '/leaderboard', shows: 'Hauban' },
-  { name: 'classement-connecte', address: '/leaderboard', shows: 'Ma place', account: 'carte' },
   { name: 'evenements', address: '/events', shows: 'Ligue des Marées' },
   { name: 'joueurs', address: '/players', shows: 'Hauban' },
-  { name: 'album', address: '/album', shows: 'Connecte-toi pour voir ton bilan' },
+  { name: 'saison', address: '/seasons', shows: 'Connecte-toi pour voir ton bilan' },
+  { name: 'saison-cartes', address: '/seasons?view=cards', shows: 'Connecte-toi pour voir ton' },
+  { name: 'saison-terminee', address: '/seasons/s-2', shows: 'Le classement final' },
+  { name: 'saison-debut', address: '/seasons/s-4', shows: 'Le classement s’ouvre après' },
   {
-    name: 'album-bilan',
-    address: '/album',
+    name: 'saison-connecte',
+    address: '/seasons',
     shows: 'Ta meilleure édition : ArrakIn House #5 (+14)',
     account: 'carte',
   },
   {
-    name: 'album-sans-bilan',
-    address: '/album',
+    name: 'saison-sans-bilan',
+    address: '/seasons',
     shows: 'Tu n’as pas encore de bilan',
     account: 'mousse',
   },
   {
-    name: 'album-sans-carte',
-    address: '/album',
+    name: 'saison-sans-carte',
+    address: '/seasons',
     shows: 'Un admin peut lier ta carte.',
     account: 'sans-carte',
   },
@@ -94,7 +95,7 @@ const PAGES: readonly {
   {
     name: 'comparer',
     address: '/compare?a=p-lanterne&b=p-vigie',
-    shows: '8 parties',
+    shows: '7 parties',
   },
   { name: 'equipe', address: '/team/t-PHA', shows: 'Matchs à venir' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
@@ -264,7 +265,7 @@ const NEUTRAL_IMAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#556"/></svg>';
 
 /** Coupe le réseau et note tout ce qui ne va pas : une page qui plante, une adresse non prévue. */
-async function isolate(page: Page, site: string): Promise<string[]> {
+async function isolate(page: Page, site: string, image = NEUTRAL_IMAGE): Promise<string[]> {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(`La page a planté : ${error.message}`));
   // L'horloge figée change une erreur levée dans un minuteur en simple message de console.
@@ -275,7 +276,7 @@ async function isolate(page: Page, site: string): Promise<string[]> {
     const url = new URL(route.request().url());
     if (url.origin === new URL(site).origin) return route.continue();
     if (IMAGE_HOSTS.includes(url.hostname)) {
-      return route.fulfill({ contentType: 'image/svg+xml', body: NEUTRAL_IMAGE });
+      return route.fulfill({ contentType: 'image/svg+xml', body: image });
     }
     problems.push(`Adresse non prévue : ${url.origin}${url.pathname}`);
     return route.abort();
@@ -337,9 +338,8 @@ const STATES: readonly {
 }[] = [
   ...(['attente', 'panne'] as const).flatMap((state) => [
     { name: `accueil-${state}`, address: '/', state },
-    { name: `classement-${state}`, address: '/leaderboard', state },
     { name: `joueurs-${state}`, address: '/players', state },
-    { name: `album-${state}`, address: '/album', state },
+    { name: `saison-${state}`, address: '/seasons', state },
     { name: `notes-de-patch-${state}`, address: '/patch-notes', state },
     { name: `profil-${state}`, address: '/player/p-lanterne', state },
     { name: `comparer-${state}`, address: '/compare?a=p-lanterne&b=p-vigie', state },
@@ -373,8 +373,8 @@ const STATES: readonly {
     data: 'sans-note-de-patch',
   },
   {
-    name: 'album-bilan-panne',
-    address: '/album',
+    name: 'saison-bilan-panne',
+    address: '/seasons',
     state: { shows: 'Le reste de ton bilan n’est pas disponible' },
     account: 'carte',
     data: 'bilan-panne',
@@ -429,9 +429,8 @@ for (const { width, folder } of [
   }
 
   for (const [name, address] of [
-    ['classement', '/leaderboard'],
     ['joueurs', '/players'],
-    ['album', '/album'],
+    ['saison', '/seasons'],
     ['notes de patch', '/patch-notes'],
     ['profil', '/player/p-lanterne'],
     ['evenements', '/events'],
@@ -531,7 +530,7 @@ test('en 390 px, le classement garde rang, joueur et note quand le reste défile
   if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(demoUrl('/leaderboard'));
+  await page.goto(demoUrl('/seasons'));
   await clickOn(page, 'Toutes les colonnes');
   const lastColumn = page.getByRole('columnheader', { name: 'Évol.' });
   await expect(lastColumn).not.toBeInViewport({ ratio: 1 });
@@ -550,7 +549,7 @@ test('en 390 px, un en-tête de tri atteint avec Maj+Tab ne reste pas sous les c
   if (baseURL === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
   await isolate(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(demoUrl('/leaderboard'));
+  await page.goto(demoUrl('/seasons'));
   await clickOn(page, 'Toutes les colonnes');
   await page.getByRole('button', { name: 'Parties' }).focus();
   await page.getByRole('columnheader', { name: 'Évol.' }).scrollIntoViewIfNeeded();
@@ -572,7 +571,7 @@ for (const width of [320, 390]) {
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    await openAt(page, baseURL, width, '/seasons', 'carte');
     // Le pire cas : un pseudo sans espace, sur la ligne qui porte aussi « Toi ».
     await page.locator('.lb-mine .lb-name').evaluate((name) => {
       name.textContent = 'Apprentitimonierdugrandlarge';
@@ -598,7 +597,7 @@ for (const width of [320, 390]) {
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    await openAt(page, baseURL, width, '/seasons', 'carte');
 
     await clickOn(page, 'Toutes les colonnes');
 
@@ -625,7 +624,7 @@ for (const { name, width } of VIEWPORTS) {
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/leaderboard', 'carte');
+    await openAt(page, baseURL, width, '/seasons', 'carte');
     // Une fenêtre basse : la ligne est hors de l'écran au départ.
     await page.setViewportSize({ width, height: 420 });
     const link = page.getByRole('link', { name: 'Ma place' });
@@ -725,16 +724,9 @@ for (const { width } of VIEWPORTS) {
     await expect(match.getByRole('link', { name: 'PHA', exact: true })).toBeFocused();
     await opens('/event/e-2', () => teamInSeries.first().click(), 'Les Phares');
 
-    await opens('/leaderboard', () => team.click(), 'Les Phares');
-    await opens('/players', () => team.click(), 'Les Phares');
-    // La note est dans la carte, hors du lien du pseudo : elle ouvre quand même le profil.
-    const rating = async () => {
-      const card = main.locator('.gallery-card', { hasText: 'Lanterne' });
-      const box = await card.locator('.gallery-card-rating').boundingBox();
-      if (box === null) throw new Error('La note n’est pas affichée.');
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    };
-    await opens('/players', rating, 'Lanterne');
+    await opens('/seasons', () => team.click(), 'Les Phares');
+    const card = main.getByRole('link', { name: 'Voir le profil de Lanterne' });
+    await opens('/players', () => card.click(), 'Lanterne');
   });
 }
 
@@ -1650,11 +1642,56 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   await page.screenshot({ path: 'screens/etroit/equipe.png', fullPage: true });
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
-  const names = page.locator('.tm-standing-name, .tm-league .ak-team-link');
+  const names = page.locator(
+    '.tm-standing-name, .tm-league .ak-team-link, .ak-page-banner-title, .tm-story, .ak-highlight-who, .ak-tile .ak-player-name',
+  );
   expect(await names.count()).toBeGreaterThan(0);
   expect(await names.evaluateAll(brokenTexts)).toEqual([]);
   const toSheet = page.getByRole('link', { name: /^Fiche de match/ }).first();
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+});
+
+/** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
+for (const width of [1320, 390, 320]) {
+  for (const { name, address, color } of [
+    { name: 'd’une équipe', address: '/team/t-PHA', color: null },
+    { name: 'd’une équipe blanche', address: '/team/t-PHA', color: '#ffffff' },
+    { name: 'd’une ligue', address: '/event/e-automne', color: null },
+    { name: 'd’un In House', address: '/event/e-1', color: null },
+  ]) {
+    test(`en ${String(width)} px, la bannière ${name} se lit sur une illustration blanche`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await openAt(page, baseURL, width, address, undefined, NEUTRAL_IMAGE.replace('#556', '#fff'));
+      await page.waitForLoadState('networkidle');
+      if (color !== null) {
+        await page.locator('.ak-page-banner').evaluate((banner: HTMLElement, value) => {
+          banner.style.setProperty('--banner-color', value);
+        }, color);
+      }
+
+      const problems = await accessibilityProblems(page);
+
+      expect(problems.filter((problem) => problem.startsWith('Contraste'))).toEqual([]);
+    });
+  }
+}
+
+test('en 1440 px, les cinq cartes d’une équipe tiennent de front dans sa bannière', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+  await openAt(page, baseURL, 1440, '/team/t-PHA');
+
+  await page.screenshot({ path: 'screens/large/equipe.png', fullPage: true });
+  const cards = await page
+    .locator('.tm-starters li')
+    .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+  expect(cards).toHaveLength(5);
+  expect(new Set(cards).size).toBe(1);
 });
 
 for (const address of [
@@ -1750,7 +1787,7 @@ for (const width of [320, 390]) {
 
 for (const [name, address, texts] of [
   ['equipes', '/event/e-1', '.ev-team-link, .ev-people .ak-player-name, .recap-list a'],
-  ['tableau', '/event/e-automne', '.ev-bracket-team, .ev-team-link, .ev-highlight-value'],
+  ['tableau', '/event/e-automne', '.ev-bracket-team, .ev-team-link, .ak-highlight-value'],
   [
     'hors-saison',
     '/event/e-hors-saison',
@@ -1768,11 +1805,11 @@ for (const [name, address, texts] of [
   });
 }
 
-test('en 390 px, la carte d’un joueur d’une équipe atteinte au clavier entre dans l’écran', async ({
+test('en 390 px, une carte en rangée atteinte au clavier entre dans l’écran', async ({
   page,
   baseURL,
 }) => {
-  await openAt(page, baseURL, 390, '/team/t-PHA');
+  await openAt(page, baseURL, 390, '/event/e-lan');
   const last = page.locator('.ak-card-row a').last();
   await expect(last).not.toBeInViewport({ ratio: 1 });
 
@@ -1878,9 +1915,10 @@ async function openAt(
   width: number,
   address: string,
   account?: string,
+  image?: string,
 ) {
   if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
-  await isolate(page, site);
+  await isolate(page, site, image);
   await page.setViewportSize({ width, height: 844 });
   await page.goto(demoUrl(address, account));
   await expect(page.getByRole('contentinfo')).toBeVisible();
@@ -1979,14 +2017,16 @@ for (const [name, address, account] of [
   ['sa-carte', '/player/p-fanal', 'fanal'],
   ['pseudo-long-sans-equipe', '/player/p-apprenti', undefined],
 ] as const) {
-  test(`en 390 px, la carte d’un profil se voit en entier sans défiler (${name})`, async ({
+  test(`en 390 px, la bannière d’un profil se voit en entier, puis le haut de sa carte (${name})`, async ({
     page,
     baseURL,
   }) => {
     await openAt(page, baseURL, 390, address, account);
 
     await page.screenshot({ path: `screens/mobile/premier-ecran-profil-${name}.png` });
-    await expectAboveBottomBar(page, '.pp-card > *');
+    // La maquette met la bannière avant la carte : on doit voir qu'une carte suit.
+    await expectAboveBottomBar(page, '.pp-banner');
+    await expectAboveBottomBar(page, '.pch-nameplate');
   });
 }
 
@@ -2004,23 +2044,101 @@ for (const [name, address, blocks] of [
   });
 }
 
-test('en 390 px, la carte d’un profil ne saute pas quand il finit de charger', async ({
+for (const [name, address] of [
+  ['plusieurs saisons', '/player/p-lanterne'],
+  ['une seule saison', '/player/p-fanal'],
+] as const) {
+  test(`en 1320 px, la carte d’un profil ne saute pas quand il finit de charger (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    const cardTop = async () => {
+      const card = await page.locator('.pp-card').boundingBox();
+      if (card === null) throw new Error('La place de la carte manque.');
+      return card.y;
+    };
+    await openAt(page, baseURL, 1320, address);
+    const ready = await cardTop();
+
+    await page.goto(`${demoUrl(address)}&data=attente`);
+    await expect(page.locator('.ak-loading')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(1);
+  });
+}
+
+/** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
+for (const width of [1320, 390, 320]) {
+  for (const [name, address] of [
+    ['avec équipe', '/player/p-lanterne?season=s-2'],
+    ['sans équipe', '/player/p-apprenti'],
+    ['d’une seule saison', '/player/p-vigie'],
+  ] as const) {
+    test(`en ${String(width)} px, la bannière d’un joueur ${name} se lit sur une illustration blanche`, async ({
+      page,
+      baseURL,
+    }) => {
+      const white = NEUTRAL_IMAGE.replace('#556', '#fff');
+      await openAt(page, baseURL, width, address, undefined, white);
+      await page.waitForLoadState('networkidle');
+      await page.locator('.pp-banner').evaluate((banner: HTMLElement) => {
+        banner.style.setProperty('--banner-color', '#fff');
+      });
+
+      const problems = await accessibilityProblems(page);
+
+      expect(problems.filter((problem) => problem.startsWith('Contraste'))).toEqual([]);
+    });
+  }
+}
+
+for (const width of [430, 390, 360, 320]) {
+  test(`en ${String(width)} px, le rang passé à la ligne n’a pas de trait devant lui`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-lanterne?season=s-2');
+
+    // Un filet se voit si son élément commence après le bord coupé de la ligne.
+    const shownRules = await page.locator('.pp-identity').evaluate((line) => {
+      const cut = line.getBoundingClientRect().left + 2;
+      const items = [...line.children].map((item) => ({
+        top: item.getBoundingClientRect().top,
+        left: item.getBoundingClientRect().left,
+        border: parseFloat(getComputedStyle(item).borderLeftWidth),
+      }));
+      return items.map(({ top, left, border }, i) => {
+        const isFirstOfLine = i === 0 || top > (items[i - 1]?.top ?? 0) + 10;
+        return isFirstOfLine && border > 0 && left + border > cut;
+      });
+    });
+    expect(shownRules).toEqual([false, false, false]);
+  });
+}
+
+test('en 1320 px, les titres d’un joueur d’une seule saison se rangent à gauche', async ({
   page,
   baseURL,
 }) => {
-  const cardTop = async () => {
-    const card = await page.locator('.pp-card').boundingBox();
-    if (card === null) throw new Error('La place de la carte manque.');
-    return card.y;
-  };
+  await openAt(page, baseURL, 1320, '/player/p-vigie');
+
+  const titles = await page.locator('.pp-titles').boundingBox();
+  const avatar = await page.locator('.pp-banner-main > .ak-avatar').boundingBox();
+  if (titles === null || avatar === null) throw new Error('Les titres ou l’avatar manquent.');
+  expect(Math.abs(titles.x - avatar.x)).toBeLessThanOrEqual(1);
+});
+
+test('en 390 px, aucune carte vide ne s’affiche pendant la lecture : elle descendrait ensuite', async ({
+  page,
+  baseURL,
+}) => {
   await openAt(page, baseURL, 390, '/player/p-lanterne');
-  const ready = await cardTop();
 
   await page.goto(`${demoUrl('/player/p-lanterne')}&data=attente`);
-  await expect(page.locator('.ak-loading')).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
 
-  expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(30);
+  await expect(page.locator('.pp-banner')).toBeVisible();
+  await expect(page.locator('.pp-card')).toBeHidden();
 });
 
 test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton', async ({
@@ -2223,60 +2341,71 @@ test('en 1320 px, les onglets tiennent sans fondu', async ({ page, baseURL }) =>
   await expect(page.getByRole('tablist')).toHaveClass('ak-tablist');
 });
 
-for (const width of [320, 390]) {
-  test(`en ${width} px, la galerie montre la recherche et replie ses filtres`, async ({
+for (const { width, perRow } of [
+  { width: 320, perRow: 2 },
+  { width: 360, perRow: 2 },
+  { width: 390, perRow: 2 },
+  { width: 1320, perRow: 6 },
+  { width: 1440, perRow: 6 },
+]) {
+  test(`en ${width} px, la page Joueurs range ${perRow} cartes par ligne, dans ses marges`, async ({
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/players?role=MID&tier=gold&q=a');
-    const toggle = page.getByRole('button', { name: 'Filtres · 2 actifs' });
-    const role = page.getByRole('combobox', { name: 'Rôle' });
+    await openAt(page, baseURL, width, '/players');
+    const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+    const boxes = await page
+      .locator('.gallery-cards')
+      .first()
+      .locator('.ak-card-link')
+      .evaluateAll((cards) =>
+        cards.map((card) => card.getBoundingClientRect().toJSON() as DOMRect),
+      );
 
-    await expect(page.getByRole('searchbox')).toBeInViewport({ ratio: 1 });
-    await expect(role).toBeHidden();
-    expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-
-    await toggle.focus();
-    await page.keyboard.press('Enter');
-
-    await expect(toggle).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(role).toBeFocused();
-    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
-    await page.screenshot({ path: `screens/mobile/joueurs-filtres-ouverts-${width}.png` });
-    expect(await accessibilityProblems(page)).toEqual([]);
+    const firstRow = boxes.filter((box) => box.top === boxes[0]?.top);
+    expect(firstRow).toHaveLength(perRow);
+    // La même marge des deux côtés : celle du titre.
+    const margin = title?.x ?? 0;
+    expect(firstRow[0]?.left).toBeCloseTo(margin, 0);
+    expect(firstRow.at(-1)?.right).toBeLessThanOrEqual(width - margin + 0.5);
+    firstRow.slice(1).forEach((box, i) => {
+      expect(box.left - (firstRow[i]?.right ?? 0)).toBeGreaterThanOrEqual(8);
+    });
   });
 }
 
-test('en 390 px, le premier joueur de la galerie arrive dans la première moitié de l’écran', async ({
+test('en 320 px, la page Joueurs se lit et tient', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 320, '/players');
+
+  await page.screenshot({ path: 'screens/etroit/joueurs.png', fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await accessibilityProblems(page)).toEqual([]);
+});
+
+test('en 390 px, « Voir les 2 autres » mène le clavier à la première carte ajoutée', async ({
   page,
   baseURL,
 }) => {
   await openAt(page, baseURL, 390, '/players');
+  const more = page.getByRole('button', { name: 'Voir les 2 autres' });
 
-  const first = await page.locator('.gallery-card').first().boundingBox();
-  expect(first?.y).toBeLessThan(420);
-});
+  await more.focus();
+  await page.keyboard.press('Enter');
 
-test('en 600 px, les filtres de la galerie restent affichés, sans bouton', async ({
-  page,
-  baseURL,
-}) => {
-  await openAt(page, baseURL, 600, '/players');
-
-  await expect(page.getByRole('combobox', { name: 'Rôle' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Filtres' })).toBeHidden();
+  await expect(more).toHaveCount(0);
+  await expect(page.locator('.gallery-cards').first().locator('li').nth(24)).toHaveText(/./);
+  expect(await page.evaluate(focusedStop)).toBeNull();
+  await expect(page.locator('.gallery-cards li:nth-child(25) a')).toBeFocused();
 });
 
 for (const width of [320, 390, 1320]) {
-  for (const address of ['/players', '/leaderboard']) {
-    test(`en ${width} px, l’album s’ouvre depuis le haut de « ${address} »`, async ({
+  for (const address of ['/players']) {
+    test(`en ${width} px, les saisons s’ouvrent depuis le haut de « ${address} »`, async ({
       page,
       baseURL,
     }) => {
       await openAt(page, baseURL, width, address);
-      const link = page.getByRole('main').getByRole('link', { name: 'Album de la saison' });
+      const link = page.getByRole('main').getByRole('link', { name: 'Saisons' });
 
       await expect(link).toBeInViewport({ ratio: 1 });
       const box = await link.boundingBox();
@@ -2287,12 +2416,12 @@ for (const width of [320, 390, 1320]) {
 }
 
 for (const width of [320, 390]) {
-  test(`en ${width} px, le titre du classement garde sa hauteur quand la police arrive`, async ({
+  test(`en ${width} px, le titre des joueurs garde sa hauteur quand la police arrive`, async ({
     page,
     baseURL,
   }) => {
     const title = page.locator('.ak-page-title');
-    await openAt(page, baseURL, width, '/leaderboard');
+    await openAt(page, baseURL, width, '/players');
     const withFont = (await title.boundingBox())?.height;
 
     // Le titre s'affiche d'abord dans la police de secours, bien plus large.
@@ -2335,7 +2464,7 @@ for (const { width, shown, hidden } of [
   { width: 600, shown: 'Navigation principale', hidden: 'Navigation mobile' },
 ]) {
   test(`en ${width} px, seule la « ${shown} » est affichée`, async ({ page, baseURL }) => {
-    await openAt(page, baseURL, width, '/leaderboard');
+    await openAt(page, baseURL, width, '/seasons');
 
     await expect(page.getByRole('navigation', { name: shown })).toBeVisible();
     await expect(page.getByRole('navigation', { name: hidden })).toHaveCount(0);
@@ -2359,7 +2488,7 @@ for (const width of [320, 600, 1320]) {
 }
 
 test('en 360 px, le menu tient sur une ligne, dans les deux langues', async ({ page, baseURL }) => {
-  await openAt(page, baseURL, 360, '/leaderboard');
+  await openAt(page, baseURL, 360, '/seasons');
   const links = page.locator('.bottom-bar a');
   const expectOneLine = async () => {
     const boxes = await links.evaluateAll((all) =>
@@ -2598,10 +2727,9 @@ async function waitForFlux(page: Page) {
 for (const { width, height } of VIEWPORTS) {
   for (const [name, address, account] of [
     ['accueil', '/', undefined],
-    ['classement', '/leaderboard', undefined],
-    ['classement connecté', '/leaderboard', 'carte'],
+    ['classement', '/seasons', undefined],
+    ['classement connecté', '/seasons', 'carte'],
     ['joueurs', '/players', undefined],
-    ['album', '/album', undefined],
     ['notes de patch', '/patch-notes', undefined],
     ['profil', '/player/p-lanterne', undefined],
     ['édition', '/event/e-1', undefined],
@@ -2666,7 +2794,7 @@ function focusedStop(): string | null {
 }
 
 test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ page, baseURL }) => {
-  await openAt(page, baseURL, 390, '/leaderboard');
+  await openAt(page, baseURL, 390, '/seasons');
 
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Aller au contenu' });
@@ -2676,13 +2804,13 @@ test('« Aller au contenu » est le premier arrêt et saute la barre', async ({ 
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
 
-  // Le premier lien du contenu : l'album, à côté du titre.
-  await expect(page.locator('main :focus')).toHaveAttribute('href', '/album');
+  // Le premier lien du contenu : un joueur de la saison.
+  await expect(page.locator('main :focus')).toHaveAttribute('href', /^\/player\//);
 });
 
 for (const [name, address, account] of [
   ['accueil', '/', undefined],
-  ['classement', '/leaderboard', undefined],
+  ['classement', '/seasons', undefined],
   ['profil', '/player/p-lanterne', undefined],
   ['edition', '/event/e-1', undefined],
   ['admin', '/admin', 'carte'],
@@ -2718,7 +2846,7 @@ for (const { width } of VIEWPORTS) {
       (page: Page) => page.locator('main .ak-button--primary').first().hover(),
     ],
     ['accueil en anglais', '/', undefined, inEnglish],
-    ['classement en anglais', '/leaderboard', undefined, inEnglish],
+    ['classement en anglais', '/seasons', undefined, inEnglish],
     ['profil en anglais', '/player/p-lanterne', undefined, inEnglish],
     ['fiche de match en anglais', '/event/e-2/sheet/t-PHA/t-MAR', undefined, inEnglish],
   ] as const) {

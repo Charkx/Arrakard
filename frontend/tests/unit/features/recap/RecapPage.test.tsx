@@ -53,7 +53,7 @@ describe('l’ancienne adresse d’un récap', () => {
 
     expect(await screen.findByRole('heading', { name: 'Récap introuvable' })).toBeTruthy();
     expect(screen.getByRole('link', { name: '← Aller au classement' }).getAttribute('href')).toBe(
-      '/leaderboard',
+      '/seasons',
     );
   });
 

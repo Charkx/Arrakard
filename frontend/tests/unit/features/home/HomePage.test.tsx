@@ -233,7 +233,7 @@ describe('le top 3 de l’accueil', () => {
       ['Voir le profil de Amarre', '/player/a'],
       ['Voir le profil de Boussole', '/player/b'],
       ['Voir le profil de Cabestan', '/player/c'],
-      [null, '/leaderboard'],
+      [null, '/seasons'],
     ]);
   });
 
@@ -343,11 +343,11 @@ describe('l’agenda', () => {
     expect((await agenda()).textContent).toContain(text);
   });
 
-  it('mène à l’album à côté de la fin de la saison', async () => {
+  it('mène à la saison à côté de la fin de la saison', async () => {
     openHome({ plannedEndDate: '2026-12-31' });
 
-    const link = within(await agenda()).getByRole('link', { name: 'Voir l’album' });
-    expect(link.getAttribute('href')).toBe('/album');
+    const link = within(await agenda()).getByRole('link', { name: 'Voir la saison' });
+    expect(link.getAttribute('href')).toBe('/seasons');
   });
 
   it.each([null, '2026-12-14'])('n’annonce rien quand la fin prévue est %s', async (date) => {
@@ -377,7 +377,7 @@ describe('le récap de la dernière publication', () => {
     expect(within(zone).getByText('Dernière édition · 21 novembre')).toBeDefined();
     expect(within(zone).getByText('Demacia')).toBeDefined();
     expect(zone.querySelector('.recap-summary')?.textContent.trim()).toBe(
-      'Finale gagnée 2–1 contre Targon. 3 joueurs changent de palier. 1 joueur reçoit sa première note de la saison.',
+      'Finale gagnée 2–1 contre Targon. 1 joueur reçoit sa première note de la saison.',
     );
     expect(zone.querySelector('.recap-mvp')?.textContent).toContain('LanterneJungle');
     expect(linksIn(zone)).toEqual([
@@ -385,6 +385,19 @@ describe('le récap de la dernière publication', () => {
       ['Lanterne', '/player/p-lanterne'],
       ['Hauban', '/player/p-hauban'],
     ]);
+  });
+
+  it('ne laisse pas deviner que des joueurs descendent', async () => {
+    const textWith = async (tierChangeCount: number) => {
+      // La base donne ce nombre : même là, l'accueil n'en dit rien.
+      openHome({ lastRecap: Object.assign(aHomeRecap({ newcomerCount: 1 }), { tierChangeCount }) });
+      const text = (await block()).textContent;
+      cleanup();
+      return text;
+    };
+
+    // Un joueur monte et deux descendent : la page est celle où il est seul à bouger.
+    expect(await textWith(3)).toBe(await textWith(1));
   });
 
   it('écrit l’année d’une publication qui n’est pas de cette année', async () => {
@@ -446,7 +459,6 @@ describe('le récap de la dernière publication', () => {
         final: null,
         eventMvp: null,
         eventMvpRole: null,
-        tierChangeCount: 0,
         risers: [],
       }),
     });

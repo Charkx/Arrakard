@@ -63,3 +63,7 @@ celle qui vient de Feather) dans `public/licences/lucide.txt`.
   seule lecture pour tous dépasserait la limite de 1 000 lignes de l'API.
 - Le violet des badges épiques est trop sombre pour un petit texte : le mot « Épique » a sa propre
   teinte, plus claire que la maquette. Un test mesure les contrastes.
+
+> **Complété le 2026-12-30** (#294) : la page Joueurs montre jusqu'à 24 cartes par saison, et une lecture
+> par carte y serait trop lente. Les badges de plusieurs joueurs se lisent désormais ensemble, page par
+> page (`allRows`), donc sans buter sur la limite de 1 000 lignes.

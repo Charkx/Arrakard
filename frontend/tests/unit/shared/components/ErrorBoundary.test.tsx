@@ -33,6 +33,6 @@ it('les autres pages s’ouvrent encore', async () => {
   const menu = screen.getByRole('navigation', { name: 'Navigation principale' });
   fireEvent.click(within(menu).getByRole('link', { name: 'Saisons' }));
 
-  expect(await screen.findByRole('heading', { level: 1, name: 'Classement' })).toBeDefined();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Saisons' })).toBeDefined();
   expect(screen.queryByRole('alert')).toBeNull();
 });

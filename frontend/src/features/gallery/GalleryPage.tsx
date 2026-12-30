@@ -1,40 +1,31 @@
 import { ROLES } from '@arrakis/backend/domain';
-import { startTransition, useId, useOptimistic, useRef, useState } from 'react';
+import { startTransition, useOptimistic, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { Button } from '../../shared/components/Button.tsx';
-import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
-import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
-import { PlayerName } from '../../shared/identity/PlayerName.tsx';
-import { RoleAndTeam } from '../../shared/identity/RoleAndTeam.tsx';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
-import { TierLabel } from '../../shared/identity/TierLabel.tsx';
+import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
-import { PageTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
+import { PageTitle } from '../../shared/layout/Titles.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
-import {
-  GALLERY_SORTS,
-  GALLERY_TIERS,
-  galleryGroups,
-  type GalleryData,
-  type GalleryPlayer,
-} from './gallery.ts';
+import { GALLERY_PERIODS, galleryGroups, seasonInSentence, type GalleryData } from './gallery.ts';
+import { PlayerCount, SeasonCards } from './SeasonCards.tsx';
+import { useGalleryCardDetails } from './use-gallery-card-details.ts';
 import './gallery.css';
 
 const ALL = 'all';
 
 const loadGallery = (source: DataSource): Promise<GalleryData> => source.loadGallery();
 
-/** La recherche, les filtres et le tri, lus dans l'adresse : un lien partagé garde la vue. */
+/** La recherche et les filtres, lus dans l'adresse : Retour et un lien partagé gardent la vue. */
 function useGalleryOptions() {
   const [params, setParams] = useSearchParams();
 
   /** Change des réglages dans l'adresse ; un texte vide en retire un. */
-  const set = (changes: Partial<Record<'q' | 'role' | 'tier' | 'sort', string>>) => {
+  const set = (changes: Partial<Record<'q' | 'role' | 'period', string>>) => {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -51,13 +42,12 @@ function useGalleryOptions() {
   return {
     search: params.get('q') ?? '',
     role: ROLES.find((role) => role === params.get('role')),
-    tier: GALLERY_TIERS.find((tier) => tier === params.get('tier')),
-    sort: GALLERY_SORTS.find((sort) => sort === params.get('sort')) ?? 'rating',
+    period: GALLERY_PERIODS.find((period) => period === params.get('period')),
     set,
   };
 }
 
-/** La galerie : toutes les cartes de la saison en cours (cas d'usage V6). */
+/** La galerie : tous les joueurs, chacun avec la carte de sa dernière saison (cas d'usage V6). */
 export function GalleryPage() {
   const { t } = useI18n();
   const loaded = useLoaded(loadGallery, null);
@@ -70,7 +60,7 @@ export function GalleryPage() {
       onRetry={loaded.retry}
       header={
         <header>
-          <PageTitle action={<Link to="/album">{t('album.title')}</Link>}>
+          <PageTitle action={<Link to="/seasons">{t('nav.seasons')}</Link>}>
             {t('gallery.title')}
           </PageTitle>
           <p className="gallery-intro">{t('gallery.intro')}</p>
@@ -83,118 +73,82 @@ export function GalleryPage() {
         </>
       }
     >
-      {loaded.status === 'ready' && <Season {...loaded.data} />}
+      {loaded.status === 'ready' && <Seasons {...loaded.data} />}
     </LoadArea>
   );
 }
 
-function Season({ seasonName, players, teamColors }: GalleryData) {
-  const { t } = useI18n();
-  if (seasonName === null) return <p className="empty-state">{t('lb.season.none')}</p>;
-  // Une saison dont tous les joueurs sont archivés n'a pas de carte non plus.
-  if (galleryGroups(players).length === 0) {
-    return <EmptyState title={t('lb.empty.start')}>{t('gallery.start.message')}</EmptyState>;
-  }
-  return <Gallery players={players} teamColors={teamColors} />;
-}
-
-function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamColors'>) {
-  const { t } = useI18n();
-  const { search, role, tier, sort, set } = useGalleryOptions();
+function Seasons({ seasons, teamColors }: GalleryData) {
+  const { t, language } = useI18n();
+  // Gardés ici : une saison que la recherche vide, puis rend, retrouve les siens.
+  const cardDetails = useGalleryCardDetails();
+  const { search, role, period, set } = useGalleryOptions();
   // Le routeur change l'adresse dans une transition, donc un peu après la
   // frappe : le champ montre tout de suite le texte tapé, les cartes suivent.
   const [typed, setTyped] = useOptimistic(search);
   const searchBox = useRef<HTMLInputElement>(null);
-  const form = usePluralForm();
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const filtersId = useId();
-  // Ni la recherche, toujours visible, ni le tri, qui ne cache aucune carte.
-  const active = [role, tier].filter((filter) => filter !== undefined).length;
 
-  const groups = galleryGroups(players, { search, role, tier, sort });
+  const [latest] = seasons;
+  if (latest === undefined) {
+    return <EmptyState title={t('lb.empty.start')}>{t('gallery.start.message')}</EmptyState>;
+  }
+
+  // Quand la saison en cours n'a encore personne, la dernière jouée garde son nom.
+  const latestTitle = latest.closed ? latest.name : t('gallery.thisSeason');
+  const groups = galleryGroups(seasons, { search, role, period });
+  const firstClosed = groups.find((group) => group.closed);
   const total = groups.reduce((sum, group) => sum + group.players.length, 0);
 
   return (
     <>
       <div className="gallery-toolbar">
-        <input
-          ref={searchBox}
-          type="search"
-          placeholder={t('gallery.search')}
-          aria-label={t('gallery.search')}
-          value={typed}
-          onChange={({ target }) => {
-            startTransition(() => {
-              setTyped(target.value);
-              set({ q: target.value });
-            });
-          }}
-        />
-        {/* Le bouton et le repli n'existent que sur téléphone (gallery.css). */}
-        <button
-          type="button"
-          className="gallery-filters-toggle"
-          aria-expanded={filtersOpen}
-          aria-controls={filtersId}
-          onClick={() => {
-            setFiltersOpen(!filtersOpen);
-          }}
-        >
-          {active === 0
-            ? t('gallery.filters')
-            : t(`gallery.filters.${form(active)}`, { n: active })}
-        </button>
-        <div
-          id={filtersId}
-          className={filtersOpen ? 'gallery-filters gallery-filters--open' : 'gallery-filters'}
-        >
-          <label>
-            {t('gallery.role')}
-            <select
-              value={role ?? ''}
-              onChange={({ target }) => {
-                set({ role: target.value });
-              }}
-            >
-              <option value="">{t('common.all')}</option>
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {t(`lb.role.${r}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Filters
-            label={t('gallery.tier')}
-            filters={[
-              { id: ALL, label: t('common.all') },
-              ...GALLERY_TIERS.map((id) => ({ id, label: t(`tier.${id}`) })),
-            ]}
-            selected={tier ?? ALL}
-            onSelect={(id) => {
-              set({ tier: id === ALL ? '' : id });
+        <label>
+          {t('gallery.search')}
+          <input
+            ref={searchBox}
+            type="search"
+            placeholder={t('gallery.search.placeholder')}
+            value={typed}
+            onChange={({ target }) => {
+              startTransition(() => {
+                setTyped(target.value);
+                set({ q: target.value });
+              });
             }}
           />
-          <label className="gallery-sort">
-            {t('gallery.sort')}
-            <select
-              value={sort}
-              onChange={({ target }) => {
-                set({ sort: target.value === 'rating' ? '' : target.value });
-              }}
-            >
-              {GALLERY_SORTS.map((s) => (
-                <option key={s} value={s}>
-                  {t(`gallery.sort.${s}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        </label>
+        <label>
+          {t('gallery.role')}
+          <select
+            value={role ?? ''}
+            onChange={({ target }) => {
+              set({ role: target.value });
+            }}
+          >
+            <option value="">{t('common.all')}</option>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {t(`lb.role.${r}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Filters
+          label={t('gallery.period')}
+          filters={[
+            { id: ALL, label: t('common.all') },
+            { id: 'latest', label: latestTitle },
+            { id: 'past', label: t('gallery.period.past') },
+          ]}
+          selected={period ?? ALL}
+          onSelect={(id) => {
+            set({ period: id === ALL ? '' : id });
+          }}
+        />
       </div>
 
-      {/* Annoncé par un lecteur d'écran à chaque recherche ou filtre. */}
-      <p className="gallery-count" aria-live="polite">
+      {/* Chaque saison montre déjà son nombre : le total est pour un lecteur d'écran. */}
+      <p className="gallery-count sr-only" aria-live="polite">
         <PlayerCount count={total} />
       </p>
 
@@ -204,7 +158,7 @@ function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamCol
           <Button
             variant="quiet"
             onClick={() => {
-              set({ q: '', role: '', tier: '' });
+              set({ q: '', role: '', period: '' });
               // Le bouton va disparaître : le clavier repart du champ de recherche.
               searchBox.current?.focus();
             }}
@@ -215,58 +169,19 @@ function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamCol
       )}
 
       {groups.map((group) => (
-        <section key={group.tier} className="gallery-group">
-          <SectionTitle action={<PlayerCount count={group.players.length} />}>
-            <TierLabel tier={group.tier} />
-          </SectionTitle>
-          <ul className="gallery-cards" aria-label={t(`tier.${group.tier}`)}>
-            {group.players.map((player) => (
-              <li key={player.playerId}>
-                <MiniCard player={player} teamColors={teamColors} />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <SeasonCards
+          key={group.seasonId}
+          season={group}
+          title={
+            group.period === 'latest'
+              ? latestTitle
+              : t('gallery.lastSeen', { season: seasonInSentence(group.name, language) })
+          }
+          teamColors={teamColors}
+          cardDetails={cardDetails}
+          saysTeamIsToday={group === firstClosed}
+        />
       ))}
     </>
-  );
-}
-
-function PlayerCount({ count }: { readonly count: number }) {
-  const { t } = useI18n();
-  const form = usePluralForm();
-  return <span>{t(`gallery.count.${form(count)}`, { n: count })}</span>;
-}
-
-/**
- * La carte d'un joueur en petit : son palier, son pseudo, son rôle, son équipe, sa note. Toute la
- * carte mène au profil : le lien du pseudo s'étend sur elle, et celui de l'équipe passe devant.
- */
-function MiniCard({
-  player,
-  teamColors,
-}: {
-  readonly player: GalleryPlayer;
-  readonly teamColors: readonly TeamWithColor[];
-}) {
-  const { t } = useI18n();
-  const { playerId, nickname, tier, teamTag, rating } = player;
-  return (
-    <div className={`gallery-card gallery-card--${tier}`}>
-      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={player.role} />
-      <span className="gallery-card-player">
-        <PlayerName nickname={nickname}>
-          <Link to={`/player/${playerId}`}>{nickname}</Link>
-        </PlayerName>
-        <span className="gallery-card-role">
-          <RoleAndTeam
-            role={t(`lb.role.${player.role}`)}
-            teamTag={teamTag}
-            teamColors={teamColors}
-          />
-        </span>
-      </span>
-      <span className="gallery-card-rating">{rating}</span>
-    </div>
   );
 }

@@ -11,12 +11,11 @@ const read = (path: string) => readFileSync(`src/${path}`, 'utf8');
 const TOKENS = read('styles.css');
 const FLUX = read('shared/flux/flux.css');
 const BLOCK = read('shared/layout/layout.css');
-const GALLERY = read('features/gallery/gallery.css');
 const EDITION = read('features/edition/edition.css');
 const EDITIONS = read('features/editions/editions.css');
 const BARS = read('shared/components/site-bars.css');
 const HOME = read('features/home/home.css');
-const LEADERBOARD = read('features/leaderboard/leaderboard.css');
+const LEADERBOARD = read('features/season/leaderboard.css');
 const BUTTON = read('shared/components/button.css');
 const CARD = read('shared/components/player-card.css');
 
@@ -90,17 +89,6 @@ const dimmed = over(dot, 100 * numberIn(FLUX, /flux--dimmed \{\s*opacity: ([\d.]
 const blockVeil = numberIn(BLOCK, /180deg,\s*color-mix\(in srgb, var\(--brand-violet\) (\d+)%/);
 const block = (fill: number, under: Color) =>
   over(violet, blockVeil, over(token('surface'), fill, under));
-const galleryCard = (under: Color) =>
-  over(
-    violet,
-    numberIn(GALLERY, /90deg, color-mix\(in srgb, var\(--brand-violet\) (\d+)%/),
-    over(
-      token('surface-inset'),
-      numberIn(GALLERY, /color-mix\(in srgb, var\(--surface-inset\) (\d+)%/),
-      under,
-    ),
-  );
-
 /** Le voile que le fond plein pose sous un texte sans bloc. */
 const veiled = over(
   page,
@@ -256,7 +244,6 @@ describe('le contraste du texte au-dessus d’une particule', () => {
   it.each([
     ['un bloc, fond atténué', dimmedBlock],
     ['un bloc, fond plein', block(numberIn(FLUX, /--block-fill: (\d+)%/), dot)],
-    ['une carte de la galerie, fond atténué', galleryCard(dimmed)],
     ['aucun bloc, fond atténué', dimmed],
   ])('reste d’au moins 4,5:1 sur %s', (_, background) => {
     expect(contrast(token('ink-3'), background)).toBeGreaterThanOrEqual(4.5);

@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { Role } from '@arrakis/backend/domain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ComparedMatch } from '#src/features/compare/compare.ts';
+import type { DataSource } from '#src/data/data-source.ts';
+import type { LineupPlayer, WonTitle } from '#src/features/player/player.ts';
 import { down, retryButton } from '#support/page-states.ts';
 import {
-  aBadge,
   aMatch,
   aPermanentTeam,
+  aPlayerPage,
   aProfile,
   aSearchablePlayer,
   openSite,
@@ -26,7 +26,9 @@ afterEach(() => {
 const RATED = aProfile().season;
 if (RATED === null) throw new Error('Lanterne a une note cette saison.');
 
+const NO_STORY = { titles: [], lineups: [] };
 const LANTERNE: PlayerPageDraft = {
+  story: NO_STORY,
   profile: aProfile(),
   matches: [
     aMatch({ kills: 6, deaths: 2, assists: 8 }),
@@ -34,17 +36,20 @@ const LANTERNE: PlayerPageDraft = {
   ],
 };
 const VIGIE: PlayerPageDraft = {
+  story: NO_STORY,
   profile: aProfile({ playerId: 'p-vigie', nickname: 'Vigie', season: { ...RATED, rating: 86 } }),
   matches: [aMatch({ result: 'loss', kills: 2, deaths: 2, assists: 2 })],
 };
 /** Il n'a joué que la saison 1, avec Les Phares ; il n'a plus d'équipe. */
 const ABSENT: PlayerPageDraft = {
+  story: NO_STORY,
   profile: aProfile({ playerId: 'p-absent', nickname: 'Goémon', teamTag: null, season: null }),
   seasons: [{ seasonId: 's-1', name: 'Saison 1', rating: { ...RATED, rating: 71 } }],
   teams: [aPermanentTeam({ tag: 'PHA', name: 'Les Phares' })],
   matches: [aMatch({ seasonId: 's-1' })],
 };
 const NEVER_RATED: PlayerPageDraft = {
+  story: NO_STORY,
   profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', teamTag: null, season: null }),
   matches: [],
 };
@@ -66,16 +71,19 @@ const SITE: SiteData = {
 };
 const BOTH = '/compare?a=p-lanterne&b=p-vigie';
 
-const aLine = (matchId: string, side: 'A' | 'B', playerId: string): ComparedMatch => ({
+const aLine = (matchId: string, side: 'A' | 'B', playerId: string): LineupPlayer => ({
   matchId,
   side,
   playerId,
-  role: 'JGL' satisfies Role,
+  nickname: playerId,
+  role: 'JGL',
   result: side === 'A' ? 'win' : 'loss',
-  editionId: 'e-1',
-  matchNumber: 1,
-  isFinal: true,
-  winnerTeam: 'PHA',
+});
+const aTitle = (editionId: string): WonTitle => ({
+  editionId,
+  name: 'Coupe',
+  seasonId: 's-3',
+  teamTag: 'PHA',
 });
 
 const picker = (n: 1 | 2) =>
@@ -109,13 +117,16 @@ describe('la page « Comparer »', () => {
   });
 
   it('compte leurs parties l’un contre l’autre et ensemble', async () => {
-    const comparedMatches = [
+    const lineups = [
       aLine('m-1', 'A', 'p-lanterne'),
       aLine('m-1', 'B', 'p-vigie'),
       aLine('m-2', 'A', 'p-lanterne'),
       aLine('m-2', 'A', 'p-vigie'),
     ];
-    openSite(BOTH, { ...SITE, comparedMatches });
+    openSite(BOTH, {
+      ...SITE,
+      players: { 'p-lanterne': { ...LANTERNE, story: { titles: [], lineups } }, 'p-vigie': VIGIE },
+    });
 
     const against = await screen.findByRole('region', { name: 'L’un contre l’autre' });
     const together = screen.getByRole('region', { name: 'Ensemble' });
@@ -125,18 +136,16 @@ describe('la page « Comparer »', () => {
     expect(against.textContent).toContain('Victoires, Vigie0');
     expect(together.textContent).toContain('1 partie dans la même équipe');
     expect(together.textContent).toContain('1 V – 0 D');
-    // La finale gagnée par son équipe est un titre, l'équipe de Vigie aussi : PHA tous les deux.
-    expect(await lineOf('Titres')).toBe('Titres : Lanterne 1, Vigie 1. Égalité.');
   });
 
-  it('compte aussi le titre d’un événement externe, qui n’a pas de match', async () => {
-    const badges = [aBadge({ kind: 'champion', editionId: 'e-lan' })];
+  it('compte les titres gagnés que montre la page de chacun', async () => {
+    const story = { titles: [aTitle('e-1'), aTitle('e-2')], lineups: [] };
     openSite(BOTH, {
       ...SITE,
-      players: { 'p-lanterne': { ...LANTERNE, badges }, 'p-vigie': VIGIE },
+      players: { 'p-lanterne': { ...LANTERNE, story }, 'p-vigie': VIGIE },
     });
 
-    expect(await lineOf('Titres')).toContain('Lanterne 1, Vigie 0');
+    expect(await lineOf('Titres')).toBe('Titres : Lanterne 2, Vigie 0. Lanterne est devant.');
   });
 
   it('dit que deux joueurs ne se sont jamais croisés', async () => {
@@ -215,9 +224,16 @@ describe('choisir les deux joueurs', () => {
 });
 
 describe('quand une lecture échoue', () => {
+  /** La première lecture d'un joueur échoue ; les suivantes le rendent. */
+  const failsOnce = () =>
+    vi
+      .fn<DataSource['loadPlayer']>((id) =>
+        Promise.resolve(aPlayerPage(id === 'p-vigie' ? VIGIE : LANTERNE)),
+      )
+      .mockImplementationOnce(down);
+
   it('le dit, laisse les deux choix en place, et se relit', async () => {
-    const loadComparedMatches = vi.fn().mockImplementationOnce(down).mockResolvedValue([]);
-    openSite(BOTH, { ...SITE, source: { loadComparedMatches } });
+    openSite(BOTH, { ...SITE, source: { loadPlayer: failsOnce() } });
 
     expect((await screen.findByRole('alert')).textContent).toContain('comparaison');
     expect(picker(1).value).toBe('p-lanterne');
@@ -226,10 +242,17 @@ describe('quand une lecture échoue', () => {
     expect(await screen.findByText(/est devant sur/)).toBeTruthy();
   });
 
+  it('quand les matchs d’un joueur manquent, le dit au lieu de compter zéro titre', async () => {
+    const players = { 'p-lanterne': LANTERNE, 'p-vigie': { ...VIGIE, story: undefined } };
+    openSite(BOTH, { ...SITE, players });
+
+    expect((await screen.findByRole('alert')).textContent).toContain('comparaison');
+    expect(screen.queryByText(/est devant sur/)).toBeNull();
+  });
+
   it('quand les deux lectures échouent, n’affiche qu’une erreur, qui relance les deux', async () => {
-    const loadComparedMatches = vi.fn().mockImplementationOnce(down).mockResolvedValue([]);
     const loadQuickSearch = vi.fn().mockImplementation(down);
-    openSite(BOTH, { ...SITE, source: { loadComparedMatches, loadQuickSearch } });
+    openSite(BOTH, { ...SITE, source: { loadPlayer: failsOnce(), loadQuickSearch } });
 
     const retry = await retryButton();
     expect(screen.getAllByRole('alert')).toHaveLength(1);

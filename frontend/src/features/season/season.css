@@ -1,0 +1,358 @@
+/* La page d'une saison (maquette : `saison-*`). Jetons de la charte seulement (ADR 0041). */
+.season-page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+/* ── Bandeau ── */
+.season-banner {
+  padding: var(--space-5) 28px 0;
+  border-radius: var(--radius-block);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--surface-raised) 45%, transparent),
+    color-mix(in srgb, var(--brand-violet-button) 55%, transparent)
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 38%, transparent);
+}
+
+/* Pendant la lecture, il n'a pas encore d'onglets sous lui. */
+.season-banner > h1 {
+  padding-bottom: 150px;
+}
+
+.season-banner-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
+  gap: var(--space-6);
+}
+
+.season-kicker {
+  margin: 0 0 var(--space-1);
+  font: 500 15px / 22px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.season-title {
+  margin: 0;
+  font: 400 clamp(44px, 5vw, 60px) / 1 var(--font-display);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.season-story {
+  max-width: 640px;
+  margin: var(--space-2) 0 18px;
+  font-size: 18px;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.season-banner .ak-key-figure dt,
+.season-banner .season-links .ak-tab {
+  color: var(--ink-2);
+}
+
+.season-banner .season-links .ak-tab[aria-current='page'] {
+  color: var(--ink);
+}
+
+.season-crowd {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-crowd a {
+  display: block;
+}
+
+.season-crowd .ak-avatar {
+  --avatar-size: 48px;
+}
+
+.season-crowd-more {
+  align-self: center;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.season-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.season-links .ak-tab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* Sans bandeau, un filet sépare les onglets de la suite. */
+header:not(.season-banner) > .season-links {
+  border-bottom: 1px solid var(--line);
+}
+
+/* ── Podium et têtes de rôle ── */
+.season-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 330px);
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.season-role-leaders {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-role-leaders li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 62px;
+  border-bottom: 1px solid var(--line);
+}
+
+.season-role-leaders li:last-child {
+  border-bottom: 0;
+}
+
+.season-role-leaders li > div {
+  flex: 1;
+  min-width: 0;
+  font: 700 16px / 22px var(--font-sans);
+  color: var(--ink);
+}
+
+.season-role {
+  display: block;
+  font: 500 13px / 18px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.season-leader-rating {
+  font: 400 26px / 1 var(--font-display);
+  color: var(--ink);
+}
+
+/* ── Une saison sans match ── */
+.season-start h2 {
+  margin: 0;
+  font: 700 20px / 28px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.season-start > p {
+  margin: var(--space-2) 0 var(--space-5);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+.season-start .ak-button {
+  margin-top: var(--space-5);
+}
+
+/* ── Cartes ── */
+.season-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(147px, 1fr));
+  justify-items: center;
+  gap: 36px var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-more {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
+}
+
+.season-note {
+  margin: 0 0 var(--space-4);
+  font: 400 15px / 22px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.season-note--after {
+  margin: var(--space-3) 0 0;
+}
+
+/* ── Bilan ── */
+/* À peu près la hauteur du bilan qui se charge. */
+.season-review .ak-empty-block {
+  min-height: 294px;
+}
+
+/* La carte à gauche, ce qu'elle ne dit pas à droite. */
+.season-review-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.season-review-body > .ak-card-link {
+  flex: none;
+}
+
+.season-review-body > div {
+  min-width: 0;
+}
+
+.season-review h2 {
+  margin: 0 0 var(--space-2);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
+.season-review p {
+  margin: 0;
+  font: 400 16px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.season-review .season-review-rating {
+  margin-bottom: var(--space-3);
+  font: 400 40px / 1 var(--font-display);
+}
+
+.season-review .season-review-note {
+  margin-top: var(--space-2);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* L'invitation à se connecter : le bouton à droite, sans jamais écraser le texte. */
+.season-review-sign-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.season-review-sign-in .ak-button {
+  flex: none;
+  align-self: center;
+}
+
+/* ── Récompenses ── */
+.season-rewards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-5);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.season-rewards .ak-block {
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.season-reward {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.season-winner {
+  max-width: 100%;
+  font: 700 17px / 24px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+a.season-winner {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+}
+
+.season-detail {
+  margin: 0;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.season-duo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+@media (max-width: 899px) {
+  .season-duo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.season-reward .ak-module-title {
+  justify-self: start;
+  text-align: start;
+}
+
+@media (max-width: 1023px) {
+  .season-banner-body,
+  .season-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .season-crowd {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 599px) {
+  .season-banner {
+    padding: var(--space-4) var(--space-4) 0;
+  }
+
+  .season-crowd .ak-avatar {
+    --avatar-size: 44px;
+  }
+
+  .season-review-body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .season-review .ak-empty-block {
+    min-height: 400px;
+  }
+
+  /* Deux récompenses par ligne, comme la maquette. */
+  .season-rewards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .season-rewards .ak-block {
+    padding: var(--space-3);
+  }
+
+  .season-rewards .pch-host {
+    zoom: 0.85;
+  }
+}

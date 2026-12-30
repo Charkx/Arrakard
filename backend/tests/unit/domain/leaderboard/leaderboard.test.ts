@@ -116,6 +116,16 @@ describe('rankLeaderboard', () => {
       expect(ids(rankLeaderboard(players))).toEqual(['active']);
     });
 
+    it('sauf si on demande de les garder, comme dans une saison close', () => {
+      const players = [
+        aLeaderboardPlayer({ playerId: 'active', rating: 70 }),
+        aLeaderboardPlayer({ playerId: 'archived', rating: 80, archived: true }),
+        aLeaderboardPlayer({ playerId: 'four', rating: 90, games: 4, archived: true }),
+      ];
+
+      expect(ids(rankLeaderboard(players, { withArchived: true }))).toEqual(['archived', 'active']);
+    });
+
     it('le filtre de rôle ne garde que ce rôle, et les rangs repartent de 1', () => {
       const players = [
         aLeaderboardPlayer({ playerId: 'top', role: 'TOP', rating: 90 }),

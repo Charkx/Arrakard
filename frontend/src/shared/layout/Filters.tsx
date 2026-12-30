@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react';
 import './layout.css';
 
 export interface Filter {
   readonly id: string;
   readonly label: string;
+  /** Un dessin devant le texte ; un lecteur d'écran l'ignore. */
+  readonly icon?: ReactNode;
 }
 
 /**
@@ -33,6 +36,11 @@ export function Filters({
             onSelect(filter.id);
           }}
         >
+          {filter.icon !== undefined && (
+            <span className="ak-tab-icon" aria-hidden="true">
+              {filter.icon}
+            </span>
+          )}
           {filter.label}
         </button>
       ))}

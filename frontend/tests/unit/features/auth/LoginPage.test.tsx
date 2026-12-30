@@ -194,7 +194,7 @@ describe('la page de connexion', () => {
   });
 
   it('est accessible depuis la barre de navigation', async () => {
-    openSite('/leaderboard', { auth: fakeAuth(null) });
+    openSite('/seasons', { auth: fakeAuth(null) });
 
     fireEvent.click(screen.getByRole('link', { name: 'Se connecter' }));
 

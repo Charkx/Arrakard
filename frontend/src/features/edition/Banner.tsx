@@ -31,11 +31,13 @@ import {
 export function EmptyBanner() {
   const { t } = useI18n();
   return (
-    <header className="ev-banner">
+    <header className="ak-page-banner">
       <Backdrop edition={null} champion={null} />
-      <Trail parent={{ to: '/events', label: t('nav.editions') }} current={t('edition.title')} />
-      <p className="ev-meta">{'\u00a0'}</p>
-      <h1 className="ev-title">{t('edition.title')}</h1>
+      <div className="ak-banner-text">
+        <Trail parent={{ to: '/events', label: t('nav.editions') }} current={t('edition.title')} />
+        <p className="ev-meta">{'\u00a0'}</p>
+        <h1 className="ak-page-banner-title">{t('edition.title')}</h1>
+      </div>
     </header>
   );
 }
@@ -70,22 +72,24 @@ export function Banner({
   const isOver = status === 'completed';
 
   return (
-    <header className="ev-banner">
+    <header className="ak-page-banner">
       <Backdrop edition={edition} champion={bannerChampion(data)} />
-      <Trail parent={{ to: '/events', label: t('nav.editions') }} current={edition.name} />
-      <p className="ev-meta">
-        <span>{t(`edition.type.${edition.type}`)}</span>
-        {edition.seasonName !== null && <span>{edition.seasonName}</span>}
-        <span className={`ev-status-${status}`}>
-          {isOpen ? t('registration.open') : t(`edition.status.${status}`)}
-        </span>
-      </p>
-      <h1 className="ev-title">{edition.name}</h1>
-      <About edition={edition} status={status} today={today} />
-      <Story data={data} status={status} league={league} nameOf={nameOf} />
-      {edition.description && <p className="ev-description">{edition.description}</p>}
-      {countsDown && <Countdown className="ev-countdown" edition={edition} />}
-      <Figures data={data} />
+      <div className="ak-banner-text">
+        <Trail parent={{ to: '/events', label: t('nav.editions') }} current={edition.name} />
+        <p className="ev-meta">
+          <span>{t(`edition.type.${edition.type}`)}</span>
+          {edition.seasonName !== null && <span>{edition.seasonName}</span>}
+          <span className={`ev-status-${status}`}>
+            {isOpen ? t('registration.open') : t(`edition.status.${status}`)}
+          </span>
+        </p>
+        <h1 className="ak-page-banner-title">{edition.name}</h1>
+        <About edition={edition} status={status} today={today} />
+        <Story data={data} status={status} league={league} nameOf={nameOf} />
+        {edition.description && <p className="ev-description">{edition.description}</p>}
+        {countsDown && <Countdown className="ev-countdown" edition={edition} />}
+        <Figures data={data} />
+      </div>
       {offered && <RegistrationPanel mine={mine} full={full} actions={actions} />}
       <ExternalLink data={data} isOver={isOver} />
       {isOver && !isExternal(edition.type) && (

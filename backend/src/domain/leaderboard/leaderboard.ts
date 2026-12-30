@@ -24,8 +24,10 @@ export interface LeaderboardOptions {
   readonly sort?: LeaderboardSort;
   readonly role?: Role;
   readonly division?: Division;
-  /** Le minimum de parties pour y figurer ; 0 pour garder tous les joueurs non archivés. */
+  /** Le minimum de parties pour y figurer ; 0 pour garder tous les joueurs. */
   readonly minGames?: number;
+  /** Garde les joueurs archivés : le classement d'une saison close, et ses cartes (ADR 0058). */
+  readonly withArchived?: boolean;
 }
 
 /** En dessous, la note n'est pas assez significative pour figurer au classement. */
@@ -66,11 +68,17 @@ const CASCADES: Record<LeaderboardSort, readonly Criterion[]> = {
  */
 export function rankLeaderboard(
   players: readonly LeaderboardPlayer[],
-  { sort = 'rating', role, division, minGames = LEADERBOARD_MIN_GAMES }: LeaderboardOptions = {},
+  {
+    sort = 'rating',
+    role,
+    division,
+    minGames = LEADERBOARD_MIN_GAMES,
+    withArchived = false,
+  }: LeaderboardOptions = {},
 ): LeaderboardRow[] {
   const eligible = players.filter(
     (p) =>
-      !p.archived &&
+      (withArchived || !p.archived) &&
       p.games >= minGames &&
       (role === undefined || p.role === role) &&
       (division === undefined || p.divisions.includes(division)),

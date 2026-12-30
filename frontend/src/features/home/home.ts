@@ -68,7 +68,7 @@ export function mostTitledMvp(
   eventMvpIds: readonly string[],
   players: readonly HomePlayer[],
 ): Pick<MostEventMvps, 'playerId' | 'titles'> | null {
-  const ranked = rankLeaderboard(players.map((player) => ({ ...player, archived: false })));
+  const ranked = rankLeaderboard(players, { withArchived: true });
   const rankOf = new Map(ranked.map(({ playerId, rank }) => [playerId, rank]));
   const place = (playerId: string) => rankOf.get(playerId) ?? ranked.length + 1;
   const [best] = [...Map.groupBy(eventMvpIds, (playerId) => playerId)]

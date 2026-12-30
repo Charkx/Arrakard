@@ -1,5 +1,4 @@
-/* Page Classement de la maquette V2 : podium, filtres par rôle, tableau, plus
-   fortes hausses. Jetons de la charte seulement (ADR 0041). */
+/* Le classement d'une saison, au design de la maquette V2 : podium, filtres par rôle, tableau. Jetons de la charte seulement (ADR 0041). */
 
 @keyframes lb-fade-up {
   from {
@@ -12,19 +11,12 @@
   }
 }
 
-/* Aussi le conteneur des pages Profil et Édition. */
+/* Le conteneur des pages Profil, Équipe et Fiche de match. */
 .lb-page {
   display: flex;
   flex-direction: column;
   gap: 28px;
   animation: lb-fade-up 0.35s var(--ease-out) both;
-}
-
-.lb-lede {
-  margin: var(--space-2) 0 0;
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--ink-2);
 }
 
 /* ── Podium ── le premier au centre, plus grand. La liste se lit dans l'ordre
@@ -43,12 +35,6 @@
   display: grid;
   justify-items: center;
   gap: var(--space-2);
-}
-
-.lb-place a {
-  display: block;
-  color: inherit;
-  text-decoration: none;
 }
 
 .lb-place-rank {
@@ -72,39 +58,26 @@
   color: var(--ink);
 }
 
-/* ── Tableau et colonne de droite ── */
-.lb-columns {
+/* ── Outils ── le rôle à gauche, l'affichage à droite. */
+.lb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-6);
+  margin-bottom: var(--space-3);
+}
+
+.lb-views {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-5);
 }
 
-.lb-main {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  flex: 1;
-  min-width: 0;
-}
-
-.lb-columns aside {
-  flex: 0 0 280px;
-}
-
-/* « Ma place » se pose au bout de la ligne des filtres : le tableau ne bouge pas quand le
-   compte finit de se lire. */
-.lb-tools {
-  display: contents;
-}
-
-.lb-my-place {
-  position: absolute;
-  top: 0;
-  right: 0;
+.ak-section-title .lb-my-place {
   display: inline-flex;
   align-items: center;
   min-height: var(--size-touch);
+  /* Plus haut que le titre, il ne doit pas pousser le tableau en arrivant. */
+  margin-block: -8px;
   font: 700 14px / 20px var(--font-sans);
   color: var(--brand-violet-text);
   text-decoration: none;
@@ -209,6 +182,37 @@
   font: 400 22px / 1 var(--font-display);
 }
 
+.lb-table .lb-rating--elite {
+  color: var(--tier-elite-text);
+}
+.lb-table .lb-rating--gold {
+  color: var(--tier-gold-text);
+}
+.lb-table .lb-rating--silver {
+  color: var(--tier-silver-text);
+}
+.lb-table .lb-rating--bronze {
+  color: var(--tier-bronze-text);
+}
+
+.lb-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lb-player > div {
+  min-width: 0;
+}
+
+.lb-player .ak-avatar {
+  --avatar-size: 36px;
+}
+
+.lb-table .lb-archived {
+  cursor: default;
+}
+
 /* La ligne du joueur connecté : le mot « Toi », un trait à gauche et un fond plus clair. */
 .lb-table .lb-mine td {
   background: var(--surface-raised);
@@ -276,54 +280,21 @@
   color: var(--ink-3);
 }
 
-/* ── Plus fortes hausses ── */
-.lb-gains {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.lb-gains li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--size-touch);
-  border-bottom: 1px solid var(--line);
-}
-
-.lb-gains li:last-child {
-  border-bottom: 0;
-}
-
 /* ── Écrans étroits ── */
-@media (max-width: 1023px) {
-  .lb-columns {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .lb-columns aside {
-    flex: none;
-  }
-}
-
-/* Sur téléphone, le podium se réduit à la première carte et le tableau à rang, joueur,
+/* Sur téléphone, les trois cartes du podium rétrécissent et le tableau se réduit à rang, joueur,
    note et évolution, comme la maquette. « Toutes les colonnes » montre le reste : rang,
    joueur et note restent alors en place, les autres colonnes défilent derrière. */
 @media (max-width: 599px) {
-  .lb-place-2,
-  .lb-place-3 {
-    display: none;
+  .lb-podium {
+    gap: var(--space-2);
   }
 
-  .lb-tools {
-    display: flex;
-    align-items: center;
+  .lb-podium .pch-host {
+    zoom: 0.62;
   }
 
-  .lb-my-place {
-    position: static;
+  .lb-views {
+    flex: 1 1 100%;
   }
 
   .lb-all-columns {
@@ -399,6 +370,11 @@
     left: calc(var(--rank-width) + var(--player-width));
   }
 
+  /* Avec toutes les colonnes, la place va au pseudo. */
+  .lb-scroll:not(.lb-essentials) .ak-face {
+    display: none;
+  }
+
   /* L'essentiel : les colonnes du WR à la forme se cachent, le pseudo prend leur place. */
   .lb-essentials .lb-table {
     min-width: 0;
@@ -410,6 +386,12 @@
 
   .lb-essentials th:nth-child(2) {
     width: auto;
+  }
+}
+
+@media (max-width: 359px) {
+  .lb-podium .pch-host {
+    zoom: 0.5;
   }
 }
 

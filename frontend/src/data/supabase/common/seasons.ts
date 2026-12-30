@@ -1,3 +1,4 @@
+import type { SeasonRewardRules } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 
 /** La saison active, cherchée par le slug de l'organisation ; null s'il n'y en a pas. */
@@ -20,6 +21,8 @@ export interface SeasonRow {
   readonly start_date?: string | null;
   /** Peut manquer à la base en ligne. */
   readonly planned_end_date?: string | null;
+  /** Peut manquer à la base en ligne : la règle n'y est alors pas appliquée. */
+  readonly reward_rules?: SeasonRewardRules | null;
 }
 
 /**

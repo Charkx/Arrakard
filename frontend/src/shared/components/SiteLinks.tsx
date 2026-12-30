@@ -14,8 +14,7 @@ const SITE_LINKS: readonly SiteLink[] = [
   { to: '/', label: 'nav.hub' },
   { to: '/events', label: 'nav.editions', childPaths: ['/event/:id/*'] },
   { to: '/players', label: 'nav.players', childPaths: ['/player/:id', '/compare'] },
-  // En attendant la page des saisons (#293) : le classement de la saison en cours.
-  { to: '/leaderboard', label: 'nav.seasons' },
+  { to: '/seasons', label: 'nav.seasons', childPaths: ['/seasons/:id'] },
 ];
 
 /** Les liens du site : barre du haut, barre du bas et pied de page. */

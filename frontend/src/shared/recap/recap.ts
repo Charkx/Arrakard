@@ -17,7 +17,6 @@ export interface RecapData {
   readonly eventMvp: { readonly playerId: string; readonly nickname: string } | null;
   /** De la plus grosse hausse à la plus petite. */
   readonly risers: readonly NamedRiser[];
-  readonly tierChangeCount: number;
   readonly newcomerCount: number;
   /**
    * De la meilleure première note à la plus basse (ADR 0070). Vide alors que `newcomerCount`
