@@ -183,10 +183,10 @@ describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () 
   });
 
   it.each([
-    ['/leaderboard', 'Classement · Arrakis'],
-    ['/players', 'Joueurs · Arrakis'],
-    ['/events', 'Événements · Arrakis'],
-    ['/login', 'Connexion · Arrakis'],
+    ['/leaderboard', 'Classement · Arrakard'],
+    ['/players', 'Joueurs · Arrakard'],
+    ['/events', 'Événements · Arrakard'],
+    ['/login', 'Connexion · Arrakard'],
   ])('nomme l’onglet : %s', (address, title) => {
     openSite(address);
 
@@ -197,7 +197,7 @@ describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () 
     openSite('/player/p-1', { source: { loadPlayer: () => Promise.resolve(PLAYER) } });
 
     await waitFor(() => {
-      expect(document.title).toBe(`${PLAYER.profile.nickname} · Arrakis`);
+      expect(document.title).toBe(`${PLAYER.profile.nickname} · Arrakard`);
     });
   });
 

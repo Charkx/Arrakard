@@ -1,6 +1,6 @@
 # 0072 — La nouvelle maquette précise la charte
 
-- **Statut** : Accepté ; amende [0041](0041-charte-de-la-maquette-v2.md) ; complété par [0076](0076-le-blason-le-nom-et-les-violets.md) (logo, Kiona) ; précisé par [0077](0077-le-fond-choisi-passe-devant-la-photo.md)
+- **Statut** : Accepté ; amende [0041](0041-charte-de-la-maquette-v2.md) ; amendé par [0076](0076-le-blason-le-nom-et-les-violets.md) (logo, Kiona) ; précisé par [0077](0077-le-fond-choisi-passe-devant-la-photo.md)
 - **Date** : 2026-12-29
 
 ## Contexte

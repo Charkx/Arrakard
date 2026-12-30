@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openSite } from '#support/render.tsx';
@@ -35,13 +35,14 @@ describe.each([
   });
 });
 
-it('le blason est l’icône de l’onglet', () => {
+it('l’onglet porte le blason et le nom du site', () => {
   const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
 
   const icon = page.querySelector('link[rel="icon"]');
 
   expect(icon?.getAttribute('href')).toBe(EMBLEM);
   expect(icon?.getAttribute('type')).toBe('image/svg+xml');
+  expect(page.title).toBe('Arrakard');
 });
 
 /*
@@ -54,7 +55,6 @@ describe.each([
   const file = `public${address}`;
 
   it('pèse moins de 5 Ko', () => {
-    expect(existsSync(file)).toBe(true);
     expect(statSync(file).size).toBeLessThan(5 * 1024);
   });
 

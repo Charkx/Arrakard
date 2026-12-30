@@ -1,6 +1,6 @@
 # 0076 — Le blason, le nom et les violets du logo
 
-- **Statut** : Accepté ; complète [0041](0041-charte-de-la-maquette-v2.md) (couleurs) et
+- **Statut** : Accepté ; amende [0041](0041-charte-de-la-maquette-v2.md) (couleurs) et
   [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (logo, Kiona, police de la carte)
 - **Date** : 2026-12-30
 
@@ -18,7 +18,8 @@ qu'un usage personnel. Et son violet est plus sombre que celui des boutons du si
 1. **Blason.** Le « A » officiel, blanc, sur un ciel violet nuit, dans l'hexagone des photos de
    profil. Il est redessiné en SVG, sans photo. C'est aussi l'icône de l'onglet.
 2. **Nom.** ARRAKARD dans les lettres du logo ARRAKIS : des A sans barre, et les deux premiers R en
-   miroir. ARRA en violet clair, KARD en blanc. Ce sont des tracés, pas une police.
+   miroir. ARRA en violet clair, KARD en blanc. Ce sont des tracés, pas une police. L'onglet dit
+   « Arrakard » lui aussi : Arrakis reste le nom de la communauté.
 3. **Couleurs.** `--brand-violet-button` devient `#3c2492`, sous un texte blanc ; au survol,
    `#4d33ad`. `--surface-raised` devient `#1b1442`, pour les boutons secondaires et les fonds
    surélevés. Les violets clairs restent pour les textes et les accents.
