@@ -22,14 +22,19 @@ correction d'un match.
   gagné passe devant.
 - **Une carte d'une saison passée** ignore le choix, qui est d'aujourd'hui : elle garde les badges de
   sa saison.
-- **Un badge choisi qu'il n'a plus** se cache, et revient s'il le regagne. S'il n'en reste aucun, la
+- **Un badge choisi qu'il n'a plus** se cache, et revient s'il le regagne ; il est effacé dès que le
+  joueur enregistre un nouveau choix de badges. S'il n'en reste aucun, la
   carte reprend ses plus rares. Les identifiants repris de la v1 (`ih_…`) suivent la même règle.
+- **La frise** montre les badges d'aujourd'hui à chaque étape, comme le titre et le fond.
 
 **Le choix passe par `customizeCard`**, avec une liste `badges`. Le serveur refuse un badge que le
 joueur n'a pas, un doublon et un quatrième badge. Une liste vide rend à la carte ses plus rares. Il
 s'écrit dans la colonne `selected_badges`, qui existait déjà, et devient public avec la carte.
 
 **Aucun palier n'est demandé** pour porter ou choisir ses badges : la maquette en montre dès Bronze.
+
+**Le choix se fait dans le panneau « Personnaliser » de la page**, comme le titre et le fond. La
+fenêtre « Personnaliser ma page » de la maquette est laissée au ticket #290.
 
 **Les icônes de Lucide sont copiées** dans `badge-shapes.tsx`, avec leur licence (ISC, et MIT pour
 celle qui vient de Feather) dans `public/licences/lucide.txt`.
