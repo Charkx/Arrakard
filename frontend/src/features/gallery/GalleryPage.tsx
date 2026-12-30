@@ -3,6 +3,7 @@ import { startTransition, useId, useOptimistic, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
@@ -200,9 +201,8 @@ function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamCol
       {total === 0 && (
         <EmptyState title={t('gallery.nobody')}>
           {t('gallery.nobody.message')}
-          <button
-            type="button"
-            className="gallery-clear"
+          <Button
+            variant="quiet"
             onClick={() => {
               set({ q: '', role: '', tier: '' });
               // Le bouton va disparaître : le clavier repart du champ de recherche.
@@ -210,7 +210,7 @@ function Gallery({ players, teamColors }: Pick<GalleryData, 'players' | 'teamCol
             }}
           >
             {t('gallery.clear')}
-          </button>
+          </Button>
         </EmptyState>
       )}
 

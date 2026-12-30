@@ -1,5 +1,6 @@
 import type { Anecdote } from '@arrakis/backend/domain';
 import { useEffect, useRef } from 'react';
+import { Button } from '../../shared/components/Button.tsx';
 import { useCopy } from '../../shared/copy.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
@@ -33,9 +34,9 @@ export function TalkingPoints({
       <SectionTitle
         action={
           sentences.length > 0 && (
-            <button type="button" className="cs-copy" onClick={copy}>
+            <Button variant="quiet" onClick={copy}>
               {t('sheet.copy')}
-            </button>
+            </Button>
           )
         }
       >

@@ -76,7 +76,6 @@
   margin-top: 0;
 }
 
-.home-open,
 .home-all {
   display: inline-flex;
   align-items: center;
@@ -84,17 +83,6 @@
   font: 700 14px / 20px var(--font-sans);
   color: var(--ink);
   text-decoration: none;
-}
-
-.home-open {
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-block);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.home-open:hover {
-  background: var(--accent-hover);
 }
 
 .home-all:hover {

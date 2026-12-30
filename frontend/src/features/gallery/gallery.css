@@ -125,23 +125,6 @@
   color: var(--ink-2);
 }
 
-.gallery-clear {
-  display: block;
-  min-height: var(--size-touch);
-  margin: var(--space-4) auto 0;
-  padding: 0 var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  font: 700 14px / 1 var(--font-sans);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.gallery-clear:hover {
-  border-color: var(--line-strong);
-}
-
 /* ── Un palier et ses cartes ── */
 .gallery-group {
   margin-top: var(--space-8);
