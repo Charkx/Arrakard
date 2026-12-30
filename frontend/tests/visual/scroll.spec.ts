@@ -144,7 +144,10 @@ for (const viewport of VIEWPORTS) {
       await page.goBack();
       await expect(page.locator('.ak-loading')).toBeVisible();
       await wheelTo(page, 40);
-      await page.evaluate(() => window.dispatchEvent(new Event('release-reads')));
+      await page.evaluate(() => {
+        delete document.documentElement.dataset.holdReads;
+        window.dispatchEvent(new Event('release-reads'));
+      });
       await leaderboardReady(page);
       await settled(page);
 
