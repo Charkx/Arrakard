@@ -39,6 +39,28 @@
   );
 }
 
+/* Un texte de la bannière et le voile sombre qui le suit : il se lit même sur une illustration
+   blanche, qui reste vive autour de lui. */
+.ak-banner-text {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.ak-banner-text::before {
+  content: '';
+  position: absolute;
+  inset: -48px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--surface-page) 55%, transparent);
+  filter: blur(24px);
+}
+
+/* Une tuile laisse voir ce qui est derrière elle : ici, une illustration. */
+.ak-page-banner .ak-tile {
+  background-color: color-mix(in srgb, var(--surface-inset) 88%, transparent);
+}
+
 .ak-page-banner .ak-trail,
 .ak-page-banner .ak-key-figure dt {
   color: var(--ink-2);

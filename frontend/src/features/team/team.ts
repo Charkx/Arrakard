@@ -2,9 +2,11 @@ import {
   averageRating,
   comparePlayingOrder,
   compareRoles,
+  firstTeamSeason,
   formerPlayers,
   highlights,
   mostPlayedChampions,
+  playedForTeam,
   teamKey,
   teamSeries,
   teamSeriesRecord,
@@ -137,7 +139,7 @@ export interface TeamPast {
   readonly record: TeamSeriesRecord;
   /** Les éditions gagnées, de la plus récente à la première. */
   readonly titles: readonly string[];
-  /** Le nom de la saison de son premier match ; null sans match dans une saison. */
+  /** Le nom de sa première saison (glossaire) ; null sans match dans une saison. */
   readonly firstSeason: string | null;
   /** Le champion que ses joueurs ont le plus joué pour elle ; null sans match. */
   readonly champion: string | null;
@@ -150,7 +152,7 @@ export function teamPast(team: TeamPageData): TeamPast {
   const { matches, roster } = team;
   const own = matches.map((match) => ({
     ...match,
-    performances: match.performances.filter(({ result }) => (result === 'win') === match.won),
+    performances: match.performances.filter((performance) => playedForTeam(match, performance)),
   }));
   const performances = own.flatMap((match) =>
     match.performances.map((performance) => ({ ...performance, matchId: match.matchId })),
@@ -167,9 +169,7 @@ export function teamPast(team: TeamPageData): TeamPast {
   return {
     record: teamSeriesRecord(series),
     titles: teamTitles(series).map((editionId) => editionNames.get(editionId) ?? ''),
-    firstSeason:
-      matches.toSorted(comparePlayingOrder).find((match) => match.seasonName !== null)
-        ?.seasonName ?? null,
+    firstSeason: seasonNames.get(firstTeamSeason(matches)) ?? null,
     champion: mostPlayedChampions(performances)[0]?.champion ?? null,
     highlights: highlights<TeamPerformance, TeamMatch>(own, comparePlayingOrder),
     formerPlayers: formerPlayers({

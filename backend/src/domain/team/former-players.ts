@@ -3,6 +3,7 @@ import type { PerformanceFact } from '../facts.ts';
 import type { TeamMatchFact } from '../match/head-to-head.ts';
 import type { Role } from '../performance.ts';
 import { compareStrings } from '../projection/played.ts';
+import { playedForTeam } from './own-players.ts';
 
 /** Un match publié de ligue ou de tournoi, vu par l'équipe, et sa saison. */
 export interface TeamSeasonMatch extends Pick<
@@ -49,8 +50,8 @@ export function formerPlayers({
   const own = performances
     .flatMap(({ matchId, playerId, role, result }) => {
       const game = gameById.get(matchId);
-      const isOwn = game?.won === (result === 'win') && !rosterIds.includes(playerId);
-      return game !== undefined && isOwn ? [{ game, playerId, role }] : [];
+      if (game === undefined || !playedForTeam(game, { result })) return [];
+      return rosterIds.includes(playerId) ? [] : [{ game, playerId, role }];
     })
     .sort(({ game: a }, { game: b }) => compareLatestGameFirst(a, b));
   return [...Map.groupBy(own, ({ playerId }) => playerId)]

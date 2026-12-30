@@ -272,26 +272,71 @@ describe('ce que la bannière d’une équipe raconte', () => {
     expect(splash?.getAttribute('loading')).toBe('eager');
   });
 
-  it('garde le ciel sans image quand elle n’a jamais joué, et ne compte rien', async () => {
+  it('garde le ciel sans image quand elle n’a jamais joué', async () => {
     openTeam();
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
 
     expect(document.querySelector('.ak-page-backdrop.ak-sky')).not.toBeNull();
     expect(document.querySelector('.ak-page-backdrop img')).toBeNull();
+  });
+
+  it('ne donne ni nombre de séries ni note moyenne à une équipe neuve', async () => {
+    openTeam();
+    await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
+
     expect(figures()).toEqual(['Victoires0', 'Titres0']);
   });
 
-  it('prend la couleur de l’équipe, ou celle du site sans couleur', async () => {
-    const color = () =>
-      document.querySelector<HTMLElement>('.tm-banner')?.style.getPropertyValue('--banner-color');
+  const colorOf = () =>
+    document.querySelector<HTMLElement>('.tm-banner')?.style.getPropertyValue('--banner-color');
+
+  it('prend la couleur de l’équipe', async () => {
     openTeam({ color: '#3fb8c9' });
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
-    expect(color()).toBe('#3fb8c9');
 
-    cleanup();
+    expect(colorOf()).toBe('#3fb8c9');
+    expect(document.querySelector('.tm-banner--colored')).not.toBeNull();
+  });
+
+  it('garde celle du site pour une équipe sans couleur', async () => {
     openTeam({ color: null });
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
-    expect(color()).toBe('');
+
+    expect(colorOf()).toBe('');
+    expect(document.querySelector('.tm-banner--colored')).toBeNull();
+  });
+
+  it('passe un premier match sans saison pour dire depuis quand elle joue', async () => {
+    const before = { matchId: 'm-0', editionId: 'e-0', editionDate: '2024-05-01' };
+    openTeam({
+      matches: [aTeamMatch(), aTeamMatch({ ...before, seasonId: null, seasonName: null })],
+    });
+
+    expect(await screen.findByText('Div 1 · depuis « Saison 3 »')).toBeDefined();
+  });
+});
+
+describe('le passé d’une équipe qui perd', () => {
+  it('reste celui de ses joueurs, pas de ses vainqueurs', async () => {
+    openTeam({
+      teamColors: [aPermanentTeam({ id: 't-2', tag: 'MAR', name: 'Marées' })],
+      matches: [
+        aTeamMatch({
+          won: false,
+          winnerTeam: 'MAR',
+          performances: [
+            aTeamPerformance('Vigie', { result: 'loss' }),
+            aTeamPerformance('Amarre', { team: 'MAR', champion: 'Ahri', kills: 20 }),
+          ],
+        }),
+      ],
+    });
+    const zone = await screen.findByRole('region', { name: 'Les grands moments' });
+
+    expect(zone.textContent).toContain('Vigie avec Ornn, contre Marées');
+    expect(document.querySelector('.ak-page-backdrop img')?.getAttribute('src')).toContain('Ornn');
+    expect(screen.getByRole('region', { name: 'Anciens joueurs' }).textContent).toContain('Vigie');
+    expect(document.body.textContent).not.toContain('Amarre');
   });
 });
 

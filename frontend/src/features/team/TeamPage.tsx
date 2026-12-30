@@ -98,7 +98,7 @@ function Team({ team }: { readonly team: TeamPageData }) {
   return (
     <>
       <div
-        className="ak-page-banner tm-banner"
+        className={`ak-page-banner tm-banner ${team.color === null ? '' : 'tm-banner--colored'}`}
         style={
           team.color === null ? undefined : ({ '--banner-color': team.color } as CSSProperties)
         }
@@ -106,7 +106,9 @@ function Team({ team }: { readonly team: TeamPageData }) {
         <PageBackdrop>
           {past.champion !== null && <ChampionSplash champion={past.champion} loading="eager" />}
         </PageBackdrop>
-        <Header team={team} past={past} table={table} />
+        <div className="ak-banner-text">
+          <Header team={team} past={past} table={table} />
+        </div>
         {/* Une équipe archivée n'a plus de joueurs : elle garde ses matchs. */}
         {!team.archived && <Starters team={team} />}
       </div>
@@ -262,8 +264,8 @@ function Starters({ team }: { readonly team: TeamPageData }) {
   );
   return (
     <section className="tm-starters" aria-label={t('team.starters')}>
-      {team.cardsUnread && <p className="tm-note">{t('edition.cards.error')}</p>}
-      {starters.length === 0 && <p className="tm-note">{t('team.noStarter')}</p>}
+      {team.cardsUnread && <p className="tm-note ak-banner-text">{t('edition.cards.error')}</p>}
+      {starters.length === 0 && <p className="tm-note ak-banner-text">{t('team.noStarter')}</p>}
       <ul className={isRated ? 'ak-lineup' : 'ak-tiles'}>
         {starters.map((member) =>
           member.card === null ? (

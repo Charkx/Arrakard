@@ -1,6 +1,6 @@
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { leaderOf, type LeagueTableRow } from '../../shared/league-table.ts';
-import { comingMatches, useKickoffText } from '../../shared/scheduled-matches.ts';
+import { nextScheduledMatch, useKickoffText } from '../../shared/scheduled-matches.ts';
 import type { TeamPageData } from './team.ts';
 
 /** L'équipe en une phrase : ses titres, sa place dans la ligue en cours, puis sa prochaine série. */
@@ -31,8 +31,8 @@ export function TeamStory({
       : // Une équipe archivée ne jouera plus : « pas encore » serait faux.
         !archived && t('team.story.noTitle');
   const story = [won, standing].filter(Boolean).join(' ');
-  const next = comingMatches(league?.scheduledMatches ?? []).find(({ teams }) =>
-    teams.some(({ id }) => id === teamId),
+  const next = nextScheduledMatch(
+    (league?.scheduledMatches ?? []).filter(({ teams }) => teams.some(({ id }) => id === teamId)),
   );
   const opponent = next?.teams.find(({ id }) => id !== teamId);
   return (

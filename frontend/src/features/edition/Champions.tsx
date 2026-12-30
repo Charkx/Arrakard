@@ -2,16 +2,12 @@ import { computeTotals } from '@arrakis/backend/domain';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { PlayerLink } from '../../shared/identity/PlayerLink.tsx';
+import { profileCheck } from '../../shared/identity/profile-check.ts';
 import { cardTeam, permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { CardLink, SmallCard } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
-import {
-  performancesOf,
-  profileCheck,
-  type EditionPageData,
-  type RatedEditionTeam,
-} from './edition.ts';
+import { performancesOf, type EditionPageData, type RatedEditionTeam } from './edition.ts';
 import { useEditionCardDetails } from './use-edition-card-details.ts';
 
 /**
@@ -65,12 +61,12 @@ function ChampionLineup({
       className="ev-lineup"
       aria-label={t('edition.championLineup', { team: permanent?.name ?? team })}
     >
-      <h2>
+      <h2 className="ak-banner-text">
         <NamedTeam team={team} permanent={permanent} className="ev-lineup-team" />
         <span>, {t('edition.championLineup.title')}</span>
       </h2>
       {/* La lecture des cartes a échoué : on ne sait pas qui a une note. */}
-      {cards === null && <p className="ev-note">{t('edition.cards.error')}</p>}
+      {cards === null && <p className="ev-note ak-banner-text">{t('edition.cards.error')}</p>}
       <ul className={isRated ? 'ak-lineup' : 'ak-tiles'}>
         {players.map(({ card, ...player }) => {
           const Card = hasProfile(player.playerId) ? CardLink : SmallCard;
@@ -117,7 +113,7 @@ function EventMvp({ data, level }: { readonly data: EditionPageData; readonly le
   );
   const perGame = [kills, deaths, assists].map((count) => oneDecimal(count / games)).join(' / ');
   return (
-    <div className="ev-mvp">
+    <div className="ev-mvp ak-banner-text">
       <ModuleTitle level={level}>{t('edition.mvp')}</ModuleTitle>
       <p className="ev-mvp-name">
         {eventMvpId === null ? (

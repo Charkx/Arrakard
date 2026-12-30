@@ -1,13 +1,9 @@
 /* La page d'une équipe (maquette : `equipe-spi`). Jetons de la charte seulement (ADR 0041). */
-.tm-banner .ak-page-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    transparent 45%,
-    color-mix(in srgb, var(--banner-color, var(--brand-violet)) 20%, transparent)
-  );
+/* Comme dans la maquette : la couleur de l'équipe sur un fond neutre. Posée sur le violet du ciel,
+   elle changerait de teinte. */
+.tm-banner--colored .ak-sky {
+  --sky-middle: var(--surface);
+  --sky-end: color-mix(in srgb, var(--banner-color) 30%, var(--surface));
 }
 
 .tm-header {

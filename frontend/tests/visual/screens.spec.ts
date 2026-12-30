@@ -259,7 +259,7 @@ const NEUTRAL_IMAGE =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#556"/></svg>';
 
 /** Coupe le réseau et note tout ce qui ne va pas : une page qui plante, une adresse non prévue. */
-async function isolate(page: Page, site: string): Promise<string[]> {
+async function isolate(page: Page, site: string, image = NEUTRAL_IMAGE): Promise<string[]> {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(`La page a planté : ${error.message}`));
   // L'horloge figée change une erreur levée dans un minuteur en simple message de console.
@@ -270,7 +270,7 @@ async function isolate(page: Page, site: string): Promise<string[]> {
     const url = new URL(route.request().url());
     if (url.origin === new URL(site).origin) return route.continue();
     if (IMAGE_HOSTS.includes(url.hostname)) {
-      return route.fulfill({ contentType: 'image/svg+xml', body: NEUTRAL_IMAGE });
+      return route.fulfill({ contentType: 'image/svg+xml', body: image });
     }
     problems.push(`Adresse non prévue : ${url.origin}${url.pathname}`);
     return route.abort();
@@ -1642,6 +1642,34 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
+/** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
+for (const width of [1320, 390, 320]) {
+  for (const { name, address, color } of [
+    { name: 'd’une équipe', address: '/team/t-PHA', color: null },
+    { name: 'd’une équipe blanche', address: '/team/t-PHA', color: '#ffffff' },
+    { name: 'd’une ligue', address: '/event/e-automne', color: null },
+    { name: 'd’un In House', address: '/event/e-1', color: null },
+  ]) {
+    test(`en ${String(width)} px, la bannière ${name} se lit sur une illustration blanche`, async ({
+      page,
+      baseURL,
+    }) => {
+      await page.clock.setFixedTime('2026-12-15T21:40:00.000Z');
+      await openAt(page, baseURL, width, address, undefined, NEUTRAL_IMAGE.replace('#556', '#fff'));
+      await page.waitForLoadState('networkidle');
+      if (color !== null) {
+        await page.locator('.ak-page-banner').evaluate((banner: HTMLElement, value) => {
+          banner.style.setProperty('--banner-color', value);
+        }, color);
+      }
+
+      const problems = await accessibilityProblems(page);
+
+      expect(problems.filter((problem) => problem.startsWith('Contraste'))).toEqual([]);
+    });
+  }
+}
+
 test('en 1440 px, les cinq cartes d’une équipe tiennent de front dans sa bannière', async ({
   page,
   baseURL,
@@ -1878,9 +1906,10 @@ async function openAt(
   width: number,
   address: string,
   account?: string,
+  image?: string,
 ) {
   if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
-  await isolate(page, site);
+  await isolate(page, site, image);
   await page.setViewportSize({ width, height: 844 });
   await page.goto(demoUrl(address, account));
   await expect(page.getByRole('contentinfo')).toBeVisible();

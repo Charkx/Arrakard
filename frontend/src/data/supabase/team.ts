@@ -5,7 +5,7 @@ import type { TeamMatch, TeamMember, TeamPageData } from '../../features/team/te
 import { organizationId, UUID } from './common/api.ts';
 import { loadHiddenPlayerIds } from './common/hidden-players.ts';
 import { findActiveSeason } from './common/seasons.ts';
-import { loadEntries } from './common/leaderboard.ts';
+import { loadSeasonCards } from './common/leaderboard.ts';
 import { loadTeamColors, type TeamMatchViewRow, type TeamRow } from './common/teams.ts';
 import {
   loadMatchRows,
@@ -128,7 +128,7 @@ export async function loadTeam(
       .eq('team_id', teamId)
       .overrideTypes<TeamMatchViewRow[], { merge: false }>(),
     // Sans les notes, la page reste entière et dit qu'elles manquent.
-    season === null ? [] : loadEntries(client, season.id).catch(() => null),
+    season === null ? [] : loadSeasonCards(client, season.id).catch(() => null),
     loadTeamColors(client, organization),
     loadHiddenPlayerIds(client, organization),
   ]);

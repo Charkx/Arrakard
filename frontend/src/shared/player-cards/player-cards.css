@@ -91,20 +91,23 @@
 }
 
 /* Un joueur sans carte garde sa place dans la rangée, à la taille d'une carte. */
-.ak-card-row > .ak-tile {
+:is(.ak-card-row, .ak-lineup) > .ak-tile {
   flex-direction: column;
   justify-content: center;
-  width: 147px;
-  height: 245px;
   text-align: center;
 }
 
-.ak-card-row > .ak-tile .ak-tile-text {
+.ak-card-row > .ak-tile {
+  width: 147px;
+  height: 245px;
+}
+
+:is(.ak-card-row, .ak-lineup) > .ak-tile .ak-tile-text {
   flex: none;
   max-width: 100%;
 }
 
-.ak-card-row > .ak-tile .ak-player-name {
+:is(.ak-card-row, .ak-lineup) > .ak-tile .ak-player-name {
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -133,22 +136,8 @@
   zoom: 1.1;
 }
 
-/* Un joueur sans carte garde sa place dans la rangée, à la taille d'une carte. */
 .ak-lineup > .ak-tile {
-  flex-direction: column;
-  justify-content: center;
   width: 162px;
-  text-align: center;
-}
-
-.ak-lineup > .ak-tile .ak-tile-text {
-  flex: none;
-  max-width: 100%;
-}
-
-.ak-lineup > .ak-tile .ak-player-name {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .ak-card-link {

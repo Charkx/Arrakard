@@ -1083,6 +1083,24 @@ describe('lire la page d’une équipe', () => {
     expect(asked.get('edition_matches_view')?.get('limit')).toBe('1000');
   });
 
+  it('donne le palier des joueurs notés, sauf des archivés, qui n’ont plus de carte', async () => {
+    serveEdition(
+      {},
+      {
+        teams,
+        seasons: [{ id: 's-3', name: 'Saison 3', planned_end_date: null }],
+        leaderboard_view: [
+          { player_id: 'p-vigie', tier: 'gold', archived: false },
+          { player_id: 'p-parti', tier: 'elite', archived: true },
+        ],
+      },
+    );
+
+    const page = await supabaseSource().loadTeam(EDITION_ID);
+
+    expect(page?.tiers).toEqual(new Map([['p-vigie', 'gold']]));
+  });
+
   it('compte parmi ses anciens joueurs un archivé dont le passage dure encore', async () => {
     const own = aMatch('m-1');
     serveEdition(LEAGUE_ROW, {

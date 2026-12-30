@@ -231,6 +231,7 @@ export type {
 } from './team/series-record.ts';
 export type { TeamGame, TeamSeries } from './team/series.ts';
 export { formerPlayers } from './team/former-players.ts';
+export { firstTeamSeason, playedForTeam } from './team/own-players.ts';
 export type { FormerPlayer, FormerPlayerFacts } from './team/former-players.ts';
 export type { EditionStatus, EditionStatusFacts, OwnStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
