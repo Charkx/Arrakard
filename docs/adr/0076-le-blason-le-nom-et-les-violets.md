@@ -52,6 +52,6 @@ qu'un usage personnel. Et son violet est plus sombre que celui des boutons du si
   site comme dans la maquette.
 - Dans la maquette, l'écu de la carte d'un joueur sans équipe montre le « A » sur un bleu nuit,
   `#11125c`. Cette couleur reste propre à la carte.
-- **À faire avant la mise en ligne : demander son accord à l'autrice de Kiona.** Les lettres sont
-  redessinées, mais elles ressemblent beaucoup aux siennes. Si elle refuse, le nom repasse en Bebas
-  Neue ; le blason ne change pas.
+- Les lettres sont redessinées, mais elles ressemblent beaucoup à celles de Kiona. Charly a choisi,
+  le 30 décembre 2026, de les mettre en ligne sans attendre l'accord de son autrice, qui reste à
+  demander. Si elle refuse, le nom repasse en Bebas Neue ; le blason ne change pas.
