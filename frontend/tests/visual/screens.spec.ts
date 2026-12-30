@@ -173,7 +173,7 @@ const PAGES: readonly {
     name: 'admin-creer',
     address: '/admin/editions/new',
     shows:
-      'Le site de l’événement. Une fois joué, mets la vidéo Twitch ou YouTube : la page propose alors de la revoir.',
+      'Le site de l’événement. Une fois les matchs publiés, ou l’événement externe terminé, mets la vidéo Twitch ou YouTube : la page propose alors de la revoir.',
     account: 'carte',
   },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps', account: 'carte' },
