@@ -1,4 +1,4 @@
-import { normalizeAlias, ratingChange } from '@arrakis/backend/domain';
+import { matchesSearch, ratingChange } from '@arrakis/backend/domain';
 import { byImpact, type PlayerShift } from '../../shared/rating-shifts/rating-shifts.ts';
 
 /** Une note de patch (glossaire), telle que la page la montre. */
@@ -27,6 +27,5 @@ export function findPlayers(
   shifts: readonly PlayerShift[],
   search: string,
 ): readonly PlayerShift[] {
-  const wanted = normalizeAlias(search);
-  return byImpact(shifts.filter(({ nickname }) => normalizeAlias(nickname).includes(wanted)));
+  return byImpact(shifts.filter(({ nickname }) => matchesSearch(search, [nickname])));
 }

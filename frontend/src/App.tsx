@@ -29,6 +29,7 @@ import { NotFoundPage } from './features/not-found/NotFoundPage.tsx';
 import { PatchNotesPage } from './features/patch-notes/PatchNotesPage.tsx';
 import { PlayerPage } from './features/player/PlayerPage.tsx';
 import { RecapPage } from './features/recap/RecapPage.tsx';
+import { QuickSearch } from './features/search/QuickSearch.tsx';
 import { TeamPage } from './features/team/TeamPage.tsx';
 
 /** Le site : ses barres, la page de l'adresse et le pied de page. Adresses de la v1. */
@@ -62,7 +63,7 @@ export function App() {
       >
         {t('nav.skip')}
       </a>
-      <Navbar account={<AccountArea />} />
+      <Navbar search={<QuickSearch />} account={<AccountArea />} />
       <main ref={main} id="content" className="main-content">
         <ErrorBoundary resetKey={pathname}>
           <Routes>

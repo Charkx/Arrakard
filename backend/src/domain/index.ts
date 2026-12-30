@@ -40,6 +40,7 @@ export type {
 export { leagueStandings } from './standings/league-standings.ts';
 export type { LeagueResult, LeagueStandingRow } from './standings/league-standings.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { matchesSearch, searchKey } from './identity/search.ts';
 export { planRename } from './identity/rename.ts';
 export type { RenamePlanResult, RenameRefusal, RenameRequest } from './identity/rename.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';

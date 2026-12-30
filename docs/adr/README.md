@@ -95,7 +95,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0073](0073-champion-pour-un-tournoi-gagne.md)               | « Champion » se gagne aussi dans un tournoi ou une LAN d'Arrakis     | Accepté                                               |
 | [0074](0074-les-series-en-bo1-bo3-et-bo5.md)                 | Les matchs se jouent en séries, et la ligue compte des séries        | Accepté, complété le 2026-12-30                       |
 | [0075](0075-les-photos-discord-sont-copiees.md)              | Les photos Discord sont copiées, sous un nom au hasard               | Accepté                                               |
-| [0076](0076-le-blason-le-nom-et-les-violets.md)              | Le blason, le nom et les violets du logo                             | Accepté                                               |
+| [0076](0076-le-blason-le-nom-et-les-violets.md)              | Le blason, le nom et les violets du logo                             | Accepté, amendé par 0084                              |
 | [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
 | [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté, complété le 2026-12-30                       |
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
@@ -103,3 +103,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md)          | L'histoire d'un joueur se calcule à la lecture                       | Accepté                                               |
 | [0082](0082-les-anciens-joueurs-viennent-des-matchs.md)      | Les anciens joueurs d'une équipe se déduisent de ses matchs          | Accepté                                               |
 | [0083](0083-une-seule-recompense-par-personne.md)            | Une seule récompense de saison par personne                          | Accepté                                               |
+| [0084](0084-la-recherche-filtre-dans-le-navigateur.md)       | La recherche rapide filtre dans le navigateur                        | Accepté                                               |

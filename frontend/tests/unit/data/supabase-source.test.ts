@@ -2432,3 +2432,93 @@ describe('lire les dix joueurs d’une partie de l’historique', () => {
     expect(await supabaseSource().loadHistoryGame(GAME)).toBeNull();
   });
 });
+
+describe('lire ce que trouve la recherche rapide', () => {
+  const player = (player_id: string, rating: number, overrides: Row = {}): Row => ({
+    player_id,
+    nickname: player_id,
+    aliases: [],
+    dominant_role: 'MID',
+    rating,
+    tier: 'silver',
+    archived: false,
+    ...overrides,
+  });
+  /** Deux saisons : la 3 en cours, la 2 close ; et les joueurs notés de chacune. */
+  const serveSeasons = (bySeason: Readonly<Record<string, readonly Row[]>>, others = {}) => {
+    const views: Readonly<Record<string, readonly Row[]>> = {
+      organizations: [{ id: 'org-1' }],
+      seasons: [
+        { id: 's-2', name: 'Saison 2', year: 2026, status: 'closed', start_date: '2026-01-05' },
+        { id: 's-3', name: 'Saison 3', year: 2026, status: 'open', start_date: '2026-09-01' },
+      ],
+      ...others,
+    };
+    vi.stubGlobal('fetch', (input: string | URL) => {
+      const { pathname, searchParams } = new URL(input);
+      const view = pathname.split('/').at(-1) ?? '';
+      const season = searchParams.get('season_id')?.replace('eq.', '') ?? '';
+      const rows = (view === 'gallery_view' ? bySeason[season] : views[view]) ?? [];
+      const shown =
+        searchParams.get('archived') === 'eq.false' ? rows.filter((r) => !r.archived) : rows;
+      return Promise.resolve(Response.json(shown));
+    });
+  };
+
+  it('donne à chaque joueur la note de la dernière saison où il a joué', async () => {
+    serveSeasons({
+      's-3': [player('p-present', 80)],
+      's-2': [player('p-present', 71), player('p-absent', 86)],
+    });
+
+    const { players } = await supabaseSource().loadQuickSearch();
+
+    expect(players.map((p) => [p.playerId, p.seasonName, p.rating])).toEqual([
+      ['p-present', 'Saison 3', 80],
+      ['p-absent', 'Saison 2', 86],
+    ]);
+  });
+
+  it('laisse de côté un joueur archivé, qui n’a plus de carte publique', async () => {
+    serveSeasons({ 's-3': [player('p-parti', 80, { archived: true }), player('p-present', 75)] });
+
+    const { players } = await supabaseSource().loadQuickSearch();
+
+    expect(players.map((p) => p.playerId)).toEqual(['p-present']);
+  });
+
+  it('donne les équipes permanentes, avec les tags et les noms qu’elles ont portés', async () => {
+    const teams = [
+      {
+        id: 't-1',
+        tag: 'PHA',
+        name: 'Les Phares',
+        color: '#3fb8c9',
+        former_tags: ['FEU'],
+        former_names: ['Les Feux'],
+      },
+    ];
+    serveSeasons({}, { teams });
+
+    expect((await supabaseSource().loadQuickSearch()).teams).toEqual([
+      {
+        teamId: 't-1',
+        tag: 'PHA',
+        name: 'Les Phares',
+        color: '#3fb8c9',
+        formerNames: ['FEU', 'Les Feux'],
+      },
+    ]);
+  });
+
+  it('donne les éditions, avec leur date', async () => {
+    serveSeasons(
+      {},
+      { editions_view: [{ edition_id: 'e-1', name: 'Ligue D1 #2', date: '2026-10-03' }] },
+    );
+
+    expect((await supabaseSource().loadQuickSearch()).editions).toEqual([
+      { editionId: 'e-1', name: 'Ligue D1 #2', date: '2026-10-03' },
+    ]);
+  });
+});
