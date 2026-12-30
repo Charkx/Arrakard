@@ -102,6 +102,7 @@ export type {
   ScheduledMatchFact,
   ScheduledMatchRuling,
   SeasonFact,
+  SeasonRewardRules,
   SeriesFact,
   TeamFact,
 } from './facts.ts';
@@ -141,7 +142,7 @@ export {
   shownBadges,
 } from './badge/badge.ts';
 export type { BadgeKind, BadgeRarity, CardBadge, CollectedBadge } from './badge/badge.ts';
-export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
+export { CURRENT_REWARD_RULES, SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
 export type { SeasonReview } from './projection/season-reviews.ts';
 export { compareRules } from './projection/patch-notes.ts';
@@ -254,3 +255,23 @@ export type { Anecdote } from './match/anecdotes.ts';
 export { channelLogin } from './stream/channel.ts';
 export { liveInOrder } from './stream/live.ts';
 export type { LiveStream } from './stream/live.ts';
+export { encounters } from './player-story/encounters.ts';
+export type { Encounter, LineupLine } from './player-story/encounters.ts';
+export { moments } from './player-story/moments.ts';
+export type { Moment, StoryScope } from './player-story/moments.ts';
+export { longestWinStreak, playerRecords } from './player-story/records.ts';
+export type { PlayerRecords, SeasonBest, RecordSeason } from './player-story/records.ts';
+export { roleAverage } from './player-story/role-average.ts';
+export type { RolePeer, RoleAverage } from './player-story/role-average.ts';
+export { seasonTeam } from './player-story/season-team.ts';
+export type { PlayedSeason } from './player-story/season-team.ts';
+export { seasonTeammates } from './player-story/season-teammates.ts';
+export type { SeasonLineups, SeasonTeammates } from './player-story/season-teammates.ts';
+export type { StoryEdition, StoryGame } from './player-story/story.ts';
+export { playerTitles } from './player-story/titles.ts';
+export type {
+  AttendedEdition,
+  TitleMatch,
+  PlayerTitle,
+  TitleFacts,
+} from './player-story/titles.ts';

@@ -1,3 +1,4 @@
+import type { SeasonRewardRules } from '../domain/index.ts';
 import { CommandRejected } from './command.ts';
 
 /** Ouverte (la saison active) ou clôturée (ADR 0014). */
@@ -20,6 +21,16 @@ export interface NewSeason {
   readonly plannedEndDate: string | null;
 }
 
+/** Ce qu'une saison garde de sa clôture. */
+export interface SeasonClosing {
+  /** Date ISO (AAAA-MM-JJ). */
+  readonly endDate: string;
+  /** Instant ISO : il dit quelle formule elle garde (ADR 0060). */
+  readonly closedAt: string;
+  /** La règle de ses récompenses (ADR 0083). */
+  readonly rewardRules: SeasonRewardRules;
+}
+
 /** Lit et écrit les saisons d'une organisation. */
 export interface SeasonRepository {
   /** La saison de cette organisation, ou `undefined` si elle n'y est pas. */
@@ -30,11 +41,8 @@ export interface SeasonRepository {
   nameTaken(organizationId: string, name: string): Promise<boolean>;
   /** Crée la saison, ouverte, et rend son identifiant. */
   open(organizationId: string, season: NewSeason): Promise<string>;
-  /**
-   * La clôture, à cette date ISO (AAAA-MM-JJ) et à cet instant ISO : il dit quelle formule
-   * la saison garde (ADR 0060).
-   */
-  close(organizationId: string, seasonId: string, endDate: string, closedAt: string): Promise<void>;
+  /** La clôture : la saison garde ces valeurs. */
+  close(organizationId: string, seasonId: string, closing: SeasonClosing): Promise<void>;
   /** Remplace sa fin prévue (date ISO, ou null pour l'effacer). */
   planEnd(organizationId: string, seasonId: string, plannedEndDate: string | null): Promise<void>;
 }

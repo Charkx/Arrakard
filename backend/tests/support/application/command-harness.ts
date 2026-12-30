@@ -18,6 +18,7 @@ import type {
   RiotAccount,
   ScheduledMatchFact,
   ScheduledMatchResult,
+  SeasonReward,
   SeriesFact,
 } from '#domain/index.ts';
 
@@ -145,6 +146,19 @@ export interface CommandHarness {
     organizationId: string,
     seasonId: string,
   ) => Promise<ReadonlyMap<string, number>>;
+  /** Les récompenses de la saison, telles que le recalcul les a écrites : la récompense et ses gagnants. */
+  readonly seasonRewards: (
+    organizationId: string,
+    seasonId: string,
+  ) => Promise<readonly (readonly [SeasonReward['kind'], ...string[]])[]>;
+  /**
+   * Clôt la saison comme les fonctions d'avant l'ADR 0083, qui ne gardent pas de règle des
+   * récompenses. Rien n'est recalculé.
+   */
+  readonly closeSeasonWithoutRewardRules: (
+    organizationId: string,
+    seasonId: string,
+  ) => Promise<void>;
   /**
    * Remplace la note du joueur dans la saison, ou la retire (null) : pour
    * tester un palier sans jouer les matchs qui y mènent.

@@ -37,7 +37,7 @@ export async function readFollowedChannels(
 /** Les faits publiés d'une organisation, pour `project()` : les brouillons n'y sont pas (ADR 0012). */
 export async function readFacts(db: Db, organizationId: string): Promise<Facts> {
   const seasons = await db<SeasonRow[]>`
-    select id, status, closed_at from seasons where organization_id = ${organizationId}`;
+    select id, status, closed_at, reward_rules from seasons where organization_id = ${organizationId}`;
   const editions = await db<EditionRow[]>`
     select id, type, date::text, season_id, prestige, event_mvp_player_id, scoring, arrakis_won
     from editions where organization_id = ${organizationId}`;
