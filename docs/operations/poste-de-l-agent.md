@@ -26,6 +26,9 @@ Avant de revenir sur `main`, l'avancer d'abord : `git fetch origin main:main`, p
 `git switch main`. Sur un `main` en retard, le bac à sable bloque la mise à jour de
 `.claude/`.
 
+Deux copies de travail qui lancent `pnpm screens` en même temps : un port chacune, sinon l'une
+teste le site de l'autre (`SCREENS_PORT=5211 pnpm screens`).
+
 Deux sessions en même temps ne partagent pas le même dossier : la seconde prend une
 copie de travail (`git worktree add`).
 
