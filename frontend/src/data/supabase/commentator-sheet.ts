@@ -138,7 +138,9 @@ export async function loadCommentatorSheet(
     matchday: another === undefined ? (match?.matchday ?? null) : null,
     teams: [a, b],
     cardsUnread: entries === null,
-    matchesUnread: matches.error !== null || editionTypes.error !== null,
+    // Un match sans le type de son édition ne se range pas : mieux vaut le dire que l'oublier.
+    matchesUnread:
+      matches.error !== null || matches.data.some(({ edition_id: id }) => !typeOf.has(id)),
   };
 }
 

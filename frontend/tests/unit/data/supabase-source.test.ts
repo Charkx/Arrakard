@@ -1126,6 +1126,15 @@ describe('lire la fiche de match de deux équipes', () => {
     expect(sheet).toMatchObject({ matchesUnread: true });
   });
 
+  it('dit que les confrontations manquent si le type d’une seule de leurs éditions manque', async () => {
+    const [match] = VIEWS.team_matches_view;
+    const unknown = { ...match, match_id: 'm-3', edition_id: 'e-inconnue' };
+
+    const sheet = await read({ team_matches_view: [...VIEWS.team_matches_view, unknown] }).sheet;
+
+    expect(sheet).toMatchObject({ matchesUnread: true });
+  });
+
   it('ne lit que les titulaires actuels, la saison active et la communauté', async () => {
     const { asked, sheet } = read();
     await sheet;

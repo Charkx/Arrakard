@@ -199,7 +199,7 @@ export type { PlayerTotals } from './edition/best-kdas.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export { imageTypeOf, MAX_LOGO_BYTES, readLogo } from './team/logo.ts';
 export type { ImageType, LogoProblem, LogoReading } from './team/logo.ts';
-export { permanentTeam } from './team/permanent.ts';
+export { permanentTeam, tagOrText } from './team/permanent.ts';
 export {
   currentTeamText,
   isSameTeam,
@@ -246,7 +246,7 @@ export { parisInstant, parisTime } from './match/paris-time.ts';
 export { compareScheduledMatches, otherTeam, scheduledMatchResults } from './match/scheduled.ts';
 export type { ScheduledMatchResult } from './match/scheduled.ts';
 export { headToHead } from './match/head-to-head.ts';
-export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';
+export type { HeadToHead, PastSeries, TeamMatchFact } from './match/head-to-head.ts';
 export { commentatorSheet } from './match/commentator-sheet.ts';
 export type {
   CommentatorSheet,

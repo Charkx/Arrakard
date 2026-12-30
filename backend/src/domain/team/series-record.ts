@@ -1,10 +1,11 @@
 import { editionWinner } from '../edition/final.ts';
+import { compareLatestEditionFirst } from '../edition/order.ts';
 import { compareNames } from '../identity/names.ts';
 import { teamKey } from '../match/entry.ts';
-import { compareStrings } from '../projection/played.ts';
+
 import type { LeagueStandingRow } from '../standings/league-standings.ts';
 import { permanentTeam, type NamedPermanentTeam } from './permanent.ts';
-import type { TeamSeries } from './series.ts';
+import type { TeamGame, TeamSeries } from './series.ts';
 
 /** Le bilan d'une équipe en séries (glossaire). */
 export interface TeamSeriesRecord {
@@ -28,7 +29,7 @@ function isWon(edition: readonly TeamSeries[]): boolean {
   return winner !== null && winner === edition[0]?.teams[0];
 }
 
-/** Les séries d'une équipe contre une autre. */
+/** Une ligne de « Face aux autres » (glossaire). */
 export interface OpponentRecord {
   /** Le tag de l'autre équipe, ou le nom que ses matchs écrivent si elle n'est pas permanente. */
   readonly opponent: string;
@@ -52,44 +53,42 @@ const winsAndLosses = (series: readonly TeamSeries[]) => ({
   losses: series.filter(({ winner }) => winner === 1).length,
 });
 
-/** Une ligue, son classement (`leagueStandings`), forfaits compris, et son vainqueur (`editionWinner`). */
+/** Une ligue, son classement (`leagueStandings`), forfaits compris, et ses matchs publiés. */
 export interface RankedLeague {
   readonly editionId: string;
   /** Date ISO (AAAA-MM-JJ). */
   readonly editionDate: string;
   readonly standings: readonly LeagueStandingRow[];
-  readonly winner: string | null;
+  readonly games: readonly TeamGame[];
 }
 
-/** Une ligue jouée par une équipe, dans sa phase de ligue. */
+/** Un bilan de ligue (glossaire). */
 export interface LeagueRecord extends Pick<LeagueStandingRow, 'wins' | 'losses'> {
   readonly editionId: string;
-  /** Null tant qu'elle n'a ni gagné ni perdu de série : son rang ne dirait rien. */
+  /** Null tant qu'elle n'a ni gagné ni perdu de série de la phase de ligue : son rang ne dirait rien. */
   readonly rank: number | null;
   /** Elle a gagné la finale. */
   readonly isWon: boolean;
 }
 
-/** Les ligues d'une équipe (« Saison après saison »), de la plus récente à la première. */
+/** Les bilans de ligue d'une équipe, de la plus récente à la première. */
 export function leagueRecords(
   team: NamedPermanentTeam,
   leagues: readonly RankedLeague[],
   teams: readonly NamedPermanentTeam[],
 ): LeagueRecord[] {
   const isTeam = (text: string) => permanentTeam(teams, text)?.tag === team.tag;
-  const latestFirst = leagues.toSorted(
-    (a, b) =>
-      compareStrings(b.editionDate, a.editionDate) || compareStrings(b.editionId, a.editionId),
-  );
-  return latestFirst.flatMap(({ editionId, standings, winner }) => {
+  return leagues.toSorted(compareLatestEditionFirst).flatMap(({ editionId, standings, games }) => {
+    const winner = editionWinner(games);
     const row = standings.find((line) => isTeam(line.team));
-    if (row === undefined) return [];
-    const { rank, wins, losses } = row;
-    const hasPlayed = wins + losses > 0;
+    // Sa finale seule ne la met pas au classement, qui ne compte que la phase de ligue.
+    const hasPlayed = games.some(({ teams: matchup }) => matchup.some(isTeam));
+    if (row === undefined && !hasPlayed) return [];
+    const { rank, wins, losses } = row ?? { rank: null, wins: 0, losses: 0 };
     return [
       {
         editionId,
-        rank: hasPlayed ? rank : null,
+        rank: wins + losses > 0 ? rank : null,
         wins,
         losses,
         isWon: winner !== null && isTeam(winner),

@@ -2568,7 +2568,7 @@ const en: Record<TextKey, string> = {
   'sheet.headToHead': 'Head to head',
   'sheet.headToHead.never': 'They have never met.',
   'sheet.headToHead.wins': 'Series won: **{teamA} {winsA}**, **{teamB} {winsB}**.',
-  'sheet.headToHead.unread': 'The past matchups could not be loaded.',
+  'sheet.headToHead.unread': 'The past series could not be loaded.',
 
   'how.title': 'How it works',
   'how.intro':

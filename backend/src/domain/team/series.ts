@@ -1,7 +1,8 @@
+import { compareLatestEditionFirst } from '../edition/order.ts';
 import type { EditionType } from '../facts.ts';
-import { compareStrings } from '../projection/played.ts';
+
 import { toSeries, type PlayedSeries, type SeriesGame } from '../series/series.ts';
-import { permanentTeam, type NamedPermanentTeam } from './permanent.ts';
+import { tagOrText, type NamedPermanentTeam } from './permanent.ts';
 
 /** Un match publié d'une ligue ou d'un tournoi ; ses équipes y sont écrites par leur tag ou leur nom actuel. */
 export interface TeamGame extends SeriesGame {
@@ -25,8 +26,7 @@ export function teamSeries<G extends TeamGame>(
   games: readonly G[],
   teams: readonly NamedPermanentTeam[],
 ): TeamSeries<G>[] {
-  /** Le tag est unique : une équipe écrite par son nom puis par son tag reste la même. */
-  const tagOf = (text: string) => permanentTeam(teams, text)?.tag ?? text;
+  const tagOf = (text: string) => tagOrText(teams, text);
   const own = games.flatMap((game): G[] => {
     const [a, b] = [tagOf(game.teams[0]), tagOf(game.teams[1])];
     if (a !== team.tag && b !== team.tag) return [];
@@ -42,8 +42,5 @@ export function teamSeries<G extends TeamGame>(
         .toReversed()
         .map((series) => ({ ...series, editionId, editionDate }));
     })
-    .sort(
-      (a, b) =>
-        compareStrings(b.editionDate, a.editionDate) || compareStrings(b.editionId, a.editionId),
-    );
+    .sort(compareLatestEditionFirst);
 }

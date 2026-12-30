@@ -40,7 +40,7 @@ describe('les confrontations de deux équipes', () => {
   it('sont vides, et le disent, si elles ne se sont jamais affrontées', () => {
     const history = headToHead([aMatch('m1')], [aMatch('m2')]);
 
-    expect(history).toEqual({ neverMet: true, wins: [0, 0], matchups: [] });
+    expect(history).toEqual({ neverMet: true, wins: [0, 0], series: [] });
   });
 
   it('ne gardent que les matchs joués l’une contre l’autre', () => {
@@ -54,7 +54,7 @@ describe('les confrontations de deux équipes', () => {
     expect(history).toEqual({
       neverMet: false,
       wins: [1, 0],
-      matchups: [
+      series: [
         {
           editionId: 'ligue',
           editionName: 'Ligue',
@@ -79,7 +79,7 @@ describe('les confrontations de deux équipes', () => {
     const history = headToHead(games, seenByOpponent(games));
 
     expect(history.wins).toEqual([0, 1]);
-    expect(history.matchups).toMatchObject([{ round: 'grandFinal', wins: [1, 2], winner: 1 }]);
+    expect(history.series).toMatchObject([{ round: 'grandFinal', wins: [1, 2], winner: 1 }]);
   });
 
   it('comptent une série en plusieurs manches une seule fois, avec son score', () => {
@@ -88,13 +88,13 @@ describe('les confrontations de deux équipes', () => {
     const history = headToHead(played, seenByOpponent(played));
 
     expect(history.wins).toEqual([1, 0]);
-    expect(history.matchups).toMatchObject([{ matchday: 1, wins: [2, 1], winner: 0 }]);
+    expect(history.series).toMatchObject([{ matchday: 1, wins: [2, 1], winner: 0 }]);
   });
 
   it('réunissent les manches d’une journée d’avant les séries', () => {
     const played = games('DVD', { matchday: 2 });
 
-    expect(headToHead(played, seenByOpponent(played)).matchups).toMatchObject([
+    expect(headToHead(played, seenByOpponent(played)).series).toMatchObject([
       { matchday: 2, wins: [1, 2], winner: 1 },
     ]);
   });
@@ -105,7 +105,7 @@ describe('les confrontations de deux équipes', () => {
     expect(headToHead(played, seenByOpponent(played))).toMatchObject({
       neverMet: false,
       wins: [0, 0],
-      matchups: [{ wins: [1, 0], winner: null }],
+      series: [{ wins: [1, 0], winner: null }],
     });
   });
 
@@ -131,6 +131,17 @@ describe('les confrontations de deux équipes', () => {
 
     const history = headToHead(matches, seenByOpponent(matches));
 
-    expect(history.matchups.map(({ matchday }) => matchday)).toEqual([5, 2, 1, 9]);
+    expect(history.series.map(({ matchday }) => matchday)).toEqual([5, 2, 1, 9]);
+  });
+
+  it('rangent deux éditions du même jour comme les séries d’une équipe : le plus grand identifiant d’abord', () => {
+    const matches = [
+      aMatch('m1', { matchday: 1, editionId: 'e1' }),
+      aMatch('m2', { matchday: 2, editionId: 'e2' }),
+    ];
+
+    const history = headToHead(matches, seenByOpponent(matches));
+
+    expect(history.series.map(({ editionId }) => editionId)).toEqual(['e2', 'e1']);
   });
 });

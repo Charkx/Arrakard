@@ -1,5 +1,6 @@
+import { compareLatestEditionFirst } from '../edition/order.ts';
 import type { EditionType, MatchFact } from '../facts.ts';
-import { compareStrings } from '../projection/played.ts';
+
 import { toSeries, type PlayedSeries, type SeriesGame } from '../series/series.ts';
 
 /** Un match publié d'une équipe permanente, vu par elle. */
@@ -16,7 +17,7 @@ export interface TeamMatchFact extends Pick<MatchFact, 'matchNumber' | 'editionI
 }
 
 /** Une série déjà jouée ; les manches gagnées sont dans l'ordre des équipes demandées. */
-export interface PastMatchup
+export interface PastSeries
   extends
     Pick<TeamMatchFact, 'editionId' | 'editionName' | 'editionDate' | 'editionType'>,
     Pick<PlayedSeries, 'round' | 'matchday' | 'wins' | 'winner'> {}
@@ -28,7 +29,7 @@ export interface HeadToHead {
   /** Les séries gagnées par chaque équipe. */
   readonly wins: readonly [number, number];
   /** De la plus récente à la plus ancienne. */
-  readonly matchups: readonly PastMatchup[];
+  readonly series: readonly PastSeries[];
 }
 
 /**
@@ -42,7 +43,7 @@ export function headToHead(
 ): HeadToHead {
   const playedByB = new Set(matchesOfB.map(({ matchId }) => matchId));
   const shared = matchesOfA.filter(({ matchId }) => playedByB.has(matchId));
-  const matchups = [...Map.groupBy(shared, ({ editionId }) => editionId).values()]
+  const series = [...Map.groupBy(shared, ({ editionId }) => editionId).values()]
     .sort(([a], [b]) => (a && b ? compareLatestEditionFirst(a, b) : 0))
     .flatMap((played) => {
       const [edition] = played;
@@ -50,7 +51,7 @@ export function headToHead(
       const { editionId, editionName, editionDate, editionType } = edition;
       return toSeries(editionType, played.map(toGame))
         .toReversed()
-        .map(({ round, matchday, wins, winner }): PastMatchup => ({
+        .map(({ round, matchday, wins, winner }): PastSeries => ({
           editionId,
           editionName,
           editionDate,
@@ -61,12 +62,9 @@ export function headToHead(
           winner,
         }));
     });
-  const wonBy = (side: 0 | 1) => matchups.filter(({ winner }) => winner === side).length;
-  return { neverMet: shared.length === 0, wins: [wonBy(0), wonBy(1)], matchups };
+  const wonBy = (side: 0 | 1) => series.filter(({ winner }) => winner === side).length;
+  return { neverMet: shared.length === 0, wins: [wonBy(0), wonBy(1)], series };
 }
-
-const compareLatestEditionFirst = (a: TeamMatchFact, b: TeamMatchFact): number =>
-  compareStrings(b.editionDate, a.editionDate) || compareStrings(a.editionId, b.editionId);
 
 /** L'équipe A est toujours à gauche, quel que soit son côté dans le match. */
 const toGame = ({ matchNumber, won, isFinal, matchday, series }: TeamMatchFact): SeriesGame => ({

@@ -352,7 +352,7 @@ describe('les confrontations', () => {
     ]);
   });
 
-  it('montrent une série inachevée sans la compter', async () => {
+  it('disent d’une série inachevée qu’elle l’est, sans la compter', async () => {
     const series = { id: 's-1', round: null, matchday: 2, bestOf: 3 } as const;
     await openWithMatches(aFact({ series }));
 
@@ -360,7 +360,11 @@ describe('les confrontations', () => {
     expect(list.getByText(/^Séries gagnées/).textContent).toBe(
       'Séries gagnées\u00a0: Les Phares 0, Marées 0.',
     );
-    expect(list.getByRole('listitem').querySelector('.win')).toBeNull();
+    const row = list.getByRole('listitem');
+    expect(row.querySelector('.win')).toBeNull();
+    expect(row.querySelector('.ak-matchup-note')?.textContent).toBe(
+      'Ligue D2 #3 · Journée 2 · Inachevée',
+    );
   });
 
   it('mènent à la page des deux équipes', async () => {

@@ -6,7 +6,7 @@ export interface TeamResult {
   readonly inActiveSeason: boolean;
 }
 
-/** Le bilan d'une équipe (glossaire). */
+/** L'ancien compte d'une équipe, par affiche (`teamRecord`) ; le bilan est `TeamSeriesRecord`. */
 export interface TeamRecord {
   readonly wins: number;
   readonly losses: number;
