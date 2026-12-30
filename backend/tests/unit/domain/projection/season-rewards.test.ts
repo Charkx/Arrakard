@@ -277,7 +277,7 @@ describe('la révélation', () => {
   });
 });
 
-describe('le roi des MVP', () => {
+describe('le MVP de la saison', () => {
   it('a le plus de titres de MVP de soirée, sans minimum de parties', () => {
     const rewards = rewardsOf(
       facts(
@@ -502,6 +502,23 @@ describe('une seule récompense par personne', () => {
     );
 
     expect(reward(singleRewardsOf(base), 'breakthrough', 's2')?.playerId).toBe('brise');
+  });
+
+  it('garde MVP plutôt que Révélation, qui passe au nouveau suivant', () => {
+    const base = facts(
+      anEdition('past', { date: '2025-01-01' }, [[weak('as')]]),
+      anEdition(
+        'now',
+        { seasonId: 's2', eventMvpPlayerId: 'brise' },
+        times(5, [strong('as'), onB(fair('brise')), onB(weak('crachin'))]),
+      ),
+    );
+
+    expect(winners(singleRewardsOf(base), 's2').slice(0, 3)).toEqual([
+      ['seasonChampion', 'as'],
+      ['breakthrough', 'crachin'],
+      ['mostEventMvps', 'brise'],
+    ]);
   });
 
   it('garde MVP plutôt que Progression, qui passe au gain suivant', () => {

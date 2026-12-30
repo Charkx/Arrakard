@@ -1,3 +1,4 @@
+import { CURRENT_REWARD_RULES } from '../../domain/index.ts';
 import { CommandRejected, type Command } from '../command.ts';
 import { dayInParis } from '../seasons.ts';
 
@@ -27,7 +28,7 @@ export const closeSeason: Command<CloseSeasonInput, CloseSeasonOutcome> = {
     await seasons.close(organizationId, seasonId, {
       endDate,
       closedAt: now,
-      rewardRules: 'onePerPlayer',
+      rewardRules: CURRENT_REWARD_RULES,
     });
     return { seasonId, endDate };
   },

@@ -1,4 +1,4 @@
-import type { Facts, SeasonFact } from '../facts.ts';
+import type { Facts, SeasonFact, SeasonRewardRules } from '../facts.ts';
 import { LEADERBOARD_MIN_GAMES, rankLeaderboard } from '../leaderboard/leaderboard.ts';
 import { rankSeasonMvps } from '../standings/season-mvp.ts';
 import { compareStrings, nicknamesOf, type Played } from './played.ts';
@@ -28,7 +28,7 @@ export type SeasonReward = { readonly seasonId: string } & (
     }
 );
 
-/** Les récompenses, dans l'ordre où elles sont calculées et relues. */
+/** Les récompenses, dans l'ordre où elles sont rendues et relues. */
 export const SEASON_REWARD_KINDS: readonly SeasonReward['kind'][] = [
   'seasonChampion',
   'mostImproved',
@@ -37,6 +37,9 @@ export const SEASON_REWARD_KINDS: readonly SeasonReward['kind'][] = [
   'mostEventMvps',
   'bestDuo',
 ];
+
+/** La règle d'aujourd'hui : celle d'une saison ouverte, qu'elle garde à sa clôture (ADR 0083). */
+export const CURRENT_REWARD_RULES: SeasonRewardRules = 'onePerPlayer';
 
 /** Combien de matchs un duo doit avoir joués ensemble. */
 const DUO_MIN_GAMES = LEADERBOARD_MIN_GAMES;
@@ -81,7 +84,7 @@ export function projectSeasonRewards(
 
 /** Une saison ouverte suit la règle d'aujourd'hui ; une saison close, celle de sa clôture. */
 const isOnePerPlayer = ({ closedAt, rewardRules }: SeasonFact): boolean =>
-  closedAt === undefined || rewardRules === 'onePerPlayer';
+  (closedAt === undefined ? CURRENT_REWARD_RULES : rewardRules) === 'onePerPlayer';
 
 /** Une récompense gagnée seul : toutes, sauf le duo. */
 type SoloReward = Exclude<SeasonReward, { kind: 'bestDuo' }>;
@@ -110,8 +113,9 @@ function onePerPlayer(context: RewardContext): SoloReward[] {
   const improved = award(mostImproved(context));
   // La dernière servie, et seulement sans révélation : elle en prend la place.
   const loyal = revelation.length === 0 ? award(mostGames(context)) : [];
-  // Dans l'ordre de `SEASON_REWARD_KINDS`.
-  return [...champion, ...improved, ...revelation, ...loyal, ...mvp];
+  return [...champion, ...mvp, ...revelation, ...improved, ...loyal].sort(
+    (a, b) => SEASON_REWARD_KINDS.indexOf(a.kind) - SEASON_REWARD_KINDS.indexOf(b.kind),
+  );
 }
 
 /**
