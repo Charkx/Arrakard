@@ -239,7 +239,7 @@ function Results({
   );
   const recap = recaps.length > 0 && (
     <Block>
-      <EditionRecap recaps={recaps} roleOf={roleOf} />
+      <EditionRecap recaps={recaps} roleOf={roleOf} hasProfile={hasProfile} />
     </Block>
   );
   // Une ligue en cours montre d'abord où elle en est : sa table est déjà en haut.
@@ -281,6 +281,7 @@ function Results({
         label={matchesTitle}
         colors={colors}
         tierOf={tierOf}
+        hasProfile={hasProfile}
       />
     ),
   };
@@ -362,8 +363,9 @@ function Jumps({ sections }: { readonly sections: readonly PageSection[] }) {
 }
 
 /** Le classement des joueurs en points, et le barème qui les donne (glossaire), à déplier. */
-function Points({ data: { edition, standings } }: { readonly data: EditionPageData }) {
+function Points({ data }: { readonly data: EditionPageData }) {
   const { t } = useI18n();
+  const { edition, standings } = data;
   // Une ligue dure plusieurs soirées : le même classement y porte un autre nom (glossaire).
   const name = t(isLeague(edition.type) ? 'edition.standings.league' : 'edition.standings');
   if (standings.length === 0 && edition.scoring === null) return null;
@@ -371,7 +373,7 @@ function Points({ data: { edition, standings } }: { readonly data: EditionPageDa
     <Block>
       {standings.length > 0 && (
         <Fold summary={name}>
-          <Standings rows={standings} name={name} />
+          <Standings rows={standings} name={name} hasProfile={profileCheck(data)} />
         </Fold>
       )}
       {edition.scoring !== null && (

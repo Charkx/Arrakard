@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
+import type { HasProfile } from '../../shared/identity/PlayerLink.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { TeamPlayer } from './edition.ts';
 
@@ -27,7 +28,7 @@ export function TeamTable({
   readonly name: string;
   readonly columns: readonly [string, string];
   readonly rows: readonly TeamRow[];
-  readonly hasProfile: (playerId: string) => boolean;
+  readonly hasProfile: HasProfile;
 }) {
   const { t, language } = useI18n();
   const signed = new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
@@ -70,7 +71,7 @@ function Faces({
   hasProfile,
 }: {
   readonly players: readonly TeamPlayer[];
-  readonly hasProfile: (playerId: string) => boolean;
+  readonly hasProfile: HasProfile;
 }) {
   return (
     <ul className="ev-faces">

@@ -5,10 +5,10 @@ import {
   type Role,
   type Tier,
 } from '@arrakis/backend/domain';
-import { Link } from 'react-router-dom';
 import { ChampionIcon } from '../components/ChampionIcon.tsx';
 import { useI18n, useOneDecimal } from '../i18n/i18n.tsx';
 import { PlayerAvatar } from '../identity/PlayerAvatar.tsx';
+import { PlayerLink, type HasProfile } from '../identity/PlayerLink.tsx';
 import { PlayerName } from '../identity/PlayerName.tsx';
 import { RoleIcon } from '../identity/RoleIcon.tsx';
 import './game-sides.css';
@@ -45,10 +45,13 @@ export type TierOf = (playerId: string) => Tier | null;
 export function GameSides({
   game: { teamA, teamB, winnerTeam, lines },
   tierOf,
+  hasProfile = () => true,
   highlighted,
 }: {
   readonly game: TenPlayers;
   readonly tierOf: TierOf;
+  /** Absent : la page ne sait pas qui est archivé, chacun garde son lien. */
+  readonly hasProfile?: HasProfile;
   /** Le joueur dont on lit la page : sa ligne ressort. */
   readonly highlighted?: string;
 }) {
@@ -66,6 +69,7 @@ export function GameSides({
           hasWon={isWinner(team)}
           players={players}
           tierOf={tierOf}
+          hasProfile={hasProfile}
           highlighted={highlighted}
         />
       ))}
@@ -78,12 +82,14 @@ function SideTable({
   hasWon,
   players,
   tierOf,
+  hasProfile,
   highlighted,
 }: {
   readonly team: string;
   readonly hasWon: boolean;
   readonly players: readonly { readonly role: Role; readonly player: GamePlayer | null }[];
   readonly tierOf: TierOf;
+  readonly hasProfile: HasProfile;
   readonly highlighted: string | undefined;
 }) {
   const { t } = useI18n();
@@ -128,7 +134,7 @@ function SideTable({
                       tier={tierOf(player.playerId)}
                     />
                     <PlayerName nickname={player.nickname}>
-                      <Link to={`/player/${player.playerId}`}>{player.nickname}</Link>
+                      <PlayerLink {...player} hasProfile={hasProfile} />
                     </PlayerName>
                   </span>
                 </td>

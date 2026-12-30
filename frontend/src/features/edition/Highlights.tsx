@@ -3,8 +3,8 @@ import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
 import { toMinutes } from '../../shared/duration.ts';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
+import { PlayerLink, type HasProfile } from '../../shared/identity/PlayerLink.tsx';
 import type { editionHighlights } from './edition.ts';
-import { PlayerLink } from './PlayerLink.tsx';
 
 type EditionHighlight = ReturnType<typeof editionHighlights>[number];
 
@@ -19,7 +19,7 @@ export function Highlights({
   /** Le nom affiché d'une équipe. */
   readonly nameOf: (team: string) => string;
   readonly tierOf: (playerId: string) => Tier | null;
-  readonly hasProfile: (playerId: string) => boolean;
+  readonly hasProfile: HasProfile;
 }) {
   return (
     <ul className="ev-highlights">

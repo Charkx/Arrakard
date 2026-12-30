@@ -1,9 +1,10 @@
 import { computeTotals } from '@arrakis/backend/domain';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
+import { PlayerLink } from '../../shared/identity/PlayerLink.tsx';
 import { cardTeam, permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
-import { CardLink } from '../../shared/player-cards/CardTile.tsx';
+import { CardLink, SmallCard } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import {
   performancesOf,
@@ -11,7 +12,6 @@ import {
   type EditionPageData,
   type RatedEditionTeam,
 } from './edition.ts';
-import { PlayerLink } from './PlayerLink.tsx';
 import { useEditionCardDetails } from './use-edition-card-details.ts';
 
 /**
@@ -42,7 +42,7 @@ export function Champions({
  * de l'édition. Un joueur sans note dans cette saison garde sa place, sans carte.
  */
 function ChampionLineup({
-  data: { edition, cards, teamColors, eventMvpId },
+  data,
   lineup: { team, players },
   colors,
 }: {
@@ -51,6 +51,8 @@ function ChampionLineup({
   readonly colors: readonly TeamWithColor[];
 }) {
   const { t } = useI18n();
+  const { edition, cards, teamColors, eventMvpId } = data;
+  const hasProfile = profileCheck(data);
   const permanent = permanentTeam(colors, team);
   const isRated = players.some((player) => player.card !== null);
   const detailsOf = useEditionCardDetails(
@@ -70,11 +72,12 @@ function ChampionLineup({
       {/* La lecture des cartes a échoué : on ne sait pas qui a une note. */}
       {cards === null && <p className="ev-note">{t('edition.cards.error')}</p>}
       <ul className={isRated ? 'ev-lineup-cards' : 'ak-tiles'}>
-        {players.map(({ card, ...player }) =>
-          card === null ? (
+        {players.map(({ card, ...player }) => {
+          const Card = hasProfile(player.playerId) ? CardLink : SmallCard;
+          return card === null ? (
             <PlayerTile
               key={player.playerId}
-              playerId={player.playerId}
+              playerId={hasProfile(player.playerId) ? player.playerId : null}
               nickname={player.nickname}
               detail={[
                 t(`lb.role.${player.role}`),
@@ -86,7 +89,7 @@ function ChampionLineup({
             />
           ) : (
             <li key={player.playerId}>
-              <CardLink
+              <Card
                 player={player}
                 card={card}
                 team={cardTeam(teamColors, colors.length > 0 ? team : card.teamTag)}
@@ -95,8 +98,8 @@ function ChampionLineup({
               />
               {isMvp(player.playerId) && <span className="ev-mvp-tag">{t('edition.mvp')}</span>}
             </li>
-          ),
-        )}
+          );
+        })}
       </ul>
     </section>
   );

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { FinalScore } from '../final-score.ts';
 import { useI18n, usePluralForm } from '../i18n/i18n.tsx';
 import { PlayerAvatar } from '../identity/PlayerAvatar.tsx';
+import { PlayerLink, type HasProfile } from '../identity/PlayerLink.tsx';
 import { PlayerName } from '../identity/PlayerName.tsx';
 import { TierLabel } from '../identity/TierLabel.tsx';
 import { Fold } from '../layout/Fold.tsx';
@@ -100,6 +101,7 @@ export function RecapPlayers({
   shown,
   inModule = false,
   roleOf = () => null,
+  hasProfile = () => true,
 }: {
   readonly recap: Pick<RecapData, 'risers' | 'newcomers'>;
   /** Combien se voient dans chaque liste ; les autres se déplient. */
@@ -108,6 +110,8 @@ export function RecapPlayers({
   readonly inModule?: boolean;
   /** Le rôle de chacun, si la page le connaît. */
   readonly roleOf?: (playerId: string) => Role | null;
+  /** Absent : la page ne sait pas qui est archivé, chacun garde son lien. */
+  readonly hasProfile?: HasProfile;
 }) {
   const { t } = useI18n();
   const titleOf = (title: string) =>
@@ -129,6 +133,7 @@ export function RecapPlayers({
                 key={player.playerId}
                 player={player}
                 role={roleOf(player.playerId)}
+                hasProfile={hasProfile}
                 tierUp={tierUp}
               >
                 <span className="recap-gain">+{ratingAfter - ratingBefore}</span>
@@ -146,6 +151,7 @@ export function RecapPlayers({
                 key={newcomer.playerId}
                 player={newcomer}
                 role={roleOf(newcomer.playerId)}
+                hasProfile={hasProfile}
               >
                 <span className="recap-rating">{newcomer.rating}</span>
               </RecapPlayer>
@@ -188,11 +194,13 @@ function FoldedList({
 function RecapPlayer({
   player: { playerId, nickname, tier },
   role,
+  hasProfile,
   tierUp = false,
   children,
 }: {
   readonly player: Pick<NamedNewcomer, 'playerId' | 'nickname' | 'tier'>;
   readonly role: Role | null;
+  readonly hasProfile: HasProfile;
   /** Il vient de gagner ce palier. */
   readonly tierUp?: boolean;
   readonly children: ReactNode;
@@ -202,7 +210,7 @@ function RecapPlayer({
     <li>
       <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={role} />
       <PlayerName nickname={nickname}>
-        <Link to={`/player/${playerId}`}>{nickname}</Link>
+        <PlayerLink playerId={playerId} nickname={nickname} hasProfile={hasProfile} />
       </PlayerName>
       <span className="recap-tier">
         {tierUp && <span className="recap-tier-up">{t('recap.tierUp')}</span>}

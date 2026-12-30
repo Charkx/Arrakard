@@ -638,6 +638,17 @@ describe('la page d’une édition', () => {
       );
     });
 
+    it('archivés depuis, gardent leur carte ou leur tuile, sans lien', async () => {
+      const region = await open({
+        cards: [aSeasonCard({ playerId: 'a' })],
+        hiddenPlayerIds: new Set(['a', 's']),
+      });
+
+      expect(region.querySelectorAll('.pch-frame')).toHaveLength(1);
+      expect(within(region).getByText('Sextant')).toBeDefined();
+      expect(within(region).queryAllByRole('link')).toEqual([]);
+    });
+
     it('sont tous en tuiles, sans parler d’un échec, si l’événement est hors saison', async () => {
       const region = await open({ cards: [] });
 
@@ -1158,18 +1169,67 @@ describe('les couleurs des équipes', () => {
     expect(crestColors()).toEqual(['', '']);
   });
 
-  it('laissent le logo d’une équipe permanente à ses matchs de ligue', async () => {
+  describe('et leur logo (ADR 0079)', () => {
     const site = { logos: { 't-1': '/logo.webp' } };
-    openEdition({ type: 'league_div1' }, { matches, teamColors }, '', site);
+    /** Dans chaque partie de la page, les logos montrés et les écus en tout. */
+    const crestsIn = (areas: readonly string[]) =>
+      areas.map((area) => [
+        area,
+        document.querySelectorAll(`${area} .ak-crest img[src="/logo.webp"]`).length,
+        document.querySelectorAll(`${area} .ak-crest`).length,
+      ]);
 
-    await theMatch();
-    const logo = await screen.findByAltText(matches[0]?.teamA ?? '');
-    expect(logo.getAttribute('src')).toBe('/logo.webp');
-    cleanup();
+    it('se voient partout où une équipe permanente a son écu', async () => {
+      const series = (round: 'winnerFinal' | 'grandFinal') =>
+        ({ id: `s-${round}`, round, matchday: null, bestOf: 1 }) as const;
+      openEdition(
+        { type: 'league_div1', hasPublishedResults: true, hasPublishedFinal: true },
+        {
+          matches: toMatches([
+            ...aFullMatch(1, { matchday: 1 }),
+            ...aFullMatch(2, { series: series('winnerFinal') }),
+            ...aFullMatch(3, { series: series('grandFinal'), isFinal: true }),
+          ]),
+          teamColors,
+          cards: [aSeasonCard({ playerId: 'p-A0' })],
+        },
+        '',
+        site,
+      );
 
-    openEdition({ type: 'inhouse' }, { matches, teamColors }, '', site);
-    await theMatch();
-    expect(document.querySelector('.ak-crest img')).toBeNull();
+      await waitFor(() => {
+        expect(
+          crestsIn(['.ev-lineup h2', '.ev-lineup-cards', '.ev-bracket', '.ev-team-table']),
+        ).toEqual([
+          ['.ev-lineup h2', 1, 1],
+          ['.ev-lineup-cards', 1, 1],
+          // Les deux équipes entrées d'office, puis deux séries.
+          ['.ev-bracket', 3, 6],
+          ['.ev-team-table', 1, 2],
+        ]);
+      });
+      expect(crestsIn(['.ev-match'])).toEqual([['.ev-match', 3, 6]]);
+    });
+
+    it('se voient sur les prochains matchs', async () => {
+      openEdition(
+        { type: 'league_div1' },
+        { scheduledMatches: [aScheduledMatch({ startsAt: '2999-12-18T20:00:00.000Z' })] },
+        '',
+        site,
+      );
+
+      await waitFor(() => {
+        expect(crestsIn(['.ev-scheduled'])).toEqual([['.ev-scheduled', 1, 2]]);
+      });
+    });
+
+    it('ne vont pas à une équipe d’un soir du même nom', async () => {
+      openEdition({ type: 'inhouse' }, { matches, teamColors }, '', site);
+
+      await theMatch();
+      expect(document.querySelector('.ak-crest img')).toBeNull();
+    });
   });
 });
 
@@ -1572,6 +1632,36 @@ describe('ce que l’événement a donné', () => {
     }
     expect(kdas.getByRole('link', { name: 'Phare JGL' })).toBeDefined();
     expect(teams.getByRole('link', { name: 'Phare JGL' })).toBeDefined();
+  });
+
+  it('ne mène nulle part à la fiche d’un joueur archivé, sans l’effacer', async () => {
+    const hidden = { playerId: 'p-A0', nickname: 'Phare TOP' };
+    openEdition(
+      { type: 'inhouse', hasPublishedResults: true, hasPublishedFinal: true },
+      {
+        matches: toMatches(aFullMatch(1, { isFinal: true })),
+        standings: [aStanding(hidden)],
+        cards: [aSeasonCard({ playerId: 'p-A0' })],
+        recaps: [
+          aRecap({
+            risers: aRecap().risers.map((riser) => ({ ...riser, ...hidden })),
+            newcomers: [{ ...hidden, rating: 74, tier: 'silver' }],
+          }),
+        ],
+        hiddenPlayerIds: new Set(['p-A0']),
+      },
+    );
+    fireEvent.click(within(await theMatch()).getByRole('button', { expanded: false }));
+
+    expect(document.querySelector('a[href="/player/p-A0"]')).toBeNull();
+    expect(document.querySelector('.ev-lineup-cards .pch-frame')?.textContent).toMatch(
+      /Phare TOP/i,
+    );
+    for (const area of ['.ev-games', '.ev-soiree-table', '.recap-players']) {
+      expect(document.querySelector(area)?.textContent).toContain('Phare TOP');
+    }
+    // Les autres gardent leur lien.
+    expect(document.querySelector('.ev-games a[href="/player/p-A1"]')).not.toBeNull();
   });
 
   it('charge tout de suite l’illustration de la bannière, et les autres à leur approche', async () => {

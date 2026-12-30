@@ -2,6 +2,7 @@ import type { EditionType } from '@arrakis/backend/domain';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import type { HasProfile } from '../../shared/identity/PlayerLink.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
@@ -24,6 +25,7 @@ export function Matches({
   label,
   colors,
   tierOf,
+  hasProfile,
 }: {
   readonly editionId: string;
   readonly type: EditionType;
@@ -32,6 +34,7 @@ export function Matches({
   readonly label: string;
   readonly colors: readonly TeamWithColor[];
   readonly tierOf: TierOf;
+  readonly hasProfile: HasProfile;
 }) {
   const { t } = useI18n();
   // Une manche suffit à désigner sa série : l'historique d'un joueur mène ici.
@@ -56,6 +59,7 @@ export function Matches({
                 type={type}
                 colors={colors}
                 tierOf={tierOf}
+                hasProfile={hasProfile}
                 isTarget={line.row.games.some(({ matchId }) => matchId === targetMatchId)}
               />
             </li>

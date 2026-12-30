@@ -5,6 +5,7 @@ import { Button } from '../../shared/components/Button.tsx';
 import { useCopy } from '../../shared/copy.ts';
 import { toMinutes } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import type { HasProfile } from '../../shared/identity/PlayerLink.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { GameSides, type TierOf } from '../../shared/matchup/GameSides.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
@@ -25,6 +26,7 @@ export function SeriesLine({
   type,
   colors,
   tierOf,
+  hasProfile,
   isTarget,
 }: {
   readonly editionId: string;
@@ -32,6 +34,7 @@ export function SeriesLine({
   readonly type: EditionType;
   readonly colors: readonly TeamWithColor[];
   readonly tierOf: TierOf;
+  readonly hasProfile: HasProfile;
   /** L'adresse mène à elle : elle est ouverte, et à l'écran. */
   readonly isTarget: boolean;
 }) {
@@ -79,7 +82,13 @@ export function SeriesLine({
       </div>
       <div id={gamesId} className="ev-games" hidden={!isOpen}>
         {games.map((game, i) => (
-          <Game key={game.matchId} game={game} number={isSingle ? null : i + 1} tierOf={tierOf} />
+          <Game
+            key={game.matchId}
+            game={game}
+            number={isSingle ? null : i + 1}
+            tierOf={tierOf}
+            hasProfile={hasProfile}
+          />
         ))}
         {first && <CopySeriesLink editionId={editionId} matchId={first.matchId} />}
       </div>
@@ -113,11 +122,13 @@ function Game({
   game,
   number,
   tierOf,
+  hasProfile,
 }: {
   readonly game: EditionMatch;
   /** Null pour un match simple : la ligne a déjà tout dit. */
   readonly number: number | null;
   readonly tierOf: TierOf;
+  readonly hasProfile: HasProfile;
 }) {
   const { t } = useI18n();
   const { mvp } = game;
@@ -130,7 +141,7 @@ function Game({
           {mvp !== null && ` · ${t('edition.mvpNamed', { name: mvp })}`}
         </p>
       )}
-      <GameSides game={game} tierOf={tierOf} />
+      <GameSides game={game} tierOf={tierOf} hasProfile={hasProfile} />
     </div>
   );
 }

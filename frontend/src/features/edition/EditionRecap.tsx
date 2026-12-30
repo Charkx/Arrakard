@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import type { HasProfile } from '../../shared/identity/PlayerLink.tsx';
 import { recapPath, type RecapData } from '../../shared/recap/recap.ts';
 import { RecapPlayers, useNewcomerCountText } from '../../shared/recap/RecapParts.tsx';
 import { todayInParis } from '../../shared/today.ts';
@@ -17,10 +18,12 @@ const SHOWN_PLAYERS = 4;
 export function EditionRecap({
   recaps,
   roleOf,
+  hasProfile,
 }: {
   /** Du plus récent au plus ancien, au moins un. */
   readonly recaps: readonly RecapData[];
   readonly roleOf: (playerId: string) => Role | null;
+  readonly hasProfile: HasProfile;
 }) {
   const [params] = useSearchParams();
   const asked = recaps.findIndex(({ publicationId }) => publicationId === params.get('recap'));
@@ -29,7 +32,13 @@ export function EditionRecap({
   if (recap === undefined) return null;
   return (
     <div className="ev-recap">
-      <RecapPlayers recap={recap} shown={SHOWN_PLAYERS} inModule roleOf={roleOf} />
+      <RecapPlayers
+        recap={recap}
+        shown={SHOWN_PLAYERS}
+        inModule
+        roleOf={roleOf}
+        hasProfile={hasProfile}
+      />
       <NewcomerCount recap={recap} />
       {recaps.length > 1 && (
         <RecapPager
