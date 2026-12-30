@@ -126,7 +126,7 @@ export { project } from './projection/project.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
-export { compareRisers, topRiser } from './projection/recap.ts';
+export { compareRisers } from './projection/recap.ts';
 export type { Newcomer, Recap, Riser } from './projection/recap.ts';
 export type { TimelineStep } from './projection/timeline.ts';
 export type { BadgeAward } from './projection/badges.ts';
@@ -188,6 +188,12 @@ export { championLineup, editionWinner, matchupConflict, matchupScore } from './
 export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
+export { highlights } from './edition/highlights.ts';
+export type { Highlight, HighlightKind } from './edition/highlights.ts';
+export { nightRecords } from './edition/night-records.ts';
+export type { NightRecord } from './edition/night-records.ts';
+export { bestKdas } from './edition/best-kdas.ts';
+export type { PlayerTotals } from './edition/best-kdas.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export { permanentTeam } from './team/permanent.ts';
 export {
