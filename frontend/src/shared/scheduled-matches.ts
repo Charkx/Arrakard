@@ -5,7 +5,6 @@ import {
   type ScheduledMatchRuling,
 } from '@arrakis/backend/domain';
 import { useDateText } from './i18n/date-text.ts';
-import type { ListedMatch } from './matchup/rows.ts';
 import { todayInParis } from './today.ts';
 
 /** Une équipe d'un match à venir : toujours une équipe permanente. */
@@ -46,30 +45,24 @@ export const compareScheduled = (a: ScheduledMatch, b: ScheduledMatch): number =
   compareScheduledMatches({ ...a, id: a.scheduledMatchId }, { ...b, id: b.scheduledMatchId });
 
 /**
- * Le prochain match (glossaire) : le premier encore à jouer dont le jour, à Paris, n'est pas
- * passé. Un match commencé le reste donc jusqu'à minuit. Null s'il n'y en a pas.
+ * Ceux qui restent à jouer et dont le jour, à Paris, n'est pas passé, du plus proche au plus
+ * lointain. Un match commencé y reste donc jusqu'à minuit ; un résultat oublié n'y est plus.
  */
+export function comingMatches(
+  matches: readonly ScheduledMatch[],
+  now: Date = new Date(),
+): readonly ScheduledMatch[] {
+  const today = todayInParis(now);
+  return leftToPlay(matches)
+    .filter(({ startsAt }) => parisTime(startsAt).date >= today)
+    .toSorted(compareScheduled);
+}
+
+/** Le prochain match (glossaire) : le premier des matchs à venir. Null s'il n'y en a pas. */
 export const nextScheduledMatch = (
   matches: readonly ScheduledMatch[],
   now: Date = new Date(),
-): ScheduledMatch | null => {
-  const today = todayInParis(now);
-  const left = leftToPlay(matches).filter(({ startsAt }) => parisTime(startsAt).date >= today);
-  return left.toSorted(compareScheduled)[0] ?? null;
-};
-
-/**
- * La journée en cours d'une ligue (glossaire) : celle de son prochain match ; sans prochain
- * match, la dernière jouée. Null si on ne connaît ni l'une ni l'autre.
- */
-export function currentMatchday(
-  next: ScheduledMatch | null,
-  played: readonly Pick<ListedMatch, 'matchday'>[],
-): number | null {
-  if (next !== null) return next.matchday;
-  const matchdays = played.flatMap(({ matchday }) => matchday ?? []);
-  return matchdays.length === 0 ? null : Math.max(...matchdays);
-}
+): ScheduledMatch | null => comingMatches(matches, now)[0] ?? null;
 
 /** Écrit un coup d'envoi à l'heure de Paris : « ven. 18 déc., 21:00 ». */
 export function useKickoffText(): (startsAt: string) => string {

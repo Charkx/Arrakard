@@ -85,6 +85,11 @@
   flex: none;
 }
 
+/* Sans lien autour d'elle, la carte laisserait sous elle la place d'une ligne de texte. */
+.ak-card-row > li > .pch-host {
+  display: block;
+}
+
 /* Un joueur sans carte garde sa place dans la rangée, à la taille d'une carte. */
 .ak-card-row > .ak-tile {
   flex-direction: column;

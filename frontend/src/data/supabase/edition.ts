@@ -1,10 +1,4 @@
-import {
-  compareNames,
-  isExternal,
-  topRiser,
-  type BannerPattern,
-  type Tier,
-} from '@arrakis/backend/domain';
+import { compareNames, isExternal, type BannerPattern, type Tier } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import {
   toMatches,
@@ -18,15 +12,15 @@ import { organizationId, UNKNOWN_VIEW, UUID } from './common/api.ts';
 import { loadSeasonCards } from './common/leaderboard.ts';
 import { loadTeamColors } from './common/teams.ts';
 import {
+  loadMatchRows,
   rowsOf,
   toHeader,
-  toMatchPlayer,
   toStartTime,
   type EditionPageRow,
   type StandingViewRow,
 } from './common/editions.ts';
 import { loadScheduledMatches } from './common/scheduled-matches.ts';
-import { toRiser, type RecapRiserViewRow, type RecapViewRow } from './common/recaps.ts';
+import { withPlayers, type RecapViewRow } from './common/recaps.ts';
 
 /** Une ligne de la vue `editions_view` (migration 20261224000000_editions_list.sql). */
 interface EditionsViewRow {
@@ -129,24 +123,23 @@ export async function loadEdition(
     standings,
     matchRows,
     participants,
-    fromRecaps,
-    eventMvpProfileId,
+    recaps,
+    eventMvpId,
+    hiddenPlayerIds,
     cards,
     teamColors,
     scheduledMatches,
   ] = await Promise.all([
     rowsOf(client, 'edition_standings_view', organization, editionId, toStanding),
-    rowsOf(client, 'edition_matches_view', organization, editionId, toMatchPlayer),
+    loadMatchRows(client, organization, editionId),
     rowsOf(client, 'edition_participants_view', organization, editionId, (r: ParticipantRow) => ({
       playerId: r.player_id,
       nickname: r.nickname,
     })),
-    // Un chiffre clé et un lien de plus : sans eux, la page s'affiche quand même.
-    loadFromRecaps(client, organization, editionId).catch(() => ({
-      lastRecapId: null,
-      topRiser: null,
-    })),
-    loadEventMvpProfileId(client, organization, editionId),
+    // Sans eux, la page dit ce qui s'est joué, pas qui monte.
+    loadEditionRecaps(client, organization, editionId).catch(() => []),
+    loadEventMvpId(client, organization, editionId),
+    loadHiddenPlayerIds(client, organization),
     // Sans les cartes non plus : null, et la page dit qu'elles manquent.
     loadEditionCards(client, header).catch(() => null),
     loadTeamColors(client, organization),
@@ -159,8 +152,9 @@ export async function loadEdition(
     matches: toMatches(matchRows),
     scheduledMatches,
     participants: participants.sort((a, b) => a.nickname.localeCompare(b.nickname)),
-    ...fromRecaps,
-    eventMvpProfileId,
+    recaps,
+    eventMvpId,
+    hiddenPlayerIds,
     cards,
     teamColors,
   };
@@ -212,12 +206,12 @@ export async function loadRegistrations(
   }));
 }
 
-/** Les récaps d'une édition, du plus récent au plus ancien. */
+/** Les récaps d'une édition, du plus récent au plus ancien, sans ceux que leurs matchs ont quittés. */
 async function loadEditionRecaps(
   client: PostgrestClient,
   organization: string,
   editionId: string,
-): Promise<readonly RecapViewRow[]> {
+): Promise<EditionPageData['recaps']> {
   const recaps = await client
     .from('recap_view')
     .select('*')
@@ -228,57 +222,15 @@ async function loadEditionRecaps(
     .order('publication_id', { ascending: false })
     .overrideTypes<RecapViewRow[], { merge: false }>();
   if (recaps.error) throw recaps.error;
-  return recaps.data;
+  return withPlayers(
+    client,
+    organization,
+    recaps.data.filter((recap) => recap.emptied !== true),
+  );
 }
 
-/**
- * Ce que la page d'une édition tire de ses récaps : le dernier dont il reste un match, et le
- * plus grand gain d'un joueur dans l'un d'eux.
- */
-async function loadFromRecaps(
-  client: PostgrestClient,
-  organization: string,
-  editionId: string,
-): Promise<Pick<EditionPageData, 'lastRecapId' | 'topRiser'>> {
-  const recaps = await loadEditionRecaps(client, organization, editionId);
-  return {
-    lastRecapId: recaps.find((recap) => recap.emptied !== true)?.publication_id ?? null,
-    // Sans elle, le lien vers le récap reste.
-    topRiser: await loadTopRiser(client, organization, recaps).catch(() => null),
-  };
-}
-
-/** Le plus grand gain d'un joueur dans un de ces récaps ; null si personne ne monte. */
-async function loadTopRiser(
-  client: PostgrestClient,
-  organization: string,
-  recaps: readonly RecapViewRow[],
-): Promise<EditionPageData['topRiser']> {
-  if (recaps.length === 0) return null;
-  // `recap_risers_view` ne connaît que la publication : on passe par les récaps de l'édition.
-  const risers = await client
-    .from('recap_risers_view')
-    .select('*')
-    .eq('organization_id', organization)
-    .in(
-      'publication_id',
-      recaps.map((recap) => recap.publication_id),
-    )
-    .overrideTypes<RecapRiserViewRow[], { merge: false }>();
-  if (risers.error) throw risers.error;
-
-  const top = topRiser(risers.data.map(toRiser));
-  if (top === null) return null;
-  const { playerId, nickname } = top.riser;
-  return {
-    profileId: await profileIdOf(client, organization, playerId),
-    nickname,
-    gain: top.gain,
-  };
-}
-
-/** Le profil du MVP de soirée d'une édition ; null sans MVP, ou s'il n'a pas de page. */
-async function loadEventMvpProfileId(
+/** Le MVP de soirée d'une édition ; null sans MVP, ou si la lecture échoue. */
+async function loadEventMvpId(
   client: PostgrestClient,
   organization: string,
   editionId: string,
@@ -290,30 +242,21 @@ async function loadEventMvpProfileId(
     .eq('organization_id', organization)
     .eq('id', editionId)
     .overrideTypes<{ event_mvp_player_id: string | null }[], { merge: false }>();
-  const playerId = editions.data?.[0]?.event_mvp_player_id ?? null;
-  return playerId === null ? null : profileIdOf(client, organization, playerId);
+  return editions.data?.[0]?.event_mvp_player_id ?? null;
 }
 
-/**
- * L'identifiant d'un joueur s'il a une page ; null s'il est archivé ou fusionné. Null aussi
- * quand la lecture échoue : son nom reste, sans lien.
- */
-async function profileIdOf(
+/** Les joueurs sans fiche : archivés ou fusionnés. Null si la lecture échoue. */
+async function loadHiddenPlayerIds(
   client: PostgrestClient,
   organization: string,
-  playerId: string,
-): Promise<string | null> {
+): Promise<ReadonlySet<string> | null> {
   const players = await client
     .from('players')
-    .select('id, archived, merged_into')
+    .select('id')
     .eq('organization_id', organization)
-    .eq('id', playerId)
-    .overrideTypes<
-      { id: string; archived: boolean; merged_into: string | null }[],
-      { merge: false }
-    >();
-  const player = players.data?.[0];
-  return player && !player.archived && player.merged_into === null ? player.id : null;
+    .or('archived.eq.true,merged_into.not.is.null')
+    .overrideTypes<{ id: string }[], { merge: false }>();
+  return players.error ? null : new Set(players.data.map(({ id }) => id));
 }
 
 const toStanding = (r: StandingViewRow): StandingRow => ({

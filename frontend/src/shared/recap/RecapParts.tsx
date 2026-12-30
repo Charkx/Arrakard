@@ -4,9 +4,12 @@ import { Link } from 'react-router-dom';
 import type { FinalScore } from '../final-score.ts';
 import { useI18n, usePluralForm } from '../i18n/i18n.tsx';
 import { PlayerAvatar } from '../identity/PlayerAvatar.tsx';
+import { PlayerLink, type HasProfile } from '../identity/PlayerLink.tsx';
 import { PlayerName } from '../identity/PlayerName.tsx';
 import { TierLabel } from '../identity/TierLabel.tsx';
-import type { NamedNewcomer, NamedRiser, RecapData } from './recap.ts';
+import { Fold } from '../layout/Fold.tsx';
+import { ModuleTitle } from '../layout/Titles.tsx';
+import type { NamedNewcomer, RecapData } from './recap.ts';
 import './recap.css';
 
 /** Le MVP tel que l'accueil le montre en plus : son avatar et son rôle dans l'édition. */
@@ -16,9 +19,21 @@ interface MvpDetails {
   readonly role: Role | null;
 }
 
+/** Combien de nouveaux, tant que la base ne les nomme pas ; nommés, ils ont leur liste (ADR 0070). */
+export function useNewcomerCountText({
+  newcomerCount,
+  newcomers,
+}: Pick<RecapData, 'newcomerCount' | 'newcomers'>): string | null {
+  const { t } = useI18n();
+  const form = usePluralForm();
+  return newcomers.length > 0 || newcomerCount === 0
+    ? null
+    : t(`recap.newcomers.${form(newcomerCount)}`, { n: newcomerCount });
+}
+
 /** Le vainqueur, le résumé et le MVP d'un récap : ce qui est connu, et rien d'autre. */
 export function RecapResults({
-  recap: { winnerTeam, eventMvp, tierChangeCount, newcomerCount, newcomers },
+  recap,
   final = null,
   mvpDetails = null,
 }: {
@@ -28,6 +43,8 @@ export function RecapResults({
 }) {
   const { t } = useI18n();
   const form = usePluralForm();
+  const { winnerTeam, eventMvp, tierChangeCount } = recap;
+  const newcomerCountText = useNewcomerCountText(recap);
   const summary = [
     final !== null &&
       t('recap.final', {
@@ -35,10 +52,7 @@ export function RecapResults({
         loser: final.loser,
       }),
     tierChangeCount > 0 && t(`recap.tierChanges.${form(tierChangeCount)}`, { n: tierChangeCount }),
-    // Nommés, ils ont leur liste (ADR 0070).
-    newcomers.length === 0 &&
-      newcomerCount > 0 &&
-      t(`recap.newcomers.${form(newcomerCount)}`, { n: newcomerCount }),
+    newcomerCountText,
   ].filter((sentence) => typeof sentence === 'string');
   // Rien à dire à gauche : « Qui monte » prend toute la place.
   if (winnerTeam === null && eventMvp === null && summary.length === 0) return null;
@@ -81,102 +95,112 @@ export function RecapResults({
   );
 }
 
-/**
- * Les joueurs qu'un récap nomme : ceux qui montent, puis les nouveaux. Le niveau des titres
- * suit la page.
- */
+/** Les joueurs qu'un récap nomme : ceux qui montent, puis les nouveaux (ADR 0044, ADR 0070). */
 export function RecapPlayers({
   recap: { risers, newcomers },
-  level = 2,
-  shown = Infinity,
+  shown,
+  inModule = false,
+  roleOf = () => null,
+  hasProfile = () => true,
 }: {
   readonly recap: Pick<RecapData, 'risers' | 'newcomers'>;
-  readonly level?: 2 | 3;
-  /** Combien se voient dans chaque liste. Les autres nouveaux se déplient ; le reste de ceux
-   * qui montent se lit sur la page du récap. */
-  readonly shown?: number;
-}) {
-  return (
-    <div className="recap-players">
-      <RecapRisers risers={risers.slice(0, shown)} level={level} />
-      {newcomers.length > 0 && <RecapNewcomers newcomers={newcomers} level={level} shown={shown} />}
-    </div>
-  );
-}
-
-/** « Qui monte » : chaque joueur, son palier et sa hausse. */
-function RecapRisers({
-  risers,
-  level,
-}: {
-  readonly risers: readonly NamedRiser[];
-  readonly level: 2 | 3;
+  /** Combien se voient dans chaque liste ; les autres se déplient. */
+  readonly shown: number;
+  /** Dans une boîte à elle seule, chaque liste a un titre de module. */
+  readonly inModule?: boolean;
+  /** Le rôle de chacun, si la page le connaît. */
+  readonly roleOf?: (playerId: string) => Role | null;
+  /** Absent : la page ne sait pas qui est archivé, chacun garde son lien. */
+  readonly hasProfile?: HasProfile;
 }) {
   const { t } = useI18n();
-  const Heading = `h${level}` as const;
-  if (risers.length === 0) return <p className="recap-none">{t('recap.noRiser')}</p>;
+  const titleOf = (title: string) =>
+    inModule ? (
+      <ModuleTitle level={2}>{title}</ModuleTitle>
+    ) : (
+      <h3 className="recap-label">{title}</h3>
+    );
   return (
-    <div>
-      <Heading className="recap-label" id="recap-risers">
-        {t('recap.risers')}
-      </Heading>
-      <ul className="recap-list" aria-labelledby="recap-risers">
-        {risers.map((riser) => (
-          <RecapPlayer key={riser.playerId} player={riser} tierUp={riser.tierUp}>
-            <span className="recap-gain">+{riser.ratingAfter - riser.ratingBefore}</span>
-          </RecapPlayer>
-        ))}
-      </ul>
+    <div className="recap-players">
+      <div>
+        {titleOf(t('recap.risers'))}
+        {risers.length === 0 ? (
+          <p className="recap-none">{t('recap.noRiser')}</p>
+        ) : (
+          <FoldedList label={t('recap.risers')} shown={shown}>
+            {risers.map(({ tierUp, ratingAfter, ratingBefore, ...player }) => (
+              <RecapPlayer
+                key={player.playerId}
+                player={player}
+                role={roleOf(player.playerId)}
+                hasProfile={hasProfile}
+                tierUp={tierUp}
+              >
+                <span className="recap-gain">+{ratingAfter - ratingBefore}</span>
+              </RecapPlayer>
+            ))}
+          </FoldedList>
+        )}
+      </div>
+      {newcomers.length > 0 && (
+        <div>
+          {titleOf(t('recap.newcomers'))}
+          <FoldedList label={t('recap.newcomers')} shown={shown}>
+            {newcomers.map((newcomer) => (
+              <RecapPlayer
+                key={newcomer.playerId}
+                player={newcomer}
+                role={roleOf(newcomer.playerId)}
+                hasProfile={hasProfile}
+              >
+                <span className="recap-rating">{newcomer.rating}</span>
+              </RecapPlayer>
+            ))}
+          </FoldedList>
+        </div>
+      )}
     </div>
   );
 }
 
-/** Les nouveaux (glossaire) : chacun, son palier et sa première note. */
-function RecapNewcomers({
-  newcomers,
-  level,
+/** Une liste dont les premiers se voient ; les autres se déplient. */
+function FoldedList({
+  label,
   shown,
+  children,
 }: {
-  readonly newcomers: readonly NamedNewcomer[];
-  readonly level: 2 | 3;
+  readonly label: string;
   readonly shown: number;
+  readonly children: readonly ReactNode[];
 }) {
   const { t } = useI18n();
   const form = usePluralForm();
-  const Heading = `h${level}` as const;
-  const others = newcomers.slice(shown);
-  const list = (players: readonly NamedNewcomer[], labelId?: string) => (
-    <ul className="recap-list" aria-labelledby={labelId}>
-      {players.map((newcomer) => (
-        <RecapPlayer key={newcomer.playerId} player={newcomer}>
-          <span className="recap-rating">{newcomer.rating}</span>
-        </RecapPlayer>
-      ))}
-    </ul>
-  );
+  const others = children.slice(shown);
   return (
-    <div>
-      <Heading className="recap-label" id="recap-newcomers">
-        {t('recap.newcomers')}
-      </Heading>
-      {list(newcomers.slice(0, shown), 'recap-newcomers')}
+    <>
+      <ul className="recap-list" aria-label={label}>
+        {children.slice(0, shown)}
+      </ul>
       {others.length > 0 && (
-        <details className="recap-fold">
-          <summary>{t(`recap.moreNewcomers.${form(others.length)}`, { n: others.length })}</summary>
-          {list(others)}
-        </details>
+        <Fold summary={t(`recap.others.${form(others.length)}`, { n: others.length })}>
+          <ul className="recap-list">{others}</ul>
+        </Fold>
       )}
-    </div>
+    </>
   );
 }
 
 /** Une ligne d'un récap : le joueur, son palier, puis son chiffre. */
 function RecapPlayer({
   player: { playerId, nickname, tier },
+  role,
+  hasProfile,
   tierUp = false,
   children,
 }: {
   readonly player: Pick<NamedNewcomer, 'playerId' | 'nickname' | 'tier'>;
+  readonly role: Role | null;
+  readonly hasProfile: HasProfile;
   /** Il vient de gagner ce palier. */
   readonly tierUp?: boolean;
   readonly children: ReactNode;
@@ -184,9 +208,9 @@ function RecapPlayer({
   const { t } = useI18n();
   return (
     <li>
-      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} />
+      <PlayerAvatar playerId={playerId} nickname={nickname} tier={tier} role={role} />
       <PlayerName nickname={nickname}>
-        <Link to={`/player/${playerId}`}>{nickname}</Link>
+        <PlayerLink playerId={playerId} nickname={nickname} hasProfile={hasProfile} />
       </PlayerName>
       <span className="recap-tier">
         {tierUp && <span className="recap-tier-up">{t('recap.tierUp')}</span>}

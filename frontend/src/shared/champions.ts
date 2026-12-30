@@ -22,3 +22,8 @@ export function championImageId(name: string): string {
 export function championIconUrl(name: string): string {
   return `https://ddragon.leagueoflegends.com/cdn/${DDRAGON_VERSION}/img/champion/${championImageId(name)}.png`;
 }
+
+/** La grande illustration d'un champion. Son adresse n'a pas de version. */
+export function championSplashUrl(name: string): string {
+  return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${championImageId(name)}_0.jpg`;
+}
