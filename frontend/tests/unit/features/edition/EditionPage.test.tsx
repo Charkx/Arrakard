@@ -1732,7 +1732,6 @@ describe('le récap, dans la page de l’événement (ADR 0080)', () => {
   const first = aRecap({
     publicationId: 'r-1',
     publishedAt: '2026-02-09T22:30:00.000Z',
-    tierChangeCount: 0,
   });
   const second = aRecap({
     publicationId: 'r-2',
@@ -1753,7 +1752,8 @@ describe('le récap, dans la page de l’événement (ADR 0080)', () => {
 
   it('ne laisse pas deviner que des joueurs descendent', async () => {
     const box = async (tierChangeCount: number) => {
-      openEdition({}, { matches, recaps: [aRecap({ tierChangeCount })] });
+      // La base donne ce nombre : même là, la page n'en dit rien.
+      openEdition({}, { matches, recaps: [Object.assign(aRecap(), { tierChangeCount })] });
       await risers();
       const text = document.querySelector('.ev-recap')?.textContent;
       cleanup();
