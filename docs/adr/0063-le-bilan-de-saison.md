@@ -1,6 +1,6 @@
 # 0063 — Le bilan de saison est une projection par joueur
 
-- **Statut** : Accepté ; complète [0058](0058-les-recompenses-de-saison.md) ; précise [0003](0003-faits-et-projections.md) et [0056](0056-la-frise-est-une-projection-par-publication.md)
+- **Statut** : Accepté, précisé par [0083](0083-une-seule-recompense-par-personne.md) ; complète [0058](0058-les-recompenses-de-saison.md) ; précise [0003](0003-faits-et-projections.md) et [0056](0056-la-frise-est-une-projection-par-publication.md)
 - **Date** : 2026-12-25
 
 ## Contexte

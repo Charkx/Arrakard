@@ -191,6 +191,7 @@ erDiagram
     date start_date
     date end_date
     timestamptz closed_at
+    text reward_rules
     text status
   }
   editions {
@@ -467,6 +468,10 @@ La table `season_rewards` (ADR 0058) a une ligne par récompense gagnée, saison
 comprise. Comme `player_timeline`, sa migration part **avant** les fonctions, sinon tout
 recalcul échouerait. Elle reste vide jusqu'à la première commande qui recalcule : une saison
 jouée sans ligne n'est donc pas forcément une saison sans récompense.
+
+`seasons.reward_rules` ([ADR 0083](../adr/0083-une-seule-recompense-par-personne.md)) dit la règle que
+la saison garde de sa clôture. Vide dans une saison close, c'est l'ancienne règle : **ne pas la
+remplir**, cela changerait ses gagnants au prochain recalcul.
 
 La table `season_reviews` ([ADR 0063](../adr/0063-le-bilan-de-saison.md)) a une ligne par
 joueur et par saison où il a une note. Mêmes règles : sa migration part **avant** les

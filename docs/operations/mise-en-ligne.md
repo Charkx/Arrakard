@@ -253,7 +253,7 @@ dépôt, ni dans une conversation.
    **Jamais une fonction avant la base.** Après chaque écriture, une commande relit les équipes
    avec leurs anciens noms : sans la migration `20261227130000_team_former_names.sql`, elle
    échoue. Le recalcul a aussi besoin de `20261228100000_season_top_champions.sql`, et toute commande de
-   `20261229000000_series.sql`. Les anciennes fonctions, elles, marchent avec la nouvelle base, sauf pour
+   `20261229000000_series.sql` et de `20261230220000_season_reward_rules.sql`. Les anciennes fonctions, elles, marchent avec la nouvelle base, sauf pour
    enregistrer une édition (ci-dessous).
 
    **Jamais une partie des fonctions seulement.** Une ancienne fonction recalculerait avec
@@ -278,6 +278,7 @@ dépôt, ni dans une conversation.
    | Les photos Discord ([ADR 0075](../adr/0075-les-photos-discord-sont-copiees.md))                                                                                                                | Personne n'a de photo, et le bouton « Afficher ma photo Discord » échoue.                                                                                                                                                                                                    |
    | Les badges d'une carte ([ADR 0078](../adr/0078-les-badges-affiches-sur-une-carte.md))                                                                                                          | Les cartes montrent les plus rares. Choisir ses badges échoue, avec un message : l'ancienne fonction ne connaît pas ce choix. Avant la migration, les cartes n'ont pas de badge et le choix ne s'affiche pas.                                                                |
    | Les logos d'équipe ([ADR 0079](../adr/0079-le-logo-d-une-equipe-dans-le-stockage.md))                                                                                                          | Les écus gardent leur tag. Envoyer un logo échoue, avec un message. Avant la migration, le formulaire ne s'affiche pas.                                                                                                                                                      |
+   | Une seule récompense par personne ([ADR 0083](../adr/0083-une-seule-recompense-par-personne.md))                                                                                               | Rien ne casse. La saison en cours garde ses cumuls jusqu'à la première commande qui recalcule. **Ne clôture pas la saison avant l'envoi des fonctions** : elle garderait l'ancienne règle pour toujours.                                                                     |
 
    L'heure de début demandait avant l'ordre inverse : `create-edition` et `update-edition`,
    puis sa migration. **Ce n'est plus possible** : ces deux fonctions lisent maintenant les
