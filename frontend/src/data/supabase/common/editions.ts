@@ -16,6 +16,7 @@ import {
 } from '../../../features/edition/edition.ts';
 import { followedLeague, type HomeData } from '../../../features/home/home.ts';
 import { todayInParis } from '../../../shared/today.ts';
+import { allRows } from './api.ts';
 import { loadTeamColors } from './teams.ts';
 
 /** La ligue en cours, ses matchs publiés et les équipes ; null s'il n'y en a pas. */
@@ -27,7 +28,7 @@ export async function loadOngoingLeague(
   const edition = followedLeague(editions, todayInParis());
   if (edition === null) return null;
   const [rows, teamColors] = await Promise.all([
-    rowsOf(client, 'edition_matches_view', organization, edition.editionId, toMatchPlayer),
+    loadMatchRows(client, organization, edition.editionId),
     loadTeamColors(client, organization),
   ]);
   return { edition, matches: toMatches(rows), teamColors };
@@ -51,6 +52,27 @@ export async function rowsOf<T>(
     .eq('edition_id', editionId);
   if (result.error) throw result.error;
   return result.data.map((row) => toItem(row as never));
+}
+
+/** Dix lignes par partie : une édition de plus de 100 parties tient sur plusieurs pages. */
+export async function loadMatchRows(
+  client: PostgrestClient,
+  organization: string,
+  editionId: string,
+): Promise<MatchPlayerRow[]> {
+  const rows = await allRows((from, to) =>
+    client
+      .from('edition_matches_view')
+      .select('*')
+      .eq('organization_id', organization)
+      .eq('edition_id', editionId)
+      .order('match_id')
+      .order('line')
+      .order('side')
+      .range(from, to)
+      .overrideTypes<MatchViewRow[], { merge: false }>(),
+  );
+  return rows.map(toMatchPlayer);
 }
 
 export interface EditionPageRow {
