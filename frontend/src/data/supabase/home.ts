@@ -1,12 +1,11 @@
 import type { Role } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { toMatches } from '../../features/edition/edition.ts';
-import type { HomeData, HomeRecap } from '../../features/home/home.ts';
+import { mostTitledMvp, type HomeData, type HomeRecap } from '../../features/home/home.ts';
 import { finalScore } from '../../shared/final-score.ts';
 import { organizationId } from './common/api.ts';
 import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries } from './common/leaderboard.ts';
-import { loadRewards } from './common/season-rewards.ts';
 import {
   loadOngoingLeague,
   toHeader,
@@ -24,7 +23,7 @@ export async function loadHome(client: PostgrestClient, slug: string): Promise<H
   const [editions, season, lastRecap, scheduledMatches, teamColors] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
-    loadHomeSeason(client, slug, organizationPromise).catch(() => ({
+    loadHomeSeason(client, slug).catch(() => ({
       ...NO_SEASON,
       seasonUnread: true,
     })),
@@ -48,18 +47,12 @@ const NO_SEASON: HomeSeason = {
   seasonUnread: false,
 };
 
-async function loadHomeSeason(
-  client: PostgrestClient,
-  slug: string,
-  organizationPromise: Promise<string>,
-): Promise<HomeSeason> {
+async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
   const season = await findActiveSeason(client, slug);
   if (!season) return NO_SEASON;
-  const [players, mostEventMvps] = await Promise.all([
-    loadEntries(client, season.id),
-    // Un record de moins : sans lui, la saison s'affiche quand même.
-    loadMostEventMvps(client, organizationPromise, season.id).catch(() => null),
-  ]);
+  const players = await loadEntries(client, season.id);
+  // Un record de moins : sans lui, la saison s'affiche quand même.
+  const mostEventMvps = await loadMostEventMvps(client, season.id, players).catch(() => null);
   return {
     seasonName: season.name,
     players,
@@ -69,16 +62,37 @@ async function loadHomeSeason(
   };
 }
 
-/** Le roi des MVP, lu là où l'album le lit : les deux pages nomment le même joueur. */
+/**
+ * Qui a le plus de titres de MVP de soirée, compté sur les éditions elles-mêmes. La récompense
+ * « MVP » passe au suivant si ce joueur en a déjà une autre (ADR 0083), et un bilan de saison manque
+ * à qui n'a pas de note.
+ */
 async function loadMostEventMvps(
   client: PostgrestClient,
-  organizationPromise: Promise<string>,
   seasonId: string,
+  players: HomeData['players'],
 ): Promise<HomeData['mostEventMvps']> {
-  const { rewards, winners } = await loadRewards(client, await organizationPromise, seasonId);
-  const reward = rewards.find((row) => row.kind === 'mostEventMvps');
-  const winner = reward && winners.get(reward.playerId);
-  return winner ? { playerId: reward.playerId, ...winner, titles: reward.titles } : null;
+  const editions = await client
+    .from('editions')
+    .select('event_mvp_player_id')
+    .eq('season_id', seasonId)
+    .not('event_mvp_player_id', 'is', null)
+    .overrideTypes<{ event_mvp_player_id: string }[], { merge: false }>();
+  if (editions.error) throw editions.error;
+  const best = mostTitledMvp(
+    editions.data.map((edition) => edition.event_mvp_player_id),
+    players,
+  );
+  if (best === null) return null;
+
+  // Il peut manquer aux joueurs de la saison, s'il n'y a pas de note.
+  const player = await client
+    .from('players')
+    .select('nickname, archived')
+    .eq('id', best.playerId)
+    .maybeSingle<{ nickname: string; archived: boolean }>();
+  if (player.error) throw player.error;
+  return player.data && { ...best, ...player.data };
 }
 
 async function loadHomeEditions(

@@ -62,20 +62,20 @@ describe('toFacts', () => {
     expect(matches[1]).not.toHaveProperty('series');
   });
 
-  it('dit d’une saison clôturée son heure, ou qu’on ne la connaît pas', () => {
+  it('dit d’une saison clôturée son heure et sa règle des récompenses, ou qu’on ne les connaît pas', () => {
     const season = { id: 's1', status: 'closed' as const };
     const closedAt = new Date('2026-06-30T18:00:00.000Z');
 
     const { seasons } = toFacts({
       ...FIXTURE_ROWS,
       seasons: [
-        { ...season, closed_at: closedAt },
-        { ...season, closed_at: null },
+        { ...season, closed_at: closedAt, reward_rules: 'onePerPlayer' },
+        { ...season, closed_at: null, reward_rules: null },
       ],
     });
 
     expect(seasons).toEqual([
-      { id: 's1', closedAt: '2026-06-30T18:00:00.000Z' },
+      { id: 's1', closedAt: '2026-06-30T18:00:00.000Z', rewardRules: 'onePerPlayer' },
       { id: 's1', closedAt: null },
     ]);
   });

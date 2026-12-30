@@ -37,7 +37,7 @@ select throws_ok(
   $$ insert into season_rewards (organization_id, season_id, kind, player_id)
      select organization_id, season_id, 'mostEventMvps', player_id from season_rewards
      where season_id = '10000000-0000-0000-0000-000000000001' $$,
-  '23514', null, 'le roi des MVP a ses titres');
+  '23514', null, 'le MVP de la saison a ses titres');
 
 -- ── Visiteur ─────────────────────────────────────────────────────────────────
 set local role anon;
