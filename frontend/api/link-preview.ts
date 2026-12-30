@@ -16,17 +16,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Ce que l'aperçu lit d'une ligne de la vue `recap_view`. */
 interface RecapRow {
+  readonly publication_id: string;
   readonly edition_id: string;
-  readonly edition_name: string;
-  readonly winner_team: string | null;
   readonly emptied?: boolean;
 }
 
-/** Ce que l'aperçu lit d'une ligne de la vue `edition_page_view`. */
+/** Ce que l'aperçu lit d'une ligne de la vue `editions_view`. */
 interface EditionRow {
   readonly name: string;
   /** AAAA-MM-JJ. */
   readonly date: string;
+  readonly type: string;
+  /** Pour un événement externe : la victoire déclarée par l'admin. */
+  readonly arrakis_won: boolean | null;
+  /** Les manches publiées de la finale, dans l'ordre. */
+  readonly final_games: readonly { readonly winner_team: string }[];
 }
 
 /** Ce que l'aperçu lit d'une ligne de la vue `player_profile_view`. */
@@ -63,10 +67,13 @@ interface Preview {
 type Read = <Row>(view: string, filters: Record<string, string>) => Promise<readonly Row[]>;
 
 /** L'aperçu de chaque `page` que `vercel.json` demande ; null : rien à montrer. */
-const PREVIEWS = new Map<string, (read: Read, id: string) => Promise<Preview | null>>([
+const PREVIEWS = new Map<
+  string,
+  (read: Read, id: string, query: URLSearchParams) => Promise<Preview | null>
+>([
   ['recap', recapPreview],
-  ['event', eventPreview],
-  ['player', playerPreview],
+  ['event', (read, id, query) => eventPreview(read, id, query.get('recap'))],
+  ['player', (read, id) => playerPreview(read, id)],
 ]);
 
 export async function GET(request: Request): Promise<Response> {
@@ -76,7 +83,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!previewOf || !UUID.test(id)) return page(404);
 
   try {
-    const preview = await previewOf(await openOrganization(), id);
+    const preview = await previewOf(await openOrganization(), id, searchParams);
     // Vercel donne ici une adresse en `http`, alors que le site est en `https`.
     return preview ? page(200, tagsOf(preview, `https://${host}`)) : page(404);
   } catch (error) {
@@ -89,34 +96,46 @@ export async function GET(request: Request): Promise<Response> {
 /** L'ancienne adresse d'un récap, celle des annonces déjà parties : sa page est celle de l'édition. */
 async function recapPreview(read: Read, id: string): Promise<Preview | null> {
   const [recap] = await read<RecapRow>('recap_view', { select: '*', publication_id: `eq.${id}` });
-  if (!recap || recap.emptied === true) return null;
-  return {
-    // La même adresse que `recapPath` dans `src/shared/recap/recap.ts`.
-    path: `/event/${recap.edition_id}?recap=${id}`,
-    title: recap.edition_name,
-    ...recapText(recap.winner_team),
-  };
+  return recap ? eventPreview(read, recap.edition_id, recap.publication_id) : null;
 }
 
-/** La page d'un événement : son vainqueur, sinon son récap, sinon sa date. */
-async function eventPreview(read: Read, id: string): Promise<Preview | null> {
+/** La page d'un événement : son vainqueur, sinon qu'il a un récap, sinon sa date. */
+async function eventPreview(
+  read: Read,
+  id: string,
+  recapId: string | null,
+): Promise<Preview | null> {
   const [[edition], recaps] = await Promise.all([
-    read<EditionRow>('edition_page_view', { select: 'name,date', edition_id: `eq.${id}` }),
+    read<EditionRow>('editions_view', {
+      select: 'name,date,type,arrakis_won,final_games',
+      edition_id: `eq.${id}`,
+    }),
     read<RecapRow>('recap_view', { select: '*', edition_id: `eq.${id}` }),
   ]);
   if (!edition) return null;
-  const page = { path: `/event/${id}`, title: edition.name };
   const kept = recaps.filter((recap) => recap.emptied !== true);
-  if (kept.length === 0) return { ...page, description: dateText(edition.date), ...SITE_IMAGE };
-  const winner = kept.find((recap) => recap.winner_team !== null)?.winner_team ?? null;
-  return { ...page, ...recapText(winner) };
+  const shown = kept.find((recap) => recap.publication_id === recapId);
+  const winner = winnerOf(edition);
+  const unwon = kept.length > 0 ? 'Récap' : dateText(edition.date);
+  return {
+    // La même adresse que `recapPath` dans `src/shared/recap/recap.ts`.
+    path: `/event/${id}${shown ? `?recap=${shown.publication_id}` : ''}`,
+    title: edition.name,
+    description: winner === null ? unwon : `Vainqueur\u00a0: ${winner}`,
+    ...(kept.length > 0 ? RECAP_IMAGE : SITE_IMAGE),
+  };
 }
 
-const recapText = (winner: string | null) => ({
-  description: winner === null ? 'Récap' : `Vainqueur\u00a0: ${winner}`,
-  image: '/recap-link-preview.png',
-  imageAlt: 'Arrakard, récap',
-});
+/** La même règle que `winnerLabel` dans `src/shared/winner-label.ts`. */
+function winnerOf({ type, arrakis_won, final_games }: EditionRow): string | null {
+  if (type === 'external_event' || type === 'external_lan') {
+    // `community.name` dans le dictionnaire du site.
+    return arrakis_won === true ? 'Arrakis' : null;
+  }
+  return final_games.at(-1)?.winner_team ?? null;
+}
+
+const RECAP_IMAGE = { image: '/recap-link-preview.png', imageAlt: 'Arrakard, récap' };
 
 const SITE_IMAGE = { image: '/link-preview.png', imageAlt: 'Arrakard' };
 
