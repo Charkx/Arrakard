@@ -4,10 +4,17 @@ import { Brand } from './Brand.tsx';
 import { SiteLinks } from './SiteLinks.tsx';
 
 /**
- * La barre du haut : la marque, les pages, la langue, et le compte, que l'appelant
- * fournit : `shared/` ne connaît pas la connexion (ADR 0029).
+ * La barre du haut : la marque, les pages, la recherche, la langue et le compte. L'appelant
+ * fournit la recherche et le compte : `shared/` ne connaît ni les données ni la connexion
+ * (ADR 0029).
  */
-export function Navbar({ account }: { readonly account: ReactNode }) {
+export function Navbar({
+  search,
+  account,
+}: {
+  readonly search: ReactNode;
+  readonly account: ReactNode;
+}) {
   const { t, otherLanguage, setLanguage } = useI18n();
 
   return (
@@ -18,6 +25,7 @@ export function Navbar({ account }: { readonly account: ReactNode }) {
         <SiteLinks />
       </nav>
       <div className="navbar-end">
+        {search}
         <button
           type="button"
           className="lang-toggle"

@@ -26,3 +26,13 @@ window.ResizeObserver = class {
   unobserve = () => undefined;
   disconnect = () => undefined;
 };
+
+// jsdom connaît `<dialog>`, mais pas ses méthodes. Le focus et Échap d'une vraie fenêtre se
+// vérifient dans un navigateur (`tests/visual/`).
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};

@@ -21,6 +21,12 @@ import type { CardDetails, SeasonCardDetails } from '#src/shared/components/Play
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
+import type {
+  QuickSearchData,
+  SearchableEdition,
+  SearchablePlayer,
+  SearchableTeam,
+} from '#src/features/search/search.ts';
 import type { TeamMatch, TeamPageData } from '#src/features/team/team.ts';
 import type { PublishedPatchNote } from '#src/features/patch-notes/patch-notes.ts';
 import type { PlayerShift } from '#src/shared/rating-shifts/rating-shifts.ts';
@@ -64,6 +70,46 @@ export function anEntry(overrides: Partial<LeaderboardEntry> = {}): LeaderboardE
 export function aGalleryPlayer(overrides: Partial<GalleryPlayer> = {}): GalleryPlayer {
   return { ...anEntry(), playerId: overrides.nickname ?? 'p-lanterne', aliases: [], ...overrides };
 }
+
+/** Un joueur de la recherche rapide. Sans identifiant précisé, son pseudo en tient lieu. */
+export const aSearchablePlayer = (overrides: Partial<SearchablePlayer> = {}): SearchablePlayer => ({
+  playerId: overrides.nickname ?? 'p-lanterne',
+  nickname: 'Lanterne',
+  aliases: [],
+  role: 'MID',
+  seasonName: 'Saison 3',
+  rating: 75,
+  tier: 'silver',
+  ...overrides,
+});
+
+/** Une équipe de la recherche rapide, jamais renommée. */
+export const aSearchableTeam = (overrides: Partial<SearchableTeam> = {}): SearchableTeam => ({
+  teamId: overrides.name ?? 't-1',
+  tag: 'PHA',
+  name: 'Les Phares',
+  color: null,
+  formerNames: [],
+  ...overrides,
+});
+
+/** Une édition de la recherche rapide. */
+export const aSearchableEdition = (
+  overrides: Partial<SearchableEdition> = {},
+): SearchableEdition => ({
+  editionId: overrides.name ?? 'e-1',
+  name: 'ArrakIn House #5',
+  date: '2026-11-21',
+  ...overrides,
+});
+
+/** Ce que lit la recherche rapide ; vide par défaut. */
+export const searchData = (overrides: Partial<QuickSearchData> = {}): QuickSearchData => ({
+  players: [],
+  teams: [],
+  editions: [],
+  ...overrides,
+});
 
 /** Une édition de la liste. Sans identifiant précisé, son nom en tient lieu. */
 export function aListedEdition(overrides: Partial<ListedEdition> = {}): ListedEdition {
@@ -491,6 +537,8 @@ export interface SiteData {
   readonly home?: Partial<HomeData> | 'fails';
   readonly leaderboard?: LeaderboardData | 'fails';
   readonly gallery?: GalleryData | 'fails';
+  /** Ce que trouve la recherche rapide ; par défaut, rien. */
+  readonly quickSearch?: Partial<QuickSearchData> | 'fails';
   /** La liste des événements. */
   readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
@@ -620,6 +668,7 @@ export function inMemorySource({
   home = {},
   leaderboard = { seasonName: 'Saison 3', entries: [], teamColors: [] },
   gallery = { seasonName: 'Saison 3', players: [], teamColors: [] },
+  quickSearch = {},
   listedEditions = [],
   players = {},
   histories = {},
@@ -662,6 +711,8 @@ export function inMemorySource({
     loadLiveStatus: () => Promise.resolve([]),
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
+    loadQuickSearch: () =>
+      quickSearch === 'fails' ? fails() : Promise.resolve(searchData(quickSearch)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
     loadSeasonCardDetails: (seasonId, ids) =>
       seasonCardDetails === 'fails'

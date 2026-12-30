@@ -91,4 +91,10 @@ describe('les cartes de la galerie', () => {
 
     expect(shown(players, { search: 'Bouee' })).toEqual([['silver', ['Amarre']]]);
   });
+
+  it('se cherchent comme dans la recherche rapide : « jean luc » trouve « Jean-Luc »', () => {
+    const players = [aGalleryPlayer({ nickname: 'Jean-Luc' })];
+
+    expect(shown(players, { search: 'jean luc' })).toEqual([['silver', ['Jean-Luc']]]);
+  });
 });
