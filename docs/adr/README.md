@@ -99,3 +99,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
 | [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté                                               |
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
+| [0084](0084-la-recherche-filtre-dans-le-navigateur.md)       | La recherche rapide filtre dans le navigateur                        | Accepté                                               |
