@@ -34,6 +34,15 @@ describe('nightRecords', () => {
     ]);
   });
 
+  it('à victoires égales, met devant celle qui a perdu le moins, malgré ses kills', () => {
+    const games = [won('Zaun', 'Ionia', [11, 10]), won('Noxus', 'Demacia', [40, 5])];
+
+    expect(lines([...games, won('Ionia', 'Noxus', [12, 10])]).slice(0, 2)).toEqual([
+      '1 Zaun 1-0 1',
+      '2 Noxus 1-1 33',
+    ]);
+  });
+
   it('donne le même rang à deux équipes que rien ne sépare, par nom', () => {
     expect(lines([won('Zaun', 'Ionia', [10, 5]), won('Noxus', 'Demacia', [10, 5])])).toEqual([
       '1 Noxus 1-0 5',
