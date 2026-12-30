@@ -1,6 +1,6 @@
 import { computeTotals, type ResultLine } from '../stats/stats.ts';
 
-/** Les sortes d'exploits (glossaire), dans l'ordre où la page d'une édition les choisit. */
+/** Les sortes d'exploits (glossaire), dans l'ordre où une page les choisit. */
 export type HighlightKind =
   'bestGame' | 'mostKills' | 'mostAssists' | 'longestGame' | 'deathless' | 'mostGold';
 
@@ -14,7 +14,7 @@ export interface HighlightGame<P extends HighlightLine = HighlightLine> {
   readonly performances: readonly P[];
 }
 
-/** Un exploit (glossaire) : un record de l'édition, et le match où il a eu lieu. */
+/** Un exploit (glossaire) : un record de ces matchs, et le match où il a eu lieu. */
 export interface Highlight<G, P> {
   readonly kind: HighlightKind;
   readonly game: G;
@@ -22,18 +22,20 @@ export interface Highlight<G, P> {
   readonly performance: P | null;
 }
 
-/** Combien d'exploits une édition montre. */
+/** Combien d'exploits une page montre. */
 const SHOWN_HIGHLIGHTS = 4;
 
 /**
- * Les exploits d'une édition, quatre au plus, chacun dans un match différent. Un record déjà
- * montré par son match est passé : on ne présente pas le second comme le premier. À égalité, le
- * premier match garde le record.
+ * Les exploits d'une édition ou d'une équipe, quatre au plus, chacun dans un match différent. Un
+ * record déjà montré par son match est passé : on ne présente pas le second comme le premier. À
+ * égalité, le premier match garde le record : dans une édition, par son numéro ; pour plusieurs,
+ * `compareGames` dit lequel (`comparePlayingOrder`).
  */
 export function highlights<P extends HighlightLine, G extends HighlightGame<P>>(
   games: readonly (G & HighlightGame<P>)[],
+  compareGames: (a: G, b: G) => number = (a, b) => a.matchNumber - b.matchNumber,
 ): Highlight<G, P>[] {
-  const inOrder = games.toSorted((a, b) => a.matchNumber - b.matchNumber);
+  const inOrder = games.toSorted(compareGames);
   const lines = inOrder.flatMap((game) =>
     game.performances.map((performance) => ({ game, performance })),
   );

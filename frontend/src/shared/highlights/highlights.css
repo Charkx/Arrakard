@@ -1,0 +1,90 @@
+/* Les exploits (glossaire), chacun sur l'illustration de son champion. Jetons de la charte
+   seulement (ADR 0041). */
+.ak-highlights {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ak-highlights > li {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-height: 200px;
+  padding: var(--space-3) 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 22%, transparent);
+}
+
+.ak-highlights .ak-champion-splash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-position: 50% 25%;
+  mask-image: linear-gradient(var(--ink) 15%, color-mix(in srgb, var(--ink) 8%, transparent) 55%);
+}
+
+.ak-highlights h3 {
+  margin: 0;
+  font: 600 14px / 20px var(--font-sans);
+  color: var(--accent-hover);
+}
+
+.ak-highlight-value {
+  margin: 2px 0;
+  font: 700 18px / 24px var(--font-sans);
+  color: var(--ink);
+}
+
+.ak-highlight-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 46px;
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+.ak-highlight-who .ak-avatar {
+  --avatar-size: 38px;
+}
+
+/* Plus gros, le rôle toucherait les initiales. */
+.ak-highlight-who .ak-face-role {
+  width: 16px;
+}
+
+.ak-highlight-who a {
+  display: inline-block;
+  margin-block: -2px;
+  padding-block: 2px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ak-highlight-who a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1000px) {
+  .ak-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .ak-highlight-who .ak-face-role {
+    display: none;
+  }
+}

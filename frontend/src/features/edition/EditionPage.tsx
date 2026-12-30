@@ -23,6 +23,7 @@ import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Fold } from '../../shared/layout/Fold.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { Highlights } from '../../shared/highlights/Highlights.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { ModuleTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
 import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
@@ -43,7 +44,6 @@ import {
 import { EditionRecap } from './EditionRecap.tsx';
 import { FinalBracket } from './FinalBracket.tsx';
 import { Format } from './Format.tsx';
-import { Highlights } from './Highlights.tsx';
 import { Matches } from './Matches.tsx';
 import { Neighbors } from './Neighbors.tsx';
 import { Participants } from './Participants.tsx';

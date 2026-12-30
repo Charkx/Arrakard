@@ -12,12 +12,14 @@ import {
 } from '@arrakis/backend/domain';
 import { toMinutes } from '../../shared/duration.ts';
 import type { EditionStart } from '../../shared/edition-start.ts';
-import type { HasProfile } from '../../shared/identity/PlayerLink.tsx';
+import { profileCheck } from '../../shared/identity/profile-check.ts';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 import { compareScheduled, type ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import type { RecapData } from '../../shared/recap/recap.ts';
 import type { SeriesRow } from '../../shared/matchup/series-rows.ts';
+
+export { profileCheck };
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
 export interface EditionHeader extends EditionStart {
@@ -230,12 +232,6 @@ export const performancesOf = ({ lines, teamA, teamB }: EditionMatch): EditionPe
     ...(a === null ? [] : [{ ...a, role, team: teamA }]),
     ...(b === null ? [] : [{ ...b, role, team: teamB }]),
   ]);
-
-/** Dit si un joueur a une fiche ; dans le doute, non : son nom reste, sans lien. */
-export const profileCheck =
-  ({ hiddenPlayerIds }: Pick<EditionPageData, 'hiddenPlayerIds'>): HasProfile =>
-  (playerId) =>
-    hiddenPlayerIds !== null && !hiddenPlayerIds.has(playerId);
 
 /** Donne sa carte à un joueur qui a joué l'édition. */
 const withCard =

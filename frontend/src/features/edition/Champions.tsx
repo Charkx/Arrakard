@@ -71,7 +71,7 @@ function ChampionLineup({
       </h2>
       {/* La lecture des cartes a échoué : on ne sait pas qui a une note. */}
       {cards === null && <p className="ev-note">{t('edition.cards.error')}</p>}
-      <ul className={isRated ? 'ev-lineup-cards' : 'ak-tiles'}>
+      <ul className={isRated ? 'ak-lineup' : 'ak-tiles'}>
         {players.map(({ card, ...player }) => {
           const Card = hasProfile(player.playerId) ? CardLink : SmallCard;
           return card === null ? (

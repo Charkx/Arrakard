@@ -1,11 +1,18 @@
 import { leagueDivision } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
-import type { TeamMember, TeamPageData } from '../../features/team/team.ts';
+import { performancesOf, toMatches } from '../../features/edition/edition.ts';
+import type { TeamMatch, TeamMember, TeamPageData } from '../../features/team/team.ts';
 import { organizationId, UUID } from './common/api.ts';
+import { loadHiddenPlayerIds } from './common/hidden-players.ts';
 import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries } from './common/leaderboard.ts';
 import { loadTeamColors, type TeamMatchViewRow, type TeamRow } from './common/teams.ts';
-import { loadOngoingLeague, toHeader, type EditionPageRow } from './common/editions.ts';
+import {
+  loadMatchRows,
+  loadOngoingLeague,
+  toHeader,
+  type EditionPageRow,
+} from './common/editions.ts';
 import { loadScheduledMatches } from './common/scheduled-matches.ts';
 
 /** La ligue en cours d'une de ces divisions, dans la saison active ; null s'il n'y en a pas. */
@@ -35,6 +42,54 @@ async function loadTeamLeague(
   };
 }
 
+/**
+ * Les matchs de l'équipe avec leurs dix joueurs. La vue de l'équipe dit lesquels sont à elle ; le
+ * reste vient de leurs éditions. S'il manque une partie d'un match, la lecture échoue : la page
+ * oublierait sinon des titres ou d'anciens joueurs sans le dire.
+ */
+async function withPlayers(
+  client: PostgrestClient,
+  organization: string,
+  rows: readonly TeamMatchViewRow[],
+): Promise<readonly TeamMatch[]> {
+  if (rows.length === 0) return [];
+  const editionIds = [...new Set(rows.map((row) => row.edition_id))];
+  const [editions, played] = await Promise.all([
+    client
+      .from('edition_page_view')
+      .select('edition_id, type, season_name')
+      .eq('organization_id', organization)
+      .in('edition_id', editionIds)
+      .overrideTypes<
+        Pick<EditionPageRow, 'edition_id' | 'type' | 'season_name'>[],
+        { merge: false }
+      >(),
+    Promise.all(editionIds.map((id) => loadMatchRows(client, organization, id))),
+  ]);
+  if (editions.error) throw editions.error;
+  const editionById = new Map(editions.data.map((edition) => [edition.edition_id, edition]));
+  const matchById = new Map(toMatches(played.flat()).map((match) => [match.matchId, match]));
+  return rows.map((row) => {
+    const edition = editionById.get(row.edition_id);
+    const match = matchById.get(row.match_id);
+    if (edition === undefined || match === undefined) {
+      throw new Error(`Le match ${row.match_id} de l’équipe n’a pas pu être lu en entier.`);
+    }
+    const { lines: _lines, ...facts } = match;
+    return {
+      ...facts,
+      editionId: row.edition_id,
+      editionName: row.edition_name,
+      editionDate: row.edition_date,
+      editionType: edition.type,
+      seasonId: row.season_id,
+      seasonName: edition.season_name,
+      won: row.won,
+      performances: performancesOf(match),
+    };
+  });
+}
+
 export async function loadTeam(
   client: PostgrestClient,
   slug: string,
@@ -45,7 +100,7 @@ export async function loadTeam(
     organizationId(client, slug),
     findActiveSeason(client, slug),
   ]);
-  const [team, stints, matches, entries, teamColors] = await Promise.all([
+  const [team, stints, matches, entries, teamColors, hiddenPlayerIds] = await Promise.all([
     client
       .from('teams')
       .select('tag, name, color, divisions, archived_at')
@@ -75,6 +130,7 @@ export async function loadTeam(
     // Sans les notes, la page reste entière et dit qu'elles manquent.
     season === null ? [] : loadEntries(client, season.id).catch(() => null),
     loadTeamColors(client, organization),
+    loadHiddenPlayerIds(client, organization),
   ]);
   if (team.error) throw team.error;
   if (!team.data) return null;
@@ -84,10 +140,12 @@ export async function loadTeam(
   const cards = new Map(entries?.map((entry) => [entry.playerId, entry]));
   const { archived_at: archivedAt, ...identity } = team.data;
   // Un complément : sans sa ligue, la page s'affiche quand même.
-  const league =
+  const [league, played] = await Promise.all([
     archivedAt === null
-      ? await loadTeamLeague(client, organization, identity.divisions).catch(() => null)
-      : null;
+      ? loadTeamLeague(client, organization, identity.divisions).catch(() => null)
+      : null,
+    withPlayers(client, organization, matches.data),
+  ]);
   return {
     teamId,
     ...identity,
@@ -103,21 +161,9 @@ export async function loadTeam(
         card: cards.get(stint.player_id) ?? null,
       })),
     cardsUnread: entries === null,
-    matches: matches.data.map((m) => ({
-      matchId: m.match_id,
-      matchNumber: m.match_number,
-      matchday: m.matchday,
-      isFinal: m.is_final,
-      winnerTeam: m.winner_team,
-      mvp: m.mvp_nickname,
-      editionId: m.edition_id,
-      editionName: m.edition_name,
-      editionDate: m.edition_date,
-      inActiveSeason: season !== null && m.season_id === season.id,
-      teamA: m.team_a,
-      teamB: m.team_b,
-      won: m.won,
-    })),
+    tiers: new Map(entries?.map((entry) => [entry.playerId, entry.tier])),
+    hiddenPlayerIds,
+    matches: played,
     teamColors,
     league,
   };
