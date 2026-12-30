@@ -1,9 +1,14 @@
+import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import { useCardDetails } from '../../data/use-card-details.ts';
 import type { DataSource } from '../../data/data-source.ts';
-import { useI18n } from '../../shared/i18n/i18n.tsx';
-import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
+import { PageBackdrop } from '../../shared/banner/PageBackdrop.tsx';
+import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
+import { Highlights } from '../../shared/highlights/Highlights.tsx';
+import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { profileCheck } from '../../shared/identity/profile-check.ts';
+import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
@@ -16,22 +21,25 @@ import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
 import { ScheduledMatchup } from '../../shared/matchup/ScheduledMatchup.tsx';
 import { compareScheduled, leftToPlay } from '../../shared/scheduled-matches.ts';
-import { leagueTable } from '../../shared/league-table.ts';
+import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { todayInParis } from '../../shared/today.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { CardTile } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
+import { FormerPlayers } from './FormerPlayers.tsx';
+import { TeamStory } from './TeamStory.tsx';
 import {
   benchOf,
-  recordOf,
   startersOf,
   teamAverage,
   teamEditions,
+  teamPast,
   type TeamEdition,
   type TeamLeague,
   type TeamMember,
   type TeamPageData,
+  type TeamPast,
 } from './team.ts';
 import './team.css';
 
@@ -83,21 +91,36 @@ export function TeamPage() {
 function Team({ team }: { readonly team: TeamPageData }) {
   const { t } = useI18n();
   const editions = teamEditions(team);
-  const starters = startersOf(team.roster);
   const bench = benchOf(team.roster);
+  const past = teamPast(team);
+  const table = team.league === null ? [] : leagueTable(team.league, todayInParis());
+  const hasProfile = profileCheck(team);
   return (
     <>
-      <Header team={team} editions={editions} />
-      {/* Une équipe archivée n'a plus de joueurs : elle garde ses matchs. */}
-      {!team.archived && (
-        <section aria-label={t('team.starters')}>
-          <SectionTitle>{t('team.starters')}</SectionTitle>
-          {team.cardsUnread && <p className="tm-note">{t('edition.cards.error')}</p>}
-          {starters.length === 0 ? (
-            <p className="tm-note">{t('team.noStarter')}</p>
-          ) : (
-            <Starters starters={starters} team={team} />
-          )}
+      <div
+        className={`ak-page-banner tm-banner ${team.color === null ? '' : 'tm-banner--colored'}`}
+        style={
+          team.color === null ? undefined : ({ '--banner-color': team.color } as CSSProperties)
+        }
+      >
+        <PageBackdrop>
+          {past.champion !== null && <ChampionSplash champion={past.champion} loading="eager" />}
+        </PageBackdrop>
+        <div className="ak-banner-text">
+          <Header team={team} past={past} table={table} />
+        </div>
+        {/* Une équipe archivée n'a plus de joueurs : elle garde ses matchs. */}
+        {!team.archived && <Starters team={team} />}
+      </div>
+      {past.highlights.length > 0 && (
+        <section aria-label={t('team.moments')}>
+          <SectionTitle>{t('team.moments')}</SectionTitle>
+          <Highlights
+            highlights={past.highlights}
+            nameOf={(text) => permanentTeam([team, ...team.teamColors], text)?.name ?? text}
+            tierOf={(playerId) => team.tiers.get(playerId) ?? null}
+            hasProfile={hasProfile}
+          />
         </section>
       )}
       {bench.length > 0 && (
@@ -110,7 +133,8 @@ function Team({ team }: { readonly team: TeamPageData }) {
           </ul>
         </section>
       )}
-      {team.league !== null && <League league={team.league} teamId={team.teamId} />}
+      {team.league !== null && <League league={team.league} table={table} teamId={team.teamId} />}
+      <FormerPlayers players={past.formerPlayers} tiers={team.tiers} hasProfile={hasProfile} />
       <section aria-label={t('team.matches')}>
         <SectionTitle>{t('team.matches')}</SectionTitle>
         {editions.length === 0 ? (
@@ -130,7 +154,15 @@ function Team({ team }: { readonly team: TeamPageData }) {
 }
 
 /** Sa ligue en cours : ce qu'il lui reste à y jouer, et le classement où elle est mise en avant. */
-function League({ league, teamId }: { readonly league: TeamLeague; readonly teamId: string }) {
+function League({
+  league,
+  table,
+  teamId,
+}: {
+  readonly league: TeamLeague;
+  readonly table: readonly LeagueTableRow[];
+  readonly teamId: string;
+}) {
   const { t } = useI18n();
   const { edition, scheduledMatches, teamColors } = league;
   // Un match annulé ou perdu par forfait se lit sur la page de la ligue.
@@ -160,7 +192,7 @@ function League({ league, teamId }: { readonly league: TeamLeague; readonly team
             <Link to={`/event/${edition.editionId}`}>{edition.name}</Link>
           </h3>
           <ol className="tm-standings">
-            {leagueTable(league, todayInParis()).map(({ rank, team, wins, losses, permanent }) => (
+            {table.map(({ rank, team, wins, losses, permanent }) => (
               <li key={team} aria-current={permanent?.id === teamId ? 'true' : undefined}>
                 <span className="tm-rank">{rank}</span>
                 <NamedTeam team={team} permanent={permanent} className="tm-standing-name" />
@@ -174,17 +206,25 @@ function League({ league, teamId }: { readonly league: TeamLeague; readonly team
   );
 }
 
+/** Qui elle est, ce qu'elle a gagné, où elle en est. */
 function Header({
   team,
-  editions,
+  past: { record, titles, firstSeason },
+  table,
 }: {
   readonly team: TeamPageData;
-  readonly editions: readonly TeamEdition[];
+  readonly past: TeamPast;
+  /** Le classement de sa ligue en cours ; vide sans ligue. */
+  readonly table: readonly LeagueTableRow[];
 }) {
   const { t } = useI18n();
-  const { wins, losses, titles } = recordOf(editions);
+  const form = usePluralForm();
+  const played = record.wins + record.losses;
   const average = teamAverage(team.roster);
-  const about = [...team.divisions.map((d) => t(`lb.division.${d}`)), team.seasonName];
+  const about = [
+    ...team.divisions.map((d) => t(`lb.division.${d}`)),
+    firstSeason !== null && t('team.since', { season: firstSeason }),
+  ];
   return (
     <header>
       <Trail parent={{ to: '/leaderboard', label: t('lb.title') }} current={team.name} />
@@ -192,50 +232,57 @@ function Header({
         <TeamCrest teamTag={team.tag} color={team.color ?? undefined} teamId={team.teamId} />
         <div className="tm-identity">
           <p className="tm-meta">{about.filter(Boolean).join(' · ')}</p>
-          <h1 className="tm-title">{team.name}</h1>
+          <h1 className="ak-page-banner-title">{team.name}</h1>
           {team.archived && <p className="tm-meta">{t('team.archived')}</p>}
-          {average !== null && <p className="tm-meta">{t('team.average', { rating: average })}</p>}
+          <TeamStory team={team} titles={titles} table={table} />
+          <KeyFigures
+            figures={[
+              {
+                label: t('team.wins'),
+                value: record.wins,
+                ...(played > 0 && { detail: t(`team.wins.of.${form(played)}`, { n: played }) }),
+              },
+              { label: t('team.titles'), value: record.titles },
+              ...(average === null
+                ? []
+                : [{ label: t('team.rating'), value: average, detail: t('team.rating.detail') }]),
+            ]}
+          />
         </div>
-        <KeyFigures
-          figures={[
-            { label: t('team.wins'), value: wins },
-            { label: t('team.losses'), value: losses },
-            { label: t('team.titles'), value: titles },
-          ]}
-        />
       </div>
     </header>
   );
 }
 
-function Starters({
-  starters,
-  team,
-}: {
-  readonly starters: readonly TeamMember[];
-  readonly team: TeamPageData;
-}) {
+/** Ses titulaires, au bas de la bannière : une carte chacun. */
+function Starters({ team }: { readonly team: TeamPageData }) {
+  const { t } = useI18n();
+  const starters = startersOf(team.roster);
   const isRated = starters.some((member) => member.card !== null);
   const details = useCardDetails(
     starters.filter((member) => member.card !== null).map((member) => member.playerId),
   );
   return (
-    <ul className={isRated ? 'ak-card-row' : 'ak-tiles'}>
-      {starters.map((member) =>
-        member.card === null ? (
-          <Member key={member.playerId} member={member} />
-        ) : (
-          <CardTile
-            key={member.playerId}
-            player={{ ...member, role: member.card.role }}
-            card={member.card}
-            team={{ id: team.teamId, tag: team.tag, name: team.name, color: team.color }}
-            season={team.seasonName}
-            details={details.get(member.playerId)}
-          />
-        ),
-      )}
-    </ul>
+    <section className="tm-starters" aria-label={t('team.starters')}>
+      {team.cardsUnread && <p className="tm-note ak-banner-text">{t('edition.cards.error')}</p>}
+      {starters.length === 0 && <p className="tm-note ak-banner-text">{t('team.noStarter')}</p>}
+      <ul className={isRated ? 'ak-lineup' : 'ak-tiles'}>
+        {starters.map((member) =>
+          member.card === null ? (
+            <Member key={member.playerId} member={member} />
+          ) : (
+            <CardTile
+              key={member.playerId}
+              player={{ ...member, role: member.card.role }}
+              card={member.card}
+              team={{ id: team.teamId, tag: team.tag, name: team.name, color: team.color }}
+              season={team.seasonName}
+              details={details.get(member.playerId)}
+            />
+          ),
+        )}
+      </ul>
+    </section>
   );
 }
 

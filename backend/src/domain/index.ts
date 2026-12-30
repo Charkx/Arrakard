@@ -10,7 +10,13 @@ export type { NextTier } from './rating/next-tier.ts';
 export type { Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
 export { computePlayerStats, computeTotals } from './stats/stats.ts';
-export type { PlayerStats, RecentForm, StatPerformance, Totals } from './stats/stats.ts';
+export type {
+  PlayerStats,
+  RecentForm,
+  ResultLine,
+  StatPerformance,
+  Totals,
+} from './stats/stats.ts';
 export { championName, CHAMPIONS, findChampion } from './champion/champions.ts';
 export type { Champion } from './champion/champions.ts';
 export { cardChampions, mostPlayedChampions } from './stats/champions.ts';
@@ -123,6 +129,7 @@ export type {
   SeriesGame,
 } from './series/series.ts';
 export { project } from './projection/project.ts';
+export { comparePlayingOrder } from './projection/played.ts';
 export { changesTier, isNewcomer, previewPublication, ratingChange } from './projection/preview.ts';
 export type { Drafts, PreviewRow, PublicationPreview } from './projection/preview.ts';
 export type { EditionHistoryEntry, EditionStandings, Projections } from './projection/project.ts';
@@ -209,10 +216,14 @@ export {
 } from './team/rename.ts';
 export type { KnownAs, KnownTeam, TeamIdentity, TeamRenamePlan } from './team/rename.ts';
 export { compareRoles } from './performance.ts';
-export { averageRating, teamRecord } from './team/record.ts';
-export type { TeamRecord, TeamResult } from './team/record.ts';
+export { averageRating } from './team/record.ts';
 export { teamSeries } from './team/series.ts';
-export { leagueRecords, opponentRecords, teamSeriesRecord } from './team/series-record.ts';
+export {
+  leagueRecords,
+  opponentRecords,
+  teamSeriesRecord,
+  teamTitles,
+} from './team/series-record.ts';
 export type {
   LeagueRecord,
   OpponentRecord,
@@ -221,6 +232,7 @@ export type {
 } from './team/series-record.ts';
 export type { TeamGame, TeamSeries } from './team/series.ts';
 export { formerPlayers } from './team/former-players.ts';
+export { firstTeamSeason, playedForTeam } from './team/own-players.ts';
 export type { FormerPlayer, FormerPlayerFacts } from './team/former-players.ts';
 export type { EditionStatus, EditionStatusFacts, OwnStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';

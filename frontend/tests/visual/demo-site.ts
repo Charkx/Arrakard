@@ -10,7 +10,12 @@ import {
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
-import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import {
+  performancesOf,
+  toMatches,
+  type MatchPlayerRow,
+  type StandingRow,
+} from '#src/features/edition/edition.ts';
 import { NO_LOOK } from '#src/features/player/customization.ts';
 import type { BadgeWinView, PlayerProfile } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
@@ -34,6 +39,7 @@ import {
   aStep,
   aTeam,
   aTeamMatch,
+  aTeamPerformance,
   aPatchNote,
   aShift,
   NOBODY,
@@ -741,17 +747,42 @@ const REGISTERED: readonly RegisteredPlayer[] = [
   },
 ];
 
-/** Le roster des Phares : quatre titulaires, dont un sans note, un remplaçant et un coach. */
+/** Le roster des Phares : cinq titulaires, dont un sans note ; un remplaçant et un coach en plus. */
 const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => {
   // Les notes du classement : l'allure des cartes dépend du palier.
   const rating = RATINGS[i] ?? 60;
   return {
     playerId,
     nickname,
-    status: i < 4 ? ('starter' as const) : ('sub' as const),
+    status: 'starter' as const,
     card: i === 3 ? null : { ...aSeasonCard({ playerId, rating, tier: tierOf(rating) }), role },
   };
 });
+
+/** Les matchs des Phares sur deux saisons, avec d'anciens joueurs dont une archivée. */
+const PHARES_MATCHES = (
+  [
+    [LEAGUE_MATCHES, 'e-2', 'Ligue des Marées', '2026-12-04', 's-3', 'Saison 3'],
+    [AUTUMN_MATCHES, 'e-automne', 'Ligue d’automne', '2026-10-09', 's-3', 'Saison 3'],
+    [FINISHED_LEAGUE_MATCHES, 'e-finie', 'Ligue de printemps', '2025-04-10', 's-2', 'Saison 2'],
+  ] as const
+).flatMap(([matches, editionId, editionName, editionDate, seasonId, seasonName]) =>
+  matches
+    .filter(({ teamA, teamB }) => [teamA, teamB].includes('PHA'))
+    .map((match) => ({
+      ...match,
+      ...{ editionId, editionName, editionDate, seasonId, seasonName },
+      matchId: `${editionId}-${match.matchId}`,
+      editionType: 'league_div2' as const,
+      won: match.winnerTeam === 'PHA',
+      performances: performancesOf(match).map((performance) =>
+        // Au printemps, un autre joueur tenait le milieu.
+        editionId === 'e-finie' && performance.nickname === 'Misaine'
+          ? { ...performance, playerId: 'p-Epave', nickname: 'Épave', champion: 'Orianna' }
+          : performance,
+      ),
+    })),
+);
 
 /** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
 const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
@@ -1015,29 +1046,26 @@ const SITE = {
       },
       roster: [
         ...TEAM_ROSTER,
+        { playerId: 'p-Grappin', nickname: 'Grappin', status: 'sub', card: null },
         { playerId: 'p-coach', nickname: 'Amiral', status: 'coach', card: null },
       ],
-      matches: [
-        aTeamMatch({ mvp: 'Hauban' }),
-        aTeamMatch({
-          matchId: 'm-2',
-          matchNumber: 2,
-          matchday: 2,
-          teamA: 'Les Gardiens du Grand Large',
-          teamB: 'PHA',
-          winnerTeam: 'Les Gardiens du Grand Large',
-          won: false,
-        }),
-        aTeamMatch({ matchId: 'm-3', matchNumber: 3, isFinal: true, mvp: 'Misaine' }),
-      ],
-      teamColors: TEAM_COLORS,
+      matches: PHARES_MATCHES,
+      tiers: new Map(PLAYERS.map(({ playerId }, i) => [playerId, tierOf(RATINGS[i] ?? 60)])),
+      hiddenPlayerIds: new Set(['p-Balise']),
+      teamColors: LEAGUE_TEAMS,
     }),
     't-archivee': aTeam({
       tag: 'GGL',
       name: 'Les Gardiens du Grand Large',
       color: null,
       archived: true,
-      matches: [aTeamMatch({ teamA: 'GGL', won: false, inActiveSeason: false })],
+      matches: [
+        aTeamMatch({
+          teamA: 'GGL',
+          won: false,
+          performances: [aTeamPerformance('Récif', { team: 'GGL', result: 'loss' })],
+        }),
+      ],
     }),
     't-vide': aTeam({ tag: 'NEU', name: 'Neuve', color: null, divisions: [] }),
   },
