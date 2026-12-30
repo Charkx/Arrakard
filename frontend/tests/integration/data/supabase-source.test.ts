@@ -130,6 +130,20 @@ describe('lire la galerie dans la base locale', () => {
   });
 });
 
+describe('lire ce que trouve la recherche rapide dans la base locale', () => {
+  it('donne une fois chaque joueur noté, sauf l’archivé, avec les équipes et les éditions', async () => {
+    const { players, teams, editions } = await supabaseSource().loadQuickSearch();
+
+    const archived = rows.players.filter((p) => p.archived).map((p) => p.id);
+    const rated = new Set(projections.seasonRatings.map((r) => r.playerId));
+    expect(players.map((p) => p.playerId).sort()).toEqual(
+      [...rated].filter((id) => !archived.includes(id)).sort(),
+    );
+    expect(teams.map((t) => t.tag).sort()).toEqual(rows.teams.map((t) => t.tag).sort());
+    expect(editions.map((e) => e.name).sort()).toEqual(rows.editions.map((e) => e.name).sort());
+  });
+});
+
 describe('lire le profil d’un joueur dans la base locale', () => {
   it('donne sa note de saison, la même que le classement, et ses trois champions', async () => {
     const source = supabaseSource();
