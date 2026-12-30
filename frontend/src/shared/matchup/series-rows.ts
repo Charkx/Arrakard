@@ -1,4 +1,5 @@
 import {
+  tagOrText,
   toSeries,
   winsNeeded,
   type BestOf,
@@ -9,21 +10,18 @@ import {
   type SeriesGame,
 } from '@arrakis/backend/domain';
 import type { ScoredMatch } from '../final-score.ts';
-import { permanentTeam, type TeamWithColor } from '../identity/team-colors.ts';
+import type { TeamWithColor } from '../identity/team-colors.ts';
 
 /** Une manche, chaque équipe permanente sous son tag, et le match dont elle vient. */
 type TaggedGame<M> = SeriesGame & { readonly match: M };
 
-/**
- * Les séries d'une édition (`toSeries`). Le tag est unique : une équipe permanente écrite par son
- * nom puis par son tag reste la même.
- */
+/** Les séries d'une édition (`toSeries`), chaque équipe permanente sous son tag. */
 export function seriesOf<M extends ScoredMatch>(
   type: EditionType,
   matches: readonly M[],
   teams: readonly TeamWithColor[],
 ): PlayedSeries<TaggedGame<M>>[] {
-  const tagOf = (team: string) => permanentTeam(teams, team)?.tag ?? team;
+  const tagOf = (team: string) => tagOrText(teams, team);
   return toSeries(
     type,
     matches.map((match) => ({

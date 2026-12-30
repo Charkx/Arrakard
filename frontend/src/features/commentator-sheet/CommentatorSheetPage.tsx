@@ -14,7 +14,7 @@ import { Trail } from '../../shared/layout/Trail.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 import { withChampionNames, type CommentatorSheetData } from './commentator-sheet.ts';
 import { Duels } from './Duels.tsx';
-import { PastMatchups } from './PastMatchups.tsx';
+import { PastSeriesList } from './PastSeriesList.tsx';
 import { TalkingPoints } from './TalkingPoints.tsx';
 import './commentator-sheet.css';
 
@@ -82,7 +82,7 @@ function Sheet({ data }: { readonly data: CommentatorSheetData }) {
         </Block>
         <Block>
           <TalkingPoints anecdotes={sheet.anecdotes} teams={teams} cardsUnread={data.cardsUnread} />
-          <PastMatchups headToHead={sheet.headToHead} teams={teams} unread={data.matchesUnread} />
+          <PastSeriesList headToHead={sheet.headToHead} teams={teams} unread={data.matchesUnread} />
         </Block>
       </div>
     </>

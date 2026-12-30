@@ -816,6 +816,7 @@ const aPastMatch = (matchNumber: number, won: boolean, isFinal = false) => ({
   editionId: 'e-finie',
   editionName: 'Ligue des Gardiens du Grand Large',
   editionDate: '2026-10-03',
+  editionType: 'league_div2' as const,
   won,
 });
 const PAST_MATCHES = [aPastMatch(1, false), aPastMatch(2, true), aPastMatch(3, true, true)];

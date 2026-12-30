@@ -6,7 +6,7 @@ export interface TeamResult {
   readonly inActiveSeason: boolean;
 }
 
-/** Le bilan d'une équipe (glossaire). */
+/** L'ancien compte d'une équipe, par affiche (`teamRecord`) ; le bilan est `TeamSeriesRecord`. */
 export interface TeamRecord {
   readonly wins: number;
   readonly losses: number;
@@ -14,6 +14,9 @@ export interface TeamRecord {
 }
 
 /**
+ * L'ancien compte, que la page d'équipe affiche jusqu'à sa refonte (#291) : `teamSeriesRecord` le
+ * remplacera alors, et cette fonction partira avec elle.
+ *
  * Les victoires et les défaites de la saison active, par affiche : une finale en
  * trois manches compte une fois. Les titres d'équipe sont les finales gagnées, toutes
  * saisons confondues : un palmarès ne s'efface pas.
