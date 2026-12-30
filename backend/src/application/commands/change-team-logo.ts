@@ -1,4 +1,4 @@
-import { readLogo } from '../../domain/index.ts';
+import { readLogo, type LogoProblem } from '../../domain/index.ts';
 import { CommandRejected, type Command } from '../command.ts';
 import type { TeamLogoFiles } from '../team-logos.ts';
 
@@ -16,7 +16,7 @@ export interface ChangeTeamLogoOutcome {
   readonly replaced: string | null;
 }
 
-const REFUSALS = {
+const REFUSALS: Readonly<Record<LogoProblem, string>> = {
   tooHeavy: 'Ce logo est trop lourd : 512 Kio au plus.',
   notAnImage: 'Ce fichier n’est pas une image PNG, JPEG ou WebP.',
 };

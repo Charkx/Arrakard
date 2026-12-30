@@ -168,6 +168,31 @@ export function describeTeamLogoContract(name: string, harness: () => CommandHar
       expect(errors).toEqual(['changeTeamLogo']);
     });
 
+    it('un logo remis avant que son image soit supprimée la garde', async () => {
+      const { change, services, admin, teamId, stored, logoFile } = await start();
+      const first = await change(anImage('webp', 32, 1));
+      // Un autre admin remet le premier logo juste après la commande, avant la suppression.
+      let putBack = false;
+      const unitOfWork: typeof services.unitOfWork = {
+        async run(organizationId, work) {
+          const outcome = await services.unitOfWork.run(organizationId, work);
+          if (!putBack) {
+            putBack = true;
+            await change(anImage('webp', 32, 1));
+          }
+          return outcome;
+        },
+      };
+
+      await changeTeamLogoAndPurge({ ...services, unitOfWork }, admin, {
+        teamId,
+        image: anImage('webp', 32, 2),
+      });
+
+      expect(await logoFile()).toBe(first.file);
+      expect([...stored]).toEqual([first.file]);
+    });
+
     it('le journal garde le nom de l’image, jamais ses octets', async () => {
       const { change, journal, teamId } = await start();
 

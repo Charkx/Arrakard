@@ -190,7 +190,7 @@ export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export { imageTypeOf, MAX_LOGO_BYTES, readLogo } from './team/logo.ts';
-export type { ImageType, LogoReading } from './team/logo.ts';
+export type { ImageType, LogoProblem, LogoReading } from './team/logo.ts';
 export { permanentTeam } from './team/permanent.ts';
 export {
   currentTeamText,

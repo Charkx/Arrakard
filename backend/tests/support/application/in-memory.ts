@@ -703,6 +703,8 @@ export function inMemoryStore(): InMemoryStore {
           teams.set(teamId, { ...team, color });
         });
       },
+      logoFile: (organizationId, teamId) =>
+        Promise.resolve(find(organizationId).teams.get(teamId)?.logoFile ?? null),
       changeLogo(organizationId, teamId, logoFile) {
         return Promise.resolve().then(() => {
           const { teams } = find(organizationId);

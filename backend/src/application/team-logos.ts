@@ -23,8 +23,10 @@ export interface TeamLogoServices extends CommandServices {
 
 /**
  * Change le logo d'une équipe, puis supprime l'image qu'il remplace. Après la transaction : une
- * image supprimée trop tôt manquerait si elle échouait. Une suppression manquée ne laisse qu'un
- * fichier inutile, qui n'est pas une donnée privée : elle est notée, pas réessayée.
+ * image supprimée trop tôt manquerait si elle échouait. Sous un second verrou de l'organisation :
+ * un admin a pu remettre ce logo entre-temps, et l'image sert alors de nouveau. Une suppression
+ * manquée ne laisse qu'un fichier inutile, qui n'est pas une donnée privée : elle est notée, pas
+ * réessayée.
  */
 export async function changeTeamLogoAndPurge(
   services: TeamLogoServices,
@@ -33,10 +35,16 @@ export async function changeTeamLogoAndPurge(
 ): Promise<ChangeTeamLogoOutcome> {
   const { files, reportError } = services;
   const outcome = await executeCommand(services, actor, changeTeamLogo(files), input);
-  if (outcome.replaced !== null) {
-    await files.remove([outcome.replaced]).catch((error: unknown) => {
-      reportError('changeTeamLogo', error);
+  const { replaced } = outcome;
+  if (replaced === null) return outcome;
+  const { organizationId } = actor;
+  try {
+    await services.unitOfWork.run(organizationId, async ({ teams }) => {
+      const current = await teams.logoFile(organizationId, input.teamId);
+      if (current !== replaced) await files.remove([replaced]);
     });
+  } catch (error) {
+    reportError('changeTeamLogo', error);
   }
   return outcome;
 }

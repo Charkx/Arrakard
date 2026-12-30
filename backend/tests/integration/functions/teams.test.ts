@@ -131,13 +131,8 @@ describe('les fonctions des équipes', () => {
     expect(team).toEqual({ divisions: ['div1'], archived: false });
   });
 
-  it('jugent un logo à ses octets, et n’écrivent rien si le stockage ne répond pas', async () => {
-    const created = await callFunction(
-      'create-team',
-      { organizationId, tag: 'LGO', name: 'Équipe au logo', divisions: [] },
-      admin.token,
-    );
-    const { teamId } = (await created.json()) as { teamId: string };
+  describe('le logo d’une équipe', () => {
+    let teamId: string;
     const send = (image: Uint8Array | null, token?: string) =>
       callFunction(
         'change-team-logo',
@@ -145,16 +140,45 @@ describe('les fonctions des équipes', () => {
         token,
       );
 
-    expect((await send(null)).status).toBe(401);
-    expect((await send(new TextEncoder().encode('<svg/>'), admin.token)).status).toBe(409);
-    expect((await send(anImage('png', 524_289), admin.token)).status).toBe(409);
-    // Le service de stockage ne tourne pas dans la base locale.
-    expect((await send(anImage('png'), admin.token)).status).toBe(500);
-    expect((await send(null, admin.token)).status).toBe(200);
+    beforeAll(async () => {
+      const created = await callFunction(
+        'create-team',
+        { organizationId, tag: 'LGO', name: 'Équipe au logo', divisions: [] },
+        admin.token,
+      );
+      ({ teamId } = (await created.json()) as { teamId: string });
+    });
 
-    const [team] = await sql`select logo_file from teams where id = ${teamId}`;
-    expect(team).toEqual({ logo_file: null });
-  }, 15_000);
+    it('demande d’être connecté', async () => {
+      expect((await send(null)).status).toBe(401);
+    });
+
+    it('est refusé d’après ses octets', async () => {
+      const response = await send(new TextEncoder().encode('<svg/>'), admin.token);
+
+      expect(response.status).toBe(409);
+      expect(await response.text()).toContain('n’est pas une image PNG, JPEG ou WebP');
+    });
+
+    it('est refusé avec un message clair quand il est à peine trop lourd', async () => {
+      const response = await send(anImage('png', 524_289), admin.token);
+
+      expect(response.status).toBe(409);
+      expect(await response.text()).toContain('trop lourd');
+    });
+
+    it('n’est pas écrit si le stockage ne répond pas', async () => {
+      // Le service de stockage ne tourne pas dans la base locale.
+      expect((await send(anImage('png'), admin.token)).status).toBe(500);
+
+      const [team] = await sql`select logo_file from teams where id = ${teamId}`;
+      expect(team).toEqual({ logo_file: null });
+    }, 15_000);
+
+    it('se retire', async () => {
+      expect((await send(null, admin.token)).status).toBe(200);
+    });
+  });
 
   it('laissent l’admin renommer une équipe, sauf avec le tag d’une autre', async () => {
     const create = async (tag: string, name: string) => {

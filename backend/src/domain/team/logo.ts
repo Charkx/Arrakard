@@ -4,9 +4,11 @@ export type ImageType = 'png' | 'jpeg' | 'webp';
 /** Très au-dessus d'un logo cadré par le site : plus lourd, chaque page le paierait. */
 export const MAX_LOGO_BYTES = 512 * 1024;
 
-/** Le type d'une image, ou pourquoi elle ne peut pas servir de logo. */
-export type LogoReading =
-  { readonly type: ImageType } | { readonly problem: 'tooHeavy' | 'notAnImage' };
+/** Pourquoi une image ne peut pas servir de logo. */
+export type LogoProblem = 'tooHeavy' | 'notAnImage';
+
+/** Le type d'une image, ou pourquoi elle est refusée. */
+export type LogoReading = { readonly type: ImageType } | { readonly problem: LogoProblem };
 
 /** Juge un logo sur ses octets : un nom de fichier ou un type annoncé ne prouvent rien (ADR 0079). */
 export function readLogo(image: Uint8Array): LogoReading {
