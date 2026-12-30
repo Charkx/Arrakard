@@ -210,6 +210,8 @@ export type { KnownAs, KnownTeam, TeamIdentity, TeamRenamePlan } from './team/re
 export { compareRoles } from './performance.ts';
 export { averageRating, teamRecord } from './team/record.ts';
 export type { TeamRecord, TeamResult } from './team/record.ts';
+export { formerPlayers } from './team/former-players.ts';
+export type { FormerPlayer, FormerPlayerFacts } from './team/former-players.ts';
 export type { EditionStatus, EditionStatusFacts, OwnStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';

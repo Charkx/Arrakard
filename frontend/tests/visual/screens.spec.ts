@@ -1437,7 +1437,7 @@ for (const { width, folder } of [
     await restore.focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.locator('.admin-confirm:focus')).toContainText('sans ses anciens joueurs');
+    await expect(page.locator('.admin-confirm:focus')).toContainText('avec un roster vide');
     await page.screenshot({
       path: `screens/${folder}/admin-equipes-restaurer.png`,
       fullPage: true,
