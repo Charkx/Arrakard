@@ -849,9 +849,10 @@
   color: var(--ink);
 }
 
+/* `break-word`, pas `anywhere` : la colonne garde la largeur du mot le plus long. */
 .pp-champion-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 859px) {
@@ -886,5 +887,19 @@
 @media (max-width: 599px) {
   .pp-table {
     table-layout: auto;
+  }
+}
+
+/* Petits téléphones : image au-dessus du nom et en-têtes resserrés, pour que « Heimerdinger » tienne. */
+@media (max-width: 374px) {
+  .pp-table th {
+    letter-spacing: 0;
+  }
+
+  .pp-champion {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
   }
 }
