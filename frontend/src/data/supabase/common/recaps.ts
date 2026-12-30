@@ -11,7 +11,6 @@ export interface RecapViewRow {
   readonly winner_team: string | null;
   readonly event_mvp_player_id: string | null;
   readonly event_mvp_nickname: string | null;
-  readonly tier_change_count: number;
   readonly newcomer_count: number;
   /** Absent tant que la migration 20261223030000 n'est pas en ligne. */
   readonly emptied?: boolean;
@@ -105,7 +104,6 @@ const toRecap = (
       ? null
       : { playerId: row.event_mvp_player_id, nickname: row.event_mvp_nickname },
   risers,
-  tierChangeCount: row.tier_change_count,
   newcomerCount: row.newcomer_count,
   newcomers,
 });

@@ -485,18 +485,16 @@ describe('lire un récap dans la base locale', () => {
     expect(expected.length).toBeGreaterThan(1);
     expect(edition?.recaps[0]?.eventMvp?.nickname).toBe('Boussole');
     expect(
-      edition?.recaps.map(({ publicationId, winnerTeam, tierChangeCount, risers, newcomers }) => ({
+      edition?.recaps.map(({ publicationId, winnerTeam, risers, newcomers }) => ({
         publicationId,
         winnerTeam,
-        tierChangeCount,
         risers: risers.map(({ nickname: _nickname, ...riser }) => riser),
         newcomers: newcomers.map(({ nickname: _nickname, ...newcomer }) => newcomer),
       })),
     ).toEqual(
-      expected.map(({ publicationId, winnerTeam, tierChangeCount, risers, newcomers }) => ({
+      expected.map(({ publicationId, winnerTeam, risers, newcomers }) => ({
         publicationId,
         winnerTeam,
-        tierChangeCount,
         risers,
         newcomers,
       })),

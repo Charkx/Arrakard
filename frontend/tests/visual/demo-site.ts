@@ -335,19 +335,16 @@ const AUTUMN_RECAPS = [
     risers: ['Écume', 'Misaine', 'Hauban', 'Boussole', 'Lanterne', 'Balise'].map((name, i) =>
       aDemoRiser(name, 79 - i, 88 - i * 2),
     ),
-    tierChangeCount: 5,
   }),
   aRecap({
     publicationId: 'r-automne-2',
     publishedAt: '2026-10-18T22:30:00.000Z',
     risers: [aDemoRiser('Balise', 70, 73)],
-    tierChangeCount: 0,
   }),
   aRecap({
     publicationId: 'r-automne-1',
     publishedAt: '2026-10-11T22:30:00.000Z',
     risers: [],
-    tierChangeCount: 0,
     newcomerCount: 2,
     newcomers: demoNewcomers(['Balise', 70], ['Grappin', 68]),
   }),
@@ -358,7 +355,6 @@ const FIRST_NIGHT_RECAP = aHomeRecap({
   publicationId: 'r-premiere',
   editionId: 'e-premiere',
   risers: [],
-  tierChangeCount: 0,
   newcomerCount: 24,
   newcomers: demoNewcomers(
     ['Hauban', 91],
@@ -1461,7 +1457,6 @@ const HOME_INHOUSE = aHeader({
 /** Le dernier récap : six joueurs montent, l'accueil en montre cinq. */
 const HOME_RECAP = aHomeRecap({
   eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
-  tierChangeCount: 9,
   newcomerCount: 1,
   newcomers: demoNewcomers(['Grappin', 68]),
   risers: (
@@ -1553,7 +1548,6 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
       final: null,
       eventMvp: null,
       eventMvpRole: null,
-      tierChangeCount: 1,
       newcomerCount: 0,
       newcomers: [],
       risers: HOME_RECAP.risers.slice(0, 2),

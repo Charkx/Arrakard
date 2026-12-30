@@ -734,7 +734,6 @@ describe('lire le dernier récap pour l’accueil', () => {
       final: { winner: 'Demacia', loser: 'Targon', wins: 2, losses: 1 },
       eventMvp: { playerId: 'p-1', nickname: 'Hauban' },
       eventMvpRole: 'JGL',
-      tierChangeCount: 3,
       newcomerCount: 1,
     });
     expect(last?.risers.map((r) => r.playerId)).toEqual(['p-a', 'p-b']);
