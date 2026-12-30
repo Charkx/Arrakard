@@ -1,7 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
-// Un port à part : `pnpm dev` peut rester ouvert.
-const PORT = 5210;
+// Un port à part : `pnpm dev` peut rester ouvert. Deux copies de travail en même temps : un port
+// chacune, sinon l'une teste le site de l'autre.
+const PORT = Number(process.env.SCREENS_PORT ?? 5210);
 const SITE = `http://127.0.0.1:${PORT}`;
 
 /** Les captures des pages et le défilement, sur des données inventées : `pnpm screens`. */
