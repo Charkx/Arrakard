@@ -114,6 +114,37 @@ describe('la carte collector', () => {
     expect(name.title).toBe(nickname);
   });
 
+  const badgesOf = (container: HTMLElement) =>
+    [...container.querySelectorAll('.pch-badge')].map((badge) => badge.textContent);
+  const BADGES = [
+    { kind: 'champion', count: 1 },
+    { kind: 'flawless', count: 5 },
+    { kind: 'lan', count: 1 },
+  ] as const;
+
+  it('la grande carte nomme ses badges, à la couleur de leur rareté, et dit combien de fois', () => {
+    const { container } = renderCard({ badges: BADGES, animated: true });
+
+    expect(badgesOf(container)).toEqual(['Champion', 'Sans Faille ×5', 'En LAN']);
+    expect([...container.querySelectorAll('.pch-badge .ak-badge')].map((b) => b.className)).toEqual(
+      ['ak-badge ak-badge--legendary', 'ak-badge ak-badge--epic', 'ak-badge ak-badge--rare'],
+    );
+  });
+
+  it('une petite carte montre les icônes ; leur nom se lit au survol et au lecteur d’écran', () => {
+    const { container } = renderCard({ badges: BADGES });
+
+    expect(container.querySelector('.pch-badge-name')).toBeNull();
+    expect(badgesOf(container)).toEqual(['Champion', 'Sans Faille ×5', 'En LAN']);
+    expect(container.querySelector<HTMLElement>('.pch-badge')?.title).toBe('Champion');
+  });
+
+  it.each([[[]], [undefined]])('sans badge, ne laisse pas de place vide', (badges) => {
+    const { container } = renderCard({ badges });
+
+    expect(container.querySelector('.pch-badges')).toBeNull();
+  });
+
   it('sans équipe, porte le nom d’Arrakis', () => {
     renderCard({ team: null });
 

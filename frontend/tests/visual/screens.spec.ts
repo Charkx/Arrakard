@@ -823,6 +823,40 @@ for (const [name, address, account] of [
   });
 }
 
+/** Les trophées (#286) : les deux listes dépliées, à comparer à `joueur-mousse-carriere`. */
+for (const { width, folder } of [
+  { width: 1320, folder: 'desktop' },
+  { width: 390, folder: 'mobile' },
+  { width: 320, folder: 'etroit' },
+]) {
+  test(`en ${width} px, les trophées se déplient au clavier et tout tient`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-lanterne?tab=trophies');
+    for (const title of ['D’où viennent ces badges', 'badges encore à gagner']) {
+      const fold = page.locator('.pp-more > summary', { hasText: title });
+      expect((await fold.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await fold.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.pp-more[open]', { hasText: title })).toBeVisible();
+    }
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+
+    await page.screenshot({
+      path: `screens/${folder}/profil-trophees-deplies.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    expect(await page.locator('.pp-how h3, .pp-origins a').evaluateAll(brokenTexts)).toEqual([]);
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+}
+
 /** Personnaliser sa carte (#110) : la carte de tous, le panneau, puis chaque fond avec le plus long titre. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
@@ -864,7 +898,7 @@ for (const { width, folder } of [
     await expect(panel.getByText(/^Ta photo est retirée/)).toBeVisible();
     await capture('personnaliser-photo-retiree');
     for (const target of await panel
-      .locator('.reg-role, .reg-button, summary, input[type=text]')
+      .locator('.reg-role, .cc-badge, .reg-button, summary, input[type=text]')
       .all()) {
       expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
@@ -931,7 +965,7 @@ for (const { width, folder } of [
   for (const [account, message] of [
     ['fanal-panne', /n’ont pas pu être chargés/],
     ['fanal-expire', /Ta connexion a expiré/],
-    ['fanal-refus', /ne permet plus ce titre ou ce fond/],
+    ['fanal-refus', /ne permet plus ce titre, ce fond ou ces badges/],
   ] as const) {
     test(`en ${width} px, le panneau « ${account} » dit ce qui ne va pas et tient`, async ({
       page,
@@ -1002,6 +1036,7 @@ for (const { width, folder } of [
     'elite-sans-photo',
     'sans-equipe',
     'noms-longs',
+    'fond-badges-longs',
   ]) {
     test(`en ${width} px, la carte « ${state} » s’affiche sans déborder`, async ({
       page,
@@ -1026,6 +1061,14 @@ for (const { width, folder } of [
           .map((element) => element.outerHTML.slice(0, 80));
       });
       expect(outside).toEqual([]);
+      const [badges, panel] = [
+        await card.locator('.pch-badges').boundingBox(),
+        await card.locator('.pch-statpanel').boundingBox(),
+      ];
+      if (badges === null || panel === null) throw new Error('Les badges ou les notes manquent.');
+      expect(badges.y + badges.height, 'Les badges touchent les notes').toBeLessThanOrEqual(
+        panel.y,
+      );
       const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
       expect(await accessibilityProblems(page), 'Accessibilité').toEqual([]);
@@ -1661,7 +1704,7 @@ for (const [tab, texts] of [
   ['timeline', '.pp-step'],
   ['matches', '.pp-champion-name'],
   ['statistics', '.pp-champion-name'],
-  ['trophies', '.pp-badge-name, .pp-origins a'],
+  ['trophies', '.pp-badges b'],
 ] as const) {
   test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un nom`, async ({
     page,

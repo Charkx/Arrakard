@@ -1,6 +1,7 @@
 import {
   explainRating,
   tierOf,
+  type CardBackground,
   type Career,
   type LiveStream,
   type Role,
@@ -10,7 +11,7 @@ import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
 import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
 import { NO_LOOK } from '#src/features/player/customization.ts';
-import type { PlayerProfile } from '#src/features/player/player.ts';
+import type { BadgeWinView, PlayerProfile } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
 import {
@@ -532,8 +533,21 @@ const BADGES = [
       editionId: `e-old-${String(month)}`,
       editionName: `IH des Embruns #${String(month)}`,
       editionDate: `2026-0${String(month)}-14`,
+      seasonId: 's-2',
     }),
   ),
+];
+
+/** Trois badges aux noms les plus longs, gagnés plusieurs fois : le pire cas sous une carte. */
+const LONG_BADGES = [
+  aBadge({ ...HARBOUR_NIGHT, kind: 'tripleCrown', count: 12 }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'marathoner', count: 12 }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'matchMvp', count: 12 }),
+];
+/** Un joueur d'une seule soirée. */
+const FIRST_NIGHT_BADGES = [
+  aBadge({ ...HARBOUR_NIGHT, kind: 'marathoner' }),
+  aBadge({ ...HARBOUR_NIGHT, kind: 'attendee' }),
 ];
 
 /** Les cartes de la saison ; l'équipe de Zaun n'en a pas. */
@@ -708,13 +722,24 @@ const SHEET = aCommentatorSheet({
 const withoutCards = (tag: string) =>
   sheetStarters(tag).map((starter) => ({ ...starter, card: null, performances: [], eventMvps: 0 }));
 
+/** Ce que montrent les petites cartes : jusqu'à trois badges. */
+const ON_CARD: CardDetails['badges'] = [
+  { kind: 'champion', count: 1 },
+  { kind: 'flawless', count: 2 },
+  { kind: 'attendee', count: 2 },
+];
+
 /** Les cartes des dix joueurs : l'allure que leur palier permet (ADR 0055), ou aucune. */
 const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
   // Élite sans fond choisi : sa photo remplit la carte.
-  'p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], title: 'shadowblade' },
+  'p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], title: 'shadowblade', badges: ON_CARD },
   // Comme sur son profil : trois champions, et aucun choix.
-  'p-lanterne': { champions: LANTERNE.season?.topChampions ?? [] },
-  'p-PHA-2': { champions: ['Ahri', 'Syndra', 'Orianna'], title: 'architect' },
+  'p-lanterne': { champions: LANTERNE.season?.topChampions ?? [], badges: ON_CARD },
+  'p-PHA-2': {
+    champions: ['Ahri', 'Syndra', 'Orianna'],
+    title: 'architect',
+    badges: ON_CARD.slice(1),
+  },
   'p-PHA-3': { champions: ['Ashe', 'Jinx'], title: 'kingmaker' },
   // Ni champion ni choix : la carte reste propre.
   'p-PHA-4': { champions: [] },
@@ -742,7 +767,16 @@ const DEMO_PHOTOS: Readonly<Record<string, string>> = {
 const aCardState = (
   name: string,
   rating: number,
-  { games = 23, ...profile }: Partial<PlayerProfile> & { readonly games?: number } = {},
+  {
+    games = 23,
+    badges = BADGES,
+    background = null,
+    ...profile
+  }: Partial<PlayerProfile> & {
+    readonly games?: number;
+    readonly badges?: readonly BadgeWinView[];
+    readonly background?: CardBackground | null;
+  } = {},
 ) => {
   const season = LANTERNE.season && { ...LANTERNE.season, rating, tier: tierOf(rating), games };
   const shown = aProfile({
@@ -752,9 +786,14 @@ const aCardState = (
     season,
     ...profile,
   });
-  const look = { title: 'vanguard' as const, background: null };
-  const customization = { look, mainRiotId: null, career: aDemoCareer(shown) };
-  return { [shown.playerId]: { profile: shown, matches: [], customization } };
+  const look = { title: 'vanguard' as const, background };
+  const customization = {
+    look,
+    chosenBadges: [],
+    mainRiotId: null,
+    career: aDemoCareer(shown),
+  };
+  return { [shown.playerId]: { profile: shown, matches: [], customization, badges } };
 };
 const CARD_STATES: SiteData['players'] = {
   ...aCardState('bronze', 64),
@@ -762,13 +801,21 @@ const CARD_STATES: SiteData['players'] = {
   ...aCardState('or', 84),
   ...aCardState('elite-photo-claire', 95),
   ...aCardState('elite-sans-photo', 95),
-  ...aCardState('sans-equipe', 74, { teamTag: null, teamName: null, teamColor: null, games: 1 }),
+  ...aCardState('sans-equipe', 74, {
+    teamTag: null,
+    teamName: null,
+    teamColor: null,
+    games: 1,
+    badges: FIRST_NIGHT_BADGES,
+  }),
   ...aCardState('noms-longs', 84, {
     nickname: 'Apprentitimonierdugrandlarge',
     teamTag: 'GGL',
     teamName: 'Les Gardiens du Grand Large',
     seasonName: 'Saison des grandes marées d’automne',
+    badges: LONG_BADGES,
   }),
+  ...aCardState('fond-badges-longs', 95, { background: 'desert', badges: LONG_BADGES }),
 };
 
 export const DEMO_SITE: SiteData = {
@@ -869,9 +916,9 @@ export const DEMO_SITE: SiteData = {
     ]),
   },
   // La révélation n'en a aucun : sa carte reste propre.
-  albumCardChampions: {
-    's-3/p-PHA-0': ['Ornn', 'Garen', 'Gnar'],
-    's-3/p-lanterne': ['Thresh', 'Leona'],
+  seasonCardDetails: {
+    's-3/p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], badges: ON_CARD },
+    's-3/p-lanterne': { champions: ['Thresh', 'Leona'], badges: ON_CARD },
   },
   reviews: {
     's-3/p-lanterne': {
@@ -977,9 +1024,11 @@ export const DEMO_SITE: SiteData = {
       matches: LANTERNE_MATCHES,
       customization: {
         look: { title: 'shadowblade', background: 'void' },
+        chosenBadges: ['champion', 'unbeaten', 'lan'],
         mainRiotId: 'Fanal du Ponant#EUW',
         career: aDemoCareer(FANAL),
       },
+      badges: BADGES,
     },
     'p-embrun': {
       profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', season: null }),
@@ -991,7 +1040,13 @@ export const DEMO_SITE: SiteData = {
     'p-mousse': {
       profile: MOUSSE,
       matches: LANTERNE_MATCHES,
-      customization: { look: NO_LOOK, mainRiotId: null, career: aDemoCareer(MOUSSE) },
+      customization: {
+        look: NO_LOOK,
+        chosenBadges: [],
+        mainRiotId: null,
+        career: aDemoCareer(MOUSSE),
+      },
+      badges: FIRST_NIGHT_BADGES,
     },
     // Ce que montre un profil entre deux saisons.
     'p-vigie': {

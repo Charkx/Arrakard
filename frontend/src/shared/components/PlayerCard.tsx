@@ -1,8 +1,9 @@
-import type { CardBackground, CardTitle, Role, Tier } from '@arrakis/backend/domain';
+import type { CardBackground, CardBadge, CardTitle, Role, Tier } from '@arrakis/backend/domain';
 import { useEffect, useRef, useState } from 'react';
 import { championIconUrl } from '../champions.ts';
 import type { TextKey } from '../i18n/dictionary.ts';
 import { useI18n } from '../i18n/i18n.tsx';
+import { BadgeIcon } from '../identity/BadgeIcon.tsx';
 import { useShownPhoto } from '../identity/player-photos.ts';
 import { RoleIcon } from '../identity/RoleIcon.tsx';
 import type { CardTeam } from '../identity/team-colors.ts';
@@ -11,7 +12,7 @@ import { TeamCrest } from '../identity/TeamCrest.tsx';
 /**
  * Carte de collection d'un joueur, reprise de la v1 (PlayerCardHero) : même cadre et même fond
  * par palier, photo en plein cadre pour un Élite (ADR 0072), mêmes effets et même inclinaison sur
- * la grande carte. Le titre et le fond sont choisis par le joueur (ADR 0055).
+ * la grande carte. Le titre, le fond et les badges sont choisis par le joueur (ADR 0055 et 0078).
  */
 export interface PlayerCardProps {
   /** De quoi trouver sa photo. */
@@ -31,6 +32,8 @@ export interface PlayerCardProps {
   readonly games: number;
   /** Les champions les plus joués, trois au plus. Absents tant qu'ils ne sont pas lus. */
   readonly champions?: readonly string[];
+  /** Ses badges, trois au plus, du plus rare au plus commun (ADR 0078). Absents : pas lus. */
+  readonly badges?: readonly CardBadge[] | undefined;
   readonly title?: CardTitle | null;
   /** Le fond choisi ; sans lui, celui du palier. Il passe devant la photo en plein cadre (ADR 0077). */
   readonly background?: CardBackground | null;
@@ -41,7 +44,10 @@ export interface PlayerCardProps {
 }
 
 /** Ce qu'une carte montre au-delà de sa note, lu à part de la page. */
-export type CardDetails = Pick<PlayerCardProps, 'champions' | 'title' | 'background'>;
+export type CardDetails = Pick<PlayerCardProps, 'champions' | 'title' | 'background' | 'badges'>;
+
+/** La même chose pour une saison donnée : ni titre ni fond, qui sont des choix d'aujourd'hui. */
+export type SeasonCardDetails = Pick<CardDetails, 'champions' | 'badges'>;
 
 /** Nom de palier dans le style de la carte (libellés de la v1). */
 const RANK: Record<Tier, string> = {
@@ -75,6 +81,30 @@ function ChampionIcon({ name }: { readonly name: string }) {
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Ses badges : nommés sur la grande carte ; sur une petite, le nom se lit au survol. */
+function CardBadges({
+  badges,
+  named,
+}: {
+  readonly badges: readonly CardBadge[];
+  readonly named: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="pch-badges">
+      {badges.map(({ kind, count }) => {
+        const name = `${t(`badge.${kind}`)}${count > 1 ? ` ×${String(count)}` : ''}`;
+        return (
+          <div key={kind} className="pch-badge" title={name}>
+            <BadgeIcon kind={kind} />
+            <span className={named ? 'pch-badge-name' : 'sr-only'}>{name}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -129,7 +159,7 @@ export function PlayerCard(props: PlayerCardProps) {
     t(plural.select(n) === 'one' ? singular : several, { n });
   const sceneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const { scale = 1, champions, animated = false } = props;
+  const { scale = 1, champions, badges = [], animated = false } = props;
   const team = props.team ?? NO_TEAM;
   const background = props.background ?? undefined;
   const { photo, onPhotoError } = useShownPhoto(props.playerId);
@@ -298,6 +328,7 @@ export function PlayerCard(props: PlayerCardProps) {
                     </div>
                   </div>
                   {props.title && <div className="pch-title">{t(`card.title.${props.title}`)}</div>}
+                  {badges.length > 0 && <CardBadges badges={badges} named={animated} />}
                 </div>
 
                 <div className="pch-statpanel">

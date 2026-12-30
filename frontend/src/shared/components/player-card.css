@@ -220,7 +220,7 @@
 }
 /* ── Fonds au choix (ADR 0055) ── repris de la v1, en dégradés. Leurs couleurs sont
    opaques et sombres : `styles.test.ts` vérifie que le texte reste lisible sur la plus
-   claire. Un voile sous le palier, le titre et les chiffres garde leur contraste. */
+   claire. Un voile sous le palier, le titre, les badges et les chiffres garde leur contraste. */
 .pch-frame[data-background='desert'] .pch-bg {
   background: linear-gradient(160deg, #52340f 0, #35200c 46%, #150d06 100%);
 }
@@ -248,6 +248,10 @@
 }
 .pch-frame[data-background] .pch-title {
   padding: 3px 12px;
+  background: color-mix(in srgb, var(--bg2) 60%, transparent);
+}
+.pch-frame[data-background] .pch-badge-name {
+  padding: 0 4px;
   background: color-mix(in srgb, var(--bg2) 60%, transparent);
 }
 .pch-frame[data-background] .pch-statpanel {
@@ -877,6 +881,34 @@
   text-transform: uppercase;
   overflow-wrap: anywhere;
   color: var(--card-tier-light);
+}
+
+/* Une petite carte ne nomme pas ses badges : leurs icônes prennent la place. */
+.pch-badges {
+  --badge-size: 50px;
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+}
+.pch-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+/* Sous un titre, un badge au nom sur deux lignes tient tout juste au-dessus des notes. */
+.pch-title + .pch-badges {
+  margin-top: -6px;
+}
+.pch-badge:has(.pch-badge-name) {
+  --badge-size: 40px;
+  width: 84px;
+}
+.pch-badge-name {
+  font: 700 10px / 1.2 var(--font-sans);
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: color-mix(in srgb, var(--card-tier-light) 84%, #fff);
 }
 
 /* Bloc central : OVR + PP + rail regroupés avec le titre,

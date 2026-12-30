@@ -1,5 +1,5 @@
 import { useCardDetails } from '../../data/use-card-details.ts';
-import { useSeasonCardChampions } from '../../data/use-season-card-champions.ts';
+import { useSeasonCardDetails } from '../../data/use-season-card-details.ts';
 import type { CardDetails } from '../../shared/components/PlayerCard.tsx';
 import type { EditionHeader } from './edition.ts';
 
@@ -17,6 +17,6 @@ export function useEditionCardDetails(
   const isPast = seasonClosed && seasonId !== null;
   // Sans joueur, une lecture ne demande rien au serveur.
   const today = useCardDetails(isPast ? [] : playerIds);
-  const then = useSeasonCardChampions(seasonId ?? '', isPast ? playerIds : []);
+  const then = useSeasonCardDetails(seasonId ?? '', isPast ? playerIds : []);
   return isPast ? then : (playerId) => today.get(playerId);
 }

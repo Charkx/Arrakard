@@ -272,10 +272,10 @@ describe('les champions des cartes de l’album', () => {
   it('sont ceux de la saison close, pas ceux d’aujourd’hui', async () => {
     openSite('/album', {
       album,
-      albumCardChampions: {
-        's-2/p-1': ['Ornn', 'Gnar', 'Ashe'],
-        's-2/p-2': ['Lux'],
-        's-3/p-1': ['Zyra'],
+      seasonCardDetails: {
+        's-2/p-1': { champions: ['Ornn', 'Gnar', 'Ashe'] },
+        's-2/p-2': { champions: ['Lux'] },
+        's-3/p-1': { champions: ['Zyra'] },
       },
     });
 
@@ -290,7 +290,7 @@ describe('les champions des cartes de l’album', () => {
   it('viennent sans le titre ni le fond que le joueur a choisis aujourd’hui', async () => {
     openSite('/album', {
       album,
-      albumCardChampions: { 's-2/p-1': ['Ornn'] },
+      seasonCardDetails: { 's-2/p-1': { champions: ['Ornn'] } },
       cardDetails: { 'p-1': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
     });
 
@@ -323,7 +323,7 @@ describe('les champions des cartes de l’album', () => {
   });
 
   it('manquent sans bruit quand leur lecture échoue', async () => {
-    openSite('/album', { album, albumCardChampions: 'fails' });
+    openSite('/album', { album, seasonCardDetails: 'fails' });
 
     const card = await cardOf('Champion de la saison');
     await settled();
@@ -391,7 +391,10 @@ describe('le bilan de saison du joueur connecté', () => {
 
   it('montre sur sa carte les champions de la saison, sans titre ni fond', async () => {
     openReview({
-      albumCardChampions: { 's-2/p-9': ['Ornn', 'Gnar'], 's-3/p-9': ['Zyra'] },
+      seasonCardDetails: {
+        's-2/p-9': { champions: ['Ornn', 'Gnar'] },
+        's-3/p-9': { champions: ['Zyra'] },
+      },
       cardDetails: { 'p-9': { champions: ['Zyra'], title: 'rookie', background: 'void' } },
     });
 
@@ -403,7 +406,7 @@ describe('le bilan de saison du joueur connecté', () => {
   });
 
   it('garde sa carte et son bilan quand les champions ne se lisent pas', async () => {
-    openReview({ albumCardChampions: 'fails' });
+    openReview({ seasonCardDetails: 'fails' });
 
     const block = await review();
     await settled();

@@ -1,9 +1,11 @@
-import { cardChampions, championName } from '@arrakis/backend/domain';
+import { cardChampions, championName, shownBadges } from '@arrakis/backend/domain';
 import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '../../features/album/album.ts';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { GalleryData } from '../../features/gallery/gallery.ts';
 import type { LeaderboardData } from '../../features/leaderboard/leaderboard.ts';
+import type { SeasonCardDetails } from '../../shared/components/PlayerCard.tsx';
 import { organizationId } from './common/api.ts';
+import { loadBadgeWins } from './common/badges.ts';
 import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries, toEntry, type LeaderboardViewRow } from './common/leaderboard.ts';
 import { loadRewards } from './common/season-rewards.ts';
@@ -121,30 +123,44 @@ const toAlbumSeason = (row: SeasonRow): AlbumSeason => ({
 });
 
 /**
- * Les champions les plus joués de ces joueurs dans une saison, close ou non : comptés à chaque
- * lecture sur ses matchs publiés, donc à jour après une correction.
+ * Les champions les plus joués et les badges les plus rares de ces joueurs dans une saison, close
+ * ou non : comptés à chaque lecture sur les matchs publiés, donc à jour après une correction.
  */
-export async function loadAlbumCardChampions(
+export async function loadSeasonCardDetails(
   client: PostgrestClient,
   seasonId: string,
   playerIds: readonly string[],
-): Promise<ReadonlyMap<string, readonly string[]>> {
+): Promise<ReadonlyMap<string, SeasonCardDetails>> {
   if (playerIds.length === 0) return new Map();
-  const played = await client
-    .from('player_matches_view')
-    .select('player_id, champion, result, kills, deaths, assists')
-    .eq('season_id', seasonId)
-    .in('player_id', playerIds)
-    .overrideTypes<
-      (Pick<PlayerMatchViewRow, 'champion' | 'result' | 'kills' | 'deaths' | 'assists'> & {
-        player_id: string;
-      })[],
-      { merge: false }
-    >();
+  const [played, badges] = await Promise.all([
+    client
+      .from('player_matches_view')
+      .select('player_id, champion, result, kills, deaths, assists')
+      .eq('season_id', seasonId)
+      .in('player_id', playerIds)
+      .overrideTypes<
+        (Pick<PlayerMatchViewRow, 'champion' | 'result' | 'kills' | 'deaths' | 'assists'> & {
+          player_id: string;
+        })[],
+        { merge: false }
+      >(),
+    Promise.all(playerIds.map((id) => loadBadgeWins(client, id))),
+  ]);
   if (played.error) throw played.error;
   const rows = played.data.map((row) => ({ ...row, champion: championName(row.champion) }));
   const byPlayer = Map.groupBy(rows, (row) => row.player_id);
-  return new Map(playerIds.map((id) => [id, cardChampions(byPlayer.get(id) ?? [])]));
+  return new Map(
+    playerIds.map((id, i) => {
+      const wins = badges[i];
+      return [
+        id,
+        {
+          champions: cardChampions(byPlayer.get(id) ?? []),
+          ...(wins && { badges: shownBadges(wins, seasonId) }),
+        },
+      ];
+    }),
+  );
 }
 
 /** Une ligne de la table `season_reviews` (migration 20261226120000_season_reviews.sql). */
