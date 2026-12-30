@@ -134,11 +134,13 @@ describe('la bannière d’un joueur', () => {
 
   it('montre derrière lui le champion qu’il joue le plus dans ce qu’elle raconte', async () => {
     await open();
-    expect(document.querySelector('.pp-backdrop img')?.getAttribute('src')).toContain('Vi_0');
+    expect(document.querySelector('.ak-page-backdrop img')?.getAttribute('src')).toContain('Vi_0');
 
     cleanup();
     await open('?season=s-1');
-    expect(document.querySelector('.pp-backdrop img')?.getAttribute('src')).toContain('Zyra_0');
+    expect(document.querySelector('.ak-page-backdrop img')?.getAttribute('src')).toContain(
+      'Zyra_0',
+    );
   });
 });
 

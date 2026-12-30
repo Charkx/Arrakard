@@ -1,6 +1,7 @@
 import { computeTotals, mostPlayedChampions } from '@arrakis/backend/domain';
 import { type CSSProperties, type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PageBackdrop } from '../../shared/banner/PageBackdrop.tsx';
 import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { BADGE_SHAPES } from '../../shared/identity/badge-shapes.tsx';
@@ -39,8 +40,8 @@ const GAMES_FOR_WINRATE = 5;
 export function WaitingBanner() {
   const { t } = useI18n();
   return (
-    <header className="pp-banner">
-      <Backdrop champion={null} />
+    <header className="ak-page-banner pp-banner">
+      <PageBackdrop />
       <Trail parent={{ to: '/players', label: t('nav.players') }} current={t('profile.title')} />
       <div className="pp-banner-main">
         <PlayerAvatar playerId={null} nickname="" tier={null} />
@@ -86,7 +87,7 @@ export function Banner({
 
   return (
     <header
-      className={isBrief ? 'pp-banner pp-banner--brief' : 'pp-banner'}
+      className={`ak-page-banner pp-banner ${isBrief ? 'pp-banner--brief' : ''}`}
       style={
         profile.teamColor === null
           ? undefined
@@ -132,9 +133,9 @@ export function Banner({
 /** Le ciel étoilé de la charte (ADR 0076), et le champion qu'il joue le plus. Un décor. */
 function Backdrop({ champion }: { readonly champion: string | null }) {
   return (
-    <div className="pp-backdrop ak-sky" aria-hidden="true">
+    <PageBackdrop>
       {champion !== null && <ChampionSplash key={champion} champion={champion} loading="eager" />}
-    </div>
+    </PageBackdrop>
   );
 }
 
