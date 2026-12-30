@@ -48,7 +48,10 @@ qu'un usage personnel. Et son violet est plus sombre que celui des boutons du si
   boutons violets.
 - Entre 600 et 1023 px, l'en-tête ne montre que le blason : à 768 px, le pseudo du compte a autant
   de place que sur ordinateur. Sur téléphone, le nom rétrécit s'il manque de place.
-- Le bouton « S'inscrire » reste lavande jusqu'au composant de bouton, seconde partie de #284.
+- Un seul bouton pour tout le site, `Button`, dans `frontend/src/shared/components/`, à la forme de
+  la maquette. Trois variantes : principal (violet), discret (fond surélevé), texte. « S'inscrire »,
+  lavande jusque-là, est violet. Restent à part les boutons Twitch, à la couleur de Twitch, et
+  « Aller au contenu », en lavande pour se voir par-dessus l'en-tête.
 - Le ciel étoilé derrière les bannières viendra avec leurs pages (#290, #291, #292 et #295), sur le
   site comme dans la maquette.
 - Dans la maquette, l'écu de la carte d'un joueur sans équipe montre le « A » sur un bleu nuit,
