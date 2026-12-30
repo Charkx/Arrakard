@@ -75,6 +75,19 @@ describe('la comparaison de deux joueurs', () => {
     });
   });
 
+  it('arrondit le KDA une seule fois, depuis sa valeur exacte', () => {
+    const withKda = (kills: number, deaths: number) =>
+      aPlayer({ games: [aGame({ kills, deaths, assists: 0 })] });
+
+    // 17/11 = 1,545… et 54/35 = 1,542… ; 113/26 = 4,346…
+    expect(lineOf('kda', withKda(17, 11), withKda(54, 35))).toEqual({
+      kind: 'kda',
+      values: [1.5, 1.5],
+      ahead: null,
+    });
+    expect(lineOf('kda', withKda(113, 26), withKda(17, 11))?.values).toEqual([4.3, 1.5]);
+  });
+
   it('arrondit les moyennes par partie au dixième', () => {
     const player = aPlayer({
       games: [
@@ -88,16 +101,28 @@ describe('la comparaison de deux joueurs', () => {
     expect(lineOf('assistsPerGame', player, player)?.values).toEqual([0.7, 0.7]);
   });
 
-  it('ne met personne devant sur la note si l’un des deux n’en a pas', () => {
-    const { lines, linesAhead } = comparePlayers([aPlayer({ rating: null }), aPlayer()]);
+  it('ne met personne devant sur la note si l’un des deux n’en a pas, dans les deux sens', () => {
+    const unrated = aPlayer({ rating: null });
 
-    expect(lines.slice(0, 4)).toEqual([
+    const unratedFirst = comparePlayers([unrated, aPlayer()]);
+    const unratedSecond = comparePlayers([aPlayer(), unrated]);
+
+    expect(unratedFirst.lines.slice(0, 4)).toEqual([
       { kind: 'rating', values: [null, 80], ahead: null },
       { kind: 'impact', values: [null, 80], ahead: null },
       { kind: 'consistency', values: [null, 80], ahead: null },
       { kind: 'clutch', values: [null, 80], ahead: null },
     ]);
-    expect(linesAhead).toEqual([0, 0]);
+    expect(unratedSecond.lines.slice(0, 4)).toEqual([
+      { kind: 'rating', values: [80, null], ahead: null },
+      { kind: 'impact', values: [80, null], ahead: null },
+      { kind: 'consistency', values: [80, null], ahead: null },
+      { kind: 'clutch', values: [80, null], ahead: null },
+    ]);
+    expect([unratedFirst.linesAhead, unratedSecond.linesAhead]).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
   });
 
   it('ne donne ni winrate ni moyenne à un joueur sans partie, mais compte ses titres', () => {
@@ -110,6 +135,19 @@ describe('la comparaison de deux joueurs', () => {
       { kind: 'assistsPerGame', values: [null, 1], ahead: null },
       { kind: 'games', values: [0, 1], ahead: 1 },
       { kind: 'titles', values: [1, 0], ahead: 0 },
+    ]);
+  });
+
+  it('laisse vides les mêmes chiffres quand c’est le second qui n’a pas joué', () => {
+    const visitor = aPlayer({ rating: null, games: [], titles: 1 });
+
+    expect(comparePlayers([aPlayer(), visitor]).lines.slice(4)).toEqual([
+      { kind: 'winrate', values: [100, null], ahead: null },
+      { kind: 'kda', values: [2, null], ahead: null },
+      { kind: 'killsPerGame', values: [1, null], ahead: null },
+      { kind: 'assistsPerGame', values: [1, null], ahead: null },
+      { kind: 'games', values: [1, 0], ahead: 0 },
+      { kind: 'titles', values: [0, 1], ahead: 1 },
     ]);
   });
 });

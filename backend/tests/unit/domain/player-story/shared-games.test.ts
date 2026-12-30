@@ -13,17 +13,24 @@ describe('les parties communes de deux joueurs', () => {
     expect(sharedGames(lines, ['vigie', 'mousse']).against).toEqual({ games: 3, wins: [2, 1] });
   });
 
-  it('ensemble, donnent leur bilan commun, sans compter comme un duel', () => {
+  it('ensemble, donnent leur bilan commun', () => {
     const lines = [
       ...aLineup('m1', ['vigie', 'hauban'], ['mousse', 'tangon']),
       ...aLineup('m2', ['mousse', 'tangon'], ['vigie', 'hauban']),
       ...aLineup('m3', ['vigie', 'hauban'], ['mousse', 'tangon']),
     ];
 
-    expect(sharedGames(lines, ['vigie', 'hauban'])).toEqual({
-      against: { games: 0, wins: [0, 0] },
-      together: { games: 3, wins: 2, losses: 1 },
+    expect(sharedGames(lines, ['vigie', 'hauban']).together).toEqual({
+      games: 3,
+      wins: 2,
+      losses: 1,
     });
+  });
+
+  it('dans la même équipe, ne comptent pas l’un contre l’autre', () => {
+    const lines = aLineup('m1', ['vigie', 'hauban'], ['mousse', 'tangon']);
+
+    expect(sharedGames(lines, ['vigie', 'hauban']).against).toEqual({ games: 0, wins: [0, 0] });
   });
 
   it('l’un contre l’autre, comptent même s’ils ne jouaient pas au même rôle', () => {

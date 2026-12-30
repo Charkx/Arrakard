@@ -1,5 +1,5 @@
 import type { RatingResult } from '../rating/rating.ts';
-import { computeTotals, type ResultLine } from '../stats/stats.ts';
+import { computeTotals, exactKda, type ResultLine } from '../stats/stats.ts';
 
 /** Un joueur à comparer (ADR 0085). */
 export interface ComparedPlayer {
@@ -84,7 +84,7 @@ function figuresOf({
     consistency: rating?.consistency ?? null,
     clutch: rating?.clutch ?? null,
     winrate: ifPlayed(totals.winrate),
-    kda: ifPlayed(toTenth(totals.kda)),
+    kda: ifPlayed(toTenth(exactKda(totals))),
     killsPerGame: ifPlayed(toTenth(totals.kills / totals.games)),
     assistsPerGame: ifPlayed(toTenth(totals.assists / totals.games)),
     games: totals.games,
