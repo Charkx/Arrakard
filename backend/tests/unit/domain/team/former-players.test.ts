@@ -109,22 +109,39 @@ describe('les anciens joueurs d’une équipe', () => {
     expect(former({ games, performances })).toMatchObject([{ role: 'SUP' }]);
   });
 
-  it('se suivent du dernier à avoir joué au premier, puis du plus de parties au moins', () => {
+  it('se suivent du dernier à avoir joué au premier, même avec moins de parties', () => {
     const games = [
       aGame('m1', { editionId: 'e1', editionDate: '2025-03-01', matchNumber: 1 }),
       aGame('m2', { editionId: 'e1', editionDate: '2025-03-01', matchNumber: 2 }),
-      aGame('m3', { editionId: 'e2', editionDate: '2026-03-01', matchNumber: 1 }),
-      aGame('m4', { editionId: 'e2', editionDate: '2026-03-01', matchNumber: 2 }),
+      aGame('m3', { editionId: 'e2', editionDate: '2026-03-01' }),
     ];
+    const performances = [aLine('m1', 'ancien'), aLine('m2', 'ancien'), aLine('m3', 'récent')];
+
+    expect(idsOf({ games, performances })).toEqual(['récent', 'ancien']);
+  });
+
+  it('se suivent, partis après la même édition, du plus de parties au moins', () => {
+    const games = [aGame('m1', { matchNumber: 1 }), aGame('m2', { matchNumber: 2 })];
     const performances = [
-      aLine('m1', 'ancien'),
-      aLine('m2', 'ancien'),
-      aLine('m1', 'fidèle'),
-      aLine('m3', 'fidèle'),
-      aLine('m4', 'passager'),
+      aLine('m2', 'a-passager'),
+      aLine('m1', 'z-fidèle'),
+      aLine('m2', 'z-fidèle'),
     ];
 
-    expect(idsOf({ games, performances })).toEqual(['fidèle', 'passager', 'ancien']);
+    expect(idsOf({ games, performances })).toEqual(['z-fidèle', 'a-passager']);
+  });
+
+  it('ont, entre deux éditions du même jour, le rôle joué dans celle au plus grand identifiant', () => {
+    const games = [
+      aGame('m1', { editionId: 'e1', matchNumber: 9 }),
+      aGame('m2', { editionId: 'e2', matchNumber: 1 }),
+    ];
+    const performances = [
+      aLine('m1', 'parti', { role: 'TOP' }),
+      aLine('m2', 'parti', { role: 'SUP' }),
+    ];
+
+    expect(former({ games, performances })).toMatchObject([{ role: 'SUP' }]);
   });
 
   it('gardent le même ordre quel que soit celui de la lecture', () => {

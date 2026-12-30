@@ -1,6 +1,6 @@
 # 0082 — Les anciens joueurs d'une équipe se déduisent de ses matchs
 
-- **Statut** : Accepté ; complète [0033](0033-transferts-dates-du-jour.md)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) (calcul à la lecture) ; complète [0033](0033-transferts-dates-du-jour.md)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -19,16 +19,22 @@ l'équipe, et qui n'est plus dans son roster. Ses saisons sont celles de ces mat
 `formerPlayers` le calcule quand la page s'ouvre ; rien n'est enregistré.
 
 1. **Le roster d'aujourd'hui, coachs et remplaçants compris, dit qui n'est pas « ancien ».** Un joueur
-   revenu n'est donc plus un ancien joueur.
+   revenu n'est donc plus un ancien joueur. C'est le roster **affiché** : un joueur archivé n'y est pas,
+   même si son passage dure encore. Il est donc un ancien joueur.
 2. **Un seul match suffit**, comme pour « Champion »
    ([ADR 0073](0073-champion-pour-un-tournoi-gagne.md)). La page donne le nombre de parties : on voit
    qui n'a fait que dépanner.
 3. **Hors saison compte aussi** : un tournoi sans saison donne `null` parmi les saisons du joueur.
-4. **Son rôle** est celui qu'il a le plus joué pour cette équipe ; à égalité, le dernier joué.
-5. **L'ordre** : la dernière édition jouée la plus récente d'abord, puis le plus de parties.
+4. **Son rôle** est celui qu'il a le plus joué pour cette équipe ; à égalité, le dernier joué. Un
+   match n'a pas de date : l'ordre suit celle de l'édition, puis à date égale l'identifiant de
+   l'édition, puis le numéro du match.
+5. **L'ordre** : la dernière édition jouée la plus récente d'abord, puis le plus de parties, puis
+   l'identifiant du joueur, pour que la liste ne change pas d'un chargement à l'autre.
 
-Le calcul se fait à la lecture parce qu'aucune commande ni aucune autre page n'en dépend, et que la
-page lit déjà les matchs de l'équipe. Si cela change, il devient une projection, avec la même fonction.
+Le calcul se fait à la lecture, dans le domaine. L'[ADR 0003](0003-faits-et-projections.md) refuse
+qu'une valeur calculée par le navigateur soit enregistrée, ou qu'une règle vive hors du domaine : ici,
+ni l'un ni l'autre. Aucune commande ni aucune autre page n'en dépend, et la page lit déjà les matchs
+de l'équipe. Si cela change, il devient une projection, avec la même fonction.
 
 ## Options écartées
 
@@ -43,4 +49,4 @@ page lit déjà les matchs de l'équipe. Si cela change, il devient une projecti
 - **Un coach ou un remplaçant parti sans avoir joué n'apparaît pas.**
 - Un joueur d'une autre équipe venu dépanner apparaît, même pendant la saison en cours.
 - Une équipe archivée n'a plus de roster : tous ceux qui ont joué pour elle sont ses anciens joueurs.
-- Un joueur archivé y reste, car il a joué ; la page le nommera sans lien.
+- Un joueur archivé est parmi eux s'il a joué ; la page le nommera sans lien.

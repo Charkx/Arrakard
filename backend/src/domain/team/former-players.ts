@@ -21,7 +21,10 @@ export interface FormerPlayerFacts {
     PerformanceFact,
     'matchId' | 'playerId' | 'role' | 'result'
   >[];
-  /** Son roster d'aujourd'hui, coachs et remplaçants compris. */
+  /**
+   * Son roster affiché : coachs et remplaçants compris, mais sans les joueurs archivés, même si leur
+   * passage dure encore. La page les masque du roster : ils sont donc d'anciens joueurs.
+   */
   readonly rosterIds: readonly string[];
 }
 
@@ -69,7 +72,7 @@ export function formerPlayers({
     .map(({ player }) => player);
 }
 
-/** Un match n'a pas de date : il suit son édition, puis son numéro. */
+/** Un match n'a pas de date : il suit son édition (à date égale, son identifiant), puis son numéro. */
 const compareLatestGameFirst = (a: TeamSeasonMatch, b: TeamSeasonMatch): number =>
   compareStrings(b.editionDate, a.editionDate) ||
   compareStrings(b.editionId, a.editionId) ||
