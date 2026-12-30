@@ -190,6 +190,8 @@ export { editionTeams } from './edition/teams.ts';
 export type { EditionTeam } from './edition/teams.ts';
 export { highlights } from './edition/highlights.ts';
 export type { Highlight, HighlightKind } from './edition/highlights.ts';
+export { finalBracket, isLeagueTeam } from './edition/final-bracket.ts';
+export type { BracketCell } from './edition/final-bracket.ts';
 export { nightRecords } from './edition/night-records.ts';
 export type { NightRecord } from './edition/night-records.ts';
 export { bestKdas } from './edition/best-kdas.ts';
