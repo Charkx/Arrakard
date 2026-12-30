@@ -877,7 +877,7 @@ const fr = {
   'admin.teams.restore': 'Restaurer',
   'admin.teams.restoreLabel': 'Restaurer {team}',
   'admin.teams.restoreConfirm':
-    'Restaurer {team} ? Elle revient avec son historique, mais sans ses anciens joueurs : il faudra les y transférer.',
+    'Restaurer {team} ? Elle revient avec son historique, mais avec un roster vide : il faudra y transférer ses joueurs.',
   'admin.teams.restoreYes': 'Oui, restaurer',
   'admin.profiles.nav': 'Profils et Discord →',
   'admin.profiles.title': 'Profils et Discord',
@@ -2247,7 +2247,7 @@ const en: Record<TextKey, string> = {
   'admin.teams.restore': 'Restore',
   'admin.teams.restoreLabel': 'Restore {team}',
   'admin.teams.restoreConfirm':
-    'Restore {team}? It comes back with its history, but without its former players: you will have to transfer them back.',
+    'Restore {team}? It comes back with its history, but with an empty roster: you will have to transfer its players back.',
   'admin.teams.restoreYes': 'Yes, restore it',
   'admin.profiles.nav': 'Profiles and Discord →',
   'admin.profiles.title': 'Profiles and Discord',
