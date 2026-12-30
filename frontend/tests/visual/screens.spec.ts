@@ -110,30 +110,34 @@ const PAGES: readonly {
     shows: 'Les notes n’ont pas pu être chargées.',
   },
   { name: 'edition', address: '/event/e-1', shows: 'Une soirée inventée, pour les captures.' },
-  { name: 'edition-classement', address: '/event/e-1?tab=standings', shows: 'Total' },
-  { name: 'edition-equipes', address: '/event/e-1?tab=teams', shows: 'Zaun' },
-  { name: 'edition-format', address: '/event/e-1?tab=format', shows: 'MVP de soirée' },
-  { name: 'edition-ligue', address: '/event/e-2', shows: 'Journée 4 · à venir' },
-  { name: 'edition-ligue-finie', address: '/event/e-finie', shows: 'L’équipe championne · PHA' },
-  { name: 'edition-ligue-classement', address: '/event/e-finie?tab=standings', shows: 'Total' },
   {
-    name: 'edition-ligue-en-cours-classement',
-    address: '/event/e-2?tab=standings',
-    shows: 'Vent du Sud',
+    name: 'edition-tournoi',
+    address: '/event/e-automne',
+    shows: 'Récap 3 sur 3 · 25 octobre',
   },
+  {
+    name: 'edition-recap-precedent',
+    address: '/event/e-automne?recap=r-automne-1',
+    shows: 'Récap suivant',
+  },
+  {
+    name: 'edition-premiere-soiree',
+    address: '/event/e-premiere',
+    shows: '20 autres joueurs',
+  },
+  { name: 'edition-ligue', address: '/event/e-2', shows: 'Prochains matchs' },
+  { name: 'edition-ligue-finie', address: '/event/e-finie', shows: 'La phase de ligue' },
   { name: 'edition-ligue-neuve', address: '/event/e-ligue-neuve', shows: 'Vent du Sud' },
-  { name: 'edition-ligue-equipes', address: '/event/e-finie?tab=teams', shows: 'Balise' },
-  { name: 'edition-ligue-format', address: '/event/e-finie?tab=format', shows: 'MVP de soirée' },
   { name: 'edition-sans-vainqueur', address: '/event/e-sans-vainqueur', shows: 'Terminée' },
   {
     name: 'edition-hors-saison',
     address: '/event/e-hors-saison',
-    shows: 'L’équipe championne · Demacia',
+    shows: 'l’équipe championne',
   },
   {
     name: 'edition-champion-archive',
     address: '/event/e-champion-archive',
-    shows: 'L’équipe championne · PHA',
+    shows: 'l’équipe championne',
   },
   {
     name: 'edition-cartes-illisibles',
@@ -164,8 +168,6 @@ const PAGES: readonly {
   { name: 'inscription-pleine-visiteur', address: '/event/e-pleine', shows: 'Déjà inscrit ?' },
   { name: 'inscription-jour-j', address: '/event/e-soir', shows: 'Inscrits · 12 / 40' },
   { name: 'edition-externe', address: '/event/e-lan', shows: 'Misaine' },
-  { name: 'recap', address: '/recap/r-1', shows: 'Misaine' },
-  { name: 'recap-premiere-soiree', address: '/recap/r-premiere', shows: 'Matelot-19' },
   { name: 'comment', address: '/how-it-works', shows: 'La formule est publique' },
   { name: 'admin', address: '/admin', shows: 'Tournoi de printemps', account: 'carte' },
   {
@@ -405,7 +407,6 @@ for (const { width, folder } of [
     ['profil', '/player/p-lanterne'],
     ['evenements', '/events'],
     ['edition', '/event/e-1'],
-    ['recap', '/recap/r-1'],
   ] as const) {
     test(`en ${width} px, le titre de « ${name} » ne bouge pas quand le contenu arrive`, async ({
       page,
@@ -1363,7 +1364,7 @@ for (const { width, folder } of [
   { width: 320, folder: 'etroit' },
 ]) {
   for (const { name, address, account, path } of [
-    { name: 'accueil-recap', address: '/', path: '/recap/r-1' },
+    { name: 'accueil-recap', address: '/', path: '/event/e-1?recap=r-1' },
     { name: 'profil', address: '/player/p-fanal', account: 'fanal', path: '/player/p-fanal' },
     { name: 'profil-sans-partie', address: '/player/p-embrun', path: '/player/p-embrun' },
   ]) {
@@ -1410,7 +1411,7 @@ test('la copie acceptée met le lien du récap dans le presse-papiers et le dit'
 
   await expect(page.getByText('Lien copié.')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `${new URL(page.url()).origin}/recap/r-1`,
+    `${new URL(page.url()).origin}/event/e-1?recap=r-1`,
   );
   await page.screenshot({ path: 'screens/desktop/accueil-recap-copie.png', fullPage: true });
 });
