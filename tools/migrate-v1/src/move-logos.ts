@@ -25,19 +25,25 @@ export async function moveLogos(
   for (const team of teams) {
     const { id, tag, name, logo_url } = team;
     const plan = planLogo(team);
+    if (plan.kind === 'refused') {
+      results.push({ tag, name, kind: plan.kind, problem: plan.problem });
+      continue;
+    }
+    let { kind } = plan;
     if (plan.kind === 'move' && files !== null) {
       const file = await files.nameFor(id, plan.image, plan.type);
       await files.put(file, plan.image, plan.type);
-      // Un admin a pu donner un logo entre-temps : le sien reste.
-      await sql`
+      const moved = await sql`
         update teams set logo_file = ${file}, logo_url = null
         where id = ${id} and logo_file is null and logo_url = ${logo_url}`;
+      // Un admin a pu donner un logo entre-temps : le sien reste.
+      if (moved.count === 0) kind = 'kept';
     }
-    results.push(
-      plan.kind === 'refused'
-        ? { tag, name, kind: plan.kind, problem: plan.problem }
-        : { tag, name, kind: plan.kind },
-    );
+    // Celui de la v1 ne doit pas revenir le jour où l'admin retire le sien.
+    if (kind === 'kept' && files !== null) {
+      await sql`update teams set logo_url = null where id = ${id} and logo_file is not null`;
+    }
+    results.push({ tag, name, kind });
   }
   return results;
 }

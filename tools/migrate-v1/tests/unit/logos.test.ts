@@ -62,12 +62,15 @@ describe('le résultat de la reprise', () => {
   const result = (tag: string, kind: 'move' | 'kept' | 'none') => ({ tag, name: tag, kind });
 
   it('nomme les équipes reprises et celles à refaire à la main', () => {
-    const text = formatLogos([
-      result('PHA', 'move'),
-      result('MAR', 'kept'),
-      result('GGL', 'none'),
-      { tag: 'VNT', name: 'Vent du Sud', kind: 'refused', problem: 'notAnImage' },
-    ]);
+    const text = formatLogos(
+      [
+        result('PHA', 'move'),
+        result('MAR', 'kept'),
+        result('GGL', 'none'),
+        { tag: 'VNT', name: 'Vent du Sud', kind: 'refused', problem: 'notAnImage' },
+      ],
+      { written: false },
+    );
 
     expect(text).toContain('1 logo(s) à reprendre : PHA');
     expect(text).toContain('1 équipe(s) ont déjà leur logo : MAR');
@@ -75,7 +78,14 @@ describe('le résultat de la reprise', () => {
     expect(text).toContain('VNT · Vent du Sud : ce n’est pas une image PNG, JPEG ou WebP');
   });
 
+  it('dit « repris » une fois l’écriture faite', () => {
+    const text = formatLogos([result('PHA', 'move')], { written: true });
+
+    expect(text).toContain('1 logo(s) repris : PHA');
+    expect(text).not.toContain('à reprendre');
+  });
+
   it('dit qu’il n’y a rien à faire quand tout est repris', () => {
-    expect(formatLogos([result('GGL', 'none')])).toContain('Rien à reprendre.');
+    expect(formatLogos([result('GGL', 'none')], { written: true })).toContain('Rien à reprendre.');
   });
 });

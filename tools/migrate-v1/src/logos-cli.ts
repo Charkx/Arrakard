@@ -49,7 +49,7 @@ const { sql, host, files } = open();
 try {
   // L'hôte d'abord : sans DATABASE_URL, c'est la base locale qui est visée.
   console.log(`## Logos de ${slug}, dans ${host}\n`);
-  console.log(`${formatLogos(await moveLogos(sql, slug, files))}\n`);
+  console.log(`${formatLogos(await moveLogos(sql, slug, files), { written: write })}\n`);
   console.log(write ? 'C’est fait.' : 'Essai à blanc : rien n’a été écrit.');
 } catch (failure) {
   console.error(failure instanceof Error ? failure.message : failure);

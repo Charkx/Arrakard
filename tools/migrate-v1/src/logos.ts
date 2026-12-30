@@ -1,4 +1,4 @@
-import { readLogo, type ImageType } from '@arrakis/backend/domain';
+import { readLogo, type ImageType, type LogoProblem } from '@arrakis/backend/domain';
 
 /** Une équipe de la v2, avec le logo recopié de la v1 (`logo_url`) et le sien (`logo_file`). */
 export interface TeamWithV1Logo {
@@ -8,8 +8,6 @@ export interface TeamWithV1Logo {
   readonly logo_url: string | null;
   readonly logo_file: string | null;
 }
-
-type Refusal = 'tooHeavy' | 'notAnImage';
 
 /** Ce que la reprise fait du logo d'une équipe. */
 export type LogoPlan =
@@ -21,7 +19,7 @@ export type LogoPlan =
   /** Elle en porte déjà un, repris ou envoyé par un admin. */
   | { readonly kind: 'kept' }
   | { readonly kind: 'none' }
-  | { readonly kind: 'refused'; readonly problem: Refusal };
+  | { readonly kind: 'refused'; readonly problem: LogoProblem };
 
 /** Décide du logo d'une équipe, avec la même règle que l'envoi par un admin (ADR 0079). */
 export function planLogo({ logo_url, logo_file }: Omit<TeamWithV1Logo, 'id'>): LogoPlan {
@@ -54,16 +52,19 @@ export function storageUrlOf(databaseUrl: string): string | null {
 export type LogoResult = Pick<TeamWithV1Logo, 'tag' | 'name'> &
   (
     | { readonly kind: 'move' | 'kept' | 'none' }
-    | { readonly kind: 'refused'; readonly problem: Refusal }
+    | { readonly kind: 'refused'; readonly problem: LogoProblem }
   );
 
-const REFUSALS: Readonly<Record<Refusal, string>> = {
+const REFUSALS: Readonly<Record<LogoProblem, string>> = {
   tooHeavy: 'plus de 512 Kio',
   notAnImage: 'ce n’est pas une image PNG, JPEG ou WebP',
 };
 
 /** Le résultat de la commande, en texte. */
-export function formatLogos(results: readonly LogoResult[]): string {
+export function formatLogos(
+  results: readonly LogoResult[],
+  { written }: { readonly written: boolean },
+): string {
   const tags = (kind: LogoResult['kind']) =>
     results.filter((result) => result.kind === kind).map(({ tag }) => tag);
   const moved = tags('move');
@@ -72,7 +73,7 @@ export function formatLogos(results: readonly LogoResult[]): string {
   return [
     moved.length === 0
       ? 'Rien à reprendre.'
-      : `${String(moved.length)} logo(s) à reprendre : ${moved.join(', ')}`,
+      : `${String(moved.length)} logo(s) ${written ? 'repris' : 'à reprendre'} : ${moved.join(', ')}`,
     ...(kept.length === 0
       ? []
       : [`${String(kept.length)} équipe(s) ont déjà leur logo : ${kept.join(', ')}`]),

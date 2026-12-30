@@ -93,6 +93,42 @@ describe('reprendre les logos de la v1', () => {
     expect(await logos()).toEqual(before);
   });
 
+  it('garde le logo qu’un admin a donné entre-temps, et ne l’annonce pas comme repris', async () => {
+    const { files } = storage();
+    const given = async (teamId: string) => {
+      const file = `${teamId}/${'b'.repeat(32)}.webp`;
+      await sql`update teams set logo_file = ${file} where id = ${teamId}`;
+      return file;
+    };
+    let adminFile = '';
+
+    const results = await moveLogos(sql, ORGANIZATION.slug, {
+      ...files,
+      async put(file: string) {
+        adminFile = await given(file.split('/')[0] ?? '');
+      },
+    });
+
+    expect(results.filter(({ kind }) => kind === 'move')).toEqual([]);
+    expect(results.filter(({ kind }) => kind === 'kept')).toHaveLength(1);
+    expect((await logos()).filter(({ logo_file }) => logo_file !== null)).toMatchObject([
+      { logo_url: null, logo_file: adminFile },
+    ]);
+  });
+
+  it('oublie le logo de la v1 d’une équipe qui a déjà le sien : retiré, il ne reviendra pas', async () => {
+    await sql`
+      update teams set logo_file = id::text || '/' || repeat('b', 32) || '.webp'
+      where logo_url = ${PNG}
+        and organization_id = (select id from organizations where slug = ${ORGANIZATION.slug})`;
+
+    await moveLogos(sql, ORGANIZATION.slug, null);
+    expect((await logos()).some(({ logo_url }) => logo_url === PNG)).toBe(true);
+    await moveLogos(sql, ORGANIZATION.slug, storage().files);
+
+    expect((await logos()).some(({ logo_url }) => logo_url === PNG)).toBe(false);
+  });
+
   it('refuse une organisation inconnue', async () => {
     await expect(moveLogos(sql, 'nulle-part', null)).rejects.toThrow('nulle-part');
   });
