@@ -1,6 +1,6 @@
 # 0041 — La charte de la maquette V2
 
-- **Statut** : Accepté ; remplace les points couleurs et polices de [0017](0017-outils-du-site.md) ; amendé par [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (icônes de rôle, Kiona, logo, couleurs de la carte)
+- **Statut** : Accepté ; remplace les points couleurs et polices de [0017](0017-outils-du-site.md) ; amendé par [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (icônes de rôle, Kiona, logo, couleurs de la carte) ; amendé par [0076](0076-le-blason-le-nom-et-les-violets.md) (violets des boutons, fonds surélevés)
 - **Date** : 2026-12-21
 
 ## Contexte

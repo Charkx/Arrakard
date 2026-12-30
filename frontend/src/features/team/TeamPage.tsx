@@ -57,7 +57,7 @@ export function TeamPage() {
         loaded.status !== 'ready' && (
           <header>
             <Trail
-              parent={{ to: '/leaderboard', label: t('nav.leaderboard') }}
+              parent={{ to: '/leaderboard', label: t('lb.title') }}
               current={t('team.title')}
             />
             <h1 className="tm-title">{t('team.title')}</h1>
@@ -187,7 +187,7 @@ function Header({
   const about = [...team.divisions.map((d) => t(`lb.division.${d}`)), team.seasonName];
   return (
     <header>
-      <Trail parent={{ to: '/leaderboard', label: t('nav.leaderboard') }} current={team.name} />
+      <Trail parent={{ to: '/leaderboard', label: t('lb.title') }} current={team.name} />
       <div className="tm-header">
         <TeamCrest teamTag={team.tag} color={team.color ?? undefined} />
         <div className="tm-identity">

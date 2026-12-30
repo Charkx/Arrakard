@@ -1,7 +1,8 @@
 # La maquette
 
 Le site voulu, validé par Charly : c'est elle que suivent les tickets #282 à #298
-([ADR 0072](../adr/0072-la-nouvelle-maquette-precise-la-charte.md)). Tout y est inventé : joueurs,
+([ADR 0072](../adr/0072-la-nouvelle-maquette-precise-la-charte.md), complété par
+[l'ADR 0076](../adr/0076-le-blason-le-nom-et-les-violets.md) pour la marque et les couleurs). Tout y est inventé : joueurs,
 équipes, scores, dates.
 
 ## L'ouvrir
@@ -19,15 +20,15 @@ Riot (ddragon), comme les champions du vrai site : il faut le réseau pour les v
 
 Les sources sont dans `src/`. Elles sont figées : elles ne lisent rien du vrai site.
 
-| Fichier                 | Contenu                                           |
-| ----------------------- | ------------------------------------------------- |
-| `page.html`             | Le squelette de la page                           |
-| `data.js`               | La communauté inventée                            |
-| `icons.js`, `ui.js`     | Les badges, puis les briques communes et la carte |
-| `pages.js`, `player.js` | Les pages, puis la page joueur et la navigation   |
-| `charter.css`           | Les styles du site, recopiés le 2026-12-29        |
-| `site.css`              | Les styles propres à la maquette                  |
-| `assets.css`            | Les polices et le logo, intégrés en base64        |
+| Fichier                 | Contenu                                                            |
+| ----------------------- | ------------------------------------------------------------------ |
+| `page.html`             | Le squelette de la page                                            |
+| `data.js`               | La communauté inventée                                             |
+| `icons.js`, `ui.js`     | Les badges, puis les briques communes et la carte                  |
+| `pages.js`, `player.js` | Les pages, puis la page joueur et la navigation                    |
+| `charter.css`           | Les styles du site, recopiés le 2026-12-29, couleurs du 2026-12-30 |
+| `site.css`              | Les styles propres à la maquette                                   |
+| `assets.css`            | Les polices, le blason et le nom, intégrés                         |
 
 Après une modification, depuis la racine du dépôt :
 
@@ -40,8 +41,9 @@ La seconde commande demande le réseau et le navigateur de Playwright
 ([Regarder les écrans](../contributing.md#regarder-les-écrans)). Elle échoue si une image manque ou
 si une page déborde. Ses captures se regardent avant d'être commitées.
 
-Kiona, la police de « ARRAKARD » et de la carte, est gratuite pour un usage personnel seulement :
-le site garde Bebas Neue. Le logo fait 70 px, en attendant mieux.
+Le blason et le nom sont copiés de `frontend/public/brand/`. Son menu a cinq liens, la cible :
+« Équipes » arrivera sur le site avec #291. Le ciel étoilé derrière les bannières n'y est pas encore :
+il viendra avec leurs pages (#290, #291, #292 et #295).
 
 ## Quelle capture suivre
 
