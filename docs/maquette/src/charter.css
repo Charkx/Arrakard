@@ -1,10 +1,11 @@
 /* Les styles du site au 2026-12-29, recopiés ici pour que la maquette ne change pas avec lui.
+   Les couleurs et la marque suivent la charte du 2026-12-30 (ADR 0076).
    Dans l'ordre : les jetons de `frontend/src/styles.css`, puis les briques de `frontend/src/shared/`. */
 :root {
   /* Surfaces */
   --surface-page: #060310;
   --surface: #0d0b1e;
-  --surface-raised: #1a1634;
+  --surface-raised: #1b1442;
   --surface-inset: #0a091a;
   --line: #272247;
   --line-strong: #6a62c0;
@@ -17,9 +18,10 @@
   /* Marque et accent : la lavande remplace l'or comme accent */
   --brand-violet: #7f77dd;
   --brand-violet-text: #a09aea;
-  /* Le violet sous un texte blanc : assez sombre pour 4,5:1 (4,8), et au survol davantage. */
-  --brand-violet-button: color-mix(in srgb, var(--brand-violet) 87%, var(--surface-page));
-  --brand-violet-button-hover: color-mix(in srgb, var(--brand-violet) 76%, var(--surface-page));
+  /* Le violet du logo, sous un texte blanc. Il se détache peu du fond de page : un filet
+     `--line-strong` entoure ces boutons (ADR 0076). */
+  --brand-violet-button: #3c2492;
+  --brand-violet-button-hover: #4d33ad;
   --accent: #b7b1f0;
   --accent-hover: #cecbf6;
   --on-accent: #16112e;
@@ -1172,17 +1174,6 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--size-touch);
-  font-family: var(--font-display);
-  font-size: 24px;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.brand-initial {
-  color: var(--brand-violet-text);
 }
 
 /* ── Barre du haut ── */
