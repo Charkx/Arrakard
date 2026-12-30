@@ -15,8 +15,6 @@ export { championName, CHAMPIONS, findChampion } from './champion/champions.ts';
 export type { Champion } from './champion/champions.ts';
 export { cardChampions, mostPlayedChampions } from './stats/champions.ts';
 export type { ChampionTotals } from './stats/champions.ts';
-export { seasonScope } from './season/scope.ts';
-export type { SeasonScope } from './season/scope.ts';
 export { LEADERBOARD_MIN_GAMES, rankLeaderboard } from './leaderboard/leaderboard.ts';
 export type {
   Division,
