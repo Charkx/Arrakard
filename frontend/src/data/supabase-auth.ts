@@ -448,6 +448,9 @@ export function supabaseSession(
     changeTeamColor: async (teamId, color) => {
       await command('change-team-color', { teamId, color });
     },
+    changeTeamLogo: async (teamId, image) => {
+      await command('change-team-logo', { teamId, image });
+    },
     changeTeamDivisions: async (teamId, divisions) => {
       await command('change-team-divisions', { teamId, divisions });
     },

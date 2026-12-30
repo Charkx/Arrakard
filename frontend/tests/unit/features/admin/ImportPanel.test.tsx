@@ -109,6 +109,7 @@ function serving(
     createTeam: refused,
     transferPlayer: refused,
     changeTeamColor: refused,
+    changeTeamLogo: refused,
     changeTeamDivisions: refused,
     archiveTeam: refused,
     renameTeam: refused,

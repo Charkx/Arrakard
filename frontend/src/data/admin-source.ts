@@ -86,6 +86,8 @@ export interface AdminSource {
   transferPlayer(playerId: string, to: RosterPlace | null): Promise<void>;
   /** Donne sa couleur (#rrggbb) à l'écu d'une équipe, ou la retire (null). */
   changeTeamColor(teamId: string, color: string | null): Promise<void>;
+  /** Donne son logo à une équipe (une image en base64), ou le retire (null). */
+  changeTeamLogo(teamId: string, image: string | null): Promise<void>;
   /** Change les divisions d'une équipe : elle a désormais celles-ci, et elles seules. */
   changeTeamDivisions(teamId: string, divisions: readonly Division[]): Promise<void>;
   /** Change le tag et le nom d'une équipe ; ses matchs restent les siens (ADR 0068). */
@@ -218,6 +220,7 @@ export function lazyAdminSource(load: () => Promise<AdminSource>): AdminSource {
     createTeam: async (tag, name, divisions) => (await source()).createTeam(tag, name, divisions),
     transferPlayer: async (playerId, to) => (await source()).transferPlayer(playerId, to),
     changeTeamColor: async (teamId, color) => (await source()).changeTeamColor(teamId, color),
+    changeTeamLogo: async (teamId, image) => (await source()).changeTeamLogo(teamId, image),
     changeTeamDivisions: async (teamId, divisions) =>
       (await source()).changeTeamDivisions(teamId, divisions),
     renameTeam: async (teamId, tag, name) => (await source()).renameTeam(teamId, tag, name),
