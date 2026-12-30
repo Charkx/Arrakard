@@ -1,6 +1,6 @@
 # 0044 — Le récap d'une publication est une projection publique
 
-- **Statut** : Accepté, complété par [0047](0047-la-finale-se-marque-a-la-saisie.md) et [0048](0048-la-publication-designe-le-mvp.md), amendé par [0070](0070-le-recap-nomme-les-nouveaux.md) ; précise [0012](0012-publier-les-resultats.md)
+- **Statut** : Accepté, complété par [0047](0047-la-finale-se-marque-a-la-saisie.md) et [0048](0048-la-publication-designe-le-mvp.md), amendé par [0070](0070-le-recap-nomme-les-nouveaux.md) et [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md) (point 4 : le récap n'a plus sa page) ; précise [0012](0012-publier-les-resultats.md)
 - **Date** : 2026-12-23
 
 ## Contexte

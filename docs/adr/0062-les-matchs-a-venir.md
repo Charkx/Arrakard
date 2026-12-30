@@ -30,7 +30,7 @@ La **journée affichée** est celle du match (v1), sinon celle du match à venir
 calculent ; elle n'est jamais recopiée dans `matches`.
 
 Le **prochain match** est le premier match à venir non joué dont le **jour**, à Paris, n'est pas
-passé : il reste affiché pendant qu'il se joue, jusqu'à minuit. La journée en cours est la sienne.
+passé : il reste affiché pendant qu'il se joue, jusqu'à minuit.
 
 **Quand ça change** : le recalcul suit chaque commande, dans la même transaction.
 

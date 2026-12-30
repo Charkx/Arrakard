@@ -1,6 +1,7 @@
 # 0070 — Le récap nomme les nouveaux
 
-- **Statut** : Accepté ; amende [0044](0044-le-recap-est-une-projection-publique.md) (point 3)
+- **Statut** : Accepté ; amende [0044](0044-le-recap-est-une-projection-publique.md) (point 3) ; amendé par [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)
+  (point 4 : la page de l'événement en montre quatre et déplie les autres)
 - **Date** : 2026-12-26
 
 ## Contexte
