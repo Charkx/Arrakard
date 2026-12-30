@@ -11,12 +11,22 @@ afterEach(() => {
 });
 
 const PUBLICATION_ID = '30000000-0000-4000-8000-000000000001';
+const EDITION_ID = '20000000-0000-4000-8000-000000000001';
 
 const aRecap = (row: Readonly<Record<string, unknown>> = {}) => ({
   publication_id: PUBLICATION_ID,
+  edition_id: EDITION_ID,
   edition_name: 'LAN d’été',
   winner_team: 'Vortex',
   emptied: false,
+  ...row,
+});
+
+/** Une ligne de la vue `edition_page_view`, telle que l'aperçu la lit. */
+const anEdition = (row: Readonly<Record<string, unknown>> = {}) => ({
+  edition_id: EDITION_ID,
+  name: 'LAN d’été',
+  date: '2026-08-01',
   ...row,
 });
 
@@ -80,6 +90,7 @@ const askFor = (page: string, id: string) =>
     ),
   );
 const ask = (id = PUBLICATION_ID) => askFor('recap', id);
+const askEvent = (id = EDITION_ID) => askFor('event', id);
 const askPlayer = (id = PLAYER_ID) => askFor('player', id);
 
 /** Les balises d'aperçu, telles qu'un robot les lit : `property` pour Open Graph, `name` pour Twitter. */
@@ -104,7 +115,7 @@ describe('l’aperçu de lien d’un récap', () => {
     expect(await tagsOf(response)).toEqual({
       'og:type': 'website',
       'og:site_name': 'Arrakard',
-      'og:url': `https://arrakard.example/recap/${PUBLICATION_ID}`,
+      'og:url': `https://arrakard.example/event/${EDITION_ID}?recap=${PUBLICATION_ID}`,
       'og:title': 'LAN d’été',
       'og:description': 'Vainqueur\u00a0: Vortex',
       'og:image': 'https://arrakard.example/recap-link-preview.png',
@@ -192,6 +203,47 @@ describe('l’aperçu de lien d’un récap', () => {
     expect(calls[0]?.url.href.startsWith(`${api}/rest/v1/`)).toBe(true);
     expect(calls[0]?.url.searchParams.get('slug')).toBe(`eq.${organizationSlug}`);
     expect(calls[0]?.headers.get('apikey')).toBe(key);
+  });
+});
+
+describe('l’aperçu de lien d’un événement', () => {
+  it('montre son nom, son vainqueur et l’image du récap', async () => {
+    serveViews({
+      edition_page_view: [anEdition()],
+      // La dernière correction n'a pas repris la finale.
+      recap_view: [aRecap({ winner_team: null }), aRecap()],
+    });
+
+    const response = await askEvent();
+
+    expect(response.status).toBe(200);
+    expect(await tagsOf(response)).toMatchObject({
+      'og:url': `https://arrakard.example/event/${EDITION_ID}`,
+      'og:title': 'LAN d’été',
+      'og:description': 'Vainqueur\u00a0: Vortex',
+      'og:image': 'https://arrakard.example/recap-link-preview.png',
+    });
+  });
+
+  it('dit seulement « Récap » sans vainqueur', async () => {
+    serveViews({
+      edition_page_view: [anEdition()],
+      recap_view: [aRecap({ winner_team: null })],
+    });
+
+    expect((await tagsOf(await askEvent()))['og:description']).toBe('Récap');
+  });
+
+  it.each([
+    ['à venir', []],
+    ['dont les matchs ont été retirés', [aRecap({ emptied: true })]],
+  ])('donne la date d’un événement %s', async (_case, recaps) => {
+    serveViews({ edition_page_view: [anEdition()], recap_view: recaps });
+
+    expect(await tagsOf(await askEvent())).toMatchObject({
+      'og:description': '1 août 2026',
+      'og:image': 'https://arrakard.example/link-preview.png',
+    });
   });
 });
 
@@ -288,6 +340,12 @@ describe('sans aperçu', () => {
     serve(aRecap({ emptied: true }));
 
     await expectNoPreview(await ask(), 404);
+  });
+
+  it('un événement inconnu, ou archivé', async () => {
+    serveViews({ recap_view: [aRecap()] });
+
+    await expectNoPreview(await askEvent(), 404);
   });
 
   it('un joueur inconnu', async () => {

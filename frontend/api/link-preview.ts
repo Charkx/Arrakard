@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
 /*
- * L'aperçu de lien d'un récap ou d'une fiche de joueur (ADR 0057) : une page qui ne
+ * L'aperçu de lien d'un événement, d'un récap ou d'une fiche de joueur (ADR 0057) : une page qui ne
  * contient que les balises que le robot de Discord lit. `vercel.json` n'y envoie que lui.
  *
  * Vercel fait une adresse publique de chaque fichier de ce dossier, et le compile à
@@ -16,9 +16,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Ce que l'aperçu lit d'une ligne de la vue `recap_view`. */
 interface RecapRow {
+  readonly edition_id: string;
   readonly edition_name: string;
   readonly winner_team: string | null;
   readonly emptied?: boolean;
+}
+
+/** Ce que l'aperçu lit d'une ligne de la vue `edition_page_view`. */
+interface EditionRow {
+  readonly name: string;
+  /** AAAA-MM-JJ. */
+  readonly date: string;
 }
 
 /** Ce que l'aperçu lit d'une ligne de la vue `player_profile_view`. */
@@ -57,6 +65,7 @@ type Read = <Row>(view: string, filters: Record<string, string>) => Promise<read
 /** L'aperçu de chaque `page` que `vercel.json` demande ; null : rien à montrer. */
 const PREVIEWS = new Map<string, (read: Read, id: string) => Promise<Preview | null>>([
   ['recap', recapPreview],
+  ['event', eventPreview],
   ['player', playerPreview],
 ]);
 
@@ -77,18 +86,42 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-/** La même lecture que `loadRecap` dans `src/data/supabase/recap.ts`. */
+/** L'ancienne adresse d'un récap, celle des annonces déjà parties : sa page est celle de l'édition. */
 async function recapPreview(read: Read, id: string): Promise<Preview | null> {
   const [recap] = await read<RecapRow>('recap_view', { select: '*', publication_id: `eq.${id}` });
   if (!recap || recap.emptied === true) return null;
   return {
-    path: `/recap/${id}`,
+    // La même adresse que `recapPath` dans `src/shared/recap/recap.ts`.
+    path: `/event/${recap.edition_id}?recap=${id}`,
     title: recap.edition_name,
-    description: recap.winner_team === null ? 'Récap' : `Vainqueur\u00a0: ${recap.winner_team}`,
-    image: '/recap-link-preview.png',
-    imageAlt: 'Arrakard, récap',
+    ...recapText(recap.winner_team),
   };
 }
+
+/** La page d'un événement : son vainqueur, sinon son récap, sinon sa date. */
+async function eventPreview(read: Read, id: string): Promise<Preview | null> {
+  const [[edition], recaps] = await Promise.all([
+    read<EditionRow>('edition_page_view', { select: 'name,date', edition_id: `eq.${id}` }),
+    read<RecapRow>('recap_view', { select: '*', edition_id: `eq.${id}` }),
+  ]);
+  if (!edition) return null;
+  const page = { path: `/event/${id}`, title: edition.name };
+  const kept = recaps.filter((recap) => recap.emptied !== true);
+  if (kept.length === 0) return { ...page, description: dateText(edition.date), ...SITE_IMAGE };
+  const winner = kept.find((recap) => recap.winner_team !== null)?.winner_team ?? null;
+  return { ...page, ...recapText(winner) };
+}
+
+const recapText = (winner: string | null) => ({
+  description: winner === null ? 'Récap' : `Vainqueur\u00a0: ${winner}`,
+  image: '/recap-link-preview.png',
+  imageAlt: 'Arrakard, récap',
+});
+
+const SITE_IMAGE = { image: '/link-preview.png', imageAlt: 'Arrakard' };
+
+const dateText = (date: string): string =>
+  new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
 
 /**
  * La même lecture que `loadPlayer` dans `src/data/supabase/player.ts`. L'ancien lien d'un
@@ -117,8 +150,7 @@ async function playerPreview(
     path: `/player/${id}`,
     title: player.nickname,
     description: ratingText(player),
-    image: '/link-preview.png',
-    imageAlt: 'Arrakard',
+    ...SITE_IMAGE,
   };
 }
 

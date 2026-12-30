@@ -25,6 +25,7 @@ const ruleFor = (path: string, userAgent: string) =>
 const DISCORD = 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)';
 const BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140.0.0.0 Safari/537.36';
 const RECAP = '/recap/30000000-0000-4000-8000-000000000001';
+const EVENT = '/event/20000000-0000-4000-8000-000000000001';
 const PLAYER = '/player/40000000-0000-4000-8000-000000000001';
 
 describe('les adresses du site chez Vercel', () => {
@@ -35,11 +36,16 @@ describe('les adresses du site chez Vercel', () => {
     expect(existsSync('api/link-preview.ts')).toBe(true);
   });
 
+  it('envoient le robot de Discord vers l’aperçu de lien d’un événement', () => {
+    expect(ruleFor(EVENT, DISCORD)).toBe('/api/link-preview?page=event&id=:id');
+  });
+
   it('envoient le robot de Discord vers l’aperçu de lien d’une fiche de joueur', () => {
     expect(ruleFor(PLAYER, DISCORD)).toBe('/api/link-preview?page=player&id=:id');
   });
 
-  it('rendent le site à un visiteur qui ouvre un récap ou une fiche', () => {
+  it('rendent le site à un visiteur qui ouvre un événement ou une fiche', () => {
+    expect(ruleFor(EVENT, BROWSER)).toBe('/index.html');
     expect(ruleFor(RECAP, BROWSER)).toBe('/index.html');
     expect(ruleFor(PLAYER, BROWSER)).toBe('/index.html');
   });
