@@ -1,66 +1,64 @@
 import {
   awaitsResults,
-  bannerPatternOf,
   editionStatus,
   isExternal,
   isLeague,
   registrationsListed,
   registrationsOpen,
+  teamKey,
   teamsAreRosters,
-  type EditionStatus,
 } from '@arrakis/backend/domain';
 import type { ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
-import { EditionBanner } from '../../shared/banner/EditionBanner.tsx';
-import { Countdown } from '../../shared/components/Countdown.tsx';
-import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts';
+import { useEveryMinute } from '../../shared/edition-start.ts';
+import { focusArea } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { TeamLink } from '../../shared/identity/TeamLink.tsx';
+import { permanentTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
-import { KeyFigures, type KeyFigure } from '../../shared/layout/KeyFigures.tsx';
-import { Tabs } from '../../shared/layout/Tabs.tsx';
+import { Fold } from '../../shared/layout/Fold.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
-import { SectionTitle } from '../../shared/layout/Titles.tsx';
-import { Trail } from '../../shared/layout/Trail.tsx';
-import { TagMatchup } from '../../shared/matchup/TagMatchup.tsx';
-import { RegistrationPanel } from '../../shared/registration/RegistrationPanel.tsx';
-import { todayInParis } from '../../shared/today.ts';
-import { winnerLabel } from '../../shared/winner-label.ts';
+import { ModuleTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
+import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
+import { seriesRows } from '../../shared/matchup/series-rows.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
-import { ChampionLineup } from './ChampionLineup.tsx';
+import { leftToPlay } from '../../shared/scheduled-matches.ts';
+import { todayInParis } from '../../shared/today.ts';
+import { Banner, EmptyBanner } from './Banner.tsx';
+import { BestKdas } from './BestKdas.tsx';
 import {
-  attendance,
-  externalAddress,
-  finalOf,
-  ratedChampionLineup,
+  editionHighlights,
+  editionNightRecords,
+  finalBracket,
+  isTeam,
+  latestFirst,
   ratedEditionTeams,
   type EditionPageData,
 } from './edition.ts';
+import { EditionRecap } from './EditionRecap.tsx';
+import { FinalBracket } from './FinalBracket.tsx';
 import { Format } from './Format.tsx';
-import { leaderOf, leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
-import {
-  currentMatchday,
-  nextScheduledMatch,
-  useKickoffText,
-  type ScheduledMatch,
-} from '../../shared/scheduled-matches.ts';
-import { LeagueTable } from './LeagueTable.tsx';
+import { Highlights } from './Highlights.tsx';
 import { Matches } from './Matches.tsx';
+import { Neighbors } from './Neighbors.tsx';
 import { Participants } from './Participants.tsx';
 import { Registered } from './Registered.tsx';
 import { Standings } from './Standings.tsx';
-import { Teams } from './Teams.tsx';
+import { TeamTable } from './TeamTable.tsx';
+import { Upcoming } from './Upcoming.tsx';
 import './edition.css';
 
 const loadEdition = (source: DataSource, editionId: string): Promise<EditionPageData | null> =>
   source.loadEdition(editionId);
 
-/** La page d'une édition (cas d'usage V4), au design de la maquette V2. Adresse de la v1 : /event/:id. */
+/**
+ * La page d'une édition (cas d'usage V4), au design de la maquette V2 : la soirée se revit, et son
+ * récap y est (ADR 0080). Adresse de la v1 : /event/:id.
+ */
 export function EditionPage() {
   const { t } = useI18n();
   const { id = '' } = useParams();
@@ -73,27 +71,11 @@ export function EditionPage() {
 
   return (
     <LoadArea
-      className="lb-page"
+      className="ev-page"
       status={loaded.status}
       error={t('edition.error')}
       onRetry={loaded.retry}
-      header={
-        loaded.status !== 'ready' && (
-          <header>
-            <Trail
-              parent={{ to: '/events', label: t('nav.editions') }}
-              current={t('edition.title')}
-            />
-            {loaded.status === 'loading' && (
-              <>
-                <EmptyBlock size="banner" />
-                <p className="ev-meta">{'\u00a0'}</p>
-              </>
-            )}
-            <h1 className="ev-title">{t('edition.title')}</h1>
-          </header>
-        )
-      }
+      header={loaded.status !== 'ready' && <EmptyBanner />}
       loading={<EmptyBlock size="large" />}
     >
       {loaded.status === 'ready' &&
@@ -104,7 +86,8 @@ export function EditionPage() {
             back={t('edition.toLeaderboard')}
           />
         ) : (
-          <Edition data={loaded.data} />
+          // D'un événement au suivant, la page repart de zéro : filtre et séries ouvertes.
+          <Edition key={loaded.data.edition.editionId} data={loaded.data} />
         ))}
     </LoadArea>
   );
@@ -112,67 +95,42 @@ export function EditionPage() {
 
 function Edition({ data }: { readonly data: EditionPageData }) {
   const { t } = useI18n();
-  const { edition, matches, standings, participants } = data;
+  const { edition, matches, participants } = data;
   // Affiché, jamais enregistré : la règle est celle du domaine (ADR 0013, ADR 0027).
   const today = todayInParis();
   const status = editionStatus(edition, today);
   useEveryMinute(edition.startTime !== null && awaitsResults(edition, today));
-  // Le jour même, seulement avec une heure de début, et jusqu'aux premiers résultats.
-  const countsDown =
-    status === 'upcoming' ||
-    (edition.date === today && edition.startTime !== null && awaitsResults(edition, today));
-  const open = registrationsOpen(edition, today);
   // Le jour de la soirée, la liste reste sans le bouton (ADR 0054).
   const listed = registrationsListed(edition, today);
-  const { registered, offered, mine, full, actions } = useRegistrations(edition, { listed, open });
+  const registrations = useRegistrations(edition, {
+    listed,
+    open: registrationsOpen(edition, today),
+  });
   const league = leagueTable(data, today);
-  // Terminée, une ligue n'a plus de match à venir : un oubli de saisie n'en annonce pas. Ceux
-  // qu'un admin a annulés ou déclarés forfait restent (ADR 0064).
-  const scheduled =
-    status === 'completed'
-      ? data.scheduledMatches.filter(({ ruling }) => ruling !== null)
-      : data.scheduledMatches;
+  // Une équipe d'un soir peut porter le nom d'une équipe permanente : sa couleur n'est pas la sienne.
+  const colors = teamsAreRosters(edition.type) ? data.teamColors : [];
+  const nameOf = (team: string) => permanentTeam(colors, team)?.name ?? team;
   const hasResults =
-    matches.length > 0 || standings.length > 0 || league.length > 0 || scheduled.length > 0;
-  const lineup = status === 'completed' ? ratedChampionLineup(data) : null;
+    matches.length > 0 ||
+    data.standings.length > 0 ||
+    league.length > 0 ||
+    // Terminée, une ligue n'a plus de match à venir ; ceux qu'un admin a annulés ou déclarés
+    // forfait restent (ADR 0064).
+    data.scheduledMatches.some(({ ruling }) => status !== 'completed' || ruling !== null);
 
   return (
     <>
-      <header>
-        <Trail parent={{ to: '/events', label: t('nav.editions') }} current={edition.name} />
-        <EditionBanner pattern={bannerPatternOf(edition)} />
-        <p className="ev-meta">
-          <span>{t(`edition.type.${edition.type}`)}</span>
-          <span className={`ev-status-${status}`}>
-            {offered && registered.status === 'ready' && !full
-              ? t('registration.open')
-              : t(`edition.status.${status}`)}
-          </span>
-          {edition.streamed && <span className="ev-streamed">{t('edition.streamed')}</span>}
-        </p>
-        <h1 className="ev-title">{edition.name}</h1>
-        <About data={data} status={status} today={today} />
-        {edition.description && <p className="ev-description">{edition.description}</p>}
-        {countsDown && <Countdown className="ev-countdown" edition={edition} />}
-        {offered && <RegistrationPanel mine={mine} full={full} actions={actions} />}
-        {status === 'completed' && <Summary data={data} />}
-        {status === 'ongoing' && isLeague(edition.type) && (
-          <LeagueSummary league={league} matches={matches} scheduled={scheduled} />
-        )}
-        <Links url={edition.url} lastRecapId={data.lastRecapId} />
-      </header>
+      <Banner
+        data={data}
+        status={status}
+        today={today}
+        league={league}
+        colors={colors}
+        nameOf={nameOf}
+        registrations={registrations}
+      />
 
-      {listed && <Registered registered={registered} capacity={edition.capacity} />}
-
-      {lineup && (
-        <ChampionLineup
-          lineup={lineup}
-          isRoster={teamsAreRosters(edition.type)}
-          cardsUnread={data.cards === null}
-          season={edition}
-          teamColors={data.teamColors}
-        />
-      )}
+      {listed && <Registered registered={registrations.registered} capacity={edition.capacity} />}
 
       {isExternal(edition.type) ? (
         // À venir et sans participant, il n'y a rien à montrer, comme sans match.
@@ -180,7 +138,13 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           <Participants {...data} season={edition} />
         )
       ) : hasResults ? (
-        <Results data={data} league={league} scheduled={scheduled} />
+        <Results
+          data={data}
+          isOver={status === 'completed'}
+          league={league}
+          colors={colors}
+          nameOf={nameOf}
+        />
       ) : (
         status !== 'upcoming' && (
           <Block>
@@ -188,280 +152,222 @@ function Edition({ data }: { readonly data: EditionPageData }) {
           </Block>
         )
       )}
+      <Neighbors editionId={edition.editionId} />
     </>
   );
 }
 
-/** La date et l'heure de début, le lieu, le sous-titre ; une fois l'édition terminée, combien l'ont jouée. */
-function About({
-  data: { edition, matches },
-  status,
-  today,
-}: {
-  readonly data: EditionPageData;
-  readonly status: EditionStatus;
-  readonly today: string;
-}) {
-  const { t, language } = useI18n();
-  const date = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
-    // Le jour de la semaine sert à prévoir sa soirée, plus une fois qu'elle est passée.
-    ...(status === 'upcoming' && { weekday: 'long' }),
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${edition.date}T00:00:00Z`));
-  const startTime = useStartTimeText(today)(edition);
-  const played = status === 'completed' && matches.length > 0;
-
-  return (
-    <p className="ev-about">
-      {[
-        startTime === null ? date : t('edition.dateAndTime', { date, time: startTime }),
-        edition.location,
-        edition.subtitle,
-        played ? t('edition.attendance', { ...attendance(matches) }) : null,
-      ]
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
-  );
-}
-
-/** Les chiffres clés d'une édition terminée : seulement ceux qu'on connaît. */
-function Summary({
-  data: { edition, matches, eventMvpProfileId, topRiser },
-}: {
-  readonly data: EditionPageData;
-}) {
-  const { t } = useI18n();
-  const winner = winnerLabel({ ...edition, finalGames: matches }, t('community.name'));
-  const final = finalOf(matches);
-  const figures: KeyFigure[] = [
-    ...(winner === null ? [] : [{ label: t('edition.winner'), value: winner }]),
-    ...(final === null ? [] : [{ label: t('edition.final'), value: final }]),
-    ...(edition.eventMvp === null
-      ? []
-      : [
-          {
-            label: t('edition.mvp'),
-            value: (
-              <span className="ev-figure-mvp">
-                <ProfileLink profileId={eventMvpProfileId}>{edition.eventMvp}</ProfileLink>
-              </span>
-            ),
-          },
-        ]),
-    ...(topRiser === null
-      ? []
-      : [
-          {
-            label: t('edition.topRiser'),
-            value: (
-              <>
-                <ProfileLink profileId={topRiser.profileId}>{topRiser.nickname}</ProfileLink>{' '}
-                <span className="ev-figure-gain">+{topRiser.gain}</span>
-              </>
-            ),
-          },
-        ]),
-  ];
-  return <Figures figures={figures} />;
-}
-
-/** Le pseudo d'un joueur, qui mène à son profil ; du texte s'il n'en a pas. */
-function ProfileLink({
-  profileId,
-  children,
-}: {
-  readonly profileId: string | null;
-  readonly children: ReactNode;
-}) {
-  if (profileId === null) return children;
-  return (
-    <Link className="ev-profile-link" to={`/player/${profileId}`}>
-      {children}
-    </Link>
-  );
-}
-
-/** Où aller depuis l'édition : son dernier récap, et le lien saisi par l'admin. */
-function Links({
-  url,
-  lastRecapId,
-}: { readonly url: string | null } & Pick<EditionPageData, 'lastRecapId'>) {
-  const { t } = useI18n();
-  const external = externalAddress(url);
-  if (external === null && lastRecapId === null) return null;
-  return (
-    <p className="ev-links">
-      {lastRecapId !== null && <Link to={`/recap/${lastRecapId}`}>{t('edition.toRecap')}</Link>}
-      {external !== null && (
-        <a href={external.href} target="_blank" rel="noreferrer">
-          {t('edition.externalSite', { site: external.host })}
-        </a>
-      )}
-    </p>
-  );
-}
-
-/** Les chiffres clés d'une ligue en cours : son leader, sa journée en cours, son prochain match. */
-function LeagueSummary({
-  league,
-  matches,
-  scheduled,
-}: {
-  readonly league: readonly LeagueTableRow[];
-  readonly matches: EditionPageData['matches'];
-  readonly scheduled: readonly ScheduledMatch[];
-}) {
-  const { t } = useI18n();
-  const writeKickoff = useKickoffText();
-  const leader = leaderOf(league);
-  const next = nextScheduledMatch(scheduled);
-  const matchday = currentMatchday(next, matches);
-  const figures: KeyFigure[] = [
-    ...(leader === null
-      ? []
-      : [
-          {
-            label: t('edition.leader'),
-            value: (
-              <TeamLink teamId={leader.permanent?.id}>
-                {leader.permanent?.name ?? leader.team}
-              </TeamLink>
-            ),
-            detail: t('edition.leader.record', { wins: leader.wins, losses: leader.losses }),
-          },
-        ]),
-    ...(matchday === null ? [] : [{ label: t('edition.currentMatchday'), value: matchday }]),
-    ...(next === null
-      ? []
-      : [
-          {
-            label: t('edition.nextMatch'),
-            value: <TagMatchup teams={next.teams} />,
-            detail: writeKickoff(next.startsAt),
-          },
-        ]),
-  ];
-  return <Figures figures={figures} />;
-}
-
-function Figures({ figures }: { readonly figures: readonly KeyFigure[] }) {
-  if (figures.length === 0) return null;
-  return (
-    <div className="ev-figures">
-      <KeyFigures figures={figures} />
-    </div>
-  );
-}
-
-/** Les onglets d'une édition : un onglet sans contenu ne paraît pas. */
+/** Ce que l'édition a donné ; une partie sans contenu ne paraît pas. */
 function Results({
   data,
+  isOver,
   league,
-  scheduled,
+  colors,
+  nameOf,
 }: {
   readonly data: EditionPageData;
+  readonly isOver: boolean;
   readonly league: readonly LeagueTableRow[];
-  readonly scheduled: readonly ScheduledMatch[];
+  readonly colors: EditionPageData['teamColors'];
+  readonly nameOf: (team: string) => string;
 }) {
   const { t } = useI18n();
-  const { edition, matches, standings } = data;
-  const inMatchdays = isLeague(edition.type);
+  const { edition, matches, scheduledMatches, recaps } = data;
   const isInhouse = edition.type === 'inhouse';
-  // Une ligue dure plusieurs soirées : le même classement y porte un autre nom (glossaire).
-  const standingsName = t(inMatchdays ? 'edition.standings.league' : 'edition.standings');
-  // Une équipe d'un soir peut porter le nom d'une équipe permanente : sa couleur n'est pas la sienne.
-  const colors = teamsAreRosters(edition.type) ? data.teamColors : [];
-  // L'onglet vit dans l'adresse : un lien partagé garde la vue (ADR 0019).
-  const [params, setParams] = useSearchParams();
-  const tabs = [
-    ...(matches.length > 0 || scheduled.length > 0
-      ? [
-          {
-            id: 'matches',
-            label: t(inMatchdays ? 'edition.tab.matchdays' : 'edition.matches'),
-            content: (
-              <Matches
-                matches={matches}
-                scheduled={scheduled}
-                streamed={edition.streamed}
-                type={edition.type}
-                inMatchdays={inMatchdays}
-                colors={colors}
-                cards={data.cards}
-              />
-            ),
-          },
-        ]
-      : []),
-    ...(standings.length > 0 || league.length > 0
-      ? [
-          {
-            id: 'standings',
-            label: t('edition.tab.standings'),
-            content: (
-              <div className="ev-matchdays">
-                {league.length > 0 && (
-                  <Block>
-                    <LeagueTable rows={league} />
-                  </Block>
-                )}
-                {standings.length > 0 && (
-                  <section aria-label={standingsName}>
-                    {league.length > 0 && <SectionTitle>{standingsName}</SectionTitle>}
-                    <Block>
-                      <Standings rows={standings} name={standingsName} />
-                    </Block>
-                  </section>
-                )}
-              </div>
-            ),
-          },
-        ]
-      : []),
-    ...(matches.length > 0
-      ? [
-          {
-            id: 'teams',
-            label: t(isInhouse ? 'edition.tab.teams.night' : 'edition.tab.teams'),
-            content: (
-              <Teams
-                teams={ratedEditionTeams(data)}
-                isInhouse={isInhouse}
-                colors={colors}
-                cardsUnread={data.cards === null}
-              />
-            ),
-          },
-        ]
-      : []),
-    ...(edition.scoring === null
-      ? []
-      : [
-          {
-            id: 'format',
-            label: t('edition.tab.format'),
-            content: <Format scoring={edition.scoring} type={edition.type} />,
-          },
-        ]),
+  const teams = ratedEditionTeams(data);
+  const players = new Map(
+    teams.flatMap((team) => team.players.map((player) => [player.playerId, player] as const)),
+  );
+  const cards = new Map(data.cards?.map((card) => [card.playerId, card]));
+  const tierOf = (playerId: string) => cards.get(playerId)?.tier ?? null;
+  const roleOf = (playerId: string) =>
+    players.get(playerId)?.role ?? cards.get(playerId)?.role ?? null;
+
+  const rows = seriesRows(edition.type, matches, colors);
+  const lines = latestFirst(
+    rows,
+    scheduledMatches.filter(({ ruling }) => ruling !== null),
+  );
+  // Un oubli de saisie n'annonce pas de match dans une ligue terminée.
+  const upcoming = isOver ? [] : leftToPlay(scheduledMatches);
+  const highlights = editionHighlights(matches);
+  const bracket = isInhouse ? null : finalBracket(rows, league);
+
+  const leagueStandings = league.length > 0 && (
+    <Block>
+      <ModuleTitle level={2}>
+        {t(isOver ? 'edition.league.over' : 'edition.league.ongoing')}
+      </ModuleTitle>
+      <TeamTable
+        name={t('edition.leagueStandings')}
+        columns={[t('edition.col.series'), t('edition.col.games')]}
+        rows={league.map((row) => ({
+          ...row,
+          difference: row.gameDifference,
+          players: teams
+            .filter(({ team }) => isTeam(row, team))
+            .flatMap((team) => team.players)
+            .filter((player, i, all) => all.findIndex((p) => p.playerId === player.playerId) === i),
+        }))}
+      />
+    </Block>
+  );
+  const nightTeams = isInhouse && matches.length > 0 && (
+    <Block>
+      <ModuleTitle level={2}>{t('edition.nightTeams')}</ModuleTitle>
+      <TeamTable
+        name={t('edition.nightTeams')}
+        columns={[t('edition.col.matches'), t('edition.col.killDifference')]}
+        rows={editionNightRecords(matches).map(({ killDifference, ...row }) => ({
+          ...row,
+          permanent: undefined,
+          difference: killDifference,
+          players: teams.find(({ team }) => teamKey(team) === teamKey(row.team))?.players ?? [],
+        }))}
+      />
+    </Block>
+  );
+  const kdas = matches.length > 0 && (
+    <Block>
+      <BestKdas matches={matches} players={players} />
+    </Block>
+  );
+  const recap = recaps.length > 0 && (
+    <Block>
+      <EditionRecap recaps={recaps} roleOf={roleOf} />
+    </Block>
+  );
+  // Une ligue en cours montre d'abord où elle en est : sa table est déjà en haut.
+  const isOngoingLeague = isLeague(edition.type) && !isOver;
+  const teamTable = isOngoingLeague ? false : leagueStandings || nightTeams;
+
+  const matchesTitle = t(isInhouse ? 'edition.matches.all.games' : 'edition.matches.all.series');
+  const sections: readonly PageSection[] = [
+    {
+      id: 'highlights',
+      label: t('edition.jump.highlights'),
+      title: t(isOver ? 'edition.highlights' : 'edition.highlights.ongoing'),
+      content: highlights.length > 0 && (
+        <Highlights highlights={highlights} nameOf={nameOf} tierOf={tierOf} />
+      ),
+    },
+    {
+      id: 'bracket',
+      label: t('edition.jump.bracket'),
+      title: t('edition.bracket'),
+      content: bracket && <FinalBracket columns={bracket} colors={colors} />,
+    },
   ];
-  const [first] = tabs;
-  const selected = tabs.find((tab) => tab.id === params.get('tab')) ?? first;
-  if (selected === undefined) return null;
+  const history: PageSection = {
+    id: 'series',
+    label: t('edition.jump.series'),
+    title: matchesTitle,
+    action: <span className="ev-hint">{t('edition.matches.hint')}</span>,
+    content: lines.length > 0 && (
+      <Matches
+        editionId={edition.editionId}
+        type={edition.type}
+        lines={lines}
+        label={matchesTitle}
+        colors={colors}
+        tierOf={tierOf}
+      />
+    ),
+  };
 
   return (
-    <Tabs
-      label={t('edition.tabs', { name: edition.name })}
-      tabs={tabs}
-      selected={selected.id}
-      onSelect={(id) => {
-        setParams(id === first?.id ? {} : { tab: id }, { replace: true });
-      }}
-    >
-      {selected.content}
-    </Tabs>
+    <>
+      <Jumps sections={[...sections, history]} />
+      {isOngoingLeague && (
+        <Pair>
+          {leagueStandings}
+          {upcoming.length > 0 && (
+            <Block>
+              <Upcoming matches={upcoming} streamed={edition.streamed} colors={colors} />
+            </Block>
+          )}
+        </Pair>
+      )}
+      {sections.map((section) => (
+        <Section key={section.id} {...section} />
+      ))}
+      <Pair>
+        {teamTable || kdas}
+        {recap}
+      </Pair>
+      <Section {...history} />
+      <Points data={data} />
+    </>
+  );
+}
+
+interface PageSection {
+  readonly id: string;
+  /** Son nom court, dans la barre du téléphone. */
+  readonly label: string;
+  readonly title: string;
+  readonly action?: ReactNode;
+  /** Vide, la section ne paraît pas. */
+  readonly content: ReactNode;
+}
+
+function Section({ id, title, action, content }: PageSection) {
+  if (!content) return null;
+  return (
+    <section id={id} className="ev-section" aria-label={title}>
+      <SectionTitle action={action}>{title}</SectionTitle>
+      {content}
+    </section>
+  );
+}
+
+/** Deux boîtes côte à côte ; une seule prend toute la largeur. */
+function Pair({ children }: { readonly children: readonly ReactNode[] }) {
+  return children.some(Boolean) && <div className="ev-pair">{children}</div>;
+}
+
+/** Sur un petit écran, une barre qui suit le défilement et mène aux parties de la page. */
+function Jumps({ sections }: { readonly sections: readonly PageSection[] }) {
+  const { t } = useI18n();
+  const shown = sections.filter(({ content }) => Boolean(content));
+  if (shown.length < 3) return null;
+  return (
+    <nav className="ev-jumps" aria-label={t('edition.jump')}>
+      {shown.map(({ id, label }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => {
+            const section = document.getElementById(id);
+            section?.scrollIntoView();
+            focusArea(section, { preventScroll: true });
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Le classement des joueurs en points, et le barème qui les donne (glossaire), à déplier. */
+function Points({ data: { edition, standings } }: { readonly data: EditionPageData }) {
+  const { t } = useI18n();
+  // Une ligue dure plusieurs soirées : le même classement y porte un autre nom (glossaire).
+  const name = t(isLeague(edition.type) ? 'edition.standings.league' : 'edition.standings');
+  if (standings.length === 0 && edition.scoring === null) return null;
+  return (
+    <Block>
+      {standings.length > 0 && (
+        <Fold summary={name}>
+          <Standings rows={standings} name={name} />
+        </Fold>
+      )}
+      {edition.scoring !== null && (
+        <Fold summary={t('edition.format')}>
+          <Format scoring={edition.scoring} type={edition.type} />
+        </Fold>
+      )}
+    </Block>
   );
 }

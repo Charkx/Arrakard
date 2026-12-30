@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '#src/data/data-source.ts';
 import { adminAuth } from '#support/edition-matches.ts';
 import { announced, down, forever, pageTitle, retryButton } from '#support/page-states.ts';
-import { anAlbum, aHeader, aProfile, aRecap, aTeam, openSite, REFUSED } from '#support/render.tsx';
+import { anAlbum, aHeader, aProfile, aTeam, openSite, REFUSED } from '#support/render.tsx';
 
 function givenBrowserLanguage(language: string) {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
@@ -144,8 +144,7 @@ const EDITION = {
   scheduledMatches: [],
   participants: [],
   eventMvpProfileId: null,
-  topRiser: null,
-  lastRecapId: null,
+  recaps: [],
   cards: [],
   teamColors: [],
 };
@@ -174,7 +173,7 @@ const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown
   ['les événements', '/events', 'loadEditions', 'Événements', /Aucun événement/, []],
   ['une édition', '/event/e-1', 'loadEdition', 'Événement', /ArrakIn House #5/, EDITION],
   ['les notes de patch', '/patch-notes', 'loadPatchNotes', 'Notes de patch', /v1\.0/, []],
-  ['un récap', '/recap/r-1', 'loadRecap', 'Récap', /ArrakIn House #5/, aRecap()],
+  ['un ancien récap', '/recap/r-1', 'loadRecapEdition', 'Récap', /Récap introuvable/, null],
 ];
 
 describe('le clavier et les lecteurs d’écran, d’une page à l’autre', () => {

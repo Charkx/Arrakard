@@ -1,4 +1,4 @@
-/* Le contenu d'un récap, sur sa page et sur l'accueil (maquette : `hub`). Jetons de
+/* Le contenu d’un récap, sur l’accueil et la page de son édition (maquette : `hub`). Jetons de
    la charte seulement (ADR 0041). */
 .recap-label {
   margin: 0 0 var(--space-2);
@@ -107,26 +107,6 @@
 
 .recap-rating {
   color: var(--ink);
-}
-
-/* Les nouveaux de trop sur l'accueil, à déplier. */
-.recap-fold > summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--size-touch);
-  font: 500 14px / 20px var(--font-sans);
-  color: var(--brand-violet-text);
-  cursor: pointer;
-}
-
-.recap-fold > summary::before {
-  /* Un décor : le texte vide après la barre le tait aux lecteurs d'écran. */
-  content: '+' / '';
-  width: var(--space-4);
-}
-
-.recap-fold[open] > summary::before {
-  content: '−' / '';
 }
 
 .recap-none {

@@ -1,124 +1,84 @@
 import type { EditionType } from '@arrakis/backend/domain';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
-import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { Tabs } from '../../shared/layout/Tabs.tsx';
 import type { TierOf } from '../../shared/matchup/GameSides.tsx';
 import { ScheduledMatchup } from '../../shared/matchup/ScheduledMatchup.tsx';
-import { seriesRows, type SeriesRow } from '../../shared/matchup/series-rows.ts';
-import { leftToPlay, type ScheduledMatch } from '../../shared/scheduled-matches.ts';
-import { byMatchday, scheduledByMatchday, type EditionMatch, type SeasonCard } from './edition.ts';
+import { seriesPlace } from '../../shared/matchup/series-place.ts';
+import type { HistoryLine } from './edition.ts';
 import { SeriesLine } from './SeriesLine.tsx';
 
+const ALL = 'all';
+
 /**
- * L'onglet Matchs : une ligne par série. Une ligue les groupe par journée, puis sa phase finale ; ses
- * matchs à venir suivent, à part, même quand leur journée a déjà des matchs joués. Annulés ou
- * perdus par forfait (ADR 0064), ils ne sont plus à venir : ils rejoignent leur journée.
+ * Toutes les séries, la plus récente d'abord, à filtrer par tour ou par journée. Un match annulé
+ * ou perdu par forfait (ADR 0064) reste dans sa journée.
  */
 export function Matches({
-  matches,
-  scheduled,
-  streamed,
+  editionId,
   type,
-  inMatchdays,
+  lines,
+  label,
   colors,
-  cards,
+  tierOf,
 }: {
-  readonly matches: readonly EditionMatch[];
-  readonly scheduled: readonly ScheduledMatch[];
-  readonly streamed: boolean;
+  readonly editionId: string;
   readonly type: EditionType;
-  readonly inMatchdays: boolean;
+  readonly lines: readonly HistoryLine[];
+  /** Le titre de la section, qui nomme aussi les filtres. */
+  readonly label: string;
   readonly colors: readonly TeamWithColor[];
-  /** Les cartes de la saison de l'édition, pour le palier des joueurs. */
-  readonly cards: readonly SeasonCard[] | null;
+  readonly tierOf: TierOf;
 }) {
   const { t } = useI18n();
   // Une manche suffit à désigner sa série : l'historique d'un joueur mène ici.
   const [params] = useSearchParams();
   const targetMatchId = params.get('match');
-  const rows = seriesRows(type, matches, colors);
-  const tiers = new Map(cards?.map((card) => [card.playerId, card.tier]));
-  const shown = {
-    type,
-    colors,
-    tierOf: (playerId: string) => tiers.get(playerId) ?? null,
-    targetMatchId,
-  };
-  if (!inMatchdays) return <Rows rows={rows} {...shown} />;
-  const ruled = scheduled.filter(({ ruling }) => ruling !== null);
-  return (
-    <div className="ev-matchdays">
-      {byMatchday(rows, ruled).map((day) => {
-        if (day.matchday === null) return <Rows key="sans-journee" rows={day.rows} {...shown} />;
-        const title =
-          day.matchday === 'finals'
-            ? t('series.finals')
-            : t('edition.matchday', { n: day.matchday });
-        return (
-          <section key={day.matchday} aria-label={title}>
-            <SectionTitle>{title}</SectionTitle>
-            <Rows rows={day.rows} ruled={day.ruled} {...shown} />
-          </section>
-        );
-      })}
-      {scheduledByMatchday(leftToPlay(scheduled)).map((day) => {
-        const title = t('edition.matchday.scheduled', { n: day.matchday });
-        return (
-          <section key={`a-venir-${String(day.matchday)}`} aria-label={title}>
-            <SectionTitle>{title}</SectionTitle>
-            <Block>
-              <ol className="ev-matches ev-scheduled">
-                {day.matches.map((match) => (
-                  <li key={match.scheduledMatchId}>
-                    <ScheduledMatchup match={match} streamed={streamed} colors={colors} />
-                  </li>
-                ))}
-              </ol>
-            </Block>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
+  const [selected, setSelected] = useState(ALL);
 
-function Rows({
-  rows,
-  ruled = [],
-  type,
-  colors,
-  tierOf,
-  targetMatchId,
-}: {
-  readonly rows: readonly SeriesRow<EditionMatch>[];
-  readonly ruled?: readonly ScheduledMatch[];
-  readonly type: EditionType;
-  readonly tierOf: TierOf;
-  readonly targetMatchId: string | null;
-  readonly colors: readonly TeamWithColor[];
-}) {
-  return (
+  const placeOf = (line: HistoryLine) =>
+    seriesPlace(t, type, line.kind === 'series' ? line.row : { ...line.match, round: null });
+  const places = [...new Set(lines.flatMap((line) => placeOf(line) ?? []))];
+  const list = (shown: readonly HistoryLine[]) => (
     <Block>
       <ol className="ev-matches">
-        {rows.map((row) => (
-          <li key={row.games[0]?.matchId}>
-            <SeriesLine
-              row={row}
-              type={type}
-              colors={colors}
-              tierOf={tierOf}
-              isTarget={row.games.some(({ matchId }) => matchId === targetMatchId)}
-            />
-          </li>
-        ))}
-        {ruled.map((match) => (
-          <li key={match.scheduledMatchId} className="ev-ruled">
-            <ScheduledMatchup match={match} colors={colors} />
-          </li>
-        ))}
+        {shown.map((line) =>
+          line.kind === 'series' ? (
+            <li key={line.row.games[0]?.matchId}>
+              <SeriesLine
+                row={line.row}
+                editionId={editionId}
+                type={type}
+                colors={colors}
+                tierOf={tierOf}
+                isTarget={line.row.games.some(({ matchId }) => matchId === targetMatchId)}
+              />
+            </li>
+          ) : (
+            <li key={line.match.scheduledMatchId} className="ev-ruled">
+              <ScheduledMatchup match={line.match} colors={colors} />
+            </li>
+          ),
+        )}
       </ol>
     </Block>
+  );
+  // Une In House n'a que des matchs simples, et au plus une finale : rien à filtrer.
+  if (type === 'inhouse' || places.length < 2) return list(lines);
+  return (
+    <Tabs
+      label={label}
+      tabs={[
+        { id: ALL, label: t('edition.matches.all') },
+        ...places.map((place) => ({ id: place, label: place })),
+      ]}
+      selected={selected}
+      onSelect={setSelected}
+    >
+      {list(selected === ALL ? lines : lines.filter((line) => placeOf(line) === selected))}
+    </Tabs>
   );
 }

@@ -24,13 +24,13 @@ export interface RecapData {
    * ne l'est pas : la base ne les connaît pas encore, on dit seulement combien ils sont.
    */
   readonly newcomers: readonly NamedNewcomer[];
-  /** Tous les matchs de la publication ont été supprimés (ADR 0049). */
-  readonly emptied: boolean;
 }
 
-/** La page d'un récap. */
-export const recapPath = (publicationId: string): string => `/recap/${publicationId}`;
+type RecapAddress = Pick<RecapData, 'editionId' | 'publicationId'>;
+
+/** Où se lit un récap : la page de son édition, qui le montre. Aussi l'adresse de l'annonce Discord. */
+export const recapPath = ({ editionId, publicationId }: RecapAddress): string =>
+  `/event/${editionId}?recap=${publicationId}`;
 
 /** L'adresse d'un récap sur le site ouvert : le lien à partager. */
-export const recapUrl = (publicationId: string): string =>
-  window.location.origin + recapPath(publicationId);
+export const recapUrl = (recap: RecapAddress): string => window.location.origin + recapPath(recap);

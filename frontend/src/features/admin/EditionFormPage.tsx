@@ -382,11 +382,13 @@ function EditionFields({
             {t('admin.edition.url')}
             <input
               type="url"
+              aria-describedby="edition-url-help"
               value={details.url ?? ''}
               onChange={(e) => {
                 set({ url: text(e.target.value.trim()) });
               }}
             />
+            <small id="edition-url-help">{t('admin.edition.urlHelp')}</small>
           </label>
           <label>
             {t('admin.edition.pattern')}

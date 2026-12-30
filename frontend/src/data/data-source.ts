@@ -11,7 +11,6 @@ import type { HistoryGame, HistorySeries, OpenedGame } from '../features/player/
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
 import type { TeamPageData } from '../features/team/team.ts';
 import type { CardDetails, SeasonCardDetails } from '../shared/components/PlayerCard.tsx';
-import type { RecapData } from '../shared/recap/recap.ts';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
 
 /** Ce que les pages lisent. Le site lit la base ; les tests, des données en mémoire. */
@@ -68,8 +67,8 @@ export interface DataSource {
    * ligne n'a pas la vue (ADR 0054).
    */
   loadRegistrations(editionId: string): Promise<readonly RegisteredPlayer[] | null>;
-  /** Le récap d'une publication : ce qu'elle a changé ; null s'il n'existe pas. */
-  loadRecap(publicationId: string): Promise<RecapData | null>;
+  /** L'édition d'une publication, où mène l'ancienne adresse de son récap ; null si elle n'existe pas. */
+  loadRecapEdition(publicationId: string): Promise<string | null>;
   /**
    * Les notes de patch, de la plus récente à la plus ancienne, avec leur avant/après sans les
    * joueurs archivés ; aucune tant que la base en ligne n'a pas la vue (ADR 0060).

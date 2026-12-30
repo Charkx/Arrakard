@@ -1,19 +1,71 @@
-/* La page d'une édition (maquette : `event-ih-5`, `event-noel`). Jetons de la
-   charte seulement (ADR 0041). Une série suit `evenement-serie-ouverte`. */
+/* La page d'une édition (maquette : `evenement-*`). Jetons de la charte seulement (ADR 0041). */
+.ev-page {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
 
-/* ── En-tête ── */
+/* ── Bannière ── */
+.ev-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 10px 28px 28px;
+  border-radius: var(--radius-block);
+}
+
+.ev-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 38%, transparent);
+  pointer-events: none;
+}
+
+.ev-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* Le texte est à gauche : l'illustration y laisse voir le ciel. */
+.ev-backdrop > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
+  mask-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 12%, transparent),
+    var(--ink) 62%,
+    color-mix(in srgb, var(--ink) 35%, transparent)
+  );
+}
+
+.ev-splash {
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.ev-banner .ak-trail,
+.ev-banner .ak-key-figure dt {
+  color: var(--ink-2);
+}
+
 .ev-meta {
   display: flex;
   flex-wrap: wrap;
-  margin: var(--space-5) 0 var(--space-2);
-  font: 500 13px / 18px var(--font-sans);
-  color: var(--ink-3);
+  margin: var(--space-3) 0 var(--space-1);
+  font: 500 15px / 22px var(--font-sans);
+  color: var(--ink-2);
 }
 
 .ev-meta > span + span::before {
   content: '·';
   margin: 0 var(--space-2);
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 .ev-status-upcoming,
@@ -21,13 +73,9 @@
   color: var(--positive);
 }
 
-.ev-streamed {
-  color: var(--brand-violet-text);
-}
-
 .ev-title {
   margin: 0;
-  font: 400 clamp(32px, 5vw, 40px) / 1 var(--font-display);
+  font: 400 clamp(44px, 5vw, 60px) / 1 var(--font-display);
   letter-spacing: 1.5px;
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -35,7 +83,9 @@
 }
 
 .ev-about,
+.ev-story,
 .ev-description {
+  max-width: 640px;
   margin: var(--space-1) 0 0;
   font-size: 15px;
   line-height: 22px;
@@ -43,8 +93,13 @@
   color: var(--ink-2);
 }
 
+.ev-story {
+  font-size: 18px;
+  line-height: 26px;
+  color: var(--ink);
+}
+
 .ev-description {
-  max-width: 640px;
   margin-top: var(--space-3);
 }
 
@@ -60,40 +115,19 @@
   color: var(--ink-2);
 }
 
-/* Des noms, pas des nombres : la maquette les écrit en DM Sans. */
-.ev-figures {
-  margin-top: var(--space-5);
+.ev-banner .ak-key-figures {
+  margin-top: 18px;
 }
 
-.ev-figures .ak-key-figure-value {
-  font: 700 18px / 24px var(--font-sans);
-  letter-spacing: 0;
-  overflow-wrap: anywhere;
+.ev-banner > .ak-button {
+  margin-top: var(--space-4);
 }
 
-.ev-figure-mvp {
-  color: var(--tier-gold-text);
-}
-
-.ev-figure-gain {
-  font-size: 14px;
-  color: var(--positive);
-}
-
-.ev-profile-link {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-.ev-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-6);
+.ev-link {
   margin: var(--space-3) 0 0;
 }
 
-.ev-links a {
+.ev-link a {
   display: inline-flex;
   align-items: center;
   min-width: 0;
@@ -103,17 +137,498 @@
   color: var(--brand-violet-text);
 }
 
-.ev-links a:hover {
+.ev-link a:hover {
   text-decoration: underline;
 }
 
-/* ── Onglet Matchs ── une ligne par série, qui s'ouvre sur ses manches. */
-.ev-matchdays {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+/* ── Équipe championne et MVP ── cinq cartes de front ; trois puis deux sur un téléphone. */
+.ev-champions {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
 }
 
+.ev-champions > :only-child {
+  grid-column: 1 / -1;
+}
+
+.ev-mvp:only-child {
+  width: min(100%, 280px);
+}
+
+.ev-lineup h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 var(--space-3);
+  font: 700 18px / 26px var(--font-sans);
+  color: var(--ink);
+}
+
+.ev-lineup h2 .ak-crest {
+  --crest-size: 40px;
+  margin-right: var(--space-3);
+}
+
+.ev-lineup-cards {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-lineup-cards > li {
+  position: relative;
+}
+
+.ev-lineup-cards .ak-card-link {
+  zoom: 1.1;
+}
+
+/* Un joueur sans carte garde sa place dans la rangée, à la taille d'une carte. */
+.ev-lineup-cards > .ak-tile {
+  flex-direction: column;
+  justify-content: center;
+  width: 162px;
+  text-align: center;
+}
+
+.ev-lineup-cards > .ak-tile .ak-tile-text {
+  flex: none;
+  max-width: 100%;
+}
+
+.ev-lineup-cards > .ak-tile .ak-player-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ev-mvp-tag {
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  padding: 3px 12px;
+  background: var(--tier-gold-text);
+  font: 700 13px / 20px var(--font-sans);
+  letter-spacing: 0.08em;
+  color: var(--on-gold);
+  transform: translateX(-50%);
+}
+
+.ev-mvp .ak-module-title {
+  color: var(--ink-2);
+}
+
+.ev-mvp-name {
+  margin: var(--space-3) 0 var(--space-1);
+  font: 700 20px / 26px var(--font-sans);
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.ev-mvp-name a:hover {
+  text-decoration: underline;
+}
+
+.ev-mvp dl {
+  margin: 0;
+}
+
+.ev-mvp dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.ev-mvp dl > div:first-child {
+  border-top: 0;
+}
+
+.ev-mvp dt {
+  color: var(--ink-2);
+}
+
+.ev-mvp dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink);
+}
+
+/* ── Exploits ── chacun sur l'illustration de son champion. */
+.ev-highlights {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-highlights > li {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-height: 200px;
+  padding: var(--space-3) 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 22%, transparent);
+}
+
+.ev-highlights .ev-splash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-position: 50% 25%;
+  mask-image: linear-gradient(var(--ink) 15%, color-mix(in srgb, var(--ink) 8%, transparent) 55%);
+}
+
+.ev-highlights h3 {
+  margin: 0;
+  font: 600 14px / 20px var(--font-sans);
+  color: var(--accent-hover);
+}
+
+.ev-highlight-value {
+  margin: 2px 0;
+  font: 700 18px / 24px var(--font-sans);
+  color: var(--ink);
+}
+
+.ev-highlight-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 46px;
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+.ev-highlight-who a {
+  display: inline-block;
+  margin-block: -2px;
+  padding-block: 2px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ev-highlight-who a:hover {
+  text-decoration: underline;
+}
+
+/* ── Tableau final ── une colonne par étape. */
+.ev-bracket {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-4) 36px;
+}
+
+.ev-bracket > div {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ev-bracket-cell {
+  min-width: 0;
+  padding: 10px 14px;
+  background: var(--surface-inset);
+  box-shadow: var(--shadow-inset);
+}
+
+.ev-bracket-final {
+  box-shadow: inset 0 0 0 1px var(--tier-gold);
+}
+
+.ev-bracket-cell h3 {
+  margin: 0 0 var(--space-1);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.ev-bracket-cell p {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.ev-bracket-cell .ak-crest {
+  --crest-size: 24px;
+}
+
+.ev-bracket-team {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ev-bracket-cell b {
+  font: 400 20px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.ev-bracket-cell .win {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ev-bracket-final .win {
+  color: var(--tier-gold-text);
+}
+
+/* ── Deux boîtes côte à côte ── */
+.ev-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-4);
+}
+
+.ev-team-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.ev-team-table th {
+  padding: 10px 12px 10px 0;
+  font: 600 14px / 18px var(--font-sans);
+  text-align: left;
+  color: var(--ink-2);
+}
+
+.ev-team-table td {
+  padding: var(--space-2) 12px var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+/* L'écu à gauche ; à sa droite, le nom, puis les visages. */
+.ev-team {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+
+.ev-team > span:first-child {
+  grid-row: 1 / span 2;
+}
+
+.ev-team-record {
+  white-space: nowrap;
+}
+
+.ev-faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-faces a {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+}
+
+.ev-faces .ak-avatar {
+  --avatar-size: 28px;
+}
+
+.ev-faces .ak-face-role {
+  width: 12px;
+}
+
+.ev-people,
+.ev-recap .recap-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ev-people > li,
+.ev-recap .recap-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: 62px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.ev-people > li:last-child,
+.ev-recap .recap-list li:last-child {
+  border-bottom: 0;
+}
+
+:is(.ev-people, .ev-recap) .ak-avatar {
+  --avatar-size: 38px;
+}
+
+.ev-people .ak-player-name,
+.ev-recap .ak-player-name {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.ev-people div > span:last-child {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* Comme dans la maquette, le palier sous le pseudo. */
+.ev-recap .recap-list li {
+  grid-template-rows: auto auto;
+  align-content: center;
+}
+
+.ev-recap .recap-list li > .ak-face,
+.ev-recap .recap-list li > .ak-avatar,
+.ev-recap .recap-list li > :last-child {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.ev-recap .recap-list li > :last-child {
+  grid-column: 3;
+}
+
+.ev-recap .recap-list .recap-tier {
+  grid-row: 2;
+  grid-column: 2;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ev-recap-changes {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+}
+
+.ev-recap-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+  margin-top: var(--space-2);
+}
+
+.ev-recap-pager p {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.ev-recap-pager p:focus {
+  outline: none;
+}
+
+.ev-recap-pager a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 700 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+}
+
+.ev-recap-pager a:hover {
+  text-decoration: underline;
+}
+
+/* ── La barre du téléphone ── elle suit le défilement, sous celle du site. */
+.ev-jumps {
+  display: none;
+}
+
+.ev-section:focus {
+  outline: none;
+}
+
+.ev-hint {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 1000px) {
+  .ev-jumps {
+    position: sticky;
+    top: var(--navbar-height);
+    z-index: 20;
+    display: flex;
+    gap: var(--space-1);
+    margin-block: -20px;
+    overflow-x: auto;
+    background: var(--surface-page);
+    box-shadow: 0 1px 0 var(--line);
+    scrollbar-width: none;
+  }
+
+  .ev-jumps button {
+    flex: none;
+    min-height: 46px;
+    padding: 0 var(--space-3);
+    border: 0;
+    background: none;
+    font: 500 15px / 20px var(--font-sans);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .ev-jumps button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .ev-section,
+  .ev-match {
+    scroll-margin-top: 56px;
+  }
+
+  .ev-champions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ev-lineup-cards {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .ev-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Séries ── une ligne par série, qui s'ouvre sur ses manches. */
 .ev-matches {
   margin: calc(-1 * var(--space-2)) 0;
   padding: 0;
@@ -194,6 +709,11 @@
   color: var(--ink-2);
 }
 
+/* Copier l'adresse de la série, sous ses manches. */
+.ev-copy {
+  margin-top: var(--space-4);
+}
+
 /* ── Une série ouverte ── chaque manche, puis ses deux équipes, le vainqueur d'abord. */
 .ev-games {
   padding-bottom: var(--space-4);
@@ -236,43 +756,43 @@
   }
 }
 
-/* ── Équipe championne ── cinq cartes de front ; sur un écran étroit, elles
-   défilent seules, comme dans la maquette. */
-.ev-champion-lineup {
-  margin-top: var(--space-6);
-}
-
-/* ── Onglet Équipes ── deux blocs par ligne sur grand écran. */
-.ev-teams {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+/* ── Événements voisins ── */
+.ev-neighbors {
+  display: flex;
+  justify-content: space-between;
   gap: var(--space-4);
 }
 
-.ev-team-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.ev-team-head h2 {
+.ev-neighbors a {
   min-width: 0;
-  margin: 0;
-  font: 700 18px / 24px var(--font-sans);
+  min-height: var(--size-touch);
+  font: 700 15px / 22px var(--font-sans);
   overflow-wrap: anywhere;
   color: var(--ink);
 }
 
-.ev-team-players,
-.ev-scoring {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.ev-neighbors a:hover {
+  text-decoration: underline;
 }
 
-.ev-team-players li,
+.ev-neighbors span {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+.ev-neighbor-after {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* ── Barème ── une règle par ligne. */
+.ev-scoring {
+  margin: 0;
+}
+
 .ev-scoring > div {
   display: flex;
   align-items: center;
@@ -280,45 +800,6 @@
   min-height: var(--size-touch);
   border-top: 1px solid var(--line);
 }
-
-.ev-scoring > div:first-child {
-  border-top: 0;
-}
-
-.ev-team-role {
-  flex: 0 0 60px;
-  font: 500 13px / 18px var(--font-sans);
-  color: var(--ink-3);
-}
-
-/* Un pseudo long passe à la ligne : ici, rien d'autre ne le donne en entier. */
-.ev-team-players .ak-player-name {
-  flex: 1;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-/* Contient son texte masqué, posé en absolu. */
-.ev-team-rating {
-  position: relative;
-  font: 400 22px / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.ev-team-rating--elite {
-  color: var(--tier-elite-text);
-}
-.ev-team-rating--gold {
-  color: var(--tier-gold-text);
-}
-.ev-team-rating--silver {
-  color: var(--tier-silver-text);
-}
-.ev-team-rating--bronze {
-  color: var(--tier-bronze-text);
-}
-
-/* ── Onglet Format ── une règle du barème par ligne. */
 .ev-scoring > div {
   justify-content: space-between;
 }
@@ -378,16 +859,6 @@
   font: 400 22px / 1 var(--font-display);
 }
 
-.ev-soiree-table .ev-league-wins {
-  font-weight: 700;
-  color: var(--positive);
-}
-
-.ev-soiree-table .ev-league-losses {
-  font-weight: 700;
-  color: var(--negative);
-}
-
 .ev-team-cell {
   display: flex;
   align-items: center;
@@ -429,8 +900,68 @@
 }
 
 @media (max-width: 599px) {
-  .ev-figures .ak-key-figure-value {
-    font-size: 16px;
+  .ev-banner {
+    padding: 6px var(--space-4) var(--space-5);
+  }
+
+  /* Quatre petits chiffres sur une ligne, comme dans la maquette. */
+  .ev-banner .ak-key-figures {
+    display: flex;
+    gap: var(--space-3) 0;
+  }
+
+  .ev-banner .ak-key-figure {
+    padding: 0 var(--space-3);
+    border-left: 1px solid var(--line);
+  }
+
+  .ev-banner .ak-key-figure:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .ev-banner .ak-key-figure-value {
+    font-size: 28px;
+  }
+
+  .ev-lineup-cards {
+    gap: 28px var(--space-2);
+  }
+
+  .ev-lineup-cards .ak-card-link {
+    zoom: 0.68;
+  }
+
+  /* La carte est petite : plus haut, l'étiquette couvrirait son pied. */
+  .ev-mvp-tag {
+    bottom: -20px;
+  }
+
+  .ev-lineup-cards > .ak-tile {
+    width: 100px;
+    min-height: 167px;
+    padding: var(--space-2);
+  }
+
+  .ev-highlight-who .ak-face-role {
+    display: none;
+  }
+
+  .ev-bracket {
+    grid-auto-flow: row;
+  }
+
+  .ev-team-table .ak-crest {
+    display: none;
+  }
+
+  .ev-team {
+    display: block;
+  }
+
+  .ev-team-table th,
+  .ev-team-table td {
+    padding-right: var(--space-2);
   }
 
   /* Le total reste à l'écran. */
@@ -448,29 +979,10 @@
   }
 }
 
-/* Les plus petits téléphones : le classement laisse l'image du champion, et le rôle passe
-   au-dessus du pseudo, pour qu'un long pseudo se lise en entier. */
+/* Les plus petits téléphones : le classement laisse l'image du champion. */
 @media (max-width: 374px) {
   .ev-team-cell .ak-champion {
     display: none;
-  }
-
-  .ev-team-players li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: center;
-    gap: 0 var(--space-3);
-    padding-block: 4px;
-  }
-
-  .ev-team-players .ak-player-name {
-    grid-row: 2;
-  }
-
-  .ev-team-rating {
-    grid-row: 1 / 3;
-    grid-column: 2;
-    align-self: center;
   }
 }
 
