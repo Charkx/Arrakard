@@ -1,6 +1,6 @@
 # 0046 — L'annonce Discord part après la publication, par un webhook
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; amendé par [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md) (le lien mène à la page de l'événement)
 - **Date** : 2026-12-23
 - **Amende** : [0008](0008-multi-tenant-et-portabilite.md) (point 4) ; **précise** [0009](0009-serialiser-et-journaliser-les-commandes.md)
 

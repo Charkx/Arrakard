@@ -8,6 +8,7 @@ const CONFIG: DiscordChannelConfig = {
 };
 const ANNOUNCEMENT = {
   organizationSlug: 'arrakis',
+  editionId: 'e-1',
   publicationId: 'p-1',
   editionName: 'Ligue D1 #2',
 };
@@ -26,7 +27,7 @@ const contentOf = async (request: Request | undefined) =>
   ((await request?.json()) as { content: string }).content;
 
 describe('discordChannel', () => {
-  it('poste un message en français puis en anglais, avec un seul lien vers le récap', async () => {
+  it('poste un message en français puis en anglais, avec un seul lien vers la page de l’édition', async () => {
     const { channel, requests } = answering(200);
 
     expect(await channel.post(ANNOUNCEMENT)).toBe('sent');
@@ -39,7 +40,7 @@ describe('discordChannel', () => {
       [
         'Les résultats de **Ligue D1 #2** sont publiés : voici ce qui a changé.',
         'The results of **Ligue D1 #2** are out: here is what changed.',
-        'https://site.test/recap/p-1',
+        'https://site.test/event/e-1?recap=p-1',
       ].join('\n'),
     );
   });

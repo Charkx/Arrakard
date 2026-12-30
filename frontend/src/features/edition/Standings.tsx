@@ -1,16 +1,18 @@
-import { Link } from 'react-router-dom';
 import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { PlayerLink, type HasProfile } from '../../shared/identity/PlayerLink.tsx';
 import type { StandingRow } from './edition.ts';
 
 /** Le classement de soirée (glossaire), tel que la base l'a calculé. */
 export function Standings({
   rows,
   name,
+  hasProfile,
 }: {
   readonly rows: readonly StandingRow[];
   /** Son nom affiché, qui dépend du type de l'édition. */
   readonly name: string;
+  readonly hasProfile: HasProfile;
 }) {
   const { t } = useI18n();
   return (
@@ -42,9 +44,12 @@ export function Standings({
                 <div className="ev-team-cell">
                   <ChampionIcon champion={row.champion} decorative />
                   <div className="ev-player">
-                    <Link className="ev-team-link" to={`/player/${row.playerId}`}>
-                      {row.nickname}
-                    </Link>
+                    <PlayerLink
+                      className="ev-team-link"
+                      playerId={row.playerId}
+                      nickname={row.nickname}
+                      hasProfile={hasProfile}
+                    />
                     <span className="ev-standings-detail">
                       {t(`lb.role.${row.role}`)} · {row.team}
                       {row.isEventMvp && (
