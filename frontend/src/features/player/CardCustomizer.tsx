@@ -24,6 +24,7 @@ import {
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { AuthSource } from '../../data/auth-source.ts';
 import { useAuthSource, type Loaded } from '../../data/DataContext.tsx';
+import { Button } from '../../shared/components/Button.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useEscape } from '../../shared/escape.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
@@ -328,12 +329,10 @@ function CustomizationForm({
         )
       )}
       <div className="reg-actions">
-        <button type="submit" className="reg-button">
-          {t(pending ? 'customize.saving' : 'customize.save')}
-        </button>
-        <button type="button" className="reg-button reg-button-quiet" onClick={onClose}>
+        <Button type="submit">{t(pending ? 'customize.saving' : 'customize.save')}</Button>
+        <Button variant="quiet" onClick={onClose}>
           {t('registration.cancel')}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -612,16 +611,15 @@ function Accounts({
                 />
                 {t('customize.accounts.main')}
               </label>
-              <button
-                type="button"
-                className="reg-button reg-button-quiet"
+              <Button
+                variant="quiet"
                 aria-label={t('customize.accounts.removeOf', { name: riotId })}
                 onClick={() => {
                   onRemove(riotId);
                 }}
               >
                 {t('customize.accounts.remove')}
-              </button>
+              </Button>
             </li>
           ))}
           <li>
@@ -664,9 +662,9 @@ function Accounts({
             onAdd();
           }}
         />
-        <button type="button" className="reg-button reg-button-quiet" onClick={onAdd}>
+        <Button variant="quiet" onClick={onAdd}>
           {t('customize.accounts.addButton')}
-        </button>
+        </Button>
       </div>
       {error !== null && (
         <p id={`${id}-error`} className="reg-note reg-failure" role="alert">

@@ -187,22 +187,6 @@
 }
 
 /* ── À dire à l'antenne ── */
-.cs-copy {
-  min-height: var(--size-touch);
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--radius-block);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-inset);
-  font: 700 14px / 20px var(--font-sans);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.cs-copy:hover {
-  background: var(--line);
-}
-
 .cs-copy-news {
   margin: 0 0 var(--space-3);
   font: 700 14px / 20px var(--font-sans);
@@ -292,7 +276,7 @@
   /* Tout ce qui entoure le contenu : fond Flux, barres, pied de page. */
   .site:has(.cs-page) > :not(.main-content),
   .cs-page .ak-trail,
-  .cs-copy,
+  .cs-page .ak-button,
   .cs-copy-news {
     display: none;
   }

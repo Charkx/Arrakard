@@ -30,54 +30,6 @@
   gap: var(--space-3);
 }
 
-.reg-button {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  min-height: var(--size-touch);
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--radius-block);
-  background: var(--accent);
-  font: 700 14px / 20px var(--font-sans);
-  color: var(--on-accent);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.reg-button:hover {
-  background: var(--accent-hover);
-}
-
-.reg-button-quiet {
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-inset);
-  color: var(--ink);
-}
-
-.reg-button-quiet:hover {
-  background: var(--line);
-}
-
-.reg-button-text {
-  padding: 0;
-  background: none;
-  color: var(--ink-2);
-  text-decoration: underline;
-}
-
-.reg-button-text:hover {
-  background: none;
-  color: var(--ink);
-}
-
-.reg-button:disabled {
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-inset);
-  color: var(--ink-2);
-  cursor: not-allowed;
-}
-
 .reg-choice {
   display: flex;
   flex-direction: column;

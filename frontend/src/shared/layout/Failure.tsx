@@ -1,3 +1,4 @@
+import { Button } from '../components/Button.tsx';
 import { Block } from './Block.tsx';
 import './layout.css';
 
@@ -17,9 +18,9 @@ export function Failure({
   const content = (
     <div className="empty-state">
       <p role="alert">{message}</p>
-      <button type="button" className="ak-retry" onClick={onAction}>
+      <Button variant="quiet" onClick={onAction}>
         {action}
-      </button>
+      </Button>
     </div>
   );
   return inBlock ? <Block>{content}</Block> : content;

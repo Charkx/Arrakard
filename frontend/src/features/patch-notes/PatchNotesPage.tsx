@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { formulaName } from '../../shared/formula.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
@@ -149,14 +150,14 @@ function Shifts({ note }: { readonly note: PublishedPatchNote }) {
           }}
         />
         {!searching && affected.length < shifts.length && (
-          <button
-            type="button"
+          <Button
+            variant="text"
             onClick={() => {
               setEveryone(!everyone);
             }}
           >
             {everyone ? t('patch.showAffected') : t('patch.showEveryone', { n: shifts.length })}
-          </button>
+          </Button>
         )}
       </div>
       {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone connue. */}

@@ -789,7 +789,7 @@ for (const { width, folder } of [
     await page.getByRole('radio', { name: 'Jungle' }).check();
 
     await expect(page.getByRole('button', { name: 'Confirmer' })).toBeEnabled();
-    for (const choice of await page.locator('.reg-role, .reg-button').all()) {
+    for (const choice of await page.locator('.reg-role, .reg-panel .ak-button').all()) {
       expect((await choice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -893,7 +893,7 @@ for (const { width, folder } of [
     await expect(panel.getByText(/^Ta photo est retirée/)).toBeVisible();
     await capture('personnaliser-photo-retiree');
     for (const target of await panel
-      .locator('.reg-role, .cc-badge, .reg-button, summary, input[type=text]')
+      .locator('.reg-role, .cc-badge, .ak-button, summary, input[type=text]')
       .all()) {
       expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
@@ -1304,7 +1304,7 @@ for (const { name, address } of [
       '.site-footer',
       'canvas.flux',
       '.ak-trail',
-      '.cs-copy',
+      '.cs-page .ak-button',
     ]) {
       await expect(page.locator(hidden)).toBeHidden();
     }
@@ -1593,7 +1593,7 @@ for (const address of [
     await openAt(page, baseURL, 1320, address, 'carte');
 
     // Le bas du bouton, comparé au bas du champ juste avant lui, s'ils se suivent sur une ligne.
-    const gaps = await page.locator('.admin-form > .auth-button').evaluateAll((buttons) =>
+    const gaps = await page.locator('.admin-form > .ak-button').evaluateAll((buttons) =>
       buttons.flatMap((button) => {
         const field = button.previousElementSibling?.getBoundingClientRect();
         const box = button.getBoundingClientRect();
@@ -2570,7 +2570,7 @@ for (const { width } of VIEWPORTS) {
       'bouton survolé',
       '/admin',
       'carte',
-      (page: Page) => page.locator('.auth-button:not(.auth-button-secondary)').first().hover(),
+      (page: Page) => page.locator('main .ak-button--primary').first().hover(),
     ],
     ['accueil en anglais', '/', undefined, inEnglish],
     ['classement en anglais', '/leaderboard', undefined, inEnglish],

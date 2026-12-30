@@ -6,6 +6,7 @@ import {
   type MatchEntryProblem,
   type Side,
 } from '@arrakis/backend/domain';
+import { Button } from '../../shared/components/Button.tsx';
 import { useI18n, type Translate } from '../../shared/i18n/i18n.tsx';
 import { Confirmation, useFocusReturn } from './Confirmation.tsx';
 import type { EditionForm } from './edition-form.ts';
@@ -294,14 +295,13 @@ export function MatchSheet<T>({
           </ul>
         )}
         <div className="auth-actions">
-          <button type="submit" className="auth-button" aria-disabled={busy || sent}>
+          <Button type="submit" aria-disabled={busy || sent}>
             {submitLabel}
-          </button>
+          </Button>
           {onClear !== undefined && !confirmingClear && (
-            <button
+            <Button
               ref={clearButton}
-              type="button"
-              className="auth-button auth-button-secondary"
+              variant="quiet"
               aria-disabled={busy}
               onClick={() => {
                 if (busy) return;
@@ -310,7 +310,7 @@ export function MatchSheet<T>({
               }}
             >
               {t('admin.match.clear')}
-            </button>
+            </Button>
           )}
           {onClear !== undefined && confirmingClear && (
             <Confirmation

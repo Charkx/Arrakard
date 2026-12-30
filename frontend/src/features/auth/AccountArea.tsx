@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAccount } from '../../data/DataContext.tsx';
 import { hasDiscordCode } from '../../data/discord-return.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { DiscordLogo } from '../../shared/components/DiscordLogo.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { AccountPill } from './AccountPill.tsx';
@@ -55,9 +56,14 @@ export function AccountArea() {
     );
   }
   return (
-    <NavLink to="/login" className="navbar-sign-in" ref={signIn}>
+    <Button
+      to="/login"
+      className="navbar-sign-in"
+      ref={signIn}
+      aria-current={pathname === '/login' ? 'page' : undefined}
+    >
       <DiscordLogo />
       <span className="navbar-sign-in-text">{t('nav.login')}</span>
-    </NavLink>
+    </Button>
   );
 }

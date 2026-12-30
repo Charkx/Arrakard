@@ -3,6 +3,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAdminSource, useAuthSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason, AdminSource } from '../../data/admin-source.ts';
 import type { AuthSource } from '../../data/auth-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
@@ -402,9 +403,7 @@ function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
         )}
       </LoadArea>
       <div className="admin-entry-actions">
-        <Link className="auth-button" to={`/admin/editions/${editionId}/match`}>
-          {t('admin.entry.record')}
-        </Link>
+        <Button to={`/admin/editions/${editionId}/match`}>{t('admin.entry.record')}</Button>
         <Link className="admin-back" to={`/admin/editions/${editionId}`}>
           {t('admin.entry.import')}
         </Link>

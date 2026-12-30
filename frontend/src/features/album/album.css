@@ -78,7 +78,7 @@
   gap: var(--space-4);
 }
 
-.album-review-sign-in .reg-button {
+.album-review-sign-in .ak-button {
   flex: none;
   align-self: center;
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { isLeague, type EditionType } from '@arrakis/backend/domain';
 import { useAdminSource } from '../../data/DataContext.tsx';
+import { Button } from '../../shared/components/Button.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { ListedPlayer } from './edition-form.ts';
 import { useCommand } from './useCommand.ts';
@@ -90,14 +91,9 @@ export function EventMvpPanel({
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            className="auth-button"
-            aria-disabled={busy || upToDate}
-            onClick={save}
-          >
+          <Button aria-disabled={busy || upToDate} onClick={save}>
             {t('admin.mvp.save')}
-          </button>
+          </Button>
         </div>
         {/* Il disparaît dès que la liste montre autre chose : un nouveau choix, un titre perdu. */}
         {saved !== null && saved.playerId === selected && (

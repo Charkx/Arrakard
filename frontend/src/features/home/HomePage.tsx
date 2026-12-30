@@ -5,6 +5,7 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useCardDetails } from '../../data/use-card-details.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { Countdown } from '../../shared/components/Countdown.tsx';
 import { PlayerCard } from '../../shared/components/PlayerCard.tsx';
 import { useEveryMinute, useStartTimeText } from '../../shared/edition-start.ts';
@@ -160,11 +161,7 @@ function Registration({
   const open = registrationsOpen(edition, today);
   const { offered, mine, full, actions } = useRegistrations(edition, { listed: open, open });
   if (!offered) {
-    return (
-      <Link className="home-open" to={`/event/${edition.editionId}`}>
-        {t('home.next.open')}
-      </Link>
-    );
+    return <Button to={`/event/${edition.editionId}`}>{t('home.next.open')}</Button>;
   }
   return <RegistrationPanel mine={mine} full={full} actions={actions} />;
 }
@@ -185,9 +182,9 @@ function NoNextEdition() {
 function AllEditions() {
   const { t } = useI18n();
   return (
-    <Link className="home-all" to="/events">
+    <Button variant="quiet" to="/events">
       {t('home.allEditions')}
-    </Link>
+    </Button>
   );
 }
 

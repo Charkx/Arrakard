@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import type { ActiveSeason } from '../../data/admin-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { todayInParis } from '../../shared/today.ts';
@@ -73,9 +74,9 @@ export function SeasonPanel({
                   }}
                 />
               </label>
-              <button type="submit" className="auth-button" aria-disabled={busy}>
+              <Button type="submit" aria-disabled={busy}>
                 {t('admin.active.open')}
-              </button>
+              </Button>
             </form>
           </>
         ) : confirming ? (
@@ -95,16 +96,15 @@ export function SeasonPanel({
         ) : (
           <>
             <p>{t('admin.active.current', { season: activeSeason.name })}</p>
-            <button
+            <Button
               ref={closeButton}
-              type="button"
-              className="auth-button auth-button-secondary"
+              variant="quiet"
               onClick={() => {
                 setConfirming(true);
               }}
             >
               {t('admin.active.close')}
-            </button>
+            </Button>
           </>
         )}
         {failure !== null && <p role="alert">{t('admin.failed', { message: failure })}</p>}

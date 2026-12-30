@@ -1,16 +1,16 @@
 import { useEffect, useId, useRef } from 'react';
+import { Button } from '../components/Button.tsx';
 import type { CopyResult } from '../copy.ts';
 import { useI18n } from '../i18n/i18n.tsx';
-import '../registration/registration.css';
 import './share.css';
 
 /** « Partager » : copie un lien du site, par `useCopy`. `ShareResult` dit ce qu'il en est. */
 export function ShareButton({ onClick }: { readonly onClick: () => void }) {
   const { t } = useI18n();
   return (
-    <button type="button" className="reg-button reg-button-quiet" onClick={onClick}>
+    <Button variant="quiet" onClick={onClick}>
       {t('share.button')}
-    </button>
+    </Button>
   );
 }
 

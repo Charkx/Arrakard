@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { Button } from '../../shared/components/Button.tsx';
 import { useEscape } from '../../shared/escape.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 
@@ -45,26 +46,19 @@ export function Confirmation({
         {children}
       </div>
       <div className="auth-actions">
-        <button
-          type="button"
-          className="auth-button"
+        <Button
           aria-disabled={busy || incomplete}
-          onClick={(event) => {
+          onClick={(event: MouseEvent<HTMLButtonElement>) => {
             // Le second clic d'un double clic sur le bouton qui a ouvert la question tombe
             // souvent ici : il ne vaut pas un « oui ». Au clavier, `detail` vaut 0.
             if (!incomplete && event.detail <= 1) onConfirm();
           }}
         >
           {confirmLabel}
-        </button>
-        <button
-          type="button"
-          className="auth-button auth-button-secondary"
-          aria-disabled={busy}
-          onClick={cancel}
-        >
+        </Button>
+        <Button variant="quiet" aria-disabled={busy} onClick={cancel}>
           {t('admin.cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   );

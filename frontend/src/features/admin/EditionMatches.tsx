@@ -1,7 +1,8 @@
 import type { EditionType } from '@arrakis/backend/domain';
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdminSource } from '../../data/DataContext.tsx';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Confirmation } from './Confirmation.tsx';
@@ -91,18 +92,17 @@ export function EditionMatches({
                       >
                         {t('admin.matches.correct')}
                       </Link>
-                      <button
-                        type="button"
-                        className="auth-button auth-button-secondary"
+                      <Button
+                        variant="quiet"
                         aria-label={t('admin.matches.deleteLabel', { n })}
-                        onClick={(event) => {
+                        onClick={(event: MouseEvent<HTMLButtonElement>) => {
                           opener.current = event.currentTarget;
                           setDone(null);
                           setConfirming(match.matchId);
                         }}
                       >
                         {t('admin.matches.delete')}
-                      </button>
+                      </Button>
                     </span>
                     {confirming === match.matchId && (
                       <Confirmation

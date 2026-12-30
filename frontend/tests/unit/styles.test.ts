@@ -17,8 +17,7 @@ const EDITIONS = read('features/editions/editions.css');
 const BARS = read('shared/components/site-bars.css');
 const HOME = read('features/home/home.css');
 const LEADERBOARD = read('features/leaderboard/leaderboard.css');
-const AUTH = read('features/auth/auth.css');
-const ACCOUNT = read('features/auth/account.css');
+const BUTTON = read('shared/components/button.css');
 const CARD = read('shared/components/player-card.css');
 
 type Color = readonly number[];
@@ -291,6 +290,13 @@ describe('le contraste du texte au-dessus d’une particule', () => {
   );
 });
 
+describe('le bouton discret', () => {
+  it('son texte se lit aussi au survol', () => {
+    expect(rule(BUTTON, '.ak-button:hover')).toContain('background: var(--line);');
+    expect(contrast(textOf(BUTTON, '.ak-button'), token('line'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('les couleurs de rareté', () => {
   const IDENTITY = read('shared/identity/identity.css');
 
@@ -312,11 +318,9 @@ describe('les boutons violets', () => {
   );
 
   // Leur violet se détache peu du fond de page : c'est le filet qui montre leur forme.
-  it.each([
-    ['.auth-button', AUTH],
-    ['.navbar-sign-in', ACCOUNT],
-  ])('un filet détache %s du fond de page', (selector, css) => {
-    expect(rule(css, selector)).toMatch(/(border|box-shadow): .*1px (solid )?var\(--line-strong\)/);
+  it('un filet les détache du fond de page', () => {
+    expect(rule(BUTTON, '.ak-button')).toContain('border: 1px solid');
+    expect(rule(BUTTON, '.ak-button--primary')).toContain('border-color: var(--line-strong)');
     expect(contrast(token('line-strong'), page)).toBeGreaterThanOrEqual(3);
   });
 });

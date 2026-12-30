@@ -8,6 +8,7 @@ import {
   type RatingRulesName,
 } from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
+import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
@@ -143,20 +144,18 @@ export function FormulaTab({
           )}
           <div className="admin-formula-actions">
             {proposed !== null && simulation !== null && !changedElsewhere && step === 'closed' && (
-              <button
+              <Button
                 ref={prepareButton}
-                type="button"
-                className="auth-button"
                 onClick={() => {
                   setStep('writing');
                 }}
               >
                 {t('admin.formula.prepare')}
-              </button>
+              </Button>
             )}
-            <Link className="auth-button auth-button-secondary" to="/patch-notes">
+            <Button variant="quiet" to="/patch-notes">
               {t('admin.formula.notes')}
-            </Link>
+            </Button>
           </div>
         </Block>
         <BeforeAfter
@@ -301,12 +300,12 @@ function PatchNoteForm({
       })}
       {incomplete && <p role="alert">{t('admin.formula.incomplete')}</p>}
       <div className="auth-actions">
-        <button ref={continueRef} type="submit" className="auth-button">
+        <Button ref={continueRef} type="submit">
           {t('admin.formula.continue')}
-        </button>
-        <button type="button" className="auth-button auth-button-secondary" onClick={onCancel}>
+        </Button>
+        <Button variant="quiet" onClick={onCancel}>
           {t('admin.cancel')}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,6 +1,6 @@
 import type { LiveStream } from '@arrakis/backend/domain';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Link } from 'react-router-dom';
+import { Button } from '../../shared/components/Button.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { HomeEdition } from './home.ts';
 import './live.css';
@@ -47,13 +47,13 @@ export function LiveNow({
             {t('home.live.watch')}
           </a>
           {edition && (
-            <Link
-              className="home-live-match"
+            <Button
+              variant="quiet"
               to={`/event/${edition.editionId}`}
               aria-label={t('home.live.match.name', { name: edition.name })}
             >
               {t('home.live.match')}
-            </Link>
+            </Button>
           )}
         </div>
       </section>
