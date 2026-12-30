@@ -18,21 +18,16 @@ interface MvpDetails {
   readonly role: Role | null;
 }
 
-/** Ce qu'un récap a changé sans nommer personne, une phrase par chose. */
-export function useRecapChanges({
-  tierChangeCount,
+/** Combien de nouveaux, tant que la base ne les nomme pas ; nommés, ils ont leur liste (ADR 0070). */
+export function useNewcomerCountText({
   newcomerCount,
   newcomers,
-}: Pick<RecapData, 'tierChangeCount' | 'newcomerCount' | 'newcomers'>): readonly string[] {
+}: Pick<RecapData, 'newcomerCount' | 'newcomers'>): string | null {
   const { t } = useI18n();
   const form = usePluralForm();
-  return [
-    tierChangeCount > 0 && t(`recap.tierChanges.${form(tierChangeCount)}`, { n: tierChangeCount }),
-    // Nommés, ils ont leur liste (ADR 0070).
-    newcomers.length === 0 &&
-      newcomerCount > 0 &&
-      t(`recap.newcomers.${form(newcomerCount)}`, { n: newcomerCount }),
-  ].filter((sentence) => typeof sentence === 'string');
+  return newcomers.length > 0 || newcomerCount === 0
+    ? null
+    : t(`recap.newcomers.${form(newcomerCount)}`, { n: newcomerCount });
 }
 
 /** Le vainqueur, le résumé et le MVP d'un récap : ce qui est connu, et rien d'autre. */
@@ -46,15 +41,17 @@ export function RecapResults({
   readonly mvpDetails?: MvpDetails | null;
 }) {
   const { t } = useI18n();
-  const { winnerTeam, eventMvp } = recap;
-  const changes = useRecapChanges(recap);
+  const form = usePluralForm();
+  const { winnerTeam, eventMvp, tierChangeCount } = recap;
+  const newcomerCountText = useNewcomerCountText(recap);
   const summary = [
     final !== null &&
       t('recap.final', {
         score: `${String(final.wins)}–${String(final.losses)}`,
         loser: final.loser,
       }),
-    ...changes,
+    tierChangeCount > 0 && t(`recap.tierChanges.${form(tierChangeCount)}`, { n: tierChangeCount }),
+    newcomerCountText,
   ].filter((sentence) => typeof sentence === 'string');
   // Rien à dire à gauche : « Qui monte » prend toute la place.
   if (winnerTeam === null && eventMvp === null && summary.length === 0) return null;

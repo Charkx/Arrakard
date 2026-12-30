@@ -540,7 +540,7 @@
   gap: var(--space-2);
 }
 
-.ev-recap-changes {
+.ev-recap-newcomers {
   margin: var(--space-3) 0 0;
   color: var(--ink-2);
 }
@@ -645,8 +645,12 @@
   list-style: none;
 }
 
-.ev-matches > li + li {
+.ev-matches > li:not([hidden]) ~ li {
   border-top: 1px solid var(--line);
+}
+
+.ev-matches > li[hidden] {
+  display: none;
 }
 
 .ev-scheduled > li,

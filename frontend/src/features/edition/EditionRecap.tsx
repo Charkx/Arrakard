@@ -4,7 +4,7 @@ import { useLostFocus } from '../../shared/focus.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { recapPath, type RecapData } from '../../shared/recap/recap.ts';
-import { RecapPlayers, useRecapChanges } from '../../shared/recap/RecapParts.tsx';
+import { RecapPlayers, useNewcomerCountText } from '../../shared/recap/RecapParts.tsx';
 import { todayInParis } from '../../shared/today.ts';
 
 /** Combien de joueurs se voient d'abord dans chaque liste. */
@@ -30,7 +30,7 @@ export function EditionRecap({
   return (
     <div className="ev-recap">
       <RecapPlayers recap={recap} shown={SHOWN_PLAYERS} inModule roleOf={roleOf} />
-      <Changes recap={recap} />
+      <NewcomerCount recap={recap} />
       {recaps.length > 1 && (
         <RecapPager
           recap={recap}
@@ -44,9 +44,9 @@ export function EditionRecap({
   );
 }
 
-function Changes({ recap }: { readonly recap: RecapData }) {
-  const changes = useRecapChanges(recap);
-  return changes.length === 0 ? null : <p className="ev-recap-changes">{changes.join(' ')}</p>;
+function NewcomerCount({ recap }: { readonly recap: RecapData }) {
+  const text = useNewcomerCountText(recap);
+  return text === null ? null : <p className="ev-recap-newcomers">{text}</p>;
 }
 
 /** Lequel est montré, et le lien vers celui d'avant et celui d'après. */
