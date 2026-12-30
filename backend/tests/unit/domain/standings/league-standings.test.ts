@@ -121,4 +121,26 @@ describe('leagueStandings', () => {
 
     expect(lines(['ARK'], [typed])).toEqual(['1 ARK 1-0', '2 SAL 0-1']);
   });
+
+  it('donne l’écart de manches des séries gagnées, sans qu’il départage', () => {
+    const differences = leagueStandings(
+      [],
+      [
+        won('GIE', 'SAL', { wins: [2, 0] }),
+        won('ARK', 'CAL', { wins: [2, 1] }),
+        // Pas encore gagnée, ou de la phase finale : elle ne compte pas.
+        won('ARK', 'SAL', { winner: null, wins: [1, 0] }),
+        won('ARK', 'SAL', { round: 'grandFinal', wins: [3, 0] }),
+        // Un forfait n'a pas de manche.
+        won('ARK', 'GIE'),
+      ],
+    ).map(({ team, gameDifference }) => [team, gameDifference]);
+
+    expect(differences).toEqual([
+      ['ARK', 1],
+      ['GIE', 2],
+      ['CAL', -1],
+      ['SAL', -2],
+    ]);
+  });
 });

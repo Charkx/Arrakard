@@ -244,7 +244,7 @@ describe('la ligue en cours d’une équipe', () => {
 
     const zone = await screen.findByRole('region', { name: 'Classement de la ligue' });
     expect(within(zone).getByRole('link', { name: 'Ligue D1 #3' }).getAttribute('href')).toBe(
-      '/event/e-ligue?tab=standings',
+      '/event/e-ligue',
     );
     const rows = within(zone).getAllByRole('listitem');
     expect(

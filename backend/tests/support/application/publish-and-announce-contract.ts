@@ -56,7 +56,11 @@ export function describePublishAndAnnounceContract(
       const edition = await h.editionRecord(h.organizationId, LEAGUE_ID);
       expect(outcome.announcement).toBe('sent');
       expect(h.received).toMatchObject([
-        { publicationId: outcome.publicationId, editionName: edition?.name },
+        {
+          editionId: LEAGUE_ID,
+          publicationId: outcome.publicationId,
+          editionName: edition?.name,
+        },
       ]);
       // Quand le message part, le match est déjà public.
       expect(seen[0]).toContain(h.draftId);

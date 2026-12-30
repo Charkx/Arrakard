@@ -6,7 +6,7 @@ const TIMEOUT_MS = 5_000;
 export interface DiscordChannelConfig {
   /** L'adresse du webhook de cette organisation, ou `undefined` si elle n'annonce rien. C'est un secret. */
   readonly webhookUrlOf: (organizationSlug: string) => string | undefined;
-  /** L'adresse du site, pour le lien vers le récap. */
+  /** L'adresse du site, pour le lien vers la page de l'édition. */
   readonly siteUrl: string | undefined;
 }
 
@@ -20,12 +20,14 @@ export function discordChannel(
   fetchFn: typeof fetch = fetch,
 ): AnnouncementChannel {
   return {
-    async post({ organizationSlug, publicationId, editionName }) {
+    async post({ organizationSlug, editionId, publicationId, editionName }) {
       const webhookUrl = webhookUrlOf(organizationSlug);
       if (!webhookUrl) return 'not_configured';
       if (!siteUrl) throw new Error('Variable SITE_URL manquante.');
 
-      const recapUrl = `${siteUrl.replace(/\/+$/, '')}/recap/${publicationId}`;
+      // La même adresse que `recapPath` dans le site (ADR 0080).
+      const site = siteUrl.replace(/\/+$/, '');
+      const recapUrl = `${site}/event/${editionId}?recap=${publicationId}`;
       // `wait=true` : Discord ne répond « oui » qu'une fois le message enregistré.
       const response = await fetchFn(`${webhookUrl}?wait=true`, {
         method: 'POST',

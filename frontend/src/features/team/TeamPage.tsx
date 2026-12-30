@@ -157,7 +157,7 @@ function League({ league, teamId }: { readonly league: TeamLeague; readonly team
         <SectionTitle>{t('team.league')}</SectionTitle>
         <Block>
           <h3 className="tm-edition">
-            <Link to={`/event/${edition.editionId}?tab=standings`}>{edition.name}</Link>
+            <Link to={`/event/${edition.editionId}`}>{edition.name}</Link>
           </h3>
           <ol className="tm-standings">
             {leagueTable(league, todayInParis()).map(({ rank, team, wins, losses, permanent }) => (

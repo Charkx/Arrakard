@@ -1,47 +1,32 @@
-import { Link, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
-import { Block } from '../../shared/layout/Block.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
-import type { RecapData } from '../../shared/recap/recap.ts';
-import { RecapPlayers, RecapResults } from '../../shared/recap/RecapParts.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
-import './recap.css';
+import { recapPath } from '../../shared/recap/recap.ts';
 
-const loadRecap = (source: DataSource, publicationId: string): Promise<RecapData | null> =>
-  source.loadRecap(publicationId);
+const loadRecapEdition = (source: DataSource, publicationId: string): Promise<string | null> =>
+  source.loadRecapEdition(publicationId);
 
 /**
- * La page d'un récap (cas d'usage V11) : ce qu'une publication a changé. C'est
- * l'adresse que porte l'annonce Discord. Elle reprend le bloc « Dernière
- * édition » de la maquette (`hub`), qui n'a pas de page à lui.
+ * L'ancienne adresse d'un récap, que portent les annonces Discord déjà parties (ADR 0080) : elle
+ * mène à la page de son édition, qui le montre.
  */
 export function RecapPage() {
   const { t } = useI18n();
   const { id = '' } = useParams();
-  const loaded = useLoaded(loadRecap, id);
-  usePageTitle(
-    loaded.status !== 'ready'
-      ? t('recap.title')
-      : (loaded.data?.editionName ?? t('recap.notFound')),
-  );
+  const loaded = useLoaded(loadRecapEdition, id);
+  const isUnknown = loaded.status === 'ready' && loaded.data === null;
+  usePageTitle(t(isUnknown ? 'recap.notFound' : 'recap.title'));
 
   return (
     <LoadArea
-      className="recap-page"
       status={loaded.status}
       error={t('recap.error')}
       onRetry={loaded.retry}
-      header={
-        loaded.status !== 'ready' && (
-          <header>
-            <p className="recap-label">{'\u00a0'}</p>
-            <h1 className="page-title">{t('recap.title')}</h1>
-          </header>
-        )
-      }
+      header={!isUnknown && <h1 className="page-title">{t('recap.title')}</h1>}
     >
       {loaded.status === 'ready' &&
         (loaded.data === null ? (
@@ -51,42 +36,8 @@ export function RecapPage() {
             back={t('edition.toLeaderboard')}
           />
         ) : (
-          <Recap recap={loaded.data} />
+          <Navigate to={recapPath({ editionId: loaded.data, publicationId: id })} replace />
         ))}
     </LoadArea>
-  );
-}
-
-function Recap({ recap }: { readonly recap: RecapData }) {
-  const { t, language } = useI18n();
-  const date = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'Europe/Paris',
-  }).format(new Date(recap.publishedAt));
-
-  return (
-    <>
-      <header className="recap-head">
-        <div>
-          <p className="recap-label">{t('recap.date', { date })}</p>
-          <h1 className="page-title">{recap.editionName}</h1>
-        </div>
-        <Link className="recap-details" to={`/event/${recap.editionId}`}>
-          {t('recap.details')}
-        </Link>
-      </header>
-      <Block>
-        {recap.emptied ? (
-          <p className="recap-none">{t('recap.emptied')}</p>
-        ) : (
-          <div className="recap-columns">
-            <RecapResults recap={recap} />
-            <RecapPlayers recap={recap} />
-          </div>
-        )}
-      </Block>
-    </>
   );
 }
