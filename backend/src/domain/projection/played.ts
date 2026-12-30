@@ -89,6 +89,20 @@ export function nicknamesOf(facts: Pick<Facts, 'players'>): (playerId: string) =
   return (playerId) => nicknames.get(playerId) ?? playerId;
 }
 
+/** Où se place un match : dans quelle édition, et à quel numéro. */
+interface PlayedMatch {
+  readonly editionId: string;
+  /** Date ISO (AAAA-MM-JJ). */
+  readonly editionDate: string;
+  readonly matchNumber: number;
+}
+
+/** Du premier match joué au dernier : un match n'a pas de date, son édition si. */
+export const comparePlayingOrder = (a: PlayedMatch, b: PlayedMatch): number =>
+  compareStrings(a.editionDate, b.editionDate) ||
+  compareStrings(a.editionId, b.editionId) ||
+  a.matchNumber - b.matchNumber;
+
 /** Un ordre fixe, le même sur toutes les machines. */
 export function compareStrings(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;

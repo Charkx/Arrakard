@@ -1,6 +1,6 @@
 # 0003 — Séparer les faits des projections
 
-- **Statut** : Accepté, amendé par [0060](0060-une-formule-par-note-de-patch.md) (changer de formule passe par une note de patch)
+- **Statut** : Accepté, amendé par [0060](0060-une-formule-par-note-de-patch.md) (changer de formule passe par une note de patch), précisé par [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md) (ce qui peut se calculer à la lecture)
 - **Date** : 2026-10-03
 
 ## Contexte
