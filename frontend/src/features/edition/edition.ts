@@ -3,18 +3,16 @@ import {
   editionTeams,
   highlights,
   nightRecords,
-  teamKey,
   type BannerPattern,
   type EditionType,
   type MatchResult,
   type Role,
-  type Round,
   type ScoringRules,
   type SeriesFact,
 } from '@arrakis/backend/domain';
+import { toMinutes } from '../../shared/duration.ts';
 import type { EditionStart } from '../../shared/edition-start.ts';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
-import type { LeagueTableRow } from '../../shared/league-table.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 import { compareScheduled, type ScheduledMatch } from '../../shared/scheduled-matches.ts';
 import type { RecapData } from '../../shared/recap/recap.ts';
@@ -132,8 +130,10 @@ export interface EditionPageData {
   /** Les matchs à venir d'une ligue qui restent à jouer ; vide si leur lecture échoue. */
   readonly scheduledMatches: readonly ScheduledMatch[];
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
-  /** Le profil du MVP de soirée ; null s'il n'a pas de page (archivé, fusionné) ou n'est pas lu. */
-  readonly eventMvpProfileId: string | null;
+  /** Le MVP de soirée ; null s'il n'y en a pas, ou si sa lecture échoue. */
+  readonly eventMvpId: string | null;
+  /** Les joueurs sans fiche : archivés ou fusionnés. Null si leur lecture échoue. */
+  readonly hiddenPlayerIds: ReadonlySet<string> | null;
   /** Ses récaps dont il reste un match, du plus récent au plus ancien ; vide si leur lecture échoue. */
   readonly recaps: readonly RecapData[];
   /** Les cartes de la saison de l'édition ; vide si elle est hors saison, null si leur lecture échoue. */
@@ -230,6 +230,12 @@ export const performancesOf = ({ lines, teamA, teamB }: EditionMatch): EditionPe
     ...(b === null ? [] : [{ ...b, role, team: teamB }]),
   ]);
 
+/** Dit si un joueur a une fiche ; dans le doute, non : son nom reste, sans lien. */
+export const profileCheck =
+  ({ hiddenPlayerIds }: Pick<EditionPageData, 'hiddenPlayerIds'>) =>
+  (playerId: string): boolean =>
+    hiddenPlayerIds !== null && !hiddenPlayerIds.has(playerId);
+
 /** Donne sa carte à un joueur qui a joué l'édition. */
 const withCard =
   (cards: EditionPageData['cards']) =>
@@ -275,7 +281,7 @@ export function editionTotals(matches: readonly EditionMatch[]): {
     players: new Set(performances.map(({ playerId }) => playerId)).size,
     games: matches.length,
     kills: performances.reduce((total, { kills }) => total + kills, 0),
-    minutes: Math.round(seconds / 60 / Math.max(1, matches.length)),
+    minutes: toMinutes(seconds / Math.max(1, matches.length)),
   };
 }
 
@@ -302,12 +308,12 @@ export const editionNightRecords = (matches: readonly EditionMatch[]) =>
 
 /** Le champion que la bannière montre : celui du MVP, sinon celui de la plus belle partie. */
 export function bannerChampion({
-  edition,
+  eventMvpId,
   matches,
-}: Pick<EditionPageData, 'edition' | 'matches'>): string | null {
+}: Pick<EditionPageData, 'eventMvpId' | 'matches'>): string | null {
   const own = matches
     .flatMap(performancesOf)
-    .filter(({ nickname }) => nickname === edition.eventMvp)
+    .filter(({ playerId }) => playerId === eventMvpId)
     .map(({ champion }) => champion);
   const [favorite] = [...Map.groupBy(own, (champion) => champion)].sort(
     ([, x], [, y]) => y.length - x.length,
@@ -325,52 +331,6 @@ export function replaySite(address: URL): 'Twitch' | 'YouTube' | null {
 }
 
 type EditionSeries = SeriesRow<EditionMatch>;
-
-/** Une case du tableau final : une série, ou les équipes que la ligue y a placées d'office. */
-export type BracketCell =
-  | { readonly kind: 'series'; readonly row: EditionSeries }
-  | { readonly kind: 'seeds'; readonly seeds: readonly LeagueTableRow[] };
-
-/** Les tours de chaque colonne du tableau final, de gauche à droite. */
-const BRACKET: readonly (readonly Round[])[] = [
-  ['winnerSemifinal', 'loserRound'],
-  ['winnerFinal', 'loserFinal'],
-  ['grandFinal'],
-];
-
-/**
- * Le tableau final, par colonne ; null s'il se résume à une finale. Sans demi-finale, les équipes
- * de la finale winner d'une ligue y sont entrées par leur rang.
- */
-export function finalBracket(
-  rows: readonly EditionSeries[],
-  league: readonly LeagueTableRow[],
-): readonly (readonly BracketCell[])[] | null {
-  const isPlayed = (round: Round) => rows.some((row) => row.round === round);
-  if (!BRACKET.slice(0, 2).flat().some(isPlayed)) return null;
-  const columns = BRACKET.map((rounds) =>
-    rounds.flatMap((round) =>
-      rows
-        .filter((row) => row.round === round)
-        .map((row): BracketCell => ({ kind: 'series', row })),
-    ),
-  );
-  const winnerFinal = rows.find((row) => row.round === 'winnerFinal');
-  const seeds = league.filter((entry) =>
-    winnerFinal?.score.teams.some((team) => isTeam(entry, team)),
-  );
-  const [first = [], ...others] = columns;
-  const areSeeded = !isPlayed('winnerSemifinal') && seeds.length === 2;
-  return [areSeeded ? [{ kind: 'seeds' as const, seeds }, ...first] : first, ...others].filter(
-    (cells) => cells.length > 0,
-  );
-}
-
-/** Ce nom, écrit dans un match, est-il celui de cette équipe du classement de ligue ? */
-export const isTeam = ({ team, permanent }: LeagueTableRow, name: string): boolean =>
-  [team, permanent?.tag, permanent?.name].some(
-    (known) => known !== undefined && teamKey(known) === teamKey(name),
-  );
 
 /** Une ligne de « Toutes les séries » : une série, ou un match annulé ou perdu par forfait. */
 export type HistoryLine =

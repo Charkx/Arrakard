@@ -1,9 +1,10 @@
 import { teamKey, type Tier } from '@arrakis/backend/domain';
-import { Link } from 'react-router-dom';
+import { toMinutes } from '../../shared/duration.ts';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { ChampionSplash } from './ChampionSplash.tsx';
 import type { editionHighlights } from './edition.ts';
+import { PlayerLink } from './PlayerLink.tsx';
 
 type EditionHighlight = ReturnType<typeof editionHighlights>[number];
 
@@ -12,16 +13,24 @@ export function Highlights({
   highlights,
   nameOf,
   tierOf,
+  hasProfile,
 }: {
   readonly highlights: readonly EditionHighlight[];
   /** Le nom affiché d'une équipe. */
   readonly nameOf: (team: string) => string;
   readonly tierOf: (playerId: string) => Tier | null;
+  readonly hasProfile: (playerId: string) => boolean;
 }) {
   return (
     <ul className="ev-highlights">
       {highlights.map((highlight) => (
-        <HighlightTile key={highlight.kind} highlight={highlight} nameOf={nameOf} tierOf={tierOf} />
+        <HighlightTile
+          key={highlight.kind}
+          highlight={highlight}
+          nameOf={nameOf}
+          tierOf={tierOf}
+          hasProfile={hasProfile}
+        />
       ))}
     </ul>
   );
@@ -31,9 +40,10 @@ function HighlightTile({
   highlight: { kind, game, performance },
   nameOf,
   tierOf,
+  hasProfile,
 }: {
   readonly highlight: EditionHighlight;
-} & Pick<Parameters<typeof Highlights>[0], 'nameOf' | 'tierOf'>) {
+} & Pick<Parameters<typeof Highlights>[0], 'nameOf' | 'tierOf' | 'hasProfile'>) {
   const { t } = useI18n();
   const valueOf = useHighlightValue();
   const opponentOf = (team: string) =>
@@ -45,7 +55,7 @@ function HighlightTile({
     game.performances[0];
   return (
     <li>
-      {shown && <ChampionSplash champion={shown.champion} />}
+      {shown && <ChampionSplash champion={shown.champion} loading="lazy" />}
       <h3>{t(`edition.highlight.${kind}`)}</h3>
       <p className="ev-highlight-value">{valueOf({ kind, game, performance })}</p>
       {performance === null ? (
@@ -64,7 +74,7 @@ function HighlightTile({
             role={performance.role}
           />
           <span>
-            <Link to={`/player/${performance.playerId}`}>{performance.nickname}</Link>{' '}
+            <PlayerLink {...performance} hasProfile={hasProfile} />{' '}
             {t('edition.highlight.with', {
               champion: performance.champion,
               team: opponentOf(performance.team),
@@ -82,7 +92,7 @@ function useHighlightValue() {
   const oneDecimal = useOneDecimal();
   return ({ kind, game, performance }: EditionHighlight): string => {
     if (performance === null) {
-      return t('edition.highlight.minutes', { n: Math.round(game.durationSeconds / 60) });
+      return t('edition.highlight.minutes', { n: toMinutes(game.durationSeconds) });
     }
     const { kills, deaths, assists, gold = 0 } = performance;
     if (kind === 'mostKills') return t('edition.highlight.kills', { n: kills });

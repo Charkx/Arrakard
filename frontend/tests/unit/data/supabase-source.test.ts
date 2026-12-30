@@ -222,52 +222,77 @@ describe('suivre l’ancienne adresse d’un récap', () => {
   );
 });
 
-describe('lire à quoi mène la page d’une édition', () => {
-  const aPlayer = (overrides: Row = {}) => ({
-    id: 'p-1',
-    archived: false,
-    merged_into: null,
-    ...overrides,
+describe('lire les matchs d’une édition', () => {
+  /** L'API ne rend jamais plus de 1 000 lignes : 100 parties de dix joueurs. */
+  it('continue au-delà des 1 000 premières lignes', async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
+      match_id: `m-${String(Math.floor(i / 10))}`,
+      match_number: Math.floor(i / 10) + 1,
+      line: Math.floor((i % 10) / 2),
+      side: i % 2 === 0 ? 'A' : 'B',
+      champion: 'Ornn',
+    }));
+    const asked = serveEdition({ edition_id: EDITION_ID });
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (input: string) => {
+      const url = new URL(input);
+      if (!url.pathname.endsWith('/edition_matches_view')) return answer(input);
+      await answer(input);
+      const from = Number(url.searchParams.get('offset') ?? 0);
+      return Response.json(rows.slice(from, from + 1000));
+    });
+
+    const page = await supabaseSource().loadEdition(EDITION_ID);
+
+    expect(page?.matches).toHaveLength(101);
+    // Sans ordre fixe, une ligne pourrait être sur deux pages, et une autre sur aucune.
+    expect(asked.get('edition_matches_view')?.get('order')).toBe('match_id.asc,line.asc,side.asc');
   });
-  const views = { editions: [{ event_mvp_player_id: 'p-1' }] };
-  const load = async (more: Parameters<typeof serveEdition>[1], row: Row = {}) => {
-    serveEdition(
+});
+
+describe('lire à quoi mène la page d’une édition', () => {
+  const load = async (views: Parameters<typeof serveEdition>[1], row: Row = {}) => {
+    const asked = serveEdition(
       { edition_id: EDITION_ID, event_mvp_nickname: 'Misaine', ...row },
-      { ...views, ...more },
+      views,
     );
-    return supabaseSource().loadEdition(EDITION_ID);
+    return { asked, page: await supabaseSource().loadEdition(EDITION_ID) };
   };
 
-  it('donne le profil du MVP', async () => {
-    const page = await load({ players: [aPlayer()] });
+  it('donne l’identifiant du MVP', async () => {
+    const { page } = await load({ editions: [{ event_mvp_player_id: 'p-1' }] });
 
-    expect(page?.eventMvpProfileId).toBe('p-1');
-  });
-
-  it.each([
-    ['archivé', { players: [aPlayer({ archived: true })] }],
-    ['fusionné', { players: [aPlayer({ merged_into: 'p-2' })] }],
-    ['illisible', { players: 'fails' }],
-  ] as const)('garde le nom d’un MVP %s, sans profil', async (_case, players) => {
-    const page = await load(players);
-
-    expect(page?.edition.eventMvp).toBe('Misaine');
-    expect(page?.eventMvpProfileId).toBeNull();
+    expect(page?.eventMvpId).toBe('p-1');
   });
 
   it.each([
     ['aucun n’est désigné', { editions: [{ event_mvp_player_id: null }] }],
     ['sa lecture échoue', { editions: 'fails' }],
-  ] as const)('ne donne pas de profil de MVP quand %s', async (_case, editions) => {
-    const page = await load({ players: [aPlayer()], ...editions });
+  ] as const)('n’en donne pas quand %s, et garde son nom', async (_case, editions) => {
+    const { page } = await load(editions);
 
-    expect(page?.eventMvpProfileId).toBeNull();
+    expect(page?.eventMvpId).toBeNull();
+    expect(page?.edition.eventMvp).toBe('Misaine');
+  });
+
+  it('donne les joueurs sans fiche : archivés ou fusionnés', async () => {
+    const { asked, page } = await load({ players: [{ id: 'p-1' }, { id: 'p-2' }] });
+
+    expect(page?.hiddenPlayerIds).toEqual(new Set(['p-1', 'p-2']));
+    expect(asked.get('players')?.get('or')).toBe('(archived.eq.true,merged_into.not.is.null)');
+    expect(asked.get('players')?.get('organization_id')).toBe('eq.org-1');
+  });
+
+  it('dit qu’il ne les connaît pas quand leur lecture échoue', async () => {
+    const { page } = await load({ players: 'fails' });
+
+    expect(page?.hiddenPlayerIds).toBeNull();
   });
 
   it.each(['https://lan.example/inscription', null])(
     'donne le lien externe tel qu’il est enregistré : %s',
     async (url) => {
-      const page = await load({}, { url });
+      const { page } = await load({}, { url });
 
       expect(page?.edition.url).toBe(url);
     },

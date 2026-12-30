@@ -393,14 +393,12 @@ describe('lire une édition dans la base locale', () => {
     );
   });
 
-  it('donne le profil de son MVP', async () => {
+  it('donne l’identifiant de son MVP', async () => {
     const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
 
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
-    expect(edition?.eventMvpProfileId).toBe(
-      rows.players.find((p) => p.nickname === 'Boussole')?.id,
-    );
+    expect(edition?.eventMvpId).toBe(rows.players.find((p) => p.nickname === 'Boussole')?.id);
   });
 
   it('donne les cartes de la saison de l’édition, même close, et son barème', async () => {

@@ -87,7 +87,7 @@ export function Banner({
       {countsDown && <Countdown className="ev-countdown" edition={edition} />}
       <Figures data={data} />
       {offered && <RegistrationPanel mine={mine} full={full} actions={actions} />}
-      <ExternalLink data={data} />
+      <ExternalLink data={data} isOver={isOver} />
       {isOver && !isExternal(edition.type) && (
         <Champions data={data} lineup={ratedChampionLineup(data)} colors={colors} />
       )}
@@ -185,12 +185,20 @@ function Figures({ data: { edition, matches } }: { readonly data: EditionPageDat
   );
 }
 
-/** Le lien saisi par l'admin : la rediffusion une fois des matchs publiés, sinon un site externe. */
-function ExternalLink({ data: { edition, matches } }: { readonly data: EditionPageData }) {
+/** Le lien saisi par l'admin : la rediffusion une fois l'événement joué, sinon un site externe. */
+function ExternalLink({
+  data: { edition, matches },
+  isOver,
+}: {
+  readonly data: EditionPageData;
+  readonly isOver: boolean;
+}) {
   const { t } = useI18n();
   const address = externalAddress(edition.url);
   if (address === null) return null;
-  const site = matches.length > 0 ? replaySite(address) : null;
+  // Un événement externe n'a pas de match : il est joué quand il est terminé.
+  const isPlayed = isExternal(edition.type) ? isOver : matches.length > 0;
+  const site = isPlayed ? replaySite(address) : null;
   return site === null ? (
     <p className="ev-link">
       <a href={address.href} target="_blank" rel="noreferrer">

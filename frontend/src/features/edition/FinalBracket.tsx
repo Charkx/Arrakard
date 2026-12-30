@@ -1,15 +1,20 @@
+import type { BracketCell } from '@arrakis/backend/domain';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
-import type { BracketCell } from './edition.ts';
+import type { LeagueTableRow } from '../../shared/league-table.ts';
+import type { SeriesRow } from '../../shared/matchup/series-rows.ts';
+import type { EditionMatch } from './edition.ts';
+
+type Cell = BracketCell<SeriesRow<EditionMatch>, LeagueTableRow>;
 
 /** Le tableau final : une colonne par étape, la grande finale à droite. */
 export function FinalBracket({
   columns,
   colors,
 }: {
-  readonly columns: readonly (readonly BracketCell[])[];
+  readonly columns: readonly (readonly Cell[])[];
   readonly colors: readonly TeamWithColor[];
 }) {
   return (
@@ -31,7 +36,7 @@ export function FinalBracket({
   );
 }
 
-function Seeds({ seeds }: Extract<BracketCell, { readonly kind: 'seeds' }>) {
+function Seeds({ seeds }: Extract<Cell, { readonly kind: 'seeds' }>) {
   const { t } = useI18n();
   return (
     <div className="ev-bracket-cell">
@@ -49,7 +54,7 @@ function Seeds({ seeds }: Extract<BracketCell, { readonly kind: 'seeds' }>) {
 function Series({
   row: { round, bestOf, score },
   colors,
-}: Extract<BracketCell, { readonly kind: 'series' }> & {
+}: Extract<Cell, { readonly kind: 'series' }> & {
   readonly colors: readonly TeamWithColor[];
 }) {
   const { t } = useI18n();

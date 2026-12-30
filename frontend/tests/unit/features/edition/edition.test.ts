@@ -4,16 +4,14 @@ import {
   bannerChampion,
   editionNightRecords,
   editionTotals,
-  finalBracket,
   latestFirst,
   replaySite,
   toMatches,
   type HistoryLine,
   type MatchPlayerRow,
 } from '#src/features/edition/edition.ts';
-import type { LeagueTableRow } from '#src/shared/league-table.ts';
 import { seriesRows } from '#src/shared/matchup/series-rows.ts';
-import { aHeader, aScheduledMatch } from '#support/site-data.ts';
+import { aScheduledMatch } from '#support/site-data.ts';
 
 function aRow(overrides: Partial<MatchPlayerRow> = {}): MatchPlayerRow {
   return {
@@ -145,49 +143,6 @@ describe('latestFirst', () => {
   });
 });
 
-describe('finalBracket', () => {
-  const seed = (team: string, rank: number): LeagueTableRow => ({
-    rank,
-    team,
-    wins: 2,
-    losses: 1,
-    gameDifference: 1,
-    permanent: undefined,
-  });
-  const league = [seed('MAR', 1), seed('PHA', 2), seed('VNT', 3)];
-  const bracketOf = (rows: readonly MatchPlayerRow[], table = league) =>
-    finalBracket(seriesRows('league_div1', toMatches(rows), []), table)?.map((cells) =>
-      cells.map((cell) =>
-        cell.kind === 'series' ? cell.row.round : cell.seeds.map(({ team }) => team),
-      ),
-    );
-
-  it('range les tours en trois colonnes, le winner au-dessus du loser', () => {
-    expect(
-      bracketOf([
-        ...aSeries(1, 's-1', 'loserRound'),
-        ...aSeries(2, 's-2', 'winnerSemifinal'),
-        ...aSeries(3, 's-3', 'loserFinal'),
-        ...aSeries(4, 's-4', 'winnerFinal'),
-        ...aSeries(5, 's-5', 'grandFinal'),
-      ]),
-    ).toEqual([['winnerSemifinal', 'loserRound'], ['winnerFinal', 'loserFinal'], ['grandFinal']]);
-  });
-
-  it('montre qui est entré d’office en finale winner, par son rang de ligue', () => {
-    const rows = [...aSeries(1, 's-1', 'winnerFinal'), ...aSeries(2, 's-2', 'grandFinal')];
-
-    expect(bracketOf(rows)).toEqual([[['MAR', 'PHA']], ['winnerFinal'], ['grandFinal']]);
-    // Un tournoi n'a pas de classement de ligue.
-    expect(bracketOf(rows, [])).toEqual([['winnerFinal'], ['grandFinal']]);
-  });
-
-  it('n’existe pas pour une seule finale, ni sans phase finale', () => {
-    expect(bracketOf(aSeries(1, 's-1', 'grandFinal'))).toBeUndefined();
-    expect(bracketOf(aGame(1))).toBeUndefined();
-  });
-});
-
 describe('editionTotals', () => {
   it('compte chaque joueur une fois, et arrondit la durée moyenne à la minute', () => {
     const matches = toMatches([
@@ -223,19 +178,19 @@ describe('bannerChampion', () => {
       matchId: 'm3',
       matchNumber: 3,
       side: 'B',
-      nickname: 'Vigie',
+      playerId: 'p2',
       champion: 'Ahri',
       kills: 20,
     }),
   ]);
 
-  it('est le champion que le MVP a le plus joué', () => {
-    expect(bannerChampion({ edition: aHeader({ eventMvp: 'Lanterne' }), matches })).toBe('Gnar');
+  it('est le champion que le MVP a le plus joué, quel que soit son pseudo du moment', () => {
+    expect(bannerChampion({ eventMvpId: 'p1', matches })).toBe('Gnar');
   });
 
   it('sans MVP, est celui de la plus belle partie ; sans match, il n’y en a pas', () => {
-    expect(bannerChampion({ edition: aHeader(), matches })).toBe('Ahri');
-    expect(bannerChampion({ edition: aHeader(), matches: [] })).toBeNull();
+    expect(bannerChampion({ eventMvpId: null, matches })).toBe('Ahri');
+    expect(bannerChampion({ eventMvpId: null, matches: [] })).toBeNull();
   });
 });
 

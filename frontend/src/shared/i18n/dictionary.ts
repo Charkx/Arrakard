@@ -527,7 +527,7 @@ const fr = {
   'edition.col.series': 'Séries',
   'edition.col.games': 'Manches',
   'edition.col.matches': 'Matchs',
-  'edition.col.killDifference': 'Kills – morts',
+  'edition.col.killDifference': 'Écart de kills',
   'edition.cards.error': 'Les notes n’ont pas pu être chargées. Recharge la page.',
   'edition.format.intro':
     'Ces points font le classement de soirée. Ils ne changent pas la note des cartes.',
@@ -932,7 +932,7 @@ const fr = {
   'admin.edition.location': 'Lieu',
   'admin.edition.url': 'Lien',
   'admin.edition.urlHelp':
-    'Le site de l’événement. Une fois joué, mets la vidéo Twitch ou YouTube : la page propose alors de la revoir.',
+    'Le site de l’événement. Une fois les matchs publiés, ou l’événement externe terminé, mets la vidéo Twitch ou YouTube : la page propose alors de la revoir.',
   'admin.edition.description': 'Description',
   'admin.edition.startTime': 'Heure de début (Paris)',
   'admin.edition.subtitle': 'Sous-titre',
@@ -1882,7 +1882,7 @@ const en: Record<TextKey, string> = {
   'edition.col.series': 'Series',
   'edition.col.games': 'Games',
   'edition.col.matches': 'Matches',
-  'edition.col.killDifference': 'Kills – deaths',
+  'edition.col.killDifference': 'Kill difference',
   'edition.cards.error': 'The ratings could not be loaded. Reload the page.',
   'edition.format.intro': 'These points make the night standings. They do not change card ratings.',
   'edition.format.intro.league':
@@ -2276,7 +2276,7 @@ const en: Record<TextKey, string> = {
   'admin.edition.location': 'Location',
   'admin.edition.url': 'Link',
   'admin.edition.urlHelp':
-    'The website of the event. Once played, put the Twitch or YouTube video: the page then offers to watch it again.',
+    'The website of the event. Once the matches are published, or the external event is over, put the Twitch or YouTube video: the page then offers to watch it again.',
   'admin.edition.description': 'Description',
   'admin.edition.startTime': 'Start time (Paris)',
   'admin.edition.subtitle': 'Subtitle',

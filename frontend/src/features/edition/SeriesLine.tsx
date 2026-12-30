@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { NavigationType, useLocation, useNavigationType } from 'react-router-dom';
 import { Button } from '../../shared/components/Button.tsx';
 import { useCopy } from '../../shared/copy.ts';
+import { toMinutes } from '../../shared/duration.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { GameSides, type TierOf } from '../../shared/matchup/GameSides.tsx';
@@ -12,8 +13,6 @@ import { seriesPlace } from '../../shared/matchup/series-place.ts';
 import type { SeriesRow } from '../../shared/matchup/series-rows.ts';
 import { ShareResult } from '../../shared/share/Share.tsx';
 import type { EditionMatch } from './edition.ts';
-
-const minutes = (seconds: number) => Math.round(seconds / 60);
 
 /**
  * Une série et son score (maquette : `evenement-serie-ouverte`) ; ouverte, ses manches et les dix
@@ -56,7 +55,7 @@ export function SeriesLine({
       (type === 'inhouse' && first && t('edition.matchNumber', { n: first.matchNumber })),
     // Le format d'un match simple n'apprend rien : sa durée, si.
     isSingle && first
-      ? t('series.minutes', { n: minutes(first.durationSeconds) })
+      ? t('series.minutes', { n: toMinutes(first.durationSeconds) })
       : bestOf !== null && t('series.bestOf', { n: bestOf }),
   ].filter((part) => typeof part === 'string');
 
@@ -127,7 +126,7 @@ function Game({
       {number !== null && (
         <p className="ev-game-head">
           <strong>{t('series.game', { n: number })}</strong>{' '}
-          {t('series.minutes', { n: minutes(game.durationSeconds) })}
+          {t('series.minutes', { n: toMinutes(game.durationSeconds) })}
           {mvp !== null && ` · ${t('edition.mvpNamed', { name: mvp })}`}
         </p>
       )}

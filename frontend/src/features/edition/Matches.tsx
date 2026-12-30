@@ -42,12 +42,14 @@ export function Matches({
   const placeOf = (line: HistoryLine) =>
     seriesPlace(t, type, line.kind === 'series' ? line.row : { ...line.match, round: null });
   const places = [...new Set(lines.flatMap((line) => placeOf(line) ?? []))];
-  const list = (shown: readonly HistoryLine[]) => (
+  const list = (
     <Block>
       <ol className="ev-matches">
-        {shown.map((line) =>
-          line.kind === 'series' ? (
-            <li key={line.row.games[0]?.matchId}>
+        {lines.map((line) => {
+          // Masquée et non retirée : une série garde ce que le visiteur a ouvert ou refermé.
+          const isHidden = selected !== ALL && placeOf(line) !== selected;
+          return line.kind === 'series' ? (
+            <li key={line.row.games[0]?.matchId} hidden={isHidden}>
               <SeriesLine
                 row={line.row}
                 editionId={editionId}
@@ -58,16 +60,16 @@ export function Matches({
               />
             </li>
           ) : (
-            <li key={line.match.scheduledMatchId} className="ev-ruled">
+            <li key={line.match.scheduledMatchId} className="ev-ruled" hidden={isHidden}>
               <ScheduledMatchup match={line.match} colors={colors} />
             </li>
-          ),
-        )}
+          );
+        })}
       </ol>
     </Block>
   );
   // Une In House n'a que des matchs simples, et au plus une finale : rien à filtrer.
-  if (type === 'inhouse' || places.length < 2) return list(lines);
+  if (type === 'inhouse' || places.length < 2) return list;
   return (
     <Tabs
       label={label}
@@ -78,7 +80,7 @@ export function Matches({
       selected={selected}
       onSelect={setSelected}
     >
-      {list(selected === ALL ? lines : lines.filter((line) => placeOf(line) === selected))}
+      {list}
     </Tabs>
   );
 }

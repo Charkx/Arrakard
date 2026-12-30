@@ -1,12 +1,17 @@
 import { computeTotals } from '@arrakis/backend/domain';
-import { Link } from 'react-router-dom';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { cardTeam, permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { CardLink } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
-import { performancesOf, type EditionPageData, type RatedEditionTeam } from './edition.ts';
+import {
+  performancesOf,
+  profileCheck,
+  type EditionPageData,
+  type RatedEditionTeam,
+} from './edition.ts';
+import { PlayerLink } from './PlayerLink.tsx';
 import { useEditionCardDetails } from './use-edition-card-details.ts';
 
 /**
@@ -37,7 +42,7 @@ export function Champions({
  * de l'édition. Un joueur sans note dans cette saison garde sa place, sans carte.
  */
 function ChampionLineup({
-  data: { edition, cards, teamColors },
+  data: { edition, cards, teamColors, eventMvpId },
   lineup: { team, players },
   colors,
 }: {
@@ -52,7 +57,7 @@ function ChampionLineup({
     edition,
     players.filter((player) => player.card !== null).map((player) => player.playerId),
   );
-  const isMvp = (nickname: string) => nickname === edition.eventMvp;
+  const isMvp = (playerId: string) => playerId === eventMvpId;
   return (
     <section
       className="ev-lineup"
@@ -73,7 +78,7 @@ function ChampionLineup({
               nickname={player.nickname}
               detail={[
                 t(`lb.role.${player.role}`),
-                ...(isMvp(player.nickname) ? [t('edition.mvp')] : []),
+                ...(isMvp(player.playerId) ? [t('edition.mvp')] : []),
               ].join(' · ')}
               role={player.role}
               rating={null}
@@ -88,7 +93,7 @@ function ChampionLineup({
                 season={edition.seasonName}
                 details={detailsOf(player.playerId)}
               />
-              {isMvp(player.nickname) && <span className="ev-mvp-tag">{t('edition.mvp')}</span>}
+              {isMvp(player.playerId) && <span className="ev-mvp-tag">{t('edition.mvp')}</span>}
             </li>
           ),
         )}
@@ -98,29 +103,24 @@ function ChampionLineup({
 }
 
 /** Le MVP de soirée et ce qu'il a fait dans l'édition ; son nom seul s'il n'y a pas de match. */
-function EventMvp({
-  data: { edition, matches, eventMvpProfileId },
-  level,
-}: {
-  readonly data: EditionPageData;
-  readonly level: 2 | 3;
-}) {
+function EventMvp({ data, level }: { readonly data: EditionPageData; readonly level: 2 | 3 }) {
   const { t } = useI18n();
   const oneDecimal = useOneDecimal();
-  const { eventMvp } = edition;
+  const { matches, eventMvpId } = data;
+  const { eventMvp } = data.edition;
   if (eventMvp === null) return null;
   const { games, wins, losses, kills, deaths, assists, kda } = computeTotals(
-    matches.flatMap(performancesOf).filter(({ nickname }) => nickname === eventMvp),
+    matches.flatMap(performancesOf).filter(({ playerId }) => playerId === eventMvpId),
   );
   const perGame = [kills, deaths, assists].map((count) => oneDecimal(count / games)).join(' / ');
   return (
     <div className="ev-mvp">
       <ModuleTitle level={level}>{t('edition.mvp')}</ModuleTitle>
       <p className="ev-mvp-name">
-        {eventMvpProfileId === null ? (
+        {eventMvpId === null ? (
           eventMvp
         ) : (
-          <Link to={`/player/${eventMvpProfileId}`}>{eventMvp}</Link>
+          <PlayerLink playerId={eventMvpId} nickname={eventMvp} hasProfile={profileCheck(data)} />
         )}
       </p>
       {games > 0 && (

@@ -1,8 +1,10 @@
 import {
   awaitsResults,
   editionStatus,
+  finalBracket,
   isExternal,
   isLeague,
+  isLeagueTeam,
   registrationsListed,
   registrationsOpen,
   teamKey,
@@ -26,16 +28,15 @@ import { ModuleTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
 import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
 import { seriesRows } from '../../shared/matchup/series-rows.ts';
 import { usePageTitle } from '../../shared/page-title.ts';
-import { leftToPlay } from '../../shared/scheduled-matches.ts';
+import { comingMatches } from '../../shared/scheduled-matches.ts';
 import { todayInParis } from '../../shared/today.ts';
 import { Banner, EmptyBanner } from './Banner.tsx';
 import { BestKdas } from './BestKdas.tsx';
 import {
   editionHighlights,
   editionNightRecords,
-  finalBracket,
-  isTeam,
   latestFirst,
+  profileCheck,
   ratedEditionTeams,
   type EditionPageData,
 } from './edition.ts';
@@ -116,7 +117,8 @@ function Edition({ data }: { readonly data: EditionPageData }) {
     league.length > 0 ||
     // Terminée, une ligue n'a plus de match à venir ; ceux qu'un admin a annulés ou déclarés
     // forfait restent (ADR 0064).
-    data.scheduledMatches.some(({ ruling }) => status !== 'completed' || ruling !== null);
+    data.scheduledMatches.some(({ ruling }) => ruling !== null) ||
+    (status !== 'completed' && comingMatches(data.scheduledMatches).length > 0);
 
   return (
     <>
@@ -178,6 +180,7 @@ function Results({
   const players = new Map(
     teams.flatMap((team) => team.players.map((player) => [player.playerId, player] as const)),
   );
+  const hasProfile = profileCheck(data);
   const cards = new Map(data.cards?.map((card) => [card.playerId, card]));
   const tierOf = (playerId: string) => cards.get(playerId)?.tier ?? null;
   const roleOf = (playerId: string) =>
@@ -189,7 +192,7 @@ function Results({
     scheduledMatches.filter(({ ruling }) => ruling !== null),
   );
   // Un oubli de saisie n'annonce pas de match dans une ligue terminée.
-  const upcoming = isOver ? [] : leftToPlay(scheduledMatches);
+  const upcoming = isOver ? [] : comingMatches(scheduledMatches);
   const highlights = editionHighlights(matches);
   const bracket = isInhouse ? null : finalBracket(rows, league);
 
@@ -200,12 +203,13 @@ function Results({
       </ModuleTitle>
       <TeamTable
         name={t('edition.leagueStandings')}
+        hasProfile={hasProfile}
         columns={[t('edition.col.series'), t('edition.col.games')]}
         rows={league.map((row) => ({
           ...row,
           difference: row.gameDifference,
           players: teams
-            .filter(({ team }) => isTeam(row, team))
+            .filter(({ team }) => isLeagueTeam(row, team))
             .flatMap((team) => team.players)
             .filter((player, i, all) => all.findIndex((p) => p.playerId === player.playerId) === i),
         }))}
@@ -217,6 +221,7 @@ function Results({
       <ModuleTitle level={2}>{t('edition.nightTeams')}</ModuleTitle>
       <TeamTable
         name={t('edition.nightTeams')}
+        hasProfile={hasProfile}
         columns={[t('edition.col.matches'), t('edition.col.killDifference')]}
         rows={editionNightRecords(matches).map(({ killDifference, ...row }) => ({
           ...row,
@@ -229,7 +234,7 @@ function Results({
   );
   const kdas = matches.length > 0 && (
     <Block>
-      <BestKdas matches={matches} players={players} />
+      <BestKdas matches={matches} players={players} hasProfile={hasProfile} />
     </Block>
   );
   const recap = recaps.length > 0 && (
@@ -248,7 +253,12 @@ function Results({
       label: t('edition.jump.highlights'),
       title: t(isOver ? 'edition.highlights' : 'edition.highlights.ongoing'),
       content: highlights.length > 0 && (
-        <Highlights highlights={highlights} nameOf={nameOf} tierOf={tierOf} />
+        <Highlights
+          highlights={highlights}
+          nameOf={nameOf}
+          tierOf={tierOf}
+          hasProfile={hasProfile}
+        />
       ),
     },
     {

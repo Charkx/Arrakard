@@ -22,10 +22,12 @@ export function TeamTable({
   name,
   columns: [record, difference],
   rows,
+  hasProfile,
 }: {
   readonly name: string;
   readonly columns: readonly [string, string];
   readonly rows: readonly TeamRow[];
+  readonly hasProfile: (playerId: string) => boolean;
 }) {
   const { t, language } = useI18n();
   const signed = new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
@@ -48,7 +50,7 @@ export function TeamTable({
             <td>
               <div className="ev-team">
                 <NamedTeam team={row.team} permanent={row.permanent} className="ev-team-link" />
-                {row.players.length > 0 && <Faces players={row.players} />}
+                {row.players.length > 0 && <Faces players={row.players} hasProfile={hasProfile} />}
               </div>
             </td>
             <td className="ev-team-record">
@@ -62,22 +64,39 @@ export function TeamTable({
   );
 }
 
-/** Les joueurs d'une équipe, en avatars qui mènent à leur profil. */
-function Faces({ players }: { readonly players: readonly TeamPlayer[] }) {
+/** Les joueurs d'une équipe, en avatars qui mènent à leur fiche s'ils en ont une. */
+function Faces({
+  players,
+  hasProfile,
+}: {
+  readonly players: readonly TeamPlayer[];
+  readonly hasProfile: (playerId: string) => boolean;
+}) {
   return (
     <ul className="ev-faces">
-      {players.map(({ playerId, nickname, role, card }) => (
-        <li key={playerId}>
-          <Link to={`/player/${playerId}`} aria-label={nickname} title={nickname}>
-            <PlayerAvatar
-              playerId={playerId}
-              nickname={nickname}
-              tier={card?.tier ?? null}
-              role={role}
-            />
-          </Link>
-        </li>
-      ))}
+      {players.map(({ playerId, nickname, role, card }) => {
+        const avatar = (
+          <PlayerAvatar
+            playerId={playerId}
+            nickname={nickname}
+            tier={card?.tier ?? null}
+            role={role}
+          />
+        );
+        return (
+          <li key={playerId}>
+            {hasProfile(playerId) ? (
+              <Link to={`/player/${playerId}`} aria-label={nickname} title={nickname}>
+                {avatar}
+              </Link>
+            ) : (
+              <span role="img" aria-label={nickname} title={nickname}>
+                {avatar}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -18,7 +18,7 @@ export function Backdrop({
   return (
     <div className="ev-backdrop ak-sky" aria-hidden="true">
       {champion !== null ? (
-        <ChampionSplash champion={champion} />
+        <ChampionSplash champion={champion} loading="eager" />
       ) : (
         edition && <EditionBanner pattern={bannerPatternOf(edition)} />
       )}
