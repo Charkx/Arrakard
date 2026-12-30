@@ -61,7 +61,6 @@ const PAGES: readonly {
   { name: 'notes-de-patch', address: '/patch-notes', shows: 'Les joueurs les plus touchés' },
   { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
   { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },
-  { name: 'profil-matchs', address: '/player/p-lanterne?tab=matches', shows: 'Hors saison' },
   { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
   { name: 'profil-trophees', address: '/player/p-lanterne?tab=trophies', shows: 'Bourreau' },
   {
@@ -75,15 +74,11 @@ const PAGES: readonly {
     shows: 'Les trophées ne sont pas disponibles',
   },
   {
-    name: 'profil-matchs-aucun',
-    address: '/player/p-embrun?tab=matches',
-    shows: 'Aucun match enregistré',
+    name: 'profil-historique-filtre',
+    address: '/player/p-lanterne?type=league&champion=Ashe',
+    shows: 'Ligue des Marées',
   },
-  {
-    name: 'profil-matchs-entre-saisons',
-    address: '/player/p-vigie?tab=matches',
-    shows: 'Tous les matchs',
-  },
+  { name: 'profil-entre-saisons', address: '/player/p-vigie', shows: 'Soirée amicale' },
   {
     name: 'profil-statistiques-aucune',
     address: '/player/p-embrun?tab=statistics',
@@ -746,10 +741,10 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
 
   await page.screenshot({ path: 'screens/etroit/edition-deplie.png', fullPage: true });
   expect(
-    await page.locator('.ev-side-player .ak-player-name:visible').evaluateAll(brokenTexts),
+    await page.locator('.ak-game-player .ak-player-name:visible').evaluateAll(brokenTexts),
   ).toEqual([]);
   // L'image du champion garde sa taille, à côté d'un pseudo qui prend la place.
-  const champion = await page.locator('.ev-side .ak-champion:visible').first().boundingBox();
+  const champion = await page.locator('.ak-game-side .ak-champion:visible').first().boundingBox();
   expect(champion?.width).toBe(26);
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(contentWidth).toBeLessThanOrEqual(320);
@@ -1659,7 +1654,6 @@ test('en 390 px, la carte d’un champion atteinte au clavier entre dans l’éc
 
 for (const [tab, texts] of [
   ['timeline', '.pp-step'],
-  ['matches', '.pp-champion-name'],
   ['statistics', '.pp-champion-name'],
   ['trophies', '.pp-badge-name, .pp-origins a'],
 ] as const) {
@@ -1674,6 +1668,33 @@ for (const [tab, texts] of [
     expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
     expect(await page.locator(texts).count()).toBeGreaterThan(0);
     expect(await page.locator(texts).evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
+
+/** L'historique d'un joueur (#289) : une série, sa manche, et ses dix joueurs, au clavier. */
+for (const [name, width] of [
+  ['desktop', 1320],
+  ['mobile', 390],
+  ['etroit', 320],
+] as const) {
+  test(`en ${width} px, une série de l’historique s’ouvre au clavier jusqu’à ses dix joueurs`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-lanterne');
+    const history = page.getByRole('region', { name: 'Historique' });
+    await history
+      .getByRole('button', { name: /Coupe des Récifs/ })
+      .last()
+      .press('Enter');
+    await history.getByRole('button', { name: /Manche 2/ }).press('Enter');
+    await expect(history.getByRole('table')).toHaveCount(2);
+
+    await expect(history.getByRole('button', { name: /Manche 2/ })).toBeFocused();
+    await history.screenshot({ path: `screens/${name}/historique-ouvert.png` });
+    expect(await history.locator('.ak-player-name:visible').evaluateAll(brokenTexts)).toEqual([]);
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
   });
 }
 
@@ -1972,7 +1993,6 @@ async function expectSelectedTabShown(page: Page) {
 for (const width of [320, 390]) {
   for (const address of [
     '/player/p-lanterne',
-    '/player/p-lanterne?tab=matches',
     '/player/p-lanterne?tab=statistics',
     '/player/p-lanterne?tab=trophies',
     '/event/e-1?tab=format',
@@ -2000,11 +2020,11 @@ test('en 390 px, l’onglet choisi au clavier se montre en entier', async ({ pag
   }
 });
 
-test('en 390 px, un fondu ne marque que le côté où il reste des onglets', async ({
+test('en 320 px, un fondu ne marque que le côté où il reste des onglets', async ({
   page,
   baseURL,
 }) => {
-  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  await openAt(page, baseURL, 320, '/player/p-lanterne');
   const list = page.getByRole('tablist');
   const scrollTo = (share: number) =>
     list.evaluate((bar, to) => {
@@ -2012,14 +2032,14 @@ test('en 390 px, un fondu ne marque que le côté où il reste des onglets', asy
     }, share);
 
   await expect(list).toHaveClass('ak-tablist ak-tablist--more-after');
-  await list.screenshot({ path: 'screens/mobile/onglets-debut.png' });
+  await list.screenshot({ path: 'screens/etroit/onglets-debut.png' });
 
   await scrollTo(0.5);
   await expect(list).toHaveClass('ak-tablist ak-tablist--more-before ak-tablist--more-after');
 
   await scrollTo(1);
   await expect(list).toHaveClass('ak-tablist ak-tablist--more-before');
-  await list.screenshot({ path: 'screens/mobile/onglets-fin.png' });
+  await list.screenshot({ path: 'screens/etroit/onglets-fin.png' });
 });
 
 test('en 1320 px, les onglets tiennent sans fondu', async ({ page, baseURL }) => {

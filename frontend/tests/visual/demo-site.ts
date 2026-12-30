@@ -38,6 +38,7 @@ import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { HomeData } from '#src/features/home/home.ts';
 import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
+import { demoGames, demoHistory, ownMatches } from './demo-history.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
 
@@ -85,7 +86,7 @@ const breakdownOf = (
 /** Trois parties : pas encore de place au classement, et un calcul sous le plancher. */
 const APPRENTI_BREAKDOWN = breakdownOf(
   'SUP',
-  { games: 3, wins: 2 },
+  { games: 3, wins: 1 },
   { kills: 1, deaths: 4, assists: 9 },
 );
 const FANAL_BREAKDOWN = breakdownOf(
@@ -147,9 +148,9 @@ const APPRENTI = aProfile({
     ...APPRENTI_BREAKDOWN.result,
     role: 'SUP',
     games: 3,
-    wins: 2,
-    losses: 1,
-    winrate: 67,
+    wins: 1,
+    losses: 2,
+    winrate: 33,
     kda: 2.5,
     previousRating: null,
     editionsPlayed: 1,
@@ -226,7 +227,7 @@ const LANTERNE_MATCHES = [
   }),
 ];
 
-const APPRENTI_MATCHES = (['win', 'win', 'loss'] as const).map((result, i) =>
+const APPRENTI_MATCHES = (['win', 'loss', 'loss'] as const).map((result, i) =>
   aMatch({
     matchId: `apprenti-${String(i)}`,
     matchNumber: i + 1,
@@ -771,7 +772,13 @@ const CARD_STATES: SiteData['players'] = {
   }),
 };
 
-export const DEMO_SITE: SiteData = {
+/** Une seule soirée, sans équipe ; et un joueur absent cette saison. */
+const APPRENTICE_FOR_NOROIT = {
+  Noroît: { playerId: 'p-apprenti', nickname: 'Apprentitimonierdugrandlarge' },
+};
+const VIGIE_BETWEEN_SEASONS = { Vigie: { playerId: 'p-vigie', nickname: 'Vigie' } };
+
+const SITE = {
   photos: DEMO_PHOTOS,
   cardDetails: CARD_DETAILS,
   patchNotes: PATCH_NOTES,
@@ -1013,7 +1020,7 @@ export const DEMO_SITE: SiteData = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: INHOUSE_MATCHES,
+      matches: ownMatches('e-1', INHOUSE_MATCHES, APPRENTICE_FOR_NOROIT),
       scheduledMatches: [],
       participants: [],
       eventMvpProfileId: 'p-PHA-0',
@@ -1035,7 +1042,7 @@ export const DEMO_SITE: SiteData = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: FINISHED_LEAGUE_MATCHES,
+      matches: ownMatches('e-finie', FINISHED_LEAGUE_MATCHES),
       scheduledMatches: [],
       participants: [],
       // Le profil du MVP n'a pas pu être lu : son nom reste du texte.
@@ -1056,7 +1063,10 @@ export const DEMO_SITE: SiteData = {
         hasPublishedResults: true,
       }),
       standings,
-      matches: INHOUSE_MATCHES.filter((match) => !match.isFinal),
+      matches: ownMatches(
+        'e-sans-vainqueur',
+        INHOUSE_MATCHES.filter((match) => !match.isFinal),
+      ),
       cards: CARDS,
     },
     // Hors saison : une équipe championne, mais aucune note à montrer.
@@ -1070,7 +1080,7 @@ export const DEMO_SITE: SiteData = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: INHOUSE_MATCHES,
+      matches: ownMatches('e-hors-saison', INHOUSE_MATCHES, VIGIE_BETWEEN_SEASONS),
     },
     // Un champion archivé n'a plus de carte : il garde sa place entre les autres.
     'e-champion-archive': {
@@ -1084,7 +1094,7 @@ export const DEMO_SITE: SiteData = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: FINISHED_LEAGUE_MATCHES,
+      matches: ownMatches('e-champion-archive', FINISHED_LEAGUE_MATCHES),
       cards: CARDS.filter((card) => card.playerId !== 'p-lanterne'),
     },
     // Les cartes n'ont pas pu être lues : la page le dit.
@@ -1099,7 +1109,7 @@ export const DEMO_SITE: SiteData = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: FINISHED_LEAGUE_MATCHES,
+      matches: ownMatches('e-cartes-illisibles', FINISHED_LEAGUE_MATCHES),
       cards: null,
     },
     'e-2': {
@@ -1114,7 +1124,7 @@ export const DEMO_SITE: SiteData = {
         hasPublishedResults: true,
       }),
       standings,
-      matches: LEAGUE_MATCHES,
+      matches: ownMatches('e-2', LEAGUE_MATCHES),
       scheduledMatches: SCHEDULED,
       cards: CARDS,
       teamColors: LEAGUE_TEAMS,
@@ -1130,7 +1140,7 @@ export const DEMO_SITE: SiteData = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: SERIES_MATCHES,
+      matches: ownMatches('e-series', SERIES_MATCHES),
       cards: CARDS,
       teamColors: LEAGUE_TEAMS,
     },
@@ -1227,6 +1237,20 @@ export const DEMO_SITE: SiteData = {
     },
     'r-premiere': FIRST_NIGHT_RECAP,
   },
+} satisfies SiteData;
+
+const { editions: EDITIONS } = SITE;
+const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne');
+export const DEMO_SITE: SiteData = {
+  ...SITE,
+  histories: {
+    'p-lanterne': LANTERNE_HISTORY,
+    'p-fanal': LANTERNE_HISTORY,
+    'p-mousse': LANTERNE_HISTORY,
+    'p-apprenti': demoHistory(EDITIONS, 'p-apprenti'),
+    'p-vigie': demoHistory(EDITIONS, 'p-vigie'),
+  },
+  historyGames: demoGames(EDITIONS),
 };
 
 /** Les éditions de l'accueil, autour de la prochaine. */
