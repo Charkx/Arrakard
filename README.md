@@ -58,6 +58,7 @@ visuelle de la v1.
 | [Contribuer](docs/contributing.md)                            | Workflow TDD, conventions, définition de « terminé »      |
 | [Questions ouvertes](docs/open-questions.md)                  | Décisions produit en attente                              |
 | [Mise en ligne](docs/operations/mise-en-ligne.md)             | Mettre le site en ligne, envoyer une nouvelle version     |
+| [Reprendre les logos](docs/operations/reprendre-les-logos.md) | Une seule fois, après l'envoi des fonctions               |
 | [Ajouter un champion](docs/operations/ajouter-un-champion.md) | Quand Riot en sort un                                     |
 | [Poste de l'agent](docs/operations/poste-de-l-agent.md)       | Les pièges connus de la machine et du bac à sable         |
 

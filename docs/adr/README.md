@@ -34,7 +34,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0012](0012-publier-les-resultats.md)                        | Publier les résultats : brouillon, aperçu, récap                     | Accepté, précisé par 0044, complété par 0048          |
 | [0013](0013-statut-d-edition-deduit.md)                      | Déduire le statut d'une édition                                      | Accepté, amendé par 0069                              |
 | [0014](0014-une-seule-periode-la-saison.md)                  | Une seule période de compétition : la saison                         | Accepté                                               |
-| [0015](0015-logos-hors-de-la-base.md)                        | Stocker les logos d'équipe hors de la base                           | Accepté                                               |
+| [0015](0015-logos-hors-de-la-base.md)                        | Stocker les logos d'équipe hors de la base                           | Accepté, amendé par 0079                              |
 | [0016](0016-perimetre-repris-de-la-v1.md)                    | Ne reprendre de la v1 que ce qui sert                                | Accepté                                               |
 | [0017](0017-outils-du-site.md)                               | Les outils du site : React, Vite et Tailwind                         | Accepté, en partie remplacé par 0041, amendé par 0057 |
 | [0018](0018-deux-langues-dictionnaire-maison.md)             | Deux langues, un dictionnaire maison                                 | Accepté, amendé par 0057                              |
@@ -98,3 +98,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0076](0076-le-blason-le-nom-et-les-violets.md)              | Le blason, le nom et les violets du logo                             | Accepté                                               |
 | [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
 | [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté                                               |
+| [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
