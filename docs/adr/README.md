@@ -99,4 +99,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
 | [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté                                               |
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
-| [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)     | Le récap vit dans la page de l'événement                             | Accepté                                               |
+| [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)     | Le récap vit dans la page de l'événement                             | Accepté, complété le 2026-12-30                       |

@@ -1754,6 +1754,7 @@ describe('le récap, dans la page de l’événement (ADR 0080)', () => {
 
   it('ne laisse pas deviner que des joueurs descendent', async () => {
     const box = async (tierChangeCount: number) => {
+      // La base donne ce nombre : même là, la page n'en dit rien.
       openEdition({}, { matches, recaps: [Object.assign(aRecap(), { tierChangeCount })] });
       await risers();
       const text = document.querySelector('.ev-recap')?.textContent;

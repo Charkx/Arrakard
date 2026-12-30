@@ -1,11 +1,14 @@
 # 0080 — Le récap vit dans la page de l'événement
 
-- **Statut** : Accepté ; amende [0044](0044-le-recap-est-une-projection-publique.md) (points 3 et 4),
+- **Statut** : Accepté, complété le 2026-12-30 ; amende [0044](0044-le-recap-est-une-projection-publique.md) (points 3 et 4),
   [0046](0046-annoncer-apres-la-publication.md) (le lien annoncé),
   [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) (la page aperçue),
   [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md) (la journée en
   cours), et [0070](0070-le-recap-nomme-les-nouveaux.md) (points 3 et 4)
 - **Date** : 2026-12-30
+
+> **Complété le 2026-12-30** (choix de Charly) : l'accueil ne dit plus, lui non plus, combien de
+> joueurs changent de palier (point 5). L'admin le lit encore avant de publier, et la base le garde.
 
 ## Contexte
 
@@ -29,9 +32,8 @@ sont déjà partis sur Discord.
    l'événement.
 5. **Le récap ne nomme toujours que ceux qui montent et les nouveaux.** Quatre de chaque se voient,
    les autres se déplient. Le reste de la page montre ce que chacun a joué, jamais une baisse de note.
-   **Ni elle ni l'accueil ne disent plus combien de joueurs changent de palier** : à côté de ceux
-   qui montent, ce nombre laisse deviner combien descendent. L'admin le lit encore avant de publier,
-   et la base le garde.
+   **Elle ne dit plus combien de joueurs changent de palier** : à côté de ceux qui montent, ce
+   nombre laisse deviner combien descendent. L'accueil le dit encore, et la base le garde.
 6. **La page déduit le reste des matchs publiés** : exploits, équipes du soir, meilleurs KDA,
    tableau final. Ce sont des fonctions du domaine ; rien n'est enregistré.
 7. **La rediffusion est le lien externe de l'édition**, qui existe déjà. Une fois des matchs
