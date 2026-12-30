@@ -6,6 +6,9 @@ import { aGame, games } from '#support/domain/player-story.ts';
 /** Des matchs sans rien à en retenir. */
 const plain = { kills: 0, assists: 0, durationSeconds: 0 };
 
+/** Un match d'une saison d'avant : ce n'est donc pas sa première. */
+const BEFORE = aGame({ ...plain, editionId: 'avant', editionDate: '2025-01-10' });
+
 const TITLE: PlayerTitle = {
   editionId: 'coupe',
   editionType: 'tournament',
@@ -15,7 +18,7 @@ const TITLE: PlayerTitle = {
 
 /** Toute une carrière, sauf si le test dit le contraire. */
 const momentsOf = (scope: Pick<StoryScope, 'games'> & Partial<StoryScope>) =>
-  moments({ career: scope.games, titles: [], ...scope });
+  moments({ allGames: scope.games, titles: [], ...scope });
 
 /** Chaque moment, et le numéro de son match. */
 const summary = (scope: Parameters<typeof momentsOf>[0]) =>
@@ -29,10 +32,9 @@ describe('les moments forts d’un joueur', () => {
   });
 
   it('ne montrent pas son premier match dans une saison où il avait déjà joué avant', () => {
-    const before = aGame({ ...plain, editionId: 'avant', editionDate: '2025-01-10' });
     const played = games(2, plain);
 
-    expect(summary({ games: played, career: [...played, before] })).toEqual([]);
+    expect(summary({ games: played, allGames: [...played, BEFORE] })).toEqual([]);
   });
 
   it('passent son dernier titre devant tout le reste', () => {
@@ -56,29 +58,35 @@ describe('les moments forts d’un joueur', () => {
       })),
     ];
 
-    expect(summary({ games: played.slice(1), career: played })).toEqual([
+    expect(summary({ games: played.slice(1), allGames: played })).toEqual([
       ['mostKills', 3],
       ['mostAssists', 5],
       ['longestGame', 6],
     ]);
   });
 
-  it('ne montrent un match qu’une fois, sans présenter le deuxième comme le premier', () => {
-    const career = [aGame({ ...plain, editionId: 'avant', editionDate: '2025-01-10' })];
+  it('ne montrent un match qu’une fois', () => {
+    const played = games(1, { ...plain, kills: 12, assists: 15 });
+
+    expect(summary({ games: played, allGames: [BEFORE, ...played] })).toEqual([['mostKills', 1]]);
+  });
+
+  it('passent un record déjà montré par son match, sans présenter le deuxième comme le premier', () => {
     const [one, two] = games(2, plain);
     const played = [
       { ...aGame(one), kills: 12, assists: 15 },
-      { ...aGame(two), kills: 3, assists: 9 },
+      { ...aGame(two), assists: 9 },
     ];
 
-    expect(summary({ games: played, career })).toEqual([['mostKills', 1]]);
+    const kinds = momentsOf({ games: played, allGames: [BEFORE, ...played] }).map((m) => m.kind);
+
+    expect(kinds).not.toContain('mostAssists');
   });
 
   it('laissent le record au premier match à égalité', () => {
-    const career = [aGame({ ...plain, editionId: 'avant', editionDate: '2025-01-10' })];
     const played = games(3, { ...plain, kills: 8 }).toReversed();
 
-    expect(summary({ games: played, career })).toEqual([['mostKills', 1]]);
+    expect(summary({ games: played, allGames: [BEFORE, ...played] })).toEqual([['mostKills', 1]]);
   });
 
   it('laissent le premier match porter aussi un record sous cinq parties, pas au-delà', () => {

@@ -11,10 +11,9 @@ describe('l’équipe d’une saison', () => {
     expect(seasonTeam({ isActive: false, games: played }, null, TEAMS)).toBe(PHARES);
   });
 
-  it('ne compte que la ligue et les tournois : ailleurs, les équipes sont d’un soir', () => {
+  it.each(['inhouse', 'lan'] as const)('ne compte pas une équipe d’un soir (%s)', (editionType) => {
     const played = [
-      ...games(3, { editionId: 'soir', editionType: 'inhouse', team: 'Demacia' }),
-      ...games(3, { editionId: 'lan', editionType: 'lan', team: 'MAR' }),
+      ...games(3, { editionId: 'soir', editionType, team: 'MAR' }),
       aGame({ editionId: 'coupe', editionType: 'tournament', team: 'PHA' }),
     ];
 
@@ -22,7 +21,7 @@ describe('l’équipe d’une saison', () => {
   });
 
   it('manque à qui n’a joué qu’une soirée In House', () => {
-    const played = [aGame({ editionType: 'inhouse', team: 'Demacia' })];
+    const played = [aGame({ editionType: 'inhouse', team: 'PHA' })];
 
     expect(seasonTeam({ isActive: false, games: played }, null, TEAMS)).toBeNull();
   });

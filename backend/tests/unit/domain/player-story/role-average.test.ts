@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { roleAverage, type RatedPlayer } from '#domain/player-story/role-average.ts';
+import { roleAverage, type RolePeer } from '#domain/player-story/role-average.ts';
 
-const aPlayer = (playerId: string, overrides: Partial<RatedPlayer> = {}): RatedPlayer => ({
+const aPlayer = (playerId: string, overrides: Partial<RolePeer> = {}): RolePeer => ({
   playerId,
   role: 'JGL',
   archived: false,

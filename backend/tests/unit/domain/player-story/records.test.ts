@@ -1,25 +1,38 @@
 import { describe, expect, it } from 'vitest';
+import type { MatchResult } from '#domain/performance.ts';
 import {
   longestWinStreak,
   playerRecords,
-  type SeasonFigures,
+  type RecordSeason,
 } from '#domain/player-story/records.ts';
-import { aGame, games } from '#support/domain/player-story.ts';
+import { aGame } from '#support/domain/player-story.ts';
 
 describe('les victoires de suite', () => {
-  it('se comptent d’une édition à la suivante, dans l’ordre où elles ont été jouées', () => {
-    const played = [
-      aGame({ matchNumber: 1, result: 'loss' }),
-      aGame({ matchNumber: 2 }),
-      ...games(2, { editionId: 'coupe', editionDate: '2026-02-01' }),
-      aGame({ editionId: 'fin', editionDate: '2026-03-01', result: 'loss' }),
-    ];
+  const winter = (matchNumber: number, result: MatchResult) =>
+    aGame({ editionId: 'hiver', editionDate: '2026-01-10', matchNumber, result });
+  const spring = (matchNumber: number, result: MatchResult) =>
+    aGame({ editionId: 'printemps', editionDate: '2026-04-01', matchNumber, result });
 
-    expect(longestWinStreak(played.toReversed())).toBe(3);
+  it('s’arrêtent à la première défaite : la plus longue suite compte', () => {
+    const played = [winter(1, 'win'), winter(2, 'win'), winter(3, 'loss'), winter(4, 'win')];
+
+    expect(longestWinStreak(played)).toBe(2);
+  });
+
+  it('se comptent dans l’ordre où les matchs ont été joués, pas dans celui où ils arrivent', () => {
+    const played = [winter(1, 'win'), winter(3, 'win'), winter(4, 'win'), winter(2, 'loss')];
+
+    expect(longestWinStreak(played)).toBe(2);
+  });
+
+  it('continuent d’une édition à la suivante', () => {
+    const played = [spring(1, 'win'), spring(2, 'loss'), winter(1, 'loss'), winter(2, 'win')];
+
+    expect(longestWinStreak(played)).toBe(2);
   });
 });
 
-const aSeason = (seasonId: string, overrides: Partial<SeasonFigures> = {}): SeasonFigures => ({
+const aSeason = (seasonId: string, overrides: Partial<RecordSeason> = {}): RecordSeason => ({
   seasonId,
   games: 10,
   winrate: 50,

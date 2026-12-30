@@ -6,6 +6,7 @@ import type { EditionFact, EditionType, TeamFact } from '../facts.ts';
 import { teamKey } from '../match/entry.ts';
 import type { EventStandingRow } from '../standings/event-standings.ts';
 import { computeTotals, type Totals } from '../stats/stats.ts';
+import { longestWinRun } from '../stats/win-streak.ts';
 import { isSameTeam } from '../team/rename.ts';
 import { compareStrings, type Played } from './played.ts';
 import type { EditionStandings } from './project.ts';
@@ -280,13 +281,8 @@ const meanKda = ({ own }: PlayerEdition): number =>
   own.reduce((total, p) => total + Math.round(gameKda(p) * 100), 0) / own.length;
 
 /** Assez de victoires d'affilée dans la soirée. */
-function hasStreak({ own }: PlayerEdition): boolean {
-  let run = 0;
-  return own.some(({ fact }) => {
-    run = fact.result === 'win' ? run + 1 : 0;
-    return run >= STREAK_WINS;
-  });
-}
+const hasStreak = ({ own }: PlayerEdition): boolean =>
+  longestWinRun(own.map(({ fact }) => fact.result)) >= STREAK_WINS;
 
 /** Réunit les badges gagnés plusieurs fois dans une même édition, et les range. */
 function countWins(wins: readonly Win[], editions: readonly EditionFact[]): BadgeAward[] {

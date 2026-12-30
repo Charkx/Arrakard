@@ -1,17 +1,13 @@
 import { LEADERBOARD_MIN_GAMES } from '../leaderboard/leaderboard.ts';
+import { longestWinRun } from '../stats/win-streak.ts';
 import { inPlayingOrder, type StoryGame } from './story.ts';
 
 /** Le plus de victoires de suite (glossaire). */
-export function longestWinStreak(games: readonly StoryGame[]): number {
-  let run = 0;
-  return inPlayingOrder(games).reduce((longest, { result }) => {
-    run = result === 'win' ? run + 1 : 0;
-    return Math.max(longest, run);
-  }, 0);
-}
+export const longestWinStreak = (games: readonly StoryGame[]): number =>
+  longestWinRun(inPlayingOrder(games).map(({ result }) => result));
 
 /** Les chiffres d'un joueur dans une saison. */
-export interface SeasonFigures {
+export interface RecordSeason {
   readonly seasonId: string;
   readonly games: number;
   readonly winrate: number;
@@ -36,10 +32,10 @@ export type PlayerRecords = Readonly<
  * Les records d'un joueur (glossaire), d'après ses saisons de la première à la dernière ; null s'il
  * n'en a aucune qui compte. À égalité, la première garde le record.
  */
-export function playerRecords(seasons: readonly SeasonFigures[]): PlayerRecords {
+export function playerRecords(seasons: readonly RecordSeason[]): PlayerRecords {
   const counted = seasons.filter(({ games }) => games >= LEADERBOARD_MIN_GAMES);
   const best = (
-    valueOf: (season: SeasonFigures) => number | null,
+    valueOf: (season: RecordSeason) => number | null,
     isBetter: (a: number, b: number) => boolean = (a, b) => a > b,
   ): SeasonBest | null =>
     counted.reduce<SeasonBest | null>((record, season) => {

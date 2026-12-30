@@ -5,7 +5,7 @@ import type { NamedPermanentTeam } from '../team/permanent.ts';
 import { permanentTeamIn, type StoryEdition, type StoryGame } from './story.ts';
 
 /** Un match publié d'une édition où le joueur a joué, avec ou sans lui. */
-export interface EditionMatch extends FinalGame {
+export interface TitleMatch extends FinalGame {
   readonly editionId: string;
 }
 
@@ -22,7 +22,7 @@ export interface AttendedEdition extends StoryEdition {
 export interface TitleFacts {
   readonly games: readonly StoryGame[];
   /** Tous les matchs publiés de ces éditions : la finale peut se jouer sans lui. */
-  readonly matches: readonly EditionMatch[];
+  readonly matches: readonly TitleMatch[];
   readonly attended?: readonly AttendedEdition[];
 }
 
@@ -48,7 +48,11 @@ export function playerTitles(
     );
 }
 
-/** Ce match a-t-il été joué pour cette équipe, écrite par son tag ou par son nom ? */
+/**
+ * Ce match a-t-il été joué pour cette équipe, écrite par son tag ou par son nom ? Le badge
+ * « Champion » passe par `isSameTeam`, qui demande les anciens noms ; la page ne les lit pas, et ses
+ * matchs portent déjà les noms actuels.
+ */
 function isPlayedFor(
   winner: string,
   game: StoryGame,

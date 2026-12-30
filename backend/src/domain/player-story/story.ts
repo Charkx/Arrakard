@@ -1,6 +1,6 @@
 import { teamsAreRosters } from '../edition/status.ts';
 import type { EditionType } from '../facts.ts';
-import { compareStrings } from '../projection/played.ts';
+import { comparePlayingOrder } from '../projection/played.ts';
 import type { ResultLine } from '../stats/stats.ts';
 import { permanentTeam, type NamedPermanentTeam } from '../team/permanent.ts';
 
@@ -20,19 +20,15 @@ export interface StoryGame extends StoryEdition, ResultLine {
   readonly matchNumber: number;
   /** Son équipe, sous son texte actuel (`currentTeamText`). */
   readonly team: string;
+  /** Son nom officiel : la lecture le donne déjà (`championName`), comme pour les autres pages. */
   readonly champion: string;
   /** 0 si elle n'est pas connue. */
   readonly durationSeconds: number;
 }
 
-/** Dans l'ordre où elles ont été jouées : un match n'a pas de date, son édition si. */
+/** Dans l'ordre où ils ont été joués. */
 export const inPlayingOrder = <G extends StoryGame>(games: readonly G[]): G[] =>
-  games.toSorted(
-    (a, b) =>
-      compareStrings(a.editionDate, b.editionDate) ||
-      compareStrings(a.editionId, b.editionId) ||
-      a.matchNumber - b.matchNumber,
-  );
+  games.toSorted(comparePlayingOrder);
 
 /**
  * L'équipe permanente que ce texte désigne dans cette édition ; undefined pour une équipe d'un soir,

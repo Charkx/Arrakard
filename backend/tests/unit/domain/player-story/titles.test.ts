@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { playerTitles, type EditionMatch } from '#domain/player-story/titles.ts';
+import { playerTitles, type TitleMatch } from '#domain/player-story/titles.ts';
 import { aGame, MAREES, PHARES } from '#support/domain/player-story.ts';
 
 const TEAMS = [PHARES, MAREES];
 
 /** La finale de la ligue, gagnée par Les Phares. */
-const aFinal = (overrides: Partial<EditionMatch> = {}): EditionMatch => ({
+const aFinal = (overrides: Partial<TitleMatch> = {}): TitleMatch => ({
   editionId: 'ligue',
   matchNumber: 9,
   winnerTeam: 'PHA',
@@ -31,10 +31,16 @@ describe('les titres gagnés d’un joueur', () => {
     expect(editionsOf(lost, TEAMS)).toEqual([]);
   });
 
-  it('ne comptent qu’une fois par édition, même pour un remplaçant absent de la finale', () => {
-    const games = [aGame({ matchNumber: 1 }), aGame({ matchNumber: 2, result: 'loss' })];
+  it('ne comptent qu’une fois par édition, même avec plusieurs matchs joués', () => {
+    const games = [aGame({ matchNumber: 1 }), aGame({ matchNumber: 9 })];
 
     expect(editionsOf({ games, matches: [aFinal()] }, TEAMS)).toEqual(['ligue']);
+  });
+
+  it('comptent aussi pour un remplaçant absent de la finale', () => {
+    const games = [aGame({ matchNumber: 2, result: 'loss' })];
+
+    expect(editionsOf({ games, matches: [aFinal({ matchNumber: 9 })] }, TEAMS)).toEqual(['ligue']);
   });
 
   it('reconnaissent une équipe permanente par son tag comme par son nom', () => {
