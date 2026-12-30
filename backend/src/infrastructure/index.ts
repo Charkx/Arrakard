@@ -3,6 +3,7 @@ export { postgresUnitOfWork, systemClock } from './commands.ts';
 export { discordGateway } from './discord.ts';
 export {
   edgeChangePhotoHandler,
+  edgeChangeTeamLogoHandler,
   edgeCommandHandler,
   edgeFollowChannelHandler,
   edgeLinkDiscordAccountHandler,
@@ -14,6 +15,8 @@ export {
 } from './edge.ts';
 export { commandHandler, requestHandler } from './http.ts';
 export type { Authenticator, CommandContract } from './http.ts';
+export type { StorageAccess } from './storage.ts';
+export { storedTeamLogos } from './team-logos.ts';
 export { supabaseAuthenticator } from './supabase-auth.ts';
 export { LOCAL_DATABASE_URL } from './local.ts';
 export { upsertOrganization } from './organizations.ts';

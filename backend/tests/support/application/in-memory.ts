@@ -688,6 +688,7 @@ export function inMemoryStore(): InMemoryStore {
           name,
           divisions,
           color: null,
+          logoFile: null,
           archivedAt: null,
           formerTags: [],
           formerNames: [],
@@ -700,6 +701,15 @@ export function inMemoryStore(): InMemoryStore {
           const team = teams.get(teamId);
           if (!team) throw new Error(`Équipe ${teamId} introuvable.`);
           teams.set(teamId, { ...team, color });
+        });
+      },
+      changeLogo(organizationId, teamId, logoFile) {
+        return Promise.resolve().then(() => {
+          const { teams } = find(organizationId);
+          const team = teams.get(teamId);
+          if (!team) throw new Error(`Équipe ${teamId} introuvable.`);
+          teams.set(teamId, { ...team, logoFile });
+          return team.logoFile;
         });
       },
       changeDivisions(organizationId, teamId, divisions) {
@@ -1091,6 +1101,7 @@ export function inMemoryStore(): InMemoryStore {
               name: t.name,
               divisions: [],
               color: null,
+              logoFile: null,
               archivedAt: t.archived ? '2026-01-01T00:00:00.000Z' : null,
               formerTags: t.formerTags,
               formerNames: t.formerNames,

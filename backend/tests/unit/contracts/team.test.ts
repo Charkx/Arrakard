@@ -3,6 +3,7 @@ import {
   archiveTeamRequest,
   changeTeamColorRequest,
   changeTeamDivisionsRequest,
+  changeTeamLogoRequest,
   createTeamRequest,
   renameTeamRequest,
   restoreTeamRequest,
@@ -135,5 +136,26 @@ describe('archiveTeamRequest', () => {
     expect(
       archiveTeamRequest.safeParse({ organizationId: ORGANIZATION, teamId: 'ARK' }).success,
     ).toBe(false);
+  });
+});
+
+describe('changeTeamLogoRequest', () => {
+  const parse = (image: unknown) =>
+    changeTeamLogoRequest.safeParse({ organizationId: ORGANIZATION, teamId: ID, image });
+
+  it('rend les octets de l’image envoyée en base64', () => {
+    expect(parse('iVBORw==').data?.image).toEqual(new Uint8Array([0x89, 0x50, 0x4e, 0x47]));
+  });
+
+  it('accepte de retirer le logo', () => {
+    expect(parse(null).data?.image).toBeNull();
+  });
+
+  it.each([
+    ['un texte qui n’est pas du base64', 'pas une image !'],
+    ['une adresse', 'https://exemple.test/logo.png'],
+    ['aucune image', undefined],
+  ])('refuse %s', (_case, image) => {
+    expect(parse(image).success).toBe(false);
   });
 });

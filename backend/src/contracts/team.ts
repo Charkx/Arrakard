@@ -40,6 +40,19 @@ export const changeTeamColorRequest = z.strictObject({
     .nullable(),
 });
 
+/**
+ * L'entrée de « changer le logo d'une équipe » : l'image en base64, ou null pour la retirer. Son
+ * poids et son type sont une règle du domaine (`readLogo`), que la commande vérifie.
+ */
+export const changeTeamLogoRequest = z.strictObject({
+  organizationId: z.guid(),
+  teamId: z.guid(),
+  image: z
+    .base64()
+    .transform((text) => Uint8Array.from(atob(text), (byte) => byte.charCodeAt(0)))
+    .nullable(),
+});
+
 /** L'entrée de « changer les divisions d'une équipe » : toutes celles qu'elle a désormais. */
 export const changeTeamDivisionsRequest = z.strictObject({
   organizationId: z.guid(),
@@ -70,6 +83,7 @@ export const restoreTeamRequest = z.strictObject({
 export type CreateTeamRequest = z.infer<typeof createTeamRequest>;
 export type TransferPlayerRequest = z.infer<typeof transferPlayerRequest>;
 export type ChangeTeamColorRequest = z.infer<typeof changeTeamColorRequest>;
+export type ChangeTeamLogoRequest = z.infer<typeof changeTeamLogoRequest>;
 export type ChangeTeamDivisionsRequest = z.infer<typeof changeTeamDivisionsRequest>;
 export type RenameTeamRequest = z.infer<typeof renameTeamRequest>;
 export type ArchiveTeamRequest = z.infer<typeof archiveTeamRequest>;

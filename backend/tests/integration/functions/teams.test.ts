@@ -11,6 +11,7 @@ import {
   removeOrganization,
   removeUsers,
 } from '#support/infrastructure/organizations.ts';
+import { anImage } from '#support/images.ts';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -129,6 +130,31 @@ describe('les fonctions des équipes', () => {
       select divisions, archived_at is not null as archived from teams where id = ${teamId}`;
     expect(team).toEqual({ divisions: ['div1'], archived: false });
   });
+
+  it('jugent un logo à ses octets, et n’écrivent rien si le stockage ne répond pas', async () => {
+    const created = await callFunction(
+      'create-team',
+      { organizationId, tag: 'LGO', name: 'Équipe au logo', divisions: [] },
+      admin.token,
+    );
+    const { teamId } = (await created.json()) as { teamId: string };
+    const send = (image: Uint8Array | null, token?: string) =>
+      callFunction(
+        'change-team-logo',
+        { organizationId, teamId, image: image && Buffer.from(image).toString('base64') },
+        token,
+      );
+
+    expect((await send(null)).status).toBe(401);
+    expect((await send(new TextEncoder().encode('<svg/>'), admin.token)).status).toBe(409);
+    expect((await send(anImage('png', 524_289), admin.token)).status).toBe(409);
+    // Le service de stockage ne tourne pas dans la base locale.
+    expect((await send(anImage('png'), admin.token)).status).toBe(500);
+    expect((await send(null, admin.token)).status).toBe(200);
+
+    const [team] = await sql`select logo_file from teams where id = ${teamId}`;
+    expect(team).toEqual({ logo_file: null });
+  }, 15_000);
 
   it('laissent l’admin renommer une équipe, sauf avec le tag d’une autre', async () => {
     const create = async (tag: string, name: string) => {

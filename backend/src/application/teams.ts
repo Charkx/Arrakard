@@ -47,6 +47,8 @@ export interface TeamRepository {
   rename(organizationId: string, teamId: string, identity: TeamIdentity): Promise<void>;
   /** Donne sa couleur à l'équipe, ou la retire (null). */
   changeColor(organizationId: string, teamId: string, color: string | null): Promise<void>;
+  /** Donne à l'équipe ce logo, ou le retire (null) ; rend celui qu'elle avait. */
+  changeLogo(organizationId: string, teamId: string, file: string | null): Promise<string | null>;
   /** Remplace ses divisions par celles-ci. */
   changeDivisions(
     organizationId: string,

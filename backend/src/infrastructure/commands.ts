@@ -653,6 +653,15 @@ function postgresTeams(tx: TransactionSql): TeamRepository {
         update teams set color = ${color}
         where organization_id = ${organizationId} and id = ${teamId}`;
     },
+    async changeLogo(organizationId, teamId, file) {
+      const [previous] = await tx<{ logo_file: string | null }[]>`
+        select logo_file from teams
+        where organization_id = ${organizationId} and id = ${teamId}`;
+      await tx`
+        update teams set logo_file = ${file}
+        where organization_id = ${organizationId} and id = ${teamId}`;
+      return previous?.logo_file ?? null;
+    },
     async changeDivisions(organizationId, teamId, divisions) {
       await tx`
         update teams set divisions = ${divisions as string[]}::text[]
