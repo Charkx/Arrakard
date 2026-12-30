@@ -179,7 +179,7 @@ function Rewards({
   const solo = (rewards ?? []).filter((reward) => reward.kind !== 'bestDuo');
   const duo = rewards?.find((reward) => reward.kind === 'bestDuo');
   const withCard = solo.map((reward) => reward.playerId).filter((id) => winner(id).card);
-  const championsOf = useSeasonCardChampions(seasonId, [...new Set(withCard)]);
+  const detailsOf = useSeasonCardChampions(seasonId, [...new Set(withCard)]);
 
   return (
     <section className="album-section">
@@ -202,7 +202,7 @@ function Rewards({
                   winner={winner(reward.playerId)}
                   seasonName={name}
                   teamColors={teamColors}
-                  details={championsOf(reward.playerId)}
+                  details={detailsOf(reward.playerId)}
                 />
               </Block>
             </li>

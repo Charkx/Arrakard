@@ -1,3 +1,4 @@
+import { editionStatus, type EditionStatusFacts } from '../edition/status.ts';
 import { compareStrings } from '../projection/played.ts';
 
 /** À quel point un badge est rare : elle range les badges, rien d'autre. */
@@ -64,7 +65,10 @@ export interface CollectedBadge<W extends DatedWin = DatedWin> {
   readonly wins: readonly W[];
 }
 
-/** Les badges d'un joueur, du plus rare au plus commun. */
+/**
+ * Les badges d'un joueur, du plus rare au plus commun ; à rareté égale, le plus souvent gagné
+ * d'abord.
+ */
 export function collectBadges<W extends DatedWin>(all: readonly W[]): CollectedBadge<W>[] {
   return BADGE_KINDS.flatMap((kind) => {
     const wins = all
@@ -75,5 +79,46 @@ export function collectBadges<W extends DatedWin>(all: readonly W[]): CollectedB
       );
     if (wins.length === 0) return [];
     return { kind, count: wins.reduce((total, win) => total + win.count, 0), wins };
-  });
+  }).sort((a, b) => rank(a.kind) - rank(b.kind) || b.count - a.count);
 }
+
+const rank = (kind: BadgeKind): number => BADGE_RARITIES.indexOf(badgeRarity(kind));
+
+/**
+ * Une édition donne-t-elle ses badges au jour `today` ? À venir, pas encore : le recalcul compte
+ * déjà ses participants (ADR 0061). La clôture de sa saison n'y change rien (ADR 0069).
+ */
+export const givesBadges = (
+  edition: Omit<EditionStatusFacts, 'seasonClosed'>,
+  today: string,
+): boolean => editionStatus({ ...edition, seasonClosed: false }, today) !== 'upcoming';
+
+/** Combien de badges porte une carte, au plus. */
+export const MAX_CARD_BADGES = 3;
+
+/** Un badge porté par une carte. */
+export type CardBadge = Pick<CollectedBadge, 'kind' | 'count'>;
+
+/**
+ * Les badges affichés (glossaire) : ceux que le joueur a choisis et qu'il a toujours, toutes
+ * saisons confondues ; sinon, ses plus rares de la saison de la carte. Une carte d'une saison
+ * passée se demande sans choix (ADR 0078).
+ */
+export function shownBadges(
+  all: readonly (DatedWin & { readonly seasonId: string | null })[],
+  seasonId: string | null,
+  chosen: readonly string[] = [],
+): CardBadge[] {
+  const picked = collectBadges(all.filter((win) => chosen.includes(win.kind)));
+  const shown =
+    picked.length > 0
+      ? picked
+      : collectBadges(all.filter((win) => seasonId !== null && win.seasonId === seasonId));
+  return shown.slice(0, MAX_CARD_BADGES).map(({ kind, count }) => ({ kind, count }));
+}
+
+/** Un joueur peut-il choisir ces badges ? Trois au plus, tous à lui, sans répétition. */
+export const canShowBadges = (chosen: readonly BadgeKind[], own: readonly BadgeKind[]): boolean =>
+  chosen.length <= MAX_CARD_BADGES &&
+  new Set(chosen).size === chosen.length &&
+  chosen.every((kind) => own.includes(kind));

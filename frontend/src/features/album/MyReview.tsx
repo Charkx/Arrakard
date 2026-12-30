@@ -72,7 +72,7 @@ function LinkedReview({
   const { t } = useI18n();
   const loaded = useLoaded(loadReview, `${seasonId}/${card.playerId}`);
   const describe = useReviewText(card, closed);
-  const championsOf = useSeasonCardChampions(seasonId, [card.playerId]);
+  const detailsOf = useSeasonCardChampions(seasonId, [card.playerId]);
 
   if (loaded.status === 'loading') return <WaitingReview />;
   // Un échec, une table absente ou un recalcul pas encore passé : la carte dit déjà l'essentiel.
@@ -86,7 +86,7 @@ function LinkedReview({
           card={card}
           team={team}
           season={name}
-          details={championsOf(card.playerId)}
+          details={detailsOf(card.playerId)}
         />
       }
     >

@@ -1,12 +1,15 @@
 import {
   availableBackgrounds,
   availableTitles,
+  canShowBadges,
+  givesBadges,
   riotAccountsProblem,
   type RiotAccountsProblem,
 } from '../../domain/index.ts';
 import type { CustomizationChange } from '../cards.ts';
 import { CommandRejected, type Command } from '../command.ts';
 import { ownDiscordAccount } from '../registration-checks.ts';
+import { dayInParis } from '../seasons.ts';
 
 export type CustomizeCardInput = CustomizationChange;
 
@@ -24,8 +27,8 @@ const ACCOUNTS_REFUSED: Readonly<Record<RiotAccountsProblem, string>> = {
 /**
  * Personnaliser sa carte (cas d'usage J2, ADR 0055). Un joueur ne modifie que la
  * sienne : le serveur la retrouve par son compte Discord. Un titre ou un fond
- * que son palier ou son parcours ne permet pas est refusé ; en retirer un est
- * toujours permis.
+ * que son palier ou son parcours ne permet pas est refusé, comme un badge qu'il
+ * n'a pas (ADR 0078) ; en retirer un est toujours permis.
  */
 export const customizeCard: Command<CustomizeCardInput, CustomizeCardOutcome> = {
   name: 'customizeCard',
@@ -43,12 +46,28 @@ export const customizeCard: Command<CustomizeCardInput, CustomizeCardOutcome> = 
     const card = await cards.ownCard(organizationId, account.id);
     if (!card) throw new CommandRejected('not_found', 'Aucune carte n’est liée à ce compte.');
 
-    const { title, background, riotAccounts } = change;
+    const { title, background, badges = [], riotAccounts } = change;
     if (title != null && !availableTitles(card.career).includes(title)) {
       throw new CommandRejected('option_locked', 'Ce titre n’est pas débloqué.');
     }
     if (background != null && !availableBackgrounds(card.career).includes(background)) {
       throw new CommandRejected('option_locked', 'Ce fond n’est pas débloqué.');
+    }
+    if (badges.length > 0) {
+      const today = dayInParis(context.now);
+      const awarded = await cards.awardedBadges(organizationId, card.playerId);
+      const own = awarded.filter(({ edition }) => givesBadges(edition, today));
+      if (
+        !canShowBadges(
+          badges,
+          own.map(({ kind }) => kind),
+        )
+      ) {
+        throw new CommandRejected(
+          'option_locked',
+          'Choisis trois badges au plus, parmi les tiens.',
+        );
+      }
     }
     const problem = riotAccounts && riotAccountsProblem(riotAccounts);
     if (problem) throw new CommandRejected('conflict', ACCOUNTS_REFUSED[problem]);
