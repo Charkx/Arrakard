@@ -68,7 +68,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--space-3) var(--space-6);
+  gap: var(--space-3);
   margin-top: var(--space-4);
 }
 
@@ -76,22 +76,9 @@
   margin-top: 0;
 }
 
-.home-all {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-touch);
-  font: 700 14px / 20px var(--font-sans);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.home-all:hover {
-  text-decoration: underline;
-}
-
-/* Inscrit, le panneau commence par une ligne de texte : le lien descend au niveau des boutons. */
+/* Inscrit, le panneau commence par une ligne de texte : le bouton descend au niveau des siens. */
 @media (min-width: 640px) {
-  .reg-panel:has(.reg-state:not(:empty)) + .home-all {
+  .reg-panel:has(.reg-state:not(:empty)) + .ak-button {
     margin-top: calc(var(--reg-state-line) + var(--space-3));
   }
 }
@@ -528,7 +515,6 @@ a.home-module-name:hover,
   }
 
   .home-actions {
-    gap: 0 var(--space-4);
     margin-top: var(--space-3);
   }
 

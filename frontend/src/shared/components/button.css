@@ -1,4 +1,4 @@
-/* Le bouton du site, dans la forme de la maquette. Jetons de la charte seulement (ADR 0041). */
+/* Le bouton du site, dans la forme de la maquette. Ses couleurs sont des jetons (ADR 0041). */
 
 .ak-button {
   display: inline-flex;

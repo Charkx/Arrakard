@@ -10,7 +10,6 @@ import { cardTeam, type CardTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { CardLink } from '../../shared/player-cards/CardTile.tsx';
-import '../../shared/registration/registration.css';
 import type { AlbumCard, AlbumData, AlbumSeason, PlayerSeasonReview } from './album.ts';
 import { useSeasonCardDetails } from '../../data/use-season-card-details.ts';
 

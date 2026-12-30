@@ -136,6 +136,11 @@
   background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 25%, transparent));
 }
 
+/* Son texte sur la ligne du titre. */
+.ak-section-title .ak-button {
+  align-self: baseline;
+}
+
 .ak-section-title a {
   font: 700 14px / 20px var(--font-sans);
   color: var(--brand-violet-text);

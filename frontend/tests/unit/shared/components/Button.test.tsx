@@ -92,19 +92,21 @@ describe('le bouton', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  it('est principal par défaut, et garde la classe de la page qui le place', () => {
-    render(
-      <>
-        <Button>Publier</Button>
-        <Button variant="quiet" className="admin-registration-remove">
-          Retirer
-        </Button>
-      </>,
-    );
+  it('est principal par défaut', () => {
+    render(<Button>Publier</Button>);
 
     expect(screen.getByRole('button', { name: 'Publier' }).className).toBe(
       'ak-button ak-button--primary',
     );
+  });
+
+  it('garde la classe de la page qui le place', () => {
+    render(
+      <Button variant="quiet" className="admin-registration-remove">
+        Retirer
+      </Button>,
+    );
+
     expect(screen.getByRole('button', { name: 'Retirer' }).className).toBe(
       'ak-button ak-button--quiet admin-registration-remove',
     );

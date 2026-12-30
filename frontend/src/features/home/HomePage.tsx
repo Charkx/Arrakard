@@ -182,9 +182,9 @@ function NoNextEdition() {
 function AllEditions() {
   const { t } = useI18n();
   return (
-    <Link className="home-all" to="/events">
+    <Button variant="quiet" to="/events">
       {t('home.allEditions')}
-    </Link>
+    </Button>
   );
 }
 

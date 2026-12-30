@@ -73,6 +73,11 @@
   background: color-mix(in srgb, var(--twitch) 85%, var(--surface-page));
 }
 
+.home-live-watch:active,
+.home-live-still button:active {
+  transform: translateY(1px);
+}
+
 /* L'image fixe et le lecteur ont la même place : rien ne bouge au clic. Au moins
    400 × 300 px, la taille que Twitch demande ; le filet est une ombre, pour ne rien en prendre. */
 .home-live-video {
