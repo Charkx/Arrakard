@@ -1488,8 +1488,26 @@ const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne').map((series) => ({
     game.seasonId !== null && game.editionDate < '2026-11-01' ? { ...game, seasonId: 's-2' } : game,
   ),
 }));
+/** Lanterne et Vigie : huit parties l'un contre l'autre, dont une finale, et une ensemble. */
+const COMPARED_MATCHES = Array.from({ length: 9 }, (_, i) => {
+  const winner = i % 3 === 0 ? ('B' as const) : ('A' as const);
+  const line = (playerId: string, side: 'A' | 'B') => ({
+    matchId: `m-face-${String(i)}`,
+    editionId: 'e-1',
+    matchNumber: i + 1,
+    isFinal: i === 7,
+    winnerTeam: winner === 'A' ? 'PHA' : 'MAR',
+    side,
+    playerId,
+    role: 'JGL' as const,
+    result: side === winner ? ('win' as const) : ('loss' as const),
+  });
+  return [line('p-lanterne', 'A'), line('p-vigie', i === 8 ? 'A' : 'B')];
+}).flat();
+
 export const DEMO_SITE: SiteData = {
   ...SITE,
+  comparedMatches: COMPARED_MATCHES,
   histories: {
     'p-lanterne': LANTERNE_HISTORY,
     'p-fanal': LANTERNE_HISTORY,
