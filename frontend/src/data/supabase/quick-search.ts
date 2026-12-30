@@ -1,3 +1,4 @@
+import { groupByLastSeason } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type {
   QuickSearchData,
@@ -37,7 +38,7 @@ async function loadPlayers(
   organization: string,
 ): Promise<readonly SearchablePlayer[]> {
   const seasons = await loadSeasons(client, organization);
-  const bySeason = await Promise.all(
+  const played = await Promise.all(
     seasons.map(async ({ id, name }) => {
       const rows = await client
         .from('gallery_view')
@@ -46,15 +47,10 @@ async function loadPlayers(
         .eq('archived', false)
         .overrideTypes<PlayerRow[], { merge: false }>();
       if (rows.error) throw rows.error;
-      return rows.data.map((row) => toPlayer(row, name));
+      return { players: rows.data.map((row) => toPlayer(row, name)) };
     }),
   );
-  // De la plus récente à la plus ancienne : la première ligne d'un joueur est la bonne.
-  const latest = new Map<string, SearchablePlayer>();
-  for (const player of bySeason.flat()) {
-    if (!latest.has(player.playerId)) latest.set(player.playerId, player);
-  }
-  return [...latest.values()];
+  return groupByLastSeason(played).flatMap(({ players }) => players);
 }
 
 const toPlayer = (row: PlayerRow, seasonName: string): SearchablePlayer => ({
