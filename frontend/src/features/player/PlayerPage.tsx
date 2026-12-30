@@ -168,7 +168,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
       ? (seasons.find(({ seasonId }) => seasonId === params.get('season')) ?? null)
       : null;
   const profile = profileIn(player, selected ?? seasons[0] ?? null);
-  const isCurrent = profile === player.profile;
+  const isCurrent = profile.seasonId === player.profile.seasonId;
   const { nickname, season } = profile;
   const ownership = useOwnership(profile.playerId);
   const isMine = ownership === 'mine';
@@ -190,6 +190,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const [justSaved, setJustSaved] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const figuresId = useId();
   // Sans les données de la carte, la base en ligne n'est pas prête : rien à proposer (ADR 0055).
   const customizable = isMine && saved !== undefined;
   const isOpen = customizable && draft !== null;
@@ -293,9 +294,13 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                 )}
                 {actions}
               </div>
-              <div className="pp-figures">
+              <section className="pp-figures" aria-labelledby={figuresId}>
+                {/* Sous « Carrière » aussi, ce sont ceux d'une seule saison. */}
+                <h2 id={figuresId} className="pp-figures-title">
+                  {t('profile.figures', { season: profile.seasonName ?? '' })}
+                </h2>
                 <SeasonFigures season={season} isCurrent={isCurrent} />
-              </div>
+              </section>
             </>
           )}
         </div>
@@ -440,7 +445,7 @@ function ProfileTabs({
       )}
       {selected === 'statistics' && (
         <StatisticsTab
-          isCareer={season === null}
+          isAllTime={season === null}
           matches={matches.filter((match) => season === null || match.seasonId === season.seasonId)}
         />
       )}

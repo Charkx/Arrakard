@@ -11,12 +11,25 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { playerPath } from './player.ts';
 
-/** Les joueurs de la saison en cours, ou d'une saison close. */
-const loadRanked = async (source: DataSource, closedSeasonId: string | null) =>
+interface RankedPlayer extends LeaderboardPlayer {
+  /** Un joueur archivé n'a plus de page. */
+  readonly hasProfile: boolean;
+}
+
+/** Les joueurs de la saison en cours, ou d'une saison close, dont le rang garde les archivés (ADR 0081). */
+const loadRanked = async (
+  source: DataSource,
+  closedSeasonId: string | null,
+): Promise<readonly RankedPlayer[]> =>
   closedSeasonId === null
-    ? (await source.loadLeaderboard()).entries
-    : (await source.loadAlbum(closedSeasonId)).players;
+    ? (await source.loadLeaderboard()).entries.map((entry) => ({ ...entry, hasProfile: true }))
+    : (await source.loadAlbum(closedSeasonId)).players.map((player) => ({
+        ...player,
+        archived: false,
+        hasProfile: !player.archived,
+      }));
 
 /**
  * La position du joueur au classement. Elle se charge à part : si le classement
@@ -43,7 +56,7 @@ export function PlayerPosition({
       loading={<EmptyBlock size="small" />}
     >
       {loaded.status === 'ready' && (
-        <Position entries={loaded.data} playerId={playerId} isClosed={closedSeasonId !== null} />
+        <Position entries={loaded.data} playerId={playerId} closedSeasonId={closedSeasonId} />
       )}
     </LoadArea>
   );
@@ -52,11 +65,11 @@ export function PlayerPosition({
 function Position({
   entries,
   playerId,
-  isClosed,
+  closedSeasonId,
 }: {
-  readonly entries: readonly LeaderboardPlayer[];
+  readonly entries: readonly RankedPlayer[];
   readonly playerId: string;
-  readonly isClosed: boolean;
+  readonly closedSeasonId: string | null;
 }) {
   const { t } = useI18n();
 
@@ -65,7 +78,7 @@ function Position({
   if (position === null) {
     return (
       <p className="pp-message">
-        {t(isClosed ? 'position.unranked.closed' : 'position.unranked', {
+        {t(closedSeasonId === null ? 'position.unranked' : 'position.unranked.closed', {
           n: LEADERBOARD_MIN_GAMES,
         })}
       </p>
@@ -81,12 +94,12 @@ function Position({
       </Row>
       {above && (
         <Row label={t('position.above')}>
-          <Neighbour player={above} />
+          <Neighbour player={above} closedSeasonId={closedSeasonId} />
         </Row>
       )}
       {below && (
         <Row label={t('position.below')}>
-          <Neighbour player={below} />
+          <Neighbour player={below} closedSeasonId={closedSeasonId} />
         </Row>
       )}
       <Row label={t('position.tierAverage')}>{position.tierAverage}</Row>
@@ -103,11 +116,22 @@ function Row({ label, children }: { readonly label: string; readonly children: R
   );
 }
 
-function Neighbour({ player }: { readonly player: LeaderboardPlayer }) {
+/** Un voisin de classement : son lien reste dans la saison du classement. */
+function Neighbour({
+  player,
+  closedSeasonId,
+}: {
+  readonly player: RankedPlayer;
+  readonly closedSeasonId: string | null;
+}) {
   return (
     <>
       <PlayerName nickname={player.nickname}>
-        <Link to={`/player/${player.playerId}`}>{player.nickname}</Link>
+        {player.hasProfile ? (
+          <Link to={playerPath(player.playerId, closedSeasonId)}>{player.nickname}</Link>
+        ) : (
+          player.nickname
+        )}
       </PlayerName>
       <span className="pp-neighbour-rating">· {player.rating}</span>
     </>

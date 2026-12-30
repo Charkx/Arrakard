@@ -10,11 +10,18 @@ import {
 import type { CardTeam, TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { PlayerCustomization } from './customization.ts';
 
+/** L'adresse d'une fiche dans le site, pour une saison ; null : toute sa carrière. */
+export const playerPath = (playerId: string, seasonId: string | null): string =>
+  `/player/${playerId}${seasonId === null ? '' : `?season=${seasonId}`}`;
+
 /** L'adresse d'une fiche sur le site ouvert, sans son onglet : le lien à partager. */
 export const playerUrl = (playerId: string, season: PlayerSeason | null): string =>
-  `${window.location.origin}/player/${playerId}${season === null ? '' : `?season=${season.seasonId}`}`;
+  window.location.origin + playerPath(playerId, season?.seasonId ?? null);
 
-/** Ce que le profil sait d'un joueur (vue `player_profile_view`). */
+/**
+ * Ce que le profil montre d'un joueur dans une saison : celle en cours (vue
+ * `player_profile_view`), ou une saison passée (`profileIn`).
+ */
 export interface PlayerProfile {
   readonly playerId: string;
   readonly nickname: string;
@@ -24,10 +31,10 @@ export interface PlayerProfile {
   readonly teamId: string | null;
   /** La couleur de son équipe, ou null. */
   readonly teamColor: string | null;
-  /** La saison en cours ; null entre deux saisons. */
+  /** La saison montrée ; null entre deux saisons, pour un joueur qui n'a pas encore de note. */
   readonly seasonId: string | null;
   readonly seasonName: string | null;
-  /** La note de la saison en cours ; null si le joueur n'y a pas encore joué. */
+  /** Sa note de cette saison ; null s'il n'y a pas encore joué. */
   readonly season: SeasonRatingView | null;
 }
 

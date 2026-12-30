@@ -29,7 +29,7 @@ export function SeasonLinks({
   };
   return (
     <nav className="ak-filters pp-seasons" aria-label={t('album.seasons')}>
-      {[{ seasonId: null, name: t('profile.career') }, ...seasons].map(({ seasonId, name }) => (
+      {[{ seasonId: null, name: t('profile.allTime') }, ...seasons].map(({ seasonId, name }) => (
         <Link
           key={seasonId}
           className="ak-tab"

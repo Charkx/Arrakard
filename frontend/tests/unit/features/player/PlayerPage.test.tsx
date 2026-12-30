@@ -776,6 +776,16 @@ describe('les saisons d’un joueur', () => {
     expect(document.querySelector('.pp-identity')?.textContent).toContain('Marées');
   });
 
+  it.each([
+    ['la carrière, dont la carte est celle de la dernière saison', '', 'Saison 3'],
+    ['une saison choisie', '?season=s-1', 'Saison 1'],
+  ])('disent de quelle saison sont les chiffres : %s', async (_case, query, season) => {
+    await open(query);
+
+    const figures = screen.getByRole('region', { name: `Ses chiffres · ${season}` });
+    expect(figures.querySelector('.ak-key-figure')?.textContent).toContain('Note');
+  });
+
   it('un lien vers une saison qu’il n’a pas jouée ouvre sa carrière', async () => {
     await open('?season=s-2');
 
@@ -791,27 +801,63 @@ describe('les saisons d’un joueur', () => {
   });
 
   it('une saison close ne parle ni du prochain palier, ni de la dernière édition', async () => {
-    await open('?season=s-1');
+    const loadFormulaNumber = vi.fn(() => Promise.resolve(1));
+    openSite('/player/p-lanterne?season=s-1', {
+      players: { 'p-lanterne': page() },
+      source: { loadFormulaNumber },
+    });
+    // La formule arrive après le reste : on attend le classement, puis tout ce qui est en route.
+    await screen.findByText(/Non classé/);
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
 
+    expect(loadFormulaNumber).not.toHaveBeenCalled();
     expect(screen.queryByText(/pour passer/)).toBeNull();
     expect(screen.queryByText(/depuis la dernière édition/)).toBeNull();
     expect(screen.queryByText(/Formule v/)).toBeNull();
   });
 
-  it('situent le joueur au classement de cette saison', async () => {
-    openSite('/player/p-lanterne?season=s-1', {
-      players: { 'p-lanterne': page() },
-      album: {
+  /** La page de Lanterne en saison 1, avec ce classement final. */
+  const openRanked = (neighbour: { readonly archived: boolean }) => {
+    const loadAlbum = vi.fn(() =>
+      Promise.resolve({
         seasons: [],
         season: null,
-        players: [anEntry({ rating: 71 }), anEntry({ playerId: 'p-2', nickname: 'Vigie' })],
+        players: [
+          { ...anEntry({ rating: 71 }), archived: false },
+          { ...anEntry({ playerId: 'p-2', nickname: 'Vigie' }), ...neighbour },
+        ],
         teamColors: [],
         rewards: [],
         winners: new Map(),
-      },
+      }),
+    );
+    openSite('/player/p-lanterne?season=s-1', {
+      players: { 'p-lanterne': page() },
+      source: { loadAlbum },
     });
+    return loadAlbum;
+  };
+
+  it('situent le joueur au classement de cette saison', async () => {
+    const loadAlbum = openRanked({ archived: false });
 
     expect(await screen.findByText('2 / 2')).toBeDefined();
+    expect(loadAlbum).toHaveBeenCalledWith('s-1');
+  });
+
+  it('mènent aux voisins de classement dans cette même saison', async () => {
+    openRanked({ archived: false });
+
+    const link = await screen.findByRole('link', { name: 'Vigie' });
+    expect(link.getAttribute('href')).toBe('/player/p-2?season=s-1');
+  });
+
+  it('comptent un joueur archivé au classement, et le nomment sans lien : il n’a plus de page', async () => {
+    openRanked({ archived: true });
+
+    expect(await screen.findByText('2 / 2')).toBeDefined();
+    expect(screen.getByText('Vigie')).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Vigie' })).toBeNull();
   });
 
   it('dit qu’il n’a pas été classé dans une saison close', async () => {
@@ -852,6 +898,13 @@ describe('les saisons d’un joueur', () => {
     const list = await screen.findByRole('list', { name: 'Ses trophées' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
     expect(screen.queryByText(/encore à gagner/)).toBeNull();
+  });
+
+  it('ne disent pas « aucun badge » quand la saison des badges n’est pas connue', async () => {
+    await open('?season=s-1&tab=trophies', page({ badges: [aBadge({ seasonId: null })] }));
+
+    expect(await screen.findByText(/Les trophées ne sont pas disponibles/)).toBeDefined();
+    expect(screen.queryByText(/Aucun badge/)).toBeNull();
   });
 
   it('ne gardent que l’historique de cette saison, et le disent', async () => {

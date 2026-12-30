@@ -8,10 +8,10 @@ import type { PlayedMatch } from './player.ts';
 
 /** L'onglet Statistiques : les totaux et les champions d'une saison, ou de toute sa carrière. */
 export function StatisticsTab({
-  isCareer,
+  isAllTime,
   matches,
 }: {
-  readonly isCareer: boolean;
+  readonly isAllTime: boolean;
   /** Ceux de cette saison, ou de sa carrière. */
   readonly matches: readonly PlayedMatch[];
 }) {
@@ -23,7 +23,7 @@ export function StatisticsTab({
       </Block>
     );
   }
-  const title = t(isCareer ? 'profile.stats.career' : 'profile.stats.totals');
+  const title = t(isAllTime ? 'profile.stats.allTime' : 'profile.stats.totals');
   // Affichés, jamais enregistrés : la règle est celle du domaine.
   const totals = computeTotals(matches);
 

@@ -32,7 +32,10 @@ export function TrophiesTab({
 }) {
   const { t } = useI18n();
   const plural = usePluralForm();
-  if (all === undefined) {
+  const badges = all?.filter((win) => season === null || win.seasonId === season.seasonId);
+  // Qui a une note dans une saison y a au moins « Présent » : sans aucun badge, c'est que la base
+  // en ligne ne dit pas encore leur saison (ADR 0078).
+  if (badges === undefined || (season !== null && badges.length === 0)) {
     return (
       <Block>
         <p className="pp-message">{t('trophies.unavailable')}</p>
@@ -40,7 +43,6 @@ export function TrophiesTab({
     );
   }
 
-  const badges = all.filter((win) => season === null || win.seasonId === season.seasonId);
   const collected = collectBadges(badges);
   const missing = BADGE_KINDS.filter((kind) => !collected.some((badge) => badge.kind === kind));
   const title = t('trophies.count', { n: collected.length, total: BADGE_KINDS.length });
