@@ -1,7 +1,7 @@
 import type { Role } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { toMatches } from '../../features/edition/edition.ts';
-import type { HomeData, HomeRecap } from '../../features/home/home.ts';
+import { mostTitledMvp, type HomeData, type HomeRecap } from '../../features/home/home.ts';
 import { finalScore } from '../../shared/final-score.ts';
 import { organizationId } from './common/api.ts';
 import { findActiveSeason } from './common/seasons.ts';
@@ -50,11 +50,9 @@ const NO_SEASON: HomeSeason = {
 async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
   const season = await findActiveSeason(client, slug);
   if (!season) return NO_SEASON;
-  const [players, mostEventMvps] = await Promise.all([
-    loadEntries(client, season.id),
-    // Un record de moins : sans lui, la saison s'affiche quand même.
-    loadMostEventMvps(client, season.id).catch(() => null),
-  ]);
+  const players = await loadEntries(client, season.id);
+  // Un record de moins : sans lui, la saison s'affiche quand même.
+  const mostEventMvps = await loadMostEventMvps(client, season.id, players).catch(() => null);
   return {
     seasonName: season.name,
     players,
@@ -65,31 +63,36 @@ async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<Ho
 }
 
 /**
- * Qui a le plus de titres de MVP de soirée ; à égalité, le mieux classé. La récompense « MVP » ne
- * le dit pas : elle passe au suivant si ce joueur en a déjà une autre (ADR 0083).
+ * Qui a le plus de titres de MVP de soirée, compté sur les éditions elles-mêmes. La récompense
+ * « MVP » passe au suivant si ce joueur en a déjà une autre (ADR 0083), et un bilan de saison manque
+ * à qui n'a pas de note.
  */
 async function loadMostEventMvps(
   client: PostgrestClient,
   seasonId: string,
+  players: HomeData['players'],
 ): Promise<HomeData['mostEventMvps']> {
-  const { data: review, error } = await client
-    .from('season_reviews')
-    .select('player_id, event_mvp_titles, player:players(nickname, archived)')
+  const editions = await client
+    .from('editions')
+    .select('event_mvp_player_id')
     .eq('season_id', seasonId)
-    .gt('event_mvp_titles', 0)
-    .order('event_mvp_titles', { ascending: false })
-    .order('rank', { nullsFirst: false })
-    .order('player_id')
-    .limit(1)
-    .maybeSingle<{
-      player_id: string;
-      event_mvp_titles: number;
-      player: { nickname: string; archived: boolean };
-    }>();
-  if (error) throw error;
-  return (
-    review && { playerId: review.player_id, ...review.player, titles: review.event_mvp_titles }
+    .not('event_mvp_player_id', 'is', null)
+    .overrideTypes<{ event_mvp_player_id: string }[], { merge: false }>();
+  if (editions.error) throw editions.error;
+  const best = mostTitledMvp(
+    editions.data.map((edition) => edition.event_mvp_player_id),
+    players,
   );
+  if (best === null) return null;
+
+  // Il peut manquer aux joueurs de la saison, s'il n'y a pas de note.
+  const player = await client
+    .from('players')
+    .select('nickname, archived')
+    .eq('id', best.playerId)
+    .maybeSingle<{ nickname: string; archived: boolean }>();
+  if (player.error) throw player.error;
+  return player.data && { ...best, ...player.data };
 }
 
 async function loadHomeEditions(

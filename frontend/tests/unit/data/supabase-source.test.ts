@@ -555,42 +555,36 @@ describe('lire les modules de l’accueil', () => {
 
   const activeSeason = [{ id: 's-3', name: 'Saison 3', planned_end_date: null }];
 
-  it('lit qui a le plus de titres de MVP dans les bilans, pas dans les récompenses', async () => {
+  it('compte les titres de MVP sur les éditions, même sans note de saison ni bilan', async () => {
     const asked = serveEdition(league, {
       seasons: activeSeason,
-      // Déjà championne, Vigie laisse la récompense à Lanterne, qui a moins de titres.
+      leaderboard_view: [{ player_id: 'p-1', nickname: 'Lanterne' }],
+      // Vigie n'a joué que des In House, que la formule e1_e2 ne note pas.
+      editions: ['p-1', 'p-9', 'p-9'].map((id) => ({ event_mvp_player_id: id })),
+      season_reviews: [{ player_id: 'p-1', event_mvp_titles: 1 }],
       season_rewards: [{ kind: 'mostEventMvps', player_id: 'p-1', titles: 1 }],
-      season_reviews: [
-        {
-          player_id: 'p-9',
-          event_mvp_titles: 3,
-          player: { nickname: 'Vigie', archived: false },
-        },
-      ],
+      players: [{ nickname: 'Vigie', archived: false }],
     });
 
     expect((await supabaseSource().loadHome()).mostEventMvps).toEqual({
       playerId: 'p-9',
       nickname: 'Vigie',
       archived: false,
-      titles: 3,
+      titles: 2,
     });
-    const filters = asked.get('season_reviews');
-    expect(filters?.get('season_id')).toBe('eq.s-3');
-    expect(filters?.get('event_mvp_titles')).toBe('gt.0');
-    // À égalité, le mieux classé ; un joueur sans rang passe après.
-    expect(filters?.get('order')).toBe('event_mvp_titles.desc,rank.asc.nullslast,player_id.asc');
-    expect(filters?.get('limit')).toBe('1');
+    expect(asked.get('editions')?.get('season_id')).toBe('eq.s-3');
+    expect(asked.get('editions')?.get('event_mvp_player_id')).toBe('not.is.null');
+    expect(asked.get('players')?.get('id')).toBe('eq.p-9');
   });
 
   it.each([
-    ['la base en ligne n’a pas la table des bilans', 'fails' as const],
-    ['aucun recalcul ne l’a remplie', []],
-  ])('garde la saison tant que %s', async (_case, reviews) => {
+    ['les MVP ne se lisent pas', 'fails' as const],
+    ['personne n’a de titre de MVP', []],
+  ])('garde la saison quand %s', async (_case, editions) => {
     serveEdition(league, {
       seasons: activeSeason,
       leaderboard_view: [{ player_id: 'p-1', nickname: 'Lanterne' }],
-      season_reviews: reviews,
+      editions,
     });
 
     expect(await supabaseSource().loadHome()).toMatchObject({

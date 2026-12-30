@@ -60,6 +60,28 @@ export interface MostEventMvps {
   readonly titles: number;
 }
 
+/**
+ * Qui a le plus de titres, d'après le MVP de soirée de chaque édition ; null sans titre. À égalité,
+ * le mieux classé, archivés compris ; un joueur sans rang passe après.
+ */
+export function mostTitledMvp(
+  eventMvpIds: readonly string[],
+  players: readonly HomePlayer[],
+): Pick<MostEventMvps, 'playerId' | 'titles'> | null {
+  const ranked = rankLeaderboard(players.map((player) => ({ ...player, archived: false })));
+  const rankOf = new Map(ranked.map(({ playerId, rank }) => [playerId, rank]));
+  const place = (playerId: string) => rankOf.get(playerId) ?? ranked.length + 1;
+  const [best] = [...Map.groupBy(eventMvpIds, (playerId) => playerId)]
+    .map(([playerId, titles]) => ({ playerId, titles: titles.length }))
+    .sort(
+      (a, b) =>
+        b.titles - a.titles ||
+        place(a.playerId) - place(b.playerId) ||
+        a.playerId.localeCompare(b.playerId),
+    );
+  return best ?? null;
+}
+
 /** La ligue que suit l'accueil, avec de quoi la classer ; ses matchs à venir sont dans `HomeData`. */
 export interface HomeLeague extends Omit<LeagueFacts, 'scheduledMatches'> {
   readonly edition: HomeEdition;
@@ -161,7 +183,7 @@ export interface SeasonRecord {
 /**
  * Les records de la saison (glossaire). Le KDA, le winrate et la hausse demandent le minimum de
  * parties du classement ; à égalité, le mieux classé. Les titres de MVP de
- * soirée viennent des bilans de saison (ADR 0063), sans minimum. Un record que personne ne tient manque.
+ * soirée n'ont pas de minimum (`mostTitledMvp`). Un record que personne ne tient manque.
  */
 export function seasonRecords(
   players: readonly HomePlayer[],

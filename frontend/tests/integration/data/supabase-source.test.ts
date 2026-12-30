@@ -106,6 +106,21 @@ describe('lire l’accueil dans la base locale', () => {
   });
 });
 
+describe('lire le record de MVP dans la base locale', () => {
+  it('compte tous les titres de la saison, avec les droits d’un visiteur', async () => {
+    const titles = Map.groupBy(
+      rows.editions.filter((e) => e.season_id === activeSeason?.id && e.event_mvp_player_id),
+      (e) => e.event_mvp_player_id,
+    );
+
+    const { mostEventMvps } = await supabaseSource().loadHome();
+
+    expect(titles.size).toBeGreaterThan(0);
+    expect(mostEventMvps?.titles).toBe(Math.max(...[...titles.values()].map((e) => e.length)));
+    expect([...titles.keys()]).toContain(mostEventMvps?.playerId);
+  });
+});
+
 describe('lire la galerie dans la base locale', () => {
   it('donne les mêmes joueurs que le classement, chacun avec ses alias', async () => {
     const source = supabaseSource();
