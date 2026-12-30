@@ -503,6 +503,26 @@ describe('le classement en cartes', () => {
     );
   });
 
+  it('retrouve au Retour toutes les cartes déjà montrées', async () => {
+    const many = Array.from({ length: 60 }, (_, i) =>
+      anEntry({ playerId: `p-${String(i)}`, nickname: `Joueur ${String(i)}`, rating: 90 - i }),
+    );
+    openSite('/seasons?view=cards', closed(many));
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir plus de cartes' }));
+    expect(cardNames()).toHaveLength(48);
+
+    fireEvent.click(
+      within(screen.getByRole('list', { name: 'Les cartes' })).getByRole('link', {
+        name: /Joueur 40/,
+      }),
+    );
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-40');
+    goBack();
+
+    await screen.findByRole('list', { name: 'Les cartes' });
+    expect(cardNames()).toHaveLength(48);
+  });
+
   it('dit quand aucun joueur n’a ce rôle', async () => {
     openSite('/seasons?view=cards&role=TOP', season([anEntry({ role: 'MID' })]));
 
@@ -530,6 +550,7 @@ describe('le classement d’une saison close', () => {
     openSite('/seasons/s-2', { seasonPage: aSeasonPage({ players }) });
 
     expect(await screen.findByRole('heading', { name: 'Le classement final' })).toBeDefined();
+    expect(screen.getByRole('table', { name: 'Le classement final' })).toBeDefined();
   });
 });
 
@@ -551,5 +572,19 @@ describe('en tête de chaque rôle', () => {
     );
 
     expect(await leaders()).toEqual(['Cabestan', 'Amarre']);
+  });
+
+  it('dans une saison close, nomme un joueur archivé sans lien', async () => {
+    const players = [
+      anEntry({ playerId: 'e', nickname: 'Épave', role: 'TOP', rating: 90, archived: true }),
+      anEntry({ playerId: 'a', nickname: 'Amarre', role: 'MID' }),
+    ];
+    openSite('/seasons/s-2', { seasonPage: aSeasonPage({ players }) });
+
+    expect(await leaders()).toEqual(['Épave', 'Amarre']);
+    const list = within(screen.getByRole('list', { name: 'En tête de chaque rôle' }));
+    expect(list.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/player/a',
+    ]);
   });
 });

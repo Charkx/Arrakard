@@ -1,6 +1,6 @@
 import { LEADERBOARD_MIN_GAMES, ROLES, type LeaderboardSort } from '@arrakis/backend/domain';
 import { useRef, useState, type RefObject } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams, type Location } from 'react-router-dom';
 import { useAccount } from '../../data/DataContext.tsx';
 import { useCardDetailsIn } from '../../data/use-card-details-in.ts';
 import { Button } from '../../shared/components/Button.tsx';
@@ -19,7 +19,7 @@ import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { ratingDelta } from '../../shared/rating-delta.ts';
 import { Delta } from './Delta.tsx';
 import {
-  rankSeason,
+  seasonRanking,
   seasonCards,
   type RankedPlayer,
   type SeasonPageData,
@@ -82,7 +82,8 @@ export function Ranking({
   // Sur téléphone, la page s'ouvre sur l'essentiel, sauf si le tri vient d'une colonne cachée.
   const [allColumns, setAllColumns] = useState(sort !== 'rating');
 
-  const rows = rankSeason(players, season, { sort, ...(role && { role }) });
+  const rows = seasonRanking(players, season, { sort, ...(role && { role }) });
+  const title = t(season.closed ? 'season.ranking.closed' : 'season.ranking.open');
   const isTable = view === 'table';
   const isRanked = isTable && rows.length > 0;
   const setSort = (next: LeaderboardSort) => {
@@ -111,7 +112,7 @@ export function Ranking({
           )
         }
       >
-        {t(season.closed ? 'season.ranking.closed' : 'season.ranking.open')}
+        {title}
       </SectionTitle>
       <div className="lb-tools">
         <Filters
@@ -162,6 +163,7 @@ export function Ranking({
           <Table
             rows={rows}
             teamColors={teamColors}
+            label={title}
             sort={sort}
             onSort={setSort}
             allColumns={allColumns}
@@ -192,10 +194,27 @@ interface CardsProps {
   readonly teamColors: readonly TeamWithColor[];
 }
 
+/**
+ * Combien de lots sont montrés. Le nombre vit dans l'étape de l'historique, comme les lignes ouvertes
+ * d'un profil : au Retour, la page a la même hauteur. Un autre rôle repart du premier lot.
+ */
+function useCardBatches() {
+  const location = useLocation() as Location<{ readonly cardBatches?: number } | null>;
+  const navigate = useNavigate();
+  const batches = location.state?.cardBatches ?? 1;
+  const showNext = () => {
+    void navigate(location, {
+      replace: true,
+      state: { ...location.state, cardBatches: batches + 1 },
+    });
+  };
+  return { batches, showNext };
+}
+
 /** Toutes les cartes de la saison, dès la première partie. */
 function Cards({ players, season, teamColors }: CardsProps) {
   const { t } = useI18n();
-  const [batches, setBatches] = useState(1);
+  const { batches, showNext } = useCardBatches();
   const list = useRef<HTMLUListElement>(null);
   if (players.length === 0) {
     return (
@@ -219,7 +238,7 @@ function Cards({ players, season, teamColors }: CardsProps) {
           <Button
             variant="quiet"
             onClick={() => {
-              setBatches(batches + 1);
+              showNext();
               // Au dernier lot, le bouton disparaît : le clavier repart de la liste.
               if (players.length <= (batches + 1) * BATCH) {
                 focusArea(list.current, { preventScroll: true });
@@ -254,6 +273,7 @@ function CardBatch({ players, season, teamColors }: CardsProps) {
 function Table({
   rows,
   teamColors,
+  label,
   sort,
   onSort,
   allColumns,
@@ -262,6 +282,7 @@ function Table({
 }: {
   readonly rows: readonly RankedPlayer[];
   readonly teamColors: readonly TeamWithColor[];
+  readonly label: string;
   readonly sort: LeaderboardSort;
   readonly onSort: (sort: LeaderboardSort) => void;
   readonly allColumns: boolean;
@@ -273,7 +294,7 @@ function Table({
   return (
     <Block>
       <div className={allColumns ? 'lb-scroll' : 'lb-scroll lb-essentials'}>
-        <table className="lb-table" aria-label={t('season.ranking.open')}>
+        <table className="lb-table" aria-label={label}>
           <thead>
             <tr>
               <th scope="col">{t('lb.col.rank')}</th>

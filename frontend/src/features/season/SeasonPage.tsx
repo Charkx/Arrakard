@@ -14,7 +14,7 @@ import { MyReview } from './MyReview.tsx';
 import { Podium, RoleLeaders } from './Podium.tsx';
 import { Ranking } from './Ranking.tsx';
 import { Rewards } from './Rewards.tsx';
-import { rankSeason, type SeasonPageData, type SeasonSummary } from './season.ts';
+import { seasonRanking, type SeasonPageData, type SeasonSummary } from './season.ts';
 import './season.css';
 
 const loadSeasonPage = (source: DataSource, seasonId: string | null): Promise<SeasonPageData> =>
@@ -61,7 +61,7 @@ function Season({
 }) {
   const { t } = useI18n();
   const { players, teamColors } = data;
-  const ranked = rankSeason(players, season);
+  const ranked = seasonRanking(players, season);
   return (
     <>
       <Banner data={data} season={season} ranked={ranked} />
@@ -82,7 +82,7 @@ function Season({
 function NothingPlayed({ seasons, season, teamColors, events, previous }: SeasonPageData) {
   const { t } = useI18n();
   const minGames = t('season.start.minGames', { n: LEADERBOARD_MIN_GAMES });
-  const podium = previous ? rankSeason(previous.players, previous.season) : [];
+  const podium = previous ? seasonRanking(previous.players, previous.season) : [];
   return (
     <>
       <header>

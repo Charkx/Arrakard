@@ -65,7 +65,10 @@ describe('le bandeau d’une saison', () => {
 
     const text = textOf(await banner('Saison 2'));
     expect(text).toContain('Saison terminée, cartes figées');
-    expect(text).toContain('4 événements et 63 parties. Lanterne termine en tête avec 91.');
+    // Les notes sont figées, pas l'équipe.
+    expect(text).toContain(
+      '4 événements et 63 parties. Lanterne termine en tête avec 91. L’équipe affichée est celle d’aujourd’hui.',
+    );
     expect(text).toContain('Joueurs2');
     expect(text).toContain('Parties63');
     expect(text).not.toContain('se clôt');
@@ -80,6 +83,7 @@ describe('le bandeau d’une saison', () => {
     expect(text).toContain(
       '1 événement et 1 partie. Lanterne mène avec 91. La saison se clôt le 4 janvier 2027.',
     );
+    expect(text).not.toContain('L’équipe affichée');
   });
 
   it('n’annonce ni une clôture dépassée, ni un meneur quand personne n’est classé', async () => {
@@ -111,8 +115,9 @@ describe('le bandeau d’une saison', () => {
     });
 
     const crowd = within(await banner('Saison 2')).getByRole('list', { name: 'Joueurs' });
-    // Un archivé garde sa place, sans lien.
+    // Un archivé garde sa place, sans lien ; un lecteur d'écran lit son pseudo.
     expect(within(crowd).getAllByRole('link')).toHaveLength(23);
+    expect(within(crowd).getByText('Joueur 0')).toBeDefined();
     expect(textOf(crowd)).toMatch(/\+6 autres$/);
   });
 });
@@ -133,6 +138,14 @@ describe('les adresses des saisons', () => {
     fireEvent.click(within(nav).getByRole('link', { name: 'Saison 3' }));
 
     expect(screen.getByTestId('address').textContent).toBe('/seasons/s-3');
+  });
+
+  it('gardent le rôle et l’affichage d’une saison à l’autre', async () => {
+    openSeason({ seasons, players: [LANTERNE] }, '/seasons/s-2?role=TOP&view=cards');
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Saison 3' }));
+
+    expect(screen.getByTestId('address').textContent).toBe('/seasons/s-3?role=TOP&view=cards');
   });
 
   it.each([
@@ -191,9 +204,9 @@ describe('une saison sans match', () => {
   it('annonce l’événement qui ouvrira le classement et renvoie au podium d’avant', async () => {
     start();
 
-    expect(
-      await screen.findByText('Le classement s’ouvre après « ArrakIn House #6 »'),
-    ).toBeDefined();
+    const title = await screen.findByText('Le classement s’ouvre après « ArrakIn House #6 »');
+    // Un guillemet ne reste jamais seul en bout de ligne.
+    expect(title.textContent).toContain('«\u00a0ArrakIn House #6\u00a0»');
     const podium = screen.getByRole('list', { name: 'Podium : Saison 2' });
     expect(
       within(podium)
@@ -204,6 +217,18 @@ describe('une saison sans match', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Classement final : Saison 2' }));
 
     expect(screen.getByTestId('address').textContent).toBe('/seasons/s-2');
+  });
+
+  it('garde au podium d’avant un joueur archivé depuis, sans lien', async () => {
+    start({ previous: { ...previous, players: [{ ...LANTERNE, archived: true }, HAUBAN] } });
+
+    const podium = within(await screen.findByRole('list', { name: 'Podium : Saison 2' }));
+    expect(podium.getAllByRole('listitem')[0]?.querySelector('.pch-nm')?.textContent).toBe(
+      'Lanterne',
+    );
+    expect(podium.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/player/p-2',
+    ]);
   });
 
   it('ne montre ni classement, ni bilan, ni récompense', async () => {

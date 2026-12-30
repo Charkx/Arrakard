@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
@@ -85,6 +85,8 @@ function Story({
             name: leader.nickname,
             rating: leader.rating,
           }),
+        // Les notes sont figées, pas l'équipe.
+        closed && t('season.story.team'),
         willClose &&
           plannedEndDate !== null &&
           t('season.story.closes', {
@@ -110,7 +112,10 @@ function Crowd({ players }: Pick<SeasonPageData, 'players'>) {
         return (
           <li key={playerId} title={nickname}>
             {archived ? (
-              avatar
+              <>
+                {avatar}
+                <span className="sr-only">{nickname}</span>
+              </>
             ) : (
               <Link to={`/player/${playerId}`} aria-label={nickname}>
                 {avatar}
@@ -124,7 +129,7 @@ function Crowd({ players }: Pick<SeasonPageData, 'players'>) {
   );
 }
 
-/** Les saisons, de la plus récente à la plus ancienne. */
+/** Les saisons, de la plus récente à la plus ancienne. Le rôle et l'affichage choisis restent. */
 export function SeasonLinks({
   seasons,
   current,
@@ -133,13 +138,14 @@ export function SeasonLinks({
   readonly current: SeasonSummary | null;
 }) {
   const { t } = useI18n();
+  const { search } = useLocation();
   return (
     <nav className="season-links" aria-label={t('nav.seasons')}>
       {seasons.map(({ seasonId, name }) => (
         <Link
           key={seasonId}
           className="ak-tab"
-          to={`/seasons/${seasonId}`}
+          to={{ pathname: `/seasons/${seasonId}`, search }}
           aria-current={seasonId === current?.seasonId ? 'page' : undefined}
         >
           {name}

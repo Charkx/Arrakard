@@ -89,22 +89,21 @@ export interface RankedPlayer {
 }
 
 /**
- * Le classement d'une saison : l'ordre et les rangs viennent du domaine. Une saison close garde ses
- * joueurs archivés, comme ses récompenses (ADR 0058) : son premier reste son champion.
+ * Le classement affiché d'une saison : l'ordre et les rangs viennent du domaine. Une saison close
+ * garde ses joueurs archivés, comme ses récompenses (ADR 0058) : son premier reste son champion.
  */
-export function rankSeason(
+export function seasonRanking(
   players: readonly SeasonPlayer[],
   { closed }: Pick<SeasonSummary, 'closed'>,
   options: LeaderboardOptions = {},
 ): readonly RankedPlayer[] {
   const byId = new Map(players.map((player) => [player.playerId, player]));
-  return rankLeaderboard(
-    closed ? players.map((player) => ({ ...player, archived: false })) : players,
-    options,
-  ).flatMap(({ playerId, rank }) => {
-    const player = byId.get(playerId);
-    return player ? [{ rank, player }] : [];
-  });
+  return rankLeaderboard(players, { withArchived: closed, ...options }).flatMap(
+    ({ playerId, rank }) => {
+      const player = byId.get(playerId);
+      return player ? [{ rank, player }] : [];
+    },
+  );
 }
 
 /**
@@ -115,7 +114,7 @@ export function seasonCards(
   players: readonly SeasonPlayer[],
   role?: Role,
 ): readonly SeasonPlayer[] {
-  return rankSeason(players, { closed: true }, { minGames: 0, ...(role && { role }) }).map(
+  return seasonRanking(players, { closed: true }, { minGames: 0, ...(role && { role }) }).map(
     ({ player }) => player,
   );
 }

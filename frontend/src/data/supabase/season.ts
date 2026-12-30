@@ -1,4 +1,11 @@
-import { cardChampions, championName, isExternal, shownBadges } from '@arrakis/backend/domain';
+import {
+  cardChampions,
+  championName,
+  isExternal,
+  isOnePerPlayer,
+  shownBadges,
+  type SeasonRewardRules,
+} from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { GalleryData } from '../../features/gallery/gallery.ts';
 import type { LeaderboardData } from '../../features/leaderboard/leaderboard.ts';
@@ -76,7 +83,7 @@ interface SeasonRow {
   /** Peut manquer à la base en ligne. */
   readonly planned_end_date?: string | null;
   /** Peut manquer à la base en ligne : la règle n'y est alors pas appliquée. */
-  readonly reward_rules?: string | null;
+  readonly reward_rules?: SeasonRewardRules | null;
 }
 
 export async function loadSeasonPage(
@@ -177,7 +184,11 @@ const toSummary = (row: SeasonRow): SeasonSummary => ({
   plannedEndDate: row.planned_end_date ?? null,
   oneRewardEach:
     row.reward_rules !== undefined &&
-    (row.status === 'open' || row.reward_rules === 'onePerPlayer'),
+    isOnePerPlayer({
+      // Seul compte qu'elle soit close, pas l'heure.
+      ...(row.status === 'closed' && { closedAt: null }),
+      ...(row.reward_rules !== null && { rewardRules: row.reward_rules }),
+    }),
 });
 
 /**
