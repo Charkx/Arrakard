@@ -15,7 +15,7 @@ export const SIROCCO_ID = '00000000-0000-4000-8000-00000000d002';
 export const BRISE_ID = '00000000-0000-4000-8000-00000000d003';
 
 export const FIXTURE_ROWS: FactRows = {
-  seasons: [{ id: SEASON_ID, status: 'open', closed_at: null }],
+  seasons: [{ id: SEASON_ID, status: 'open', closed_at: null, reward_rules: null }],
   editions: [
     {
       id: LEAGUE_ID,

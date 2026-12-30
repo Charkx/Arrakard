@@ -34,4 +34,10 @@ describe('chercher un joueur dans l’avant/après', () => {
     expect(names(findPlayers([UP, NEW, STILL], 'ECU'))).toEqual(['Écume']);
     expect(names(findPlayers([UP, NEW, STILL], 'vig'))).toEqual(['Vigie']);
   });
+
+  it('se cherche comme dans la recherche rapide : « jean luc » trouve « Jean-Luc »', () => {
+    expect(names(findPlayers([aShift({ nickname: 'Jean-Luc' })], 'jean luc'))).toEqual([
+      'Jean-Luc',
+    ]);
+  });
 });

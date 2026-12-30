@@ -24,12 +24,13 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | V6  | Parcourir la galerie de toutes les cartes (recherche, filtre par palier). C'est la seule liste de cartes                                                                       | T1      |
 | V7  | Page d'**accueil** : la **prochaine édition** et de quoi s'y inscrire, le top 3 de la **saison active**, le dernier **récap**, à partager par un lien, et l'**agenda**         | T1      |
 | V8  | Feuilleter l'**album de saison** : les cartes figées de chaque saison clôturée et ses **récompenses de saison**, avec un aperçu pour la saison en cours. Remplace l'ArrakisDex | T3      |
-| V9  | Recherche rapide (palette de commandes)                                                                                                                                        | T3      |
+| V9  | **Recherche rapide** d'un joueur, d'une équipe ou d'un événement, depuis l'en-tête                                                                                             | T3      |
 | V10 | Comprendre une note : lire l'**explication de note** d'un joueur, pourquoi elle a bougé, et ce qui lui manque pour le palier suivant. _Nouveau_                                | T1      |
 | V11 | Lire le **récap** d'une publication : qui monte, les nouveaux, le MVP, les badges gagnés. _Nouveau_                                                                            | T2      |
 | V12 | Voir son **bilan de saison** en haut de l'album : un aperçu pendant la saison, définitif à sa clôture. Le partager viendra ensuite. _Nouveau_                                  | T3      |
 | V13 | Lire la **fiche de match** d'un match à venir : les dix cartes, les duels par rôle, l'historique entre les deux équipes, deux anecdotes tirées des chiffres. _Nouveau_         | T3      |
 | V14 | Lire une **note de patch** : ce qui change dans le calcul de la note, pourquoi, et la note de chacun avant et après. _Nouveau_                                                 | T3      |
+| V15 | **Comparer** deux joueurs : qui est devant sur chaque chiffre, et leurs **parties communes**. La comparaison se partage par un lien. _Nouveau_                                 | T3      |
 
 ## Joueur connecté
 

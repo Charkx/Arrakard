@@ -73,11 +73,11 @@ describe('les fonctions des saisons', () => {
     );
     expect(opened.status).toBe(200);
     const { seasonId } = (await opened.json()) as { seasonId: string };
-    const seasons = await sql<{ id: string; status: string }[]>`
-      select id, status from seasons where organization_id = ${organizationId} order by status`;
+    const seasons = await sql<{ id: string; status: string; reward_rules: string | null }[]>`
+      select id, status, reward_rules from seasons where organization_id = ${organizationId} order by status`;
     expect(seasons).toEqual([
-      { id: SEASON_ID, status: 'closed' },
-      { id: seasonId, status: 'open' },
+      { id: SEASON_ID, status: 'closed', reward_rules: 'onePerPlayer' },
+      { id: seasonId, status: 'open', reward_rules: null },
     ]);
 
     const planned = await callFunction(

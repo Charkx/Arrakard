@@ -1,7 +1,7 @@
 import { compareNames } from '../identity/names.ts';
 import type { LeaderboardPlayer } from '../leaderboard/leaderboard.ts';
 import { compareRoles, ROLES, type MatchResult, type Role } from '../performance.ts';
-import { compareStrings } from '../projection/played.ts';
+import { comparePlayingOrder, compareStrings } from '../projection/played.ts';
 import { mostPlayedChampions } from '../stats/champions.ts';
 import type { ResultLine } from '../stats/stats.ts';
 import { anecdotes, type Anecdote, type RatedDuel } from './anecdotes.ts';
@@ -133,12 +133,7 @@ function toSheetPlayer({ playerId, nickname, card, performances }: SheetStarter)
       .slice(0, TOP_CHAMPIONS)
       .map(({ champion }) => champion),
     lastResults: performances
-      .toSorted(
-        (a, b) =>
-          compareStrings(a.editionDate, b.editionDate) ||
-          compareStrings(a.editionId, b.editionId) ||
-          a.matchNumber - b.matchNumber,
-      )
+      .toSorted(comparePlayingOrder)
       .slice(-LAST_RESULTS)
       .map(({ result }) => result),
   };

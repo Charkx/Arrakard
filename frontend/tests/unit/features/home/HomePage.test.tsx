@@ -596,7 +596,7 @@ describe('les modules de l’accueil', () => {
     expect(records.getAllByRole('link')[0]?.getAttribute('href')).toBe('/player/p-1');
   });
 
-  it('nomme un roi des MVP archivé, sans lien vers sa page retirée', async () => {
+  it('nomme un MVP archivé, sans lien vers sa page retirée', async () => {
     openHome({
       mostEventMvps: { playerId: 'p-9', nickname: 'Vigie', archived: true, titles: 3 },
     });

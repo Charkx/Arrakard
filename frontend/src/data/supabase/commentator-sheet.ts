@@ -1,4 +1,4 @@
-import { teamsAreRosters } from '@arrakis/backend/domain';
+import { teamsAreRosters, type EditionType } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { CommentatorSheetData } from '../../features/commentator-sheet/commentator-sheet.ts';
 import { leftToPlay } from '../../shared/scheduled-matches.ts';
@@ -7,7 +7,7 @@ import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries } from './common/leaderboard.ts';
 import type { PlayerMatchViewRow } from './common/players.ts';
 import type { TeamMatchViewRow, TeamRow } from './common/teams.ts';
-import { rowsOf, type EditionPageRow } from './common/editions.ts';
+import { rowsOf, seriesField, type EditionPageRow } from './common/editions.ts';
 import { loadScheduledMatches } from './common/scheduled-matches.ts';
 
 export async function loadCommentatorSheet(
@@ -24,7 +24,7 @@ export async function loadCommentatorSheet(
     organizationId(client, slug),
     findActiveSeason(client, slug),
   ]);
-  const [[edition], teams, stints, matches, entries, scheduled] = await Promise.all([
+  const [[edition], teams, stints, matches, editionTypes, entries, scheduled] = await Promise.all([
     rowsOf(client, 'edition_page_view', organization, editionId, (row: EditionPageRow) => row),
     client
       .from('teams')
@@ -47,6 +47,12 @@ export async function loadCommentatorSheet(
       .eq('organization_id', organization)
       .in('team_id', teamIds)
       .overrideTypes<(TeamMatchViewRow & { team_id: string })[], { merge: false }>(),
+    // Le type d'une édition donne le format de ses anciens matchs (ADR 0074).
+    client
+      .from('editions_view')
+      .select('edition_id, type')
+      .eq('organization_id', organization)
+      .overrideTypes<{ edition_id: string; type: EditionType }[], { merge: false }>(),
     // Sans les notes, la page reste entière et dit qu'elles manquent.
     season === null ? [] : loadEntries(client, season.id).catch(() => null),
     loadScheduledMatches(client, organization, editionId),
@@ -64,6 +70,8 @@ export async function loadCommentatorSheet(
     starters.map((starter) => starter.player_id),
   );
   const cards = new Map(entries?.map((entry) => [entry.playerId, entry]));
+
+  const typeOf = new Map(editionTypes.data?.map((row) => [row.edition_id, row.type]));
 
   const toTeam = (teamId: string): CommentatorSheetData['teams'][number] | null => {
     const team = teams.data.find(({ id }) => id === teamId);
@@ -97,19 +105,25 @@ export async function loadCommentatorSheet(
             })),
           eventMvps: eventMvps.filter((mvp) => mvp === playerId).length,
         })),
-      // Sans la vue, la page reste entière et dit que les confrontations manquent.
+      // Sans une des deux vues, la page reste entière et dit que les confrontations manquent.
       matches: (matches.data ?? [])
         .filter((match) => match.team_id === teamId)
-        .map((match) => ({
-          matchId: match.match_id,
-          matchNumber: match.match_number,
-          matchday: match.matchday,
-          isFinal: match.is_final,
-          editionId: match.edition_id,
-          editionName: match.edition_name,
-          editionDate: match.edition_date,
-          won: match.won,
-        })),
+        .flatMap((match) => {
+          const editionType = typeOf.get(match.edition_id);
+          if (editionType === undefined) return [];
+          return {
+            matchId: match.match_id,
+            matchNumber: match.match_number,
+            matchday: match.matchday,
+            isFinal: match.is_final,
+            editionId: match.edition_id,
+            editionName: match.edition_name,
+            editionDate: match.edition_date,
+            editionType,
+            won: match.won,
+            ...seriesField(match),
+          };
+        }),
     };
   };
   const [a, b] = [toTeam(teamIds[0]), toTeam(teamIds[1])];
@@ -124,7 +138,9 @@ export async function loadCommentatorSheet(
     matchday: another === undefined ? (match?.matchday ?? null) : null,
     teams: [a, b],
     cardsUnread: entries === null,
-    matchesUnread: matches.error !== null,
+    // Un match sans le type de son édition ne se range pas : mieux vaut le dire que l'oublier.
+    matchesUnread:
+      matches.error !== null || matches.data.some(({ edition_id: id }) => !typeOf.has(id)),
   };
 }
 

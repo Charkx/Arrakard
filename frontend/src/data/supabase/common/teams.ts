@@ -1,3 +1,4 @@
+import type { BestOf, Round } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { TeamPageData } from '../../../features/team/team.ts';
 import type { TeamWithColor } from '../../../shared/identity/team-colors.ts';
@@ -25,6 +26,10 @@ export interface TeamMatchViewRow {
   readonly team_a: string;
   readonly team_b: string;
   readonly won: boolean;
+  /** Absentes tant que la base en ligne n'a pas les séries (ADR 0074). */
+  readonly series_id?: string | null;
+  readonly round?: Round | null;
+  readonly best_of?: BestOf | null;
 }
 
 /**

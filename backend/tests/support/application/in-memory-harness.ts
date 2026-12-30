@@ -194,6 +194,16 @@ export function inMemoryCommandHarness(): CommandHarness {
           newcomerIds: r.newcomers.map((newcomer) => newcomer.playerId),
         })),
       ),
+    seasonRewards: (organizationId, seasonId) =>
+      Promise.resolve(
+        (store.projectionsOf(organizationId)?.seasonRewards ?? [])
+          .filter((r) => r.seasonId === seasonId)
+          .map((r) => [r.kind, ...(r.kind === 'bestDuo' ? r.playerIds : [r.playerId])] as const),
+      ),
+    closeSeasonWithoutRewardRules(organizationId, seasonId) {
+      store.closeSeasonWithoutRewardRules(organizationId, seasonId);
+      return Promise.resolve();
+    },
     seasonRatings: (organizationId, seasonId) =>
       Promise.resolve(
         new Map(

@@ -1,5 +1,30 @@
-import type { RatingBreakdown, RecentForm, Role, StoredLook, Tier } from '@arrakis/backend/domain';
+import type {
+  EditionType,
+  RatingBreakdown,
+  RecentForm,
+  Role,
+  StoredLook,
+  Tier,
+} from '@arrakis/backend/domain';
 import type { PlayedMatch } from '../../../features/player/player.ts';
+
+/** Sa note d'une saison, comme la table `player_season_ratings` et la vue du profil la donnent. */
+export interface SeasonRatingRow {
+  readonly dominant_role: Role;
+  readonly rating: number;
+  readonly impact: number;
+  readonly consistency: number;
+  readonly clutch: number;
+  readonly tier: Tier;
+  readonly games: number;
+  readonly wins: number;
+  readonly losses: number;
+  readonly winrate: number;
+  readonly kda: number | string;
+  readonly recent_form: RecentForm;
+  readonly previous_rating: number | null;
+  readonly breakdown: RatingBreakdown;
+}
 
 /** Une ligne de la vue `player_profile_view` (migration 20261114000000_player_profile.sql). */
 export interface PlayerProfileViewRow {
@@ -32,6 +57,7 @@ export interface PlayerMatchViewRow {
   readonly match_id: string;
   readonly edition_id: string;
   readonly edition_name: string;
+  readonly edition_type: EditionType;
   readonly edition_date: string;
   readonly season_id: string | null;
   readonly match_number: number;
@@ -42,6 +68,9 @@ export interface PlayerMatchViewRow {
   readonly kills: number;
   readonly deaths: number;
   readonly assists: number;
+  readonly duration_seconds: number;
+  /** Son équipe, sous son texte actuel (ADR 0068). */
+  readonly team: string;
 }
 
 /** Le titre et le fond enregistrés, tels que la base les garde. */

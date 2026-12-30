@@ -142,6 +142,8 @@ export interface InMemoryStore extends RecomputePorts {
   projectionsOf(organizationId: string): Projections | undefined;
   /** L'état d'une saison de l'organisation. */
   seasonOf(organizationId: string, seasonId: string): SeasonRecord | undefined;
+  /** Clôt la saison sans règle des récompenses, comme avant l'ADR 0083. */
+  closeSeasonWithoutRewardRules(organizationId: string, seasonId: string): void;
   /** Une équipe de l'organisation. */
   teamOf(organizationId: string, teamId: string): TeamRecord | undefined;
   /** Ajoute un match publié, avec ses performances : le recalcul le lira. */
@@ -561,13 +563,13 @@ export function inMemoryStore(): InMemoryStore {
         setSeasonFact(find(organizationId), { id: seasonId });
         return Promise.resolve(seasonId);
       },
-      close(organizationId, seasonId, endDate, closedAt) {
+      close(organizationId, seasonId, { endDate, closedAt, rewardRules }) {
         return Promise.resolve().then(() => {
           const season = find(organizationId).seasons.get(seasonId);
           if (!season) throw new Error(`Saison ${seasonId} introuvable.`);
           season.status = 'closed';
           season.endDate = endDate;
-          setSeasonFact(find(organizationId), { id: seasonId, closedAt });
+          setSeasonFact(find(organizationId), { id: seasonId, closedAt, rewardRules });
         });
       },
       planEnd(organizationId, seasonId, plannedEndDate) {
@@ -1159,6 +1161,12 @@ export function inMemoryStore(): InMemoryStore {
     projectionsOf: (organizationId) => organizations.get(organizationId)?.projections,
     seasonOf: (organizationId, seasonId) =>
       organizations.get(organizationId)?.seasons.get(seasonId),
+    closeSeasonWithoutRewardRules(organizationId, seasonId) {
+      const season = find(organizationId).seasons.get(seasonId);
+      if (!season) throw new Error(`Saison ${seasonId} introuvable.`);
+      season.status = 'closed';
+      setSeasonFact(find(organizationId), { id: seasonId, closedAt: null });
+    },
     teamOf: (organizationId, teamId) => organizations.get(organizationId)?.teams.get(teamId),
     addPublishedMatch(organizationId, match, performances) {
       const organization = find(organizationId);

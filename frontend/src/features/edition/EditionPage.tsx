@@ -18,11 +18,13 @@ import { useRegistrations } from '../../data/use-registration.ts';
 import { useEveryMinute } from '../../shared/edition-start.ts';
 import { focusArea } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { profileCheck } from '../../shared/identity/profile-check.ts';
 import { permanentTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Fold } from '../../shared/layout/Fold.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { Highlights } from '../../shared/highlights/Highlights.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { ModuleTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
 import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
@@ -36,14 +38,12 @@ import {
   editionHighlights,
   editionNightRecords,
   latestFirst,
-  profileCheck,
   ratedEditionTeams,
   type EditionPageData,
 } from './edition.ts';
 import { EditionRecap } from './EditionRecap.tsx';
 import { FinalBracket } from './FinalBracket.tsx';
 import { Format } from './Format.tsx';
-import { Highlights } from './Highlights.tsx';
 import { Matches } from './Matches.tsx';
 import { Neighbors } from './Neighbors.tsx';
 import { Participants } from './Participants.tsx';
