@@ -2280,6 +2280,69 @@ describe('lire les dix joueurs d’une partie de l’historique', () => {
   });
 });
 
+describe('lire les matchs de deux joueurs à comparer (ADR 0085)', () => {
+  const row = (match_id: string, line: number, side: 'A' | 'B', player_id: string) => ({
+    match_id,
+    edition_id: 'e-1',
+    match_number: 3,
+    is_final: true,
+    winner_team: 'PHA',
+    line,
+    side,
+    player_id,
+    role: 'JGL',
+    result: side === 'A' ? 'win' : 'loss',
+  });
+
+  it('demande leurs lignes, et la première de chaque match de leurs éditions', async () => {
+    const asked = serveEdition({}, { edition_matches_view: [row('m-1', 1, 'A', 'p-1')] });
+
+    const matches = await supabaseSource().loadComparedMatches(['e-1', 'e-2'], ['p-1', 'p-2']);
+
+    expect(matches).toEqual([
+      {
+        matchId: 'm-1',
+        editionId: 'e-1',
+        matchNumber: 3,
+        isFinal: true,
+        winnerTeam: 'PHA',
+        side: 'A',
+        playerId: 'p-1',
+        role: 'JGL',
+        result: 'win',
+      },
+    ]);
+    const filters = asked.get('edition_matches_view');
+    expect(filters?.get('edition_id')).toBe('in.(e-1,e-2)');
+    expect(filters?.get('or')).toBe('(line.eq.0,player_id.in.(p-1,p-2))');
+  });
+
+  it('lit la suite quand l’API coupe la réponse à 1000 lignes', async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) => row(`m-${String(i)}`, 0, 'A', 'p-1'));
+    vi.stubGlobal('fetch', (input: string | URL) => {
+      const from = Number(new URL(input).searchParams.get('offset') ?? 0);
+      return Promise.resolve(Response.json(rows.slice(from, from + 1000)));
+    });
+
+    expect(await supabaseSource().loadComparedMatches(['e-1'], ['p-1', 'p-2'])).toHaveLength(1001);
+  });
+
+  it('ne demande rien pour deux joueurs qui n’ont jamais joué', async () => {
+    const asked = serveEdition({});
+
+    expect(await supabaseSource().loadComparedMatches([], ['p-1', 'p-2'])).toEqual([]);
+    expect(asked.size).toBe(0);
+  });
+
+  it('échoue si les matchs ne se lisent pas : la page ne les croit pas absents', async () => {
+    serveEdition({}, { edition_matches_view: 'fails' });
+
+    await expect(
+      supabaseSource().loadComparedMatches(['e-1'], ['p-1', 'p-2']),
+    ).rejects.toBeDefined();
+  });
+});
+
 describe('lire ce que trouve la recherche rapide', () => {
   const player = (player_id: string, rating: number, overrides: Row = {}): Row => ({
     player_id,

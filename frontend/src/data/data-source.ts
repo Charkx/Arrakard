@@ -1,6 +1,7 @@
 import type { LiveStream } from '@arrakis/backend/domain';
 import type { AlbumData, PlayerSeasonReview } from '../features/album/album.ts';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
+import type { ComparedMatch } from '../features/compare/compare.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
 import type { GalleryData } from '../features/gallery/gallery.ts';
@@ -40,6 +41,11 @@ export interface DataSource {
   loadPlayerHistory(playerId: string): Promise<readonly HistorySeries[]>;
   /** Les dix joueurs d'une de ses parties ; null si le match n'existe plus. */
   loadHistoryGame(game: Pick<HistoryGame, 'matchId' | 'seasonId'>): Promise<OpenedGame | null>;
+  /** De quoi comparer deux joueurs, dans toutes les éditions où l'un des deux a joué (ADR 0085). */
+  loadComparedMatches(
+    editionIds: readonly string[],
+    playerIds: readonly [string, string],
+  ): Promise<readonly ComparedMatch[]>;
   /**
    * Ce que montrent les cartes de ces joueurs au-delà de leur note, comme sur leur profil. Ce qui
    * ne se lit pas manque, et la carte s'en passe.

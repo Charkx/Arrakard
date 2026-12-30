@@ -11,6 +11,7 @@ import {
   loadSeasonReview,
 } from './supabase/season.ts';
 import { loadPlayerPhotos } from './supabase/photos.ts';
+import { loadComparedMatches } from './supabase/compared-matches.ts';
 import { loadCardDetails, loadPlayer } from './supabase/player.ts';
 import { loadHistoryGame, loadPlayerHistory } from './supabase/player-history.ts';
 import { loadEdition, loadEditions, loadRegistrations } from './supabase/edition.ts';
@@ -42,6 +43,8 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadPlayer: (playerId) => loadPlayer(client, organizationSlug, playerId),
     loadPlayerHistory: (playerId) => loadPlayerHistory(client, organizationSlug, playerId),
     loadHistoryGame: (game) => loadHistoryGame(client, game),
+    loadComparedMatches: (editionIds, playerIds) =>
+      loadComparedMatches(client, editionIds, playerIds),
     loadCardDetails: (playerIds) => loadCardDetails(client, playerIds),
     loadPlayerPhotos: () => loadPlayerPhotos(client, config),
     loadTeamLogos: () => loadTeamLogos(client, config),

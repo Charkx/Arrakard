@@ -1,3 +1,4 @@
+import type { ComparedMatch } from '#src/features/compare/compare.ts';
 import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import {
   explainRating,
@@ -526,6 +527,8 @@ export interface SiteData {
   readonly historyGames?: Readonly<Record<string, OpenedGame>> | 'fails';
   /** Ce que montre la carte d'un joueur au-delà de sa note, par identifiant ; par défaut, rien. */
   readonly cardDetails?: Readonly<Record<string, CardDetails>> | 'fails';
+  /** Les matchs de deux joueurs à comparer ; par défaut, aucun. */
+  readonly comparedMatches?: readonly ComparedMatch[] | 'fails';
   /** Les photos, par joueur ; null : la base ne les connaît pas encore. Par défaut, aucune. */
   readonly photos?: Readonly<Record<string, string>> | null | 'fails';
   /** Les logos, par équipe ; null : la base ne les connaît pas encore. Par défaut, aucun. */
@@ -651,6 +654,7 @@ export function inMemorySource({
   histories = {},
   historyGames = {},
   cardDetails = {},
+  comparedMatches = [],
   photos = {},
   logos = {},
   merged = {},
@@ -712,6 +716,8 @@ export function inMemorySource({
       histories === 'fails' ? fails() : Promise.resolve(histories[id] ?? []),
     loadHistoryGame: ({ matchId }) =>
       historyGames === 'fails' ? fails() : Promise.resolve(historyGames[matchId] ?? null),
+    loadComparedMatches: () =>
+      comparedMatches === 'fails' ? fails() : Promise.resolve(comparedMatches),
     loadCardDetails: (ids) =>
       cardDetails === 'fails'
         ? fails()
