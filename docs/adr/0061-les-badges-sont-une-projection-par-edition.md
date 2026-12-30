@@ -1,6 +1,6 @@
 # 0061 — Les badges : les règles de la v1, une ligne par édition
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et applique [0027](0027-statut-calcule-a-l-affichage.md) ; amendé le 2026-12-29 par [0073](0073-champion-pour-un-tournoi-gagne.md) (qui gagne « Champion ») ; complété par [0078](0078-les-badges-affiches-sur-une-carte.md) (les badges d'une carte)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et applique [0027](0027-statut-calcule-a-l-affichage.md) ; amendé le 2026-12-29 par [0073](0073-champion-pour-un-tournoi-gagne.md) (qui gagne « Champion ») ; complété par [0078](0078-les-badges-affiches-sur-une-carte.md) (les badges d'une carte) ; précisé par [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md) (ce qui peut se calculer à la lecture)
 - **Date** : 2026-12-25
 
 ## Contexte
