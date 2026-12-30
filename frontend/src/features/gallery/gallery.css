@@ -55,6 +55,12 @@
   color: var(--ink-2);
 }
 
+.gallery-note {
+  margin: 0 0 var(--space-4);
+  font: 400 14px / 20px var(--font-sans);
+  color: var(--ink-3);
+}
+
 .gallery-cards {
   /* La carte des rangées fait 147 px ; ici, 167 comme dans la maquette. */
   --card-zoom: 1.135;

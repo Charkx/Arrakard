@@ -4,6 +4,7 @@ import {
   type LeaderboardPlayer,
   type Role,
 } from '@arrakis/backend/domain';
+import type { Language } from '../../shared/i18n/dictionary.ts';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 
@@ -28,8 +29,8 @@ export interface GalleryData {
   readonly teamColors: readonly TeamWithColor[];
 }
 
-/** La saison la plus récente à avoir des joueurs, ou toutes les autres. */
-export const GALLERY_PERIODS = ['current', 'past'] as const;
+/** La saison la plus récente à avoir des joueurs, close ou non, ou toutes les autres. */
+export const GALLERY_PERIODS = ['latest', 'past'] as const;
 export type GalleryPeriod = (typeof GALLERY_PERIODS)[number];
 
 export interface GalleryOptions {
@@ -56,7 +57,7 @@ export function galleryGroups(
       const ranked = rankLeaderboard(found, { minGames: 0, ...(role !== undefined && { role }) });
       return {
         ...season,
-        period: index === 0 ? 'current' : 'past',
+        period: index === 0 ? 'latest' : 'past',
         players: ranked.flatMap(({ playerId }) => byId.get(playerId) ?? []),
       };
     })
@@ -64,3 +65,7 @@ export function galleryGroups(
       (group) => group.players.length > 0 && (period === undefined || group.period === period),
     );
 }
+
+/** « Saison 2 » devient « saison 2 » dans une phrase ; un nom libre reste comme l'admin l'a écrit. */
+export const seasonInSentence = (name: string, language: Language): string =>
+  language === 'fr' ? name.replace(/^Saison (?=\d)/, 'saison ') : name;

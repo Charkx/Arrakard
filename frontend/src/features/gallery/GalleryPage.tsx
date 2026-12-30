@@ -11,8 +11,9 @@ import { Filters } from '../../shared/layout/Filters.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { PageTitle } from '../../shared/layout/Titles.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
-import { GALLERY_PERIODS, galleryGroups, type GalleryData } from './gallery.ts';
+import { GALLERY_PERIODS, galleryGroups, seasonInSentence, type GalleryData } from './gallery.ts';
 import { PlayerCount, SeasonCards } from './SeasonCards.tsx';
+import { useGalleryCardDetails } from './use-gallery-card-details.ts';
 import './gallery.css';
 
 const ALL = 'all';
@@ -78,7 +79,9 @@ export function GalleryPage() {
 }
 
 function Seasons({ seasons, teamColors }: GalleryData) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  // Gardés ici : une saison que la recherche vide, puis rend, retrouve les siens.
+  const cardDetails = useGalleryCardDetails();
   const { search, role, period, set } = useGalleryOptions();
   // Le routeur change l'adresse dans une transition, donc un peu après la
   // frappe : le champ montre tout de suite le texte tapé, les cartes suivent.
@@ -91,8 +94,9 @@ function Seasons({ seasons, teamColors }: GalleryData) {
   }
 
   // Quand la saison en cours n'a encore personne, la dernière jouée garde son nom.
-  const latestTitle = latest.closed ? latest.name : t('gallery.period.current');
+  const latestTitle = latest.closed ? latest.name : t('gallery.thisSeason');
   const groups = galleryGroups(seasons, { search, role, period });
+  const firstClosed = groups.find((group) => group.closed);
   const total = groups.reduce((sum, group) => sum + group.players.length, 0);
 
   return (
@@ -133,7 +137,7 @@ function Seasons({ seasons, teamColors }: GalleryData) {
           label={t('gallery.period')}
           filters={[
             { id: ALL, label: t('common.all') },
-            { id: 'current', label: latestTitle },
+            { id: 'latest', label: latestTitle },
             { id: 'past', label: t('gallery.period.past') },
           ]}
           selected={period ?? ALL}
@@ -169,9 +173,13 @@ function Seasons({ seasons, teamColors }: GalleryData) {
           key={group.seasonId}
           season={group}
           title={
-            group.period === 'current' ? latestTitle : t('gallery.lastSeen', { season: group.name })
+            group.period === 'latest'
+              ? latestTitle
+              : t('gallery.lastSeen', { season: seasonInSentence(group.name, language) })
           }
           teamColors={teamColors}
+          cardDetails={cardDetails}
+          saysTeamIsToday={group === firstClosed}
         />
       ))}
     </>

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { galleryGroups, type GalleryOptions } from '#src/features/gallery/gallery.ts';
+import {
+  galleryGroups,
+  seasonInSentence,
+  type GalleryOptions,
+} from '#src/features/gallery/gallery.ts';
 import { aGalleryPlayer, aGallerySeason } from '#support/site-data.ts';
 
 /** Les pseudos de chaque saison affichée, dans l'ordre. */
@@ -53,12 +57,12 @@ describe('les cartes de la page Joueurs', () => {
   });
 
   it('ne gardent que la saison la plus récente, ou que les passées', () => {
-    expect(shown(TWO_SEASONS, { period: 'current' })).toEqual([['Saison 3', ['Amarre']]]);
+    expect(shown(TWO_SEASONS, { period: 'latest' })).toEqual([['Saison 3', ['Amarre']]]);
     expect(shown(TWO_SEASONS, { period: 'past' })).toEqual([['Saison 1', ['Vigie']]]);
   });
 
   it('restent dans les saisons passées quand le filtre vide la plus récente', () => {
-    expect(shown(TWO_SEASONS, { role: 'JGL', period: 'current' })).toEqual([]);
+    expect(shown(TWO_SEASONS, { role: 'JGL', period: 'latest' })).toEqual([]);
     expect(shown(TWO_SEASONS, { role: 'JGL', period: 'past' })).toEqual([['Saison 1', ['Vigie']]]);
   });
 
@@ -84,5 +88,19 @@ describe('les cartes de la page Joueurs', () => {
     expect(cards([aGalleryPlayer({ nickname: 'Jean-Luc' })], { search: 'jean luc' })).toEqual([
       'Jean-Luc',
     ]);
+  });
+});
+
+describe('le nom d’une saison dans une phrase', () => {
+  it('prend une minuscule en français quand c’est « Saison » et un numéro', () => {
+    expect(seasonInSentence('Saison 2', 'fr')).toBe('saison 2');
+  });
+
+  it.each([
+    ['Saison d’hiver', 'fr'],
+    ['Coupe des Phares', 'fr'],
+    ['Saison 2', 'en'],
+  ] as const)('garde « %s » tel quel en %s : l’admin l’a écrit ainsi', (name, language) => {
+    expect(seasonInSentence(name, language)).toBe(name);
   });
 });

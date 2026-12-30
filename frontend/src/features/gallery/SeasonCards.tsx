@@ -6,7 +6,7 @@ import { cardTeam, type TeamWithColor } from '../../shared/identity/team-colors.
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { CardTile } from '../../shared/player-cards/CardTile.tsx';
 import type { GalleryGroup } from './gallery.ts';
-import { useGalleryCardDetails } from './use-gallery-card-details.ts';
+import type { GalleryCardDetails } from './use-gallery-card-details.ts';
 
 /** Au-delà, un bouton montre les autres : la page reste rapide avec 260 joueurs. */
 const FIRST_CARDS = 24;
@@ -33,10 +33,15 @@ export function SeasonCards({
   season,
   title,
   teamColors,
+  cardDetails: { detailsOf, read },
+  saysTeamIsToday,
 }: {
   readonly season: GalleryGroup;
   readonly title: string;
   readonly teamColors: readonly TeamWithColor[];
+  readonly cardDetails: GalleryCardDetails;
+  /** Une seule saison de la page le dit, pour toutes les passées. */
+  readonly saysTeamIsToday: boolean;
 }) {
   const { t } = useI18n();
   const form = usePluralForm();
@@ -44,10 +49,13 @@ export function SeasonCards({
   const { players } = season;
   const shown = isWhole ? players : players.slice(0, FIRST_CARDS);
   const hiddenCount = players.length - shown.length;
-  const detailsOf = useGalleryCardDetails(
-    season.closed ? season.seasonId : null,
-    shown.map(({ playerId }) => playerId),
-  );
+
+  const closedSeasonId = season.closed ? season.seasonId : null;
+  // En un texte : l'effet ne repart que si les cartes changent.
+  const shownIds = shown.map(({ playerId }) => playerId).join(',');
+  useEffect(() => {
+    read(closedSeasonId, shownIds.split(','));
+  }, [read, closedSeasonId, shownIds]);
 
   const list = useRef<HTMLUListElement>(null);
   const hasAsked = useRef(false);
@@ -61,6 +69,7 @@ export function SeasonCards({
   return (
     <section className="gallery-season" aria-label={title}>
       <SectionTitle action={<PlayerCount count={players.length} />}>{title}</SectionTitle>
+      {saysTeamIsToday && <p className="gallery-note">{t('album.cards.team')}</p>}
       <ul ref={list} className="gallery-cards">
         {shown.map((player) => (
           <CardTile

@@ -80,10 +80,10 @@ describe('la page Joueurs', () => {
     openSite('/players', THREE_PLAYERS);
 
     expect(await nicknamesIn('Cette saison')).toEqual(['Écume', 'Amarre']);
-    expect(await nicknamesIn('Dernière fois en Saison 1')).toEqual(['Vigie']);
+    expect(await nicknamesIn('Dernière fois en saison 1')).toEqual(['Vigie']);
   });
 
-  it('chaque carte porte sa note, son équipe et sa saison, et ouvre le profil', async () => {
+  it('chaque carte porte sa note, son équipe et sa saison', async () => {
     openSite('/players', THREE_PLAYERS);
 
     const amarre = await card('Amarre');
@@ -91,9 +91,40 @@ describe('la page Joueurs', () => {
     expect(amarre.querySelector('.pch-team-name')?.textContent).toBe('Les Phares');
     expect(amarre.querySelector('.pch-season')?.textContent).toBe('Saison 3');
     expect((await card('Vigie')).querySelector('.pch-season')?.textContent).toBe('Saison 1');
+  });
 
-    fireEvent.click(amarre);
+  it('chaque carte ouvre le profil du joueur', async () => {
+    openSite('/players', THREE_PLAYERS);
+
+    fireEvent.click(await card('Amarre'));
+
     expect(address()).toBe('/player/Amarre');
+  });
+
+  const TODAYS_TEAM = 'L’équipe affichée est celle d’aujourd’hui.';
+
+  it('dit une seule fois que les saisons passées montrent l’équipe d’aujourd’hui', async () => {
+    const [present, absent] = THREE_PLAYERS.gallery.seasons;
+    if (!present || !absent) throw new Error('Deux saisons attendues.');
+    const older = { ...absent, seasonId: 's-0', name: 'Saison 0' };
+    const players = [aGalleryPlayer({ nickname: 'Goéland' })];
+    openSite('/players', {
+      gallery: { seasons: [present, absent, { ...older, players }], teamColors: [] },
+    });
+
+    await card('Goéland');
+
+    expect(screen.getAllByText(TODAYS_TEAM)).toHaveLength(1);
+    const past = screen.getByRole('region', { name: 'Dernière fois en saison 1' });
+    expect(within(past).getByText(TODAYS_TEAM)).toBeDefined();
+  });
+
+  it('ne parle pas de l’équipe quand seule la saison en cours est affichée', async () => {
+    openSite('/players?period=latest', THREE_PLAYERS);
+
+    await card('Amarre');
+
+    expect(screen.queryByText(TODAYS_TEAM)).toBeNull();
   });
 
   it('compte les joueurs de chaque saison, et annonce le total', async () => {
@@ -162,7 +193,7 @@ describe('la page Joueurs', () => {
   });
 
   it('retrouve sa recherche et ses filtres au retour arrière', async () => {
-    openSite('/players?q=a&role=MID&period=current', THREE_PLAYERS);
+    openSite('/players?q=a&role=MID&period=latest', THREE_PLAYERS);
     fireEvent.click(await card('Amarre'));
 
     goBack();
@@ -221,7 +252,13 @@ describe('une saison de plus de 24 joueurs', () => {
 
     expect(nicknames()).toHaveLength(30);
     expect(screen.queryByRole('button', { name: /^Voir les/ })).toBeNull();
-    // Le bouton a disparu : le clavier repart de la première carte ajoutée.
+  });
+
+  it('dépliée, rend le clavier à la première carte ajoutée : son bouton a disparu', async () => {
+    openSite('/players', THIRTY_PLAYERS);
+
+    fireEvent.click(await showAll());
+
     expect(document.activeElement).toBe(await card('J25'));
   });
 
@@ -300,6 +337,35 @@ describe('ce que les cartes montrent en plus de la note', () => {
 
     expect(sizes().filter((size) => size > 0)).toEqual([24]);
     expect(await championsOf('J09')).toEqual(['Ornn']);
+  });
+
+  it('ne se relit pas quand la recherche vide une saison, puis la rend', async () => {
+    const { loadCardDetails, sizes } = spied();
+    openSite('/players', { ...THREE_PLAYERS, source: { loadCardDetails } });
+    await card('Amarre');
+    await settled();
+
+    await search('Vigie');
+    await search('');
+    await settled();
+
+    expect(sizes().filter((size) => size > 0)).toEqual([2]);
+    expect(await championsOf('Amarre')).toEqual(['Ornn']);
+  });
+
+  it('un échec n’empêche pas de lire les cartes suivantes, et ne se relit pas en boucle', async () => {
+    const { loadCardDetails, sizes } = spied();
+    loadCardDetails.mockRejectedValueOnce(new Error('Base injoignable'));
+    openSite('/players', { ...THIRTY_PLAYERS, source: { loadCardDetails } });
+    await card('J24');
+    await settled();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Voir les 6 autres' }));
+    await settled();
+
+    expect(await championsOf('J30')).toEqual(['Ornn']);
+    expect(await championsOf('J01')).toEqual([]);
+    expect(sizes().filter((size) => size > 0)).toEqual([24, 6]);
   });
 
   it('laisse les cartes entières si elle ne se lit pas', async () => {

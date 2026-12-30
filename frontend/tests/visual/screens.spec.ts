@@ -2232,6 +2232,14 @@ for (const { width, perRow } of [
   });
 }
 
+test('en 320 px, la page Joueurs se lit et tient', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 320, '/players');
+
+  await page.screenshot({ path: 'screens/etroit/joueurs.png', fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await accessibilityProblems(page)).toEqual([]);
+});
+
 test('en 390 px, « Voir les 2 autres » mène le clavier à la première carte ajoutée', async ({
   page,
   baseURL,
