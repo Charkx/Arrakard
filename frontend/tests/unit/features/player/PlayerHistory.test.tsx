@@ -40,7 +40,15 @@ const SERIES = aHistorySeries({
   bestOf: 3,
   isSingle: false,
   games: [
-    aHistoryGame({ ...LEAGUE, matchId: 'l-1', champion: 'Maokai', kills: 6, deaths: 1 }),
+    aHistoryGame({
+      ...LEAGUE,
+      matchId: 'l-1',
+      teamA: 'Vent du Sud',
+      teamB: 'Les Phares',
+      champion: 'Maokai',
+      kills: 6,
+      deaths: 1,
+    }),
     aHistoryGame({ ...LEAGUE, matchId: 'l-2', number: 2, result: 'loss', kills: 0, deaths: 5 }),
     aHistoryGame({ ...LEAGUE, matchId: 'l-3', number: 3, kills: 2, deaths: 2 }),
   ],
@@ -154,20 +162,24 @@ describe('l’historique d’un joueur', () => {
     const series = await screen.findByRole('link', {
       name: 'Voir la série dans Ligue des Marées',
     });
-    expect(series.getAttribute('href')).toBe('/event/e-2?series=l-1');
+    expect(series.getAttribute('href')).toBe('/event/e-2?match=l-1');
     const single = screen.getByRole('link', { name: 'Voir le match dans ArrakIn House #5' });
-    expect(single.getAttribute('href')).toBe('/event/e-1?series=m-1');
+    expect(single.getAttribute('href')).toBe('/event/e-1?match=m-1');
   });
 
-  it('nomme la finale d’une In House, et dit une série inachevée', async () => {
-    open([
-      { ...SERIES, editionType: 'inhouse', round: 'grandFinal', matchday: null },
-      { ...SERIES, id: 'x', result: null, bestOf: null },
-    ]);
+  it('nomme la finale d’une In House', async () => {
+    open([{ ...SERIES, editionType: 'inhouse', round: 'grandFinal', matchday: null }]);
 
-    const [final, unfinished] = await lines();
+    const [final] = await lines();
 
     expect(final).toContain('BO3 · Finale · Ligue des Marées');
+  });
+
+  it('dit une série inachevée, sans format s’il est inconnu', async () => {
+    open([{ ...SERIES, result: null, bestOf: null }]);
+
+    const [unfinished] = await lines();
+
     expect(unfinished).toContain('Inachevée');
     expect(unfinished).not.toContain('BO');
   });
@@ -306,13 +318,19 @@ describe('filtrer et paginer l’historique', () => {
     expect((await lines()).length).toBeGreaterThan(0);
   });
 
-  it('garde ses filtres quand on change d’onglet, et l’onglet quand on filtre', async () => {
+  it('garde ses filtres quand on change d’onglet', async () => {
     open([SERIES, SINGLE], { query: '?type=league' });
 
     fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
+
     expect(address()).toBe('/player/p-lanterne?type=league&tab=statistics');
+  });
+
+  it('garde l’onglet quand on filtre', async () => {
+    open([SERIES, SINGLE], { query: '?type=league&tab=statistics' });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Tout' }));
+
     expect(address()).toBe('/player/p-lanterne?tab=statistics');
   });
 
@@ -323,7 +341,7 @@ describe('filtrer et paginer l’historique', () => {
     press(await lineButton(/contre Équipe 10/));
     fireEvent.click(await screen.findByRole('link', { name: /^Voir le match/ }));
     await waitFor(() => {
-      expect(address()).toBe('/event/e-1?series=m-10');
+      expect(address()).toBe('/event/e-1?match=m-10');
     });
 
     goBack();

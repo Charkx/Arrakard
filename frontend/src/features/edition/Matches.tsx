@@ -37,7 +37,7 @@ export function Matches({
   const { t } = useI18n();
   // Une manche suffit à désigner sa série : l'historique d'un joueur mène ici.
   const [params] = useSearchParams();
-  const targetMatchId = params.get('series');
+  const targetMatchId = params.get('match');
   const rows = seriesRows(type, matches, colors);
   const tiers = new Map(cards?.map((card) => [card.playerId, card.tier]));
   const shown = {

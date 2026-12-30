@@ -6,6 +6,7 @@ import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
 import { GameSides, type TierOf } from '../../shared/matchup/GameSides.tsx';
 import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
 import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
+import { seriesPlace } from '../../shared/matchup/series-place.ts';
 import type { SeriesRow } from '../../shared/matchup/series-rows.ts';
 import type { EditionMatch } from './edition.ts';
 
@@ -46,15 +47,12 @@ export function SeriesLine({
   const [first] = games;
   const isSingle = bestOf === 1 && games.length === 1;
   const about = [
-    round !== null
-      ? // Une In House n'a pas de tableau : sa finale est « la finale ».
-        t(type === 'inhouse' ? 'edition.final' : `series.round.${round}`)
-      : matchday !== null && t('edition.matchday', { n: matchday }),
+    seriesPlace(t, type, { round, matchday }),
     // Le format d'un match simple n'apprend rien : sa durée, si.
     isSingle && first
       ? t('series.minutes', { n: minutes(first.durationSeconds) })
       : bestOf !== null && t('series.bestOf', { n: bestOf }),
-  ].filter((part) => part !== false);
+  ].filter((part) => part !== false && part !== null);
 
   return (
     <div ref={line} className="ev-match">

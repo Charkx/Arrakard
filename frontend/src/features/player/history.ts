@@ -15,14 +15,18 @@ import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-co
 import type { TenPlayers } from '../../shared/matchup/GameSides.tsx';
 import { seriesRows, type SeriesRow } from '../../shared/matchup/series-rows.ts';
 
-/** Ce que le joueur a fait dans un match (une ligne de la vue `player_matches_view`). */
-export interface HistoryPerformance {
-  readonly matchId: string;
+/** L'édition d'une partie. */
+interface HistoryEdition {
   readonly editionId: string;
   readonly editionName: string;
   readonly editionType: EditionType;
   /** Date ISO (AAAA-MM-JJ). */
   readonly editionDate: string;
+}
+
+/** Ce que le joueur a fait dans un match (une ligne de la vue `player_matches_view`). */
+export interface HistoryPerformance extends HistoryEdition {
+  readonly matchId: string;
   /** Null hors saison. */
   readonly seasonId: string | null;
   readonly durationSeconds: number;
@@ -44,16 +48,15 @@ export interface EditionGame extends ScoredMatch {
 /** Une partie du joueur, et sa place dans la série. */
 export interface HistoryGame extends HistoryPerformance {
   readonly number: number;
+  /** Ses deux côtés, une équipe permanente sous son nom : « Les Phares », et non « PHA ». */
+  readonly teamA: string;
+  readonly teamB: string;
 }
 
 /** Une série vue par le joueur : son équipe d'abord. */
-export interface HistorySeries {
+export interface HistorySeries extends HistoryEdition {
   /** Le premier match qu'il y a joué. */
   readonly id: string;
-  readonly editionId: string;
-  readonly editionName: string;
-  readonly editionType: EditionType;
-  readonly editionDate: string;
   readonly team: string;
   readonly opponent: string;
   /** Les manches gagnées par son équipe, puis par l'autre. */
@@ -108,13 +111,14 @@ function seenBy(
   { score, round, matchday, bestOf, games: played }: SeriesRow<EditionGame>,
   teams: readonly TeamWithColor[],
 ): HistorySeries | null {
-  const games = played.flatMap(({ matchId }, i) => {
+  const nameOf = (team: string) => permanentTeam(teams, team)?.name ?? team;
+  const games = played.flatMap(({ matchId, teamA, teamB }, i) => {
     const performance = own.get(matchId);
-    return performance === undefined ? [] : [{ ...performance, number: i + 1 }];
+    if (performance === undefined) return [];
+    return [{ ...performance, number: i + 1, teamA: nameOf(teamA), teamB: nameOf(teamB) }];
   });
   const [first] = games;
   if (first === undefined) return null;
-  const nameOf = (team: string) => permanentTeam(teams, team)?.name ?? team;
   const side = teamKey(nameOf(first.team)) === teamKey(nameOf(score.teams[0])) ? 0 : 1;
   const other = side === 0 ? 1 : 0;
   const { editionId, editionName, editionType, editionDate } = first;
@@ -135,6 +139,15 @@ function seenBy(
     isSingle: (bestOf ?? 1) === 1 && played.length === 1,
     games,
   };
+}
+
+/** Les dix joueurs d'une partie, chaque côté sous le nom que l'historique lui donne. */
+export function nameSides(
+  players: TenPlayers,
+  { teamA, teamB }: Pick<HistoryGame, 'teamA' | 'teamB'>,
+): TenPlayers {
+  const hasAWon = teamKey(players.winnerTeam) === teamKey(players.teamA);
+  return { ...players, teamA, teamB, winnerTeam: hasAWon ? teamA : teamB };
 }
 
 /** Les types du filtre, dans l'ordre de la page. Les deux divisions n'en font qu'un. */

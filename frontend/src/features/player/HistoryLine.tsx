@@ -1,14 +1,19 @@
-import { computeTotals, teamKey, type MatchResult } from '@arrakis/backend/domain';
+import { computeTotals, type MatchResult } from '@arrakis/backend/domain';
 import { useId, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, type Location } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
-import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { useI18n, useOneDecimal, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
-import { GameSides, type TenPlayers } from '../../shared/matchup/GameSides.tsx';
-import type { HistoryGame, HistorySeries, OpenedGame } from './history.ts';
+import { GameSides } from '../../shared/matchup/GameSides.tsx';
+import { seriesPlace } from '../../shared/matchup/series-place.ts';
+import { nameSides, type HistoryGame, type HistorySeries, type OpenedGame } from './history.ts';
+
+/** Un K/D/A s'affiche en vert à partir du premier, en rouge sous le second. */
+const GOOD_KDA = 5;
+const POOR_KDA = 2.5;
 
 /** Une série de l'historique ; ouverte, ses manches, ou les dix joueurs d'un match simple. */
 export function HistoryLine({
@@ -31,14 +36,9 @@ export function HistoryLine({
     timeZone: 'UTC',
   }).format(new Date(`${series.editionDate}T00:00:00Z`));
   const against = t('history.against', { team: opponent });
-  const place =
-    series.round !== null
-      ? // Une In House n'a pas de tableau : sa finale est « la finale ».
-        t(editionType === 'inhouse' ? 'edition.final' : `series.round.${series.round}`)
-      : series.matchday !== null && t('edition.matchday', { n: series.matchday });
   const about = [
     !isSingle && series.bestOf !== null && t('series.bestOf', { n: series.bestOf }),
-    place,
+    seriesPlace(t, editionType, series),
     `${editionName}, ${date}`,
     isSingle && t('history.with', { team: series.team }),
   ];
@@ -49,7 +49,7 @@ export function HistoryLine({
       result={series.result}
       champions={[...new Set(games.map((game) => game.champion))].slice(0, 2)}
       title={isSingle ? against : `${String(score[0])} – ${String(score[1])} ${against}`}
-      about={about.filter((part) => part !== false).join(' · ')}
+      about={about.filter((part) => part !== false && part !== null).join(' · ')}
       middle={
         isSingle ? (
           first.champion
@@ -71,7 +71,7 @@ export function HistoryLine({
       }
     >
       {isSingle ? (
-        <Opened game={first} series={series} playerId={playerId} />
+        <Opened game={first} playerId={playerId} />
       ) : (
         games.map((game) => (
           <Line
@@ -85,12 +85,12 @@ export function HistoryLine({
             games={[game]}
             length={minutes(game)}
           >
-            <Opened game={game} series={series} playerId={playerId} />
+            <Opened game={game} playerId={playerId} />
           </Line>
         ))
       )}
       <p className="pp-history-link">
-        <Link to={`/event/${editionId}?series=${series.id}`}>
+        <Link to={`/event/${editionId}?match=${series.id}`}>
           {t(isSingle ? 'history.toMatch' : 'history.toSeries', { name: editionName })}
         </Link>
       </p>
@@ -125,15 +125,12 @@ function Line({
   readonly length: string;
   readonly children: ReactNode;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const oneDecimal = useOneDecimal();
   const { isOpen, toggle } = useOpenLine(id);
   const panelId = useId();
   const { kills, deaths, assists, kda } = computeTotals(games);
   const tone = result ?? 'unfinished';
-  const oneDecimal = new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
   return (
     <div className={`pp-history-line pp-history-line--${tone}`}>
       <button type="button" aria-expanded={isOpen} aria-controls={panelId} onClick={toggle}>
@@ -155,8 +152,8 @@ function Line({
           <strong>
             {kills} / {deaths} / {assists}
           </strong>{' '}
-          <span className={kda >= 5 ? 'pp-up' : kda < 2.5 ? 'pp-down' : undefined}>
-            {oneDecimal.format(kda)} {t('series.col.ratio')}
+          <span className={kda >= GOOD_KDA ? 'pp-up' : kda < POOR_KDA ? 'pp-down' : undefined}>
+            {oneDecimal(kda)} {t('series.col.ratio')}
           </span>
         </span>{' '}
         <span className="pp-history-length">{length}</span>
@@ -188,15 +185,7 @@ const loadGame = (source: DataSource, game: HistoryGame): Promise<OpenedGame | n
   source.loadHistoryGame(game);
 
 /** Les dix joueurs d'une partie, lus à son ouverture. */
-function Opened({
-  game,
-  series,
-  playerId,
-}: {
-  readonly game: HistoryGame;
-  readonly series: HistorySeries;
-  readonly playerId: string;
-}) {
+function Opened({ game, playerId }: { readonly game: HistoryGame; readonly playerId: string }) {
   const { t } = useI18n();
   const loaded = useLoaded(loadGame, game);
   return (
@@ -212,23 +201,11 @@ function Opened({
           <p className="pp-message">{t('history.game.gone')}</p>
         ) : (
           <GameSides
-            game={withNames(loaded.data.players, series, playerId)}
+            game={nameSides(loaded.data.players, game)}
             tierOf={(id) => loaded.data?.tiers.get(id) ?? null}
             highlighted={playerId}
           />
         ))}
     </LoadArea>
   );
-}
-
-/** Le même match, chaque équipe sous le nom que donne la ligne : « Les Phares », et non « PHA ». */
-function withNames(
-  players: TenPlayers,
-  { team, opponent }: HistorySeries,
-  playerId: string,
-): TenPlayers {
-  const isOnSideA = players.lines.some(({ a }) => a?.playerId === playerId);
-  const [teamA, teamB] = isOnSideA ? [team, opponent] : [opponent, team];
-  const hasAWon = teamKey(players.winnerTeam) === teamKey(players.teamA);
-  return { ...players, teamA, teamB, winnerTeam: hasAWon ? teamA : teamB };
 }

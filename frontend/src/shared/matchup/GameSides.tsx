@@ -1,7 +1,13 @@
-import { computeTotals, teamKey, type Role, type Tier } from '@arrakis/backend/domain';
+import {
+  computeTotals,
+  teamKey,
+  type MatchResult,
+  type Role,
+  type Tier,
+} from '@arrakis/backend/domain';
 import { Link } from 'react-router-dom';
 import { ChampionIcon } from '../components/ChampionIcon.tsx';
-import { useI18n } from '../i18n/i18n.tsx';
+import { useI18n, useOneDecimal } from '../i18n/i18n.tsx';
 import { PlayerAvatar } from '../identity/PlayerAvatar.tsx';
 import { PlayerName } from '../identity/PlayerName.tsx';
 import { RoleIcon } from '../identity/RoleIcon.tsx';
@@ -12,7 +18,7 @@ interface GamePlayer {
   readonly playerId: string;
   readonly nickname: string;
   readonly champion: string;
-  readonly result: 'win' | 'loss';
+  readonly result: MatchResult;
   readonly kills: number;
   readonly deaths: number;
   readonly assists: number;
@@ -80,12 +86,9 @@ function SideTable({
   readonly tierOf: TierOf;
   readonly highlighted: string | undefined;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const title = `${team} · ${t(hasWon ? 'match.win' : 'match.loss')}`;
-  const oneDecimal = new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+  const oneDecimal = useOneDecimal();
   // La base en ligne ne donne pas l'or avant sa migration : pas de colonne vide.
   const hasGold = players.some(({ player }) => player?.gold !== undefined);
   return (
@@ -132,12 +135,12 @@ function SideTable({
                 <td>
                   {player.kills}/{player.deaths}/{player.assists}
                 </td>
-                <td>{oneDecimal.format(computeTotals([player]).kda)}</td>
+                <td>{oneDecimal(computeTotals([player]).kda)}</td>
                 {hasGold && (
                   <td>
                     {player.gold === undefined
                       ? '—'
-                      : t('series.gold', { n: oneDecimal.format(player.gold / 1000) })}
+                      : t('series.gold', { n: oneDecimal(player.gold / 1000) })}
                   </td>
                 )}
               </>

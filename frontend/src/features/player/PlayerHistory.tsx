@@ -3,7 +3,7 @@ import { useId, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
-import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { useI18n, useOneDecimal, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -160,14 +160,11 @@ function Summary({
   readonly kept: readonly HistorySeries[];
   readonly champion: string | null;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const oneDecimal = useOneDecimal();
   const plural = usePluralForm();
   const { games, wins, losses, kda } = recordOf(kept, champion);
   const showsRecord = recordOf(history, null).games >= GAMES_FOR_A_RECORD;
-  const oneDecimal = new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
   return (
     <p className="pp-history-summary" aria-live="polite">
       {games > 0 && (
@@ -175,7 +172,7 @@ function Summary({
           <strong>{t(`history.games.${plural(games)}`, { n: games })}</strong>
           {showsRecord && ` · ${t('history.record', { w: wins, l: losses })}`}
           {' · '}
-          <strong>{oneDecimal.format(kda)}</strong> {t('series.col.ratio')}
+          <strong>{oneDecimal(kda)}</strong> {t('series.col.ratio')}
         </>
       )}
     </p>

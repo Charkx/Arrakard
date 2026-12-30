@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterHistory,
+  nameSides,
   playerHistory,
   recordOf,
   type EditionGame,
@@ -159,6 +160,21 @@ describe('l’historique d’un joueur', () => {
 
     expect(only()).toBe(true);
     expect(only({ id: 's-1', round: null, matchday: 1, bestOf: 3 })).toBe(false);
+  });
+
+  it('nomme chaque côté d’une manche, même si le joueur a changé d’équipe entre deux', () => {
+    const teams = [aPermanentTeam({ tag: 'PHA', name: 'Les Phares' })];
+    const [series] = playerHistory(
+      [aPerformance(), aPerformance({ matchId: 'm-2', team: 'MAR', result: 'loss' })],
+      [aGame(), aGame({ matchId: 'm-2', matchNumber: 2 })],
+      teams,
+    );
+    const players = { teamA: 'PHA', teamB: 'MAR', winnerTeam: 'PHA', lines: [] };
+
+    const named = series?.games.map((game) => nameSides(players, game));
+
+    const expected = { teamA: 'Les Phares', teamB: 'MAR', winnerTeam: 'Les Phares', lines: [] };
+    expect(named).toEqual([expected, expected]);
   });
 
   it('écrit le nom d’une équipe permanente, mais laisse son nom à une équipe d’un soir', () => {

@@ -76,6 +76,16 @@ export function useI18n(): I18n {
   return i18n;
 }
 
+/** Un nombre avec une décimale, dans la langue affichée : « 4,0 », « 4.0 ». */
+export function useOneDecimal(): (value: number) => string {
+  const { language } = useI18n();
+  const format = new Intl.NumberFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return (value) => format.format(value);
+}
+
 /** La forme d'un texte compté, dans la langue affichée : `one` ou `other`. */
 export function usePluralForm(): (count: number) => 'one' | 'other' {
   const { language } = useI18n();

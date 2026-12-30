@@ -166,7 +166,7 @@ describe('la page d’une édition', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Noxus/ }));
     fireEvent.click(screen.getByRole('link', { name: /^Voir le match/ }));
 
-    expect(screen.getByTestId('address').textContent).toBe('/event/e-1?series=m-1');
+    expect(screen.getByTestId('address').textContent).toBe('/event/e-1?match=m-1');
     expect(await screen.findByRole('heading', { level: 1, name: 'Ligue D1 #2' })).toBeDefined();
   });
 
@@ -314,7 +314,7 @@ describe('la page d’une édition', () => {
         ...games(['PHA', 'PHA', 'PHA']),
         ...toMatches(aFullMatch(9, { series: { ...series, id: 's-2', round: 'grandFinal' } })),
       ];
-      openEdition({ type: 'tournament' }, { matches }, '?series=m2');
+      openEdition({ type: 'tournament' }, { matches }, '?match=m2');
 
       await waitFor(() => {
         expect(shown).toHaveBeenCalledTimes(1);

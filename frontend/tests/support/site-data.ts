@@ -342,6 +342,8 @@ export const aHistoryGame = (overrides: Partial<HistoryGame> = {}): HistoryGame 
   seasonId: 's-3',
   durationSeconds: 1920,
   team: 'Noxus',
+  teamA: 'Noxus',
+  teamB: 'Zaun',
   champion: 'Sejuani',
   result: 'win',
   kills: 9,
