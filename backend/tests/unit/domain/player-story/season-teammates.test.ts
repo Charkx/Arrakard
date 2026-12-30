@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { seasonTeammates } from '#domain/player-story/season-teammates.ts';
+import { seasonTeammates, type SeasonTeammates } from '#domain/player-story/season-teammates.ts';
 import { aGame, aLineup, MAREES, PHARES } from '#support/domain/player-story.ts';
 
 const TEAMS = [PHARES, MAREES];
+
+const idsOf = ({ teammates }: SeasonTeammates) => teammates.map(({ playerId }) => playerId);
 
 describe('les coéquipiers d’une saison', () => {
   it('sont ceux des matchs joués pour son équipe, pas ceux d’un soir', () => {
@@ -17,18 +19,20 @@ describe('les coéquipiers d’une saison', () => {
       ...aLineup('m3', ['vigie', 'balise'], ['mousse']),
     ];
 
-    const teammates = seasonTeammates({ playerId: 'vigie', team: PHARES, games, lines }, TEAMS);
+    const found = seasonTeammates({ playerId: 'vigie', team: PHARES, games, lines }, TEAMS);
 
-    expect(teammates.map(({ playerId }) => playerId)).toEqual(['hauban']);
+    expect(found.playedFor).toBe('team');
+    expect(idsOf(found)).toEqual(['hauban']);
   });
 
   it('sont, sans équipe, ceux avec qui il a joué', () => {
     const games = [aGame({ matchId: 'm1', editionType: 'inhouse', team: 'Demacia' })];
     const lines = aLineup('m1', ['vigie', 'grappin', 'misaine'], ['mousse']);
 
-    const teammates = seasonTeammates({ playerId: 'vigie', team: null, games, lines }, TEAMS);
+    const found = seasonTeammates({ playerId: 'vigie', team: null, games, lines }, TEAMS);
 
-    expect(teammates.map(({ playerId }) => playerId)).toEqual(['grappin', 'misaine']);
+    expect(found.playedFor).toBe('anyTeam');
+    expect(idsOf(found)).toEqual(['grappin', 'misaine']);
   });
 
   it('sont les quatre qui ont le plus joué avec lui, de TOP à SUP', () => {
@@ -45,7 +49,7 @@ describe('les coéquipiers d’une saison', () => {
       lines: lines.toReversed(),
     };
 
-    expect(seasonTeammates(season, TEAMS).map(({ playerId }) => playerId)).toEqual([
+    expect(idsOf(seasonTeammates(season, TEAMS))).toEqual([
       'hauban',
       'misaine',
       'cabestan',
@@ -53,10 +57,34 @@ describe('les coéquipiers d’une saison', () => {
     ]);
   });
 
-  it('manquent à un joueur transféré qui n’a pas encore joué pour sa nouvelle équipe', () => {
-    const games = [aGame({ matchId: 'm1', team: 'PHA' })];
-    const lines = aLineup('m1', ['vigie', 'hauban'], []);
+  it('sont, sans match pour son équipe, ceux avec qui il a le plus joué, et le résultat le dit', () => {
+    const games = [
+      aGame({ matchId: 'm1', team: 'PHA' }),
+      aGame({ matchId: 'm2', editionType: 'inhouse', team: 'Demacia' }),
+    ];
+    const lines = [
+      ...aLineup('m1', ['vigie', 'hauban'], []),
+      ...aLineup('m2', ['vigie', 'grappin'], []),
+    ];
 
-    expect(seasonTeammates({ playerId: 'vigie', team: MAREES, games, lines }, TEAMS)).toEqual([]);
+    const found = seasonTeammates({ playerId: 'vigie', team: MAREES, games, lines }, TEAMS);
+
+    expect(found.playedFor).toBe('anyTeam');
+    expect(idsOf(found)).toEqual(['grappin', 'hauban']);
+  });
+
+  it('reconnaissent son équipe à son tag, même lue ailleurs', () => {
+    const games = [
+      aGame({ matchId: 'm1' }),
+      aGame({ matchId: 'm2', editionType: 'inhouse', team: 'Demacia' }),
+    ];
+    const lines = [
+      ...aLineup('m1', ['vigie', 'hauban'], []),
+      ...aLineup('m2', ['vigie', 'grappin'], []),
+    ];
+
+    const found = seasonTeammates({ playerId: 'vigie', team: { ...PHARES }, games, lines }, TEAMS);
+
+    expect(idsOf(found)).toEqual(['hauban']);
   });
 });
