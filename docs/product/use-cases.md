@@ -30,6 +30,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | V12 | Voir son **bilan de saison** en haut de l'album : un aperçu pendant la saison, définitif à sa clôture. Le partager viendra ensuite. _Nouveau_                                  | T3      |
 | V13 | Lire la **fiche de match** d'un match à venir : les dix cartes, les duels par rôle, l'historique entre les deux équipes, deux anecdotes tirées des chiffres. _Nouveau_         | T3      |
 | V14 | Lire une **note de patch** : ce qui change dans le calcul de la note, pourquoi, et la note de chacun avant et après. _Nouveau_                                                 | T3      |
+| V15 | **Comparer** deux joueurs : qui est devant sur chaque chiffre, et leurs **parties communes**. La comparaison se partage par un lien. _Nouveau_                                 | T3      |
 
 ## Joueur connecté
 
