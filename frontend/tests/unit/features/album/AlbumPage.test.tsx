@@ -181,15 +181,22 @@ describe('les récompenses de l’album', () => {
     expect((await reward('Révélation')).getByText('77 en 5 éditions')).toBeDefined();
   });
 
-  it('nomme un roi des MVP qui n’a pas de note de saison', async () => {
+  it('montre les parties de Fidélité', async () => {
+    openAlbum(rewarded({ kind: 'mostGames', playerId: 'p-2' }));
+
+    // Sur sa carte, et sous elle.
+    expect((await reward('Fidélité')).getAllByText('10 parties')).toHaveLength(2);
+  });
+
+  it('nomme un MVP qui n’a pas de note de saison', async () => {
     openAlbum({
       ...rewarded({ kind: 'mostEventMvps', playerId: 'p-9', titles: 3 }),
       winners: new Map([['p-9', { nickname: 'Vigie', archived: false }]]),
     });
 
-    const king = await reward('Roi des MVP');
-    expect(king.getByRole('link', { name: 'Vigie' }).getAttribute('href')).toBe('/player/p-9');
-    expect(king.getByText('3 titres de MVP de soirée')).toBeDefined();
+    const mvp = await reward('MVP');
+    expect(mvp.getByRole('link', { name: 'Vigie' }).getAttribute('href')).toBe('/player/p-9');
+    expect(mvp.getByText('3 titres de MVP de soirée')).toBeDefined();
   });
 
   it.each([
@@ -202,9 +209,9 @@ describe('les récompenses de l’album', () => {
       rewards: [{ kind: 'mostEventMvps', playerId, titles: 3 }],
     });
 
-    const king = await reward('Roi des MVP');
-    expect(king.getAllByText('Hauban').length).toBeGreaterThan(0);
-    expect(king.queryByRole('link')).toBeNull();
+    const mvp = await reward('MVP');
+    expect(mvp.getAllByText('Hauban').length).toBeGreaterThan(0);
+    expect(mvp.queryByRole('link')).toBeNull();
   });
 
   it('montre les deux joueurs du duo et leur bilan ensemble', async () => {

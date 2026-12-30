@@ -11,6 +11,7 @@ import type {
   RatingRulesName,
   RiotAccount,
   Role,
+  SeasonReward,
   SeriesFact,
   Tier,
 } from '#domain/index.ts';
@@ -247,7 +248,12 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
     async addPublishedMatch(organizationId, editionId, playerId) {
       const [match] = await sql<{ id: string }[]>`
         insert into matches (organization_id, edition_id, match_number, winner_team, duration_seconds)
-        values (${organizationId}, ${editionId}, ${PUBLISHED_MATCH_NUMBER}, 'ARK', 1600)
+        select ${organizationId}, ${editionId},
+               -- Le numéro d'essai, ou le suivant : une édition n'a pas deux fois le même.
+               case when bool_or(match_number = ${PUBLISHED_MATCH_NUMBER}) then max(match_number) + 1
+                    else ${PUBLISHED_MATCH_NUMBER} end,
+               'ARK', 1600
+        from matches where edition_id = ${editionId}
         returning id`;
       if (!match) throw new Error('Match : écriture impossible.');
       await sql`
@@ -455,6 +461,24 @@ export function postgresCommandHarness(sql: Sql, names: PostgresHarnessNames): C
         select player_id, rating from player_season_ratings
         where organization_id = ${organizationId} and season_id = ${seasonId}`;
       return new Map(rows.map((r) => [r.player_id, r.rating]));
+    },
+    async seasonRewards(organizationId, seasonId) {
+      const { season_rewards } = await readProjectionRows(sql, organizationId);
+      return season_rewards
+        .filter((r) => r.season_id === seasonId)
+        .map(
+          (r) =>
+            [
+              r.kind as SeasonReward['kind'],
+              String(r.player_id),
+              ...(r.partner_id == null ? [] : [String(r.partner_id)]),
+            ] as const,
+        );
+    },
+    async closeSeasonWithoutRewardRules(organizationId, seasonId) {
+      await sql`
+        update seasons set status = 'closed'
+        where organization_id = ${organizationId} and id = ${seasonId}`;
     },
     async recaps(organizationId) {
       const rows = await readProjectionRows(sql, organizationId);

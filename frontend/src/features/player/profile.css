@@ -1,6 +1,17 @@
 /* Profil d'un joueur (maquette : `joueur-theo`). Jetons de la charte seulement
    (ADR 0041). */
 
+/* La place des saisons pendant la lecture : la carte ne descend pas quand elles arrivent. */
+.pp-seasons--waiting {
+  height: calc(var(--size-touch) + 1px);
+}
+
+.pp-seasons .ak-tab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 /* ── En-tête ── la carte à gauche ; sur téléphone, entre l'identité et les chiffres. */
 .pp-header--card {
   display: grid;
@@ -32,6 +43,13 @@
 
 .pp-figures {
   grid-area: figures;
+}
+
+.pp-figures-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
 }
 
 .pp-name {
@@ -831,9 +849,10 @@
   color: var(--ink);
 }
 
+/* `break-word`, pas `anywhere` : la colonne garde la largeur du mot le plus long. */
 .pp-champion-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 859px) {
@@ -868,5 +887,19 @@
 @media (max-width: 599px) {
   .pp-table {
     table-layout: auto;
+  }
+}
+
+/* Petits téléphones : image au-dessus du nom et en-têtes resserrés, pour que « Heimerdinger » tienne. */
+@media (max-width: 374px) {
+  .pp-table th {
+    letter-spacing: 0;
+  }
+
+  .pp-champion {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
   }
 }

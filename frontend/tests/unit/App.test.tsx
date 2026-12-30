@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataSource } from '#src/data/data-source.ts';
 import { adminAuth } from '#support/edition-matches.ts';
 import { announced, down, forever, pageTitle, retryButton } from '#support/page-states.ts';
-import { anAlbum, aHeader, aProfile, aTeam, openSite, REFUSED } from '#support/render.tsx';
+import {
+  anAlbum,
+  aHeader,
+  aPlayerPage,
+  aProfile,
+  aTeam,
+  openSite,
+  REFUSED,
+} from '#support/render.tsx';
 
 function givenBrowserLanguage(language: string) {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(language);
@@ -149,7 +157,8 @@ const EDITION = {
   cards: [],
   teamColors: [],
 };
-const SEASON = { seasonName: 'Saison 3', entries: [], players: [], teamColors: [] };
+const SEASON = { seasonName: 'Saison 3', entries: [], teamColors: [] };
+const GALLERY = { seasons: [], teamColors: [] };
 const HOME = {
   editions: [],
   players: [],
@@ -161,13 +170,13 @@ const HOME = {
   seasonUnread: false,
   leagueUnread: false,
 };
-const PLAYER = { profile: aProfile(), matches: [] };
+const PLAYER = aPlayerPage({ profile: aProfile(), matches: [] });
 
 /** Chaque page publique qui lit la base : son titre en attendant, un texte une fois lue, la réponse. */
 const PAGES: readonly [string, string, keyof DataSource, string, RegExp, unknown][] = [
   ['l’accueil', '/', 'loadHome', 'Accueil', /Aucun événement à venir/, HOME],
   ['le classement', '/leaderboard', 'loadLeaderboard', 'Classement', /La saison commence/, SEASON],
-  ['les joueurs', '/players', 'loadGallery', 'Joueurs', /La saison commence/, SEASON],
+  ['les joueurs', '/players', 'loadGallery', 'Joueurs', /La saison commence/, GALLERY],
   ['l’album', '/album', 'loadAlbum', 'Album de la saison', /Aucune carte/, anAlbum()],
   ['un profil', '/player/p-1', 'loadPlayer', 'Profil', /Les Phares/, PLAYER],
   ['une équipe', '/team/t-1', 'loadTeam', 'Équipe', /Les Phares/, aTeam()],

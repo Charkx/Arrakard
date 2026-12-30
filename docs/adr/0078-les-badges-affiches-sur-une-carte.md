@@ -1,6 +1,6 @@
 # 0078 — Une carte porte trois badges, choisis ou les plus rares
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; complété le 2026-12-30 (la page et la frise d'une saison passée)
 - **Date** : 2026-12-30
 - **Complète** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (le choix des badges, laissé pour plus tard) et [0061](0061-les-badges-sont-une-projection-par-edition.md) (où les badges se montrent)
 - **Applique** : [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (les quatre couleurs de rareté deviennent des jetons)
@@ -26,6 +26,11 @@ correction d'un match.
   joueur enregistre un nouveau choix de badges. S'il n'en reste aucun, la
   carte reprend ses plus rares. Les identifiants repris de la v1 (`ih_…`) suivent la même règle.
 - **La frise** montre les badges d'aujourd'hui à chaque étape, comme le titre et le fond.
+
+> **Complété le 2026-12-30** (#290) : la page d'un joueur montre aussi ses saisons passées. Sa carte et
+> sa frise y portent les badges de cette saison et l'équipe d'alors, sans titre ni fond
+> ([ADR 0081](0081-l-histoire-d-un-joueur-a-la-lecture.md)). Dans la saison en cours, la frise garde les
+> badges d'aujourd'hui.
 
 **Le choix passe par `customizeCard`**, avec une liste `badges`. Le serveur refuse un badge que le
 joueur n'a pas, un doublon et un quatrième badge. Une liste vide rend à la carte ses plus rares. Il
@@ -58,3 +63,7 @@ celle qui vient de Feather) dans `public/licences/lucide.txt`.
   seule lecture pour tous dépasserait la limite de 1 000 lignes de l'API.
 - Le violet des badges épiques est trop sombre pour un petit texte : le mot « Épique » a sa propre
   teinte, plus claire que la maquette. Un test mesure les contrastes.
+
+> **Complété le 2026-12-30** (#294) : la page Joueurs montre jusqu'à 24 cartes par saison, et une lecture
+> par carte y serait trop lente. Les badges de plusieurs joueurs se lisent désormais ensemble, page par
+> page (`allRows`), donc sans buter sur la limite de 1 000 lignes.

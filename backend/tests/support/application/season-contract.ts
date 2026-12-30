@@ -6,9 +6,10 @@ import {
   openSeason,
   planSeasonEnd,
   publishEdition,
+  type Actor,
 } from '#application/index.ts';
 import type { CommandHarness } from './command-harness.ts';
-import { LEAGUE_ID, OFF_SEASON_ID, SEASON_ID } from './fixture.ts';
+import { BRISE_ID, LEAGUE_ID, OFF_SEASON_ID, SEASON_ID, ZEPHYR_ID } from './fixture.ts';
 
 /**
  * Ouvrir et clôturer une saison (ADR 0014), contre chaque implémentation des
@@ -262,5 +263,53 @@ export function describeSeasonContract(name: string, harness: () => CommandHarne
       expect(await publishedMatchIds(organizationId)).not.toContain(draftId);
       expect(await seasonRatings(organizationId, SEASON_ID)).toEqual(frozen);
     });
+
+    it('une saison clôturée garde une récompense par personne, même après un autre recalcul', async () => {
+      const h = harness();
+      const { organizationId, actor } = await seedDominatedSeason(h);
+
+      await executeCommand(h.services, actor, closeSeason, { seasonId: SEASON_ID });
+      const atClosing = await h.seasonRewards(organizationId, SEASON_ID);
+      await executeCommand(h.services, actor, closeEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 1,
+      });
+
+      expect(atClosing).toEqual([
+        ['seasonChampion', ZEPHYR_ID],
+        ['mostGames', BRISE_ID],
+      ]);
+      expect(await h.seasonRewards(organizationId, SEASON_ID)).toEqual(atClosing);
+    });
+
+    it('une saison clôturée avant cette règle garde ses cumuls à chaque recalcul', async () => {
+      const h = harness();
+      const { organizationId, actor } = await seedDominatedSeason(h);
+      await h.closeSeasonWithoutRewardRules(organizationId, SEASON_ID);
+
+      await executeCommand(h.services, actor, closeEdition, {
+        editionId: OFF_SEASON_ID,
+        version: 1,
+      });
+
+      expect(await h.seasonRewards(organizationId, SEASON_ID)).toEqual([
+        ['seasonChampion', ZEPHYR_ID],
+        ['mostEventMvps', ZEPHYR_ID],
+      ]);
+    });
   });
+}
+
+/** Zéphyr, déjà MVP de soirée, finit premier ; Brise a assez de parties pour être classée. */
+async function seedDominatedSeason({ seed, addPublishedMatch }: CommandHarness): Promise<{
+  readonly organizationId: string;
+  readonly actor: Actor;
+}> {
+  const { organizationId, adminId } = await seed();
+  for (const playerId of [ZEPHYR_ID, BRISE_ID]) {
+    for (let game = 0; game < 5; game += 1) {
+      await addPublishedMatch(organizationId, LEAGUE_ID, playerId);
+    }
+  }
+  return { organizationId, actor: { userId: adminId, organizationId } };
 }

@@ -1,10 +1,11 @@
 import { useI18n } from '../../shared/i18n/i18n.tsx';
+import { profileCheck } from '../../shared/identity/profile-check.ts';
 import { cardTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { CardLink, SmallCard } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
-import { profileCheck, type EditionPageData } from './edition.ts';
+import type { EditionPageData } from './edition.ts';
 import { useEditionCardDetails, type EditionSeason } from './use-edition-card-details.ts';
 
 /**

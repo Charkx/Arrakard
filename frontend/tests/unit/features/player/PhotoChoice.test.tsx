@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandFailed } from '#src/data/admin-source.ts';
 import type { AuthSource, PhotoStatus } from '#src/data/auth-source.ts';
 import type { DataSource } from '#src/data/data-source.ts';
-import { aGalleryPlayer, aProfile, NOBODY, openSite } from '#support/render.tsx';
+import { aGalleryPlayer, aGallerySeason, aProfile, NOBODY, openSite } from '#support/render.tsx';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -89,9 +89,12 @@ describe('la photo que la connexion vient de copier', () => {
     let isCopied = false;
     openSite('/players', {
       gallery: {
-        seasonName: 'Saison 3',
         teamColors: [],
-        players: [aGalleryPlayer({ playerId: 'p-lanterne', nickname: 'Lanterne' })],
+        seasons: [
+          aGallerySeason({
+            players: [aGalleryPlayer({ playerId: 'p-lanterne', nickname: 'Lanterne' })],
+          }),
+        ],
       },
       auth: {
         ...NOBODY,

@@ -377,7 +377,7 @@ describe('le récap de la dernière publication', () => {
     expect(within(zone).getByText('Dernière édition · 21 novembre')).toBeDefined();
     expect(within(zone).getByText('Demacia')).toBeDefined();
     expect(zone.querySelector('.recap-summary')?.textContent.trim()).toBe(
-      'Finale gagnée 2–1 contre Targon. 3 joueurs changent de palier. 1 joueur reçoit sa première note de la saison.',
+      'Finale gagnée 2–1 contre Targon. 1 joueur reçoit sa première note de la saison.',
     );
     expect(zone.querySelector('.recap-mvp')?.textContent).toContain('LanterneJungle');
     expect(linksIn(zone)).toEqual([
@@ -385,6 +385,19 @@ describe('le récap de la dernière publication', () => {
       ['Lanterne', '/player/p-lanterne'],
       ['Hauban', '/player/p-hauban'],
     ]);
+  });
+
+  it('ne laisse pas deviner que des joueurs descendent', async () => {
+    const textWith = async (tierChangeCount: number) => {
+      // La base donne ce nombre : même là, l'accueil n'en dit rien.
+      openHome({ lastRecap: Object.assign(aHomeRecap({ newcomerCount: 1 }), { tierChangeCount }) });
+      const text = (await block()).textContent;
+      cleanup();
+      return text;
+    };
+
+    // Un joueur monte et deux descendent : la page est celle où il est seul à bouger.
+    expect(await textWith(3)).toBe(await textWith(1));
   });
 
   it('écrit l’année d’une publication qui n’est pas de cette année', async () => {
@@ -446,7 +459,6 @@ describe('le récap de la dernière publication', () => {
         final: null,
         eventMvp: null,
         eventMvpRole: null,
-        tierChangeCount: 0,
         risers: [],
       }),
     });
@@ -584,7 +596,7 @@ describe('les modules de l’accueil', () => {
     expect(records.getAllByRole('link')[0]?.getAttribute('href')).toBe('/player/p-1');
   });
 
-  it('nomme un roi des MVP archivé, sans lien vers sa page retirée', async () => {
+  it('nomme un MVP archivé, sans lien vers sa page retirée', async () => {
     openHome({
       mostEventMvps: { playerId: 'p-9', nickname: 'Vigie', archived: true, titles: 3 },
     });

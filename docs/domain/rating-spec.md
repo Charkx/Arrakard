@@ -215,7 +215,7 @@ Tri par note décroissante, puis départage dans cet ordre :
 Seuls figurent les joueurs non archivés ayant au moins **5 parties** dans la
 saison. Filtres possibles : rôle, division de l'équipe.
 
-La galerie reprend cet ordre dans chaque palier, sans le minimum de 5 parties ;
+La page Joueurs reprend cet ordre dans chaque saison, sans le minimum de 5 parties ;
 les joueurs archivés en restent exclus.
 
 **Différences assumées en v2** (le classement n'entre pas dans le golden

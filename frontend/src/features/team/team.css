@@ -1,35 +1,87 @@
 /* La page d'une équipe (maquette : `equipe-spi`). Jetons de la charte seulement (ADR 0041). */
+/* Comme dans la maquette : la couleur de l'équipe sur un fond neutre. Posée sur le violet du ciel,
+   elle changerait de teinte. */
+.tm-banner--colored .ak-sky {
+  --sky-middle: var(--surface);
+  --sky-end: color-mix(in srgb, var(--banner-color) 30%, var(--surface));
+}
+
 .tm-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-5);
-  margin-top: var(--space-5);
 }
 
 .tm-header > .ak-crest {
   --crest-size: 128px;
+  flex: none;
 }
 
 .tm-identity {
-  flex: 1 1 240px;
+  flex: 1;
   min-width: 0;
 }
 
 .tm-meta,
 .tm-note {
   margin: 0;
-  font: 500 13px / 20px var(--font-sans);
+  font: 500 15px / 22px var(--font-sans);
   color: var(--ink-2);
 }
 
+/* Le titre pendant la lecture, avant la bannière. */
 .tm-title {
   margin: var(--space-1) 0;
   font: 400 clamp(32px, 5vw, 40px) / 1 var(--font-display);
   letter-spacing: 1.5px;
   text-transform: uppercase;
+  color: var(--ink);
+}
+
+.tm-story,
+.tm-next {
+  max-width: 640px;
+  margin: var(--space-2) 0 0;
+  font-size: 18px;
+  line-height: 26px;
   overflow-wrap: anywhere;
   color: var(--ink);
+}
+
+.tm-next {
+  font: 600 15px / 22px var(--font-sans);
+  color: var(--positive);
+}
+
+.tm-banner .ak-key-figure-detail {
+  color: var(--ink-2);
+}
+
+.tm-starters {
+  margin-top: var(--space-6);
+}
+
+/* Une équipe peut avoir plus de cinq titulaires. */
+.tm-starters .ak-lineup {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 1200px) {
+  .tm-starters .ak-lineup {
+    gap: var(--space-4);
+  }
+
+  .tm-starters .ak-lineup:has(> :nth-child(5)) {
+    justify-content: space-between;
+  }
+
+  .tm-starters .ak-lineup .pch-host {
+    zoom: 1.3;
+  }
+
+  .tm-starters .ak-lineup > .ak-tile {
+    width: 191px;
+  }
 }
 
 .tm-editions {
@@ -126,24 +178,20 @@
 }
 
 @media (max-width: 599px) {
-  .tm-header > .ak-crest {
-    --crest-size: 80px;
-  }
-
-  .tm-identity {
-    flex-basis: 180px;
-  }
-
-  /* Trois chiffres courts : une seule ligne, comme la maquette. */
-  .tm-header .ak-key-figures {
-    width: 100%;
-    grid-template-columns: repeat(3, auto);
+  .tm-header {
+    align-items: flex-start;
     gap: var(--space-4);
-    justify-content: start;
   }
 
-  .tm-header .ak-key-figure:nth-child(3) {
-    padding-left: var(--space-4);
-    border-left: 1px solid var(--line);
+  .tm-header > .ak-crest {
+    --crest-size: 52px;
+  }
+}
+
+/* Les plus petits téléphones : la note passe à la ligne, un filet y serait seul. */
+@media (max-width: 374px) {
+  .tm-banner .ak-key-figure {
+    padding: 0 var(--space-4) 0 0;
+    border-left: 0;
   }
 }

@@ -1,7 +1,18 @@
 # 0074 — Les matchs se jouent en séries, et la ligue compte des séries
 
-- **Statut** : Accepté ; amende [0049](0049-corriger-et-supprimer-un-match.md) ; précise [0047](0047-la-finale-se-marque-a-la-saisie.md), [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md)
+- **Statut** : Accepté ; amende [0049](0049-corriger-et-supprimer-un-match.md) ; précise [0047](0047-la-finale-se-marque-a-la-saisie.md), [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md) ; complété le 2026-12-30 (le bilan et les confrontations en séries)
 - **Date** : 2026-12-29
+
+> **Complété le 2026-12-30** (#291) : ce que les conséquences laissaient « à trancher » l'est. Charly a
+> choisi que le **bilan d'une équipe et ses confrontations comptent des séries, sur toutes les
+> saisons**, phase finale comprise. La fiche de match compte donc des séries. Une série inachevée y est
+> montrée, sans être ni gagnée ni perdue. Les titres suivent toujours le vainqueur d'édition. Un forfait
+> reste hors du bilan et des confrontations ([ADR 0064](0064-match-annule-et-forfait.md)) ; il compte
+> dans le bilan de chaque ligue, qui vient du classement. La page d'équipe garde l'ancien compte jusqu'à
+> sa refonte.
+>
+> **Complément du 2026-12-30 (#291)** : la bannière de la page d'équipe compte maintenant des séries.
+> Sa liste de matchs garde l'ancien compte ; elle suivra avec le bas de la page.
 
 ## Contexte
 

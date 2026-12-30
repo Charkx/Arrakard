@@ -10,7 +10,12 @@ import {
 import { CommandFailed, type AdminSource } from '#src/data/admin-source.ts';
 import type { AuthSource, MyCard } from '#src/data/auth-source.ts';
 import type { AdminEdition } from '#src/features/admin/admin.ts';
-import { toMatches, type MatchPlayerRow, type StandingRow } from '#src/features/edition/edition.ts';
+import {
+  performancesOf,
+  toMatches,
+  type MatchPlayerRow,
+  type StandingRow,
+} from '#src/features/edition/edition.ts';
 import { NO_LOOK } from '#src/features/player/customization.ts';
 import type { BadgeWinView, PlayerProfile } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
@@ -26,11 +31,17 @@ import {
   anEntry,
   aProfile,
   aCommentatorSheet,
+  aSearchableEdition,
+  aGalleryPlayer,
+  aGallerySeason,
+  aSearchablePlayer,
+  aSearchableTeam,
   aSeasonCard,
   aStarter,
   aStep,
   aTeam,
   aTeamMatch,
+  aTeamPerformance,
   aPatchNote,
   aShift,
   NOBODY,
@@ -128,7 +139,42 @@ const MOUSSE = aProfile({
 });
 
 /** Absent cette saison, mais il a gagné des badges avant. */
+const VIGIE = aProfile({
+  playerId: 'p-vigie',
+  nickname: 'Vigie',
+  seasonId: null,
+  seasonName: null,
+  season: null,
+});
 const GOEMON = aProfile({ playerId: 'p-goemon', nickname: 'Goémon', season: null });
+
+/** Une saison passée inventée : sa note est celle que donne son calcul. */
+const aPastSeason = (
+  seasonId: string,
+  name: string,
+  record: { readonly games: number; readonly wins: number },
+  topChampions: readonly string[],
+) => {
+  const [kda, base] = [{ kills: 4, deaths: 3, assists: 8 }, LANTERNE.season];
+  if (base === null) throw new Error('Lanterne a une note cette saison.');
+  const breakdown = breakdownOf('JGL', record, kda);
+  const { games, wins } = record;
+  const rating = {
+    ...base,
+    ...breakdown.result,
+    tier: tierOf(breakdown.result.rating),
+    games,
+    wins,
+    losses: games - wins,
+    winrate: Math.round((wins / games) * 100),
+    kda: 4,
+    topChampions,
+    breakdown,
+  };
+  return { seasonId, name, rating };
+};
+const SEASON_2 = aPastSeason('s-2', 'Saison 2', { games: 16, wins: 11 }, ['Garen', 'Vi']);
+const SEASON_1 = aPastSeason('s-1', 'Saison 1', { games: 6, wins: 2 }, ['Garen']);
 
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */
 const aDemoCareer = ({ season }: PlayerProfile): Career => ({
@@ -212,7 +258,9 @@ const LANTERNE_MATCHES = [
     editionId: 'e-amical',
     editionName: 'Soirée amicale du grand large',
     editionDate: '2026-08-14',
-    seasonScope: 'offSeason',
+    seasonId: null,
+    editionType: 'inhouse',
+    team: 'Demacia',
     role: 'JGL',
     champion: 'Aurelion Sol',
     kills: 12,
@@ -224,7 +272,7 @@ const LANTERNE_MATCHES = [
     editionId: 'e-ancien',
     editionName: 'Ligue des Phares',
     editionDate: '2025-10-03',
-    seasonScope: 'closed',
+    seasonId: 's-2',
     matchday: 2,
     matchNumber: 11,
     role: 'TOP',
@@ -335,19 +383,16 @@ const AUTUMN_RECAPS = [
     risers: ['Écume', 'Misaine', 'Hauban', 'Boussole', 'Lanterne', 'Balise'].map((name, i) =>
       aDemoRiser(name, 79 - i, 88 - i * 2),
     ),
-    tierChangeCount: 5,
   }),
   aRecap({
     publicationId: 'r-automne-2',
     publishedAt: '2026-10-18T22:30:00.000Z',
     risers: [aDemoRiser('Balise', 70, 73)],
-    tierChangeCount: 0,
   }),
   aRecap({
     publicationId: 'r-automne-1',
     publishedAt: '2026-10-11T22:30:00.000Z',
     risers: [],
-    tierChangeCount: 0,
     newcomerCount: 2,
     newcomers: demoNewcomers(['Balise', 70], ['Grappin', 68]),
   }),
@@ -358,7 +403,6 @@ const FIRST_NIGHT_RECAP = aHomeRecap({
   publicationId: 'r-premiere',
   editionId: 'e-premiere',
   risers: [],
-  tierChangeCount: 0,
   newcomerCount: 24,
   newcomers: demoNewcomers(
     ['Hauban', 91],
@@ -701,17 +745,42 @@ const REGISTERED: readonly RegisteredPlayer[] = [
   },
 ];
 
-/** Le roster des Phares : quatre titulaires, dont un sans note, un remplaçant et un coach. */
+/** Le roster des Phares : cinq titulaires, dont un sans note ; un remplaçant et un coach en plus. */
 const TEAM_ROSTER = PLAYERS.slice(0, 5).map(({ playerId, nickname, role }, i) => {
   // Les notes du classement : l'allure des cartes dépend du palier.
   const rating = RATINGS[i] ?? 60;
   return {
     playerId,
     nickname,
-    status: i < 4 ? ('starter' as const) : ('sub' as const),
+    status: 'starter' as const,
     card: i === 3 ? null : { ...aSeasonCard({ playerId, rating, tier: tierOf(rating) }), role },
   };
 });
+
+/** Les matchs des Phares sur deux saisons, avec d'anciens joueurs dont une archivée. */
+const PHARES_MATCHES = (
+  [
+    [LEAGUE_MATCHES, 'e-2', 'Ligue des Marées', '2026-12-04', 's-3', 'Saison 3'],
+    [AUTUMN_MATCHES, 'e-automne', 'Ligue d’automne', '2026-10-09', 's-3', 'Saison 3'],
+    [FINISHED_LEAGUE_MATCHES, 'e-finie', 'Ligue de printemps', '2025-04-10', 's-2', 'Saison 2'],
+  ] as const
+).flatMap(([matches, editionId, editionName, editionDate, seasonId, seasonName]) =>
+  matches
+    .filter(({ teamA, teamB }) => [teamA, teamB].includes('PHA'))
+    .map((match) => ({
+      ...match,
+      ...{ editionId, editionName, editionDate, seasonId, seasonName },
+      matchId: `${editionId}-${match.matchId}`,
+      editionType: 'league_div2' as const,
+      won: match.winnerTeam === 'PHA',
+      performances: performancesOf(match).map((performance) =>
+        // Au printemps, un autre joueur tenait le milieu.
+        editionId === 'e-finie' && performance.nickname === 'Misaine'
+          ? { ...performance, playerId: 'p-Epave', nickname: 'Épave', champion: 'Orianna' }
+          : performance,
+      ),
+    })),
+);
 
 /** Les notes d'avant une note de patch inventée ; null : ce joueur n'en avait pas. */
 const RATINGS_BEFORE = [99, 82, 79, 78, 80, 73, null, 68, 72, 69] as const;
@@ -779,6 +848,7 @@ const aPastMatch = (matchNumber: number, won: boolean, isFinal = false) => ({
   editionId: 'e-finie',
   editionName: 'Ligue des Gardiens du Grand Large',
   editionDate: '2026-10-03',
+  editionType: 'league_div2' as const,
   won,
 });
 const PAST_MATCHES = [aPastMatch(1, false), aPastMatch(2, true), aPastMatch(3, true, true)];
@@ -824,6 +894,47 @@ const CARD_DETAILS: Readonly<Record<string, CardDetails>> = {
   'p-PHA-4': { champions: [] },
   'p-MAR-0': { champions: ['Gnar', 'Ornn', 'Sett'], title: 'regular' },
 };
+
+/** Des joueurs inventés de la page Joueurs, de cette note en descendant. */
+const galleryPlayers = (nicknames: readonly string[], best: number, games: number) =>
+  nicknames.map((nickname, i) => {
+    const rating = best - i;
+    const role = ROLES[i % ROLES.length] ?? 'TOP';
+    const teamTag = [null, 'PHA', 'MAR', 'VNT', 'GGL'][i % 5] ?? null;
+    const tier = tierOf(rating);
+    return aGalleryPlayer({ nickname, rating, tier, role, teamTag, games });
+  });
+
+/** Assez de joueurs cette saison pour en replier deux, et des absents depuis une ou deux saisons. */
+const GALLERY_SEASONS = [
+  aGallerySeason({
+    players: [
+      ...entries.map((entry) => aGalleryPlayer(entry)),
+      ...galleryPlayers(
+        ['Matelot', 'Embrun', 'Tribord', 'Artimon', 'Foc', 'Proue', 'Tangon', 'Grappin'],
+        78,
+        12,
+      ),
+      ...galleryPlayers(
+        ['Drisse', 'Corsaire', 'Écoutille', 'Balise', 'Noroît', 'Perroquet', 'Gréement', 'Vergue'],
+        68,
+        3,
+      ),
+    ],
+  }),
+  aGallerySeason({
+    seasonId: 's-2',
+    name: 'Saison 2',
+    closed: true,
+    players: galleryPlayers(['Sextant', 'Mousse'], 70, 9),
+  }),
+  aGallerySeason({
+    seasonId: 's-1',
+    name: 'Saison 1',
+    closed: true,
+    players: galleryPlayers(['Sirocco', 'Goéland'], 86, 24),
+  }),
+];
 
 /** Une photo inventée : deux formes et deux couleurs, dans l'adresse même, sans rien charger. */
 const aDemoPhoto = (sky: string, sea: string) =>
@@ -974,29 +1085,26 @@ const SITE = {
       },
       roster: [
         ...TEAM_ROSTER,
+        { playerId: 'p-Grappin', nickname: 'Grappin', status: 'sub', card: null },
         { playerId: 'p-coach', nickname: 'Amiral', status: 'coach', card: null },
       ],
-      matches: [
-        aTeamMatch({ mvp: 'Hauban' }),
-        aTeamMatch({
-          matchId: 'm-2',
-          matchNumber: 2,
-          matchday: 2,
-          teamA: 'Les Gardiens du Grand Large',
-          teamB: 'PHA',
-          winnerTeam: 'Les Gardiens du Grand Large',
-          won: false,
-        }),
-        aTeamMatch({ matchId: 'm-3', matchNumber: 3, isFinal: true, mvp: 'Misaine' }),
-      ],
-      teamColors: TEAM_COLORS,
+      matches: PHARES_MATCHES,
+      tiers: new Map(PLAYERS.map(({ playerId }, i) => [playerId, tierOf(RATINGS[i] ?? 60)])),
+      hiddenPlayerIds: new Set(['p-Balise']),
+      teamColors: LEAGUE_TEAMS,
     }),
     't-archivee': aTeam({
       tag: 'GGL',
       name: 'Les Gardiens du Grand Large',
       color: null,
       archived: true,
-      matches: [aTeamMatch({ teamA: 'GGL', won: false, inActiveSeason: false })],
+      matches: [
+        aTeamMatch({
+          teamA: 'GGL',
+          won: false,
+          performances: [aTeamPerformance('Récif', { team: 'GGL', result: 'loss' })],
+        }),
+      ],
     }),
     't-vide': aTeam({ tag: 'NEU', name: 'Neuve', color: null, divisions: [] }),
   },
@@ -1023,6 +1131,8 @@ const SITE = {
   seasonCardDetails: {
     's-3/p-PHA-0': { champions: ['Ornn', 'Garen', 'Gnar'], badges: ON_CARD },
     's-3/p-lanterne': { champions: ['Thresh', 'Leona'], badges: ON_CARD },
+    's-2/Sextant': { champions: ['Ahri', 'Syndra'], badges: ON_CARD.slice(1) },
+    's-1/Sirocco': { champions: ['Thresh', 'Leona', 'Lulu'], badges: ON_CARD },
   },
   reviews: {
     's-3/p-lanterne': {
@@ -1032,10 +1142,26 @@ const SITE = {
       eventMvpTitles: 1,
     },
   },
-  gallery: {
-    seasonName: 'Saison 3',
-    players: entries.map((e) => ({ ...e, aliases: [] })),
-    teamColors: LEAGUE_TEAMS,
+  gallery: { seasons: GALLERY_SEASONS, teamColors: LEAGUE_TEAMS },
+  // Les joueurs de la saison, Matelot, et un absent depuis la saison 1.
+  quickSearch: {
+    players: [
+      ...entries.map((e) => aSearchablePlayer({ ...e, seasonName: 'Saison 3' })),
+      aSearchablePlayer({ playerId: 'p-matelot', nickname: 'Matelot', role: 'JGL', rating: 78 }),
+      aSearchablePlayer({
+        playerId: 'p-vigie',
+        nickname: 'Vigie',
+        role: 'JGL',
+        rating: 86,
+        tier: 'gold',
+        seasonName: 'Saison 1',
+      }),
+    ],
+    teams: LEAGUE_TEAMS.map(({ id, ...team }) => aSearchableTeam({ ...team, teamId: id })),
+    editions: [
+      aSearchableEdition({ editionId: 'e-2', name: 'Ligue des Marées', date: '2026-12-04' }),
+      aSearchableEdition({ editionId: 'e-1' }),
+    ],
   },
   listedEditions: [
     aListedEdition({
@@ -1120,6 +1246,14 @@ const SITE = {
     'p-lanterne': {
       profile: LANTERNE,
       matches: LANTERNE_MATCHES,
+      seasons: [
+        ...(LANTERNE.season
+          ? [{ seasonId: 's-3', name: 'Saison 3', rating: LANTERNE.season }]
+          : []),
+        SEASON_2,
+        SEASON_1,
+      ],
+      teams: TEAM_COLORS,
       timeline: TIMELINE,
       badges: BADGES,
     },
@@ -1146,7 +1280,7 @@ const SITE = {
     },
     'p-goemon': {
       profile: GOEMON,
-      matches: LANTERNE_MATCHES.filter((match) => match.seasonScope !== 'active'),
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonId !== 's-3'),
       customization: {
         look: NO_LOOK,
         chosenBadges: ['champion', 'lan'],
@@ -1170,8 +1304,10 @@ const SITE = {
     },
     // Ce que montre un profil entre deux saisons.
     'p-vigie': {
-      profile: aProfile({ playerId: 'p-vigie', nickname: 'Vigie', seasonName: null, season: null }),
-      matches: LANTERNE_MATCHES.filter((match) => match.seasonScope !== 'active'),
+      profile: VIGIE,
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonId !== 's-3'),
+      seasons: [SEASON_2],
+      teams: TEAM_COLORS,
     },
   },
   editions: {
@@ -1410,7 +1546,13 @@ const SITE = {
 } satisfies SiteData;
 
 const { editions: EDITIONS } = SITE;
-const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne');
+/** Ses parties d'avant novembre sont de la saison 2. */
+const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne').map((series) => ({
+  ...series,
+  games: series.games.map((game) =>
+    game.seasonId !== null && game.editionDate < '2026-11-01' ? { ...game, seasonId: 's-2' } : game,
+  ),
+}));
 export const DEMO_SITE: SiteData = {
   ...SITE,
   histories: {
@@ -1461,7 +1603,6 @@ const HOME_INHOUSE = aHeader({
 /** Le dernier récap : six joueurs montent, l'accueil en montre cinq. */
 const HOME_RECAP = aHomeRecap({
   eventMvp: { playerId: 'p-lanterne', nickname: 'Lanterne' },
-  tierChangeCount: 9,
   newcomerCount: 1,
   newcomers: demoNewcomers(['Grappin', 68]),
   risers: (
@@ -1553,7 +1694,6 @@ export const DEMO_HOMES: Readonly<Record<string, HomeData>> = {
       final: null,
       eventMvp: null,
       eventMvpRole: null,
-      tierChangeCount: 1,
       newcomerCount: 0,
       newcomers: [],
       risers: HOME_RECAP.risers.slice(0, 2),

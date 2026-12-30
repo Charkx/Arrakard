@@ -17,7 +17,7 @@ Les identifiants renvoient aux [cas d'usage](use-cases.md).
 **Pour les joueurs**
 
 - **Le récap**, cœur du site : après chaque publication de résultats, qui
-  monte, les nouveaux, combien changent de palier, le MVP, les badges gagnés
+  monte, les nouveaux, le MVP, les badges gagnés
   (V11). Un lien à poster sur Discord (S3). L'accueil montre la dernière édition et la
   prochaine (V7) ; le joueur connecté retrouve sa carte depuis la barre du haut
   (J5).
@@ -25,8 +25,8 @@ Les identifiants renvoient aux [cas d'usage](use-cases.md).
   carte après chaque édition, on lit pourquoi sa note a bougé, et ce qui
   manque pour le palier suivant (V3, V10).
 - **La saison comme un album** : à la clôture, les cartes sont figées et les
-  récompenses calculées (champion, meilleure progression, révélation, roi des MVP,
-  meilleur duo).
+  récompenses calculées (champion, meilleure progression, révélation ou fidélité,
+  MVP, meilleur duo), une seule par personne.
   Chacun reçoit son bilan à partager (V8, V12).
 
 **Pour la note**

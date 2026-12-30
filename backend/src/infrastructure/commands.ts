@@ -500,9 +500,10 @@ function postgresSeasons(tx: TransactionSql): SeasonRepository {
       if (!season) throw new Error(`Saison ${name} : écriture impossible.`);
       return season.id;
     },
-    async close(organizationId, seasonId, endDate, closedAt) {
+    async close(organizationId, seasonId, { endDate, closedAt, rewardRules }) {
       await tx`
-        update seasons set status = 'closed', end_date = ${endDate}, closed_at = ${closedAt}
+        update seasons set status = 'closed', end_date = ${endDate}, closed_at = ${closedAt},
+          reward_rules = ${rewardRules}
         where organization_id = ${organizationId} and id = ${seasonId}`;
     },
     async planEnd(organizationId, seasonId, plannedEndDate) {

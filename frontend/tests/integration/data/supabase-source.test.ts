@@ -105,15 +105,31 @@ describe('lire l’accueil dans la base locale', () => {
   });
 });
 
+describe('lire le record de MVP dans la base locale', () => {
+  it('compte tous les titres de la saison, avec les droits d’un visiteur', async () => {
+    const titles = Map.groupBy(
+      rows.editions.filter((e) => e.season_id === activeSeason?.id && e.event_mvp_player_id),
+      (e) => e.event_mvp_player_id,
+    );
+
+    const { mostEventMvps } = await supabaseSource().loadHome();
+
+    expect(titles.size).toBeGreaterThan(0);
+    expect(mostEventMvps?.titles).toBe(Math.max(...[...titles.values()].map((e) => e.length)));
+    expect([...titles.keys()]).toContain(mostEventMvps?.playerId);
+  });
+});
+
 describe('lire la galerie dans la base locale', () => {
-  it('donne les mêmes joueurs que le classement, chacun avec ses alias', async () => {
+  it('donne les joueurs du classement dans la saison en cours, chacun avec ses alias', async () => {
     const source = supabaseSource();
     const { entries } = await source.loadLeaderboard();
 
-    const { seasonName, players } = await source.loadGallery();
+    const { seasons } = await source.loadGallery();
 
-    expect(seasonName).toBe(activeSeason?.name);
-    expect(players.map((p) => p.playerId).sort()).toEqual(entries.map((e) => e.playerId).sort());
+    const players = seasons.find((s) => s.seasonId === activeSeason?.id)?.players ?? [];
+    const present = entries.filter((e) => !e.archived);
+    expect(players.map((p) => p.playerId).sort()).toEqual(present.map((e) => e.playerId).sort());
     const lanterne = players.find((p) => p.nickname === 'Lanterne');
     const expected = rows.player_aliases
       .filter((a) => a.player_id === lanterne?.playerId)
@@ -122,10 +138,26 @@ describe('lire la galerie dans la base locale', () => {
     expect([...(lanterne?.aliases ?? [])].sort()).toEqual(expected.sort());
   });
 
-  it('marque le joueur archivé, que la page écarte', async () => {
-    const { players } = await supabaseSource().loadGallery();
+  it('donne chaque joueur une seule fois, sans l’archivé', async () => {
+    const { seasons } = await supabaseSource().loadGallery();
 
-    expect(players.find((p) => p.nickname === 'Épave')?.archived).toBe(true);
+    const all = seasons.flatMap(({ players }) => players);
+    expect(new Set(all.map((p) => p.playerId)).size).toBe(all.length);
+    expect(all.map((p) => p.nickname)).not.toContain('Épave');
+  });
+});
+
+describe('lire ce que trouve la recherche rapide dans la base locale', () => {
+  it('donne une fois chaque joueur noté, sauf l’archivé, avec les équipes et les éditions', async () => {
+    const { players, teams, editions } = await supabaseSource().loadQuickSearch();
+
+    const archived = rows.players.filter((p) => p.archived).map((p) => p.id);
+    const rated = new Set(projections.seasonRatings.map((r) => r.playerId));
+    expect(players.map((p) => p.playerId).sort()).toEqual(
+      [...rated].filter((id) => !archived.includes(id)).sort(),
+    );
+    expect(teams.map((t) => t.tag).sort()).toEqual(rows.teams.map((t) => t.tag).sort());
+    expect(editions.map((e) => e.name).sort()).toEqual(rows.editions.map((e) => e.name).sort());
   });
 });
 
@@ -192,7 +224,23 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     // Ceux de la saison active sont ceux que compte sa note.
     const { season } = page.profile;
     if (!season) throw new Error('Lanterne a joué la saison active.');
-    expect(page.matches.filter((m) => m.seasonScope === 'active')).toHaveLength(season.games);
+    expect(page.matches.filter((m) => m.seasonId === page.profile.seasonId)).toHaveLength(
+      season.games,
+    );
+  });
+
+  it('donne chacune de ses saisons, avec la note que calcule le domaine', async () => {
+    const lanterneId = rows.players.find((p) => p.nickname === 'Lanterne')?.id ?? '';
+    const expected = projections.seasonRatings.filter((r) => r.playerId === lanterneId);
+
+    const { profile, seasons } = asPage(await supabaseSource().loadPlayer(lanterneId));
+
+    expect(expected.length).toBeGreaterThan(1);
+    expect(new Map(seasons.map((s) => [s.seasonId, s.rating.rating]))).toEqual(
+      new Map(expected.map((r) => [r.seasonId, r.rating.rating])),
+    );
+    // La saison en cours se lit aussi par la vue du profil : les deux disent la même chose.
+    expect(seasons[0]).toMatchObject({ seasonId: profile.seasonId, rating: profile.season });
   });
 
   it('donne son parcours, tous matchs publiés compris, et son seul compte principal', async () => {
@@ -485,18 +533,16 @@ describe('lire un récap dans la base locale', () => {
     expect(expected.length).toBeGreaterThan(1);
     expect(edition?.recaps[0]?.eventMvp?.nickname).toBe('Boussole');
     expect(
-      edition?.recaps.map(({ publicationId, winnerTeam, tierChangeCount, risers, newcomers }) => ({
+      edition?.recaps.map(({ publicationId, winnerTeam, risers, newcomers }) => ({
         publicationId,
         winnerTeam,
-        tierChangeCount,
         risers: risers.map(({ nickname: _nickname, ...riser }) => riser),
         newcomers: newcomers.map(({ nickname: _nickname, ...newcomer }) => newcomer),
       })),
     ).toEqual(
-      expected.map(({ publicationId, winnerTeam, tierChangeCount, risers, newcomers }) => ({
+      expected.map(({ publicationId, winnerTeam, risers, newcomers }) => ({
         publicationId,
         winnerTeam,
-        tierChangeCount,
         risers,
         newcomers,
       })),

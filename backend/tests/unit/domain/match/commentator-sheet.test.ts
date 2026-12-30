@@ -189,6 +189,7 @@ describe('les confrontations d’une fiche de match', () => {
       editionId: 'ligue',
       editionName: 'Ligue',
       editionDate: '2026-12-01',
+      editionType: 'league_div1' as const,
     };
     const loser = { ...NO_TEAM, matches: [{ ...match, won: false }] };
     const winner = { ...NO_TEAM, matches: [{ ...match, won: true }] };

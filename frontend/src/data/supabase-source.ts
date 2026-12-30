@@ -2,11 +2,11 @@ import { PostgrestClient } from '@supabase/postgrest-js';
 import type { DataSource } from './data-source.ts';
 import { loadLiveStatus } from './live-status.ts';
 import { supabaseConfig } from './supabase-config.ts';
+import { loadGallery } from './supabase/gallery.ts';
 import { loadHome } from './supabase/home.ts';
 import {
   loadAlbum,
   loadSeasonCardDetails,
-  loadGallery,
   loadLeaderboard,
   loadSeasonReview,
 } from './supabase/season.ts';
@@ -17,6 +17,7 @@ import { loadEdition, loadEditions, loadRegistrations } from './supabase/edition
 import { loadTeam } from './supabase/team.ts';
 import { loadTeamLogos } from './supabase/team-logos.ts';
 import { loadCommentatorSheet } from './supabase/commentator-sheet.ts';
+import { loadQuickSearch } from './supabase/quick-search.ts';
 import { loadRecapEdition } from './supabase/recap.ts';
 import { loadFormulaNumber, loadPatchNotes } from './supabase/patch-notes.ts';
 
@@ -33,6 +34,7 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
     loadLiveStatus: () => loadLiveStatus(config),
     loadLeaderboard: () => loadLeaderboard(client, organizationSlug),
     loadGallery: () => loadGallery(client, organizationSlug),
+    loadQuickSearch: () => loadQuickSearch(client, organizationSlug),
     loadAlbum: (seasonId) => loadAlbum(client, organizationSlug, seasonId),
     loadSeasonCardDetails: (seasonId, playerIds) =>
       loadSeasonCardDetails(client, seasonId, playerIds),
