@@ -336,7 +336,7 @@ describe('lire les couleurs des équipes', () => {
   });
 });
 
-describe('lire les équipes du classement et de la galerie', () => {
+describe('lire les équipes du classement', () => {
   const active = { seasons: [{ id: 's-1', name: 'Saison 3', planned_end_date: null }] };
   const teams = [
     { id: 't-1', tag: 'PHA', name: 'Phares', color: null, divisions: [], archived_at: null },
@@ -349,22 +349,24 @@ describe('lire les équipes du classement et de la galerie', () => {
     divisions: [],
     archived: false,
   };
-  const pages = [['le classement', () => supabaseSource().loadLeaderboard()]] as const;
 
-  it.each(pages)('%s : les équipes sont lues, pour mener à leur page', async (_page, load) => {
+  it('sont lues, pour mener à leur page', async () => {
     serveEdition({}, { ...active, teams });
 
-    expect(await load()).toMatchObject({ seasonName: 'Saison 3', teamColors: [phares] });
+    expect(await supabaseSource().loadLeaderboard()).toMatchObject({
+      seasonName: 'Saison 3',
+      teamColors: [phares],
+    });
   });
 
-  it.each(pages)(
-    '%s : la page reste entière si les équipes ne se lisent pas',
-    async (_page, load) => {
-      serveEdition({}, { ...active, teams: 'fails' });
+  it('manquent sans vider la page si elles ne se lisent pas', async () => {
+    serveEdition({}, { ...active, teams: 'fails' });
 
-      expect(await load()).toMatchObject({ seasonName: 'Saison 3', teamColors: [] });
-    },
-  );
+    expect(await supabaseSource().loadLeaderboard()).toMatchObject({
+      seasonName: 'Saison 3',
+      teamColors: [],
+    });
+  });
 });
 
 describe('lire le barème d’une édition', () => {
@@ -1597,6 +1599,42 @@ describe('lire les champions d’une saison pour les cartes de l’album', () =>
 
   it('échoue si les matchs ne se lisent pas : l’album s’en passe', async () => {
     await expect(read('fails').details).rejects.toMatchObject({ code: 'PGRST205' });
+  });
+
+  /** L'API ne rend jamais plus de 1 000 lignes à la fois ; ici, la 1 001e est à `p-2`. */
+  const readLong = (view: 'player_matches_view' | 'player_badges_view', rows: readonly Row[]) => {
+    const asked = new Map<string, URLSearchParams>();
+    vi.stubGlobal('fetch', (input: string | URL) => {
+      const { pathname, searchParams } = new URL(input);
+      const name = pathname.split('/').at(-1) ?? '';
+      asked.set(name, searchParams);
+      const from = Number(searchParams.get('offset') ?? 0);
+      return Promise.resolve(Response.json(name === view ? rows.slice(from, from + 1000) : []));
+    });
+    return { asked, details: supabaseSource().loadSeasonCardDetails('s-2', ['p-1', 'p-2']) };
+  };
+
+  it('lit les matchs au-delà des 1 000 premières lignes', async () => {
+    const { asked, details } = readLong('player_matches_view', [
+      ...Array.from({ length: 1000 }, () => played('p-1', 'Ornn')),
+      played('p-2', 'Lux'),
+    ]);
+
+    expect((await details).get('p-2')?.champions).toEqual(['Lux']);
+    // Sans ordre fixe, une ligne pourrait être sur deux pages, et une autre sur aucune.
+    expect(asked.get('player_matches_view')?.get('order')).toBe('match_id.asc,player_id.asc');
+  });
+
+  it('lit les badges au-delà des 1 000 premières lignes', async () => {
+    const { asked, details } = readLong('player_badges_view', [
+      ...Array.from({ length: 1000 }, () => aBadgeRow('lan', 's-2')),
+      aBadgeRow('champion', 's-2', 1, 'p-2'),
+    ]);
+
+    expect((await details).get('p-2')?.badges).toEqual([{ kind: 'champion', count: 1 }]);
+    expect(asked.get('player_badges_view')?.get('order')).toBe(
+      'player_id.asc,kind.asc,edition_id.asc',
+    );
   });
 
   it('lit d’un coup les badges de tous ces joueurs, et rend à chacun les siens', async () => {

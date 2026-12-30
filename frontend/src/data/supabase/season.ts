@@ -3,7 +3,7 @@ import type { AlbumData, AlbumSeason, PlayerSeasonReview } from '../../features/
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import type { LeaderboardData } from '../../features/leaderboard/leaderboard.ts';
 import type { SeasonCardDetails } from '../../shared/components/PlayerCard.tsx';
-import { organizationId } from './common/api.ts';
+import { allRows, organizationId } from './common/api.ts';
 import { loadBadgeWinsOf } from './common/badges.ts';
 import { findActiveSeason, loadSeasons, type SeasonRow } from './common/seasons.ts';
 import { loadEntries } from './common/leaderboard.ts';
@@ -77,21 +77,26 @@ export async function loadSeasonCardDetails(
 ): Promise<ReadonlyMap<string, SeasonCardDetails>> {
   if (playerIds.length === 0) return new Map();
   const [played, badges] = await Promise.all([
-    client
-      .from('player_matches_view')
-      .select('player_id, champion, result, kills, deaths, assists')
-      .eq('season_id', seasonId)
-      .in('player_id', playerIds)
-      .overrideTypes<
-        (Pick<PlayerMatchViewRow, 'champion' | 'result' | 'kills' | 'deaths' | 'assists'> & {
-          player_id: string;
-        })[],
-        { merge: false }
-      >(),
+    // Un lot de cartes peut avoir plus de parties que l'API n'en rend à la fois.
+    allRows((from, to) =>
+      client
+        .from('player_matches_view')
+        .select('player_id, champion, result, kills, deaths, assists')
+        .eq('season_id', seasonId)
+        .in('player_id', playerIds)
+        .order('match_id')
+        .order('player_id')
+        .range(from, to)
+        .overrideTypes<
+          (Pick<PlayerMatchViewRow, 'champion' | 'result' | 'kills' | 'deaths' | 'assists'> & {
+            player_id: string;
+          })[],
+          { merge: false }
+        >(),
+    ),
     loadBadgeWinsOf(client, playerIds),
   ]);
-  if (played.error) throw played.error;
-  const rows = played.data.map((row) => ({ ...row, champion: championName(row.champion) }));
+  const rows = played.map((row) => ({ ...row, champion: championName(row.champion) }));
   const byPlayer = Map.groupBy(rows, (row) => row.player_id);
   return new Map(
     playerIds.map((id) => {
