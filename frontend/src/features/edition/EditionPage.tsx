@@ -293,7 +293,8 @@ function Results({
       ))}
       <Pair>
         {teamTable || kdas}
-        {recap}
+        {/* Sans récap, les meilleurs KDA prennent sa place. */}
+        {recap || (teamTable && kdas)}
       </Pair>
       <Section {...history} />
       <Points data={data} />

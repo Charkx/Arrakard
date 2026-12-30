@@ -1454,17 +1454,18 @@ describe('ce que l’événement a donné', () => {
     expect(bracket.getAllByText('(vainqueur)')).toHaveLength(4);
   });
 
-  it('nomme les joueurs aux meilleurs KDA', async () => {
+  it('nomme les quatre meilleurs KDA', async () => {
     openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1)) });
 
-    await history();
-    // Une In House en cours a déjà ses équipes du soir : les KDA cèdent la place.
-    expect(screen.queryByRole('list', { name: 'Les meilleurs KDA' })).toBeNull();
-    cleanup();
-
-    openEdition({ type: 'tournament' }, { matches: toMatches(aFullMatch(1)) });
     const list = within(await screen.findByRole('list', { name: 'Les meilleurs KDA' }));
     expect(list.getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('ne montre pas les meilleurs KDA d’une In House qui a son récap, à côté de ses équipes', async () => {
+    openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1)), recaps: [aRecap()] });
+
+    expect(await screen.findByRole('table', { name: 'Équipes du soir' })).toBeDefined();
+    expect(screen.queryByRole('list', { name: 'Les meilleurs KDA' })).toBeNull();
   });
 
   it('mène à l’événement d’avant et à celui d’après', async () => {

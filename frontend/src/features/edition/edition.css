@@ -159,9 +159,6 @@
 }
 
 .ev-lineup h2 {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
   margin: 0 0 var(--space-3);
   font: 700 18px / 26px var(--font-sans);
   color: var(--ink);
@@ -169,7 +166,9 @@
 
 .ev-lineup h2 .ak-crest {
   --crest-size: 40px;
+  display: inline-grid;
   margin-right: var(--space-3);
+  vertical-align: middle;
 }
 
 .ev-lineup-cards {
@@ -216,6 +215,8 @@
   letter-spacing: 0.08em;
   color: var(--on-gold);
   transform: translateX(-50%);
+  /* La carte dessous est un lien. */
+  pointer-events: none;
 }
 
 .ev-mvp .ak-module-title {
@@ -318,6 +319,15 @@
   line-height: 20px;
   overflow-wrap: anywhere;
   color: var(--ink-2);
+}
+
+.ev-highlight-who .ak-avatar {
+  --avatar-size: 38px;
+}
+
+/* Plus gros, le rôle toucherait les initiales. */
+.ev-highlight-who .ak-face-role {
+  width: 16px;
 }
 
 .ev-highlight-who a {
@@ -957,6 +967,15 @@
 
   .ev-team {
     display: block;
+  }
+
+  /* Cinq joueurs sur une ligne. */
+  .ev-faces {
+    gap: 2px;
+  }
+
+  .ev-faces .ak-avatar {
+    --avatar-size: 24px;
   }
 
   .ev-team-table th,
