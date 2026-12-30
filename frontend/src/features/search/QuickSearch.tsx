@@ -14,6 +14,7 @@ import { todayInParis } from '../../shared/today.ts';
 import {
   quickSearch,
   type QuickSearchData,
+  type QuickSearchResults,
   type SearchableEdition,
   type SearchablePlayer,
   type SearchableTeam,
@@ -62,6 +63,7 @@ export function QuickSearch() {
 function SearchWindow({ onClose }: { readonly onClose: () => void }) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const loaded = useLoaded(loadQuickSearch, null);
   const [query, setQuery] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -81,9 +83,17 @@ function SearchWindow({ onClose }: { readonly onClose: () => void }) {
   // Échap ne ferme qu'elle, pas ce qui est ouvert dessous dans la page.
   useEscape(true, close);
 
+  // Vers une autre page, la fenêtre disparaît et le clavier repart du nouveau contenu (App). Vers
+  // la page déjà ouverte, rien ne le reprendrait : le bouton le retrouve.
+  const closeIfHere = (page: string) => {
+    if (page === pathname) close();
+  };
+
   const openFirst = () => {
     const first = found && firstPage(found);
-    if (first != null) void navigate(first);
+    if (first == null) return;
+    closeIfHere(first);
+    void navigate(first);
   };
 
   return (
@@ -131,7 +141,7 @@ function SearchWindow({ onClose }: { readonly onClose: () => void }) {
           quiet
           part
         >
-          {found && <Results found={found} hasQuery={query.trim() !== ''} />}
+          {found && <Results found={found} hasQuery={query.trim() !== ''} onChoose={closeIfHere} />}
         </LoadArea>
       </div>
     </dialog>
@@ -143,43 +153,54 @@ const teamPage = (team: SearchableTeam) => `/team/${team.teamId}`;
 const editionPage = (edition: SearchableEdition) => `/event/${edition.editionId}`;
 
 /** La page du premier résultat, celle qu'ouvre Entrée ; null sans résultat. */
-const firstPage = ({ players, teams, editions }: QuickSearchData): string | null =>
-  [...players.map(playerPage), ...teams.map(teamPage), ...editions.map(editionPage)][0] ?? null;
+const firstPage = ({ players, teams, editions }: QuickSearchResults): string | null =>
+  [
+    ...players.shown.map(playerPage),
+    ...teams.shown.map(teamPage),
+    ...editions.shown.map(editionPage),
+  ][0] ?? null;
 
 function Results({
   found: { players, teams, editions },
   hasQuery,
+  onChoose,
 }: {
-  readonly found: QuickSearchData;
+  readonly found: QuickSearchResults;
   readonly hasQuery: boolean;
+  readonly onChoose: (page: string) => void;
 }) {
   const { t } = useI18n();
   const form = usePluralForm();
-  const count = players.length + teams.length + editions.length;
+  const kinds = [players, teams, editions];
+  const shown = kinds.reduce((sum, kind) => sum + kind.shown.length, 0);
+  const total = kinds.reduce((sum, kind) => sum + kind.hiddenCount, shown);
   const dateText = useDateText(todayInParis());
 
   return (
     <>
       {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà affichée. */}
-      <p role="status" className={count > 0 ? 'sr-only' : 'search-message'}>
-        {count > 0
-          ? t(`search.count.${form(count)}`, { n: count })
-          : t(hasQuery ? 'search.none' : 'search.hint')}
+      <p role="status" className={total > 0 ? 'sr-only' : 'search-message'}>
+        {total === 0
+          ? t(hasQuery ? 'search.none' : 'search.hint')
+          : total > shown
+            ? t('search.count.partial', { n: total, shown })
+            : t(`search.count.${form(total)}`, { n: total })}
       </p>
-      <Kind title={t('search.players')}>
-        {players.map((player) => (
+      <Kind title={t('search.players')} hiddenCount={players.hiddenCount}>
+        {players.shown.map((player) => (
           <Result
             key={player.playerId}
             to={playerPage(player)}
             picture={<PlayerAvatar {...player} />}
             name={player.nickname}
+            onChoose={onChoose}
             detail={`${t(`lb.role.${player.role}`)} · ${player.seasonName}`}
             rating={player.rating}
           />
         ))}
       </Kind>
-      <Kind title={t('search.teams')}>
-        {teams.map((team) => (
+      <Kind title={t('search.teams')} hiddenCount={teams.hiddenCount}>
+        {teams.shown.map((team) => (
           <Result
             key={team.teamId}
             to={teamPage(team)}
@@ -187,15 +208,17 @@ function Results({
               <TeamCrest teamTag={team.tag} color={team.color ?? undefined} teamId={team.teamId} />
             }
             name={team.name}
+            onChoose={onChoose}
           />
         ))}
       </Kind>
-      <Kind title={t('search.editions')}>
-        {editions.map((edition) => (
+      <Kind title={t('search.editions')} hiddenCount={editions.hiddenCount}>
+        {editions.shown.map((edition) => (
           <Result
             key={edition.editionId}
             to={editionPage(edition)}
             name={edition.name}
+            onChoose={onChoose}
             detail={dateText(edition.date, { day: 'numeric', month: 'long', year: 'numeric' })}
           />
         ))}
@@ -207,16 +230,23 @@ function Results({
 /** Les résultats d'une sorte, sous leur titre. */
 function Kind({
   title,
+  hiddenCount,
   children,
 }: {
   readonly title: string;
+  readonly hiddenCount: number;
   readonly children: readonly ReactNode[];
 }) {
+  const { t } = useI18n();
+  const form = usePluralForm();
   if (children.length === 0) return null;
   return (
     <section>
       <ModuleTitle level={2}>{title}</ModuleTitle>
       <ul className="search-results">{children}</ul>
+      {hiddenCount > 0 && (
+        <p className="search-more">{t(`search.more.${form(hiddenCount)}`, { n: hiddenCount })}</p>
+      )}
     </section>
   );
 }
@@ -227,16 +257,24 @@ function Result({
   name,
   detail,
   rating,
+  onChoose,
 }: {
   readonly to: string;
   readonly picture?: ReactNode;
   readonly name: string;
   readonly detail?: string;
   readonly rating?: number;
+  readonly onChoose: (page: string) => void;
 }) {
   return (
     <li>
-      <Link to={to} className="search-result">
+      <Link
+        to={to}
+        className="search-result"
+        onClick={() => {
+          onChoose(to);
+        }}
+      >
         {/* L'image répète le nom et le rôle : un lecteur d'écran l'ignore. */}
         {picture !== undefined && <span aria-hidden="true">{picture}</span>}
         <span className="search-result-text">

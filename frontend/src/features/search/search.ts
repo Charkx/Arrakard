@@ -1,4 +1,10 @@
-import { compareNames, normalizeAlias, type Role, type Tier } from '@arrakis/backend/domain';
+import {
+  compareNames,
+  matchesSearch,
+  searchKey,
+  type Role,
+  type Tier,
+} from '@arrakis/backend/domain';
 
 /** Un joueur que la recherche rapide peut trouver, tel que l'a laissé sa dernière saison. */
 export interface SearchablePlayer {
@@ -34,49 +40,61 @@ export interface QuickSearchData {
   readonly editions: readonly SearchableEdition[];
 }
 
+/** Les résultats d'une sorte : les premiers, et le nombre de ceux qui ne se montrent pas. */
+export interface Found<T> {
+  readonly shown: readonly T[];
+  readonly hiddenCount: number;
+}
+
+export interface QuickSearchResults {
+  readonly players: Found<SearchablePlayer>;
+  readonly teams: Found<SearchableTeam>;
+  readonly editions: Found<SearchableEdition>;
+}
+
+const NOTHING: Found<never> = { shown: [], hiddenCount: 0 };
+
 /** Au-delà, mieux vaut taper une lettre de plus. */
 const RESULTS_PER_KIND = 6;
 
 /** Ce qui porte ce texte dans un de ses noms (glossaire : « Recherche rapide »). */
-export function quickSearch(data: QuickSearchData, query: string): QuickSearchData {
-  const wanted = normalizeAlias(query);
-  if (wanted === '') return { players: [], teams: [], editions: [] };
+export function quickSearch(data: QuickSearchData, query: string): QuickSearchResults {
+  const wanted = searchKey(query);
+  if (wanted === '') return { players: NOTHING, teams: NOTHING, editions: NOTHING };
 
-  /** Ceux dont un nom porte le texte : d'abord ceux dont le nom affiché commence par lui. */
+  /** 1 si le nom affiché commence par le texte : il passe devant ceux qui le portent ailleurs. */
+  const starts = (name: string) => Number(searchKey(name).startsWith(wanted));
   const find = <T>(
     items: readonly T[],
-    shownName: (item: T) => string,
-    otherNames: (item: T) => readonly string[],
+    namesOf: (item: T) => readonly string[],
+    rankOf: (item: T) => number,
     compare: (a: T, b: T) => number,
-  ): readonly T[] => {
-    const starts = (item: T) => Number(normalizeAlias(shownName(item)).startsWith(wanted));
-    return items
-      .filter((item) =>
-        [shownName(item), ...otherNames(item)].some((name) =>
-          normalizeAlias(name).includes(wanted),
-        ),
-      )
-      .toSorted((a, b) => starts(b) - starts(a) || compare(a, b))
-      .slice(0, RESULTS_PER_KIND);
+  ): Found<T> => {
+    const all = items
+      .filter((item) => matchesSearch(query, namesOf(item)))
+      .toSorted((a, b) => rankOf(b) - rankOf(a) || compare(a, b));
+    const shown = all.slice(0, RESULTS_PER_KIND);
+    return { shown, hiddenCount: all.length - shown.length };
   };
 
   return {
     players: find(
       data.players,
-      (player) => player.nickname,
-      (player) => player.aliases,
+      ({ nickname, aliases }) => [nickname, ...aliases],
+      ({ nickname }) => starts(nickname),
       (a, b) => compareNames(a.nickname, b.nickname),
     ),
     teams: find(
       data.teams,
-      (team) => team.name,
-      (team) => [team.tag, ...team.formerNames],
+      ({ name, tag, formerNames }) => [name, tag, ...formerNames],
+      // Une équipe se nomme par son tag : tapé en entier, il la désigne.
+      ({ name, tag }) => (searchKey(tag) === wanted ? 2 : starts(name)),
       (a, b) => compareNames(a.name, b.name),
     ),
     editions: find(
       data.editions,
-      (edition) => edition.name,
-      () => [],
+      ({ name }) => [name],
+      ({ name }) => starts(name),
       (a, b) => b.date.localeCompare(a.date),
     ),
   };

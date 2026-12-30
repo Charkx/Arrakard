@@ -94,6 +94,13 @@
   color: var(--ink-2);
 }
 
+.search-more {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
 .search-content section + section {
   margin-top: var(--space-5);
 }

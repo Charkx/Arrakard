@@ -86,6 +86,22 @@ describe('la recherche rapide', () => {
     expect(window.getByRole('status').textContent).toBe('3 résultats');
   });
 
+  it('dit combien de résultats ne se montrent pas, à l’écran et au lecteur d’écran', async () => {
+    const players = Array.from({ length: 8 }, (_, i) =>
+      aSearchablePlayer({ nickname: `Matelot ${String(i)}` }),
+    );
+    const window = await openSearch({ quickSearch: { ...QUICK_SEARCH, players } });
+    await window.findByRole('status');
+
+    type(window, 'mat');
+
+    expect(window.getAllByRole('link')).toHaveLength(6);
+    expect(window.getByText('Et 2 autres : précise ta recherche.')).toBeDefined();
+    expect(window.getByRole('status').textContent).toBe(
+      '8 résultats, 6 affichés. Précise ta recherche.',
+    );
+  });
+
   it('attend les noms, puis montre ce qui était déjà tapé', async () => {
     let answer: (() => void) | undefined;
     const window = await openSearch({
