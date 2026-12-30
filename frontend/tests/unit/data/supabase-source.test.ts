@@ -891,35 +891,78 @@ describe('lire le champion d’un ancien match, écrit autrement (ADR 0071)', ()
   });
 });
 
-describe('lire la portée de saison des matchs d’un joueur', () => {
+describe('lire les saisons d’un joueur', () => {
   const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
-  /** La portée de chaque match, selon la saison de son édition. */
-  const scopes = async (activeSeasonId: string | null, seasonIds: readonly (string | null)[]) => {
-    serveEdition(
+  const seasons = [
+    { id: 's-1', name: 'Saison 1', year: 2025, status: 'closed' },
+    { id: 's-3', name: 'Saison 3', year: 2026, status: 'open' },
+    { id: 's-2', name: 'Saison 2', year: 2026, status: 'closed' },
+  ];
+  const aRating = (season_id: string, rating: number) => ({
+    season_id,
+    dominant_role: 'JGL',
+    rating,
+    tier: 'silver',
+    kda: '3.50',
+    breakdown: { games: 3 },
+  });
+  const aPlayed = (edition_id: string, season_id: string | null, champion: string) => ({
+    match_id: `${edition_id}-${champion}`,
+    edition_id,
+    season_id,
+    champion,
+    result: 'win',
+    kills: 1,
+    deaths: 1,
+    assists: 1,
+  });
+  const read = async (views: Parameters<typeof serveEdition>[1]) => {
+    const asked = serveEdition(
       {},
-      {
-        player_profile_view: [{ player_id: PLAYER_ID, season_id: activeSeasonId, rating: null }],
-        player_matches_view: seasonIds.map((season_id) => ({ season_id, champion: 'Ornn' })),
-      },
+      { player_profile_view: [{ player_id: PLAYER_ID, season_id: 's-3' }], seasons, ...views },
     );
     const page = await supabaseSource().loadPlayer(PLAYER_ID);
-    return page && 'matches' in page ? page.matches.map((m) => m.seasonScope) : null;
+    if (page === null || 'mergedInto' in page) throw new Error('Le joueur a une page.');
+    return { page, asked };
   };
 
-  it('distingue la saison active, une saison clôturée et hors saison', async () => {
-    expect(await scopes('s-3', ['s-3', 's-2', null])).toEqual(['active', 'closed', 'offSeason']);
+  it('ne donne que celles où il a une note, de la plus récente à la première', async () => {
+    const { page, asked } = await read({
+      player_season_ratings: [aRating('s-1', 71), aRating('s-3', 80)],
+    });
+
+    expect(page.seasons.map(({ name, rating }) => [name, rating.rating])).toEqual([
+      ['Saison 3', 80],
+      ['Saison 1', 71],
+    ]);
+    expect(asked.get('player_season_ratings')?.get('player_id')).toBe(`eq.${PLAYER_ID}`);
   });
 
-  it('donne la saison du profil, pour savoir de quelle saison est sa note', async () => {
-    serveEdition({}, { player_profile_view: [{ player_id: PLAYER_ID, season_id: 's-3' }] });
+  it('compte les éditions et les champions d’une saison sur ses matchs, sous leur nom officiel', async () => {
+    const { page } = await read({
+      player_season_ratings: [aRating('s-1', 71)],
+      player_matches_view: [
+        aPlayed('e-1', 's-1', "Kai'sa"),
+        aPlayed('e-1', 's-1', 'Ahri'),
+        aPlayed('e-2', 's-1', "Kai'Sa"),
+        aPlayed('e-3', 's-3', 'Zyra'),
+      ],
+    });
 
-    expect(await supabaseSource().loadPlayer(PLAYER_ID)).toMatchObject({
-      profile: { seasonId: 's-3' },
+    expect(page.seasons[0]?.rating).toMatchObject({
+      kda: 3.5,
+      editionsPlayed: 2,
+      topChampions: ["Kai'Sa", 'Ahri'],
     });
   });
 
-  it('entre deux saisons, aucun match n’est dans la saison active', async () => {
-    expect(await scopes(null, ['s-3', null])).toEqual(['closed', 'offSeason']);
+  it('dit de quelle saison est chaque match, ou qu’il est hors saison', async () => {
+    const { page } = await read({
+      player_matches_view: [aPlayed('e-1', 's-1', 'Ahri'), aPlayed('e-2', null, 'Ahri')],
+    });
+
+    expect(page.profile.seasonId).toBe('s-3');
+    expect(page.matches.map((match) => match.seasonId)).toEqual(['s-1', null]);
   });
 });
 
@@ -1249,14 +1292,17 @@ describe('lire la frise d’un joueur (ADR 0056)', () => {
     return supabaseSource().loadPlayer(EDITION_ID);
   };
 
-  it('garde les étapes de la saison active', async () => {
+  it('donne les étapes de toutes ses saisons, chacune avec la sienne', async () => {
     const page = await read([
       { season_id: 's-2', publication_id: 'pub-1', edition_name: 'IH #1', rating: 70 },
       { season_id: 's-3', publication_id: 'pub-2', edition_name: 'IH #2', rating: 81 },
     ]);
 
     expect(page).toMatchObject({
-      timeline: [{ publicationId: 'pub-2', editionName: 'IH #2', rating: 81 }],
+      timeline: [
+        { seasonId: 's-2', publicationId: 'pub-1', editionName: 'IH #1', rating: 70 },
+        { seasonId: 's-3', publicationId: 'pub-2', editionName: 'IH #2', rating: 81 },
+      ],
     });
   });
 

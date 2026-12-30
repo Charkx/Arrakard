@@ -6,33 +6,31 @@ import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import type { PlayedMatch } from './player.ts';
 
-/** L'onglet Statistiques : la saison active seulement, ses totaux et ses champions. */
+/** L'onglet Statistiques : les totaux et les champions d'une saison, ou de toute sa carrière. */
 export function StatisticsTab({
-  seasonName,
+  isCareer,
   matches,
 }: {
-  /** La saison active ; null s'il n'y en a pas. */
-  readonly seasonName: string | null;
+  readonly isCareer: boolean;
+  /** Ceux de cette saison, ou de sa carrière. */
   readonly matches: readonly PlayedMatch[];
 }) {
   const { t } = useI18n();
-  const inSeason = matches.filter((m) => m.seasonScope === 'active');
-  if (inSeason.length === 0) {
+  if (matches.length === 0) {
     return (
       <Block>
-        <p className="pp-message">
-          {t(seasonName === null ? 'lb.season.none' : 'profile.noGames')}
-        </p>
+        <p className="pp-message">{t('history.empty')}</p>
       </Block>
     );
   }
+  const title = t(isCareer ? 'profile.stats.career' : 'profile.stats.totals');
   // Affichés, jamais enregistrés : la règle est celle du domaine.
-  const totals = computeTotals(inSeason);
+  const totals = computeTotals(matches);
 
   return (
     <div className="pp-panel">
-      <section aria-label={t('profile.stats.totals')}>
-        <SectionTitle>{t('profile.stats.totals')}</SectionTitle>
+      <section aria-label={title}>
+        <SectionTitle>{title}</SectionTitle>
         <Block>
           <KeyFigures
             figures={[
@@ -49,7 +47,7 @@ export function StatisticsTab({
       <section aria-label={t('profile.stats.champions')}>
         <SectionTitle>{t('profile.stats.champions')}</SectionTitle>
         <Block>
-          <Champions matches={inSeason} />
+          <Champions matches={matches} />
         </Block>
       </section>
     </div>

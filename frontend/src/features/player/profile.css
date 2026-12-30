@@ -1,6 +1,17 @@
 /* Profil d'un joueur (maquette : `joueur-theo`). Jetons de la charte seulement
    (ADR 0041). */
 
+/* La place des saisons pendant la lecture : la carte ne descend pas quand elles arrivent. */
+.pp-seasons--waiting {
+  height: calc(var(--size-touch) + 1px);
+}
+
+.pp-seasons .ak-tab {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 /* ── En-tête ── la carte à gauche ; sur téléphone, entre l'identité et les chiffres. */
 .pp-header--card {
   display: grid;

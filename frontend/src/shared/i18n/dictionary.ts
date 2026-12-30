@@ -261,6 +261,7 @@ const fr = {
     'Ce lien ne mène à aucun joueur. Il a peut-être été fusionné avec un autre profil.',
   'profile.error': 'Le profil n’a pas pu être chargé. Vérifie ta connexion, puis réessaie.',
   'profile.tabs': 'Profil de {name}',
+  'profile.career': 'Carrière',
   'profile.tab.note': 'Note',
   'profile.tab.timeline': 'Frise',
   'timeline.slide': 'Glisse pour remonter le temps',
@@ -400,6 +401,7 @@ const fr = {
   'history.next': 'Suivant',
   'profile.col.champion': 'Champion',
   'profile.stats.totals': 'Totaux de la saison',
+  'profile.stats.career': 'Totaux de sa carrière',
   'profile.stats.wins': 'Victoires',
   'profile.stats.losses': 'Défaites',
   'profile.stats.kills': 'Kills',
@@ -604,6 +606,7 @@ const fr = {
   'position.patchNotes': 'notes de patch',
   'position.unranked':
     'Pas encore classé : il faut {n} parties dans la saison pour apparaître au classement.',
+  'position.unranked.closed': 'Non classé : il fallait {n} parties dans la saison.',
   'why.title': 'D’où vient la note',
   'why.intro':
     'La note mélange trois sous-notes. Voici les points que chacune apporte, et ce que chaque règle a changé.',
@@ -1629,6 +1632,7 @@ const en: Record<TextKey, string> = {
     'This link leads to no player. It may have been merged into another profile.',
   'profile.error': 'The profile could not be loaded. Check your connection, then try again.',
   'profile.tabs': '{name}’s profile',
+  'profile.career': 'Career',
   'profile.tab.note': 'Rating',
   'profile.tab.timeline': 'Timeline',
   'timeline.slide': 'Slide to go back in time',
@@ -1765,6 +1769,7 @@ const en: Record<TextKey, string> = {
   'history.next': 'Next',
   'profile.col.champion': 'Champion',
   'profile.stats.totals': 'Season totals',
+  'profile.stats.career': 'Career totals',
   'profile.stats.wins': 'Wins',
   'profile.stats.losses': 'Losses',
   'profile.stats.kills': 'Kills',
@@ -1968,6 +1973,7 @@ const en: Record<TextKey, string> = {
   'position.patchNotes': 'patch notes',
   'position.unranked':
     'Not ranked yet: it takes {n} games in the season to appear on the leaderboard.',
+  'position.unranked.closed': 'Not ranked: it took {n} games in the season.',
   'why.title': 'Where the rating comes from',
   'why.intro':
     'The rating blends three sub-ratings. Here are the points each one brings, and what each rule changed.',

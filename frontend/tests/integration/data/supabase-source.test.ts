@@ -192,7 +192,23 @@ describe('lire le profil d’un joueur dans la base locale', () => {
     // Ceux de la saison active sont ceux que compte sa note.
     const { season } = page.profile;
     if (!season) throw new Error('Lanterne a joué la saison active.');
-    expect(page.matches.filter((m) => m.seasonScope === 'active')).toHaveLength(season.games);
+    expect(page.matches.filter((m) => m.seasonId === page.profile.seasonId)).toHaveLength(
+      season.games,
+    );
+  });
+
+  it('donne chacune de ses saisons, avec la note que calcule le domaine', async () => {
+    const lanterneId = rows.players.find((p) => p.nickname === 'Lanterne')?.id ?? '';
+    const expected = projections.seasonRatings.filter((r) => r.playerId === lanterneId);
+
+    const { profile, seasons } = asPage(await supabaseSource().loadPlayer(lanterneId));
+
+    expect(expected.length).toBeGreaterThan(1);
+    expect(new Map(seasons.map((s) => [s.seasonId, s.rating.rating]))).toEqual(
+      new Map(expected.map((r) => [r.seasonId, r.rating.rating])),
+    );
+    // La saison en cours se lit aussi par la vue du profil : les deux disent la même chose.
+    expect(seasons[0]).toMatchObject({ seasonId: profile.seasonId, rating: profile.season });
   });
 
   it('donne son parcours, tous matchs publiés compris, et son seul compte principal', async () => {

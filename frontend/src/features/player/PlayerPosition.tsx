@@ -12,15 +12,26 @@ import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 
-const loadLeaderboard = (source: DataSource) => source.loadLeaderboard();
+/** Les joueurs de la saison en cours, ou d'une saison close. */
+const loadRanked = async (source: DataSource, closedSeasonId: string | null) =>
+  closedSeasonId === null
+    ? (await source.loadLeaderboard()).entries
+    : (await source.loadAlbum(closedSeasonId)).players;
 
 /**
  * La position du joueur au classement. Elle se charge à part : si le classement
  * ne répond pas, le reste du profil s'affiche quand même.
  */
-export function PlayerPosition({ playerId }: { readonly playerId: string }) {
+export function PlayerPosition({
+  playerId,
+  closedSeasonId,
+}: {
+  readonly playerId: string;
+  /** Null : la saison en cours. */
+  readonly closedSeasonId: string | null;
+}) {
   const { t } = useI18n();
-  const loaded = useLoaded(loadLeaderboard, null);
+  const loaded = useLoaded(loadRanked, closedSeasonId);
 
   return (
     <LoadArea
@@ -31,7 +42,9 @@ export function PlayerPosition({ playerId }: { readonly playerId: string }) {
       onRetry={loaded.retry}
       loading={<EmptyBlock size="small" />}
     >
-      {loaded.status === 'ready' && <Position entries={loaded.data.entries} playerId={playerId} />}
+      {loaded.status === 'ready' && (
+        <Position entries={loaded.data} playerId={playerId} isClosed={closedSeasonId !== null} />
+      )}
     </LoadArea>
   );
 }
@@ -39,16 +52,24 @@ export function PlayerPosition({ playerId }: { readonly playerId: string }) {
 function Position({
   entries,
   playerId,
+  isClosed,
 }: {
   readonly entries: readonly LeaderboardPlayer[];
   readonly playerId: string;
+  readonly isClosed: boolean;
 }) {
   const { t } = useI18n();
 
   // Le rang, les voisins et la moyenne viennent du domaine ; la page les affiche.
   const position = leaderboardPosition(entries, playerId);
   if (position === null) {
-    return <p className="pp-message">{t('position.unranked', { n: LEADERBOARD_MIN_GAMES })}</p>;
+    return (
+      <p className="pp-message">
+        {t(isClosed ? 'position.unranked.closed' : 'position.unranked', {
+          n: LEADERBOARD_MIN_GAMES,
+        })}
+      </p>
+    );
   }
 
   const above = entries.find((entry) => entry.playerId === position.aboveId);
