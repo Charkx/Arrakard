@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { regionEmblem } from './region-emblems.tsx';
 import { useShownLogo } from './team-logos.ts';
 import './identity.css';
@@ -14,6 +14,7 @@ export function TeamCrest({
   color,
   teamId,
   name,
+  drawing,
 }: {
   readonly teamTag: string;
   readonly color?: string | undefined;
@@ -21,6 +22,8 @@ export function TeamCrest({
   readonly teamId?: string | undefined;
   /** Le nom d'une équipe d'un soir, pour l'emblème de sa région. */
   readonly name?: string | undefined;
+  /** Ce qu'il montre à la place du reste : un logo en cours de cadrage. */
+  readonly drawing?: ReactNode;
 }) {
   const { logo, onLogoError } = useShownLogo(teamId);
   const region = teamId === undefined && name !== undefined ? regionEmblem(name) : undefined;
@@ -30,7 +33,9 @@ export function TeamCrest({
       className="ak-crest"
       style={outline === undefined ? undefined : ({ '--crest-team': outline } as CSSProperties)}
     >
-      {logo !== null ? (
+      {drawing !== undefined ? (
+        drawing
+      ) : logo !== null ? (
         <img
           src={logo}
           alt={teamTag}

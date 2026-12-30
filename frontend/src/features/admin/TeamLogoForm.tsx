@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useAdminSource } from '../../data/DataContext.tsx';
 import { Button } from '../../shared/components/Button.tsx';
 import { useLostFocus } from '../../shared/focus.ts';
@@ -75,18 +75,12 @@ export function TeamLogoForm({ team }: { readonly team: AdminTeam }) {
         }}
       >
         <span aria-hidden="true">
-          {image ? (
-            <span
-              className="ak-crest"
-              style={
-                team.color === null ? undefined : ({ '--crest-team': team.color } as CSSProperties)
-              }
-            >
-              <canvas ref={canvas} {...LOGO_SIZE} />
-            </span>
-          ) : (
-            <TeamCrest teamTag={team.tag} color={team.color ?? undefined} teamId={team.id} />
-          )}
+          <TeamCrest
+            teamTag={team.tag}
+            color={team.color ?? undefined}
+            teamId={team.id}
+            drawing={image ? <canvas ref={canvas} {...LOGO_SIZE} /> : undefined}
+          />
         </span>
         <label ref={picker}>
           {t('admin.teams.logo')}
