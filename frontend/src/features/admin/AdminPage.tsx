@@ -390,9 +390,9 @@ function EditionDrafts({ edition }: { readonly edition: AdminEdition }) {
             {state.matches.map((match) => (
               <li key={match.matchNumber} className="admin-draft">
                 <span className="admin-draft-phase">{phase(match)}</span>
-                <MatchTeam name={match.teamA} />
+                <MatchTeam name={match.teamA} inhouse={edition.type === 'inhouse'} />
                 <span className="admin-draft-vs">{t('admin.entry.vs')}</span>
-                <MatchTeam name={match.teamB} />
+                <MatchTeam name={match.teamB} inhouse={edition.type === 'inhouse'} />
                 <span className="admin-draft-winner">
                   <span className="admin-card-label">{t('admin.entry.winner')}</span>
                   <strong>{match.winnerTeam}</strong>

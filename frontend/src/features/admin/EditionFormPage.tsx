@@ -163,6 +163,7 @@ export function EditionFormPage() {
                 type={state.data.form.edition.type}
                 editionId={editionId}
                 version={state.data.form.edition.version}
+                teams={state.data.teams ?? []}
                 matches={state.data.matches ?? []}
                 closedSeason={inClosedSeason(state.data.form)}
                 onDeleted={saved}

@@ -394,6 +394,24 @@ describe('l’espace admin', () => {
     ).toBe('/admin/editions/e-ligue');
   });
 
+  it.each([
+    ['In House', 'inhouse', 2],
+    ['ligue', 'league_div1', 0],
+  ] as const)('en %s, compte les emblèmes de région des brouillons', async (_case, type, count) => {
+    const draft = DRAFTS[0];
+    if (!draft) throw new Error('Pas de brouillon.');
+    const admin = {
+      ...serving([{ ...LIGUE, type }]),
+      draftMatches: () => Promise.resolve([{ ...draft, teamA: 'Zaun', teamB: 'Noxus' }]),
+    };
+    openSite('/admin', { auth: authAs(ADMIN), admin });
+
+    fireEvent.click(await screen.findByRole('tab', { name: '1. Saisie des résultats' }));
+    const row = await within(screen.getByRole('tabpanel')).findByRole('listitem');
+
+    expect(row.querySelectorAll('.ak-crest svg')).toHaveLength(count);
+  });
+
   it('dit qu’aucun match n’attend d’être publié', async () => {
     const admin = serving([{ ...LIGUE, draftCount: 0 }]);
     openSite('/admin', { auth: authAs(ADMIN), admin });
