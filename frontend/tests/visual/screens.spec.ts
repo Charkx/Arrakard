@@ -2226,6 +2226,35 @@ for (const width of [320, 600, 1320]) {
   });
 }
 
+test('en 360 px, le menu tient sur une ligne, dans les deux langues', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 360, '/leaderboard');
+  const links = page.locator('.bottom-bar a');
+  const expectOneLine = async () => {
+    const boxes = await links.evaluateAll((all) =>
+      all.map((link) => {
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        const { left, right } = text.getBoundingClientRect();
+        return { left, right, lines: text.getClientRects().length };
+      }),
+    );
+    expect(boxes.map(({ lines }) => lines)).toEqual([1, 1, 1, 1]);
+    // Chaque texte finit avant le suivant, et le dernier avant le bord de l'écran.
+    boxes.forEach(({ right }, index) => {
+      expect(right).toBeLessThan(boxes[index + 1]?.left ?? 360);
+    });
+    expect(boxes[0]?.left).toBeGreaterThanOrEqual(0);
+  };
+
+  await expectOneLine();
+  await page.screenshot({ path: 'screens/barres/360.png' });
+  await inEnglish(page);
+  await expect(links.last()).toHaveText('Seasons');
+
+  await expectOneLine();
+  await page.screenshot({ path: 'screens/barres/anglais-360.png' });
+});
+
 /** La barre sans débordement : ni la page ni la barre ne dépassent l'écran. */
 async function expectBarFits(page: Page, width: number) {
   const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -2243,7 +2272,7 @@ async function expectBarFits(page: Page, width: number) {
 
 const ACCOUNTS = ['carte', 'sans-carte', 'sans-note', 'pseudo-long', 'indisponible'];
 
-for (const width of [1320, 820, 600, 390, 320]) {
+for (const width of [1320, 820, 768, 600, 390, 360, 320]) {
   for (const account of ACCOUNTS) {
     test(`en ${width} px, la barre du compte « ${account} » et son menu tiennent`, async ({
       page,
@@ -2277,6 +2306,37 @@ for (const width of [320, 600, 1320]) {
     await page.screenshot({ path: `screens/compte/anglais-${width}.png` });
   });
 }
+
+/** Sur tablette, le nom du site laisse sa place au pseudo (#284). */
+for (const account of ['carte', 'pseudo-long']) {
+  test(`en 768 px, la pastille « ${account} » est aussi large qu’en 1320 px`, async ({
+    page,
+    baseURL,
+  }) => {
+    const pillWidth = async () => (await page.locator('.account-pill').boundingBox())?.width;
+    await openAt(page, baseURL, 1320, '/how-it-works', account);
+    const full = await pillWidth();
+
+    await page.setViewportSize({ width: 768, height: 844 });
+    const inFrench = await pillWidth();
+    await inEnglish(page);
+    const inEnglishToo = await pillWidth();
+
+    expect(full).toBeGreaterThan(100);
+    expect([inFrench, inEnglishToo]).toEqual([full, full]);
+    await expectBarFits(page, 768);
+    await page.screenshot({ path: `screens/compte/${account}-anglais-768.png` });
+  });
+}
+
+/** Le nom rétrécit à côté du compte, mais se lit encore. */
+test('en 320 px, le nom du site se lit à côté du compte', async ({ page, baseURL }) => {
+  await openAt(page, baseURL, 320, '/how-it-works', 'carte');
+
+  const name = await page.locator('.navbar .brand-wordmark').boundingBox();
+
+  expect(name?.width).toBeGreaterThanOrEqual(80);
+});
 
 test('la barre ne saute pas quand la carte arrive', async ({ page, baseURL }) => {
   await openAt(page, baseURL, 1320, '/how-it-works', 'en-attente');

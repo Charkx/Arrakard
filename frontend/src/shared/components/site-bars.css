@@ -12,18 +12,32 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
+  min-width: 0;
   min-height: var(--size-touch);
-  font-family: var(--font-display);
-  font-size: 24px;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
 }
 
-.brand-initial {
-  color: var(--brand-violet-text);
+.brand-emblem {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+
+/* Le nom rétrécit s'il manque de place : sur un petit téléphone, à côté du compte. */
+.brand-wordmark {
+  width: 170px;
+  min-width: 0;
+}
+
+@media (max-width: 380px) {
+  .brand-emblem {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand-wordmark {
+    width: 142px;
+  }
 }
 
 /* ── Barre du haut ── */
@@ -124,6 +138,13 @@
   }
 }
 
+/* Entre le téléphone et l'ordinateur, le blason seul : la place va aux liens et au pseudo. */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .navbar .brand-wordmark {
+    display: none;
+  }
+}
+
 /* ── Barre du bas ── sur téléphone seulement. */
 .bottom-bar {
   display: none;
@@ -168,6 +189,15 @@
   border-top: 1px solid var(--line);
   background: var(--flux-veil, transparent);
   color: var(--ink-2);
+}
+
+.site-footer .brand {
+  margin-bottom: var(--space-3);
+}
+
+.site-footer .brand-emblem {
+  width: 56px;
+  height: 56px;
 }
 
 .site-footer p {

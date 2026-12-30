@@ -16,7 +16,7 @@ describe('la page introuvable', () => {
   it('donne son nom à l’onglet', () => {
     openSite('/une-page-de-la-v1');
 
-    expect(document.title).toBe('Page introuvable · Arrakis');
+    expect(document.title).toBe('Page introuvable · Arrakard');
   });
 
   it('mène au Hub, et Retour y revient', () => {

@@ -17,6 +17,8 @@ const EDITIONS = read('features/editions/editions.css');
 const BARS = read('shared/components/site-bars.css');
 const HOME = read('features/home/home.css');
 const LEADERBOARD = read('features/leaderboard/leaderboard.css');
+const AUTH = read('features/auth/auth.css');
+const ACCOUNT = read('features/auth/account.css');
 const CARD = read('shared/components/player-card.css');
 
 type Color = readonly number[];
@@ -301,12 +303,38 @@ describe('les couleurs de rareté', () => {
   });
 });
 
-describe('le texte blanc des boutons violets', () => {
-  it.each(['brand-violet-button', 'brand-violet-button-hover'])('se lit sur --%s', (name) => {
-    const percent = numberIn(
-      TOKENS,
-      new RegExp(`--${name}: color-mix\\(\\s*in srgb,\\s*var\\(--brand-violet\\) (\\d+)%`),
-    );
-    expect(contrast(token('ink'), over(violet, percent, page))).toBeGreaterThanOrEqual(4.5);
+describe('les boutons violets', () => {
+  it.each(['brand-violet-button', 'brand-violet-button-hover'])(
+    'le texte blanc se lit sur --%s',
+    (name) => {
+      expect(contrast(token('ink'), token(name))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  // Leur violet se détache peu du fond de page : c'est le filet qui montre leur forme.
+  it.each([
+    ['.auth-button', AUTH],
+    ['.navbar-sign-in', ACCOUNT],
+  ])('un filet détache %s du fond de page', (selector, css) => {
+    expect(rule(css, selector)).toMatch(/(border|box-shadow): .*1px (solid )?var\(--line-strong\)/);
+    expect(contrast(token('line-strong'), page)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('le contraste du texte sur un fond surélevé', () => {
+  it.each([
+    'ink',
+    'ink-2',
+    'ink-3',
+    'brand-violet-text',
+    'accent',
+    'positive',
+    'negative',
+    'tier-elite-text',
+    'tier-gold-text',
+    'tier-silver-text',
+    'tier-bronze-text',
+  ])('--%s y atteint 4,5:1', (name) => {
+    expect(contrast(token(name), token('surface-raised'))).toBeGreaterThanOrEqual(4.5);
   });
 });

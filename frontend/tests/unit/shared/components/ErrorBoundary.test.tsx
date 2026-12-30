@@ -31,7 +31,7 @@ it('les autres pages s’ouvrent encore', async () => {
   await screen.findByRole('alert');
 
   const menu = screen.getByRole('navigation', { name: 'Navigation principale' });
-  fireEvent.click(within(menu).getByRole('link', { name: 'Classement' }));
+  fireEvent.click(within(menu).getByRole('link', { name: 'Saisons' }));
 
   expect(await screen.findByRole('heading', { level: 1, name: 'Classement' })).toBeDefined();
   expect(screen.queryByRole('alert')).toBeNull();

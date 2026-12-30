@@ -157,7 +157,7 @@ function Result({
       </span>
     );
   }
-  const winner = winnerLabel(edition, t('site.name'));
+  const winner = winnerLabel(edition, t('community.name'));
   if (status !== 'completed' || (winner === null && eventMvp === null)) return null;
   return (
     <span className="editions-row-result">
