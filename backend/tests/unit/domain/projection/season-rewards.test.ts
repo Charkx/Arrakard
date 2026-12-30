@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EditionFact, Facts, PublicationFact } from '#domain/facts.ts';
+import type { EditionFact, Facts, PublicationFact, SeasonFact } from '#domain/facts.ts';
 import { project } from '#domain/projection/project.ts';
 import type { SeasonReward } from '#domain/projection/season-rewards.ts';
 import { E1_E2_RATING_RULES, V1_RATING_RULES, type RatingRules } from '#domain/rating/rules.ts';
@@ -28,8 +28,18 @@ const publishedInOrder = (base: Facts): Facts => ({
   })),
 });
 
+/** Toutes les saisons dans cet état. */
+const inSeasons = (base: Facts, state: Omit<SeasonFact, 'id'>): Facts => ({
+  ...base,
+  seasons: base.seasons.map(({ id }) => ({ id, ...state })),
+});
+
+/** Close avant la règle « une seule par personne » : chaque récompense va à son premier (ADR 0058). */
 const rewardsOf = (base: Facts, rules: RatingRules = V1_RATING_RULES) =>
-  project(base, rules).seasonRewards;
+  project(inSeasons(base, { closedAt: null }), rules).seasonRewards;
+
+/** Ouverte : une seule récompense par personne (ADR 0083). */
+const singleRewardsOf = (base: Facts) => project(base, V1_RATING_RULES).seasonRewards;
 
 const reward = <K extends SeasonReward['kind']>(
   rewards: readonly SeasonReward[],
@@ -167,16 +177,15 @@ describe('la meilleure progression', () => {
   });
 
   it('revient au mieux classé à gain égal', () => {
-    const { seasonRewards } = project(
+    const seasonRewards = rewardsOf(
       publishedInOrder(twoEditions([fair('b'), onB(fair('a'))], [strong('b'), onB(strong('a'))])),
-      V1_RATING_RULES,
     );
 
     expect(reward(seasonRewards, 'mostImproved')?.playerId).toBe('a');
   });
 
   it('part de la première étape de la saison, pas d’une saison passée', () => {
-    const { seasonRewards } = project(
+    const seasonRewards = rewardsOf(
       publishedInOrder(
         facts(
           anEdition('past', { date: '2025-01-01' }, times(5, [weak('zephyr')])),
@@ -184,7 +193,6 @@ describe('la meilleure progression', () => {
           anEdition('e2', { seasonId: 's2', date: '2026-02-01' }, times(10, [strong('zephyr')])),
         ),
       ),
-      V1_RATING_RULES,
     );
 
     expect(reward(seasonRewards, 'mostImproved', 's2')).toMatchObject({
@@ -458,5 +466,210 @@ describe('le meilleur duo', () => {
     );
 
     expect(reward(rewards, 'bestDuo')?.playerIds).toEqual(['a', 'b']);
+  });
+});
+
+describe('une seule récompense par personne', () => {
+  /** L'as domine tout ; les autres suivent, du mieux au moins bien classé. */
+  const night = (id: string, date: string, mvp: string, perfs: PerfSpec[], count = 5) =>
+    anEdition(id, { date, eventMvpPlayerId: mvp }, times(count, perfs));
+  const solid = (playerId: string): PerfSpec => ({ playerId, kills: 7, deaths: 3, assists: 6 });
+  const winners = (rewards: readonly SeasonReward[], seasonId = 's1') =>
+    rewards
+      .filter((r) => r.seasonId === seasonId)
+      .map((r) => [r.kind, r.kind === 'bestDuo' ? r.playerIds.join(' + ') : r.playerId]);
+
+  it('donne le titre de MVP au suivant quand le champion est aussi le premier MVP', () => {
+    const base = facts(
+      night('e1', '2026-01-01', 'as', [strong('as'), onB(fair('brise'))]),
+      night('e2', '2026-02-01', 'as', [strong('as'), onB(fair('brise'))]),
+      night('e3', '2026-03-01', 'brise', [strong('as'), onB(fair('brise'))]),
+    );
+
+    expect(reward(singleRewardsOf(base), 'mostEventMvps')).toEqual({
+      seasonId: 's1',
+      kind: 'mostEventMvps',
+      playerId: 'brise',
+      titles: 1,
+    });
+    expect(reward(rewardsOf(base), 'mostEventMvps')?.playerId).toBe('as');
+  });
+
+  it('donne la révélation au nouveau suivant quand le mieux classé est déjà champion', () => {
+    const base = facts(
+      anEdition('past', { date: '2025-01-01' }, [[weak('ancien')]]),
+      anEdition('now', { seasonId: 's2' }, times(5, [strong('as'), fair('brise')])),
+    );
+
+    expect(reward(singleRewardsOf(base), 'breakthrough', 's2')?.playerId).toBe('brise');
+  });
+
+  it('garde MVP plutôt que Progression, qui passe au gain suivant', () => {
+    const base = publishedInOrder(
+      facts(
+        night('e1', '2026-01-01', 'brise', [
+          strong('as'),
+          onB(fair('brise')),
+          onB(solid('crachin')),
+        ]),
+        anEdition(
+          'e2',
+          { date: '2026-02-01' },
+          times(10, [strong('as'), onB(strong('brise')), onB(strong('crachin'))]),
+        ),
+      ),
+    );
+
+    expect(reward(rewardsOf(base), 'mostImproved')?.playerId).toBe('brise');
+    expect(winners(singleRewardsOf(base)).slice(0, 3)).toEqual([
+      ['seasonChampion', 'as'],
+      ['mostImproved', 'crachin'],
+      ['mostEventMvps', 'brise'],
+    ]);
+  });
+
+  it('donne Fidélité à qui a joué le plus de parties, sans révélation', () => {
+    const base = facts(
+      anEdition('e1', {}, [
+        ...times(5, [strong('as'), fair('brise'), weak('crachin')]),
+        [strong('as'), weak('crachin')],
+      ]),
+    );
+
+    expect(reward(singleRewardsOf(base), 'mostGames')).toEqual({
+      seasonId: 's1',
+      kind: 'mostGames',
+      playerId: 'crachin',
+    });
+  });
+
+  it('ne donne pas Fidélité quand la saison a sa révélation', () => {
+    const base = facts(
+      anEdition('past', { date: '2025-01-01' }, [[weak('ancien')]]),
+      anEdition('now', { seasonId: 's2' }, times(5, [strong('as'), fair('brise'), weak('ancien')])),
+    );
+
+    expect(winners(singleRewardsOf(base), 's2')).toEqual([
+      ['seasonChampion', 'as'],
+      ['breakthrough', 'brise'],
+      ['bestDuo', 'as + brise'],
+    ]);
+  });
+
+  it('laisse le duo à part : ses deux joueurs gardent leur récompense', () => {
+    const base = facts(night('e1', '2026-01-01', 'brise', [strong('as'), fair('brise')]));
+
+    expect(winners(singleRewardsOf(base))).toEqual([
+      ['seasonChampion', 'as'],
+      ['mostEventMvps', 'brise'],
+      ['bestDuo', 'as + brise'],
+    ]);
+  });
+
+  it('laisse manquer les récompenses quand il y a moins de joueurs que de récompenses', () => {
+    const base = publishedInOrder(
+      facts(
+        night('e1', '2026-01-01', 'as', [fair('as')]),
+        night('e2', '2026-02-01', 'as', [strong('as')], 10),
+      ),
+    );
+
+    expect(winners(singleRewardsOf(base))).toEqual([['seasonChampion', 'as']]);
+  });
+
+  describe('à égalité, une fois le champion servi', () => {
+    // « a », « b » et « c » jouent pareil : le classement les range par pseudo.
+    const equals = (perf: (id: string) => PerfSpec) => [perf('b'), onB(perf('c')), onB(perf('a'))];
+
+    it('le titre de MVP va au premier par le pseudo', () => {
+      const base = facts(
+        night('e1', '2026-01-01', 'c', equals(fair)),
+        night('e2', '2026-02-01', 'b', equals(fair)),
+        night('e3', '2026-03-01', 'a', equals(fair)),
+      );
+
+      expect(reward(singleRewardsOf(base), 'seasonChampion')?.playerId).toBe('a');
+      expect(reward(singleRewardsOf(base), 'mostEventMvps')?.playerId).toBe('b');
+    });
+
+    it('la révélation va au mieux classé', () => {
+      const base = facts(
+        anEdition('past', { date: '2025-01-01' }, [[weak('ancien')]]),
+        anEdition('now', { seasonId: 's2' }, times(5, equals(fair))),
+      );
+
+      expect(reward(singleRewardsOf(base), 'seasonChampion', 's2')?.playerId).toBe('a');
+      expect(reward(singleRewardsOf(base), 'breakthrough', 's2')?.playerId).toBe('b');
+    });
+
+    it('la progression va au mieux classé', () => {
+      const base = publishedInOrder(
+        facts(
+          anEdition('e1', {}, times(5, equals(fair))),
+          anEdition('e2', { date: '2026-02-01' }, times(10, equals(strong))),
+        ),
+      );
+
+      expect(reward(singleRewardsOf(base), 'mostImproved')?.playerId).toBe('b');
+      expect(reward(singleRewardsOf(base), 'mostGames')?.playerId).toBe('c');
+    });
+
+    it('Fidélité va au mieux classé', () => {
+      const base = facts(anEdition('e1', {}, times(5, equals(fair))));
+
+      expect(reward(singleRewardsOf(base), 'mostGames')?.playerId).toBe('b');
+    });
+  });
+});
+
+describe('les récompenses d’une saison close', () => {
+  /** L'as est champion, en progression, révélation et MVP à la fois. */
+  const dominated = publishedInOrder(
+    facts(
+      anEdition('past', { date: '2025-01-01' }, [[weak('ancien')]]),
+      anEdition('e1', { seasonId: 's2', eventMvpPlayerId: 'as' }, [
+        ...times(5, [fair('as'), fair('brise'), onB(weak('crachin'))]),
+      ]),
+      anEdition(
+        'e2',
+        { seasonId: 's2', date: '2026-02-01', eventMvpPlayerId: 'as' },
+        times(10, [strong('as'), fair('brise'), onB(weak('crachin'))]),
+      ),
+      anEdition('e3', { seasonId: 's2', date: '2026-03-01', eventMvpPlayerId: 'crachin' }, [
+        [strong('as'), fair('brise'), onB(weak('crachin'))],
+      ]),
+    ),
+  );
+  const rewardsIn = (state: Omit<SeasonFact, 'id'>) =>
+    project(inSeasons(dominated, state), V1_RATING_RULES)
+      .seasonRewards.filter((r) => r.seasonId === 's2')
+      .map((r) => [r.kind, r.kind === 'bestDuo' ? r.playerIds : r.playerId]);
+
+  it.each([
+    ['à une heure inconnue', null],
+    ['par une fonction d’avant la règle', '2026-12-31T20:00:00.000Z'],
+  ])('sans règle gardée, %s, laissent un joueur tout cumuler', (_case, closedAt) => {
+    expect(rewardsIn({ closedAt })).toEqual([
+      ['seasonChampion', 'as'],
+      ['mostImproved', 'as'],
+      ['breakthrough', 'as'],
+      ['mostEventMvps', 'as'],
+      ['bestDuo', ['as', 'brise']],
+    ]);
+  });
+
+  it('sous la nouvelle règle restent celles de son aperçu', () => {
+    const closed = rewardsIn({
+      closedAt: '2027-01-04T20:00:00.000Z',
+      rewardRules: 'onePerPlayer',
+    });
+
+    expect(closed).toEqual([
+      ['seasonChampion', 'as'],
+      ['breakthrough', 'brise'],
+      ['mostEventMvps', 'crachin'],
+      ['bestDuo', ['as', 'brise']],
+    ]);
+    expect(closed).toEqual(rewardsIn({}));
   });
 });

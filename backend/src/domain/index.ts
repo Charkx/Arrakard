@@ -102,6 +102,7 @@ export type {
   ScheduledMatchFact,
   ScheduledMatchRuling,
   SeasonFact,
+  SeasonRewardRules,
   SeriesFact,
   TeamFact,
 } from './facts.ts';

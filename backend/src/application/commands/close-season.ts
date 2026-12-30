@@ -13,7 +13,7 @@ export interface CloseSeasonOutcome {
 /**
  * Clôture une saison : elle ne reçoit plus de match, donc ses notes ne
  * bougent plus (ADR 0014, ADR 0032), sauf correction d'un match (ADR 0049). Elle garde la
- * formule en vigueur à cet instant (ADR 0060). Il n'y a plus de saison active jusqu'à l'ouverture de la suivante.
+ * formule en vigueur à cet instant (ADR 0060) et sa règle des récompenses (ADR 0083). Il n'y a plus de saison active jusqu'à l'ouverture de la suivante.
  */
 export const closeSeason: Command<CloseSeasonInput, CloseSeasonOutcome> = {
   name: 'closeSeason',
@@ -24,7 +24,11 @@ export const closeSeason: Command<CloseSeasonInput, CloseSeasonOutcome> = {
       throw new CommandRejected('already_done', 'Cette saison est déjà clôturée.');
     }
     const endDate = dayInParis(now);
-    await seasons.close(organizationId, seasonId, endDate, now);
+    await seasons.close(organizationId, seasonId, {
+      endDate,
+      closedAt: now,
+      rewardRules: 'onePerPlayer',
+    });
     return { seasonId, endDate };
   },
 };

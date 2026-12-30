@@ -9,6 +9,7 @@ import {
   type Role,
   type Round,
   type ScheduledMatchRuling,
+  type SeasonRewardRules,
   type SeriesFact,
   type TeamFact,
 } from '../domain/index.ts';
@@ -37,6 +38,8 @@ export interface SeasonRow {
   readonly status: SeasonStatus;
   /** Null si elle est ouverte, ou clôturée avant qu'on note l'heure (v1). */
   readonly closed_at: Date | null;
+  /** Null si elle est ouverte, ou clôturée avant l'ADR 0083. */
+  readonly reward_rules: SeasonRewardRules | null;
 }
 
 export interface EditionRow {
@@ -160,6 +163,7 @@ export function toFacts(rows: FactRows): Facts {
     seasons: rows.seasons.map((s) => ({
       id: s.id,
       ...(s.status === 'closed' && { closedAt: s.closed_at?.toISOString() ?? null }),
+      ...(s.reward_rules !== null && { rewardRules: s.reward_rules }),
     })),
     editions: rows.editions.map((e) => {
       const scoring = parseScoring(e.scoring);

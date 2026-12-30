@@ -1,4 +1,4 @@
-import type { Facts } from '../facts.ts';
+import type { Facts, SeasonFact } from '../facts.ts';
 import { LEADERBOARD_MIN_GAMES, rankLeaderboard } from '../leaderboard/leaderboard.ts';
 import { rankSeasonMvps } from '../standings/season-mvp.ts';
 import { compareStrings, nicknamesOf, type Played } from './played.ts';
@@ -6,10 +6,11 @@ import { gain } from './recap.ts';
 import type { SeasonRating } from './season-ratings.ts';
 import type { TimelineStep } from './timeline.ts';
 
-/** Récompense de saison (glossaire) : ses règles et ses départages sont dans l'ADR 0058. */
+/** Récompense de saison (glossaire) : ses règles et ses départages sont dans les ADR 0058 et 0083. */
 export type SeasonReward = { readonly seasonId: string } & (
   | { readonly kind: 'seasonChampion'; readonly playerId: string }
   | { readonly kind: 'breakthrough'; readonly playerId: string }
+  | { readonly kind: 'mostGames'; readonly playerId: string }
   | {
       readonly kind: 'mostImproved';
       readonly playerId: string;
@@ -32,6 +33,7 @@ export const SEASON_REWARD_KINDS: readonly SeasonReward['kind'][] = [
   'seasonChampion',
   'mostImproved',
   'breakthrough',
+  'mostGames',
   'mostEventMvps',
   'bestDuo',
 ];
@@ -64,22 +66,52 @@ export function projectSeasonRewards(
   const nicknameOf = nicknamesOf(facts);
 
   return facts.seasons
-    .map(({ id }) => id)
-    .sort(compareStrings)
-    .flatMap((id) => {
+    .toSorted((a, b) => compareStrings(a.id, b.id))
+    .flatMap((season) => {
+      const { id } = season;
       const ranked = rankSeason(
         seasonRatings.filter((r) => r.seasonId === id),
         nicknameOf,
       );
       const context: RewardContext = { id, facts, played, timeline, ranked, nicknameOf };
-      return [
-        ...seasonChampion(context),
-        ...mostImproved(context),
-        ...breakthrough(context),
-        ...mostEventMvps(context),
-        ...bestDuo(context),
-      ];
+      const solo = isOnePerPlayer(season) ? onePerPlayer(context) : cumulative(context);
+      return [...solo, ...bestDuo(context)];
     });
+}
+
+/** Une saison ouverte suit la règle d'aujourd'hui ; une saison close, celle de sa clôture. */
+const isOnePerPlayer = ({ closedAt, rewardRules }: SeasonFact): boolean =>
+  closedAt === undefined || rewardRules === 'onePerPlayer';
+
+/** Une récompense gagnée seul : toutes, sauf le duo. */
+type SoloReward = Exclude<SeasonReward, { kind: 'bestDuo' }>;
+
+/** La règle d'origine (ADR 0058) : chaque récompense va à son premier candidat. */
+const cumulative = (context: RewardContext): SoloReward[] =>
+  [seasonChampion, mostImproved, breakthrough, mostEventMvps].flatMap((candidates) =>
+    candidates(context).slice(0, 1),
+  );
+
+/**
+ * Une seule récompense par personne (ADR 0083) : chacune va à son premier candidat encore sans
+ * récompense. L'ordre des `award` décide de ce que garde un joueur qui en mérite plusieurs.
+ */
+function onePerPlayer(context: RewardContext): SoloReward[] {
+  const rewarded = new Set<string>();
+  const award = (candidates: readonly SoloReward[]): SoloReward[] => {
+    const winner = candidates.find(({ playerId }) => !rewarded.has(playerId));
+    if (winner === undefined) return [];
+    rewarded.add(winner.playerId);
+    return [winner];
+  };
+  const champion = award(seasonChampion(context));
+  const mvp = award(mostEventMvps(context));
+  const revelation = award(breakthrough(context));
+  const improved = award(mostImproved(context));
+  // La dernière servie, et seulement sans révélation : elle en prend la place.
+  const loyal = revelation.length === 0 ? award(mostGames(context)) : [];
+  // Dans l'ordre de `SEASON_REWARD_KINDS`.
+  return [...champion, ...improved, ...revelation, ...loyal, ...mvp];
 }
 
 /**
@@ -107,13 +139,13 @@ export function rankSeason(
   ).flatMap(({ playerId }) => byPlayer.get(playerId) ?? []);
 }
 
-function seasonChampion({ id, ranked }: RewardContext): SeasonReward[] {
-  return ranked
-    .slice(0, 1)
-    .map(({ playerId }) => ({ seasonId: id, kind: 'seasonChampion', playerId }));
+// Chaque récompense rend tous ses candidats, le meilleur d'abord.
+
+function seasonChampion({ id, ranked }: RewardContext): SoloReward[] {
+  return ranked.map(({ playerId }) => ({ seasonId: id, kind: 'seasonChampion', playerId }));
 }
 
-function mostImproved({ id, ranked, timeline }: RewardContext): SeasonReward[] {
+function mostImproved({ id, ranked, timeline }: RewardContext): SoloReward[] {
   const steps = timeline.filter((step) => step.seasonId === id);
   return ranked
     .flatMap(({ playerId, rating }) => {
@@ -123,11 +155,10 @@ function mostImproved({ id, ranked, timeline }: RewardContext): SeasonReward[] {
     })
     .filter((p) => p.ratingAfter > p.ratingBefore)
     .sort((a, b) => gain(b) - gain(a))
-    .slice(0, 1)
     .map((best) => ({ seasonId: id, kind: 'mostImproved', ...best }));
 }
 
-function breakthrough({ id, ranked, played }: RewardContext): SeasonReward[] {
+function breakthrough({ id, ranked, played }: RewardContext): SoloReward[] {
   // Les performances sont dans l'ordre où elles ont été jouées.
   const start = played.find((p) => p.edition.seasonId === id)?.edition.date;
   if (start === undefined) return [];
@@ -141,11 +172,17 @@ function breakthrough({ id, ranked, played }: RewardContext): SeasonReward[] {
   if (veterans.size === 0) return [];
   return ranked
     .filter(({ playerId }) => !veterans.has(playerId))
-    .slice(0, 1)
     .map(({ playerId }) => ({ seasonId: id, kind: 'breakthrough', playerId }));
 }
 
-function mostEventMvps({ id, facts, nicknameOf }: RewardContext): SeasonReward[] {
+/** Le tri est stable : à nombre de parties égal, le mieux classé passe devant. */
+function mostGames({ id, ranked }: RewardContext): SoloReward[] {
+  return ranked
+    .toSorted((a, b) => b.stats.games - a.stats.games)
+    .map(({ playerId }) => ({ seasonId: id, kind: 'mostGames', playerId }));
+}
+
+function mostEventMvps({ id, facts, nicknameOf }: RewardContext): SoloReward[] {
   const events = facts.editions
     .filter((edition) => edition.seasonId === id)
     .map(({ id: editionId, eventMvpPlayerId }) => ({
@@ -156,9 +193,12 @@ function mostEventMvps({ id, facts, nicknameOf }: RewardContext): SeasonReward[]
     }))
     // Le tri du classement MVP est stable : l'identifiant départage deux pseudos identiques.
     .sort((a, b) => compareStrings(a.eventMvpPlayerId ?? '', b.eventMvpPlayerId ?? ''));
-  return rankSeasonMvps(events, nicknameOf)
-    .slice(0, 1)
-    .map(({ playerId, titles }) => ({ seasonId: id, kind: 'mostEventMvps', playerId, titles }));
+  return rankSeasonMvps(events, nicknameOf).map(({ playerId, titles }) => ({
+    seasonId: id,
+    kind: 'mostEventMvps',
+    playerId,
+    titles,
+  }));
 }
 
 /** Un joueur classé : son rang (0 = premier) et sa note. */

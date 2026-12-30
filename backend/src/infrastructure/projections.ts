@@ -170,6 +170,7 @@ function toRewardRow(reward: SeasonReward): ProjectionRows['season_rewards'][num
   switch (reward.kind) {
     case 'seasonChampion':
     case 'breakthrough':
+    case 'mostGames':
       return row;
     case 'mostImproved':
       return { ...row, rating_before: reward.ratingBefore, rating_after: reward.ratingAfter };
