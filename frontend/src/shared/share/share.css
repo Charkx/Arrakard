@@ -1,5 +1,5 @@
 /* Partager un lien du site : ce que dit la copie, et le lien quand elle échoue. Jetons de la
-   charte seulement (ADR 0041). Le bouton est celui de registration.css. */
+   charte seulement (ADR 0041). */
 
 .share-news {
   margin: var(--space-2) 0 0;

@@ -2,6 +2,7 @@ import type { Role, Tier } from '@arrakis/backend/domain';
 import { useRef, useState } from 'react';
 import type { PhotoStatus } from '../../data/auth-source.ts';
 import { useAuthSource } from '../../data/DataContext.tsx';
+import { Button } from '../../shared/components/Button.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
@@ -72,14 +73,9 @@ export function PhotoChoice({ owner }: { readonly owner: PhotoOwner }) {
           <div className="cc-group">
             <p className="reg-note">{t('customize.photo.source')}</p>
             {/* Pas `disabled` pendant l'envoi : le bouton perdrait le focus du clavier. */}
-            <button
-              type="button"
-              className="reg-button reg-button-quiet"
-              aria-disabled={pending}
-              onClick={() => void change()}
-            >
+            <Button variant="quiet" aria-disabled={pending} onClick={() => void change()}>
               {t(isShown ? 'customize.photo.remove' : 'customize.photo.show')}
-            </button>
+            </Button>
             <p className="reg-state" aria-live="polite">
               {pending
                 ? t('customize.photo.pending')

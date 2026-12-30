@@ -24,6 +24,7 @@ import { TrophiesTab } from './TrophiesTab.tsx';
 import { WhyThisRating } from './WhyThisRating.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useCopy } from '../../shared/copy.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
@@ -186,10 +187,9 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
       <div className="pp-buttons">
         <ShareButton onClick={share.copy} />
         {customizable && (
-          <button
+          <Button
             ref={opener}
-            type="button"
-            className="reg-button reg-button-quiet"
+            variant="quiet"
             aria-expanded={isOpen}
             aria-controls={isOpen ? panelId : undefined}
             onClick={() => {
@@ -198,7 +198,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             }}
           >
             {t('customize.open')}
-          </button>
+          </Button>
         )}
       </div>
       <ShareResult url={url} result={share.result} />

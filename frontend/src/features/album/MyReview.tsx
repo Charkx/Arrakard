@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { useAccount, useAuthSource, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { rememberReturnPath } from '../../data/discord-return.ts';
+import { Button } from '../../shared/components/Button.tsx';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { cardTeam, type CardTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
@@ -161,9 +162,7 @@ function SignInInvitation() {
       <Block>
         <div className="album-review-sign-in">
           <p>{t('album.review.signIn')}</p>
-          <button
-            type="button"
-            className="reg-button"
+          <Button
             onClick={() => {
               setFailed(false);
               rememberReturnPath(`${pathname}${search}`);
@@ -173,7 +172,7 @@ function SignInInvitation() {
             }}
           >
             {t('nav.login')}
-          </button>
+          </Button>
         </div>
         {failed && (
           <p className="album-review-note" role="alert">

@@ -1,4 +1,5 @@
 import type { Tier } from '@arrakis/backend/domain';
+import { Button } from '../../shared/components/Button.tsx';
 import { PlayerCard, type PlayerCardProps } from '../../shared/components/PlayerCard.tsx';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
@@ -67,9 +68,9 @@ export function TierRiseMessage({
         <div role="status">{isAnnounced && text}</div>
         {!isAnnounced && <div aria-hidden="true">{text}</div>}
       </div>
-      <button type="button" className="reg-button reg-button-quiet" onClick={onClose}>
+      <Button variant="quiet" onClick={onClose}>
         {t('tierRise.close')}
-      </button>
+      </Button>
     </div>
   );
 }

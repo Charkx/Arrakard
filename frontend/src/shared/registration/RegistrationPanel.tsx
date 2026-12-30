@@ -1,5 +1,6 @@
 import { DESIRED_ROLES, type DesiredRole } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from '../components/Button.tsx';
 import { DISCORD_INVITE } from '../discord-invite.ts';
 import { useEscape } from '../escape.ts';
 import { useI18n } from '../i18n/i18n.tsx';
@@ -79,18 +80,17 @@ export function RegistrationPanel({
         <>
           <p className="reg-note">{t('registration.notMember')}</p>
           <div className="reg-actions">
-            <a className="reg-button" href={DISCORD_INVITE} rel="noreferrer">
+            <Button href={DISCORD_INVITE} rel="noreferrer">
               {t('registration.joinDiscord')}
-            </a>
-            <button
+            </Button>
+            <Button
               ref={main}
-              type="button"
-              className="reg-button reg-button-quiet"
+              variant="quiet"
               disabled={pending}
               onClick={() => void send(actions.signIn)}
             >
               {t('registration.signInAgain')}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -99,43 +99,30 @@ export function RegistrationPanel({
           <p className="reg-note reg-failure" role="alert">
             {t('registration.expired')}
           </p>
-          <button
-            ref={main}
-            type="button"
-            className="reg-button"
-            disabled={pending}
-            onClick={() => void send(actions.signIn)}
-          >
+          <Button ref={main} disabled={pending} onClick={() => void send(actions.signIn)}>
             {t('registration.signInAgain')}
-          </button>
+          </Button>
         </>
       )}
       {mine.status === 'signedOut' && (
         <div className="reg-actions">
-          {full && (
-            <button type="button" className="reg-button" disabled>
-              {t('registration.full')}
-            </button>
-          )}
+          {full && <Button disabled>{t('registration.full')}</Button>}
           {/* Pleine, l'édition laisse encore un inscrit changer de rôle ou se désinscrire. */}
-          <button
+          <Button
             ref={main}
-            type="button"
-            className={full ? 'reg-button reg-button-text' : 'reg-button'}
+            variant={full ? 'text' : 'primary'}
             disabled={pending}
             onClick={() => void send(actions.signIn)}
           >
             {t(full ? 'registration.alreadyRegistered' : 'registration.withDiscord')}
-          </button>
+          </Button>
         </div>
       )}
       {mine.status === 'ready' && (
         <>
           <div className="reg-actions">
-            <button
+            <Button
               ref={main}
-              type="button"
-              className="reg-button"
               disabled={role === null && full}
               aria-expanded={choosing}
               aria-controls={choosing ? choicesId : undefined}
@@ -147,16 +134,15 @@ export function RegistrationPanel({
               {role !== null
                 ? t('registration.change')
                 : t(full ? 'registration.full' : 'registration.register')}
-            </button>
+            </Button>
             {role !== null && (
-              <button
-                type="button"
-                className="reg-button reg-button-quiet"
+              <Button
+                variant="quiet"
                 disabled={pending}
                 onClick={() => void send(actions.unregister)}
               >
                 {t('registration.unregister')}
-              </button>
+              </Button>
             )}
           </div>
           {choosing && (role !== null || !full) && (
@@ -223,12 +209,12 @@ function RoleChoice({
         ))}
       </fieldset>
       <div className="reg-actions">
-        <button type="submit" className="reg-button" disabled={chosen === null || pending}>
+        <Button type="submit" disabled={chosen === null || pending}>
           {t('registration.confirm')}
-        </button>
-        <button type="button" className="reg-button reg-button-quiet" onClick={onCancel}>
+        </Button>
+        <Button variant="quiet" onClick={onCancel}>
           {t('registration.cancel')}
-        </button>
+        </Button>
       </div>
     </form>
   );
