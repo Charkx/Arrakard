@@ -1,0 +1,5 @@
+/* La grande illustration d'un champion, cadrée sur son visage. */
+.ak-champion-splash {
+  object-fit: cover;
+  object-position: 50% 22%;
+}

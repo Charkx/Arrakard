@@ -11,12 +11,26 @@ afterEach(() => {
 });
 
 const PUBLICATION_ID = '30000000-0000-4000-8000-000000000001';
+const EDITION_ID = '20000000-0000-4000-8000-000000000001';
 
 const aRecap = (row: Readonly<Record<string, unknown>> = {}) => ({
   publication_id: PUBLICATION_ID,
-  edition_name: 'LAN d’été',
-  winner_team: 'Vortex',
+  edition_id: EDITION_ID,
   emptied: false,
+  ...row,
+});
+
+/** Une ligne de la vue `editions_view`, telle que l'aperçu la lit. */
+const anEdition = (row: Readonly<Record<string, unknown>> = {}) => ({
+  edition_id: EDITION_ID,
+  name: 'LAN d’été',
+  date: '2026-08-01',
+  type: 'tournament',
+  arrakis_won: null,
+  final_games: [
+    { match_number: 4, winner_team: 'Spirale' },
+    { match_number: 5, winner_team: 'Vortex' },
+  ],
   ...row,
 });
 
@@ -39,7 +53,9 @@ const ORGANIZATION_ID = '10000000-0000-4000-8000-000000000001';
 
 type Rows = readonly Readonly<Record<string, unknown>>[];
 
-const serve = (...recaps: Rows) => serveViews({ recap_view: recaps });
+/** Une édition et ses récaps. */
+const serve = (edition: Readonly<Record<string, unknown>>, ...recaps: Rows) =>
+  serveViews({ editions_view: [anEdition(edition)], recap_view: recaps });
 const servePlayer = (row?: Readonly<Record<string, unknown>>) =>
   serveViews({ player_profile_view: [aPlayer(row)] });
 
@@ -73,13 +89,14 @@ function serveViews(views: Readonly<Record<string, Rows>>) {
 }
 
 /** Ce que Vercel donne à la fonction : l'adresse réécrite, en `http` même sur un site en `https`. */
-const askFor = (page: string, id: string) =>
+const askFor = (page: string, id: string, query: Readonly<Record<string, string>> = {}) =>
   GET(
     new Request(
-      `http://arrakard.example/api/link-preview?${new URLSearchParams({ page, id }).toString()}`,
+      `http://arrakard.example/api/link-preview?${new URLSearchParams({ ...query, page, id }).toString()}`,
     ),
   );
 const ask = (id = PUBLICATION_ID) => askFor('recap', id);
+const askEvent = (query?: Readonly<Record<string, string>>) => askFor('event', EDITION_ID, query);
 const askPlayer = (id = PLAYER_ID) => askFor('player', id);
 
 /** Les balises d'aperçu, telles qu'un robot les lit : `property` pour Open Graph, `name` pour Twitter. */
@@ -95,7 +112,7 @@ async function tagsOf(response: Response): Promise<Record<string, string | null>
 
 describe('l’aperçu de lien d’un récap', () => {
   it('montre le nom de l’édition, le vainqueur et l’image', async () => {
-    serve(aRecap());
+    serve({}, aRecap());
 
     const response = await ask();
 
@@ -104,7 +121,7 @@ describe('l’aperçu de lien d’un récap', () => {
     expect(await tagsOf(response)).toEqual({
       'og:type': 'website',
       'og:site_name': 'Arrakard',
-      'og:url': `https://arrakard.example/recap/${PUBLICATION_ID}`,
+      'og:url': `https://arrakard.example/event/${EDITION_ID}?recap=${PUBLICATION_ID}`,
       'og:title': 'LAN d’été',
       'og:description': 'Vainqueur\u00a0: Vortex',
       'og:image': 'https://arrakard.example/recap-link-preview.png',
@@ -115,11 +132,25 @@ describe('l’aperçu de lien d’un récap', () => {
     });
   });
 
+  it('vidé de ses matchs, montre l’événement', async () => {
+    serve({ final_games: [] }, aRecap({ emptied: true }));
+
+    expect(await tagsOf(await ask())).toMatchObject({
+      'og:url': `https://arrakard.example/event/${EDITION_ID}`,
+      'og:title': 'LAN d’été',
+      'og:description': '1 août 2026',
+    });
+  });
+
   it.each([
     ['un récap', ask],
     ['une fiche', askPlayer],
   ])('donne pour %s une image que le site sert, à la taille annoncée', async (_name, preview) => {
-    serveViews({ recap_view: [aRecap()], player_profile_view: [aPlayer()] });
+    serveViews({
+      editions_view: [anEdition()],
+      recap_view: [aRecap()],
+      player_profile_view: [aPlayer()],
+    });
 
     const tags = await tagsOf(await preview());
 
@@ -130,7 +161,7 @@ describe('l’aperçu de lien d’un récap', () => {
   });
 
   it('dit seulement « Récap » sans vainqueur', async () => {
-    serve(aRecap({ winner_team: null }));
+    serve({ final_games: [] }, aRecap());
 
     const tags = await tagsOf(await ask());
 
@@ -140,7 +171,10 @@ describe('l’aperçu de lien d’un récap', () => {
   it('écrit tels quels les guillemets, « < » et « & » d’un nom, sans casser la page', async () => {
     const editionName = `"><script>alert('1')</script> & Cie &quot;`;
     const winnerTeam = `L'équipe "A" <b>&amp;`;
-    serve(aRecap({ edition_name: editionName, winner_team: winnerTeam }));
+    serve(
+      { name: editionName, final_games: [{ match_number: 1, winner_team: winnerTeam }] },
+      aRecap(),
+    );
 
     const response = await ask();
     const html = await response.clone().text();
@@ -152,9 +186,9 @@ describe('l’aperçu de lien d’un récap', () => {
   });
 
   it('suit une correction : rien n’est gardé d’une lecture à l’autre', async () => {
-    serve(aRecap());
+    serve({}, aRecap());
     const before = await ask();
-    serve(aRecap({ winner_team: 'Spirale' }));
+    serve({ final_games: [{ match_number: 1, winner_team: 'Spirale' }] }, aRecap());
 
     const after = await ask();
 
@@ -166,12 +200,14 @@ describe('l’aperçu de lien d’un récap', () => {
   it('lit la même base que le site, avec sa clé publique', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://base.example/');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'sb_publishable_essai');
-    const calls = serve(aRecap());
+    const calls = serve({}, aRecap());
 
     await ask();
 
     expect(calls.map(({ url }) => url.origin + url.pathname)).toEqual([
       'https://base.example/rest/v1/organizations',
+      'https://base.example/rest/v1/recap_view',
+      'https://base.example/rest/v1/editions_view',
       'https://base.example/rest/v1/recap_view',
     ]);
     for (const { headers } of calls) {
@@ -185,13 +221,79 @@ describe('l’aperçu de lien d’un récap', () => {
       vi.stubEnv(name, undefined);
     }
     const { api, key, organizationSlug } = supabaseConfig();
-    const calls = serve(aRecap());
+    const calls = serve({}, aRecap());
 
     await ask();
 
     expect(calls[0]?.url.href.startsWith(`${api}/rest/v1/`)).toBe(true);
     expect(calls[0]?.url.searchParams.get('slug')).toBe(`eq.${organizationSlug}`);
     expect(calls[0]?.headers.get('apikey')).toBe(key);
+  });
+});
+
+describe('l’aperçu de lien d’un événement', () => {
+  it('montre son nom, le vainqueur de la dernière manche de sa finale et l’image du récap', async () => {
+    serve({}, aRecap());
+
+    const response = await askEvent();
+
+    expect(response.status).toBe(200);
+    expect(await tagsOf(response)).toMatchObject({
+      'og:url': `https://arrakard.example/event/${EDITION_ID}`,
+      'og:title': 'LAN d’été',
+      'og:description': 'Vainqueur\u00a0: Vortex',
+      'og:image': 'https://arrakard.example/recap-link-preview.png',
+    });
+  });
+
+  it.each([
+    ['joué', {}, 'Vortex'],
+    ['externe, déclaré gagné', { type: 'external_lan', arrakis_won: true, final_games: [] }, null],
+  ])('donne le vainqueur d’un événement %s, même sans récap', async (_case, edition, winner) => {
+    serve(edition);
+
+    expect(await tagsOf(await askEvent())).toMatchObject({
+      'og:description': `Vainqueur\u00a0: ${winner ?? DICTIONARY.fr['community.name']}`,
+      'og:image': 'https://arrakard.example/link-preview.png',
+    });
+  });
+
+  it('dit seulement « Récap » sans vainqueur', async () => {
+    serve({ final_games: [] }, aRecap());
+
+    expect((await tagsOf(await askEvent()))['og:description']).toBe('Récap');
+  });
+
+  it.each([
+    ['à venir', {}, []],
+    ['externe sans victoire', { type: 'external_event', arrakis_won: false }, []],
+    ['dont les matchs ont été retirés', {}, [aRecap({ emptied: true })]],
+  ])('donne la date d’un événement %s', async (_case, edition, recaps) => {
+    serve({ final_games: [], ...edition }, ...recaps);
+
+    expect(await tagsOf(await askEvent())).toMatchObject({
+      'og:description': '1 août 2026',
+      'og:image': 'https://arrakard.example/link-preview.png',
+    });
+  });
+
+  it('garde dans son adresse le récap que le lien désigne', async () => {
+    serve({}, aRecap());
+
+    expect((await tagsOf(await askEvent({ recap: PUBLICATION_ID })))['og:url']).toBe(
+      `https://arrakard.example/event/${EDITION_ID}?recap=${PUBLICATION_ID}`,
+    );
+  });
+
+  it.each([
+    ['inconnu', '30000000-0000-4000-8000-000000000009', aRecap()],
+    ['vidé de ses matchs', PUBLICATION_ID, aRecap({ emptied: true })],
+  ])('oublie dans son adresse un récap %s', async (_case, recap, served) => {
+    serve({}, served);
+
+    expect((await tagsOf(await askEvent({ recap })))['og:url']).toBe(
+      `https://arrakard.example/event/${EDITION_ID}`,
+    );
   });
 });
 
@@ -273,21 +375,27 @@ describe('sans aperçu', () => {
   }
 
   it('un récap inconnu', async () => {
-    serve();
+    serve({});
 
     await expectNoPreview(await ask(), 404);
   });
 
   it('un récap d’une autre organisation', async () => {
-    serve(aRecap({ organization_id: '10000000-0000-4000-8000-000000000002' }));
+    serve({}, aRecap({ organization_id: '10000000-0000-4000-8000-000000000002' }));
 
     await expectNoPreview(await ask(), 404);
   });
 
-  it('un récap vidé de ses matchs', async () => {
-    serve(aRecap({ emptied: true }));
+  it('un récap dont l’édition est archivée', async () => {
+    serveViews({ recap_view: [aRecap()] });
 
     await expectNoPreview(await ask(), 404);
+  });
+
+  it('un événement inconnu, ou archivé', async () => {
+    serveViews({ recap_view: [aRecap()] });
+
+    await expectNoPreview(await askEvent(), 404);
   });
 
   it('un joueur inconnu', async () => {
@@ -326,7 +434,7 @@ describe('sans aperçu', () => {
   });
 
   it.each(['', 'team', 'constructor'])('une page sans aperçu (« %s »)', async (name) => {
-    const calls = serve(aRecap());
+    const calls = serve({}, aRecap());
 
     await expectNoPreview(await askFor(name, PUBLICATION_ID), 404);
 
@@ -336,7 +444,7 @@ describe('sans aperçu', () => {
   it.each(['', 'pas-un-uuid', `${PUBLICATION_ID}&select=*`])(
     'une adresse mal formée (« %s »), sans appeler la base',
     async (id) => {
-      const calls = serve(aRecap());
+      const calls = serve({}, aRecap());
 
       await expectNoPreview(await ask(id), 404);
 
@@ -346,7 +454,7 @@ describe('sans aperçu', () => {
 
   it('une organisation introuvable : le site est mal réglé, le récap n’est pas en cause', async () => {
     vi.stubEnv('VITE_ORGANIZATION_SLUG', 'inconnue');
-    serve(aRecap());
+    serve({}, aRecap());
 
     await expectNoPreview(await ask(), 503);
   });

@@ -19,6 +19,7 @@ import {
   aBadge,
   aHeader,
   aHomeRecap,
+  aRecap,
   anUpcomingInhouse,
   aListedEdition,
   aMatch,
@@ -294,6 +295,8 @@ const ROSTERS: Readonly<Record<string, readonly string[]>> = {
   PHA: LIGHTHOUSES,
   MAR: TIDES,
   'Les Gardiens du Grand Large': ['Balise', 'Grappin', 'Embrun', 'Drisse', 'Noroît'],
+  GGL: ['Balise', 'Grappin', 'Embrun', 'Drisse', 'Noroît'],
+  VNT: ['Étrave', 'Sextant', 'Goémon', 'Quille', 'Ressac'],
 };
 
 const playerIdOf = (nickname: string) =>
@@ -308,9 +311,52 @@ const demoNewcomers = (...newcomers: readonly (readonly [string, number])[]) =>
     tier: tierOf(rating),
   }));
 
+const aDemoRiser = (nickname: string, ratingBefore: number, ratingAfter: number) => ({
+  playerId: playerIdOf(nickname),
+  nickname,
+  ratingBefore,
+  ratingAfter,
+  tier: tierOf(ratingAfter),
+  tierUp: tierOf(ratingBefore) !== tierOf(ratingAfter),
+});
+
+const INHOUSE_RECAP = aRecap({
+  eventMvp: { playerId: 'p-PHA-0', nickname: 'Hauban' },
+  risers: [aDemoRiser('Misaine', 72, 86), aDemoRiser('Boussole', 76, 78)],
+  newcomerCount: 1,
+  newcomers: demoNewcomers(['Grappin', 68]),
+});
+
+/** Les trois récaps d'une ligue, un par publication, du plus récent au plus ancien. */
+const AUTUMN_RECAPS = [
+  aRecap({
+    publicationId: 'r-automne-3',
+    publishedAt: '2026-10-25T22:30:00.000Z',
+    risers: ['Écume', 'Misaine', 'Hauban', 'Boussole', 'Lanterne', 'Balise'].map((name, i) =>
+      aDemoRiser(name, 79 - i, 88 - i * 2),
+    ),
+    tierChangeCount: 5,
+  }),
+  aRecap({
+    publicationId: 'r-automne-2',
+    publishedAt: '2026-10-18T22:30:00.000Z',
+    risers: [aDemoRiser('Balise', 70, 73)],
+    tierChangeCount: 0,
+  }),
+  aRecap({
+    publicationId: 'r-automne-1',
+    publishedAt: '2026-10-11T22:30:00.000Z',
+    risers: [],
+    tierChangeCount: 0,
+    newcomerCount: 2,
+    newcomers: demoNewcomers(['Balise', 70], ['Grappin', 68]),
+  }),
+];
+
 /** La première soirée d'une saison : personne ne monte, tous les joueurs sont nouveaux. */
 const FIRST_NIGHT_RECAP = aHomeRecap({
   publicationId: 'r-premiere',
+  editionId: 'e-premiere',
   risers: [],
   tierChangeCount: 0,
   newcomerCount: 24,
@@ -357,9 +403,10 @@ function aDemoMatch(
       role: ROLES[line] ?? 'TOP',
       champion: CHAMPIONS[line] ?? 'Ornn',
       result: team === winnerTeam ? ('win' as const) : ('loss' as const),
-      kills: 2 + line,
-      deaths: 3,
-      assists: 6 + line,
+      // Chaque match a ses chiffres : les exploits ne sont pas tous à égalité.
+      kills: 2 + line + ((matchNumber * (line + 2)) % 5) + (team === winnerTeam ? 1 : 0),
+      deaths: 1 + ((matchNumber + line) % 4),
+      assists: 6 + line + ((matchNumber * 3 + line) % 7),
       gold: 13_400 - line * 1150,
       ...(series && { series }),
     })),
@@ -411,6 +458,33 @@ const FINISHED_LEAGUE_MATCHES = toMatches([
     row.nickname === 'Vigie' ? { ...row, playerId: 'p-Balise', nickname: 'Balise' } : row,
   ),
 ]);
+
+/** Une ligue en séries saisies, jusqu'à la grande finale : trois journées, puis quatre tours. */
+const AUTUMN_SERIES = [
+  [1, null, 3, 'MAR', 'GGL', '010'],
+  [1, null, 3, 'PHA', 'VNT', '00'],
+  [2, null, 3, 'PHA', 'GGL', '101'],
+  [2, null, 3, 'MAR', 'VNT', '00'],
+  [3, null, 3, 'PHA', 'MAR', '010'],
+  [3, null, 3, 'GGL', 'VNT', '11'],
+  [null, 'winnerFinal', 5, 'PHA', 'MAR', '10110'],
+  [null, 'loserRound', 3, 'GGL', 'VNT', '11'],
+  [null, 'loserFinal', 5, 'PHA', 'VNT', '000'],
+  [null, 'grandFinal', 5, 'MAR', 'PHA', '0100'],
+] as const;
+const AUTUMN_MATCHES = toMatches(
+  AUTUMN_SERIES.flatMap(([matchday, round, bestOf, a, b, winners], i) =>
+    Array.from(winners, (winner) => ({
+      teams: [a, b] as const,
+      winner: winner === '0' ? a : b,
+      facts: {
+        matchday,
+        isFinal: round === 'grandFinal',
+        series: { id: `automne-${String(i)}`, round, matchday, bestOf },
+      },
+    })),
+  ).flatMap(({ teams, winner, facts }, i) => aDemoMatch(i + 1, teams, winner, facts)),
+);
 
 /** Les équipes de la Div 2 : une en couleur, une au nom très long, une qui n'a pas encore joué. */
 const LEAGUE_TEAMS = [
@@ -571,9 +645,9 @@ const NO_RESULT = {
   matches: [],
   scheduledMatches: [],
   participants: [],
-  eventMvpProfileId: null,
-  topRiser: null,
-  lastRecapId: null,
+  eventMvpId: null,
+  hiddenPlayerIds: new Set<string>(),
+  recaps: [],
   cards: [],
   teamColors: [],
 };
@@ -1117,9 +1191,9 @@ const SITE = {
       matches: ownMatches('e-1', INHOUSE_MATCHES, APPRENTICE_FOR_NOROIT),
       scheduledMatches: [],
       participants: [],
-      eventMvpProfileId: 'p-PHA-0',
-      topRiser: { profileId: 'p-PHA-2', nickname: 'Misaine', gain: 14 },
-      lastRecapId: 'r-1',
+      eventMvpId: 'p-PHA-0',
+      hiddenPlayerIds: new Set(),
+      recaps: [INHOUSE_RECAP],
       cards: CARDS,
       teamColors: TEAM_COLORS,
     },
@@ -1139,12 +1213,46 @@ const SITE = {
       matches: ownMatches('e-finie', FINISHED_LEAGUE_MATCHES),
       scheduledMatches: [],
       participants: [],
-      // Le profil du MVP n'a pas pu être lu : son nom reste du texte.
-      eventMvpProfileId: null,
-      topRiser: { profileId: 'p-PHA-2', nickname: 'Misaine', gain: 14 },
-      lastRecapId: null,
+      // Le MVP a été archivé depuis : son nom reste du texte.
+      eventMvpId: playerIdOf('Hauban'),
+      hiddenPlayerIds: new Set([playerIdOf('Hauban')]),
+      recaps: [],
       cards: CARDS,
       teamColors: TEAM_COLORS,
+    },
+    // Le tableau final entier, une rediffusion, et un récap par publication.
+    'e-automne': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-automne',
+        name: 'Ligue d’automne',
+        type: 'league_div2',
+        date: '2026-10-04',
+        url: 'https://www.twitch.tv/videos/123456',
+        eventMvp: 'Écume',
+        hasPublishedResults: true,
+        hasPublishedFinal: true,
+      }),
+      standings,
+      matches: ownMatches('e-automne', AUTUMN_MATCHES),
+      eventMvpId: playerIdOf('Écume'),
+      recaps: AUTUMN_RECAPS,
+      cards: CARDS,
+      teamColors: LEAGUE_TEAMS,
+    },
+    // La première soirée de la saison : personne ne monte, tout le monde est nouveau.
+    'e-premiere': {
+      ...NO_RESULT,
+      edition: aHeader({
+        editionId: 'e-premiere',
+        name: 'Première soirée',
+        closedAt: '2026-09-06T10:00:00.000Z',
+        hasPublishedResults: true,
+      }),
+      standings,
+      matches: ownMatches('e-premiere', INHOUSE_MATCHES.slice(0, 2)),
+      recaps: [FIRST_NIGHT_RECAP],
+      cards: CARDS,
     },
     // Clôturée par un admin, sans finale : ni vainqueur, ni équipe championne.
     'e-sans-vainqueur': {
@@ -1298,39 +1406,7 @@ const SITE = {
       cards: CARDS,
     },
   },
-  recaps: {
-    'r-1': {
-      publicationId: 'r-1',
-      publishedAt: '2026-11-21T22:30:00.000Z',
-      editionId: 'e-1',
-      editionName: 'ArrakIn House #5',
-      winnerTeam: 'Demacia',
-      eventMvp: { playerId: 'p-PHA-0', nickname: 'Hauban' },
-      risers: [
-        {
-          playerId: 'p-PHA-2',
-          nickname: 'Misaine',
-          ratingBefore: 72,
-          ratingAfter: 86,
-          tier: 'gold',
-          tierUp: true,
-        },
-        {
-          playerId: 'p-PHA-3',
-          nickname: 'Boussole',
-          ratingBefore: 76,
-          ratingAfter: 78,
-          tier: 'silver',
-          tierUp: false,
-        },
-      ],
-      tierChangeCount: 3,
-      newcomerCount: 1,
-      newcomers: demoNewcomers(['Grappin', 68]),
-      emptied: false,
-    },
-    'r-premiere': FIRST_NIGHT_RECAP,
-  },
+  recapEditions: { 'r-1': 'e-1', 'r-premiere': 'e-premiere' },
 } satisfies SiteData;
 
 const { editions: EDITIONS } = SITE;

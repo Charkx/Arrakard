@@ -4,7 +4,6 @@ import {
   rankLeaderboard,
   shownBadges,
   shownCustomization,
-  topRiser,
   V1_RATING_RULES,
 } from '@arrakis/backend/domain';
 import { planFacts } from '@arrakis/migrate-v1/src/facts.ts';
@@ -394,36 +393,12 @@ describe('lire une édition dans la base locale', () => {
     );
   });
 
-  it('donne sa plus grosse progression, celle que calcule le domaine', async () => {
+  it('donne l’identifiant de son MVP', async () => {
     const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
-    const top = topRiser(
-      projections.recaps
-        .filter((recap) => recap.editionId === league?.id)
-        .flatMap((recap) => recap.risers),
-    );
-    if (!top) throw new Error('Personne ne monte dans la démonstration.');
 
     const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
-    expect(edition?.topRiser).toEqual({
-      profileId: top.riser.playerId,
-      nickname: rows.players.find((p) => p.id === top.riser.playerId)?.nickname,
-      gain: top.gain,
-    });
-  });
-
-  it('donne le profil de son MVP et son dernier récap', async () => {
-    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
-    // Le domaine range les récaps du plus ancien au plus récent.
-    const last = projections.recaps.filter((recap) => recap.editionId === league?.id).at(-1);
-    if (!last) throw new Error('La démonstration n’a pas de récap pour cette ligue.');
-
-    const edition = await supabaseSource().loadEdition(league?.id ?? '');
-
-    expect(edition?.eventMvpProfileId).toBe(
-      rows.players.find((p) => p.nickname === 'Boussole')?.id,
-    );
-    expect(edition?.lastRecapId).toBe(last.publicationId);
+    expect(edition?.eventMvpId).toBe(rows.players.find((p) => p.nickname === 'Boussole')?.id);
   });
 
   it('donne les cartes de la saison de l’édition, même close, et son barème', async () => {
@@ -452,7 +427,7 @@ describe('lire une édition dans la base locale', () => {
     const edition = await supabaseSource().loadEdition(lan?.id ?? '');
 
     expect(edition?.edition.arrakisWon).toBe(lan?.arrakis_won);
-    expect(edition?.topRiser).toBeNull();
+    expect(edition?.recaps).toEqual([]);
     expect(edition?.participants.map((p) => p.nickname).sort()).toEqual(
       rows.edition_participants
         .filter((p) => p.edition_id === lan?.id)
@@ -498,26 +473,33 @@ describe('lire les notes de patch dans la base locale', () => {
 });
 
 describe('lire un récap dans la base locale', () => {
-  it('donne le vainqueur, le MVP et qui monte après la dernière journée d’une ligue', async () => {
-    const edition = rows.editions.find((e) => e.name === 'Ligue D1 #2');
-    const final = rows.matches.find((m) => m.edition_id === edition?.id && m.is_final);
-    const publication = rows.publications.find((p) => p.match_ids.includes(final?.id ?? ''));
-    if (!edition || !final || !publication) throw new Error('La démonstration n’a pas de finale.');
-    // Ce que calcule le domaine pour cette publication, à partir de la sauvegarde.
-    const expected = projections.recaps.find((r) => r.publicationId === publication.id);
+  it('donne à une ligue ses récaps, du dernier au premier, comme le domaine', async () => {
+    const league = rows.editions.find((e) => e.name === 'Ligue D1 #2');
+    // Le domaine range les récaps du plus ancien au plus récent.
+    const expected = projections.recaps
+      .filter((recap) => recap.editionId === league?.id)
+      .toReversed();
 
-    const recap = await supabaseSource().loadRecap(publication.id);
+    const edition = await supabaseSource().loadEdition(league?.id ?? '');
 
-    expect(recap).toMatchObject({
-      editionName: 'Ligue D1 #2',
-      winnerTeam: final.winner_team,
-      eventMvp: { nickname: 'Boussole' },
-      newcomerCount: 0,
-      tierChangeCount: expected?.tierChangeCount,
-    });
-    expect(recap?.risers.length).toBeGreaterThan(0);
-    expect(recap?.risers.map(({ nickname: _nickname, ...riser }) => riser)).toEqual(
-      expected?.risers,
+    expect(expected.length).toBeGreaterThan(1);
+    expect(edition?.recaps[0]?.eventMvp?.nickname).toBe('Boussole');
+    expect(
+      edition?.recaps.map(({ publicationId, winnerTeam, tierChangeCount, risers, newcomers }) => ({
+        publicationId,
+        winnerTeam,
+        tierChangeCount,
+        risers: risers.map(({ nickname: _nickname, ...riser }) => riser),
+        newcomers: newcomers.map(({ nickname: _nickname, ...newcomer }) => newcomer),
+      })),
+    ).toEqual(
+      expected.map(({ publicationId, winnerTeam, tierChangeCount, risers, newcomers }) => ({
+        publicationId,
+        winnerTeam,
+        tierChangeCount,
+        risers,
+        newcomers,
+      })),
     );
   });
 
@@ -525,8 +507,9 @@ describe('lire un récap dans la base locale', () => {
     const expected = projections.recaps.find((r) => r.newcomers.length > 0);
     if (!expected) throw new Error('La démonstration n’a pas de nouveau.');
 
-    const recap = await supabaseSource().loadRecap(expected.publicationId);
+    const edition = await supabaseSource().loadEdition(expected.editionId);
 
+    const recap = edition?.recaps.find((r) => r.publicationId === expected.publicationId);
     expect(recap?.newcomers.map(({ nickname: _nickname, ...newcomer }) => newcomer)).toEqual(
       expected.newcomers,
     );
@@ -550,10 +533,11 @@ describe('lire un récap dans la base locale', () => {
     expect(lastRecap?.risers.map((r) => r.playerId)).toEqual(last?.risers.map((r) => r.playerId));
   });
 
-  it('rend null pour une publication inconnue ou une adresse mal formée', async () => {
+  it('mène l’ancienne adresse d’un récap à son édition', async () => {
     const source = supabaseSource();
+    const last = projections.recaps.at(-1);
 
-    expect(await source.loadRecap('00000000-0000-4000-8000-0000000000ff')).toBeNull();
-    expect(await source.loadRecap('pas-un-uuid')).toBeNull();
+    expect(await source.loadRecapEdition(last?.publicationId ?? '')).toBe(last?.editionId);
+    expect(await source.loadRecapEdition('00000000-0000-4000-8000-0000000000ff')).toBeNull();
   });
 });

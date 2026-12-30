@@ -1,5 +1,5 @@
 /* Bannière d'une édition (maquette V2, `.ev-banner` et `.ev-date`) : le même
-   dessin à deux tailles, rogné autour de son centre. Jetons de la charte
+   dessin, en fond de sa page ou en vignette, rogné autour de son centre. Jetons de la charte
    seulement (ADR 0041). */
 
 .ak-banner {
@@ -17,15 +17,7 @@
 }
 
 .ak-banner--large {
-  height: 150px;
-}
-
-.ak-banner--large::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 16%, transparent);
+  height: 100%;
 }
 
 .ak-banner--thumbnail {
@@ -65,10 +57,25 @@
 }
 
 @media (max-width: 599px) {
-  .ak-banner--large {
-    height: 100px;
-  }
   .ak-banner--thumbnail {
     width: 72px;
   }
+}
+
+/* Le ciel étoilé de la charte (ADR 0076), dessiné : un dégradé violet et deux semis d'étoiles qui
+   se répètent sur des pas différents. Derrière la bannière d'une page. */
+.ak-sky {
+  --star: color-mix(in srgb, var(--ink) 80%, transparent);
+  --star-far: color-mix(in srgb, var(--accent) 45%, transparent);
+  background:
+    radial-gradient(circle at 18% 22%, var(--star) 0 1px, transparent 1.5px) 0 0 / 331px 287px,
+    radial-gradient(circle at 71% 64%, var(--star) 0 1px, transparent 1.5px) 40px 30px / 419px 353px,
+    radial-gradient(circle at 42% 81%, var(--star-far) 0 0.8px, transparent 1.3px) 0 0 / 257px 211px,
+    radial-gradient(circle at 86% 12%, var(--star-far) 0 0.8px, transparent 1.3px) 0 0 / 173px 149px,
+    linear-gradient(
+      120deg,
+      var(--surface),
+      var(--surface-raised) 55%,
+      color-mix(in srgb, var(--brand-violet-button) 70%, var(--surface))
+    );
 }

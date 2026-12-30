@@ -136,9 +136,9 @@ export const anUpcomingInhouse = (overrides: Partial<EditionHeader> = {}): Editi
   matches: [],
   scheduledMatches: [],
   participants: [],
-  eventMvpProfileId: null,
-  topRiser: null,
-  lastRecapId: null,
+  eventMvpId: null,
+  hiddenPlayerIds: new Set(),
+  recaps: [],
   cards: [],
   teamColors: [],
 });
@@ -399,7 +399,6 @@ export const aRecap = (overrides: Partial<RecapData> = {}): RecapData => ({
   tierChangeCount: 3,
   newcomerCount: 0,
   newcomers: [],
-  emptied: false,
   ...overrides,
 });
 
@@ -475,8 +474,8 @@ export interface SiteData {
   readonly sheets?: Readonly<Record<string, CommentatorSheetData>> | 'fails';
   /** Les inscrits à toute édition ; par défaut, personne. */
   readonly registrations?: (editionId: string) => Promise<readonly RegisteredPlayer[] | null>;
-  /** Les récaps, par identifiant de publication. */
-  readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
+  /** L'édition de chaque récap, par identifiant de publication. */
+  readonly recapEditions?: Readonly<Record<string, string>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
   /** Ce que montrent les cartes de l'album, par `saison/joueur`. */
@@ -592,7 +591,7 @@ export function inMemorySource({
   teams = {},
   sheets = {},
   registrations = () => Promise.resolve([]),
-  recaps = {},
+  recapEditions = {},
   album = NO_ALBUM,
   seasonCardDetails = {},
   reviews = {},
@@ -658,7 +657,8 @@ export function inMemorySource({
       sheets === 'fails' ? fails() : Promise.resolve(sheets[ids.join('/')] ?? null),
     loadEdition: (id) => (editions === 'fails' ? fails() : Promise.resolve(editions[id] ?? null)),
     loadRegistrations: registrations,
-    loadRecap: (id) => (recaps === 'fails' ? fails() : Promise.resolve(recaps[id] ?? null)),
+    loadRecapEdition: (id) =>
+      recapEditions === 'fails' ? fails() : Promise.resolve(recapEditions[id] ?? null),
     loadPatchNotes: () => (patchNotes === 'fails' ? fails() : Promise.resolve(patchNotes)),
     loadFormulaNumber: () =>
       patchNotes === 'fails' ? fails() : Promise.resolve(patchNotes[0]?.formulaNumber ?? 0),

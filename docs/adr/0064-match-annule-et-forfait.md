@@ -1,6 +1,6 @@
 # 0064 — Un match annulé ou perdu par forfait se note sur le match à venir
 
-- **Statut** : Accepté ; complète [0062](0062-les-matchs-a-venir.md) ; précisé par [0074](0074-les-series-en-bo1-bo3-et-bo5.md) (un forfait vaut une série)
+- **Statut** : Accepté ; complète [0062](0062-les-matchs-a-venir.md) ; précisé par [0074](0074-les-series-en-bo1-bo3-et-bo5.md) (un forfait vaut une série) ; amendé par [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md) (la page de l'édition ne montre plus de « Journée en cours »)
 - **Date** : 2026-12-25
 
 ## Contexte

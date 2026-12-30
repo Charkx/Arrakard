@@ -6,7 +6,9 @@ import type { PlayedSeries } from '../series/series.ts';
  * Ce que le classement lit d'une série de ligue (ADR 0074) : ses équipes, son vainqueur et son
  * tour. Un forfait (ADR 0064) en est un aussi : il compte comme une série, départage compris.
  */
-export type LeagueResult = Pick<PlayedSeries, 'teams' | 'winner' | 'round'>;
+export type LeagueResult = Pick<PlayedSeries, 'teams' | 'winner' | 'round'> &
+  // Un forfait n'a pas de manche.
+  Partial<Pick<PlayedSeries, 'wins'>>;
 
 /** Une ligne du classement de ligue (glossaire). */
 export interface LeagueStandingRow {
@@ -14,6 +16,8 @@ export interface LeagueStandingRow {
   readonly team: string;
   readonly wins: number;
   readonly losses: number;
+  /** Ses manches gagnées, moins ses manches perdues, dans les séries comptées. Ne départage pas. */
+  readonly gameDifference: number;
 }
 
 /** Une équipe et les clés de celles qu'elle a battues, une fois par victoire. */
@@ -22,6 +26,7 @@ interface TeamLine {
   readonly team: string;
   readonly beaten: readonly string[];
   readonly losses: number;
+  readonly gameDifference: number;
 }
 
 /**
@@ -40,17 +45,21 @@ export function leagueStandings(
   for (const team of [...teams, ...regular.flatMap((one) => one.teams)]) {
     if (!names.has(teamKey(team))) names.set(teamKey(team), team);
   }
-  const results = regular.flatMap(({ teams: [a, b], winner }) => {
+  const results = regular.flatMap(({ teams: [a, b], winner, wins: [winsA, winsB] = [0, 0] }) => {
     if (winner === null) return [];
     return winner === 0
-      ? { winner: teamKey(a), loser: teamKey(b) }
-      : { winner: teamKey(b), loser: teamKey(a) };
+      ? { winner: teamKey(a), loser: teamKey(b), lead: winsA - winsB }
+      : { winner: teamKey(b), loser: teamKey(a), lead: winsB - winsA };
   });
   const lines = [...names].map(([key, team]): TeamLine => ({
     key,
     team,
     beaten: results.filter((result) => result.winner === key).map((result) => result.loser),
     losses: results.filter((result) => result.loser === key).length,
+    gameDifference: results.reduce((total, { winner, loser, lead }) => {
+      if (winner === key) return total + lead;
+      return loser === key ? total - lead : total;
+    }, 0),
   }));
 
   const groups = groupBy(lines, (line) => line.beaten.length)
@@ -60,7 +69,13 @@ export function leagueStandings(
     const rank = 1 + groups.slice(0, index).flat().length;
     return group
       .toSorted((a, b) => compareNames(a.team, b.team))
-      .map(({ team, beaten, losses }) => ({ rank, team, wins: beaten.length, losses }));
+      .map(({ team, beaten, losses, gameDifference }) => ({
+        rank,
+        team,
+        wins: beaten.length,
+        losses,
+        gameDifference,
+      }));
   });
 }
 

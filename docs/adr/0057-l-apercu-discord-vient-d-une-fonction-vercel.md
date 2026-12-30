@@ -1,6 +1,7 @@
 # 0057 — L'aperçu de lien d'un récap vient d'une fonction Vercel
 
-- **Statut** : Accepté ; complété le 2026-12-28 (les fiches de joueur)
+- **Statut** : Accepté ; complété le 2026-12-28 (les fiches de joueur) ; amendé par [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)
+  (la page de l'événement a son aperçu, l'ancienne adresse d'un récap garde le sien)
 - **Date** : 2026-12-24
 - **Amende** : [0017](0017-outils-du-site.md) (« n'importe quel hébergeur convient »), [0020](0020-heberger-le-site-en-lecture.md) (« toutes les adresses servent `index.html` ») et [0018](0018-deux-langues-dictionnaire-maison.md) (l'aperçu d'un lien n'est qu'en français)
 

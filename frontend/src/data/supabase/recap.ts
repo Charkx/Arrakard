@@ -1,25 +1,19 @@
 import type { PostgrestClient } from '@supabase/postgrest-js';
-import type { RecapData } from '../../shared/recap/recap.ts';
 import { organizationId, UUID } from './common/api.ts';
-import { loadNewcomers, loadRisers, toRecap, type RecapViewRow } from './common/recaps.ts';
+import type { RecapViewRow } from './common/recaps.ts';
 
-export async function loadRecap(
+export async function loadRecapEdition(
   client: PostgrestClient,
   slug: string,
   publicationId: string,
-): Promise<RecapData | null> {
+): Promise<string | null> {
   if (!UUID.test(publicationId)) return null;
-  const organization = await organizationId(client, slug);
-  const [recap, risers, newcomers] = await Promise.all([
-    client
-      .from('recap_view')
-      .select('*')
-      .eq('organization_id', organization)
-      .eq('publication_id', publicationId)
-      .maybeSingle<RecapViewRow>(),
-    loadRisers(client, organization, publicationId),
-    loadNewcomers(client, organization, publicationId),
-  ]);
+  const recap = await client
+    .from('recap_view')
+    .select('edition_id')
+    .eq('organization_id', await organizationId(client, slug))
+    .eq('publication_id', publicationId)
+    .overrideTypes<Pick<RecapViewRow, 'edition_id'>[], { merge: false }>();
   if (recap.error) throw recap.error;
-  return recap.data && toRecap(recap.data, risers, newcomers);
+  return recap.data[0]?.edition_id ?? null;
 }

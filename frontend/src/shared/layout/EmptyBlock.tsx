@@ -7,7 +7,7 @@ import './layout.css';
 export function EmptyBlock({
   size = 'medium',
 }: {
-  readonly size?: 'row' | 'small' | 'medium' | 'large' | 'card' | 'banner';
+  readonly size?: 'row' | 'small' | 'medium' | 'large' | 'card';
 }) {
   return <div className={`ak-block ak-empty-block ak-empty-block--${size}`} aria-hidden="true" />;
 }
