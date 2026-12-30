@@ -393,7 +393,7 @@ describe('le récap de la dernière publication', () => {
     expect((await block()).textContent).toContain('Dernière édition · 11 avril 2025');
   });
 
-  it('montre les cinq premiers qui montent, avec leur palier et leur hausse', async () => {
+  it('montre les cinq premiers qui montent, et plie les autres', async () => {
     openHome({ lastRecap: aHomeRecap({ risers: [1, 2, 3, 4, 5, 6].map(aRiser) }) });
 
     const list = within(await block()).getByRole('list', { name: 'Qui monte' });
@@ -403,6 +403,11 @@ describe('le récap de la dernière publication', () => {
         .map((item) => item.querySelector('a')?.textContent),
     ).toEqual(['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4', 'Joueur 5']);
     expect(list.textContent).toContain('Or+19');
+    const others = within(await block())
+      .getByText('1 autre joueur')
+      .closest('details');
+    expect(others?.open).toBe(false);
+    expect(others?.textContent).toContain('Joueur 6');
   });
 
   it('nomme les nouveaux : les cinq premiers, puis les autres à déplier', async () => {
@@ -480,7 +485,7 @@ describe('le récap de la dernière publication', () => {
 });
 
 describe('partager le dernier récap', () => {
-  const LINK = `${window.location.origin}/recap/r-1`;
+  const LINK = `${window.location.origin}/event/e-1?recap=r-1`;
   const share = async () => {
     openHome({ lastRecap: aHomeRecap() });
     fireEvent.click(await screen.findByRole('button', { name: 'Partager' }));

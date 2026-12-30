@@ -1,7 +1,8 @@
 import {
   championLineup,
   editionTeams,
-  teamKey,
+  highlights,
+  nightRecords,
   type BannerPattern,
   type EditionType,
   type MatchResult,
@@ -9,11 +10,13 @@ import {
   type ScoringRules,
   type SeriesFact,
 } from '@arrakis/backend/domain';
+import { toMinutes } from '../../shared/duration.ts';
 import type { EditionStart } from '../../shared/edition-start.ts';
+import type { HasProfile } from '../../shared/identity/PlayerLink.tsx';
 import type { TeamWithColor } from '../../shared/identity/team-colors.ts';
-import { finalScore, type ScoredMatch } from '../../shared/final-score.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 import { compareScheduled, type ScheduledMatch } from '../../shared/scheduled-matches.ts';
+import type { RecapData } from '../../shared/recap/recap.ts';
 import type { SeriesRow } from '../../shared/matchup/series-rows.ts';
 
 /** L'en-tête d'une édition (vue `edition_page_view`). */
@@ -128,17 +131,12 @@ export interface EditionPageData {
   /** Les matchs à venir d'une ligue qui restent à jouer ; vide si leur lecture échoue. */
   readonly scheduledMatches: readonly ScheduledMatch[];
   readonly participants: readonly { readonly playerId: string; readonly nickname: string }[];
-  /** Le profil du MVP de soirée ; null s'il n'a pas de page (archivé, fusionné) ou n'est pas lu. */
-  readonly eventMvpProfileId: string | null;
-  /** Le plus grand gain d'un joueur dans un récap de l'édition ; null si personne ne monte. */
-  readonly topRiser: {
-    /** Null dans les mêmes cas que celui du MVP. */
-    readonly profileId: string | null;
-    readonly nickname: string;
-    readonly gain: number;
-  } | null;
-  /** La publication du dernier récap de l'édition dont il reste un match ; null sans récap. */
-  readonly lastRecapId: string | null;
+  /** Le MVP de soirée ; null s'il n'y en a pas, ou si sa lecture échoue. */
+  readonly eventMvpId: string | null;
+  /** Les joueurs sans fiche : archivés ou fusionnés. Null si leur lecture échoue. */
+  readonly hiddenPlayerIds: ReadonlySet<string> | null;
+  /** Ses récaps dont il reste un match, du plus récent au plus ancien ; vide si leur lecture échoue. */
+  readonly recaps: readonly RecapData[];
   /** Les cartes de la saison de l'édition ; vide si elle est hors saison, null si leur lecture échoue. */
   readonly cards: readonly SeasonCard[] | null;
   /** Les équipes de l'organisation, avec leur couleur ; vide si leur lecture échoue. */
@@ -207,13 +205,6 @@ export function externalAddress(url: string | null): URL | null {
   }
 }
 
-/** Le résultat de la finale, vainqueur d'abord : « Demacia 2–1 Targon ». Null sans finale. */
-export function finalOf(matches: readonly ScoredMatch[]): string | null {
-  const final = finalScore(matches);
-  if (final === null) return null;
-  return `${final.winner} ${String(final.wins)}–${String(final.losses)} ${final.loser}`;
-}
-
 /** Un joueur d'une équipe de l'édition, et sa carte s'il a une note dans la saison de l'édition. */
 export interface TeamPlayer {
   readonly playerId: string;
@@ -230,12 +221,21 @@ export interface RatedEditionTeam {
 
 type TeamFacts = Pick<EditionPageData, 'matches' | 'cards'>;
 
-/** Les joueurs d'un match, chacun avec son équipe et son rôle. */
-const performancesOf = ({ lines, teamA, teamB }: EditionMatch) =>
+/** Un joueur dans un match, avec son équipe et son rôle. */
+export type EditionPerformance = MatchPlayer & { readonly role: Role; readonly team: string };
+
+/** Les joueurs d'un match. */
+export const performancesOf = ({ lines, teamA, teamB }: EditionMatch): EditionPerformance[] =>
   lines.flatMap(({ role, a, b }) => [
     ...(a === null ? [] : [{ ...a, role, team: teamA }]),
     ...(b === null ? [] : [{ ...b, role, team: teamB }]),
   ]);
+
+/** Dit si un joueur a une fiche ; dans le doute, non : son nom reste, sans lien. */
+export const profileCheck =
+  ({ hiddenPlayerIds }: Pick<EditionPageData, 'hiddenPlayerIds'>): HasProfile =>
+  (playerId) =>
+    hiddenPlayerIds !== null && !hiddenPlayerIds.has(playerId);
 
 /** Donne sa carte à un joueur qui a joué l'édition. */
 const withCard =
@@ -269,50 +269,98 @@ export function ratedEditionTeams({ matches, cards }: TeamFacts): readonly Rated
   }));
 }
 
-/** Combien d'équipes et de joueurs différents ont joué ces matchs. */
-export function attendance(matches: readonly EditionMatch[]): {
-  readonly teams: number;
+/** Les chiffres clés d'une édition : ses joueurs, ses parties, ses kills et la durée moyenne. */
+export function editionTotals(matches: readonly EditionMatch[]): {
   readonly players: number;
+  readonly games: number;
+  readonly kills: number;
+  readonly minutes: number;
 } {
-  const players = matches.flatMap((match) => match.lines.flatMap(({ a, b }) => [a, b]));
+  const performances = matches.flatMap(performancesOf);
+  const seconds = matches.reduce((total, { durationSeconds }) => total + durationSeconds, 0);
   return {
-    teams: new Set(matches.flatMap(({ teamA, teamB }) => [teamA, teamB].map(teamKey))).size,
-    players: new Set(players.flatMap((player) => player?.playerId ?? [])).size,
+    players: new Set(performances.map(({ playerId }) => playerId)).size,
+    games: matches.length,
+    kills: performances.reduce((total, { kills }) => total + kills, 0),
+    minutes: toMinutes(seconds / Math.max(1, matches.length)),
   };
 }
 
-/**
- * Les lignes d'une ligue, groupées par journée dans l'ordre, puis celles sans journée (null), et
- * la phase finale à la fin (`finals`).
- * `ruled` sont ses matchs annulés ou perdus par forfait (ADR 0064) : ils suivent, dans leur journée.
- */
-export function byMatchday(
-  rows: readonly SeriesRow<EditionMatch>[],
-  ruled: readonly ScheduledMatch[] = [],
-): {
-  readonly matchday: number | 'finals' | null;
-  readonly rows: readonly SeriesRow<EditionMatch>[];
-  readonly ruled: readonly ScheduledMatch[];
-}[] {
-  const league = rows.filter((row) => row.round === null);
-  const finals = rows.filter((row) => row.round !== null);
-  const matchdays = new Set([...league, ...ruled].map(({ matchday }) => matchday));
-  const days = [...matchdays]
-    .sort((x, y) => (x ?? Infinity) - (y ?? Infinity))
-    .map((matchday) => ({
-      matchday,
-      rows: league.filter((row) => row.matchday === matchday),
-      ruled: ruled.filter((match) => match.matchday === matchday).toSorted(compareScheduled),
-    }));
-  return finals.length === 0
-    ? days
-    : [...days, { matchday: 'finals' as const, rows: finals, ruled: [] }];
+type EditionGame = EditionMatch & { readonly performances: readonly EditionPerformance[] };
+
+/** Les exploits d'une édition (glossaire), chaque match avec ses joueurs. */
+export const editionHighlights = (matches: readonly EditionMatch[]) =>
+  highlights<EditionPerformance, EditionGame>(
+    matches.map((match) => ({ ...match, performances: performancesOf(match) })),
+  );
+
+/** Le bilan de chaque équipe d'une soirée (glossaire). */
+export const editionNightRecords = (matches: readonly EditionMatch[]) =>
+  nightRecords(
+    matches.map(({ teamA, teamB, winnerTeam, lines }) => ({
+      teams: [teamA, teamB],
+      winnerTeam,
+      kills: [
+        lines.reduce((total, { a }) => total + (a?.kills ?? 0), 0),
+        lines.reduce((total, { b }) => total + (b?.kills ?? 0), 0),
+      ],
+    })),
+  );
+
+/** Le champion que la bannière montre : celui du MVP, sinon celui de la plus belle partie. */
+export function bannerChampion({
+  eventMvpId,
+  matches,
+}: Pick<EditionPageData, 'eventMvpId' | 'matches'>): string | null {
+  const own = matches
+    .flatMap(performancesOf)
+    .filter(({ playerId }) => playerId === eventMvpId)
+    .map(({ champion }) => champion);
+  const [favorite] = [...Map.groupBy(own, (champion) => champion)].sort(
+    ([, x], [, y]) => y.length - x.length,
+  );
+  return favorite?.[0] ?? editionHighlights(matches)[0]?.performance?.champion ?? null;
 }
 
-/** Les matchs à venir, groupés par journée dans l'ordre ; dans une journée, par heure. */
-export const scheduledByMatchday = (
-  matches: readonly ScheduledMatch[],
-): { readonly matchday: number; readonly matches: readonly ScheduledMatch[] }[] =>
-  [...Map.groupBy(matches.toSorted(compareScheduled), (match) => match.matchday)]
-    .sort(([x], [y]) => x - y)
-    .map(([matchday, grouped]) => ({ matchday, matches: grouped }));
+/** Le site d'une rediffusion, si ce lien en est une ; une page de chaîne n'en est pas une. */
+export function replaySite(address: URL): 'Twitch' | 'YouTube' | null {
+  const host = address.hostname.replace(/^(www|m)\./, '');
+  if (host === 'twitch.tv' && address.pathname.startsWith('/videos/')) return 'Twitch';
+  if (host === 'youtu.be') return 'YouTube';
+  const isVideo = /^\/(watch|live|playlist)\b/.test(address.pathname);
+  return host === 'youtube.com' && isVideo ? 'YouTube' : null;
+}
+
+type EditionSeries = SeriesRow<EditionMatch>;
+
+/** Une ligne de « Toutes les séries » : une série, ou un match annulé ou perdu par forfait. */
+export type HistoryLine =
+  | { readonly kind: 'series'; readonly row: EditionSeries }
+  | { readonly kind: 'ruled'; readonly match: ScheduledMatch };
+
+/**
+ * Tout ce qui s'est joué, le plus récent d'abord : la phase finale, puis chaque journée, de la
+ * dernière à la première. `ruled` sont les matchs annulés ou perdus par forfait (ADR 0064), après
+ * les séries de leur journée.
+ */
+export function latestFirst(
+  rows: readonly EditionSeries[],
+  ruled: readonly ScheduledMatch[],
+): readonly HistoryLine[] {
+  const latest = rows.toReversed();
+  const byDay = latest.filter((row) => row.matchday !== null && row.round === null);
+  const matchdays = new Set([...byDay, ...ruled].map(({ matchday }) => matchday ?? 0));
+  const toLine = (row: EditionSeries): HistoryLine => ({ kind: 'series', row });
+  return [
+    ...latest.filter((row) => !byDay.includes(row)).map(toLine),
+    ...[...matchdays]
+      .sort((x, y) => y - x)
+      .flatMap((matchday) => [
+        ...byDay.filter((row) => row.matchday === matchday).map(toLine),
+        ...ruled
+          .filter((match) => match.matchday === matchday)
+          .toSorted(compareScheduled)
+          .map((match): HistoryLine => ({ kind: 'ruled', match })),
+      ]),
+  ];
+}

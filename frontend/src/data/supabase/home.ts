@@ -16,7 +16,7 @@ import {
 } from './common/editions.ts';
 import { loadTeamColors } from './common/teams.ts';
 import { loadScheduledMatches } from './common/scheduled-matches.ts';
-import { loadNewcomers, loadRisers, toRecap, type RecapViewRow } from './common/recaps.ts';
+import { withPlayers, type RecapViewRow } from './common/recaps.ts';
 
 export async function loadHome(client: PostgrestClient, slug: string): Promise<HomeData> {
   const organizationPromise = organizationId(client, slug);
@@ -145,9 +145,8 @@ async function loadLastRecap(
   if (!last.data) return null;
 
   const row = last.data;
-  const [risers, newcomers, final, eventMvpRole] = await Promise.all([
-    loadRisers(client, organization, row.publication_id),
-    loadNewcomers(client, organization, row.publication_id),
+  const [[recap], final, eventMvpRole] = await Promise.all([
+    withPlayers(client, organization, [row]),
     // Le score et le rôle précisent le récap : sans eux, il s'affiche quand même.
     row.winner_team === null
       ? null
@@ -156,7 +155,7 @@ async function loadLastRecap(
       ? null
       : loadRoleIn(client, organization, row.edition_id, row.event_mvp_player_id).catch(() => null),
   ]);
-  return { ...toRecap(row, risers, newcomers), final, eventMvpRole };
+  return recap ? { ...recap, final, eventMvpRole } : null;
 }
 
 /** Le score de la finale d'une édition ; null s'il ne se compte pas. */

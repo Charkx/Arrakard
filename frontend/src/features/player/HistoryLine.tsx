@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, type Location } from 'react-router-dom'
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
+import { toMinutes } from '../../shared/duration.ts';
 import { useI18n, useOneDecimal, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
@@ -98,7 +99,7 @@ export function HistoryLine({
   );
 
   function minutes({ durationSeconds }: HistoryGame) {
-    return t('series.minutes', { n: Math.round(durationSeconds / 60) });
+    return t('series.minutes', { n: toMinutes(durationSeconds) });
   }
 }
 

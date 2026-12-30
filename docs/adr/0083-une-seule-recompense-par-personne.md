@@ -35,8 +35,8 @@ comprises. Changer la règle dans le code changerait donc aussi les gagnants des
    cumuls restent, sans Fidélité. La migration ne remplit donc aucune saison.
 5. **La saison ouverte suit la nouvelle règle**, en aperçu.
 6. **« Roi des MVP » devient « MVP »** : le gagnant n'est plus toujours celui qui a le plus de titres.
-   L'accueil, qui montre un record, compte maintenant les titres sur les éditions de la saison (`event_mvp_player_id`). À égalité, il
-   montre le mieux classé, comme pour ses autres records.
+   L'accueil, qui montre un record, compte maintenant les titres sur les éditions de la saison
+   (`event_mvp_player_id`). À égalité, il montre le mieux classé, comme pour ses autres records.
 
 ## Options écartées
 

@@ -166,6 +166,26 @@
   background: var(--accent);
 }
 
+/* ── Repli ── le détail que la page n'affiche pas d'emblée. */
+.ak-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--brand-violet-text);
+  cursor: pointer;
+}
+
+.ak-fold > summary::before {
+  /* Un décor : le texte vide après la barre le tait aux lecteurs d'écran. */
+  content: '+' / '';
+  width: var(--space-4);
+}
+
+.ak-fold[open] > summary::before {
+  content: '−' / '';
+}
+
 /* ── Chiffres clés ── libellé au-dessus, valeur dessous, séparés par des filets.
    Sur téléphone, deux par ligne. */
 .ak-key-figures {
@@ -341,20 +361,10 @@
   min-height: 620px;
 }
 
-/* La carte d'un profil et la bannière d'une édition, à leur taille exacte. */
+/* La carte d'un profil, à sa taille exacte. */
 .ak-empty-block--card {
   width: 230px;
   min-height: 386px;
-}
-
-.ak-empty-block--banner {
-  min-height: 150px;
-}
-
-@media (max-width: 599px) {
-  .ak-empty-block--banner {
-    min-height: 100px;
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

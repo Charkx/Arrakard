@@ -277,6 +277,7 @@ dépôt, ni dans une conversation.
    | Les séries ([ADR 0074](../adr/0074-les-series-en-bo1-bo3-et-bo5.md))                                                                                                                           | Rien ne casse. Le classement de ligue compte en séries dès la fusion, sans attendre la base. Saisir ou corriger un match de ligue, de tournoi ou de LAN échoue, avec un message : l'ancienne fonction refuse la série. L'or des matchs s'affiche dès que la base est à jour. |
    | Les photos Discord ([ADR 0075](../adr/0075-les-photos-discord-sont-copiees.md))                                                                                                                | Personne n'a de photo, et le bouton « Afficher ma photo Discord » échoue.                                                                                                                                                                                                    |
    | Les badges d'une carte ([ADR 0078](../adr/0078-les-badges-affiches-sur-une-carte.md))                                                                                                          | Les cartes montrent les plus rares. Choisir ses badges échoue, avec un message : l'ancienne fonction ne connaît pas ce choix. Avant la migration, les cartes n'ont pas de badge et le choix ne s'affiche pas.                                                                |
+   | L'annonce mène à l'événement ([ADR 0080](../adr/0080-le-recap-vit-dans-la-page-de-l-evenement.md))                                                                                             | Rien ne casse : l'annonce envoie l'ancienne adresse du récap, qui mène à la page de l'événement.                                                                                                                                                                             |
    | Les logos d'équipe ([ADR 0079](../adr/0079-le-logo-d-une-equipe-dans-le-stockage.md))                                                                                                          | Les écus gardent leur tag. Envoyer un logo échoue, avec un message. Avant la migration, le formulaire ne s'affiche pas.                                                                                                                                                      |
    | Une seule récompense par personne ([ADR 0083](../adr/0083-une-seule-recompense-par-personne.md))                                                                                               | Rien ne casse. La saison en cours garde ses cumuls jusqu'à la première commande qui recalcule. **Ne clôture pas la saison avant l'envoi des fonctions** : elle garderait l'ancienne règle pour toujours.                                                                     |
 
@@ -473,7 +474,7 @@ Pour l'organisation d'essai, ajoute `--organization=arrakis-essai`.
 
 ## Annoncer les publications sur Discord
 
-Après chaque publication, le serveur poste le lien du récap dans un salon
+Après chaque publication, le serveur poste le lien de l'événement, ouvert sur son récap, dans un salon
 ([ADR 0046](../adr/0046-annoncer-apres-la-publication.md)). Sans ces réglages, on
 publie sans annoncer. **L'adresse du webhook est un secret** : qui l'a peut
 écrire dans le salon.
@@ -488,26 +489,27 @@ publie sans annoncer. **L'adresse du webhook est un secret** : qui l'a peut
    [la base, puis les fonctions](#brancher-la-connexion-discord), point 3. Si elle l'est déjà, rien
    à renvoyer : les secrets s'appliquent sans nouvel envoi.
 4. **Vérifier.** À la publication suivante, le message arrive dans le salon, et
-   son lien ouvre le récap.
+   son lien ouvre la page de l'événement, avec son récap.
 
-## Vérifier l'aperçu de lien d'un récap ou d'une fiche
+## Vérifier l'aperçu de lien d'un événement ou d'une fiche
 
 Le site a une fonction, `frontend/api/link-preview.ts`, que Vercel met en ligne avec lui.
 Elle lit la base avec les variables `VITE_*` du site, sans autre réglage, et donne au robot
-de Discord le titre, le texte et l'image d'un récap ou d'une fiche de joueur
+de Discord le titre, le texte et l'image d'un événement ou d'une fiche de joueur
 ([ADR 0057](../adr/0057-l-apercu-discord-vient-d-une-fonction-vercel.md)). Pour la vérifier,
-colle les deux liens dans un salon, avec l'image à chaque fois :
+colle ces liens dans un salon, avec l'image à chaque fois :
 
-- un récap montre l'édition et son vainqueur ;
+- un événement, `/event/…`, montre son nom et son vainqueur, ou sa date ;
+- l'ancienne adresse d'un récap, `/recap/…`, montre la même chose ;
 - une fiche montre le pseudo, la note et le palier.
 
 Discord garde un aperçu environ 30 minutes : après une correction, ajoute `?v=2` au lien
-pour voir le nouveau tout de suite.
+(`&v=2` s'il a déjà un `?`) pour voir le nouveau tout de suite.
 
 Sans aperçu, regarde les journaux de la fonction dans Vercel (projet `arrakard`, **Logs**) :
 
 - un message d'erreur : la base n'a pas répondu, ou une variable `VITE_*` manque ;
-- un appel avec la réponse 404 : le récap n'existe pas ou n'a plus de match, le joueur
+- un appel avec la réponse 404 : l'événement ou le récap n'existe pas, le récap n'a plus de match, le joueur
   n'existe pas ou est archivé ;
 - aucun appel : la règle de `frontend/vercel.json` n'a pas reconnu le robot de Discord.
 

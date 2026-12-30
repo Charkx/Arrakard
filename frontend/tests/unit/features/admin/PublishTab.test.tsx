@@ -200,7 +200,7 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     await publish();
 
     const link = await screen.findByRole('link', { name: 'Voir le récap →' });
-    expect(link.getAttribute('href')).toBe('/recap/pub-1');
+    expect(link.getAttribute('href')).toBe('/event/e-ih?recap=pub-1');
     expect(admin.publishEdition).toHaveBeenCalledWith('e-ih', 4, null);
     expect(screen.getByText('Les résultats de « IH #6 » sont publiés.')).toBeTruthy();
     expect(screen.getByText('L’annonce est partie sur Discord.')).toBeTruthy();
@@ -282,7 +282,7 @@ describe('l’onglet « 2. Ce qui va changer »', () => {
     await publish();
 
     expect(await screen.findByText(/^L’annonce Discord n’est pas confirmée/)).toBeTruthy();
-    expect(screen.getByText(`${window.location.origin}/recap/pub-1`)).toBeTruthy();
+    expect(screen.getByText(`${window.location.origin}/event/e-ih?recap=pub-1`)).toBeTruthy();
   });
 
   it('dit quand aucune annonce n’est prévue', async () => {
@@ -601,7 +601,7 @@ describe('publier quand plusieurs éditions attendent', () => {
     expect(editionList().value).toBe('e-ih');
     expect([...editionList().options].map((o) => o.value)).toEqual(['e-close', 'e-ih']);
     expect(screen.getByRole('link', { name: 'Voir le récap →' }).getAttribute('href')).toBe(
-      '/recap/pub-e-ligue',
+      '/event/e-ligue?recap=pub-e-ligue',
     );
   });
 

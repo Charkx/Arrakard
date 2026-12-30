@@ -9,7 +9,7 @@ import {
   type HistorySeries,
   type OpenedGame,
 } from '../../features/player/history.ts';
-import { organizationId, UUID } from './common/api.ts';
+import { allRows, organizationId, UUID } from './common/api.ts';
 import { seriesField, toMatchPlayer, type MatchViewRow } from './common/editions.ts';
 import { loadSeasonCards } from './common/leaderboard.ts';
 import type { PlayerMatchViewRow } from './common/players.ts';
@@ -39,9 +39,6 @@ const toPerformance = (row: PerformanceRow): HistoryPerformance => ({
 
 type GameRow = MatchViewRow & { readonly edition_id: string };
 
-/** Le plus de lignes que l'API rend à la fois (`max_rows`). */
-const PAGE_ROWS = 1000;
-
 /**
  * Tous les matchs de ces éditions : une série se reconnaît à toutes ses manches, même celles qu'il
  * n'a pas jouées. La première ligne de rôle suffit : un joueur par côté.
@@ -51,10 +48,8 @@ async function loadGames(
   organization: string,
   editionIds: readonly string[],
 ): Promise<EditionGame[]> {
-  const rows: GameRow[] = [];
-  let isComplete = false;
-  while (!isComplete) {
-    const page = await client
+  const rows = await allRows((from, to) =>
+    client
       .from('edition_matches_view')
       .select('*')
       .eq('organization_id', organization)
@@ -62,12 +57,9 @@ async function loadGames(
       .eq('line', 0)
       .order('match_id')
       .order('side')
-      .range(rows.length, rows.length + PAGE_ROWS - 1)
-      .overrideTypes<GameRow[], { merge: false }>();
-    if (page.error) throw page.error;
-    rows.push(...page.data);
-    isComplete = page.data.length < PAGE_ROWS;
-  }
+      .range(from, to)
+      .overrideTypes<GameRow[], { merge: false }>(),
+  );
   return [...Map.groupBy(rows, (row) => row.match_id).values()].flatMap((sides) => {
     const [first] = sides;
     if (first === undefined) return [];

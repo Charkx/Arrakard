@@ -17,7 +17,7 @@ import { loadEdition, loadEditions, loadRegistrations } from './supabase/edition
 import { loadTeam } from './supabase/team.ts';
 import { loadTeamLogos } from './supabase/team-logos.ts';
 import { loadCommentatorSheet } from './supabase/commentator-sheet.ts';
-import { loadRecap } from './supabase/recap.ts';
+import { loadRecapEdition } from './supabase/recap.ts';
 import { loadFormulaNumber, loadPatchNotes } from './supabase/patch-notes.ts';
 
 /** Lit la base par l'API de Supabase : en local par défaut, sinon celle des variables. */
@@ -49,7 +49,7 @@ export function supabaseSource(config = supabaseConfig()): DataSource {
       loadCommentatorSheet(client, organizationSlug, editionId, [teamA, teamB]),
     loadEdition: (editionId) => loadEdition(client, organizationSlug, editionId),
     loadRegistrations: (editionId) => loadRegistrations(client, organizationSlug, editionId),
-    loadRecap: (publicationId) => loadRecap(client, organizationSlug, publicationId),
+    loadRecapEdition: (publicationId) => loadRecapEdition(client, organizationSlug, publicationId),
     loadPatchNotes: () => loadPatchNotes(client, organizationSlug),
     loadFormulaNumber: () => loadFormulaNumber(client, organizationSlug),
   };
