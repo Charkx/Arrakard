@@ -6,7 +6,6 @@ import { finalScore } from '../../shared/final-score.ts';
 import { organizationId } from './common/api.ts';
 import { findActiveSeason } from './common/seasons.ts';
 import { loadEntries } from './common/leaderboard.ts';
-import { loadRewards } from './common/season-rewards.ts';
 import {
   loadOngoingLeague,
   toHeader,
@@ -24,7 +23,7 @@ export async function loadHome(client: PostgrestClient, slug: string): Promise<H
   const [editions, season, lastRecap, scheduledMatches, teamColors] = await Promise.all([
     loadHomeEditions(client, organizationPromise),
     // La saison et le récap ne font que compléter l'accueil : sans eux, les éditions restent.
-    loadHomeSeason(client, slug, organizationPromise).catch(() => ({
+    loadHomeSeason(client, slug).catch(() => ({
       ...NO_SEASON,
       seasonUnread: true,
     })),
@@ -48,17 +47,13 @@ const NO_SEASON: HomeSeason = {
   seasonUnread: false,
 };
 
-async function loadHomeSeason(
-  client: PostgrestClient,
-  slug: string,
-  organizationPromise: Promise<string>,
-): Promise<HomeSeason> {
+async function loadHomeSeason(client: PostgrestClient, slug: string): Promise<HomeSeason> {
   const season = await findActiveSeason(client, slug);
   if (!season) return NO_SEASON;
   const [players, mostEventMvps] = await Promise.all([
     loadEntries(client, season.id),
     // Un record de moins : sans lui, la saison s'affiche quand même.
-    loadMostEventMvps(client, organizationPromise, season.id).catch(() => null),
+    loadMostEventMvps(client, season.id).catch(() => null),
   ]);
   return {
     seasonName: season.name,
@@ -69,16 +64,32 @@ async function loadHomeSeason(
   };
 }
 
-/** Le roi des MVP, lu là où l'album le lit : les deux pages nomment le même joueur. */
+/**
+ * Qui a le plus de titres de MVP de soirée ; à égalité, le mieux classé. La récompense « MVP » ne
+ * le dit pas : elle passe au suivant si ce joueur en a déjà une autre (ADR 0083).
+ */
 async function loadMostEventMvps(
   client: PostgrestClient,
-  organizationPromise: Promise<string>,
   seasonId: string,
 ): Promise<HomeData['mostEventMvps']> {
-  const { rewards, winners } = await loadRewards(client, await organizationPromise, seasonId);
-  const reward = rewards.find((row) => row.kind === 'mostEventMvps');
-  const winner = reward && winners.get(reward.playerId);
-  return winner ? { playerId: reward.playerId, ...winner, titles: reward.titles } : null;
+  const { data: review, error } = await client
+    .from('season_reviews')
+    .select('player_id, event_mvp_titles, player:players(nickname, archived)')
+    .eq('season_id', seasonId)
+    .gt('event_mvp_titles', 0)
+    .order('event_mvp_titles', { ascending: false })
+    .order('rank', { nullsFirst: false })
+    .order('player_id')
+    .limit(1)
+    .maybeSingle<{
+      player_id: string;
+      event_mvp_titles: number;
+      player: { nickname: string; archived: boolean };
+    }>();
+  if (error) throw error;
+  return (
+    review && { playerId: review.player_id, ...review.player, titles: review.event_mvp_titles }
+  );
 }
 
 async function loadHomeEditions(

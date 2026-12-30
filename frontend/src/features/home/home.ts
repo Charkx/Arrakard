@@ -51,7 +51,7 @@ export interface PlayedEdition {
   readonly matchCount: number;
 }
 
-/** Le roi des MVP de la saison (glossaire), tel que l'album le nomme. */
+/** Le joueur qui a le plus de titres de MVP de soirée dans la saison. */
 export interface MostEventMvps {
   readonly playerId: string;
   readonly nickname: string;
@@ -160,8 +160,8 @@ export interface SeasonRecord {
 
 /**
  * Les records de la saison (glossaire). Le KDA, le winrate et la hausse demandent le minimum de
- * parties du classement ; à égalité, le mieux classé. Le roi des MVP vient des
- * récompenses de saison (ADR 0058), sans minimum. Un record que personne ne tient manque.
+ * parties du classement ; à égalité, le mieux classé. Les titres de MVP de
+ * soirée viennent des bilans de saison (ADR 0063), sans minimum. Un record que personne ne tient manque.
  */
 export function seasonRecords(
   players: readonly HomePlayer[],

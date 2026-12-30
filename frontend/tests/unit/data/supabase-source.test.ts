@@ -555,16 +555,17 @@ describe('lire les modules de l’accueil', () => {
 
   const activeSeason = [{ id: 's-3', name: 'Saison 3', planned_end_date: null }];
 
-  it('lit le roi des MVP de la saison active là où l’album le lit', async () => {
+  it('lit qui a le plus de titres de MVP dans les bilans, pas dans les récompenses', async () => {
     const asked = serveEdition(league, {
       seasons: activeSeason,
-      season_rewards: [
-        { kind: 'seasonChampion', player_id: 'p-1' },
-        { kind: 'mostEventMvps', player_id: 'p-9', titles: 3 },
-      ],
-      players: [
-        { id: 'p-1', nickname: 'Lanterne' },
-        { id: 'p-9', nickname: 'Vigie', archived: false },
+      // Déjà championne, Vigie laisse la récompense à Lanterne, qui a moins de titres.
+      season_rewards: [{ kind: 'mostEventMvps', player_id: 'p-1', titles: 1 }],
+      season_reviews: [
+        {
+          player_id: 'p-9',
+          event_mvp_titles: 3,
+          player: { nickname: 'Vigie', archived: false },
+        },
       ],
     });
 
@@ -574,17 +575,22 @@ describe('lire les modules de l’accueil', () => {
       archived: false,
       titles: 3,
     });
-    expect(asked.get('season_rewards')?.get('season_id')).toBe('eq.s-3');
+    const filters = asked.get('season_reviews');
+    expect(filters?.get('season_id')).toBe('eq.s-3');
+    expect(filters?.get('event_mvp_titles')).toBe('gt.0');
+    // À égalité, le mieux classé ; un joueur sans rang passe après.
+    expect(filters?.get('order')).toBe('event_mvp_titles.desc,rank.asc.nullslast,player_id.asc');
+    expect(filters?.get('limit')).toBe('1');
   });
 
   it.each([
-    ['la base en ligne n’a pas la table des récompenses', 'fails' as const],
+    ['la base en ligne n’a pas la table des bilans', 'fails' as const],
     ['aucun recalcul ne l’a remplie', []],
-  ])('garde la saison tant que %s', async (_case, rewards) => {
+  ])('garde la saison tant que %s', async (_case, reviews) => {
     serveEdition(league, {
       seasons: activeSeason,
       leaderboard_view: [{ player_id: 'p-1', nickname: 'Lanterne' }],
-      season_rewards: rewards,
+      season_reviews: reviews,
     });
 
     expect(await supabaseSource().loadHome()).toMatchObject({
@@ -1380,6 +1386,7 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
       season_rewards: [
         { kind: 'bestDuo', player_id: 'p-1', partner_id: 'p-2', games: 6, wins: 5 },
         { kind: 'mostEventMvps', player_id: 'p-3', partner_id: null, titles: 2 },
+        { kind: 'mostGames', player_id: 'p-2', partner_id: null },
         { kind: 'breakthrough', player_id: 'p-2', partner_id: null },
         {
           kind: 'mostImproved',
@@ -1401,6 +1408,7 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
       { kind: 'seasonChampion', playerId: 'p-1' },
       { kind: 'mostImproved', playerId: 'p-2', ratingBefore: 59, ratingAfter: 73 },
       { kind: 'breakthrough', playerId: 'p-2' },
+      { kind: 'mostGames', playerId: 'p-2' },
       { kind: 'mostEventMvps', playerId: 'p-3', titles: 2 },
       { kind: 'bestDuo', playerIds: ['p-1', 'p-2'], games: 6, wins: 5 },
     ]);
