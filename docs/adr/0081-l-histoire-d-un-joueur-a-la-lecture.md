@@ -1,6 +1,6 @@
 # 0081 — L'histoire d'un joueur se calcule à la lecture
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; précisé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection)
 - **Date** : 2026-12-30
 
 ## Contexte

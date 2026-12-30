@@ -101,3 +101,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
 | [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)     | Le récap vit dans la page de l'événement                             | Accepté                                               |
 | [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md)          | L'histoire d'un joueur se calcule à la lecture                       | Accepté                                               |
+| [0085](0085-comparer-deux-joueurs-a-la-lecture.md)           | Comparer deux joueurs se calcule à la lecture                        | Accepté                                               |
