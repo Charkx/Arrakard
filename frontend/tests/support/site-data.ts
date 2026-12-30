@@ -17,7 +17,7 @@ import type { DataSource } from '#src/data/data-source.ts';
 import type { LeaderboardData, LeaderboardEntry } from '#src/features/leaderboard/leaderboard.ts';
 import type { GalleryData, GalleryPlayer } from '#src/features/gallery/gallery.ts';
 import type { EditionHeader, EditionPageData, SeasonCard } from '#src/features/edition/edition.ts';
-import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
+import type { CardDetails, SeasonCardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
 import type { HomeData, HomeRecap } from '#src/features/home/home.ts';
 import type { ListedEdition } from '#src/features/editions/editions.ts';
@@ -264,6 +264,7 @@ export const aBadge = (overrides: Partial<BadgeWinView> = {}): BadgeWinView => (
   editionId: 'e-1',
   editionName: 'IH #1',
   editionDate: '2026-11-20',
+  seasonId: 's-3',
   ...overrides,
 });
 
@@ -426,8 +427,8 @@ export interface SiteData {
   readonly recaps?: Readonly<Record<string, RecapData>> | 'fails';
   /** L'album rendu pour toute saison ; par défaut, aucune saison. */
   readonly album?: AlbumData | 'fails';
-  /** Les champions des cartes de l'album, par `saison/joueur`. */
-  readonly albumCardChampions?: Readonly<Record<string, readonly string[]>> | 'fails';
+  /** Ce que montrent les cartes de l'album, par `saison/joueur`. */
+  readonly seasonCardDetails?: Readonly<Record<string, SeasonCardDetails>> | 'fails';
   /** Les bilans de saison, par `saison/joueur`. */
   readonly reviews?: Readonly<Record<string, PlayerSeasonReview>> | 'fails';
   /** Les notes de patch, de la plus récente à la plus ancienne ; par défaut, aucune. */
@@ -537,7 +538,7 @@ export function inMemorySource({
   registrations = () => Promise.resolve([]),
   recaps = {},
   album = NO_ALBUM,
-  albumCardChampions = {},
+  seasonCardDetails = {},
   reviews = {},
   patchNotes = [],
   source = {},
@@ -566,11 +567,13 @@ export function inMemorySource({
     loadLeaderboard: () => (leaderboard === 'fails' ? fails() : Promise.resolve(leaderboard)),
     loadGallery: () => (gallery === 'fails' ? fails() : Promise.resolve(gallery)),
     loadAlbum: () => (album === 'fails' ? fails() : Promise.resolve(album)),
-    loadAlbumCardChampions: (seasonId, ids) =>
-      albumCardChampions === 'fails'
+    loadSeasonCardDetails: (seasonId, ids) =>
+      seasonCardDetails === 'fails'
         ? fails()
         : Promise.resolve(
-            new Map(ids.map((id) => [id, albumCardChampions[`${seasonId}/${id}`] ?? []])),
+            new Map(
+              ids.map((id) => [id, seasonCardDetails[`${seasonId}/${id}`] ?? { champions: [] }]),
+            ),
           ),
     loadSeasonReview: (...ids) =>
       reviews === 'fails' ? fails() : Promise.resolve(reviews[ids.join('/')] ?? null),

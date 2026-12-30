@@ -104,6 +104,7 @@ const DETAILS: CardDetails = {
   champions: ['Ornn', 'Gnar', 'Ashe'],
   title: 'rookie',
   background: 'void',
+  badges: [{ kind: 'champion', count: 1 }],
 };
 
 /** La carte d'Amarre, une fois la page affichée. */
@@ -121,7 +122,7 @@ const championsOf = (card: Element) =>
   [...card.querySelectorAll('.pch-champ-img')].map((icon) => icon.getAttribute('alt'));
 
 describe.each(PAGES)('les cartes %s', (_page, address, data) => {
-  it('montrent les champions, le titre et le fond du joueur', async () => {
+  it('montrent les champions, le titre, le fond et les badges du joueur', async () => {
     openSite(address, { ...data, cardDetails: { 'p-1': DETAILS } });
 
     const card = await theCard();
@@ -130,6 +131,7 @@ describe.each(PAGES)('les cartes %s', (_page, address, data) => {
     });
     expect(card.querySelector('.pch-title')?.textContent).toBe('Recrue');
     expect(card.getAttribute('data-background')).toBe('void');
+    expect(card.querySelector('.pch-badges')?.textContent).toBe('Champion');
   });
 
   it('montrent l’équipe et la saison, sans effet animé', async () => {
@@ -177,20 +179,23 @@ describe.each(PAGES)('les cartes %s', (_page, address, data) => {
 describe.each(PAGES.filter(([, address]) => address === '/event/e-1'))(
   'dans une saison close, les cartes %s',
   (_page, address, data) => {
-    it('montrent les champions de cette saison, sans le titre ni le fond d’aujourd’hui', async () => {
+    it('montrent les champions et les badges de cette saison, sans le titre ni le fond d’aujourd’hui', async () => {
       const edition = typeof data.editions === 'object' ? data.editions['e-1'] : undefined;
       if (!edition) throw new Error('Il faut une édition.');
       const past = { ...edition.edition, seasonId: 's-1', seasonClosed: true };
       openSite(address, {
         editions: { 'e-1': { ...edition, edition: past } },
         cardDetails: { 'p-1': DETAILS },
-        albumCardChampions: { 's-1/p-1': ['Garen'] },
+        seasonCardDetails: {
+          's-1/p-1': { champions: ['Garen'], badges: [{ kind: 'lan', count: 1 }] },
+        },
       });
 
       const card = await theCard();
       await waitFor(() => {
         expect(championsOf(card)).toEqual(['Garen']);
       });
+      expect(card.querySelector('.pch-badges')?.textContent).toBe('En LAN');
       expect(card.querySelector('.pch-title')).toBeNull();
       expect(card.hasAttribute('data-background')).toBe(false);
     });

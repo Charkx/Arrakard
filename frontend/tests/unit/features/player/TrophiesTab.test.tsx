@@ -1,3 +1,4 @@
+import { BADGE_KINDS } from '@arrakis/backend/domain';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlayerPageData } from '#src/features/player/player.ts';
@@ -22,7 +23,30 @@ const openTrophies = async (data: Partial<PlayerPageData>) => {
 };
 
 describe('l’onglet Trophées', () => {
-  it('montre un badge, combien de fois il est gagné, comment, et ses éditions datées', async () => {
+  /** Les badges gagnés, tels qu'ils se lisent dans la grille. */
+  const gridOf = (tab: Awaited<ReturnType<typeof openTrophies>>) =>
+    within(tab.getByRole('list', { name: 'Ses trophées' }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+
+  it('range les badges du plus rare au plus commun, avec leur rareté et combien de fois', async () => {
+    const tab = await openTrophies({
+      badges: [
+        aBadge({ kind: 'attendee', count: 2 }),
+        aBadge({ kind: 'lan' }),
+        aBadge({ kind: 'champion' }),
+      ],
+    });
+
+    expect(tab.getByRole('heading', { name: 'Ses trophées · 3 sur 29' })).toBeDefined();
+    expect(gridOf(tab)).toEqual([
+      'Champion Légendaireune fois',
+      'En LAN Rareune fois',
+      'Présent Commun× 2',
+    ]);
+  });
+
+  it('dit d’où vient un badge : sa règle, et ses éditions datées', async () => {
     const tab = await openTrophies({
       badges: [
         aBadge(),
@@ -35,31 +59,15 @@ describe('l’onglet Trophées', () => {
       ],
     });
 
-    expect(tab.getByRole('heading', { level: 3 }).textContent).toBe('Bourreau ×3');
-    expect(tab.getByText('Le plus de kills de la soirée.')).toBeDefined();
-    const origins = within(tab.getByRole('list', { name: 'D’où vient « Bourreau »' }));
-    expect(origins.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    const fold = tab.getByText('D’où viennent ces badges').closest('details');
+    expect(fold?.open).toBe(false);
+    expect(fold?.textContent).toContain('Le plus de kills de la soirée.');
+    const origins = [...(fold?.querySelectorAll('.pp-origins li') ?? [])];
+    expect(origins.map((li) => li.textContent)).toEqual([
       'Tournoi de Noël 20 déc. 2026 · ×2',
       'IH #1 20 nov. 2026',
     ]);
-    expect(origins.getByRole('link', { name: 'Tournoi de Noël' }).getAttribute('href')).toBe(
-      '/event/e-2',
-    );
-  });
-
-  it('range les badges par rareté, sans rareté vide, et sans ×1', async () => {
-    const tab = await openTrophies({
-      badges: [aBadge({ kind: 'lan' }), aBadge({ kind: 'attendee' }), aBadge({ kind: 'champion' })],
-    });
-
-    expect(tab.getAllByRole('heading').map((h) => h.textContent)).toEqual([
-      'Légendaire',
-      'Champion',
-      'Rare',
-      'En LAN',
-      'Commun',
-      'Présent',
-    ]);
+    expect(origins[0]?.querySelector('a')?.getAttribute('href')).toBe('/event/e-2');
   });
 
   it('montre les trois éditions les plus récentes, et replie les autres', async () => {
@@ -81,34 +89,46 @@ describe('l’onglet Trophées', () => {
     ]);
   });
 
-  it('dit comment gagner les badges qui manquent', async () => {
+  it('montre en gris les badges à gagner, chacun avec sa rareté et sa règle', async () => {
     const tab = await openTrophies({ badges: [aBadge()] });
 
-    const missing = tab.getByText('Les 28 autres badges, et comment les gagner');
-    expect(missing.closest('details')?.textContent).toContain('Participer à 10 éditions.');
-    expect(missing.closest('details')?.textContent).not.toContain('Bourreau');
+    const fold = tab.getByText('28 badges encore à gagner').closest('details');
+    expect(fold?.open).toBe(false);
+    const missing = [...(fold?.querySelectorAll('.pp-how li') ?? [])];
+    expect(missing).toHaveLength(28);
+    expect(missing[0]?.textContent).toBe(
+      'Vainqueur IH LégendaireFinir 1er du classement de soirée.',
+    );
+    expect(missing.at(-1)?.textContent).toBe('Présent CommunParticiper à une édition.');
+    expect(missing.every((li) => li.querySelector('.ak-badge--missing'))).toBe(true);
+    expect(fold?.textContent).not.toContain('Bourreau');
+    expect(fold?.textContent).toContain('ne se gagnent que dans une In House ou un tournoi');
   });
 
-  it('dit une fois par liste d’où viennent les badges « de la soirée »', async () => {
-    const note = /ne se gagnent que dans une In House ou un tournoi/;
-    const own = await openTrophies({ badges: [aBadge()] });
+  it('quand il les a tous, n’en annonce aucun à gagner', async () => {
+    const tab = await openTrophies({ badges: BADGE_KINDS.map((kind) => aBadge({ kind })) });
 
-    const [first, second, ...others] = own.getAllByText(note);
-    expect(first?.closest('details')).toBeNull();
-    expect(second?.closest('details')).not.toBeNull();
-    expect(others).toEqual([]);
-
-    cleanup();
-    const none = await openTrophies({ badges: [] });
-    expect(none.getAllByText(note)).toHaveLength(1);
+    expect(tab.getByRole('heading', { name: 'Ses trophées · 29 sur 29' })).toBeDefined();
+    expect(tab.queryByText(/encore à gagner/)).toBeNull();
   });
 
-  it('sans badge, le dit et explique comment en gagner', async () => {
+  it('sans badge, le dit et ouvre la liste de ceux à gagner', async () => {
     const tab = await openTrophies({ badges: [] });
 
     expect(tab.getByText('Aucun badge pour l’instant')).toBeDefined();
-    expect(tab.getByText('Le plus de kills de la soirée.')).toBeDefined();
-    expect(tab.getByText('Participer à une édition.')).toBeDefined();
+    expect(tab.getByText('29 badges encore à gagner').closest('details')?.open).toBe(true);
+    expect(tab.queryByText('D’où viennent ces badges')).toBeNull();
+  });
+
+  it('se lit aussi en anglais', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    openSite('/player/p-lanterne?tab=trophies', {
+      players: { 'p-lanterne': { profile: aProfile(), matches: [], badges: [aBadge()] } },
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Trophies · 1 of 29' })).toBeDefined();
+    expect(screen.getByText('28 badges left to win')).toBeDefined();
+    expect(screen.getByText('Where these badges come from')).toBeDefined();
   });
 
   it.each([

@@ -62,6 +62,55 @@
   color: var(--ink);
 }
 
+.cc-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cc-badge {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 92px;
+  padding: var(--space-3) var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  font-size: 13px;
+  line-height: 15px;
+  text-align: center;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.cc-badge b {
+  margin: auto 0;
+}
+
+.cc-badge:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.cc-badge:has(:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--ink);
+}
+
+/* La case couvre toute la tuile, sans dessin : le bord de la tuile dit si elle est cochée. */
+.cc-badge input {
+  position: absolute;
+  inset: -1px;
+  appearance: none;
+  margin: 0;
+  border-radius: var(--radius-block);
+  cursor: pointer;
+}
+
 .cc-locked summary {
   display: flex;
   align-items: center;

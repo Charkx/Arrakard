@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createEdition,
   executeCommand,
   linkDiscordAccount,
   mergePlayers,
@@ -49,6 +50,25 @@ export function describeCustomizeCardContract(name: string, harness: () => Comma
       outsider: { userId: otherAdminId, organizationId },
       rate: (rating: typeof SILVER | null) =>
         h.setSeasonRating(organizationId, SEASON_ID, ZEPHYR_ID, rating),
+      /** Une LAN externe où Zéphyr est inscrit ; la créer recalcule tous les badges. */
+      addEdition: (date: string) =>
+        executeCommand(h.services, admin, createEdition, {
+          name: 'LAN du Ponant',
+          type: 'external_lan',
+          date,
+          startTime: null,
+          seasonId: null,
+          prestige: 'normal',
+          location: null,
+          url: null,
+          subtitle: null,
+          description: null,
+          bannerPattern: null,
+          streamed: false,
+          capacity: null,
+          arrakisWon: null,
+          participantIds: [ZEPHYR_ID],
+        }),
       customize: (input: CustomizeCardInput) =>
         executeCommand(h.services, member, customizeCard, input),
       stored: (id = ZEPHYR_ID) => h.customization(organizationId, id),
@@ -76,7 +96,7 @@ export function describeCustomizeCardContract(name: string, harness: () => Comma
       expect(await stored(SIROCCO_ID)).toBeUndefined();
     });
 
-    it('ne change que ce qui est envoyé : le reste de la v1 et ses badges restent', async () => {
+    it('ne change que ce qui est envoyé : le reste de la v1 reste', async () => {
       const { h, organizationId, customize, rate, stored } = await start();
       await h.setCustomization(organizationId, ZEPHYR_ID, FROM_V1);
       await rate(SILVER);
@@ -104,6 +124,47 @@ export function describeCustomizeCardContract(name: string, harness: () => Comma
 
       await expect(customize(input)).rejects.toMatchObject({ reason: 'option_locked' });
       expect(await stored()).toBeUndefined();
+    });
+
+    it('un membre choisit trois badges parmi les siens, puis revient aux plus rares', async () => {
+      const { h, organizationId, addEdition, customize, stored } = await start();
+      await h.addPublishedMatch(organizationId, OFF_SEASON_ID, ZEPHYR_ID);
+      await addEdition('2026-11-20');
+
+      await customize({ badges: ['lan', 'winner', 'attendee'] });
+      expect(await stored()).toMatchObject({ selectedBadges: ['lan', 'winner', 'attendee'] });
+
+      await customize({ badges: [] });
+      expect(await stored()).toMatchObject({ selectedBadges: [] });
+    });
+
+    it('choisir des badges ne demande aucun palier et ne touche pas au reste', async () => {
+      const { h, organizationId, customize, rate, stored } = await start();
+      await h.setCustomization(organizationId, ZEPHYR_ID, FROM_V1);
+      await rate(null);
+
+      await customize({ badges: ['attendee'] });
+
+      expect(await stored()).toEqual({ ...FROM_V1, selectedBadges: ['attendee'] });
+    });
+
+    it.each<[string, CustomizeCardInput]>([
+      ['un badge que le joueur n’a pas', { badges: ['attendee', 'champion'] }],
+      ['deux fois le même badge', { badges: ['attendee', 'attendee'] }],
+    ])('refuse %s, et n’écrit rien', async (_case, input) => {
+      const { customize, stored } = await start();
+
+      await expect(customize(input)).rejects.toMatchObject({ reason: 'option_locked' });
+      expect(await stored()).toBeUndefined();
+    });
+
+    it('refuse un badge que seule une édition à venir donnera', async () => {
+      const { addEdition, customize } = await start();
+      await addEdition('2026-11-27');
+
+      await expect(customize({ badges: ['lan'] })).rejects.toMatchObject({
+        reason: 'option_locked',
+      });
     });
 
     it('un match en brouillon ne débloque pas de titre', async () => {

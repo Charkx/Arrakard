@@ -86,8 +86,10 @@ select throws_ok($$ select riot_accounts from card_customizations $$, '42501', n
   'il ne lit pas la liste des comptes Riot');
 select throws_ok($$ select * from card_customizations $$, '42501', null,
   'ni toute la table');
-select throws_ok($$ select selected_badges from card_customizations $$, '42501', null,
-  'ni les badges de la v1');
+select is_empty(
+  $$ select selected_badges from card_customizations
+     where player_id = '30000000-0000-0000-0000-000000000003' $$,
+  'ni les badges d''un joueur archivé');
 select is_empty(
   $$ select main_riot_id from card_customizations
      where player_id = '30000000-0000-0000-0000-000000000003' $$,

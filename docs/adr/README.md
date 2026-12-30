@@ -74,13 +74,13 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0052](0052-le-mvp-suit-les-matchs-publies.md)               | Après une correction, le MVP suit les matchs publiés                 | Accepté                                               |
 | [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md)      | Un joueur connecté lit sa carte par une fonction                     | Accepté, complété par 0054 et 0055                    |
 | [0054](0054-s-inscrire-par-une-commande.md)                  | S'inscrire à une édition par une commande                            | Accepté, complété par 0055                            |
-| [0055](0055-personnaliser-sa-carte-par-une-commande.md)      | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté, précisé par 0077                             |
+| [0055](0055-personnaliser-sa-carte-par-une-commande.md)      | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté, précisé par 0077, complété par 0078          |
 | [0056](0056-la-frise-est-une-projection-par-publication.md)  | La frise d'un joueur est une projection par publication              | Accepté                                               |
 | [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) | L'aperçu de lien d'un récap vient d'une fonction Vercel              | Accepté, complété le 2026-12-28                       |
 | [0058](0058-les-recompenses-de-saison.md)                    | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060, complété par 0063           |
 | [0059](0059-le-direct-twitch-par-une-fonction.md)            | Le direct Twitch : une fonction demande, le lecteur attend le clic   | Accepté                                               |
 | [0060](0060-une-formule-par-note-de-patch.md)                | La note de patch met une formule en vigueur                          | Accepté                                               |
-| [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté, amendé par 0073                              |
+| [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté, amendé par 0073, complété par 0078           |
 | [0062](0062-les-matchs-a-venir.md)                           | Les matchs à venir : un fait à part, joué par déduction              | Accepté, complété par 0064, précisé par 0068 et 0074  |
 | [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté                                               |
 | [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté, précisé par 0074                             |
@@ -97,3 +97,4 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0075](0075-les-photos-discord-sont-copiees.md)              | Les photos Discord sont copiées, sous un nom au hasard               | Accepté                                               |
 | [0076](0076-le-blason-le-nom-et-les-violets.md)              | Le blason, le nom et les violets du logo                             | Accepté                                               |
 | [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
+| [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté                                               |

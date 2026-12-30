@@ -28,6 +28,7 @@ import {
 } from '../application/index.ts';
 import {
   matchEntryFacts,
+  type BadgeKind,
   type Career,
   type Division,
   type EditionType,
@@ -947,10 +948,37 @@ function postgresCards(tx: TransactionSql): CardRepository {
       const seasonRating = rating === null ? null : { rating, impact, consistency, clutch };
       return { playerId, career: { ...totals, eventMvps, seasonRating } };
     },
-    async customize(organizationId, playerId, { title, background, riotAccounts }) {
+    async ownBadges(organizationId, playerId) {
+      const rows = await tx<
+        {
+          kind: BadgeKind;
+          type: EditionType;
+          date: string;
+          closed_at: Date | null;
+          has_published_results: boolean;
+          has_published_final: boolean;
+        }[]
+      >`
+        select kind, edition_type as type, edition_date::text as date, closed_at,
+               has_published_results, has_published_final
+        from player_badges_view
+        where organization_id = ${organizationId} and player_id = ${playerId}`;
+      return rows.map((row) => ({
+        kind: row.kind,
+        edition: {
+          type: row.type,
+          date: row.date,
+          closedAt: toIso(row.closed_at),
+          hasPublishedResults: row.has_published_results,
+          hasPublishedFinal: row.has_published_final,
+        },
+      }));
+    },
+    async customize(organizationId, playerId, { title, background, badges, riotAccounts }) {
       const changes = {
         ...(title !== undefined && { title }),
         ...(background !== undefined && { background }),
+        ...(badges && { selected_badges: [...badges] }),
         ...(riotAccounts && { riot_accounts: tx.json(riotAccounts as never) }),
       };
       await tx`

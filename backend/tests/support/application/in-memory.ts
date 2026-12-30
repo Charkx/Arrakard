@@ -960,13 +960,35 @@ export function inMemoryStore(): InMemoryStore {
         }
         return Promise.resolve({ playerId, career: careerOf(organization, playerId) });
       },
-      customize(organizationId, playerId, { title, background, riotAccounts }) {
+      ownBadges(organizationId, playerId) {
+        const { facts, projections, editions } = find(organizationId);
+        const own = projections?.badges.filter((badge) => badge.playerId === playerId) ?? [];
+        return Promise.resolve(
+          own.flatMap(({ kind, editionId }) => {
+            const edition = facts.editions.find(({ id }) => id === editionId);
+            if (!edition) return [];
+            const matches = facts.matches.filter((match) => match.editionId === editionId);
+            return {
+              kind,
+              edition: {
+                type: edition.type,
+                date: edition.date,
+                closedAt: editions.get(editionId)?.closedAt ?? null,
+                hasPublishedResults: matches.length > 0,
+                hasPublishedFinal: matches.some(({ isFinal }) => isFinal === true),
+              },
+            };
+          }),
+        );
+      },
+      customize(organizationId, playerId, { title, background, badges, riotAccounts }) {
         const { customizations } = find(organizationId);
         const stored = customizations.get(playerId) ?? NO_CUSTOMIZATION;
         customizations.set(playerId, {
           ...stored,
           ...(title !== undefined && { title }),
           ...(background !== undefined && { background }),
+          ...(badges && { selectedBadges: badges }),
           ...(riotAccounts && { riotAccounts }),
         });
         return Promise.resolve();

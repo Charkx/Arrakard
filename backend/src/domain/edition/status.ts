@@ -19,6 +19,9 @@ export interface EditionStatusFacts {
   readonly hasPublishedFinal: boolean;
 }
 
+/** Les faits de l'édition elle-même, sans celui de sa saison. */
+export type OwnStatusFacts = Omit<EditionStatusFacts, 'seasonClosed'>;
+
 /** Un événement externe n'a pas de match enregistré, seulement des participants (glossaire). */
 export const isExternal = (type: EditionType): boolean =>
   type === 'external_event' || type === 'external_lan';
