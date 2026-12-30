@@ -417,7 +417,7 @@ export function describeTeamContract(name: string, harness: () => CommandHarness
       ).rejects.toMatchObject({ reason: 'already_done' });
     });
 
-    it('une équipe restaurée revient telle quelle, avec son historique et sans ses anciens joueurs', async () => {
+    it('une équipe restaurée revient telle quelle, avec son historique et un roster vide', async () => {
       const { services, seed, team, stints } = harness();
       const { organizationId, adminId } = await seed();
       const actor = { userId: adminId, organizationId };

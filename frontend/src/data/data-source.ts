@@ -9,6 +9,7 @@ import type { LeaderboardData } from '../features/leaderboard/leaderboard.ts';
 import type { PublishedPatchNote } from '../features/patch-notes/patch-notes.ts';
 import type { HistoryGame, HistorySeries, OpenedGame } from '../features/player/history.ts';
 import type { MergedPlayer, PlayerPageData } from '../features/player/player.ts';
+import type { QuickSearchData } from '../features/search/search.ts';
 import type { TeamPageData } from '../features/team/team.ts';
 import type { CardDetails, SeasonCardDetails } from '../shared/components/PlayerCard.tsx';
 import type { RegisteredPlayer } from '../shared/registration/registration.ts';
@@ -22,6 +23,8 @@ export interface DataSource {
   loadLeaderboard(): Promise<LeaderboardData>;
   /** Les joueurs de la saison en cours avec leurs alias, sans les profils fusionnés. */
   loadGallery(): Promise<GalleryData>;
+  /** Les joueurs notés de toutes les saisons, les équipes et les éditions : la recherche rapide. */
+  loadQuickSearch(): Promise<QuickSearchData>;
   /** L'album d'une saison ; sans identifiant, la saison en cours, sinon la dernière close. */
   loadAlbum(seasonId: string | null): Promise<AlbumData>;
   /** Les champions et les badges que montrent les cartes de ces joueurs pour cette saison. */

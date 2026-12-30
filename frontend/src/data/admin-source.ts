@@ -94,7 +94,7 @@ export interface AdminSource {
   renameTeam(teamId: string, tag: string, name: string): Promise<void>;
   /** Archive une équipe : ses joueurs la quittent. */
   archiveTeam(teamId: string): Promise<void>;
-  /** Restaure une équipe archivée, sans ses anciens joueurs. */
+  /** Restaure une équipe archivée, avec un roster vide. */
   restoreTeam(teamId: string): Promise<void>;
   /** Les profils non fusionnés, par pseudo, avec leur compte Discord. */
   profiles(): Promise<AdminProfile[]>;

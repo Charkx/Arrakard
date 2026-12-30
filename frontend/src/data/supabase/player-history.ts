@@ -1,4 +1,4 @@
-import { championName, type EditionType, type Tier } from '@arrakis/backend/domain';
+import { championName, type Tier } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 import { toMatches } from '../../features/edition/edition.ts';
 import {
@@ -15,13 +15,7 @@ import { loadSeasonCards } from './common/leaderboard.ts';
 import type { PlayerMatchViewRow } from './common/players.ts';
 import { loadTeamColors } from './common/teams.ts';
 
-interface PerformanceRow extends PlayerMatchViewRow {
-  readonly edition_type: EditionType;
-  readonly duration_seconds: number;
-  readonly team: string;
-}
-
-const toPerformance = (row: PerformanceRow): HistoryPerformance => ({
+const toPerformance = (row: PlayerMatchViewRow): HistoryPerformance => ({
   matchId: row.match_id,
   editionId: row.edition_id,
   editionName: row.edition_name,
@@ -90,7 +84,7 @@ export async function loadPlayerHistory(
     .select('*')
     .eq('organization_id', organization)
     .eq('player_id', playerId)
-    .overrideTypes<PerformanceRow[], { merge: false }>();
+    .overrideTypes<PlayerMatchViewRow[], { merge: false }>();
   if (performances.error) throw performances.error;
   if (performances.data.length === 0) return [];
 

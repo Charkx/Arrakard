@@ -52,7 +52,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0030](0030-le-role-admin-vient-de-discord.md)               | Le rôle admin vient de Discord, à chaque connexion                   | Accepté, amendé par 0053                              |
 | [0031](0031-lectures-admin-par-fonctions.md)                 | L’espace admin lit par des fonctions réservées                       | Accepté, complété par 0042 et 0053                    |
 | [0032](0032-une-saison-close-ne-recoit-plus-de-match.md)     | Une saison clôturée ne reçoit plus de match                          | Accepté, amendé par 0049 et 0060                      |
-| [0033](0033-transferts-dates-du-jour.md)                     | Les transferts sont datés du jour, l'archivage libère les joueurs    | Accepté, précisé par 0068                             |
+| [0033](0033-transferts-dates-du-jour.md)                     | Les transferts sont datés du jour, l'archivage libère les joueurs    | Accepté, précisé par 0068, complété par 0082          |
 | [0034](0034-fusionner-deux-profils.md)                       | Fusionner deux profils, lier une carte à Discord                     | Accepté, amendé par 0036, complété par 0053 et 0054   |
 | [0035](0035-editions-saisies-par-l-admin.md)                 | Les éditions saisies par l'admin, et leur archivage                  | Accepté                                               |
 | [0036](0036-la-fusion-suit-le-plan-du-domaine.md)            | La fusion suit le plan du domaine                                    | Accepté                                               |
@@ -75,9 +75,9 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0053](0053-un-joueur-lit-sa-carte-par-une-fonction.md)      | Un joueur connecté lit sa carte par une fonction                     | Accepté, complété par 0054 et 0055                    |
 | [0054](0054-s-inscrire-par-une-commande.md)                  | S'inscrire à une édition par une commande                            | Accepté, complété par 0055                            |
 | [0055](0055-personnaliser-sa-carte-par-une-commande.md)      | Personnaliser sa carte par une commande, titres jugés par le domaine | Accepté, précisé par 0077, complété par 0078          |
-| [0056](0056-la-frise-est-une-projection-par-publication.md)  | La frise d'un joueur est une projection par publication              | Accepté                                               |
+| [0056](0056-la-frise-est-une-projection-par-publication.md)  | La frise d'un joueur est une projection par publication              | Accepté, complété le 2026-12-30                       |
 | [0057](0057-l-apercu-discord-vient-d-une-fonction-vercel.md) | L'aperçu de lien d'un récap vient d'une fonction Vercel              | Accepté, complété le 2026-12-28, amendé par 0080      |
-| [0058](0058-les-recompenses-de-saison.md)                    | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060, complété par 0063           |
+| [0058](0058-les-recompenses-de-saison.md)                    | Les récompenses de saison : cinq règles, un seul gagnant chacune     | Accepté, amendé par 0060 et 0083, complété par 0063   |
 | [0059](0059-le-direct-twitch-par-une-fonction.md)            | Le direct Twitch : une fonction demande, le lecteur attend le clic   | Accepté                                               |
 | [0060](0060-une-formule-par-note-de-patch.md)                | La note de patch met une formule en vigueur                          | Accepté                                               |
 | [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté, amendé par 0073, complété 0078, précisé 0081 |
@@ -93,12 +93,15 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0071](0071-la-liste-des-champions-dans-le-domaine.md)       | La liste des champions est dans le domaine                           | Accepté, complété le 2026-12-28                       |
 | [0072](0072-la-nouvelle-maquette-precise-la-charte.md)       | La nouvelle maquette précise la charte                               | Accepté, amendé par 0076, précisé par 0077            |
 | [0073](0073-champion-pour-un-tournoi-gagne.md)               | « Champion » se gagne aussi dans un tournoi ou une LAN d'Arrakis     | Accepté                                               |
-| [0074](0074-les-series-en-bo1-bo3-et-bo5.md)                 | Les matchs se jouent en séries, et la ligue compte des séries        | Accepté                                               |
+| [0074](0074-les-series-en-bo1-bo3-et-bo5.md)                 | Les matchs se jouent en séries, et la ligue compte des séries        | Accepté, complété le 2026-12-30                       |
 | [0075](0075-les-photos-discord-sont-copiees.md)              | Les photos Discord sont copiées, sous un nom au hasard               | Accepté                                               |
-| [0076](0076-le-blason-le-nom-et-les-violets.md)              | Le blason, le nom et les violets du logo                             | Accepté                                               |
+| [0076](0076-le-blason-le-nom-et-les-violets.md)              | Le blason, le nom et les violets du logo                             | Accepté, amendé par 0084                              |
 | [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
-| [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté                                               |
+| [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté, complété le 2026-12-30                       |
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
 | [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)     | Le récap vit dans la page de l'événement                             | Accepté                                               |
 | [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md)          | L'histoire d'un joueur se calcule à la lecture                       | Accepté, amendé par 0085                              |
+| [0082](0082-les-anciens-joueurs-viennent-des-matchs.md)      | Les anciens joueurs d'une équipe se déduisent de ses matchs          | Accepté                                               |
+| [0083](0083-une-seule-recompense-par-personne.md)            | Une seule récompense de saison par personne                          | Accepté                                               |
+| [0084](0084-la-recherche-filtre-dans-le-navigateur.md)       | La recherche rapide filtre dans le navigateur                        | Accepté                                               |
 | [0085](0085-comparer-deux-joueurs-a-la-lecture.md)           | Comparer deux joueurs se calcule à la lecture                        | Accepté, amende 0081                                  |

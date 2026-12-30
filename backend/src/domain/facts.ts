@@ -26,7 +26,15 @@ export interface SeasonFact {
    * note de patch.
    */
   readonly closedAt?: string | null;
+  /**
+   * La règle des récompenses gardée à sa clôture (ADR 0083). Absente d'une saison close avant
+   * cette règle : un joueur peut y en cumuler plusieurs, pour toujours.
+   */
+  readonly rewardRules?: SeasonRewardRules;
 }
+
+/** Une personne ne reçoit qu'une récompense par saison, sans compter le duo (ADR 0083). */
+export type SeasonRewardRules = 'onePerPlayer';
 
 export interface EditionFact {
   readonly id: string;

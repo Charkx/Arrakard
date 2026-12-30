@@ -22,12 +22,12 @@ export function TimelineTab({
   /** De la plus ancienne à la plus récente. */
   readonly steps: readonly TimelineStepView[];
   readonly look: CardLook;
-  /** Ceux de sa carte d'aujourd'hui, comme le titre et le fond. */
+  /** Ceux que porte sa carte dans cette saison : ceux d'aujourd'hui, ou d'alors si elle est passée. */
   readonly badges: readonly CardBadge[] | undefined;
 }) {
   const { t, language } = useI18n();
   const rangeId = useId();
-  // La plus récente d'abord : c'est la carte d'aujourd'hui.
+  // La plus récente d'abord : c'est la carte de cette saison.
   const [index, setIndex] = useState(steps.length - 1);
   const step = steps[index];
   if (step === undefined) {

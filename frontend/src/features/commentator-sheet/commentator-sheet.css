@@ -61,7 +61,7 @@
 }
 
 .cs-duels,
-.cs-matchups,
+.cs-series,
 .cs-unplaced {
   margin: 0;
   padding: 0;
@@ -216,13 +216,13 @@
 }
 
 /* ── Les confrontations ── */
-.cs-matchups > li {
+.cs-series > li {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0;
 }
 
-.cs-matchups > li + li {
+.cs-series > li + li {
   border-top: 1px solid var(--line);
 }
 
@@ -352,12 +352,12 @@
     background: none;
   }
 
-  .cs-matchups > li {
+  .cs-series > li {
     padding: var(--space-1) 0;
   }
 
   .cs-duel,
-  .cs-matchups > li,
+  .cs-series > li,
   .cs-talk > li {
     break-inside: avoid;
   }

@@ -15,8 +15,6 @@ export { championName, CHAMPIONS, findChampion } from './champion/champions.ts';
 export type { Champion } from './champion/champions.ts';
 export { cardChampions, mostPlayedChampions } from './stats/champions.ts';
 export type { ChampionTotals } from './stats/champions.ts';
-export { seasonScope } from './season/scope.ts';
-export type { SeasonScope } from './season/scope.ts';
 export { LEADERBOARD_MIN_GAMES, rankLeaderboard } from './leaderboard/leaderboard.ts';
 export type {
   Division,
@@ -42,6 +40,7 @@ export type {
 export { leagueStandings } from './standings/league-standings.ts';
 export type { LeagueResult, LeagueStandingRow } from './standings/league-standings.ts';
 export { compareNames, normalizeAlias, similarity, splitTeamTag } from './identity/names.ts';
+export { matchesSearch, searchKey } from './identity/search.ts';
 export { planRename } from './identity/rename.ts';
 export type { RenamePlanResult, RenameRefusal, RenameRequest } from './identity/rename.ts';
 export { resolvePlayer, SUGGESTION_THRESHOLD } from './identity/resolve.ts';
@@ -102,6 +101,7 @@ export type {
   ScheduledMatchFact,
   ScheduledMatchRuling,
   SeasonFact,
+  SeasonRewardRules,
   SeriesFact,
   TeamFact,
 } from './facts.ts';
@@ -141,7 +141,7 @@ export {
   shownBadges,
 } from './badge/badge.ts';
 export type { BadgeKind, BadgeRarity, CardBadge, CollectedBadge } from './badge/badge.ts';
-export { SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
+export { CURRENT_REWARD_RULES, SEASON_REWARD_KINDS } from './projection/season-rewards.ts';
 export type { SeasonReward } from './projection/season-rewards.ts';
 export type { SeasonReview } from './projection/season-reviews.ts';
 export { compareRules } from './projection/patch-notes.ts';
@@ -199,7 +199,7 @@ export type { PlayerTotals } from './edition/best-kdas.ts';
 export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './team/color.ts';
 export { imageTypeOf, MAX_LOGO_BYTES, readLogo } from './team/logo.ts';
 export type { ImageType, LogoProblem, LogoReading } from './team/logo.ts';
-export { permanentTeam } from './team/permanent.ts';
+export { permanentTeam, tagOrText } from './team/permanent.ts';
 export {
   currentTeamText,
   isSameTeam,
@@ -211,6 +211,17 @@ export type { KnownAs, KnownTeam, TeamIdentity, TeamRenamePlan } from './team/re
 export { compareRoles } from './performance.ts';
 export { averageRating, teamRecord } from './team/record.ts';
 export type { TeamRecord, TeamResult } from './team/record.ts';
+export { teamSeries } from './team/series.ts';
+export { leagueRecords, opponentRecords, teamSeriesRecord } from './team/series-record.ts';
+export type {
+  LeagueRecord,
+  OpponentRecord,
+  RankedLeague,
+  TeamSeriesRecord,
+} from './team/series-record.ts';
+export type { TeamGame, TeamSeries } from './team/series.ts';
+export { formerPlayers } from './team/former-players.ts';
+export type { FormerPlayer, FormerPlayerFacts } from './team/former-players.ts';
 export type { EditionStatus, EditionStatusFacts, OwnStatusFacts } from './edition/status.ts';
 export { matchEntryFacts, matchEntryProblems, teamKey } from './match/entry.ts';
 export type { RoleLine, EntrySide, MatchEntry, MatchEntryProblem, Side } from './match/entry.ts';
@@ -237,7 +248,7 @@ export { parisInstant, parisTime } from './match/paris-time.ts';
 export { compareScheduledMatches, otherTeam, scheduledMatchResults } from './match/scheduled.ts';
 export type { ScheduledMatchResult } from './match/scheduled.ts';
 export { headToHead } from './match/head-to-head.ts';
-export type { HeadToHead, PastMatchup, TeamMatchFact } from './match/head-to-head.ts';
+export type { HeadToHead, PastSeries, TeamMatchFact } from './match/head-to-head.ts';
 export { commentatorSheet } from './match/commentator-sheet.ts';
 export type {
   CommentatorSheet,
