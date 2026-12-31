@@ -234,7 +234,7 @@ describe('le KDA au dixième', () => {
 
   it('part de la valeur exacte pour les dix joueurs d’une partie', async () => {
     const [line] = OPENED.players.lines;
-    if (line?.a === undefined) throw new Error('La ligne de la partie manque.');
+    if (!line?.a) throw new Error('La ligne de la partie manque.');
     open([SINGLE], {
       historyGames: {
         'm-1': {
