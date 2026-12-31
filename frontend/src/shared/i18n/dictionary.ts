@@ -180,7 +180,7 @@ const fr = {
   'card.requirement.clutch': 'Clutch de {n}',
 
   'customize.open': 'Personnaliser',
-  'customize.title': 'Personnaliser ma carte',
+  'customize.title': 'Personnaliser ma page',
   'customize.saved': 'Ta carte est à jour.',
   'customize.error': 'Tes choix n’ont pas pu être chargés. Vérifie ta connexion, puis réessaie.',
   'customize.save': 'Enregistrer',
@@ -225,7 +225,7 @@ const fr = {
     'Ton fond «\u00a0{background}\u00a0» est gardé, mais ta carte ne le permet plus pour l’instant\u00a0: il reviendra tout seul.',
   'customize.accounts': 'Comptes Riot',
   'customize.accounts.privacy':
-    'Ton compte principal est public\u00a0: ton profil le montre à tout le monde, avec un lien vers OP.GG. Tes autres comptes ne sont visibles que de toi. Le premier compte que tu ajoutes devient le principal, donc public. Pour qu’il reste privé, clique sur «\u00a0Ajouter\u00a0», puis choisis «\u00a0Aucun compte public\u00a0» avant d’enregistrer.',
+    'Ton compte principal est public\u00a0: ta page mène tout le monde à ses statistiques, sur OP.GG et DPM. Tes autres comptes ne sont visibles que de toi. Le premier compte que tu ajoutes devient le principal, donc public. Pour qu’il reste privé, clique sur «\u00a0Ajouter\u00a0», puis choisis «\u00a0Aucun compte public\u00a0» avant d’enregistrer.',
   'customize.accounts.main': 'Principal, public',
   'customize.accounts.mainOf': '{name}\u00a0: compte principal, public',
   'customize.accounts.noMain': 'Aucun compte public',
@@ -245,7 +245,7 @@ const fr = {
     'Un de tes comptes Riot n’est pas valide. Vérifie la liste, puis réessaie.',
   'customize.failure.noCard': 'Aucune carte n’est plus liée à ton compte. Demande à un admin.',
   'customize.failure.other': 'Tes choix n’ont pas été enregistrés. Réessaie.',
-  'profile.riotAccount': 'Compte Riot\u00a0: {name}, sur OP.GG',
+  'profile.riotAccount': ', compte Riot {name}',
 
   'profile.back': '← Retour au classement',
   'profile.title': 'Profil',
@@ -1719,7 +1719,7 @@ const en: Record<TextKey, string> = {
   'card.requirement.clutch': 'Clutch of {n}',
 
   'customize.open': 'Customise',
-  'customize.title': 'Customise my card',
+  'customize.title': 'Customise my page',
   'customize.saved': 'Your card is up to date.',
   'customize.error': 'Your choices could not be loaded. Check your connection, then try again.',
   'customize.save': 'Save',
@@ -1763,7 +1763,7 @@ const en: Record<TextKey, string> = {
     'Your background “{background}” is kept, but your card does not allow it for now: it will come back on its own.',
   'customize.accounts': 'Riot accounts',
   'customize.accounts.privacy':
-    'Your main account is public: your profile shows it to everyone, with a link to OP.GG. Only you can see your other accounts. The first account you add becomes the main one, so public. To keep it private, click “Add”, then choose “No public account” before saving.',
+    'Your main account is public: your page leads everyone to its statistics, on OP.GG and DPM. Only you can see your other accounts. The first account you add becomes the main one, so public. To keep it private, click “Add”, then choose “No public account” before saving.',
   'customize.accounts.main': 'Main, public',
   'customize.accounts.mainOf': '{name}: main account, public',
   'customize.accounts.noMain': 'No public account',
@@ -1782,7 +1782,7 @@ const en: Record<TextKey, string> = {
     'One of your Riot accounts is not valid. Check the list, then try again.',
   'customize.failure.noCard': 'No card is linked to your account any more. Ask an admin.',
   'customize.failure.other': 'Your choices were not saved. Try again.',
-  'profile.riotAccount': 'Riot account: {name}, on OP.GG',
+  'profile.riotAccount': ', Riot account {name}',
 
   'profile.back': '← Back to the leaderboard',
   'profile.title': 'Profile',

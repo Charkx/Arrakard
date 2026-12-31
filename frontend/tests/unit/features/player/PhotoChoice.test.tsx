@@ -18,7 +18,7 @@ const URL = 'https://base.test/photo-1.webp';
 const REMOVE = 'Retirer ma photo';
 const SHOW = 'Afficher ma photo Discord';
 
-/** Le panneau de Lanterne, ouvert ; `photo` est ce que la base montre au départ. */
+/** La fenêtre de Lanterne, ouverte ; `photo` est ce que la base montre au départ. */
 async function openPanel({
   photo = null,
   changePhoto = () => Promise.resolve('shown'),
@@ -74,7 +74,7 @@ async function openPanel({
     },
   });
   fireEvent.click(await screen.findByRole('button', { name: 'Personnaliser' }));
-  const panel = within(await screen.findByRole('region', { name: 'Personnaliser ma carte' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Personnaliser ma page' }));
   await panel.findByRole('button', { name: 'Enregistrer' });
   return panel;
 }

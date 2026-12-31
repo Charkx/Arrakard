@@ -61,16 +61,17 @@ export function PhotoChoice({ owner }: { readonly owner: PhotoOwner }) {
   if (status === 'unavailable') return null;
   return (
     <div className="cc-group cc-photo">
-      <h3>{t('customize.photo')}</h3>
-      <LoadArea
-        status={status}
-        error={t('customize.photo.error')}
-        onRetry={() => void reload()}
-        part
-      >
-        <div className="cc-photo-row">
-          <PlayerAvatar {...owner} />
-          <div className="cc-group">
+      <div className="cc-photo-row">
+        <PlayerAvatar {...owner} />
+        <div className="cc-group">
+          <h3>{t('customize.photo')}</h3>
+          <LoadArea
+            status={status}
+            error={t('customize.photo.error')}
+            onRetry={() => void reload()}
+            className="cc-group"
+            part
+          >
             <p className="reg-note">{t('customize.photo.source')}</p>
             {/* Pas `disabled` pendant l'envoi : le bouton perdrait le focus du clavier. */}
             <Button variant="quiet" aria-disabled={pending} onClick={() => void change()}>
@@ -81,9 +82,9 @@ export function PhotoChoice({ owner }: { readonly owner: PhotoOwner }) {
                 ? t('customize.photo.pending')
                 : result && t(`customize.photo.result.${result}`)}
             </p>
-          </div>
+          </LoadArea>
         </div>
-      </LoadArea>
+      </div>
       {failure === 'unauthenticated' ? (
         <SignInAgain message={t('registration.expired')} />
       ) : (

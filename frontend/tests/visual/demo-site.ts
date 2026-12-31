@@ -1916,7 +1916,7 @@ export const DEMO_ACCOUNTS: Readonly<Record<string, AuthSource>> = {
   },
   /** Sa carte est Élite : il la personnalise (ADR 0055). */
   fanal: FANAL_CHOICES,
-  /** Ce qui peut mal se passer dans son panneau. */
+  /** Ce qui peut mal se passer dans sa fenêtre. */
   'fanal-panne': { ...FANAL_CARD, myCustomization: () => Promise.reject(new Error('Panne.')) },
   'fanal-expire': {
     ...FANAL_CARD,

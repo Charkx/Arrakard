@@ -8,8 +8,12 @@ import './share.css';
 export function ShareButton({ onClick }: { readonly onClick: () => void }) {
   const { t } = useI18n();
   return (
-    <Button variant="quiet" onClick={onClick}>
-      {t('share.button')}
+    <Button variant="quiet" aria-label={t('share.button')} onClick={onClick}>
+      {/* À la place du mot, là où une page manque de largeur. */}
+      <svg className="share-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2l5 5-1.6 1.6-2.4-2.4V15h-2V6.2L8.6 8.6 7 7zM5 11h3v2H6.5v6.5h11V13H16v-2h3.5v10.5h-15V11z" />
+      </svg>
+      <span className="share-word">{t('share.button')}</span>
     </Button>
   );
 }

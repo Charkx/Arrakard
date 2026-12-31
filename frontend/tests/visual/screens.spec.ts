@@ -856,75 +856,87 @@ for (const { width, folder } of [
   });
 }
 
-/** Personnaliser sa carte (#110) : la carte de tous, le panneau, puis chaque fond avec le plus long titre. */
+/** Ouvre « Personnaliser ma page » au clavier, sur la page de ce joueur. */
+async function openCustomizer(
+  page: Page,
+  site: string | undefined,
+  width: number,
+  address: string,
+  account: string,
+) {
+  await openAt(page, site, width, address, account);
+  // La fenêtre à l'écran, et non la page entière : la capture de la maquette est prise ainsi.
+  await page.setViewportSize({ width, height: 900 });
+  const opener = page.getByRole('button', { name: 'Personnaliser' });
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Personnaliser ma page' });
+  await expect(dialog.locator('.ak-loading')).toHaveCount(0);
+  return { opener, dialog };
+}
+
+/** Rien ne dépasse de la fenêtre en largeur, ni de la page derrière elle. */
+async function expectWindowFits(page: Page, dialog: Locator, width: number) {
+  expect(await dialog.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+}
+
+/** Ce qui gêne dans la fenêtre seule, dépliée en entier : la page derrière elle ne se lit plus. */
+async function customizerProblems(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 5000 });
+  const alone = await page.addStyleTag({
+    content: `.lb-page > :not(dialog), footer, .navbar, .bottom-bar { display: none !important; }
+      .ak-dialog { max-height: none !important; }`,
+  });
+  const problems = await accessibilityProblems(page);
+  await alone.evaluate((style) => {
+    (style as HTMLStyleElement).remove();
+  });
+  await page.setViewportSize({ width, height: 900 });
+  // Sans la page, le titre de la fenêtre n'a plus de h1 au-dessus de lui.
+  return problems.filter((problem) => !problem.startsWith('Titre'));
+}
+
+/** Personnaliser sa page (#110, #290), à comparer à `fenetre-personnalisation`. */
 for (const { width, folder } of [
   { width: 1320, folder: 'desktop' },
   { width: 390, folder: 'mobile' },
   { width: 320, folder: 'etroit' },
 ]) {
-  test(`en ${width} px, la carte se personnalise sur la page du joueur et tout tient`, async ({
+  test(`en ${width} px, les boutons tiennent, et la carte se lit sur chaque fond et palier`, async ({
     page,
     baseURL,
   }) => {
-    // Dix mesures d'accessibilité : une par fond et par palier.
+    // Neuf mesures d'accessibilité : une par fond et par palier.
     test.slow();
     await openAt(page, baseURL, width, '/player/p-fanal', 'fanal');
-    const fits = async () => {
-      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
-    };
-    const capture = async (name: string) => {
-      await fits();
-      await page.evaluate(() => {
-        window.scrollTo(0, 0);
-      });
-      await page.screenshot({
-        path: `screens/${folder}/${name}.png`,
-        fullPage: true,
-        animations: 'disabled',
-      });
-    };
-    const opener = page.getByRole('button', { name: 'Personnaliser' });
-    await expect(opener).toBeVisible();
-    await capture('profil-personnalise');
+    // Quatre boutons sur une ligne ; sur le plus petit écran, les deux liens passent dessous.
+    const buttons = page.locator('.pp-buttons > *');
+    await expect(buttons).toHaveCount(4);
+    const tops = await buttons.evaluateAll((all) =>
+      all.map((button) => Math.round(button.getBoundingClientRect().top)),
+    );
+    expect(tops.filter((top) => top === tops[0])).toHaveLength(width === 320 ? 2 : 4);
+    await page.screenshot({
+      path: `screens/${folder}/profil-personnalise.png`,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
     expect.soft(await accessibilityProblems(page), 'La carte de tous').toEqual([]);
 
-    await opener.click();
-    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
-    await expect(panel.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
-    await capture('personnaliser');
-    await panel.getByRole('button', { name: 'Retirer ma photo' }).click();
-    await expect(panel.getByText(/^Ta photo est retirée/)).toBeVisible();
-    await capture('personnaliser-photo-retiree');
-    for (const target of await panel
-      .locator('.reg-role, .cc-badge, .ak-button, summary, input[type=text]')
-      .all()) {
-      expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    }
-
-    await panel.getByText('Titres à débloquer').click();
-    await panel.getByRole('button', { name: 'Ajouter', exact: true }).click();
-    await expect(panel.getByRole('alert')).toBeVisible();
-    await capture('personnaliser-deplie');
-    // Les titres à débloquer sont dépliés pendant la mesure.
-    expect.soft(await accessibilityProblems(page), 'Le panneau et son erreur').toEqual([]);
-
-    // La carte montre chaque fond avant tout enregistrement.
     const card = page.locator('.pp-card .pch-host');
-    for (const [label, background] of [
-      ['Désert', 'desert'],
-      ['Tempête Épice', 'spice_storm'],
-      ['Vide', 'void'],
-      ['Champion', 'champion'],
-      ['Neon City', 'neon_city'],
-    ] as const) {
-      await panel.getByRole('radio', { name: label }).check();
-      await expect(card.locator('.pch-frame')).toHaveAttribute('data-background', background);
+    for (const background of ['desert', 'spice_storm', 'void', 'champion', 'neon_city']) {
+      await card.locator('.pch-frame').evaluate((frame, name) => {
+        frame.setAttribute('data-background', name);
+      }, background);
       await card.screenshot({
         path: `screens/${folder}/carte-${background}.png`,
         animations: 'disabled',
       });
-      expect.soft(await accessibilityProblems(page), `Le fond ${label}`).toEqual([]);
+      expect.soft(await accessibilityProblems(page), `Le fond ${background}`).toEqual([]);
     }
 
     // Un titre s'affiche dès Argent, sur le fond du palier.
@@ -936,122 +948,132 @@ for (const { width, folder } of [
       expect.soft(await accessibilityProblems(page), `Le palier ${tier}`).toEqual([]);
     }
   });
-}
 
-for (const { width, folder } of [
-  { width: 1320, folder: 'desktop' },
-  { width: 390, folder: 'mobile' },
-  { width: 320, folder: 'etroit' },
-]) {
-  test(`en ${width} px, le panneau d’une carte Bronze nomme ses titres débloqués`, async ({
+  test(`en ${width} px, la fenêtre « Personnaliser ma page » tient et se lit`, async ({
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/player/p-mousse', 'mousse');
-    await page.getByRole('button', { name: 'Personnaliser' }).click();
-    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
-    await expect(panel.getByText(/Titres déjà débloqués/)).toBeVisible();
+    test.slow();
+    const { dialog } = await openCustomizer(page, baseURL, width, '/player/p-fanal', 'fanal');
+    const capture = async (name: string) => {
+      await expectWindowFits(page, dialog, width);
+      await page.screenshot({ path: `screens/${folder}/${name}.png`, animations: 'disabled' });
+    };
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+    await capture('personnaliser');
+    await dialog.getByRole('button', { name: 'Retirer ma photo' }).click();
+    await expect(dialog.getByText(/^Ta photo est retirée/)).toBeVisible();
+    await capture('personnaliser-photo-retiree');
+    for (const target of await dialog
+      .locator('.reg-role, .cc-badge, .ak-button, summary, input[type=text]')
+      .all()) {
+      expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
 
-    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(contentWidth).toBeLessThanOrEqual(width);
-    await panel.screenshot({
-      path: `screens/${folder}/personnaliser-bronze.png`,
-      animations: 'disabled',
+    await dialog.getByText('Titres à débloquer').click();
+    await dialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await capture('personnaliser-deplie');
+
+    // La carte montre chaque fond avant tout enregistrement, même en bas des choix.
+    const card = dialog.locator('.cc-preview .pch-frame');
+    if (width < 860) {
+      await expect(card).toBeHidden();
+    } else {
+      for (const [label, background] of [
+        ['Désert', 'desert'],
+        ['Neon City', 'neon_city'],
+      ] as const) {
+        await dialog.getByRole('radio', { name: label }).check();
+        await expect(card).toHaveAttribute('data-background', background);
+      }
+      await dialog.getByRole('button', { name: 'Enregistrer' }).scrollIntoViewIfNeeded();
+      await expect(card).toBeInViewport({ ratio: 0.95 });
+      await capture('personnaliser-en-bas');
+    }
+    // Les titres à débloquer sont dépliés pendant la mesure.
+    expect(await customizerProblems(page, width)).toEqual([]);
+  });
+
+  for (const [name, address, account, message] of [
+    ['bronze', '/player/p-mousse', 'mousse', /Titres déjà débloqués/],
+    ['sans-carte', '/player/p-goemon', 'goemon', /Tu n’as pas de carte en ce moment/],
+  ] as const) {
+    test(`en ${width} px, la fenêtre d’un joueur « ${name} » dit ce qu’il peut choisir`, async ({
+      page,
+      baseURL,
+    }) => {
+      const { dialog } = await openCustomizer(page, baseURL, width, address, account);
+      await expect(dialog.getByText(message)).toBeVisible();
+
+      await expectWindowFits(page, dialog, width);
+      // Sans carte, la fenêtre garde la largeur de la maquette.
+      if (width === 1320) {
+        expect((await dialog.boundingBox())?.width).toBe(name === 'sans-carte' ? 560 : 880);
+      }
+      await page.screenshot({
+        path: `screens/${folder}/personnaliser-${name}.png`,
+        animations: 'disabled',
+      });
+      expect(await customizerProblems(page, width)).toEqual([]);
     });
-    expect(await accessibilityProblems(page)).toEqual([]);
-  });
-
-  test(`en ${width} px, un joueur sans carte cette saison choisit ses badges`, async ({
-    page,
-    baseURL,
-  }) => {
-    await openAt(page, baseURL, width, '/player/p-goemon', 'goemon');
-    await page.getByRole('button', { name: 'Personnaliser' }).click();
-    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
-    await expect(panel.getByText(/Tu n’as pas de carte en ce moment/)).toBeVisible();
-
-    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(contentWidth).toBeLessThanOrEqual(width);
-    await page.screenshot({
-      path: `screens/${folder}/personnaliser-sans-carte.png`,
-      fullPage: true,
-      animations: 'disabled',
-    });
-    expect(await accessibilityProblems(page)).toEqual([]);
-  });
-
-  test(`en ${width} px, sans carte, le premier arrêt après « Personnaliser » est dans le panneau`, async ({
-    page,
-    baseURL,
-  }) => {
-    await openAt(page, baseURL, width, '/player/p-goemon', 'goemon');
-    await expect(page.locator('.pp-story')).toBeVisible();
-    await page.getByRole('button', { name: 'Personnaliser' }).focus();
-    await page.keyboard.press('Enter');
-    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
-    await expect(panel.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
-
-    await page.keyboard.press('Tab');
-
-    expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-  });
+  }
 
   for (const [account, message] of [
     ['fanal-panne', /n’ont pas pu être chargés/],
     ['fanal-expire', /Ta connexion a expiré/],
     ['fanal-refus', /ne permet plus ce titre, ce fond ou ces badges/],
   ] as const) {
-    test(`en ${width} px, le panneau « ${account} » dit ce qui ne va pas et tient`, async ({
+    test(`en ${width} px, la fenêtre « ${account} » dit ce qui ne va pas et tient`, async ({
       page,
       baseURL,
     }) => {
-      await openAt(page, baseURL, width, '/player/p-fanal', account);
-      await page.getByRole('button', { name: 'Personnaliser' }).click();
-      const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+      const { dialog } = await openCustomizer(page, baseURL, width, '/player/p-fanal', account);
       if (account === 'fanal-refus') {
-        await panel.getByRole('radio', { name: 'Désert' }).check();
-        await panel.getByRole('button', { name: 'Enregistrer' }).click();
+        await dialog.getByRole('radio', { name: 'Désert' }).check();
+        await dialog.getByRole('button', { name: 'Enregistrer' }).click();
       }
-      await expect(panel.getByRole('alert')).toHaveText(message);
+      await expect(dialog.getByRole('alert')).toHaveText(message);
 
-      expect(await accessibilityProblems(page)).toEqual([]);
-      for (const button of await panel.getByRole('button').all()) {
+      for (const button of await dialog.getByRole('button').all()) {
         expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       }
-      const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(contentWidth).toBeLessThanOrEqual(width);
-      await panel.screenshot({
+      await expectWindowFits(page, dialog, width);
+      await page.screenshot({
         path: `screens/${folder}/personnaliser-${account.replace('fanal-', '')}.png`,
         animations: 'disabled',
       });
+      expect(await customizerProblems(page, width)).toEqual([]);
     });
   }
 
-  test(`en ${width} px, le panneau s’ouvre, se parcourt et se ferme au clavier`, async ({
+  test(`en ${width} px, la fenêtre s’ouvre, se parcourt et se ferme au clavier`, async ({
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/player/p-fanal', 'fanal');
-    const opener = page.getByRole('button', { name: 'Personnaliser' });
-    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
-    await opener.focus();
-    await page.keyboard.press('Enter');
-    await expect(panel.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+    const { opener, dialog } = await openCustomizer(
+      page,
+      baseURL,
+      width,
+      '/player/p-fanal',
+      'fanal',
+    );
+    await expect(dialog.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
 
     const stops: (string | null)[] = [];
     for (let i = 0; i < 30; i += 1) {
       await page.keyboard.press('Tab');
-      const inPanel = await panel.evaluate((element) => element.contains(document.activeElement));
-      if (!inPanel) break;
+      const isInside = await dialog.evaluate((element) => element.contains(document.activeElement));
+      if (!isInside) break;
       stops.push(await page.evaluate(focusedStop));
     }
 
-    // L'arrêt après le bouton est déjà dans le panneau, et chacun se voit.
+    // Le premier arrêt est déjà dans la fenêtre, et chacun se voit.
     expect(stops.length).toBeGreaterThan(6);
     expect(stops.filter((stop) => stop !== null)).toEqual([]);
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();
     await expect(opener).toBeInViewport({ ratio: 1 });
   });
@@ -2331,21 +2353,6 @@ test('en 390 px, aucune carte vide ne s’affiche pendant la lecture : elle desc
   await expect(page.locator('.pp-card')).toBeHidden();
 });
 
-test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton', async ({
-  page,
-  baseURL,
-}) => {
-  await openAt(page, baseURL, 390, '/player/p-fanal', 'fanal');
-  const opener = page.getByRole('button', { name: 'Personnaliser' });
-
-  await opener.click();
-
-  const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
-  const [button, opened] = [await opener.boundingBox(), await panel.boundingBox()];
-  if (button === null || opened === null) throw new Error('Le bouton ou le panneau manque.');
-  expect(opened.y - (button.y + button.height)).toBeLessThanOrEqual(100);
-});
-
 /** Fanal ouvre sa page : il était Or à 88 à sa dernière visite, il est Élite à 93. */
 async function openTierRise(page: Page, site: string | undefined, width: number) {
   if (site === undefined) throw new Error('baseURL manque dans playwright.config.ts.');
@@ -2437,11 +2444,11 @@ for (const { width, folder } of [
     await page.screenshot({ path: `screens/${folder}/montee-de-palier-reduite.png` });
     if (width < 860) {
       await expectAboveBottomBar(page, '.pp-rising, .pp-rise, .pp-rise button');
-      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-actions, .pp-story');
+      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-story');
     }
 
-    // La carte ne bouge pas à la fermeture ; sur grand écran, le bouton non plus.
-    const still = page.locator(width < 860 ? '.pch-host' : '.pch-host, .pp-actions button');
+    // Ni la carte ni les boutons de la bannière ne bougent à la fermeture.
+    const still = page.locator('.pch-host, .pp-actions button');
     const places = () =>
       still.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().top));
     const before = await places();
@@ -2450,8 +2457,7 @@ for (const { width, folder } of [
 
     await expect(page.locator('.pp-rise')).toHaveCount(0);
     expect(await places()).toEqual(before);
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Partager' })).toBeFocused();
+    await expect(page.locator('.pp-card')).toBeFocused();
     expect(problems).toEqual([]);
   });
 }

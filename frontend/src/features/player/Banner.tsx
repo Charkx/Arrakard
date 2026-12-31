@@ -68,7 +68,7 @@ export function Banner({
   readonly ranking: SeasonRanking | undefined;
   /** Sur téléphone, laisse la place à la carte qui monte de palier. */
   readonly isBrief: boolean;
-  /** Ce qui suit son identité : son compte Riot, et ses boutons s'il n'a pas de carte. */
+  /** Ce qui suit son identité : ses boutons. */
   readonly children: ReactNode;
 }) {
   const { t } = useI18n();

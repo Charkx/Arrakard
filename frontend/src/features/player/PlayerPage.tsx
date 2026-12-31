@@ -1,5 +1,5 @@
 import { isRiotId, shownBadges, shownCustomization, type Career } from '@arrakis/backend/domain';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Banner, WaitingBanner } from './Banner.tsx';
 import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
@@ -14,6 +14,7 @@ import { TrophiesSection } from './TrophiesSection.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { Button } from '../../shared/components/Button.tsx';
+import type { PlayerCardProps } from '../../shared/components/PlayerCard.tsx';
 import { useCopy } from '../../shared/copy.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
@@ -21,11 +22,12 @@ import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
-import { NO_LOOK, opggUrl, type PlayerCustomization } from './customization.ts';
+import { dpmUrl, NO_LOOK, opggUrl } from './customization.ts';
 import {
   hasTakenPart,
   type MergedPlayer,
   type PlayerPageData,
+  type PlayerProfile,
   playerUrl,
   profileIn,
   teamOf,
@@ -76,7 +78,7 @@ export function PlayerPage() {
           back={t('profile.back')}
         />
       ) : (
-        // Un autre joueur, une autre page : ni panneau ouvert, ni choix en cours ne la suivent.
+        // Un autre joueur, une autre page : ni fenêtre ouverte, ni choix en cours ne la suivent.
         <Profile key={player.profile.playerId} player={player} />
       )}
     </LoadArea>
@@ -134,7 +136,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const shownSeason = selected ?? seasons[0] ?? null;
   const profile = profileIn(player, shownSeason);
   const isCurrent = profile.seasonId === player.profile.seasonId;
-  const { nickname, season } = profile;
+  const { season } = profile;
   const ownership = useOwnership(profile.playerId);
   const isMine = ownership === 'mine';
   // Une saison passée ne fête rien, et ne fait pas oublier la montée de la saison en cours.
@@ -144,65 +146,28 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
     close,
   } = useTierRise(player.profile, isCurrent ? ownership : 'unknown');
   const rise = isCurrent ? risen : null;
-  // « Fermer » disparaît avec son message : le focus passe à la carte, juste avant ses boutons.
+  // « Fermer » disparaît avec son message : le focus passe à la carte.
   const cardArea = useLostFocus<HTMLDivElement>(isClosed);
   const url = playerUrl(profile.playerId, selected);
   const share = useCopy(url);
   /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
   const [saved, setSaved] = useState(player.customization);
-  /** Les choix en cours, tant que le panneau est ouvert ; null : fermé. */
-  const [draft, setDraft] = useState<CardDraft | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
-  const opener = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
   // Sans les données de la carte, la base en ligne n'est pas prête : rien à proposer (ADR 0055).
   const customizable = isMine && saved !== undefined;
-  const isOpen = customizable && draft !== null;
-  const shown = (isOpen && draft) || saved;
-  // Le titre et le fond d'une ancienne carte ne sont pas gardés (ADR 0081).
-  const look = isCurrent && saved && shown ? shownCustomization(shown.look, saved.career) : NO_LOOK;
   const wonBadges = wonBadgesOf(player);
-  const badges =
-    wonBadges &&
-    shownBadges(wonBadges, profile.seasonId, isCurrent ? shown?.chosenBadges : undefined);
+  /** Sa carte dans cette saison, avec ces choix ; null sans note. */
+  const cardWith = (shown: PlayerProfile, choices: CardDraft | undefined) =>
+    cardOf(shown, {
+      ...(saved && choices ? shownCustomization(choices.look, saved.career) : NO_LOOK),
+      badges: wonBadges && shownBadges(wonBadges, shown.seasonId, choices?.chosenBadges),
+    });
+  // Le titre et le fond d'une ancienne carte ne sont pas gardés (ADR 0081).
+  const card = cardWith(profile, isCurrent ? saved : undefined);
   const oldLook =
     saved && rise ? shownCustomization(saved.look, careerAt(saved.career, rise.from)) : NO_LOOK;
 
-  // Le panneau se ferme avec le bouton cliqué : le focus revient à celui qui l'a ouvert.
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !isOpen) opener.current?.focus();
-    wasOpen.current = isOpen;
-  }, [isOpen]);
-
-  const actions = (
-    <div className="pp-actions">
-      <div className="pp-buttons">
-        <ShareButton onClick={share.copy} />
-        {customizable && (
-          <Button
-            ref={opener}
-            variant="quiet"
-            aria-expanded={isOpen}
-            aria-controls={isOpen ? panelId : undefined}
-            onClick={() => {
-              setJustSaved(false);
-              setDraft(isOpen ? null : saved);
-            }}
-          >
-            {t('customize.open')}
-          </Button>
-        )}
-      </div>
-      <ShareResult url={url} result={share.result} />
-      {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà lue. */}
-      {customizable && (
-        <p className="reg-state" aria-live="polite">
-          {justSaved && t('customize.saved')}
-        </p>
-      )}
-    </div>
-  );
   const story = (
     <ChapterStory
       player={player}
@@ -223,41 +188,40 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         ranking={shownSeason?.ranking}
         isBrief={rise !== null || isClosed}
       >
-        {saved && <MainRiotAccount customization={saved} />}
-        {!season && actions}
+        <div className="pp-actions">
+          <div className="pp-buttons">
+            {customizable && (
+              <Button
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setJustSaved(false);
+                  setIsOpen(true);
+                }}
+              >
+                {t('customize.open')}
+              </Button>
+            )}
+            <ShareButton onClick={share.copy} />
+            <RiotAccountLinks mainRiotId={saved?.mainRiotId ?? null} />
+          </div>
+          <ShareResult url={url} result={share.result} />
+          {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà lue. */}
+          {customizable && (
+            <p className="reg-state" aria-live="polite">
+              {justSaved && t('customize.saved')}
+            </p>
+          )}
+        </div>
       </Banner>
 
-      {/* Sans carte, son histoire prend toute la largeur. Le panneau ouvert la remplace, sous son bouton. */}
-      {!season && !isOpen && hasTakenPart(player) && story}
+      {/* Sans carte, son histoire prend toute la largeur. */}
+      {!season && hasTakenPart(player) && story}
 
       {/* La carte avant son histoire : c'est l'ordre affiché sur téléphone. */}
-      {season && (
+      {season && card && (
         <div className="pp-header">
           <div ref={cardArea} className="pp-card">
-            <RisingCard
-              rise={rise}
-              oldLook={oldLook}
-              card={{
-                playerId: profile.playerId,
-                nickname,
-                initials: initialsOf(nickname),
-                rating: season.rating,
-                tier: season.tier,
-                team: teamOf(profile),
-                season: profile.seasonName,
-                role: season.role,
-                impact: season.impact,
-                consistency: season.consistency,
-                clutch: season.clutch,
-                games: season.games,
-                champions: season.topChampions,
-                title: look.title,
-                background: look.background,
-                badges,
-                scale: CARD_SCALE,
-                animated: true,
-              }}
-            />
+            <RisingCard rise={rise} oldLook={oldLook} card={card} />
             {rise && (
               <TierRiseMessage
                 from={rise.from}
@@ -267,18 +231,16 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
                 onClose={close}
               />
             )}
-            {actions}
           </div>
           {story}
         </div>
       )}
 
-      {isOpen && (
+      {customizable && isOpen && (
         <CardCustomizer
-          id={panelId}
           owner={{
             playerId: profile.playerId,
-            nickname,
+            nickname: profile.nickname,
             tier: player.profile.season?.tier ?? null,
             role: player.profile.season?.role ?? null,
           }}
@@ -286,18 +248,17 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           badges={{
             won: wonBadges,
             seasonId: player.profile.seasonId,
-            hasCard: player.profile.season !== null,
             chosen: saved.chosenBadges,
           }}
-          onPreview={setDraft}
+          saved={saved}
+          cardWith={(choices) => cardWith(player.profile, choices)}
           onSaved={({ riotAccounts, ...choices }) => {
             const mainRiotId = riotAccounts.find((account) => account.main)?.riotId ?? null;
             setSaved({ ...saved, ...choices, mainRiotId });
-            setDraft(null);
             setJustSaved(true);
           }}
           onClose={() => {
-            setDraft(null);
+            setIsOpen(false);
           }}
         />
       )}
@@ -340,20 +301,50 @@ const careerAt = (career: Career, { rating }: SeenTier): Career => ({
   seasonRating: career.seasonRating && { ...career.seasonRating, rating },
 });
 
-/** Son compte Riot principal, le seul public, et sa page OP.GG. */
-function MainRiotAccount({ customization }: { readonly customization: PlayerCustomization }) {
+/** La carte d'un joueur dans la saison de ce profil ; null sans note. */
+function cardOf(
+  profile: PlayerProfile,
+  choices: Pick<PlayerCardProps, 'title' | 'background' | 'badges'>,
+): PlayerCardProps | null {
+  const { playerId, nickname, season, seasonName } = profile;
+  if (season === null) return null;
+  return {
+    playerId,
+    nickname,
+    initials: initialsOf(nickname),
+    rating: season.rating,
+    tier: season.tier,
+    team: teamOf(profile),
+    season: seasonName,
+    role: season.role,
+    impact: season.impact,
+    consistency: season.consistency,
+    clutch: season.clutch,
+    games: season.games,
+    champions: season.topChampions,
+    ...choices,
+    scale: CARD_SCALE,
+    animated: true,
+  };
+}
+
+/** Les pages OP.GG et DPM de son compte Riot principal, le seul public. */
+function RiotAccountLinks({ mainRiotId }: { readonly mainRiotId: string | null }) {
   const { t } = useI18n();
-  const { mainRiotId } = customization;
   // La v1 acceptait n'importe quel texte : sans la forme d'un compte, il ne mène nulle part.
   if (mainRiotId === null || !isRiotId(mainRiotId)) return null;
-  return (
-    <a
-      className="pp-riot"
-      href={opggUrl(mainRiotId)}
-      rel="noreferrer"
-      aria-label={t('profile.riotAccount', { name: mainRiotId })}
-    >
-      {mainRiotId} <span aria-hidden="true">· OP.GG</span>
-    </a>
-  );
+  return [
+    { site: 'OP.GG', href: opggUrl(mainRiotId) },
+    { site: 'DPM', href: dpmUrl(mainRiotId) },
+  ].map(({ site, href }) => (
+    <Button key={site} variant="quiet" href={href} target="_blank" rel="noreferrer">
+      {/* Un seul texte à l'écran : le bouton espacerait ses morceaux. */}
+      <span>
+        {site}
+        <span className="sr-only">
+          {t('profile.riotAccount', { name: mainRiotId })} {t('common.newTab')}
+        </span>
+      </span>
+    </Button>
+  ));
 }

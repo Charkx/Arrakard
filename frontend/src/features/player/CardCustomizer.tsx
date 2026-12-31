@@ -25,13 +25,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { AuthSource } from '../../data/auth-source.ts';
 import { useAuthSource, type Loaded } from '../../data/DataContext.tsx';
 import { Button } from '../../shared/components/Button.tsx';
+import { useDialog } from '../../shared/components/dialog.ts';
+import { PlayerCard, type PlayerCardProps } from '../../shared/components/PlayerCard.tsx';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
-import { useEscape } from '../../shared/escape.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { BadgeIcon } from '../../shared/identity/BadgeIcon.tsx';
-import { Block } from '../../shared/layout/Block.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
-import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import '../../shared/registration/registration.css';
 import {
   backgroundKey,
@@ -61,7 +60,7 @@ const FAILURES: Readonly<Record<string, TextKey>> = {
   forbidden: 'registration.notMember',
 };
 
-/** Les choix en cours : la carte les montre avant qu'ils soient enregistrés. */
+/** Des choix, enregistrés ou en cours. */
 export type CardDraft = Pick<PlayerCustomization, 'look' | 'chosenBadges'>;
 
 /** Ce qu'il faut pour choisir ses badges (ADR 0078). */
@@ -70,75 +69,92 @@ interface OwnBadges {
   readonly won: readonly BadgeWinView[] | undefined;
   /** La saison de sa carte. */
   readonly seasonId: string | null;
-  /** Faux s'il n'a pas de note cette saison : aucune carte n'est affichée. */
-  readonly hasCard: boolean;
   /** Undefined tant que la base en ligne ne montre pas les choix. */
   readonly chosen: readonly string[] | undefined;
 }
 
 /**
- * Personnaliser sa carte (cas d'usage J2, ADR 0055), sur sa propre page. Le
- * panneau ne propose que ce que la carte permet, et le serveur le vérifie encore.
+ * La fenêtre « Personnaliser ma page » (cas d'usage J2, ADR 0055), sur sa propre page. Elle ne
+ * propose que ce que la carte permet, et le serveur le vérifie encore. Sur grand écran, la carte
+ * montre les choix en cours ; celle de la page attend qu'ils soient enregistrés.
  */
 export function CardCustomizer({
-  id,
   owner,
   career,
   badges,
-  onPreview,
+  saved,
+  cardWith,
   onSaved,
   onClose,
 }: {
-  readonly id: string;
   readonly owner: PhotoOwner;
   readonly career: Career;
   readonly badges: OwnBadges;
-  readonly onPreview: (draft: CardDraft) => void;
+  /** Les choix que la page montre à l'ouverture. */
+  readonly saved: CardDraft;
+  /** Sa carte avec ces choix ; null s'il n'en a pas en ce moment. */
+  readonly cardWith: (choices: CardDraft) => PlayerCardProps | null;
   readonly onSaved: (saved: MyCustomization & CardDraft) => void;
   readonly onClose: () => void;
 }) {
   const { t } = useI18n();
+  const titleId = useId();
   const auth = useAuthSource();
   const { mine, retry } = useMyCustomization(auth);
+  const [draft, setDraft] = useState(saved);
   const sending = useRef(false);
-  useEscape(true, () => {
-    if (!sending.current) onClose();
-  });
+  const { close, props: dialog } = useDialog(onClose, () => !sending.current);
+  const card = cardWith(draft);
 
   return (
-    <section id={id} className="cc" aria-label={t('customize.title')}>
-      <Block>
-        <SectionTitle>{t('customize.title')}</SectionTitle>
-        <LoadArea status={mine.status} error={t('customize.error')} onRetry={retry} part>
-          {mine.status === 'expired' && <SignInAgain message={t('registration.expired')} />}
-          {mine.status === 'ready' && (
-            <>
-              <PhotoChoice owner={owner} />
-              <CustomizationForm
-                stored={mine.data}
-                career={career}
-                badges={badges}
-                onPreview={onPreview}
-                onSave={(change) => {
-                  sending.current = true;
-                  return auth.customizeCard(change).finally(() => {
-                    sending.current = false;
-                  });
-                }}
-                onSaved={onSaved}
-                onClose={onClose}
-              />
-            </>
-          )}
-        </LoadArea>
-      </Block>
-    </section>
+    <dialog
+      {...dialog}
+      className={card === null ? 'ak-dialog' : 'ak-dialog cc--with-card'}
+      aria-labelledby={titleId}
+    >
+      <div className="ak-dialog-content cc">
+        {card !== null && (
+          <div className="cc-preview">
+            <PlayerCard {...card} />
+          </div>
+        )}
+        <div className="cc-choices">
+          <h2 id={titleId}>{t('customize.title')}</h2>
+          <LoadArea status={mine.status} error={t('customize.error')} onRetry={retry} part>
+            {mine.status === 'expired' && <SignInAgain message={t('registration.expired')} />}
+            {mine.status === 'ready' && (
+              <>
+                <PhotoChoice owner={owner} />
+                <CustomizationForm
+                  stored={mine.data}
+                  career={career}
+                  badges={badges}
+                  hasCard={card !== null}
+                  onPreview={setDraft}
+                  onSave={(change) => {
+                    sending.current = true;
+                    return auth.customizeCard(change).finally(() => {
+                      sending.current = false;
+                    });
+                  }}
+                  onSaved={(choices) => {
+                    onSaved(choices);
+                    close();
+                  }}
+                  onClose={close}
+                />
+              </>
+            )}
+          </LoadArea>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
 type Mine = Loaded<MyCustomization> | { readonly status: 'expired' };
 
-/** Ses choix enregistrés, comptes privés compris : lus à l'ouverture du panneau seulement. */
+/** Ses choix enregistrés, comptes privés compris : lus à l'ouverture de la fenêtre seulement. */
 function useMyCustomization(auth: AuthSource) {
   const [mine, setMine] = useState<Mine>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -170,6 +186,7 @@ function CustomizationForm({
   stored,
   career,
   badges,
+  hasCard,
   onPreview,
   onSave,
   onSaved,
@@ -178,6 +195,8 @@ function CustomizationForm({
   readonly stored: MyCustomization;
   readonly career: Career;
   readonly badges: OwnBadges;
+  /** Faux s'il n'a pas de note cette saison : aucune carte n'est affichée. */
+  readonly hasCard: boolean;
   readonly onPreview: (draft: CardDraft) => void;
   readonly onSave: (change: CustomizationChange) => Promise<void>;
   readonly onSaved: (saved: MyCustomization & CardDraft) => void;
@@ -271,7 +290,7 @@ function CustomizationForm({
           <BadgeChoice
             won={badges.won}
             seasonId={badges.seasonId}
-            hasCard={badges.hasCard}
+            hasCard={hasCard}
             stored={badges.chosen}
             picked={changes.badges}
             onChoose={(kinds) => {
@@ -330,7 +349,7 @@ function CustomizationForm({
       )}
       <div className="reg-actions">
         <Button type="submit">{t(pending ? 'customize.saving' : 'customize.save')}</Button>
-        <Button variant="quiet" onClick={onClose}>
+        <Button variant="quiet" aria-disabled={pending} onClick={onClose}>
           {t('registration.cancel')}
         </Button>
       </div>
@@ -372,7 +391,7 @@ function BadgeChoice({
   const checked = picked ?? onCard;
   return (
     <fieldset className="cc-group">
-      <legend>{t('customize.badges')}</legend>
+      <legend className="ak-module-title">{t('customize.badges')}</legend>
       {own.length === 0 ? (
         <p className="reg-note">{t('customize.badges.empty')}</p>
       ) : (
@@ -557,7 +576,7 @@ function Choice<T extends string>({
   );
   return (
     <fieldset className="cc-group">
-      <legend>{legend}</legend>
+      <legend className="ak-module-title">{legend}</legend>
       {(options.length > 0 || stored !== null) && (
         <div className="reg-roles">
           {radio(null, none)}
@@ -592,7 +611,7 @@ function Accounts({
   const id = useId();
   return (
     <fieldset className="cc-group">
-      <legend>{t('customize.accounts')}</legend>
+      <legend className="ak-module-title">{t('customize.accounts')}</legend>
       <p className="reg-note">{t('customize.accounts.privacy')}</p>
       {accounts.length > 0 && (
         <ul className="cc-accounts">
@@ -656,7 +675,7 @@ function Accounts({
             onType(event.target.value);
           }}
           onKeyDown={(event) => {
-            // Entrée ajoute le compte ; elle n'enregistre pas tout le panneau.
+            // Entrée ajoute le compte ; elle n'enregistre pas toute la fenêtre.
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
             event.preventDefault();
             onAdd();
