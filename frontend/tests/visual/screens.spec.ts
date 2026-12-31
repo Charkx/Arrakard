@@ -1713,6 +1713,7 @@ for (const [name, width] of [
     const final = history.locator('.ak-series', { hasText: 'Grande finale' }).first();
     await final.locator('.ak-series-toggle').press('Enter');
     await expect(final.locator('.ak-series-game')).toHaveCount(4);
+    await expect(final.locator('.ak-series-game').last()).toBeVisible();
     await page.screenshot({ path: `screens/${name}/equipe-historique.png`, fullPage: true });
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
