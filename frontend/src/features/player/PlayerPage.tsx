@@ -5,12 +5,12 @@ import { Banner, WaitingBanner } from './Banner.tsx';
 import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
 import { ChapterStory } from './ChapterStory.tsx';
 import { PlayerHistory } from './PlayerHistory.tsx';
+import { PlaySection } from './PlaySection.tsx';
 import { RatingSection } from './RatingSection.tsx';
 import { SeasonTiles } from './SeasonTiles.tsx';
-import { StatisticsTab } from './StatisticsTab.tsx';
 import { RisingCard, TierRiseMessage } from './TierRise.tsx';
 import { useTierRise, type Ownership, type SeenTier } from './tier-rise.ts';
-import { TrophiesTab } from './TrophiesTab.tsx';
+import { TrophiesSection } from './TrophiesSection.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { Button } from '../../shared/components/Button.tsx';
@@ -19,19 +19,10 @@ import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
-import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { NO_LOOK, opggUrl, type PlayerCustomization } from './customization.ts';
-import {
-  type MergedPlayer,
-  type PlayedMatch,
-  type PlayerPageData,
-  type PlayerSeason,
-  playerUrl,
-  profileIn,
-  teamOf,
-} from './player.ts';
+import { type MergedPlayer, type PlayerPageData, playerUrl, profileIn, teamOf } from './player.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { ShareButton, ShareResult } from '../../shared/share/Share.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
@@ -304,12 +295,9 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
 
       <RatingSection player={player} profile={profile} selected={selected} isCurrent={isCurrent} />
 
-      <ProfileTabs
-        nickname={nickname}
-        season={selected}
-        matches={player.matches}
-        wonBadges={wonBadges}
-      />
+      <PlaySection player={player} selected={selected} />
+
+      <TrophiesSection badges={wonBadges} season={selected} />
 
       <PlayerHistory playerId={profile.playerId} season={selected} />
     </>
@@ -348,51 +336,5 @@ function MainRiotAccount({ customization }: { readonly customization: PlayerCust
     >
       {mainRiotId} <span aria-hidden="true">· OP.GG</span>
     </a>
-  );
-}
-
-const TABS = ['statistics', 'trophies'] as const;
-
-/** Les onglets du profil. Celui qui est ouvert vit dans l'adresse, comme sur une édition. */
-function ProfileTabs({
-  nickname,
-  season,
-  matches,
-  wonBadges,
-}: {
-  readonly nickname: string;
-  /** La saison choisie ; null : sa carrière. */
-  readonly season: PlayerSeason | null;
-  readonly matches: readonly PlayedMatch[];
-  /** Undefined : pas lus, ou pas encore calculés. */
-  readonly wonBadges: PlayerPageData['badges'];
-}) {
-  const { t } = useI18n();
-  const [params, setParams] = useSearchParams();
-  const { state } = useLocation() as Location<unknown>;
-  // Un ancien lien vers « Note » ou « Frise » ouvre la page : leur contenu est au-dessus.
-  const selected = TABS.find((id) => id === params.get('tab')) ?? 'statistics';
-
-  return (
-    <Tabs
-      label={t('profile.tabs', { name: nickname })}
-      tabs={TABS.map((id) => ({ id, label: t(`profile.tab.${id}`) }))}
-      selected={selected}
-      onSelect={(id) => {
-        // Les filtres et les lignes ouvertes de l'historique restent.
-        const next = new URLSearchParams(params);
-        if (id === 'statistics') next.delete('tab');
-        else next.set('tab', id);
-        setParams(next, { replace: true, state });
-      }}
-    >
-      {selected === 'statistics' && (
-        <StatisticsTab
-          isAllTime={season === null}
-          matches={matches.filter((match) => season === null || match.seasonId === season.seasonId)}
-        />
-      )}
-      {selected === 'trophies' && <TrophiesTab badges={wonBadges} season={season} />}
-    </Tabs>
   );
 }

@@ -50,7 +50,7 @@ export const demoMatches = (editions: Editions, playerId: string): PlayedMatch[]
       ]);
       const own = sides.find(({ player }) => player?.playerId === playerId);
       if (!own?.player) return [];
-      const { champion, kills, deaths, assists } = own.player;
+      const { champion, kills, deaths, assists, gold } = own.player;
       return [
         {
           matchId: match.matchId,
@@ -69,6 +69,7 @@ export const demoMatches = (editions: Editions, playerId: string): PlayedMatch[]
           kills,
           deaths,
           assists,
+          gold: gold ?? 0,
         },
       ];
     }),

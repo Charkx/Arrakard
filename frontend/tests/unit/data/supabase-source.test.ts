@@ -955,6 +955,17 @@ describe('lire les saisons d’un joueur', () => {
     });
   });
 
+  it('donne l’or et la durée de chaque match', async () => {
+    const { page, asked } = await read({
+      player_matches_view: [
+        { ...aPlayed('e-1', 's-1', 'Ahri'), gold: 12_400, duration_seconds: 1860 },
+      ],
+    });
+
+    expect(page.matches[0]).toMatchObject({ gold: 12_400, durationSeconds: 1860 });
+    expect(asked.get('player_matches_view')?.get('select')).toMatch(/(^|,)gold(,|$)/);
+  });
+
   it('dit de quelle saison est chaque match, ou qu’il est hors saison', async () => {
     const { page } = await read({
       player_matches_view: [aPlayed('e-1', 's-1', 'Ahri'), aPlayed('e-2', null, 'Ahri')],

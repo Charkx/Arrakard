@@ -423,6 +423,7 @@ export function aMatch(overrides: Partial<PlayedMatch> = {}): PlayedMatch {
     kills: 3,
     deaths: 1,
     assists: 7,
+    gold: 12_000,
     ...overrides,
   };
 }

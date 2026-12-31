@@ -151,14 +151,16 @@ describe('le profil d’un joueur', () => {
     expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne');
   });
 
-  it('garde l’onglet demandé en menant au joueur qui le remplace', async () => {
-    openSite('/player/p-ancien?tab=statistics', {
-      players: { 'p-lanterne': lanterne },
+  it('garde la saison demandée en menant au joueur qui le remplace', async () => {
+    openSite('/player/p-ancien?season=s-1', {
+      players: { 'p-lanterne': { ...lanterne, seasons: TWO_SEASONS } },
       merged: { 'p-ancien': 'p-lanterne' },
     });
 
-    expect(await screen.findByRole('tab', { name: 'Statistiques', selected: true })).toBeDefined();
-    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=statistics');
+    expect(
+      await screen.findByRole('region', { name: 'D’où viennent ses 71 points' }),
+    ).toBeDefined();
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?season=s-1');
   });
 
   it('le bouton Retour revient à la page d’avant, pas sur l’ancien lien', async () => {
@@ -211,7 +213,7 @@ describe('le profil d’un joueur', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
-    expect(await screen.findByRole('tab', { name: 'Statistics' })).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Trophies' })).toBeDefined();
   });
 });
 
@@ -226,10 +228,10 @@ describe('partager une fiche', () => {
     vi.unstubAllGlobals();
   });
 
-  it('copie l’adresse de la fiche, sans l’onglet ouvert, et le dit', async () => {
+  it('copie l’adresse de la fiche, sans les filtres de l’historique, et le dit', async () => {
     const writeText = vi.fn(() => Promise.resolve());
     withClipboard({ writeText });
-    openSite('/player/p-lanterne?tab=statistics', { players: { 'p-lanterne': lanterne } });
+    openSite('/player/p-lanterne?type=league', { players: { 'p-lanterne': lanterne } });
 
     await share();
 
@@ -271,99 +273,19 @@ describe('partager une fiche', () => {
   });
 });
 
-describe('les onglets du profil', () => {
-  const open = (address = '/player/p-lanterne') =>
-    openSite(address, { players: { 'p-lanterne': lanterne } });
-  const selectedTab = () => screen.getByRole('tab', { selected: true }).textContent;
+describe('un ancien lien vers un onglet du profil', () => {
+  it.each(['note', 'timeline', 'matches', 'statistics', 'trophies', 'inconnu'])(
+    'ouvre la page, où tout se lit sans onglet (?tab=%s)',
+    async (tab) => {
+      openSite(`/player/p-lanterne?tab=${tab}`, { players: { 'p-lanterne': lanterne } });
 
-  it('sont Statistiques, ouvert en premier, et Trophées', async () => {
-    open();
-
-    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Statistiques',
-      'Trophées',
-    ]);
-    expect(selectedTab()).toBe('Statistiques');
-  });
-
-  it('vivent dans l’adresse, sauf Statistiques, l’onglet par défaut', async () => {
-    open();
-
-    fireEvent.click(await screen.findByRole('tab', { name: 'Trophées' }));
-    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=trophies');
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Statistiques' }));
-    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne');
-  });
-
-  it.each([
-    // Des onglets d'avant : ce qu'ils montraient est maintenant sur la page.
-    ['?tab=note', 'Statistiques'],
-    ['?tab=timeline', 'Statistiques'],
-    ['?tab=matches', 'Statistiques'],
-    ['?tab=trophies', 'Trophées'],
-    ['?tab=inconnu', 'Statistiques'],
-  ])('à l’adresse %s, ouvrent %s', async (query, expected) => {
-    open(`/player/p-lanterne${query}`);
-
-    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
-    expect(selectedTab()).toBe(expected);
-    expect(screen.getByRole('region', { name: 'D’où viennent ses 80 points' })).toBeDefined();
-  });
-});
-
-describe('l’onglet Statistiques', () => {
-  const open = (page: PlayerPageDraft, query = '') =>
-    openSite(`/player/p-lanterne?tab=statistics${query}`, { players: { 'p-lanterne': page } });
-  const matches = [
-    aMatch({ matchId: 'a', kills: 4, deaths: 1, assists: 6 }),
-    aMatch({ matchId: 'b', result: 'loss', kills: 2, deaths: 5, assists: 3 }),
-    aMatch({ matchId: 'c', champion: 'Gnar', kills: 9, deaths: 0, assists: 9 }),
-    aMatch({ matchId: 'd', champion: 'Zyra', kills: 50, seasonId: 's-2' }),
-    aMatch({ matchId: 'e', champion: 'Zyra', kills: 50, seasonId: null }),
-  ];
-
-  it('d’une saison, donne ses totaux, sans les matchs des autres', async () => {
-    open({ profile: aProfile(), matches, seasons: TWO_SEASONS }, '&season=s-3');
-
-    const totals = await screen.findByRole('region', { name: 'Totaux de la saison' });
-    expect([...totals.querySelectorAll('.ak-key-figure')].map((f) => f.textContent)).toEqual([
-      'Parties3',
-      'Victoires2',
-      'Défaites1',
-      'Kills15',
-      'Morts6',
-      'Assists18',
-    ]);
-  });
-
-  it('dans la carrière, compte tous ses matchs, même hors saison', async () => {
-    open({ profile: aProfile(), matches });
-
-    const totals = await screen.findByRole('region', { name: 'Totaux de sa carrière' });
-    expect(totals.querySelector('.ak-key-figure')?.textContent).toBe('Parties5');
-  });
-
-  it('range les champions de la saison, avec un KDA calculé sur les totaux', async () => {
-    open({ profile: aProfile(), matches, seasons: TWO_SEASONS }, '&season=s-3');
-
-    const table = await screen.findByRole('table', { name: 'Champions les plus joués' });
-    const rows = within(table).getAllByRole('row').slice(1);
-    expect(
-      rows.map((row) => [...row.children].map((c) => c.textContent.replace(/\s/g, ' '))),
-    ).toEqual([
-      ['Ornn', '2', '50 %', '2,50'],
-      ['Gnar', '1', '100 %', '18,00'],
-    ]);
-  });
-
-  it('reste vide pour un joueur sans aucun match', async () => {
-    open({ profile: aProfile({ season: null }), matches: [] });
-
-    const panel = await screen.findByRole('tabpanel', { name: 'Statistiques' });
-    expect(panel.textContent).toBe('Aucun match enregistré pour ce joueur.');
-  });
+      await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(document.querySelector('.ak-tablist')).toBeNull();
+      expect(screen.getByRole('region', { name: 'Sa note' })).toBeDefined();
+      expect(screen.getByRole('region', { name: 'Trophées' })).toBeDefined();
+    },
+  );
 });
 
 describe('les saisons d’un joueur', () => {
@@ -534,7 +456,7 @@ describe('les saisons d’un joueur', () => {
   });
 
   it('ne gardent que les trophées de cette saison, sans ceux qui restent à gagner', async () => {
-    await open('?season=s-1&tab=trophies');
+    await open('?season=s-1');
 
     const list = await screen.findByRole('list', { name: 'Ses trophées' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
@@ -542,7 +464,7 @@ describe('les saisons d’un joueur', () => {
   });
 
   it('ne disent pas « aucun badge » quand la saison des badges n’est pas connue', async () => {
-    await open('?season=s-1&tab=trophies', page({ badges: [aBadge({ seasonId: null })] }));
+    await open('?season=s-1', page({ badges: [aBadge({ seasonId: null })] }));
 
     expect(await screen.findByText(/Les trophées ne sont pas disponibles/)).toBeDefined();
     expect(screen.queryByText(/Aucun badge/)).toBeNull();
@@ -556,14 +478,12 @@ describe('les saisons d’un joueur', () => {
     expect(history.queryByText(/contre Piltover/)).toBeNull();
   });
 
-  it('changer de saison garde l’onglet, mais ni la page ni les filtres de l’historique', async () => {
-    await open('?tab=statistics&page=2&type=inhouse');
+  it('changer de saison ne garde ni la page ni les filtres de l’historique', async () => {
+    await open('?page=2&type=inhouse');
 
     fireEvent.click(nav().getByRole('link', { name: 'Saison 1' }));
 
-    expect(screen.getByTestId('address').textContent).toBe(
-      '/player/p-lanterne?tab=statistics&season=s-1',
-    );
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?season=s-1');
     goBack();
     expect(current()).toBe('Carrière');
   });

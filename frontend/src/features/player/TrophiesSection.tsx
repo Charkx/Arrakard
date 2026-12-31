@@ -5,13 +5,13 @@ import {
   type BadgeKind,
   type CollectedBadge,
 } from '@arrakis/backend/domain';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { BadgeIcon } from '../../shared/identity/BadgeIcon.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyState } from '../../shared/layout/EmptyState.tsx';
-import { ModuleTitle } from '../../shared/layout/Titles.tsx';
+import { ModuleTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
 import type { BadgeWinView, PlayerSeason } from './player.ts';
 
 /** Les éditions montrées sous un badge ; les plus anciennes sont repliées. */
@@ -20,16 +20,28 @@ const SHOWN_WINS = 3;
 /** Les badges à gagner montrés en gris avant d'ouvrir leur liste. */
 const SHOWN_MISSING = 9;
 
-/** L'onglet Trophées : les badges du joueur, d'où ils viennent, et ceux qu'il reste à gagner. */
-export function TrophiesTab({
-  badges: all,
-  season,
-}: {
+interface TrophiesProps {
   /** Undefined : ils n'ont pas pu être lus, ce qui n'est pas « aucun badge ». */
   readonly badges: readonly BadgeWinView[] | undefined;
   /** Null : toute sa carrière, la seule à dire ce qu'il lui reste à gagner. */
   readonly season: PlayerSeason | null;
-}) {
+}
+
+/** « Trophées » : les badges du joueur, d'où ils viennent, et ceux qu'il reste à gagner. */
+export function TrophiesSection(props: TrophiesProps) {
+  const { t } = useI18n();
+  const titleId = useId();
+  return (
+    <section className="pp-trophies" aria-labelledby={titleId}>
+      <SectionTitle>
+        <span id={titleId}>{t('trophies.title')}</span>
+      </SectionTitle>
+      <Trophies {...props} />
+    </section>
+  );
+}
+
+function Trophies({ badges: all, season }: TrophiesProps) {
   const { t } = useI18n();
   const plural = usePluralForm();
   const badges = all?.filter((win) => season === null || win.seasonId === season.seasonId);
@@ -47,16 +59,16 @@ export function TrophiesTab({
   const missing = BADGE_KINDS.filter((kind) => !collected.some((badge) => badge.kind === kind));
   const title = t('trophies.count', { n: collected.length, total: BADGE_KINDS.length });
   return (
-    <div className="pp-trophies">
+    <div className="pp-trophies-blocks">
       {collected.length === 0 ? (
         <>
-          <h2 className="sr-only">{title}</h2>
+          <h3 className="sr-only">{title}</h3>
           <EmptyState title={t('trophies.empty')}>{t('trophies.empty.message')}</EmptyState>
         </>
       ) : (
         <>
           <Block>
-            <ModuleTitle level={2}>{title}</ModuleTitle>
+            <ModuleTitle>{title}</ModuleTitle>
             <ul className="pp-badges" aria-label={t('trophies.list')}>
               {collected.map(({ kind, count }) => (
                 <li key={kind} title={t(`rarity.${badgeRarity(kind)}`)}>

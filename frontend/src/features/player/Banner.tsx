@@ -13,6 +13,7 @@ import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
 import {
+  GAMES_FOR_WINRATE,
   gamesTold,
   playerPath,
   teammatesIn,
@@ -29,13 +30,6 @@ import { SeasonLinks } from './SeasonLinks.tsx';
 
 /** Les titres montrés avant d'ouvrir leur liste. */
 const SHOWN_TITLES = 2;
-
-/**
- * À partir de combien de parties la bannière montre un pourcentage de victoires ; en dessous, un seul
- * match le ferait bondir, et elle montre le nombre de champions (maquette). Un choix d'affichage, pas
- * le minimum du classement (`LEADERBOARD_MIN_GAMES`), même s'il vaut cinq lui aussi.
- */
-const GAMES_FOR_WINRATE = 5;
 
 /** La bannière tant qu'on ne sait pas de qui est la page : chaque chose y a déjà sa place. */
 export function WaitingBanner() {

@@ -692,15 +692,8 @@ a.pp-moment:hover {
   margin-top: calc(var(--space-6) - var(--space-5));
 }
 
-/* ── Onglet Statistiques ── des sections l'une sous l'autre. */
-.pp-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-/* ── Onglet Trophées ── les badges gagnés, d'où ils viennent, et ceux qu'il reste à gagner. */
-.pp-trophies {
+/* ── Trophées ── les badges gagnés, d'où ils viennent, et ceux qu'il reste à gagner. */
+.pp-trophies-blocks {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -840,11 +833,14 @@ a.pp-moment:hover {
   }
 }
 
-/* ── Sa note ── trois blocs côte à côte ; sur téléphone, un seul, choisi par un bouton. */
-.pp-rating {
-  margin: var(--space-12) 0;
+/* ── Sa note, son jeu, ses trophées ── l'une sous l'autre. */
+.pp-rating,
+.pp-play,
+.pp-trophies {
+  margin-top: var(--space-12);
 }
 
+/* Des blocs côte à côte ; sur téléphone, un seul, choisi par un bouton. */
 .pp-deck {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -1030,7 +1026,7 @@ a.pp-moment:hover {
   text-align: right;
 }
 
-/* ── Ses records, sa place au classement ── un chiffre par ligne. */
+/* ── Ses records, sa place au classement, ses moyennes ── un chiffre par ligne. */
 .pp-figures {
   margin: 0;
 }
@@ -1068,6 +1064,64 @@ a.pp-moment:hover {
   font-size: 14px;
   font-weight: 400;
   color: var(--ink-2);
+}
+
+.pp-figures .pp-up {
+  color: var(--positive);
+}
+
+.pp-figures .pp-down {
+  color: var(--negative);
+}
+
+.pp-legend {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* ── Ses champions ── */
+.pp-champions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-champions > li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pp-champions > :last-child {
+  border: 0;
+}
+
+.pp-champions .ak-champion {
+  width: 40px;
+  height: 40px;
+}
+
+.pp-champions div {
+  flex: 1;
+  min-width: 0;
+}
+
+.pp-champions b {
+  overflow-wrap: break-word;
+}
+
+.pp-champions span {
+  display: block;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.pp-champions strong {
+  white-space: nowrap;
 }
 
 .pp-figures .ak-player-name a {
@@ -1229,50 +1283,6 @@ a.pp-moment:hover {
   text-decoration: underline;
 }
 
-/* ── Tableau des champions ── */
-.pp-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-variant-numeric: tabular-nums;
-}
-
-.pp-table th {
-  padding: var(--space-2) var(--space-1);
-  text-align: left;
-  font: 600 12px / 16px var(--font-sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.pp-table td {
-  height: var(--size-touch);
-  padding: var(--space-1);
-  border-top: 1px solid var(--line);
-}
-
-.pp-table :is(th, td):first-child {
-  padding-left: 0;
-}
-
-.pp-table :is(th, td):last-child {
-  padding-right: 0;
-}
-
-.pp-champion {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink);
-}
-
-/* `break-word`, pas `anywhere` : la colonne garde la largeur du mot le plus long. */
-.pp-champion-name {
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
 /* Pendant qu'il personnalise sa carte, son histoire s'efface : au clavier, l'arrêt après le bouton
    est dans le panneau. Elle garde sa place, rien ne bouge. */
 .pp-header:has(+ .cc) .pp-story {
@@ -1339,26 +1349,6 @@ a.pp-moment:hover {
   /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place du reste. */
   .pp-header:has(+ .cc) :is(.pp-rise, .pp-story) {
     display: none;
-  }
-}
-
-@media (max-width: 599px) {
-  .pp-table {
-    table-layout: auto;
-  }
-}
-
-/* Petits téléphones : image au-dessus du nom et en-têtes resserrés, pour que « Heimerdinger » tienne. */
-@media (max-width: 374px) {
-  .pp-table th {
-    letter-spacing: 0;
-  }
-
-  .pp-champion {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-    padding: var(--space-1) 0;
   }
 }
 

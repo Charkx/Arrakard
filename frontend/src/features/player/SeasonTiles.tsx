@@ -10,7 +10,7 @@ import { SmallCard } from '../../shared/player-cards/CardTile.tsx';
 import { shownCardDetails } from '../../shared/player-cards/shown-card-details.ts';
 import type { PlayerCustomization } from './customization.ts';
 import { profileIn, teamOf, toldIn, type PlayerPageData, type PlayerSeason } from './player.ts';
-import { useSeasonSearch } from './SeasonLinks.tsx';
+import { seasonSearch } from './SeasonLinks.tsx';
 
 /** La taille de la carte sur la maquette : 128 px de large. */
 const CARD_SCALE = 0.4;
@@ -56,7 +56,6 @@ function SeasonTile({
 }) {
   const { t } = useI18n();
   const plural = usePluralForm();
-  const searchOf = useSeasonSearch();
   const { seasonId, name, rating, ranking } = season;
   const profile = profileIn(player, season);
   const { playerId, nickname } = profile;
@@ -82,7 +81,7 @@ function SeasonTile({
       />
       <div>
         <h3>
-          <Link to={{ search: searchOf(seasonId) }}>{name}</Link>
+          <Link to={{ search: seasonSearch(seasonId) }}>{name}</Link>
         </h3>
         <p className="pp-season-team">
           {team === null ? (

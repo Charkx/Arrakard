@@ -120,6 +120,7 @@ const toMatch = (row: PlayerMatchViewRow): PlayedMatch => ({
   kills: row.kills,
   deaths: row.deaths,
   assists: row.assists,
+  gold: row.gold,
 });
 
 const toRating = (
@@ -171,7 +172,7 @@ export async function loadPlayer(
     client
       .from('player_matches_view')
       .select(
-        'match_id, edition_id, edition_name, edition_type, edition_date, season_id, match_number, matchday, duration_seconds, team, role, champion, result, kills, deaths, assists',
+        'match_id, edition_id, edition_name, edition_type, edition_date, season_id, match_number, matchday, duration_seconds, team, role, champion, result, kills, deaths, assists, gold',
       )
       .eq('organization_id', organization)
       .eq('player_id', playerId)

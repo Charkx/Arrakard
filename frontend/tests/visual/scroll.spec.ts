@@ -159,13 +159,14 @@ for (const viewport of VIEWPORTS) {
       expect(await height(page)).toBe(40);
     });
 
-    test('choisir l’onglet « Trophées » ne fait pas sauter la page', async ({ page, baseURL }) => {
+    test('filtrer l’historique ne fait pas sauter la page', async ({ page, baseURL }) => {
       await openSite(page, baseURL, '/player/p-lanterne');
       await profileReady(page);
       await wheelTo(page, 200);
 
-      await clickInPlace(page.getByRole('tab', { name: 'Trophées' }));
-      await expect(page).toHaveURL(/tab=trophies/);
+      const history = page.getByRole('region', { name: 'Historique' });
+      await clickInPlace(history.getByRole('button', { name: 'Ligue', exact: true }));
+      await expect(page).toHaveURL(/type=league/);
       await settled(page);
 
       expect(await height(page)).toBe(200);

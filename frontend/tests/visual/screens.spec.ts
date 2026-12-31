@@ -66,16 +66,16 @@ const PAGES: readonly {
     address: '/player/p-lanterne?season=s-2',
     shows: 'L’année du titre',
   },
-  { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
+  // Un ancien lien vers un onglet ouvre la page.
   { name: 'profil-trophees', address: '/player/p-lanterne?tab=trophies', shows: 'Bourreau' },
   {
     name: 'profil-trophees-aucun',
-    address: '/player/p-embrun?tab=trophies',
+    address: '/player/p-embrun',
     shows: 'Aucun badge pour l’instant',
   },
   {
     name: 'profil-trophees-indisponibles',
-    address: '/player/p-vigie?tab=trophies',
+    address: '/player/p-vigie',
     shows: 'Les trophées ne sont pas disponibles',
   },
   {
@@ -84,11 +84,6 @@ const PAGES: readonly {
     shows: 'Ligue des Marées',
   },
   { name: 'profil-entre-saisons', address: '/player/p-vigie', shows: 'Une saison, ' },
-  {
-    name: 'profil-statistiques-aucune',
-    address: '/player/p-embrun?tab=statistics',
-    shows: 'Aucun match enregistré',
-  },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore de partie' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Voir le calcul' },
   {
@@ -836,7 +831,7 @@ for (const { width, folder } of [
     page,
     baseURL,
   }) => {
-    await openAt(page, baseURL, width, '/player/p-lanterne?tab=trophies');
+    await openAt(page, baseURL, width, '/player/p-lanterne');
     for (const title of ['D’où viennent ces badges', 'badges encore à gagner']) {
       const fold = page.locator('.pp-more > summary', { hasText: title });
       expect((await fold.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -1850,40 +1845,45 @@ for (const { name, width } of VIEWPORTS) {
   });
 }
 
-for (const [tab, texts] of [
-  ['statistics', '.pp-champion-name'],
-  ['trophies', '.pp-badges b'],
-] as const) {
-  test(`en 320 px, l’onglet « ${tab} » du profil tient sans couper un nom`, async ({
-    page,
-    baseURL,
-  }) => {
-    await openAt(page, baseURL, 320, `/player/p-lanterne?tab=${tab}`);
+test('en 320 px, les champions et les trophées d’un joueur tiennent sans couper un nom', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 320, '/player/p-lanterne');
+  await page.locator('.pp-play').getByRole('button', { name: 'Champions' }).click();
 
-    await page.screenshot({ path: `screens/etroit/profil-${tab}.png`, fullPage: true });
-    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
-    expect(await page.locator(texts).count()).toBeGreaterThan(0);
-    expect(await page.locator(texts).evaluateAll(brokenTexts)).toEqual([]);
-  });
-}
+  await page.screenshot({ path: 'screens/etroit/profil.png', fullPage: true });
+  const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(320);
+  for (const names of ['.pp-champions b', '.pp-badges b']) {
+    expect(await page.locator(names).count()).toBeGreaterThan(0);
+    expect(await page.locator(names).evaluateAll(brokenTexts)).toEqual([]);
+  }
+});
 
-/** « Sa note » (#290) : côte à côte sur grand écran, un bloc à la fois sur téléphone. */
+/** « Sa note » et « Son jeu » (#290) : côte à côte sur grand écran, un bloc à la fois sur téléphone. */
 for (const [width, folder] of [
   [390, 'mobile'],
   [320, 'etroit'],
 ] as const) {
-  for (const [name, address, buttons] of [
-    ['carriere', '/player/p-lanterne', ['Le calcul', 'Progression', 'Records']],
-    ['saison', '/player/p-lanterne?season=s-3', ['Le calcul', 'Progression', 'Rang']],
-    ['pseudo-long', '/player/p-apprenti', ['Le calcul', 'Rang']],
+  for (const [name, part, address, buttons] of [
+    ['note-carriere', '.pp-rating', '/player/p-lanterne', ['Le calcul', 'Progression', 'Records']],
+    [
+      'note-saison',
+      '.pp-rating',
+      '/player/p-lanterne?season=s-3',
+      ['Le calcul', 'Progression', 'Rang'],
+    ],
+    ['note-pseudo-long', '.pp-rating', '/player/p-apprenti', ['Le calcul', 'Champions']],
+    ['jeu-carriere', '.pp-play', '/player/p-lanterne', ['Moyennes', 'Champions']],
+    ['jeu-saison', '.pp-play', '/player/p-lanterne?season=s-3', ['Moyennes', 'Champions']],
   ] as const) {
-    test(`en ${String(width)} px, « Sa note » montre un bloc à la fois (${name})`, async ({
+    test(`en ${String(width)} px, la section montre un bloc à la fois (${name})`, async ({
       page,
       baseURL,
     }) => {
       await openAt(page, baseURL, width, address);
-      const section = page.locator('.pp-rating');
+      const section = page.locator(part);
 
       for (const [i, button] of buttons.entries()) {
         const choice = section.locator('.pp-deck-choice').getByRole('button', { name: button });
@@ -1895,7 +1895,7 @@ for (const [width, folder] of [
         expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
         expect(await accessibilityProblems(page)).toEqual([]);
         await section.screenshot({
-          path: `screens/${folder}/profil-note-${name}-${String(i + 1)}.png`,
+          path: `screens/${folder}/profil-${name}-${String(i + 1)}.png`,
           animations: 'disabled',
         });
       }
@@ -2087,7 +2087,7 @@ for (const [name, address, blocks] of [
   [
     'profil',
     '/player/p-lanterne',
-    '.pp-name, .pp-card, .pp-story, .pp-seasons-played, .pp-rating, .ak-tablist',
+    '.pp-name, .pp-card, .pp-story, .pp-seasons-played, .pp-rating, .pp-play, .pp-trophies',
   ],
 ] as const) {
   test(`en 390 px, le clavier et le lecteur d’écran suivent l’ordre affiché (${name})`, async ({
@@ -2367,16 +2367,14 @@ async function expectSelectedTabShown(page: Page) {
 }
 
 for (const width of [320, 390]) {
-  for (const address of ['/player/p-lanterne', '/player/p-lanterne?tab=trophies']) {
-    test(`en ${width} px, un lien direct montre l’onglet choisi en entier (${address})`, async ({
-      page,
-      baseURL,
-    }) => {
-      await openAt(page, baseURL, width, address);
+  test(`en ${width} px, l’onglet ouvert à l’arrivée se montre en entier`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/admin', 'carte');
 
-      await expectSelectedTabShown(page);
-    });
-  }
+    await expectSelectedTabShown(page);
+  });
 }
 
 /** L'espace admin a assez d'onglets pour déborder d'un téléphone. */

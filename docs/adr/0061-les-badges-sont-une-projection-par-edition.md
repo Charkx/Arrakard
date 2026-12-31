@@ -1,6 +1,6 @@
 # 0061 — Les badges : les règles de la v1, une ligne par édition
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et applique [0027](0027-statut-calcule-a-l-affichage.md) ; amendé le 2026-12-29 par [0073](0073-champion-pour-un-tournoi-gagne.md) (qui gagne « Champion ») ; complété par [0078](0078-les-badges-affiches-sur-une-carte.md) (les badges d'une carte) ; précisé par [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md) (ce qui peut se calculer à la lecture)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et applique [0027](0027-statut-calcule-a-l-affichage.md) ; amendé le 2026-12-29 par [0073](0073-champion-pour-un-tournoi-gagne.md) (qui gagne « Champion ») ; complété par [0078](0078-les-badges-affiches-sur-une-carte.md) (les badges d'une carte) ; précisé par [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md) (ce qui peut se calculer à la lecture) ; complété le 2026-12-31 (les trophées deviennent une section)
 - **Date** : 2026-12-25
 
 ## Contexte
@@ -30,6 +30,9 @@ La v1 calcule trente badges dans le navigateur, à chaque affichage. L'onglet
    ([ADR 0027](0027-statut-calcule-a-l-affichage.md)). Une édition archivée ne donne rien non plus.
 6. **« Pas lu » n'est pas « aucun ».** Sans la vue, ou sans aucun badge pour un joueur qui a
    joué (il a au moins « Présent »), l'onglet dit que les trophées ne sont pas disponibles.
+
+   > **Complété le 2026-12-31** (#290) : la page d'un joueur n'a plus d'onglets. Les trophées y sont une
+   > section, avec les mêmes règles ; un ancien lien `?tab=…` ouvre la page, sans plus.
 
 ### Les 29 règles
 

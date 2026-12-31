@@ -139,11 +139,11 @@ describe('« Ses saisons »', () => {
     expect(details(seasonTiles()[1])).toEqual(['PHALes Phares', '3 parties, 1 victoire']);
   });
 
-  it('gardent l’onglet ouvert, comme les liens de la bannière', async () => {
-    await open('?tab=trophies');
+  it('ne gardent pas les filtres de l’historique, comme les liens de la bannière', async () => {
+    await open('?type=league');
 
     const links = within(screen.getByRole('region', { name: 'Ses saisons' })).getAllByRole('link');
-    expect(links[0]?.getAttribute('href')).toBe('/player/p-lanterne?tab=trophies&season=s-1');
+    expect(links[0]?.getAttribute('href')).toBe('/player/p-lanterne?season=s-1');
   });
 
   it('ne paraissent ni sous une saison, ni pour qui n’en a joué qu’une', async () => {

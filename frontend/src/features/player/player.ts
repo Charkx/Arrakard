@@ -19,7 +19,7 @@ import type { PlayerCustomization } from './customization.ts';
 export const playerPath = (playerId: string, seasonId: string | null): string =>
   `/player/${playerId}${seasonId === null ? '' : `?season=${seasonId}`}`;
 
-/** L'adresse d'une fiche sur le site ouvert, sans son onglet : le lien à partager. */
+/** L'adresse d'une fiche sur le site ouvert, sans les filtres de l'historique : le lien à partager. */
 export const playerUrl = (playerId: string, season: PlayerSeason | null): string =>
   window.location.origin + playerPath(playerId, season?.seasonId ?? null);
 
@@ -116,6 +116,8 @@ export interface PlayedMatch extends StoryGame {
   readonly editionName: string;
   readonly matchday: number | null;
   readonly role: Role;
+  /** 0 s'il n'est pas connu. */
+  readonly gold: number;
 }
 
 /** Une étape de la frise du joueur (vue `player_timeline_view`) : sa note après une publication. */
@@ -223,6 +225,20 @@ export function toldIn(
     season === null || seasonId === season.seasonId;
   return { games: matches.filter(isTold), titles: story?.titles.filter(isTold) ?? [] };
 }
+
+/**
+ * À partir de combien de parties en tout la page montre un pourcentage de victoires ou un bilan ; en dessous,
+ * un seul match le ferait bondir (maquette). Un choix d'affichage, pas le minimum du classement
+ * (`LEADERBOARD_MIN_GAMES`), même s'il vaut cinq lui aussi.
+ */
+export const GAMES_FOR_WINRATE = 5;
+
+/** Une seule saison et quelques parties : ses champions suffisent à dire son jeu (maquette). */
+export const isShortCareer = ({
+  seasons,
+  matches,
+}: Pick<PlayerPageData, 'seasons' | 'matches'>): boolean =>
+  seasons.length === 1 && matches.length > 0 && matches.length < GAMES_FOR_WINRATE;
 
 /** Un coéquipier d'une saison (glossaire), tel que la bannière le montre. */
 export interface ShownTeammate {
