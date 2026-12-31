@@ -1857,13 +1857,13 @@ test('en 390 px, une carte en rangée atteinte au clavier entre dans l’écran'
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
-/** La barre des parties d'une page, sur téléphone (#292, #290). */
+/** La barre des sections d'une page, sur téléphone (#292, #290). */
 for (const [width, picture, address, button, heading] of [
   [390, 'mobile/edition-barre', '/event/e-automne', 'Séries', 'Toutes les séries'],
   [390, 'mobile/profil-barre', '/player/p-lanterne', 'Trophées', 'Trophées et rencontres'],
   [320, 'etroit/profil-barre', '/player/p-lanterne', 'Trophées', 'Trophées et rencontres'],
 ] as const) {
-  test(`en ${String(width)} px, la barre de la page mène à une partie, et reste à l’écran (${picture})`, async ({
+  test(`en ${String(width)} px, la barre de la page mène à une section, et reste à l’écran (${picture})`, async ({
     page,
     baseURL,
   }) => {
@@ -1882,7 +1882,7 @@ for (const [width, picture, address, button, heading] of [
     await expect(jump).toBeInViewport({ ratio: 1 });
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
-    // Le clavier repart de la partie, pas de la barre.
+    // Le clavier repart de la section, pas de la barre.
     await page.keyboard.press('Tab');
     await expect(page.locator('.ak-jump-target:focus-within').filter({ has: title })).toBeVisible();
     await page.screenshot({ path: `screens/${picture}.png` });

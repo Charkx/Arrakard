@@ -9,12 +9,12 @@ const PARTS = [
   { id: 'history', label: 'Historique' },
 ];
 
-/** Où commence chaque partie, page non défilée. */
+/** Où commence chaque section, page non défilée. */
 const TOPS: Readonly<Record<string, number>> = { rating: 600, trophies: 1400, history: 2200 };
 
 let measured = 0;
 
-// jsdom ne met rien en page : on lui donne la place de chaque partie et la hauteur de la barre.
+// jsdom ne met rien en page : on lui donne la place de chaque section et la hauteur de la barre.
 beforeEach(() => {
   measured = 0;
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   window.scrollY = 0;
 });
 
@@ -50,14 +51,14 @@ const scrollTo = (y: number) => {
 const current = () =>
   [...document.querySelectorAll('[aria-current="true"]')].map((button) => button.textContent);
 
-describe('la barre des parties d’une page', () => {
-  it('ne paraît pas pour moins de trois parties', () => {
+describe('la barre des sections d’une page', () => {
+  it('ne paraît pas pour moins de trois sections', () => {
     show(PARTS.slice(0, 2));
 
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
-  it('mène à une partie, et lui donne le focus', () => {
+  it('mène à une section, et lui donne le focus', () => {
     const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView');
     show();
 
@@ -68,7 +69,7 @@ describe('la barre des parties d’une page', () => {
     expect(document.activeElement).toBe(part);
   });
 
-  it('met en avant la partie qu’on lit, aucune avant la première', () => {
+  it('met en avant la section qu’on lit, aucune avant la première', () => {
     show();
     const read = [0, 500, 1300, 0].map((y) => {
       scrollTo(y);
@@ -86,7 +87,7 @@ describe('la barre des parties d’une page', () => {
     expect(current()).toEqual(['Historique']);
   });
 
-  it('amène le bouton de la partie qu’on lit au milieu de la barre', () => {
+  it('amène le bouton de la section qu’on lit au milieu de la barre', () => {
     show();
     const bar = screen.getByRole('navigation', { name: 'Dans cette page' });
     vi.spyOn(bar, 'clientWidth', 'get').mockReturnValue(300);
@@ -99,13 +100,36 @@ describe('la barre des parties d’une page', () => {
     expect(bar.scrollLeft).toBe(300);
   });
 
-  it('ne mesure aucune partie tant qu’elle est cachée', () => {
+  it('ne mesure aucune section tant qu’elle est cachée', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(0);
     show();
 
     scrollTo(1300);
 
     expect(measured).toBe(0);
+  });
+
+  it('se remet à jour quand la page change de hauteur sans défiler', () => {
+    const resized: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class extends ResizeObserver {
+        constructor(callback: ResizeObserverCallback) {
+          super(callback);
+          resized.push(() => {
+            callback([], this);
+          });
+        }
+      },
+    );
+    show();
+    window.scrollY = 500;
+
+    act(() => {
+      for (const resize of resized) resize();
+    });
+
+    expect(current()).toEqual(['Note']);
   });
 
   it('n’écoute plus le défilement une fois la page quittée', () => {

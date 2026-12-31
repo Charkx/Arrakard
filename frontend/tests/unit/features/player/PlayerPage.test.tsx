@@ -347,13 +347,13 @@ describe('les saisons d’un joueur', () => {
     expect(current()).toBe('Carrière');
   });
 
-  describe('dans la barre des parties de la page', () => {
+  describe('dans la barre des sections de la page', () => {
     const parts = (name = 'Dans cette page') =>
       within(screen.getByRole('navigation', { name })).getAllByRole('button');
     const labels = (name?: string) => parts(name).map((button) => button.textContent);
     const FIVE_GAMES = ['a', 'b', 'c', 'd', 'e'].map((matchId) => aMatch({ matchId }));
 
-    it('sont la première partie d’une carrière, et chaque bouton mène à la sienne', async () => {
+    it('sont la première section d’une carrière, et chaque bouton mène à la sienne', async () => {
       await open();
 
       expect(labels()).toEqual(['Saisons', 'Note', 'Jeu', 'Trophées', 'Historique']);

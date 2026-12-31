@@ -393,7 +393,7 @@
   margin: var(--space-4) auto 0;
 }
 
-/* ── Barre des parties ── sur petit écran, elle suit le défilement sous la barre du site. */
+/* ── Barre des sections ── sur petit écran, elle suit le défilement sous la barre du site. */
 .ak-jumps {
   display: none;
 }

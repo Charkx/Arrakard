@@ -77,7 +77,7 @@ describe('une montée de palier, sur sa propre page', () => {
     expect(announcement()).toBe('Tu passes OrTa note passe de 78 à 80.');
   });
 
-  it('laisse sa place à la barre des parties, pour tenir au-dessus de la barre du bas', async () => {
+  it('laisse sa place à la barre des sections, pour tenir au-dessus de la barre du bas', async () => {
     const parts = () => screen.queryByRole('navigation', { name: 'Dans cette page' });
     await visit(78, 'silver');
     expect(parts()).not.toBeNull();

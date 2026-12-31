@@ -3,16 +3,16 @@ import { focusArea } from '../focus.ts';
 import { useI18n } from '../i18n/i18n.tsx';
 import './layout.css';
 
-/** Une partie de la page : l'`id` de sa section, qui porte aussi `ak-jump-target`. */
+/** Une section de la page : son `id` ; elle porte aussi `ak-jump-target`. */
 export interface JumpPart {
   readonly id: string;
   readonly label: string;
 }
 
-/** On lit la dernière partie qui commence au-dessus de cette hauteur, en px (maquette). */
+/** On lit la dernière section qui commence au-dessus de cette hauteur, en px (maquette). */
 const READING_LINE = 190;
 
-/** Sur un petit écran, une barre qui suit le défilement et mène aux parties de la page. */
+/** Sur un petit écran, une barre qui suit le défilement et mène aux sections de la page. */
 export function Jumps({
   parts,
   className = '',
@@ -23,7 +23,7 @@ export function Jumps({
 }) {
   const { t } = useI18n();
   const { bar, current } = useCurrentPart(parts);
-  // Pour une ou deux parties, la page se parcourt aussi vite sans barre.
+  // Pour une ou deux sections, la page se parcourt aussi vite sans barre.
   if (parts.length < 3) return null;
   return (
     <nav ref={bar} className={`ak-jumps ${className}`} aria-label={t('jump.label')}>
@@ -45,7 +45,7 @@ export function Jumps({
   );
 }
 
-/** La partie qu'on lit, et son bouton amené dans la barre ; null au-dessus de la première. */
+/** La section qu'on lit, et son bouton amené dans la barre ; null au-dessus de la première. */
 function useCurrentPart(parts: readonly JumpPart[]) {
   const bar = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState<string | null>(null);
@@ -68,8 +68,12 @@ function useCurrentPart(parts: readonly JumpPart[]) {
     };
     look();
     window.addEventListener('scroll', look, { passive: true });
+    // L'écran tourne, ou l'historique arrive : les sections bougent sans défilement.
+    const sizes = new ResizeObserver(look);
+    for (const sized of [document.body, bar.current]) if (sized) sizes.observe(sized);
     return () => {
       window.removeEventListener('scroll', look);
+      sizes.disconnect();
     };
   }, [ids]);
 

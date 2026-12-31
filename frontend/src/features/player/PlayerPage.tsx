@@ -184,7 +184,8 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   );
 
   const hasTiles = selected === null && seasons.length > 1;
-  // Pendant une montée de palier, la carte et son message prennent toute la hauteur d'un téléphone.
+  // La visite qui annonce une montée de palier, même message fermé : la carte et lui prennent toute la
+  // hauteur d'un téléphone.
   const isBrief = rise !== null || isClosed;
 
   return (
