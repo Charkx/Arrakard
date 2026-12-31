@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchResult } from '#domain/performance.ts';
 import {
+  bestRating,
   longestWinStreak,
   playerRecords,
+  recordSeason,
   type RecordSeason,
 } from '#domain/player-story/records.ts';
-import { aGame } from '#support/domain/player-story.ts';
+import { aGame, games } from '#support/domain/player-story.ts';
 
 describe('les victoires de suite', () => {
   const winter = (matchNumber: number, result: MatchResult) =>
@@ -78,5 +80,56 @@ describe('les records d’un joueur', () => {
       winrate: null,
       kda: null,
     });
+  });
+
+  it.each([
+    ['la frise', { bestRating: undefined }, 'bestRating'],
+    ['le classement', { rank: undefined }, 'rank'],
+  ] as const)(
+    'se taisent si %s d’une saison ne se lit pas : le vrai record y est peut-être',
+    (_case, unread, kind) => {
+      const records = playerRecords([aSeason('s1', unread), aSeason('s2')]);
+
+      expect(records[kind]).toBeNull();
+      expect(records.winrate).toEqual({ seasonId: 's1', value: 50 });
+    },
+  );
+
+  it('se lisent même si la saison illisible ne compte pas', () => {
+    const seasons = [aSeason('s1', { games: 2, rank: undefined }), aSeason('s2')];
+
+    expect(playerRecords(seasons).rank).toEqual({ seasonId: 's2', value: 8 });
+  });
+});
+
+describe('les chiffres d’une saison', () => {
+  it('se comptent sur ses parties et sa frise', () => {
+    const played = [
+      ...games(2, { kills: 4, deaths: 2, assists: 6 }),
+      aGame({ result: 'loss', kills: 1, deaths: 5, assists: 0 }),
+    ];
+
+    expect(recordSeason({ seasonId: 's1', games: played, ratings: [77, 94, 90], rank: 3 })).toEqual(
+      {
+        seasonId: 's1',
+        games: 3,
+        winrate: 67,
+        // (4 + 6 + 4 + 6 + 1 + 0) / (2 + 2 + 5) = 2,33
+        kda: 2.3,
+        bestRating: 94,
+        rank: 3,
+      },
+    );
+  });
+
+  it('arrondissent le KDA au dixième depuis sa valeur exacte (ADR 0085)', () => {
+    // 17 / 11 = 1,545 : le centième, 1,55, donnerait 1,6.
+    const played = [aGame({ kills: 10, deaths: 11, assists: 7 })];
+
+    expect(recordSeason({ seasonId: 's1', games: played, ratings: [], rank: null }).kda).toBe(1.5);
+  });
+
+  it('n’ont pas de meilleure note sans frise', () => {
+    expect(bestRating([])).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import type { RatingResult } from '../rating/rating.ts';
-import { computeTotals, exactKda, type ResultLine } from '../stats/stats.ts';
+import { computeTotals, exactKda, toTenth, type ResultLine } from '../stats/stats.ts';
 
 /** Un joueur à comparer (ADR 0085). */
 export interface ComparedPlayer {
@@ -91,5 +91,3 @@ function figuresOf({
     titles,
   };
 }
-
-const toTenth = (value: number): number => Math.round(value * 10) / 10;
