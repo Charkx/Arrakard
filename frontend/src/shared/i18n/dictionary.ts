@@ -452,6 +452,8 @@ const fr = {
   'tierRise.close': 'Fermer',
   'profile.noGames':
     'Pas encore de partie cette saison. Sa carte apparaîtra dès son premier match.',
+  'profile.offSeasonOnly':
+    'Seules les parties de saison donnent une note. Sa carte apparaîtra avec la première.',
   'profile.m.games': 'Parties',
   'profile.m.kda': 'KDA',
   'profile.attr.impact': 'Impact',
@@ -1984,6 +1986,8 @@ const en: Record<TextKey, string> = {
   'tierRise.rating': 'Your rating went from {from} to {to}.',
   'tierRise.close': 'Close',
   'profile.noGames': 'No game yet this season. The card will appear after the first match.',
+  'profile.offSeasonOnly':
+    'Only season games give a rating. The card will appear after the first one.',
   'profile.m.games': 'Games',
   'profile.m.kda': 'KDA',
   'profile.attr.impact': 'Impact',

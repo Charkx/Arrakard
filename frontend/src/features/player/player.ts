@@ -238,6 +238,12 @@ export function toldIn(
  */
 export const GAMES_FOR_WINRATE = 5;
 
+/** A-t-il pris part à une édition ? Un événement externe n'a pas de match : seul un badge le dit. */
+export const hasTakenPart = ({
+  matches,
+  badges = [],
+}: Pick<PlayerPageData, 'matches' | 'badges'>): boolean => matches.length > 0 || badges.length > 0;
+
 /** Une seule saison et quelques parties : la maquette lui montre moins de blocs, et plus simples. */
 export const isShortCareer = ({
   seasons,

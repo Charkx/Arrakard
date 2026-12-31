@@ -22,7 +22,14 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { NO_LOOK, opggUrl, type PlayerCustomization } from './customization.ts';
-import { type MergedPlayer, type PlayerPageData, playerUrl, profileIn, teamOf } from './player.ts';
+import {
+  hasTakenPart,
+  type MergedPlayer,
+  type PlayerPageData,
+  playerUrl,
+  profileIn,
+  teamOf,
+} from './player.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { ShareButton, ShareResult } from '../../shared/share/Share.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
@@ -210,6 +217,17 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         {saved && <MainRiotAccount customization={saved} />}
         {!season && actions}
       </Banner>
+
+      {/* Sans carte, son histoire prend toute la largeur. Le panneau ouvert la remplace, sous son bouton. */}
+      {!season && !isOpen && hasTakenPart(player) && (
+        <ChapterStory
+          player={player}
+          profile={profile}
+          selected={selected}
+          isCurrent={isCurrent}
+          ranking={undefined}
+        />
+      )}
 
       {/* La carte avant son histoire : c'est l'ordre affiché sur téléphone. */}
       {season && (

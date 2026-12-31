@@ -6,6 +6,7 @@ import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Deck } from './Deck.tsx';
 import { PlayedChampions } from './PlayedChampions.tsx';
 import {
+  hasTakenPart,
   isShortCareer,
   stepsIn,
   type PlayerPageData,
@@ -36,6 +37,11 @@ export function RatingSection({
   const { season, seasonName, nickname, playerId } = profile;
   const spansSeasons = selected === null && player.seasons.length > 1;
   const title = t(spansSeasons ? 'rating.title.career' : 'rating.title');
+  const unrated = hasTakenPart(player)
+    ? 'profile.offSeasonOnly'
+    : seasonName === null
+      ? 'lb.season.none'
+      : 'profile.noGames';
   const steps = stepsIn(player.timeline, selected === null ? player.seasons : [selected]);
 
   return (
@@ -45,9 +51,7 @@ export function RatingSection({
       </SectionTitle>
       {season === null || seasonName === null ? (
         <Block>
-          <p className="pp-message">
-            {t(seasonName === null ? 'lb.season.none' : 'profile.noGames')}
-          </p>
+          <p className="pp-message">{t(unrated)}</p>
         </Block>
       ) : (
         <Deck

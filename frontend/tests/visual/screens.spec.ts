@@ -85,6 +85,7 @@ const PAGES: readonly {
   },
   { name: 'profil-entre-saisons', address: '/player/p-vigie', shows: 'Une saison, ' },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore de partie' },
+  { name: 'profil-hors-saison', address: '/player/p-corsaire', shows: '2 événements, un titre' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Voir le calcul' },
   {
     name: 'comparer',
@@ -977,6 +978,22 @@ for (const { width, folder } of [
       animations: 'disabled',
     });
     expect(await accessibilityProblems(page)).toEqual([]);
+  });
+
+  test(`en ${width} px, sans carte, le premier arrêt après « Personnaliser » est dans le panneau`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-goemon', 'goemon');
+    await expect(page.locator('.pp-story')).toBeVisible();
+    await page.getByRole('button', { name: 'Personnaliser' }).focus();
+    await page.keyboard.press('Enter');
+    const panel = page.getByRole('region', { name: 'Personnaliser ma carte' });
+    await expect(panel.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+
+    await page.keyboard.press('Tab');
+
+    expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
   });
 
   for (const [account, message] of [
@@ -2203,6 +2220,23 @@ for (const width of [1320, 390, 320]) {
 
     await expect(page.getByRole('heading', { name: 'Une soirée avec Arrakis' })).toBeVisible();
     expect(await page.locator('.pp-story h2, .pp-moment h3').evaluateAll(brokenTexts)).toEqual([]);
+  });
+
+  test(`en ${String(width)} px, sans carte, l’histoire d’un joueur prend toute la largeur`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-corsaire');
+
+    const story = await page.locator('.pp-story').boundingBox();
+    const rating = await page.locator('.pp-rating').boundingBox();
+    expect([story?.x, story?.width]).toEqual([rating?.x, rating?.width]);
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    expect(await page.locator('.pp-story h2, .pp-moment h3').evaluateAll(brokenTexts)).toEqual([]);
+    if (width === 320) {
+      await page.screenshot({ path: 'screens/etroit/profil-hors-saison.png', fullPage: true });
+    }
   });
 
   test(`en ${String(width)} px, toute la tuile d’une saison mène à cette saison`, async ({
