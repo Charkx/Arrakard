@@ -25,13 +25,13 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { AuthSource } from '../../data/auth-source.ts';
 import { useAuthSource, type Loaded } from '../../data/DataContext.tsx';
 import { Button } from '../../shared/components/Button.tsx';
+import { useDialog } from '../../shared/components/dialog.ts';
+import { PlayerCard, type PlayerCardProps } from '../../shared/components/PlayerCard.tsx';
+import { useLostFocus } from '../../shared/focus.ts';
 import type { TextKey } from '../../shared/i18n/dictionary.ts';
-import { useEscape } from '../../shared/escape.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { BadgeIcon } from '../../shared/identity/BadgeIcon.tsx';
-import { Block } from '../../shared/layout/Block.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
-import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import '../../shared/registration/registration.css';
 import {
   backgroundKey,
@@ -47,7 +47,7 @@ import {
   type MyCustomization,
   type PlayerCustomization,
 } from './customization.ts';
-import { PhotoChoice, type PhotoOwner } from './PhotoChoice.tsx';
+import { PhotoChoice, type PhotoOwner, type Send } from './PhotoChoice.tsx';
 import type { BadgeWinView } from './player.ts';
 import { SignInAgain } from './SignInAgain.tsx';
 import './customizer.css';
@@ -61,8 +61,8 @@ const FAILURES: Readonly<Record<string, TextKey>> = {
   forbidden: 'registration.notMember',
 };
 
-/** Les choix en cours : la carte les montre avant qu'ils soient enregistrés. */
-export type CardDraft = Pick<PlayerCustomization, 'look' | 'chosenBadges'>;
+/** Des choix, enregistrés ou en cours. */
+export type CardChoices = Pick<PlayerCustomization, 'look' | 'chosenBadges'>;
 
 /** Ce qu'il faut pour choisir ses badges (ADR 0078). */
 interface OwnBadges {
@@ -70,75 +70,110 @@ interface OwnBadges {
   readonly won: readonly BadgeWinView[] | undefined;
   /** La saison de sa carte. */
   readonly seasonId: string | null;
-  /** Faux s'il n'a pas de note cette saison : aucune carte n'est affichée. */
-  readonly hasCard: boolean;
-  /** Undefined tant que la base en ligne ne montre pas les choix. */
-  readonly chosen: readonly string[] | undefined;
 }
 
 /**
- * Personnaliser sa carte (cas d'usage J2, ADR 0055), sur sa propre page. Le
- * panneau ne propose que ce que la carte permet, et le serveur le vérifie encore.
+ * La fenêtre « Personnaliser ma page » (cas d'usage J2, ADR 0055), sur sa propre page. Elle ne
+ * propose que ce que la carte permet, et le serveur le vérifie encore. Sur grand écran, la carte
+ * montre les choix en cours ; celle de la page attend qu'ils soient enregistrés.
  */
 export function CardCustomizer({
-  id,
   owner,
   career,
   badges,
-  onPreview,
+  saved,
+  cardWith,
   onSaved,
   onClose,
 }: {
-  readonly id: string;
   readonly owner: PhotoOwner;
   readonly career: Career;
   readonly badges: OwnBadges;
-  readonly onPreview: (draft: CardDraft) => void;
-  readonly onSaved: (saved: MyCustomization & CardDraft) => void;
+  /** Les choix que la page montre à l'ouverture. */
+  readonly saved: CardChoices;
+  /** Sa carte avec ces choix ; null s'il n'en a pas en ce moment. */
+  readonly cardWith: (choices: CardChoices) => PlayerCardProps | null;
+  readonly onSaved: (saved: MyCustomization & CardChoices) => void;
   readonly onClose: () => void;
 }) {
   const { t } = useI18n();
+  const titleId = useId();
   const auth = useAuthSource();
   const { mine, retry } = useMyCustomization(auth);
+  const [draft, setDraft] = useState(saved);
+  // La ref répond aussitôt à `close`, l'état grise les boutons : un seul envoi à la fois.
   const sending = useRef(false);
-  useEscape(true, () => {
-    if (!sending.current) onClose();
-  });
+  const [isSending, setIsSending] = useState(false);
+  const send: Send = async (request) => {
+    sending.current = true;
+    setIsSending(true);
+    try {
+      return await request();
+    } finally {
+      sending.current = false;
+      setIsSending(false);
+    }
+  };
+  const { close, props: dialog } = useDialog(onClose, () => !sending.current);
+  // « Fermer » disparaît une fois les choix lus : le focus passe au titre.
+  const title = useLostFocus<HTMLHeadingElement>(mine.status);
+  const card = cardWith(draft);
 
   return (
-    <section id={id} className="cc" aria-label={t('customize.title')}>
-      <Block>
-        <SectionTitle>{t('customize.title')}</SectionTitle>
-        <LoadArea status={mine.status} error={t('customize.error')} onRetry={retry} part>
-          {mine.status === 'expired' && <SignInAgain message={t('registration.expired')} />}
-          {mine.status === 'ready' && (
-            <>
-              <PhotoChoice owner={owner} />
-              <CustomizationForm
-                stored={mine.data}
-                career={career}
-                badges={badges}
-                onPreview={onPreview}
-                onSave={(change) => {
-                  sending.current = true;
-                  return auth.customizeCard(change).finally(() => {
-                    sending.current = false;
-                  });
-                }}
-                onSaved={onSaved}
-                onClose={onClose}
-              />
-            </>
+    <dialog
+      {...dialog}
+      className={card === null ? 'ak-dialog' : 'ak-dialog cc--with-card'}
+      aria-labelledby={titleId}
+    >
+      <div className="ak-dialog-content cc">
+        {card !== null && (
+          <div className="cc-preview">
+            <PlayerCard {...card} />
+          </div>
+        )}
+        <div className="cc-choices">
+          <h2 ref={title} id={titleId}>
+            {t('customize.title')}
+          </h2>
+          <LoadArea status={mine.status} error={t('customize.error')} onRetry={retry} part>
+            {mine.status === 'expired' && <SignInAgain message={t('registration.expired')} />}
+            {mine.status === 'ready' && (
+              <>
+                <PhotoChoice owner={owner} isSending={isSending} send={send} />
+                <CustomizationForm
+                  stored={mine.data}
+                  career={career}
+                  badges={badges}
+                  chosenBadges={saved.chosenBadges}
+                  hasCard={card !== null}
+                  isSending={isSending}
+                  onPreview={setDraft}
+                  onSave={(change) => send(() => auth.customizeCard(change))}
+                  onSaved={(choices) => {
+                    onSaved(choices);
+                    close();
+                  }}
+                  onClose={close}
+                />
+              </>
+            )}
+          </LoadArea>
+          {mine.status !== 'ready' && (
+            <div className="reg-actions cc-close">
+              <Button variant="quiet" onClick={close}>
+                {t('tierRise.close')}
+              </Button>
+            </div>
           )}
-        </LoadArea>
-      </Block>
-    </section>
+        </div>
+      </div>
+    </dialog>
   );
 }
 
 type Mine = Loaded<MyCustomization> | { readonly status: 'expired' };
 
-/** Ses choix enregistrés, comptes privés compris : lus à l'ouverture du panneau seulement. */
+/** Ses choix enregistrés, comptes privés compris : lus à l'ouverture de la fenêtre seulement. */
 function useMyCustomization(auth: AuthSource) {
   const [mine, setMine] = useState<Mine>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -170,6 +205,9 @@ function CustomizationForm({
   stored,
   career,
   badges,
+  chosenBadges,
+  hasCard,
+  isSending,
   onPreview,
   onSave,
   onSaved,
@@ -178,9 +216,15 @@ function CustomizationForm({
   readonly stored: MyCustomization;
   readonly career: Career;
   readonly badges: OwnBadges;
-  readonly onPreview: (draft: CardDraft) => void;
+  /** Undefined tant que la base en ligne ne montre pas les choix. */
+  readonly chosenBadges: readonly string[] | undefined;
+  /** Faux s'il n'a pas de note cette saison : aucune carte n'est affichée. */
+  readonly hasCard: boolean;
+  /** Ses choix ou sa photo partent. */
+  readonly isSending: boolean;
+  readonly onPreview: (draft: CardChoices) => void;
   readonly onSave: (change: CustomizationChange) => Promise<void>;
-  readonly onSaved: (saved: MyCustomization & CardDraft) => void;
+  readonly onSaved: (saved: MyCustomization & CardChoices) => void;
   readonly onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -200,9 +244,9 @@ function CustomizationForm({
     onPreview(draftOf(next));
   };
 
-  const draftOf = ({ badges: picked, ...look }: typeof changes): CardDraft => ({
+  const draftOf = ({ badges: picked, ...look }: typeof changes): CardChoices => ({
     look: { ...stored.look, ...look },
-    chosenBadges: picked ?? badges.chosen,
+    chosenBadges: picked ?? chosenBadges,
   });
 
   const refuse = (message: string) => {
@@ -230,7 +274,7 @@ function CustomizationForm({
   };
 
   const save = async () => {
-    if (pending) return;
+    if (isSending) return;
     // Un compte écrit sans cliquer « Ajouter » compte aussi : il ne se perd pas en silence.
     const riotAccounts = withTyped();
     if (riotAccounts === null) return;
@@ -267,12 +311,12 @@ function CustomizationForm({
     >
       {/* Pendant l'envoi, rien ne change : l'écran montre ce qui part. */}
       <fieldset className="cc-fields" disabled={pending}>
-        {badges.won && badges.chosen && (
+        {badges.won && chosenBadges && (
           <BadgeChoice
             won={badges.won}
             seasonId={badges.seasonId}
-            hasCard={badges.hasCard}
-            stored={badges.chosen}
+            hasCard={hasCard}
+            stored={chosenBadges}
             picked={changes.badges}
             onChoose={(kinds) => {
               change({ badges: kinds });
@@ -329,8 +373,10 @@ function CustomizationForm({
         )
       )}
       <div className="reg-actions">
-        <Button type="submit">{t(pending ? 'customize.saving' : 'customize.save')}</Button>
-        <Button variant="quiet" onClick={onClose}>
+        <Button type="submit" aria-disabled={isSending}>
+          {t(pending ? 'customize.saving' : 'customize.save')}
+        </Button>
+        <Button variant="quiet" aria-disabled={isSending} onClick={onClose}>
           {t('registration.cancel')}
         </Button>
       </div>
@@ -372,7 +418,7 @@ function BadgeChoice({
   const checked = picked ?? onCard;
   return (
     <fieldset className="cc-group">
-      <legend>{t('customize.badges')}</legend>
+      <legend className="ak-module-title">{t('customize.badges')}</legend>
       {own.length === 0 ? (
         <p className="reg-note">{t('customize.badges.empty')}</p>
       ) : (
@@ -557,7 +603,7 @@ function Choice<T extends string>({
   );
   return (
     <fieldset className="cc-group">
-      <legend>{legend}</legend>
+      <legend className="ak-module-title">{legend}</legend>
       {(options.length > 0 || stored !== null) && (
         <div className="reg-roles">
           {radio(null, none)}
@@ -592,7 +638,7 @@ function Accounts({
   const id = useId();
   return (
     <fieldset className="cc-group">
-      <legend>{t('customize.accounts')}</legend>
+      <legend className="ak-module-title">{t('customize.accounts')}</legend>
       <p className="reg-note">{t('customize.accounts.privacy')}</p>
       {accounts.length > 0 && (
         <ul className="cc-accounts">
@@ -656,7 +702,7 @@ function Accounts({
             onType(event.target.value);
           }}
           onKeyDown={(event) => {
-            // Entrée ajoute le compte ; elle n'enregistre pas tout le panneau.
+            // Entrée ajoute le compte ; elle n'enregistre pas toute la fenêtre.
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
             event.preventDefault();
             onAdd();

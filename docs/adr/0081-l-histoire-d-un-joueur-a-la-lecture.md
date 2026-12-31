@@ -1,6 +1,6 @@
 # 0081 — L'histoire d'un joueur se calcule à la lecture
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie, la comparaison au rôle, le palier et le lien d'une rencontre, un joueur sans saison)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie, la comparaison au rôle, le palier et le lien d'une rencontre, un joueur sans saison, l'histoire derrière la fenêtre)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -136,3 +136,7 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 > **Un joueur qui n'a joué que hors saison** a aussi son histoire (Charly) : sans carte, elle prend toute la
 > largeur. Sa phrase compte ses événements et ses titres, jamais « 0 saison ». « Sa note » dit que seules les
 > parties de saison en donnent une. Un événement externe suffit, par ses badges : il n'a pas de match.
+
+> **Complété le 2026-12-31** (#290) : l'histoire d'un joueur reste affichée pendant qu'il personnalise sa
+> page. Elle s'effaçait pour laisser la place au panneau ; une fenêtre l'a remplacé
+> ([ADR 0055](0055-personnaliser-sa-carte-par-une-commande.md)).

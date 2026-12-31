@@ -41,29 +41,6 @@
   }
 }
 
-.search-window {
-  width: min(560px, 100% - 32px);
-  max-width: none;
-  max-height: 80vh;
-  margin: 9vh auto auto;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-block);
-  background: var(--surface);
-  box-shadow: var(--shadow-raised);
-  color: var(--ink);
-  overscroll-behavior: contain;
-}
-
-.search-window::backdrop {
-  background: color-mix(in srgb, var(--surface-page) 78%, transparent);
-}
-
-/* Les marges sont ici, et non sur la fenêtre : un clic dans une marge n'est pas un clic à côté. */
-.search-content {
-  padding: var(--space-5) var(--space-6);
-}
-
 .search-content form {
   display: flex;
   gap: var(--space-2);

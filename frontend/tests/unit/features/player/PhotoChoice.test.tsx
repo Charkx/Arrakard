@@ -18,8 +18,8 @@ const URL = 'https://base.test/photo-1.webp';
 const REMOVE = 'Retirer ma photo';
 const SHOW = 'Afficher ma photo Discord';
 
-/** Le panneau de Lanterne, ouvert ; `photo` est ce que la base montre au départ. */
-async function openPanel({
+/** La fenêtre de Lanterne, ouverte ; `photo` est ce que la base montre au départ. */
+async function openDialog({
   photo = null,
   changePhoto = () => Promise.resolve('shown'),
   loadPlayerPhotos,
@@ -74,9 +74,9 @@ async function openPanel({
     },
   });
   fireEvent.click(await screen.findByRole('button', { name: 'Personnaliser' }));
-  const panel = within(await screen.findByRole('region', { name: 'Personnaliser ma carte' }));
-  await panel.findByRole('button', { name: 'Enregistrer' });
-  return panel;
+  const dialog = within(await screen.findByRole('dialog', { name: 'Personnaliser ma page' }));
+  await dialog.findByRole('button', { name: 'Enregistrer' });
+  return dialog;
 }
 const photos = () => document.querySelectorAll(`img[src="${URL}"]`).length;
 
@@ -123,7 +123,7 @@ describe('la photo que la connexion vient de copier', () => {
 describe('choisir de montrer sa photo Discord', () => {
   it('« Retirer ma photo » l’enlève de toute la page, sans attendre « Enregistrer »', async () => {
     const asked: boolean[] = [];
-    const panel = await openPanel({
+    const dialog = await openDialog({
       photo: URL,
       changePhoto: (shown) => {
         asked.push(shown);
@@ -134,21 +134,56 @@ describe('choisir de montrer sa photo Discord', () => {
       expect(photos()).toBeGreaterThan(1);
     });
 
-    fireEvent.click(await panel.findByRole('button', { name: REMOVE }));
+    fireEvent.click(await dialog.findByRole('button', { name: REMOVE }));
 
-    expect(await panel.findByText(/^Ta photo est retirée/)).toBeDefined();
+    expect(await dialog.findByText(/^Ta photo est retirée/)).toBeDefined();
     expect(asked).toEqual([false]);
     expect(photos()).toBe(0);
   });
 
+  it('sans photo affichée, dit que les initiales la remplacent, une seule fois après le retrait', async () => {
+    const dialog = await openDialog({ photo: URL, changePhoto: () => Promise.resolve('removed') });
+    expect(await dialog.findByText(/^Elle vient de ton compte Discord/)).toBeDefined();
+
+    fireEvent.click(await dialog.findByRole('button', { name: REMOVE }));
+
+    await dialog.findByText('Ta photo est retirée.');
+    expect(dialog.getAllByText(/initiales/).map((text) => text.textContent)).toEqual([
+      'Aucune photo de toi n’est affichée sur le site. Tes initiales la remplacent.',
+    ]);
+    expect(dialog.queryByText(/^Elle vient de/)).toBeNull();
+  });
+
+  it('pendant l’envoi, la fenêtre ne se ferme pas et rien d’autre ne part', async () => {
+    let answer: (status: PhotoStatus) => void = () => undefined;
+    const dialog = await openDialog({
+      changePhoto: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    fireEvent.click(await dialog.findByRole('button', { name: SHOW }));
+
+    const buttons = ['Annuler', 'Enregistrer'].map((name) => dialog.getByRole('button', { name }));
+    expect(buttons.map((button) => button.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
+    for (const button of buttons) fireEvent.click(button);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+
+    answer('shown');
+    await dialog.findByText('Ta photo est affichée.');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('la remet du même bouton, qui garde le focus', async () => {
-    const panel = await openPanel({});
-    const button = await panel.findByRole('button', { name: SHOW });
+    const dialog = await openDialog({});
+    const button = await dialog.findByRole('button', { name: SHOW });
     button.focus();
 
     fireEvent.click(button);
 
-    const remove = await panel.findByRole('button', { name: REMOVE });
+    const remove = await dialog.findByRole('button', { name: REMOVE });
     expect(document.activeElement).toBe(remove);
     expect(photos()).toBeGreaterThan(0);
   });
@@ -157,55 +192,55 @@ describe('choisir de montrer sa photo Discord', () => {
     ['Discord n’en a pas', 'none', /pas de photo sur ton compte Discord/],
     ['Discord ne répond pas', 'unavailable', /n’a pas pu être copiée/],
   ] as const)('dit pourquoi elle ne s’affiche pas quand %s', async (_case, status, message) => {
-    const panel = await openPanel({ changePhoto: () => Promise.resolve(status) });
+    const dialog = await openDialog({ changePhoto: () => Promise.resolve(status) });
 
-    fireEvent.click(await panel.findByRole('button', { name: SHOW }));
+    fireEvent.click(await dialog.findByRole('button', { name: SHOW }));
 
-    expect(await panel.findByText(message)).toBeDefined();
+    expect(await dialog.findByText(message)).toBeDefined();
   });
 
   it('garde la photo et le dit quand le serveur ne répond pas', async () => {
-    const panel = await openPanel({
+    const dialog = await openDialog({
       photo: URL,
       changePhoto: () => Promise.reject(new Error('réseau coupé')),
     });
 
-    fireEvent.click(await panel.findByRole('button', { name: REMOVE }));
+    fireEvent.click(await dialog.findByRole('button', { name: REMOVE }));
 
-    expect((await panel.findByRole('alert')).textContent).toMatch(/n’a pas été changée/);
+    expect((await dialog.findByRole('alert')).textContent).toMatch(/n’a pas été changée/);
     expect(photos()).toBeGreaterThan(0);
   });
 
   it('propose de se reconnecter quand la session a expiré', async () => {
-    const panel = await openPanel({
+    const dialog = await openDialog({
       photo: URL,
       changePhoto: () => Promise.reject(new CommandFailed('Refus.', 'unauthenticated')),
     });
 
-    fireEvent.click(await panel.findByRole('button', { name: REMOVE }));
+    fireEvent.click(await dialog.findByRole('button', { name: REMOVE }));
 
-    expect(await panel.findByRole('button', { name: /reconnecter/i })).toBeDefined();
+    expect(await dialog.findByRole('button', { name: /reconnecter/i })).toBeDefined();
   });
 
   it('ne propose rien tant que la base en ligne n’a pas les photos', async () => {
-    const panel = await openPanel({ loadPlayerPhotos: () => Promise.resolve(null) });
+    const dialog = await openDialog({ loadPlayerPhotos: () => Promise.resolve(null) });
 
-    expect(panel.queryByText('Photo Discord')).toBeNull();
+    expect(dialog.queryByText('Photo Discord')).toBeNull();
   });
 
   it('propose de réessayer quand les photos ne se lisent pas, au lieu de cacher le réglage', async () => {
     let isDown = true;
-    const panel = await openPanel({
+    const dialog = await openDialog({
       loadPlayerPhotos: () =>
         isDown
           ? Promise.reject(new Error('réseau coupé'))
           : Promise.resolve(new Map([['p-lanterne', URL]])),
     });
-    const retry = await panel.findByRole('button', { name: 'Réessayer' });
+    const retry = await dialog.findByRole('button', { name: 'Réessayer' });
     isDown = false;
 
     fireEvent.click(retry);
 
-    expect(await panel.findByRole('button', { name: REMOVE })).toBeDefined();
+    expect(await dialog.findByRole('button', { name: REMOVE })).toBeDefined();
   });
 });

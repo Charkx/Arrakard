@@ -1,6 +1,6 @@
 # 0078 — Une carte porte trois badges, choisis ou les plus rares
 
-- **Statut** : Accepté ; complété le 2026-12-30 (la page et la frise d'une saison passée) et le 2026-12-31 (la frise ne montre plus de carte)
+- **Statut** : Accepté ; complété le 2026-12-30 (la page et la frise d'une saison passée) et le 2026-12-31 (la frise ne montre plus de carte, la fenêtre remplace le panneau)
 - **Date** : 2026-12-30
 - **Complète** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (le choix des badges, laissé pour plus tard) et [0061](0061-les-badges-sont-une-projection-par-edition.md) (où les badges se montrent)
 - **Applique** : [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (les quatre couleurs de rareté deviennent des jetons)
@@ -43,6 +43,9 @@ s'écrit dans la colonne `selected_badges`, qui existait déjà, et devient publ
 
 **Le choix se fait dans le panneau « Personnaliser » de la page**, comme le titre et le fond. La
 fenêtre « Personnaliser ma page » de la maquette est laissée au ticket #290.
+
+> **Complété le 2026-12-31** (#290) : cette fenêtre a remplacé le panneau
+> ([ADR 0055](0055-personnaliser-sa-carte-par-une-commande.md)).
 
 **Les icônes de Lucide sont copiées** dans `badge-shapes.tsx`, avec leur licence (ISC, et MIT pour
 celle qui vient de Feather) dans `public/licences/lucide.txt`.

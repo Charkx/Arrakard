@@ -49,30 +49,30 @@ site l'a déjà pour un événement (#292) et une équipe (#291), il viendra ave
 
 Chaque capture existe en 1320 px (`screens/desktop/`) et en 390 px (`screens/mobile/`).
 
-| Écran                                        | Capture                                                                       | Ticket         |
-| -------------------------------------------- | ----------------------------------------------------------------------------- | -------------- |
-| Hub, connecté                                | `hub-connecte`                                                                | #295           |
-| Hub, absent cette saison ou une seule soirée | `hub-connecte-vigie`, `hub-connecte-mousse` (le haut de la page)              | #295           |
-| Hub, visiteur                                | `hub-visiteur`                                                                | #295           |
-| Hub, le soir d'un événement                  | `hub-soir-evenement`                                                          | #296           |
-| Hub, au début d'une saison                   | `hub-debut-saison`                                                            | #295           |
-| Événements                                   | `evenements`                                                                  | #292           |
-| Une In House, un tournoi, une ligue          | `evenement-in-house`, `evenement-tournoi`, `evenement-ligue`                  | #292           |
-| Une ligue en cours                           | `evenement-ligue-en-cours`                                                    | #292           |
-| Une série ouverte sur ses manches            | `evenement-serie-ouverte`                                                     | #282, #292     |
-| Équipes                                      | `equipes`                                                                     | #291           |
-| Une équipe                                   | `equipe`                                                                      | #288, #291     |
-| Joueurs, en cartes ou en liste               | `joueurs`, `joueurs-liste`                                                    | #294           |
-| Un joueur, sa carrière                       | `joueur-lanterne-carriere`, `joueur-vigie-carriere`, `joueur-mousse-carriere` | #286, #290     |
-| Un joueur, une saison                        | `joueur-lanterne-saison`                                                      | #290           |
-| Un joueur, son historique                    | `joueur-lanterne-historique`                                                  | #282, #289     |
-| Une saison, en cours ou terminée             | `saison-en-cours`, `saison-terminee`                                          | #293           |
-| Le classement d'une saison, en cartes        | `saison-classement-cartes`                                                    | #293           |
-| Une saison qui n'a pas commencé              | `saison-debut`                                                                | #293           |
-| Comparer                                     | `comparer`                                                                    | #297           |
-| La recherche                                 | `fenetre-recherche`                                                           | #294           |
-| L'inscription, la connexion                  | `fenetre-inscription`, `fenetre-connexion`                                    | #284 (boutons) |
-| Personnaliser sa page : photo et badges      | `fenetre-personnalisation`                                                    | #283, #286     |
+| Écran                                        | Capture                                                                       | Ticket           |
+| -------------------------------------------- | ----------------------------------------------------------------------------- | ---------------- |
+| Hub, connecté                                | `hub-connecte`                                                                | #295             |
+| Hub, absent cette saison ou une seule soirée | `hub-connecte-vigie`, `hub-connecte-mousse` (le haut de la page)              | #295             |
+| Hub, visiteur                                | `hub-visiteur`                                                                | #295             |
+| Hub, le soir d'un événement                  | `hub-soir-evenement`                                                          | #296             |
+| Hub, au début d'une saison                   | `hub-debut-saison`                                                            | #295             |
+| Événements                                   | `evenements`                                                                  | #292             |
+| Une In House, un tournoi, une ligue          | `evenement-in-house`, `evenement-tournoi`, `evenement-ligue`                  | #292             |
+| Une ligue en cours                           | `evenement-ligue-en-cours`                                                    | #292             |
+| Une série ouverte sur ses manches            | `evenement-serie-ouverte`                                                     | #282, #292       |
+| Équipes                                      | `equipes`                                                                     | #291             |
+| Une équipe                                   | `equipe`                                                                      | #288, #291       |
+| Joueurs, en cartes ou en liste               | `joueurs`, `joueurs-liste`                                                    | #294             |
+| Un joueur, sa carrière                       | `joueur-lanterne-carriere`, `joueur-vigie-carriere`, `joueur-mousse-carriere` | #286, #290       |
+| Un joueur, une saison                        | `joueur-lanterne-saison`                                                      | #290             |
+| Un joueur, son historique                    | `joueur-lanterne-historique`                                                  | #282, #289       |
+| Une saison, en cours ou terminée             | `saison-en-cours`, `saison-terminee`                                          | #293             |
+| Le classement d'une saison, en cartes        | `saison-classement-cartes`                                                    | #293             |
+| Une saison qui n'a pas commencé              | `saison-debut`                                                                | #293             |
+| Comparer                                     | `comparer`                                                                    | #297             |
+| La recherche                                 | `fenetre-recherche`                                                           | #294             |
+| L'inscription, la connexion                  | `fenetre-inscription`, `fenetre-connexion`                                    | #284 (boutons)   |
+| Personnaliser sa page : photo et badges      | `fenetre-personnalisation`                                                    | #283, #286, #290 |
 
 Partout : les photos et icônes de rôle (#283), les boutons, l'en-tête et le menu (#284), la carte
 (#285, en grand sur `joueur-lanterne-carriere`), les logos d'équipe (#288), les finitions (#298).

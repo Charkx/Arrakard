@@ -9,7 +9,7 @@ import type {
   PlayerCustomization,
 } from '#src/features/player/customization.ts';
 import type { BadgeWinView, PlayerPageData } from '#src/features/player/player.ts';
-import { aProfile, NOBODY, openSite } from '#support/render.tsx';
+import { aProfile, goBack, goTo, NOBODY, openSite } from '#support/render.tsx';
 import { aBadge, aMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
@@ -72,32 +72,78 @@ function openPlayer(
 }
 
 const opener = () => screen.findByRole('button', { name: 'Personnaliser' });
-const panel = () => screen.findByRole('region', { name: 'Personnaliser ma carte' });
-/** Le panneau ouvert, ses choix chargés. */
-async function openPanel() {
+const dialog = () => screen.findByRole('dialog', { name: 'Personnaliser ma page' });
+/** La fenêtre ouverte, ses choix chargés. */
+async function openDialog() {
   fireEvent.click(await opener());
-  const form = within(await panel());
+  const form = within(await dialog());
   await form.findByRole('button', { name: 'Enregistrer' });
   return form;
 }
 const save = () => {
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 };
-const frame = () => document.querySelector('.pch-frame');
-const cardTitle = () => frame()?.querySelector('.pch-title')?.textContent;
+const closed = () => screen.queryByRole('dialog') === null;
+/** La carte de la page, puis celle de la fenêtre, qui montre les choix en cours. */
+const frame = () => document.querySelector('.pp-card .pch-frame');
+const preview = () => document.querySelector('.cc-preview .pch-frame');
+const cardTitle = (card = frame()) => card?.querySelector('.pch-title')?.textContent;
 
-describe('les boutons de sa propre fiche', () => {
-  it('sont « Partager », puis « Personnaliser »', async () => {
-    openPlayer(owner());
+describe('les boutons de la bannière', () => {
+  /** Ce que l'œil lit : le nom du compte, après la virgule, est pour le lecteur d'écran. */
+  const names = () =>
+    [...(document.querySelector('.pp-buttons')?.children ?? [])].map(
+      (button) => button.textContent.split(',')[0],
+    );
 
-    const share = (await opener()).previousElementSibling;
+  it.each([
+    ['avec une carte', aProfile()],
+    ['sans carte', aProfile({ season: null })],
+  ])('sont tous là %s, « Personnaliser » d’abord', async (_case, profile) => {
+    openPlayer(owner(), aCustomization({ mainRiotId: 'Lanterne#EUW' }), profile);
 
-    expect(share).toBe(screen.getByRole('button', { name: 'Partager' }));
+    await opener();
+
+    expect(names()).toEqual(['Personnaliser', 'Partager', 'OP.GG', 'DPM']);
+    expect(document.querySelector('.pp-banner .pp-buttons')).not.toBeNull();
+  });
+
+  it('montrent à un visiteur « Partager », puis les liens du compte Riot', async () => {
+    openPlayer(NOBODY, aCustomization({ mainRiotId: 'Lanterne#EUW' }));
+
+    await screen.findByRole('button', { name: 'Partager' });
+
+    expect(names()).toEqual(['Partager', 'OP.GG', 'DPM']);
+  });
+
+  it.each([
+    ['sans compte public', null],
+    ['avec un compte de l’ancien site qui n’a pas la bonne forme', 'https://exemple.test'],
+  ])('n’ont ni OP.GG ni DPM %s', async (_case, mainRiotId) => {
+    openPlayer(NOBODY, aCustomization({ mainRiotId }));
+
+    await screen.findByRole('button', { name: 'Partager' });
+
+    expect(names()).toEqual(['Partager']);
+  });
+
+  it.each([
+    ['OP.GG', 'https://www.op.gg/summoners/euw/%C3%89t%C3%A9%20du%20Nord-EUW'],
+    ['DPM', 'https://dpm.lol/%C3%89t%C3%A9%20du%20Nord-EUW'],
+  ])('mènent à la page %s du compte, que le lecteur d’écran nomme', async (site, href) => {
+    openPlayer(NOBODY, aCustomization({ mainRiotId: 'Été du Nord#EUW' }));
+
+    const link = await screen.findByRole('link', {
+      name: `${site}, compte Riot Été du Nord#EUW (nouvel onglet)`,
+    });
+
+    expect(link.getAttribute('href')).toBe(href);
+    expect(link.getAttribute('rel')).toBe('noreferrer');
   });
 });
 
 describe('la page d’un joueur qui n’a joué que hors saison', () => {
-  const openOffSeason = () => {
+  it('garde son histoire tant que la fenêtre est ouverte, qui n’a pas de carte', async () => {
     openSite('/player/p-lanterne', {
       players: {
         'p-lanterne': {
@@ -108,44 +154,24 @@ describe('la page d’un joueur qui n’a joué que hors saison', () => {
       },
       auth: owner(),
     });
-  };
 
-  it('garde ses deux boutons', async () => {
-    openOffSeason();
+    await openDialog();
 
-    expect((await opener()).previousElementSibling).toBe(
-      screen.getByRole('button', { name: 'Partager' }),
-    );
-  });
-
-  it('cache son histoire tant que le panneau est ouvert', async () => {
-    openOffSeason();
-    await screen.findByRole('heading', { name: 'Toute son histoire' });
-
-    await openPanel();
-    expect(document.querySelector('.pp-story')).toBeNull();
-
-    fireEvent.click(await opener());
     expect(screen.getByRole('heading', { name: 'Toute son histoire' })).toBeDefined();
+    expect(document.querySelector('.pch-frame')).toBeNull();
   });
 });
 
 describe('la carte d’un joueur, vue par tous', () => {
-  it('montre le titre et le fond choisis, et le compte Riot principal avec son lien OP.GG', async () => {
+  it('montre le titre et le fond choisis', async () => {
     openPlayer(
       NOBODY,
       aCustomization({
         look: { title: 'regular', background: 'void' },
-        mainRiotId: 'Été du Nord#EUW',
       }),
     );
 
-    const link = await screen.findByRole('link', {
-      name: 'Compte Riot\u00a0: Été du Nord#EUW, sur OP.GG',
-    });
-    expect(link.getAttribute('href')).toBe(
-      'https://www.op.gg/summoners/euw/%C3%89t%C3%A9%20du%20Nord-EUW',
-    );
+    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
     expect(cardTitle()).toBe('Habitué');
     expect(frame()?.getAttribute('data-background')).toBe('void');
   });
@@ -159,13 +185,6 @@ describe('la carte d’un joueur, vue par tous', () => {
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
     expect(cardTitle()).toBeUndefined();
     expect(frame()?.hasAttribute('data-background')).toBe(false);
-  });
-
-  it('ne fait pas de lien d’un compte de l’ancien site qui n’a pas la bonne forme', async () => {
-    openPlayer(NOBODY, aCustomization({ mainRiotId: 'https://exemple.test' }));
-
-    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
-    expect(screen.queryByText(/OP\.GG/)).toBeNull();
   });
 });
 
@@ -210,7 +229,7 @@ describe('le bouton « Personnaliser »', () => {
   it('reste là sans carte cette saison : le joueur peut encore retirer son compte public', async () => {
     openPlayer(owner(), aCustomization({ career: aCareer(null) }), aProfile({ season: null }));
 
-    const form = await openPanel();
+    const form = await openDialog();
 
     expect(form.getByText('Le titre s’affiche à partir du palier Argent.')).toBeDefined();
     expect(form.getByRole('textbox', { name: 'Ajouter un compte' })).toBeDefined();
@@ -218,64 +237,60 @@ describe('le bouton « Personnaliser »', () => {
 });
 
 describe('choisir son titre et son fond', () => {
-  it('la carte montre les choix avant l’enregistrement, et seuls eux partent au serveur', async () => {
+  it('la carte de la fenêtre montre les choix avant l’enregistrement, et seuls eux partent', async () => {
     const customizeCard = vi.fn<(change: CustomizationChange) => Promise<void>>(() =>
       Promise.resolve(),
     );
     openPlayer(owner({}, { customizeCard }));
-    const form = await openPanel();
+    const form = await openDialog();
 
     fireEvent.click(form.getByRole('radio', { name: 'Habitué' }));
     fireEvent.click(form.getByRole('radio', { name: 'Désert' }));
 
-    expect(cardTitle()).toBe('Habitué');
-    expect(frame()?.getAttribute('data-background')).toBe('desert');
+    expect(cardTitle(preview())).toBe('Habitué');
+    expect(preview()?.getAttribute('data-background')).toBe('desert');
+    // Celle de la page, derrière, attend l'enregistrement.
+    expect(cardTitle()).toBeUndefined();
     expect(customizeCard).not.toHaveBeenCalled();
 
     save();
 
-    expect(await screen.findByText('Ta carte est à jour.')).toBeDefined();
+    expect(await screen.findByText('Ta page est à jour.')).toBeDefined();
     expect(customizeCard.mock.calls).toEqual([[{ title: 'regular', background: 'desert' }]]);
     expect(cardTitle()).toBe('Habitué');
-    expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
-    const button = await opener();
-    await waitFor(() => {
-      expect(document.activeElement).toBe(button);
-    });
+    expect(closed()).toBe(true);
   });
 
-  it('« Annuler » rend à la carte ses choix enregistrés, et le focus au bouton', async () => {
+  it.each<[string, () => void]>([
+    ['« Annuler »', () => fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))],
+    ['Échap', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+    ['un clic à côté', () => fireEvent.click(screen.getByRole('dialog'))],
+  ])('%s ferme la fenêtre sans rien garder des choix en cours', async (_case, leave) => {
     openPlayer(owner(), aCustomization({ look: { title: 'rookie', background: null } }));
-    const form = await openPanel();
+    const form = await openDialog();
     fireEvent.click(form.getByRole('radio', { name: 'Habitué' }));
 
-    fireEvent.click(form.getByRole('button', { name: 'Annuler' }));
+    leave();
 
+    expect(closed()).toBe(true);
     expect(cardTitle()).toBe('Recrue');
-    expect(document.activeElement).toBe(await opener());
+    await openDialog();
+    expect(cardTitle(preview())).toBe('Recrue');
   });
 
-  it('Échap ferme le panneau comme « Annuler », depuis un choix ou depuis le bouton', async () => {
-    openPlayer(owner(), aCustomization({ look: { title: 'rookie', background: null } }));
-    const form = await openPanel();
-    const title = form.getByRole('radio', { name: 'Habitué' });
-    fireEvent.click(title);
+  it('un texte sélectionné jusque hors de la fenêtre ne la ferme pas', async () => {
+    openPlayer(owner());
+    const form = await openDialog();
 
-    fireEvent.keyDown(title, { key: 'Escape' });
+    fireEvent.mouseDown(form.getByRole('textbox', { name: 'Ajouter un compte' }));
+    fireEvent.click(screen.getByRole('dialog'));
 
-    expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
-    expect(cardTitle()).toBe('Recrue');
-    expect(document.activeElement).toBe(await opener());
-
-    await openPanel();
-    fireEvent.keyDown(await opener(), { key: 'Escape' });
-
-    expect(screen.queryByRole('region', { name: 'Personnaliser ma carte' })).toBeNull();
+    expect(closed()).toBe(false);
   });
 
   it('ne propose que les titres débloqués, et dit comment débloquer les autres', async () => {
     openPlayer(owner());
-    const form = await openPanel();
+    const form = await openDialog();
 
     expect(form.queryByRole('radio', { name: 'Vétéran' })).toBeNull();
     const locked = form.getByText(/^Titres à débloquer/).closest('details');
@@ -289,7 +304,7 @@ describe('choisir son titre et son fond', () => {
     ['sans note de saison', null],
   ])('%s, nomme les titres déjà débloqués, sans pouvoir les choisir', async (_case, rating) => {
     openPlayer(owner(), aCustomization({ career: aCareer(rating) }));
-    const form = await openPanel();
+    const form = await openDialog();
 
     expect(form.getByText('Titres déjà débloqués : Recrue, Habitué.')).toBeDefined();
     expect(form.queryByRole('radio', { name: 'Recrue' })).toBeNull();
@@ -297,7 +312,7 @@ describe('choisir son titre et son fond', () => {
 
   it('sous Argent et sans titre débloqué, n’en annonce aucun', async () => {
     openPlayer(owner(), aCustomization({ career: aCareer(65, { games: 0 }) }));
-    const form = await openPanel();
+    const form = await openDialog();
 
     expect(form.getByText('Le titre s’affiche à partir du palier Argent.')).toBeDefined();
     expect(form.queryByText(/Titres déjà débloqués/)).toBeNull();
@@ -309,7 +324,7 @@ describe('choisir son titre et son fond', () => {
     );
     const look = { title: 'regular', background: 'void' };
     openPlayer(owner({ look }, { customizeCard }), aCustomization({ look, career: aCareer(75) }));
-    const form = await openPanel();
+    const form = await openDialog();
 
     expect(form.getByText('Le fond se choisit à partir du palier Élite.')).toBeDefined();
     expect(form.getByText(/Ton fond « Vide » est gardé/)).toBeDefined();
@@ -318,7 +333,7 @@ describe('choisir son titre et son fond', () => {
     fireEvent.click(form.getByRole('radio', { name: 'Fond d’origine' }));
     save();
 
-    await screen.findByText('Ta carte est à jour.');
+    await screen.findByText('Ta page est à jour.');
     expect(customizeCard.mock.calls).toEqual([[{ background: null }]]);
   });
 
@@ -328,12 +343,12 @@ describe('choisir son titre et son fond', () => {
     );
     const look = { title: 'overlord', background: null };
     openPlayer(owner({ look }, { customizeCard }), aCustomization({ look }));
-    const form = await openPanel();
+    const form = await openDialog();
 
     expect(form.getByText(/Le titre choisi sur l’ancien site est gardé/)).toBeDefined();
     save();
 
-    await screen.findByText('Ta carte est à jour.');
+    await screen.findByText('Ta page est à jour.');
     expect(customizeCard).not.toHaveBeenCalled();
   });
 });
@@ -346,8 +361,8 @@ describe('choisir les badges de sa carte (ADR 0078)', () => {
     aBadge({ kind: 'attendee' }),
     aBadge({ kind: 'podium' }),
   ];
-  const onCard = () =>
-    [...(frame()?.querySelectorAll('.pch-badge') ?? [])].map((badge) => badge.textContent);
+  const onCard = (card = frame()) =>
+    [...(card?.querySelectorAll('.pch-badge') ?? [])].map((badge) => badge.textContent);
   const box = (name: string) =>
     screen.getByRole<HTMLInputElement>('checkbox', { name: new RegExp(`^${name}`) });
   const checked = () =>
@@ -376,17 +391,17 @@ describe('choisir les badges de sa carte (ADR 0078)', () => {
       },
       auth: owner({}, { customizeCard }),
     });
-    return { form: await openPanel(), customizeCard };
+    return { form: await openDialog(), customizeCard };
   }
 
-  it('sans choix, la carte montre ses trois plus rares de la saison, cochés dans le panneau', async () => {
+  it('sans choix, la carte montre ses trois plus rares de la saison, cochés dans la fenêtre', async () => {
     const { customizeCard } = await openBadges([]);
 
     expect(onCard()).toEqual(['Sans Faille', 'En LAN', 'Podium']);
     expect(checked()).toEqual(['Sans Faille', 'En LAN', 'Podium']);
 
     save();
-    await screen.findByText('Ta carte est à jour.');
+    await screen.findByText('Ta page est à jour.');
     expect(customizeCard).not.toHaveBeenCalled();
   });
 
@@ -395,9 +410,10 @@ describe('choisir les badges de sa carte (ADR 0078)', () => {
 
     fireEvent.click(box('Champion'));
 
-    expect(onCard()).toEqual(['Champion', 'En LAN']);
+    expect(onCard(preview())).toEqual(['Champion', 'En LAN']);
+    expect(onCard()).toEqual(['En LAN']);
     save();
-    await screen.findByText('Ta carte est à jour.');
+    await screen.findByText('Ta page est à jour.');
     expect(customizeCard.mock.calls).toEqual([[{ badges: ['lan', 'champion'] }]]);
     expect(onCard()).toEqual(['Champion', 'En LAN']);
   });
@@ -419,10 +435,10 @@ describe('choisir les badges de sa carte (ADR 0078)', () => {
     fireEvent.click(box('Champion'));
 
     expect(checked()).toEqual([]);
-    expect(onCard()).toEqual(['Sans Faille', 'En LAN', 'Podium']);
+    expect(onCard(preview())).toEqual(['Sans Faille', 'En LAN', 'Podium']);
     expect(screen.getByText(/ta carte montre tes badges les plus rares/)).toBeDefined();
     save();
-    await screen.findByText('Ta carte est à jour.');
+    await screen.findByText('Ta page est à jour.');
     expect(customizeCard.mock.calls).toEqual([[{ badges: [] }]]);
   });
 
@@ -477,7 +493,7 @@ describe('choisir les badges de sa carte (ADR 0078)', () => {
       },
       auth: owner(),
     });
-    const form = await openPanel();
+    const form = await openDialog();
 
     expect(form.queryByText(/badges de ta carte/)).toBeNull();
     expect(form.getByRole('radio', { name: 'Habitué' })).toBeDefined();
@@ -497,16 +513,16 @@ describe('ses comptes Riot', () => {
   };
   const field = () => screen.getByRole('textbox', { name: 'Ajouter un compte' });
 
-  /** Le panneau ouvert, et ce qui part au serveur. */
+  /** La fenêtre ouverte, et ce qui part au serveur. */
   async function openAccounts(riotAccounts: MyCustomization['riotAccounts']) {
     const customizeCard = vi.fn<(change: CustomizationChange) => Promise<void>>(() =>
       Promise.resolve(),
     );
     openPlayer(owner({ riotAccounts }, { customizeCard }));
-    const form = await openPanel();
+    const form = await openDialog();
     const sent = async () => {
       save();
-      await screen.findByText('Ta carte est à jour.');
+      await screen.findByText('Ta page est à jour.');
       return customizeCard.mock.calls;
     };
     return { form, customizeCard, sent };
@@ -530,7 +546,7 @@ describe('ses comptes Riot', () => {
     add('Veilleuse#EUW');
 
     expect(await sent()).toEqual([[{ riotAccounts: ACCOUNTS }]]);
-    expect(screen.getByRole('link', { name: /Lanterne#EUW/ })).toBeDefined();
+    expect(screen.getByRole('link', { name: /^OP\.GG.*Lanterne#EUW/ })).toBeDefined();
     expect(screen.queryByText(/Veilleuse/)).toBeNull();
   });
 
@@ -550,7 +566,7 @@ describe('ses comptes Riot', () => {
     expect(await sent()).toEqual([[{ riotAccounts: [ACCOUNTS[0]] }]]);
   });
 
-  it('la touche Entrée ajoute le compte sans enregistrer le panneau', async () => {
+  it('la touche Entrée ajoute le compte sans rien enregistrer', async () => {
     const { form, customizeCard } = await openAccounts([]);
     fireEvent.change(field(), { target: { value: 'Lanterne#EUW' } });
 
@@ -623,7 +639,53 @@ describe('ses comptes Riot', () => {
   });
 });
 
+it('se ferme quand le bouton Retour mène à une autre saison du même joueur', async () => {
+  openPlayer(owner());
+  await opener();
+  goTo('/player/p-lanterne?season=s-1');
+  await openDialog();
+
+  goBack();
+
+  expect(closed()).toBe(true);
+});
+
 describe('ce qui peut mal se passer', () => {
+  it.each<[string, AuthSource['myCustomization']]>([
+    ['pendant la lecture', () => new Promise(() => undefined)],
+    ['quand la lecture échoue', () => Promise.reject(new Error('Réseau coupé.'))],
+    [
+      'quand la session a expiré',
+      () => Promise.reject(new CommandFailed('Expirée', 'unauthenticated')),
+    ],
+  ])('la fenêtre a un bouton « Fermer » %s', async (_case, myCustomization) => {
+    openPlayer(owner({}, { myCustomization }));
+    fireEvent.click(await opener());
+    await act(() => Promise.resolve());
+
+    fireEvent.click(within(await dialog()).getByRole('button', { name: 'Fermer' }));
+
+    expect(closed()).toBe(true);
+  });
+
+  it('une fois les choix lus, « Fermer » disparaît et rend le focus au titre', async () => {
+    let answer: (mine: MyCustomization) => void = () => undefined;
+    const myCustomization = () =>
+      new Promise<MyCustomization>((resolve) => {
+        answer = resolve;
+      });
+    openPlayer(owner({}, { myCustomization }));
+    fireEvent.click(await opener());
+    const form = within(await dialog());
+    form.getByRole('button', { name: 'Fermer' }).focus();
+
+    answer({ look: NO_LOOK, riotAccounts: [] });
+
+    await form.findByRole('button', { name: 'Annuler' });
+    expect(form.queryByRole('button', { name: 'Fermer' })).toBeNull();
+    expect(document.activeElement?.textContent).toBe('Personnaliser ma page');
+  });
+
   it('dit que les choix chargent, puis qu’ils n’ont pas pu être lus, et les relit', async () => {
     let fail: (error: Error) => void = () => undefined;
     const myCustomization = vi
@@ -638,11 +700,11 @@ describe('ce qui peut mal se passer', () => {
     openPlayer(owner({}, { myCustomization }));
     fireEvent.click(await opener());
 
-    expect(within(await panel()).getByRole('status').textContent).toBe('Chargement…');
+    expect(within(await dialog()).getByRole('status').textContent).toBe('Chargement…');
     fail(new Error('Réseau coupé.'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/n’ont pas pu être chargés/);
 
-    fireEvent.click(within(await panel()).getByRole('button', { name: 'Réessayer' }));
+    fireEvent.click(within(await dialog()).getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeDefined();
   });
 
@@ -676,25 +738,36 @@ describe('ce qui peut mal se passer', () => {
   ])('un refus du serveur (%s) se dit, sans perdre les choix', async (reason, message) => {
     const customizeCard = () => Promise.reject(new CommandFailed('Refus', reason));
     openPlayer(owner({}, { customizeCard }));
-    const form = await openPanel();
+    const form = await openDialog();
     fireEvent.click(form.getByRole('radio', { name: 'Habitué' }));
 
     save();
 
     expect((await screen.findByRole('alert')).textContent).toMatch(message);
     expect(form.getByRole<HTMLInputElement>('radio', { name: 'Habitué' }).checked).toBe(true);
-    expect(cardTitle()).toBe('Habitué');
+    expect(cardTitle(preview())).toBe('Habitué');
   });
 
-  it('Échap n’interrompt pas un envoi', async () => {
+  it.each<[string, () => void]>([
+    ['Échap', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+    ['« Annuler »', () => fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))],
+    ['un clic à côté', () => fireEvent.click(screen.getByRole('dialog'))],
+    [
+      'le navigateur, de force,',
+      () => {
+        screen.getByRole<HTMLDialogElement>('dialog').close();
+      },
+    ],
+  ])('%s ne ferme pas la fenêtre pendant un envoi', async (_case, leave) => {
     openPlayer(owner({}, { customizeCard: () => new Promise(() => undefined) }));
-    const form = await openPanel();
+    const form = await openDialog();
     fireEvent.click(form.getByRole('radio', { name: 'Habitué' }));
     save();
 
-    fireEvent.keyDown(document.body, { key: 'Escape' });
+    leave();
 
     expect(form.getByRole('button', { name: 'Enregistrement…' })).toBeDefined();
+    expect(screen.getByRole<HTMLDialogElement>('dialog').open).toBe(true);
   });
 
   it('pendant l’envoi, rien ne change et rien ne part deux fois', async () => {
@@ -706,7 +779,7 @@ describe('ce qui peut mal se passer', () => {
         }),
     );
     openPlayer(owner({}, { customizeCard }));
-    const form = await openPanel();
+    const form = await openDialog();
     const title = form.getByRole<HTMLInputElement>('radio', { name: 'Habitué' });
     fireEvent.click(title);
     save();
@@ -720,7 +793,7 @@ describe('ce qui peut mal se passer', () => {
       answer();
     });
     await waitFor(() => {
-      expect(screen.getByText('Ta carte est à jour.')).toBeDefined();
+      expect(screen.getByText('Ta page est à jour.')).toBeDefined();
     });
   });
 });
@@ -730,7 +803,7 @@ it('existe aussi en anglais', async () => {
   openPlayer(owner());
 
   fireEvent.click(await screen.findByRole('button', { name: 'Customise' }));
-  const form = within(await screen.findByRole('region', { name: 'Customise my card' }));
+  const form = within(await screen.findByRole('dialog', { name: 'Customise my page' }));
 
   expect(await form.findByRole('radio', { name: 'Regular' })).toBeDefined();
   expect(form.getByText(/Only you can see your other accounts/)).toBeDefined();

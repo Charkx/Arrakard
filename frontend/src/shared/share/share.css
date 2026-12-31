@@ -1,6 +1,23 @@
 /* Partager un lien du site : ce que dit la copie, et le lien quand elle échoue. Jetons de la
    charte seulement (ADR 0041). */
 
+.share-icon {
+  display: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+@media (max-width: 599px) {
+  .share-button--icon .share-icon {
+    display: block;
+  }
+
+  .share-button--icon .share-word {
+    display: none;
+  }
+}
+
 .share-news {
   margin: var(--space-2) 0 0;
   font: 700 14px / 20px var(--font-sans);

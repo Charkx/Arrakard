@@ -71,8 +71,15 @@ export const cleanRiotId = (typed: string): string => typed.trim().replace(/\s*#
 
 /** La page OP.GG d'un compte. La communauté joue sur le serveur Europe de l'Ouest, comme en v1. */
 export function opggUrl(riotId: string): string {
-  return `https://www.op.gg/summoners/euw/${encodeURIComponent(riotId.replace('#', '-'))}`;
+  return `https://www.op.gg/summoners/euw/${accountInUrl(riotId)}`;
 }
+
+/** La page DPM d'un compte. */
+export function dpmUrl(riotId: string): string {
+  return `https://dpm.lol/${accountInUrl(riotId)}`;
+}
+
+const accountInUrl = (riotId: string) => encodeURIComponent(riotId.replace('#', '-'));
 
 /** La condition d'un titre, écrite : « 30 parties », « 2,5 morts par partie au plus ». */
 export function requirementText(

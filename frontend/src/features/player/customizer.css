@@ -1,8 +1,44 @@
-/* Personnaliser sa carte (ADR 0055). Boutons, choix et messages viennent du panneau
-   d'inscription ; jetons de la charte seulement (ADR 0041). */
+/* La fenêtre « Personnaliser ma page » (ADR 0055 ; maquette : `fenetre-personnalisation`). Boutons,
+   choix et messages viennent du panneau d'inscription ; jetons de la charte seulement (ADR 0041). */
 
-.cc {
-  margin-top: var(--space-8);
+/* La carte montre les choix en cours, et reste visible quand ils défilent. Sur un écran étroit,
+   il n'y a de place que pour les choix. */
+.cc-preview {
+  display: none;
+}
+
+@media (min-width: 860px) {
+  .cc--with-card {
+    width: min(880px, 100% - 32px);
+  }
+
+  .cc--with-card .cc {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .cc-preview {
+    position: sticky;
+    top: var(--space-5);
+    display: block;
+  }
+}
+
+.cc-choices > h2 {
+  margin: 0 0 var(--space-3);
+  font: 700 19px / 28px var(--font-sans);
+  color: var(--ink);
+}
+
+/* Le focus n'y passe que pour repartir de là. */
+.cc-choices > h2:focus {
+  outline: none;
+}
+
+.cc-close {
+  margin-top: var(--space-6);
 }
 
 .cc-form,
@@ -41,25 +77,21 @@
 
 .cc-photo-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-5);
+  align-items: flex-start;
+  gap: 18px;
 }
 
 .cc-photo-row > .cc-group {
-  flex: 1 1 200px;
-  align-items: flex-start;
+  flex: 1;
 }
 
 .cc-photo-row .ak-avatar {
   --avatar-size: 84px;
+  flex: none;
 }
 
 .cc-group legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-  font: 700 16px / 22px var(--font-sans);
-  color: var(--ink);
+  line-height: 1.3;
 }
 
 .cc-badges {
@@ -74,13 +106,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
+  gap: 6px;
   width: 92px;
-  padding: var(--space-3) var(--space-1);
+  padding: 10px var(--space-1);
   border: 1px solid var(--line);
   border-radius: var(--radius-block);
-  font-size: 13px;
-  line-height: 15px;
+  font: 600 13px / 1.2 var(--font-sans);
   text-align: center;
   color: var(--ink-2);
   cursor: pointer;
@@ -88,6 +119,7 @@
 
 .cc-badge b {
   margin: auto 0;
+  font-weight: inherit;
 }
 
 .cc-badge:hover {
@@ -97,7 +129,7 @@
 
 .cc-badge:has(:checked) {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--ink);
 }
 

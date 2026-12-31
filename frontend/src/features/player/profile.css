@@ -210,7 +210,7 @@
   justify-content: center;
   box-sizing: border-box;
   min-width: 0;
-  /* La hauteur de la carte : le texte se centre face à elle, sans compter ses boutons. */
+  /* La hauteur de la carte : le texte se centre face à elle. */
   min-height: 386px;
 }
 
@@ -476,48 +476,19 @@ a.pp-moment:hover {
   background: var(--brand-violet);
 }
 
-/* ── Compte Riot principal ── un lien vers OP.GG, sous l'identité. */
-.pp-riot {
-  /* 44 px à toucher sur une ligne ; un long compte passe à la ligne comme un texte. */
-  margin: calc(-1 * var(--space-4)) 0;
-  padding: var(--space-3) 0;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+/* ── Ses boutons ── et ce qu'ils répondent, sous l'identité. */
+.pp-actions {
+  align-self: stretch;
 }
 
-.pp-riot:hover {
-  color: var(--ink);
-}
-
-/* ── Partager et personnaliser ── les boutons sous la carte ; sans carte cette saison, sous
-   l'identité. */
 .pp-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .pp-actions .reg-state:not(:empty) {
   margin-top: var(--space-2);
-}
-
-.pp-card .pp-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  /* La carte donne la largeur : le lien à copier ne l'écarte pas de son histoire. */
-  width: 0;
-  min-width: 100%;
-  margin-top: var(--space-6);
-  text-align: center;
-  /* La règle des animations réduites (styles.css) lui ferait garder une image l'ancienne marge. */
-  transition: none;
-}
-
-.pp-actions .share-link {
-  align-self: stretch;
 }
 
 /* ── Montée de palier ── l'ancienne carte recouvre la nouvelle, qui la remplace de bas en
@@ -672,13 +643,12 @@ a.pp-moment:hover {
   }
 }
 
-/* Le temps du message, la carte, lui et les boutons se placent un par un : à côté de
-   la carte sur grand écran, sous elle sur téléphone, sans changer l'ordre du document. */
+/* Le temps du message, la carte et lui se placent un par un : à côté de la carte sur grand écran,
+   sous elle sur téléphone, sans changer l'ordre du document. */
 .pp-header:has(.pp-rise) {
   grid-template:
     'card rise' auto
-    'card story' auto
-    'actions story' 1fr
+    'card story' 1fr
     / auto minmax(0, 1fr);
 }
 
@@ -689,13 +659,6 @@ a.pp-moment:hover {
 .pp-card:has(> .pp-rise) .pp-rising {
   grid-area: card;
   justify-self: center;
-}
-
-/* L'écart de la grille compte déjà pour une part des 24 px habituels. */
-.pp-card:has(> .pp-rise) .pp-actions {
-  grid-area: actions;
-  justify-self: center;
-  margin-top: calc(var(--space-6) - var(--space-5));
 }
 
 /* ── Trophées et rencontres ── les badges gagnés, d'où ils viennent, et ceux qu'il reste à gagner.
@@ -1396,12 +1359,6 @@ a.pp-moment:hover {
   text-decoration: underline;
 }
 
-/* Pendant qu'il personnalise sa carte, son histoire s'efface : au clavier, l'arrêt après le bouton
-   est dans le panneau. Elle garde sa place, rien ne bouge. */
-.pp-header:has(+ .cc) .pp-story {
-  visibility: hidden;
-}
-
 /* Une tuile étroite : l'illustration en haut, le texte dessous. */
 @media (max-width: 1099px) {
   .pp-moment {
@@ -1446,7 +1403,7 @@ a.pp-moment:hover {
   }
 
   .pp-header:has(.pp-rise) {
-    grid-template: 'card' 'rise' 'actions' 'story' / minmax(0, 1fr);
+    grid-template: 'card' 'rise' 'story' / minmax(0, 1fr);
   }
 
   /* La hauteur de la bannière dépend de ce qu'on lit encore : rien n'attend dessous. */
@@ -1457,15 +1414,6 @@ a.pp-moment:hover {
   /* Plus près de la carte : il reste au-dessus de la barre du bas, même si son texte s'allonge. */
   .pp-rise {
     margin-top: calc(-1 * var(--space-3));
-  }
-
-  .pp-card:has(> .pp-rise) .pp-actions {
-    margin-top: 0;
-  }
-
-  /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place du reste. */
-  .pp-header:has(+ .cc) :is(.pp-rise, .pp-story) {
-    display: none;
   }
 }
 
@@ -1510,6 +1458,33 @@ a.pp-moment:hover {
 
   .pp-identity :is(.ak-tier, .pp-role, b) {
     font-size: 20px;
+  }
+
+  /* Les boutons partent du bord gauche, sous l'avatar. */
+  .pp-actions {
+    margin-left: calc(-64px - var(--space-3));
+  }
+
+  /* Sans identité entre eux, le nom est moins haut que l'avatar. */
+  .pp-name + .pp-actions {
+    margin-top: var(--space-6);
+  }
+
+  .pp-buttons {
+    gap: 6px;
+  }
+
+  .pp-buttons > .ak-button {
+    padding: 0 11px;
+  }
+
+  /* Sur sa propre page, « Personnaliser » prend la place que les autres laissent. */
+  .pp-buttons--own > .ak-button--primary {
+    flex: 1;
+  }
+
+  .pp-buttons--own > a {
+    font-size: 13px;
   }
 
   /* Les avatars passent dessous quand le nom de l'équipe ne leur laisse pas la place. */
@@ -1563,5 +1538,21 @@ a.pp-moment:hover {
   .pp-titles :is(a, button) {
     gap: var(--space-1);
     font-size: 13px;
+  }
+}
+
+/* Trop étroit pour quatre boutons : les deux liens passent dessous, à parts égales. */
+@media (max-width: 374px) {
+  .pp-buttons--own > .ak-button--primary {
+    flex-basis: calc(100% - 50px);
+  }
+
+  .pp-buttons--own > a {
+    flex: 1;
+  }
+
+  /* Ils laissent leur place à la montée de palier, qui se voit sans défiler. */
+  .pp-banner--brief .pp-buttons--own > a {
+    display: none;
   }
 }

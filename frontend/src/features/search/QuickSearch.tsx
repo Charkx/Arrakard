@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { Button } from '../../shared/components/Button.tsx';
-import { useEscape } from '../../shared/escape.ts';
+import { useDialog } from '../../shared/components/dialog.ts';
 import { useDateText } from '../../shared/i18n/date-text.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
@@ -59,29 +59,14 @@ export function QuickSearch() {
   );
 }
 
-/** Une vraie fenêtre modale : le navigateur y garde le focus, et le rend au bouton à la fermeture. */
 function SearchWindow({ onClose }: { readonly onClose: () => void }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const loaded = useLoaded(loadQuickSearch, null);
   const [query, setQuery] = useState('');
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { close, props: dialog } = useDialog(onClose);
   const found = loaded.status === 'ready' ? quickSearch(loaded.data, query) : null;
-
-  // Avant l'affichage, pour que la première lettre tapée après l'ouverture arrive dans le champ.
-  useLayoutEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
-  const close = () => {
-    // La fenêtre du navigateur d'abord : c'est elle qui rend le focus au bouton. Son événement
-    // `close` ne part qu'après : sans `onClose` ici, rouvrir aussitôt resterait sans effet.
-    dialog.current?.close();
-    onClose();
-  };
-  // Échap ne ferme qu'elle, pas ce qui est ouvert dessous dans la page.
-  useEscape(true, close);
 
   // Vers une autre page, la fenêtre disparaît et le clavier repart du nouveau contenu (App). Vers
   // la page déjà ouverte, rien ne le reprendrait : le bouton le retrouve.
@@ -97,17 +82,8 @@ function SearchWindow({ onClose }: { readonly onClose: () => void }) {
   };
 
   return (
-    <dialog
-      ref={dialog}
-      className="search-window"
-      aria-label={t('search.title')}
-      onClose={onClose}
-      onClick={({ target }) => {
-        // Le contenu couvre toute la fenêtre : un clic sur elle-même est un clic à côté.
-        if (target === dialog.current) close();
-      }}
-    >
-      <div className="search-content">
+    <dialog {...dialog} className="ak-dialog" aria-label={t('search.title')}>
+      <div className="ak-dialog-content search-content">
         <form
           role="search"
           onSubmit={(event) => {
