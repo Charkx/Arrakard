@@ -150,7 +150,7 @@ const history = () =>
 /** Sa seule ligne. */
 async function theMatch() {
   await history();
-  const [match, ...others] = document.querySelectorAll<HTMLElement>('.ev-match');
+  const [match, ...others] = document.querySelectorAll<HTMLElement>('.ak-series');
   if (!match || others.length > 0) throw new Error('Une seule ligne est attendue.');
   return match;
 }
@@ -245,7 +245,7 @@ describe('la page d’une édition', () => {
     openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1, { mvp: 'Phare MID' })) });
 
     const match = await theMatch();
-    const game = match.querySelector('.ev-game');
+    const game = match.querySelector('.ak-series-game');
     expect(match.querySelector('.ak-matchup-note')?.textContent).toBe(
       'Match 1 · 31 min · MVP Phare MID',
     );
@@ -300,10 +300,9 @@ describe('la page d’une édition', () => {
       fireEvent.click(toggle);
 
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
-      expect([...document.querySelectorAll('.ev-game-head')].map((p) => p.textContent)).toEqual([
-        'Manche 1 31 min · MVP Phare MID',
-        'Manche 2 31 min · MVP Phare MID',
-      ]);
+      expect(
+        [...document.querySelectorAll('.ak-series-game-head')].map((p) => p.textContent),
+      ).toEqual(['Manche 1 31 min · MVP Phare MID', 'Manche 2 31 min · MVP Phare MID']);
       const tables = screen.getAllByRole('table');
       expect(tables).toHaveLength(4);
       expect(tables.map((table) => within(table).getAllByRole('link').length)).toEqual([
@@ -328,12 +327,12 @@ describe('la page d’une édition', () => {
         expect(shown).toHaveBeenCalledTimes(1);
       });
 
-      const toggles = [...document.querySelectorAll('.ev-match-toggle')];
+      const toggles = [...document.querySelectorAll('.ak-series-toggle')];
       expect(toggles.map((toggle) => toggle.getAttribute('aria-expanded'))).toEqual([
         'false',
         'true',
       ]);
-      expect(shown.mock.contexts[0]).toBe(document.querySelectorAll('.ev-match')[1]);
+      expect(shown.mock.contexts[0]).toBe(document.querySelectorAll('.ak-series')[1]);
     });
 
     it('ouverte par l’adresse puis refermée, le reste après un filtre, sans faire sauter la page', async () => {
@@ -390,7 +389,7 @@ describe('la page d’une édition', () => {
     );
     fireEvent.click(within(await theMatch()).getByRole('button', { expanded: false }));
 
-    const [rated, unrated] = document.querySelectorAll('.ev-game .ak-avatar');
+    const [rated, unrated] = document.querySelectorAll('.ak-series-game .ak-avatar');
 
     expect(rated?.className).toContain('ak-avatar--gold');
     expect(unrated?.className).toContain('ak-avatar--unrated');
@@ -474,12 +473,12 @@ describe('la page d’une édition', () => {
     expect(row.querySelector('.ak-matchup-note')?.textContent).toBe(
       'Finale · BO3 · MVP Phare TOP, Marée MID',
     );
-    expect(row.querySelectorAll('.ev-game')).toHaveLength(3);
+    expect(row.querySelectorAll('.ak-series-game')).toHaveLength(3);
   });
 
   describe('toutes les séries', () => {
     const notes = () =>
-      [...document.querySelectorAll('li:not([hidden]) > .ev-match .ak-matchup-note')].map(
+      [...document.querySelectorAll('li:not([hidden]) > .ak-series .ak-matchup-note')].map(
         (note) => note.textContent,
       );
     const matches = toMatches([
@@ -1144,7 +1143,7 @@ describe('le statut d’une édition (ADR 0013)', () => {
 
 describe('les couleurs des équipes', () => {
   const crestColors = () =>
-    [...document.querySelectorAll<HTMLElement>('.ev-match .ak-crest')].map((crest) =>
+    [...document.querySelectorAll<HTMLElement>('.ak-series .ak-crest')].map((crest) =>
       crest.style.getPropertyValue('--crest-team'),
     );
   const matches = toMatches(aFullMatch(1));
@@ -1208,7 +1207,7 @@ describe('les couleurs des équipes', () => {
           ['.ev-team-table', 1, 2],
         ]);
       });
-      expect(crestsIn(['.ev-match'])).toEqual([['.ev-match', 3, 6]]);
+      expect(crestsIn(['.ak-series'])).toEqual([['.ak-series', 3, 6]]);
     });
 
     it('se voient sur les prochains matchs', async () => {
@@ -1655,11 +1654,11 @@ describe('ce que l’événement a donné', () => {
 
     expect(document.querySelector('a[href="/player/p-A0"]')).toBeNull();
     expect(document.querySelector('.ak-lineup .pch-frame')?.textContent).toMatch(/Phare TOP/i);
-    for (const area of ['.ev-games', '.ev-soiree-table', '.recap-players']) {
+    for (const area of ['.ak-series-games', '.ev-soiree-table', '.recap-players']) {
       expect(document.querySelector(area)?.textContent).toContain('Phare TOP');
     }
     // Les autres gardent leur lien.
-    expect(document.querySelector('.ev-games a[href="/player/p-A1"]')).not.toBeNull();
+    expect(document.querySelector('.ak-series-games a[href="/player/p-A1"]')).not.toBeNull();
   });
 
   it('charge tout de suite l’illustration de la bannière, et les autres à leur approche', async () => {

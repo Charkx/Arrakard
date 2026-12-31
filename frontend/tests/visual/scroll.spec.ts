@@ -191,7 +191,7 @@ for (const viewport of VIEWPORTS) {
         await wheelTo(page, onProfile);
 
         await clickInPlace(history.getByRole('link', { name: /^Voir / }));
-        const target = page.locator('.ev-match', { has: page.locator('[aria-expanded="true"]') });
+        const target = page.locator('.ak-series', { has: page.locator('[aria-expanded="true"]') });
         await expect(target).toHaveCount(1);
         await settled(page);
         await expect(target).toBeInViewport();

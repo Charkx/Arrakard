@@ -414,28 +414,9 @@
 }
 
 @media (max-width: 1000px) {
-  .ev-match {
-    scroll-margin-top: 56px;
-  }
-
   .ev-champions {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* ── Séries ── une ligne par série, qui s'ouvre sur ses manches. */
-.ev-matches {
-  margin: calc(-1 * var(--space-2)) 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ev-matches > li:not([hidden]) ~ li {
-  border-top: 1px solid var(--line);
-}
-
-.ev-matches > li[hidden] {
-  display: none;
 }
 
 .ev-scheduled > li,
@@ -445,114 +426,9 @@
   padding: var(--space-3) 0;
 }
 
-.ev-match-head {
-  position: relative;
-  transition: background 0.15s var(--ease-out);
-}
-
-/* À droite, la place du signe. */
-.ev-match-line {
-  position: relative;
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-6) var(--space-3) 0;
-}
-
-/* Le bouton couvre toute la ligne ; seules les équipes passent devant. */
-.ev-match-toggle {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.ev-match-line a {
-  position: relative;
-  z-index: 2;
-}
-
-.ev-match-head:hover {
-  background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
-}
-
-/* Le survol éclaircit la ligne : `--ink-3` y passerait sous 4,5:1. */
-.ev-match-head:hover .ak-side:not(.win),
-.ev-match-head:hover .ak-score,
-.ev-match-head:hover .ak-matchup-note {
-  color: var(--ink-2);
-}
-
-/* Le signe que la ligne s'ouvre. */
-.ev-match-line::after {
-  content: '';
-  position: absolute;
-  top: 24px;
-  right: var(--space-1);
-  width: 7px;
-  height: 7px;
-  border: solid var(--ink-2);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-}
-
-.ev-match-toggle[aria-expanded='true'] + .ev-match-line::after {
-  transform: translateY(4px) rotate(225deg);
-}
-
-.ev-match .ak-matchup-note {
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ink-2);
-}
-
 /* Copier l'adresse de la série, sous ses manches. */
 .ev-copy {
   margin-top: var(--space-4);
-}
-
-/* ── Une série ouverte ── chaque manche, puis ses deux équipes, le vainqueur d'abord. */
-.ev-games {
-  padding-bottom: var(--space-4);
-}
-
-.ev-game-head {
-  margin: var(--space-4) 0 0;
-  font: 500 14px / 20px var(--font-sans);
-  color: var(--ink-2);
-}
-
-.ev-game-head strong {
-  font-size: 15px;
-  color: var(--ink);
-}
-
-/* Grand écran : le tour et le MVP à droite de l'affiche, les deux équipes côte à côte. */
-@media (min-width: 1000px) {
-  .ev-match-line {
-    grid-template-columns: minmax(0, 1fr) 230px;
-    align-items: center;
-    min-height: 64px;
-    padding-right: var(--space-8);
-  }
-
-  .ev-match-line::after {
-    top: calc(50% - 5px);
-  }
-
-  .ev-match .ak-matchup-note {
-    text-align: left;
-  }
-
-  .ev-match .ak-matchup-note > span {
-    display: block;
-  }
-
-  .ev-match .ak-matchup-note > .ak-note-separator {
-    display: none;
-  }
 }
 
 /* ── Événements voisins ── */
@@ -749,11 +625,5 @@
 @media (max-width: 374px) {
   .ev-team-cell .ak-champion {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ev-match-head {
-    transition: none;
   }
 }

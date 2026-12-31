@@ -180,61 +180,6 @@
   background: var(--surface-inset);
 }
 
-.pp-history-link {
-  margin: 0;
-}
-
-.pp-history-link a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-touch);
-  font-size: 15px;
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.pp-history-link a:hover {
-  color: var(--ink);
-}
-
-/* ── Les pages ── */
-.pp-history-pages {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 18px;
-}
-
-.pp-history-pages button {
-  min-width: var(--size-touch);
-  min-height: var(--size-touch);
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radius-block);
-  background: var(--surface);
-  box-shadow: var(--shadow-inset);
-  font: 600 15px / 1 var(--font-sans);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.pp-history-pages button:hover:enabled {
-  background: var(--surface-raised);
-}
-
-.pp-history-pages button[aria-current] {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.pp-history-pages button:disabled {
-  color: var(--ink-3);
-  cursor: not-allowed;
-}
-
 /* Sur téléphone, le trait de couleur dit le résultat ; un lecteur d'écran lit encore le reste. */
 @media (max-width: 700px) {
   .pp-history-summary {

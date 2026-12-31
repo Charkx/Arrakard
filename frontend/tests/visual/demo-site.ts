@@ -1130,6 +1130,8 @@ const SITE = {
         aTeamMatch({
           teamA: 'GGL',
           won: false,
+          winnerTeam: 'MAR',
+          lines: toMatches(aDemoMatch(1, ['GGL', 'MAR'], 'MAR'))[0]?.lines ?? [],
           performances: [aTeamPerformance('Récif', { team: 'GGL', result: 'loss' })],
         }),
       ],

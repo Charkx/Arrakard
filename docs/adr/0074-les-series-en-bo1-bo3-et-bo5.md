@@ -1,6 +1,6 @@
 # 0074 — Les matchs se jouent en séries, et la ligue compte des séries
 
-- **Statut** : Accepté ; amende [0049](0049-corriger-et-supprimer-un-match.md) ; précise [0047](0047-la-finale-se-marque-a-la-saisie.md), [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md) ; complété le 2026-12-30 (le bilan et les confrontations en séries)
+- **Statut** : Accepté ; amende [0049](0049-corriger-et-supprimer-un-match.md) ; précise [0047](0047-la-finale-se-marque-a-la-saisie.md), [0062](0062-les-matchs-a-venir.md) et [0064](0064-match-annule-et-forfait.md) ; complété les 2026-12-30 et 2026-12-31 (le bilan, les confrontations et l'historique d'équipe en séries)
 - **Date** : 2026-12-29
 
 > **Complété le 2026-12-30** (#291) : ce que les conséquences laissaient « à trancher » l'est. Charly a
@@ -13,6 +13,8 @@
 >
 > **Complément du 2026-12-30 (#291)** : la bannière de la page d'équipe compte maintenant des séries.
 > Sa liste de matchs garde l'ancien compte ; elle suivra avec le bas de la page.
+>
+> **Complément du 2026-12-31 (#291)** : c'est fait, son historique range ses séries.
 
 ## Contexte
 

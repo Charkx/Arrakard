@@ -7,7 +7,9 @@ import { useI18n, useOneDecimal, usePluralForm } from '../../shared/i18n/i18n.ts
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Filters } from '../../shared/layout/Filters.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { Pager } from '../../shared/layout/Pager.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { pageOf } from '../../shared/layout/page-of.ts';
 import {
   filterHistory,
   HISTORY_TYPES,
@@ -22,7 +24,6 @@ import type { PlayerSeason } from './player.ts';
 import './history.css';
 
 const ALL = 'all';
-const SERIES_PER_PAGE = 8;
 /** En dessous, un bilan de victoires ne veut rien dire (maquette : `joueur-mousse-carriere`). */
 const GAMES_FOR_A_RECORD = 5;
 
@@ -91,8 +92,7 @@ function History({
     champion: champions.find((champion) => champion === params.get('champion')) ?? null,
   };
   const kept = filterHistory(history, filter);
-  const pageCount = Math.max(1, Math.ceil(kept.length / SERIES_PER_PAGE));
-  const page = Math.min(Math.max(1, Math.trunc(Number(params.get('page'))) || 1), pageCount);
+  const { page, count: pageCount, shown } = pageOf(kept, params.get('page'));
 
   /** Change l'adresse ; null retire le paramètre. Les lignes ouvertes se referment. */
   const change = (changes: Readonly<Record<string, string | null>>) => {
@@ -143,7 +143,7 @@ function History({
           aria-label={t('history.list', { n: page, count: pageCount })}
           tabIndex={-1}
         >
-          {kept.slice((page - 1) * SERIES_PER_PAGE, page * SERIES_PER_PAGE).map((series) => (
+          {shown.map((series) => (
             <li key={series.id}>
               <HistoryLine series={series} playerId={playerId} />
             </li>
@@ -191,41 +191,5 @@ function Summary({
         </>
       )}
     </p>
-  );
-}
-
-function Pager({
-  page,
-  count,
-  onChange,
-}: {
-  readonly page: number;
-  readonly count: number;
-  readonly onChange: (page: number) => void;
-}) {
-  const { t } = useI18n();
-  if (count === 1) return null;
-  const goTo = (target: number) => () => {
-    onChange(target);
-  };
-  return (
-    <nav className="pp-history-pages" aria-label={t('history.pages')}>
-      <button type="button" disabled={page === 1} onClick={goTo(page - 1)}>
-        {t('history.previous')}
-      </button>
-      {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
-        <button
-          key={n}
-          type="button"
-          aria-current={n === page ? 'page' : undefined}
-          onClick={goTo(n)}
-        >
-          {n}
-        </button>
-      ))}
-      <button type="button" disabled={page === count} onClick={goTo(page + 1)}>
-        {t('history.next')}
-      </button>
-    </nav>
   );
 }

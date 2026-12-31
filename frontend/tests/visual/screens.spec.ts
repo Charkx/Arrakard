@@ -629,13 +629,13 @@ for (const { name, width, height } of VIEWPORTS) {
   }) => {
     await openAt(page, baseURL, width, '/event/e-1');
     // La plus récente d'abord : la finale ouvre la liste.
-    const final = page.locator('.ev-match').first();
-    const toggle = final.locator('.ev-match-toggle');
+    const final = page.locator('.ak-series').first();
+    const toggle = final.locator('.ak-series-toggle');
     await toggle.focus();
 
     await page.keyboard.press('Enter');
 
-    await expect(final.locator('.ev-game')).toHaveCount(3);
+    await expect(final.locator('.ak-series-game')).toHaveCount(3);
     await expect(final.getByRole('link', { name: 'Hauban' }).first()).toBeVisible();
     await expect(toggle).toBeFocused();
     const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -668,9 +668,9 @@ for (const [name, width] of [
       expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
     };
     await openAt(page, baseURL, width, '/event/e-series');
-    const series = page.locator('.ev-match').first();
-    await series.locator('.ev-match-toggle').press('Enter');
-    await expect(series.locator('.ev-game')).toHaveCount(3);
+    const series = page.locator('.ak-series').first();
+    await series.locator('.ak-series-toggle').press('Enter');
+    await expect(series.locator('.ak-series-game')).toHaveCount(3);
     await shoot('edition-serie-ouverte');
 
     await openAt(page, baseURL, width, '/admin/editions/e-series', 'carte');
@@ -692,18 +692,18 @@ for (const { width } of VIEWPORTS) {
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     };
     const team = main.getByRole('link', { name: 'PHA', exact: true }).first();
-    const teamInSeries = main.locator('.ev-match').getByRole('link', { name: 'PHA', exact: true });
+    const teamInSeries = main.locator('.ak-series').getByRole('link', { name: 'PHA', exact: true });
 
     // Un match de ligue : son score déplie la ligne, une équipe ouvre sa page.
     await openAt(page, baseURL, width, '/event/e-2');
-    const match = main.locator('.ev-match').last();
+    const match = main.locator('.ak-series').last();
     await match.scrollIntoViewIfNeeded();
     const score = await match.locator('.ak-score').boundingBox();
     if (score === null) throw new Error('Le score n’est pas affiché.');
     await page.mouse.click(score.x + score.width / 2, score.y + score.height / 2);
-    await expect(match.locator('.ev-game')).toBeVisible();
+    await expect(match.locator('.ak-series-game')).toBeVisible();
     await page.keyboard.press('Space');
-    await expect(match.locator('.ev-game')).toBeHidden();
+    await expect(match.locator('.ak-series-game')).toBeHidden();
     await page.keyboard.press('Tab');
     await expect(match.getByRole('link', { name: 'PHA', exact: true })).toBeFocused();
     await opens('/event/e-2', () => teamInSeries.first().click(), 'Les Phares');
@@ -738,7 +738,7 @@ test('en 320 px, les noms d’équipe et les pseudos des matchs se lisent en ent
   await page.screenshot({ path: 'screens/etroit/edition.png', fullPage: true });
   expect(await page.locator('.ak-side-name .ak-team-link').evaluateAll(brokenTexts)).toEqual([]);
 
-  await page.locator('.ev-match-toggle').first().click();
+  await page.locator('.ak-series-toggle').first().click();
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
@@ -1691,6 +1691,40 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
+for (const [name, width] of [
+  ['desktop', 1320],
+  ['mobile', 390],
+  ['etroit', 320],
+] as const) {
+  test(`en ${width} px, l’historique d’une équipe s’ouvre et se parcourt`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/team/t-PHA');
+    const history = page.getByRole('region', { name: 'Historique' });
+    const bar = page.getByRole('navigation', { name: 'Dans cette page' });
+    await expect(bar).toBeVisible({ visible: width <= 1000 });
+    await expect(history.locator('.ak-series')).toHaveCount(8);
+    expect(await history.locator('.ak-side-name .ak-team-link').evaluateAll(brokenTexts)).toEqual(
+      [],
+    );
+
+    // La finale d'automne : quatre manches.
+    const final = history.locator('.ak-series', { hasText: 'Grande finale' }).first();
+    await final.locator('.ak-series-toggle').press('Enter');
+    await expect(final.locator('.ak-series-game')).toHaveCount(4);
+    await expect(final.locator('.ak-series-game').last()).toBeVisible();
+    await page.screenshot({ path: `screens/${name}/equipe-historique.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await history.getByRole('button', { name: 'Suivant' }).press('Enter');
+    await expect(history.getByRole('list', { name: 'Séries, page 2 sur 2' })).toBeFocused();
+    await history.getByRole('tab', { name: 'Saison 2' }).click();
+    await expect(history.locator('.ak-series')).toHaveCount(3);
+  });
+}
+
 /** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
 for (const width of [1320, 390, 320]) {
   for (const { name, address, color } of [
@@ -1900,16 +1934,16 @@ for (const { name, width } of VIEWPORTS) {
   }) => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await openAt(page, baseURL, width, '/event/e-automne');
-    const series = page.locator('.ev-match', { hasText: 'Journée 1' }).last();
-    await series.locator('.ev-match-toggle').press('Enter');
+    const series = page.locator('.ak-series', { hasText: 'Journée 1' }).last();
+    await series.locator('.ak-series-toggle').press('Enter');
     await series.getByRole('button', { name: 'Copier le lien' }).click();
     await expect(series.getByText('Lien copié.')).toBeVisible();
     const link = new URL(await page.evaluate(() => navigator.clipboard.readText()));
 
     await openAt(page, baseURL, width, `${link.pathname}${link.search}`);
 
-    await expect(series.locator('.ev-game').first()).toBeVisible();
-    await expect(series.locator('.ev-match-line')).toBeInViewport({ ratio: 1 });
+    await expect(series.locator('.ak-series-game').first()).toBeVisible();
+    await expect(series.locator('.ak-series-line')).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: `screens/${name}/edition-serie-lien.png` });
   });
 }

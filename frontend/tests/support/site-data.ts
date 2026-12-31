@@ -246,6 +246,7 @@ export const aTeamMatch = (overrides: Partial<TeamMatch> = {}): TeamMatch => ({
   teamA: 'PHA',
   teamB: 'MAR',
   won: true,
+  lines: [],
   performances: [],
   ...overrides,
 });

@@ -18,7 +18,7 @@ export async function accessibilityProblems(page: Page): Promise<string[]> {
     await page.locator('main details').evaluateAll((all, value) => {
       for (const details of all) (details as HTMLDetailsElement).open = value;
     }, open);
-    await page.locator(`.ev-match-toggle[aria-expanded="${String(!open)}"]`).evaluateAll((all) => {
+    await page.locator(`.ak-series-toggle[aria-expanded="${String(!open)}"]`).evaluateAll((all) => {
       for (const toggle of all) (toggle as HTMLButtonElement).click();
     });
   };

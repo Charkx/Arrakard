@@ -84,11 +84,9 @@
   }
 }
 
-.tm-editions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  align-items: start;
-  gap: var(--space-5);
+/* La moitié de l'écart entre les blocs, de chaque côté. */
+.tm-jumps {
+  margin-block: -14px;
 }
 
 .tm-edition {

@@ -23,7 +23,7 @@ export function Upcoming({
   const form = usePluralForm();
   const others = matches.slice(SHOWN_MATCHES);
   const list = (shown: readonly ScheduledMatch[]) => (
-    <ol className="ev-matches ev-scheduled">
+    <ol className="ak-series-list ev-scheduled">
       {shown.map((match) => (
         <li key={match.scheduledMatchId}>
           <ScheduledMatchup match={match} streamed={streamed} colors={colors} />
