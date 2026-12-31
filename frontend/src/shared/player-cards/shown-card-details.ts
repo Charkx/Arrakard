@@ -11,7 +11,7 @@ import type { CardDetails } from '../components/PlayerCard.tsx';
  * Ce qu'une petite carte montre d'une saison. Le titre, le fond et les badges choisis sont ceux
  * d'aujourd'hui : une ancienne carte ne les porte pas (ADR 0078, ADR 0081).
  */
-export function seasonCardDetails({
+export function shownCardDetails({
   seasonId,
   isCurrent,
   champions,

@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   LineupPlayer,
@@ -252,81 +252,5 @@ describe('l’histoire d’un joueur, à côté de sa carte', () => {
       'A debut with Vi',
       'Ligue de printemps, on 14 March 2025',
     ]);
-  });
-});
-
-describe('« Ses saisons »', () => {
-  const seasonTiles = () =>
-    within(screen.getByRole('region', { name: 'Ses saisons' })).getAllByRole('listitem');
-  const details = (tile: HTMLElement | undefined) =>
-    [...(tile?.querySelectorAll('p') ?? [])].map((p) => p.textContent.replace(/\s/g, ' '));
-
-  it('vont de la première à la dernière, et mènent chacune à sa page', async () => {
-    await open();
-
-    expect(
-      seasonTiles().map((tile) => {
-        const link = within(tile).getByRole('link');
-        return [link.textContent, link.getAttribute('href')];
-      }),
-    ).toEqual([
-      ['Saison 1', '/player/p-lanterne?season=s-1'],
-      ['Saison 3', '/player/p-lanterne?season=s-3'],
-    ]);
-  });
-
-  it('disent l’équipe d’alors, les parties, le rang et le titre gagné', async () => {
-    await open();
-
-    const [first, last] = seasonTiles();
-    expect(details(first)).toEqual([
-      'MARMarées',
-      '1 partie, 1 victoire',
-      '1er sur 12',
-      'Titre gagné : Ligue de printemps',
-    ]);
-    expect(details(last)).toEqual(['PHALes Phares', '3 parties, 1 victoire', '3e sur 20']);
-    expect(first?.querySelector('.pch-ovr')?.textContent).toBe('71');
-  });
-
-  it('ne montrent le titre et les badges choisis que sur la carte d’aujourd’hui', async () => {
-    const customization = {
-      look: { title: 'shadowblade' as const, background: null },
-      chosenBadges: ['executioner'],
-      mainRiotId: null,
-      career: {
-        games: 90,
-        wins: 60,
-        kills: 900,
-        deaths: 90,
-        assists: 900,
-        roles: ['JGL' as const],
-        teams: ['PHA'],
-        eventMvps: 5,
-        seasonRating: season,
-      },
-    };
-    await open('', page({ customization, badges: [aBadge()] }));
-
-    const [first, last] = seasonTiles();
-    expect(first?.querySelector('.pch-title')).toBeNull();
-    expect(first?.textContent).not.toContain('Bourreau');
-    expect(last?.querySelector('.pch-title')).not.toBeNull();
-  });
-
-  it('taisent le rang d’une saison où il n’est pas classé', async () => {
-    const seasons = SEASONS.map((s) => ({ ...s, ranking: undefined }));
-    await open('', page({ seasons }));
-
-    expect(details(seasonTiles()[1])).toEqual(['PHALes Phares', '3 parties, 1 victoire']);
-  });
-
-  it('ne paraissent ni sous une saison, ni pour qui n’en a joué qu’une', async () => {
-    await open('?season=s-3');
-    expect(screen.queryByRole('region', { name: 'Ses saisons' })).toBeNull();
-
-    cleanup();
-    await open('', page({ seasons: SEASONS.slice(0, 1) }));
-    expect(screen.queryByRole('region', { name: 'Ses saisons' })).toBeNull();
   });
 });

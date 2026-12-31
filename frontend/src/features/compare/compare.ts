@@ -12,7 +12,7 @@ import type { CardDetails } from '../../shared/components/PlayerCard.tsx';
 import type { CardTeam } from '../../shared/identity/team-colors.ts';
 import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
-import { seasonCardDetails } from '../../shared/player-cards/season-card.ts';
+import { shownCardDetails } from '../../shared/player-cards/shown-card-details.ts';
 
 /** Un joueur tel que le lit sa page. */
 type ReadPlayer = Extract<
@@ -100,7 +100,7 @@ export function lastCard(player: ComparablePlayer): LastCard | null {
     card: rating,
     team: isCurrent ? currentTeam : seasonTeam({ isActive: false, games }, null, teams),
     season: name,
-    details: seasonCardDetails({
+    details: shownCardDetails({
       seasonId,
       isCurrent,
       champions: rating.topChampions,

@@ -7,16 +7,10 @@ import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { SmallCard } from '../../shared/player-cards/CardTile.tsx';
-import { seasonCardDetails } from '../../shared/player-cards/season-card.ts';
+import { shownCardDetails } from '../../shared/player-cards/shown-card-details.ts';
 import type { PlayerCustomization } from './customization.ts';
-import {
-  playerPath,
-  profileIn,
-  teamOf,
-  toldIn,
-  type PlayerPageData,
-  type PlayerSeason,
-} from './player.ts';
+import { profileIn, teamOf, toldIn, type PlayerPageData, type PlayerSeason } from './player.ts';
+import { useSeasonSearch } from './SeasonLinks.tsx';
 
 /** La taille de la carte sur la maquette : 128 px de large. */
 const CARD_SCALE = 0.4;
@@ -62,6 +56,7 @@ function SeasonTile({
 }) {
   const { t } = useI18n();
   const plural = usePluralForm();
+  const searchOf = useSeasonSearch();
   const { seasonId, name, rating, ranking } = season;
   const profile = profileIn(player, season);
   const { playerId, nickname } = profile;
@@ -76,7 +71,7 @@ function SeasonTile({
         card={rating}
         team={team}
         season={name}
-        details={seasonCardDetails({
+        details={shownCardDetails({
           seasonId,
           isCurrent: seasonId === player.profile.seasonId,
           champions: rating.topChampions,
@@ -87,7 +82,7 @@ function SeasonTile({
       />
       <div>
         <h3>
-          <Link to={playerPath(playerId, seasonId)}>{name}</Link>
+          <Link to={{ search: searchOf(seasonId) }}>{name}</Link>
         </h3>
         <p className="pp-season-team">
           {team === null ? (
