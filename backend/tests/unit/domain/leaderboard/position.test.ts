@@ -7,7 +7,7 @@ describe('leaderboardPosition', () => {
     expect(leaderboardPosition([], 'inconnu')).toBeNull();
   });
 
-  it('seul classé : premier sur un, sans voisin, et la moyenne de son palier est sa note', () => {
+  it('seul classé : premier sur un, sans voisin', () => {
     const players = [aLeaderboardPlayer({ playerId: 'seul', rating: 84 })];
 
     expect(leaderboardPosition(players, 'seul')).toEqual({
@@ -15,7 +15,6 @@ describe('leaderboardPosition', () => {
       rankedCount: 1,
       aboveId: null,
       belowId: null,
-      tierAverage: 84,
     });
   });
 
@@ -58,23 +57,10 @@ describe('leaderboardPosition', () => {
       rank: 1,
       rankedCount: 1,
       aboveId: null,
-      tierAverage: 81,
     });
   });
 
-  it('la moyenne du palier est arrondie, et ne compte que les joueurs du même palier', () => {
-    const players = [
-      aLeaderboardPlayer({ playerId: 'élite', rating: 95 }),
-      aLeaderboardPlayer({ playerId: 'or-haut', rating: 89 }),
-      aLeaderboardPlayer({ playerId: 'or-bas', rating: 80 }),
-      aLeaderboardPlayer({ playerId: 'argent', rating: 79 }),
-    ];
-
-    // (89 + 80) / 2 = 84,5
-    expect(leaderboardPosition(players, 'or-bas')?.tierAverage).toBe(85);
-  });
-
-  it('un joueur archivé ne compte ni dans les rangs, ni comme voisin, ni dans la moyenne', () => {
+  it('un joueur archivé ne compte ni dans les rangs, ni comme voisin', () => {
     const players = [
       aLeaderboardPlayer({ playerId: 'au-dessus', rating: 88 }),
       aLeaderboardPlayer({ playerId: 'archivé-haut', rating: 86, archived: true }),
@@ -88,7 +74,6 @@ describe('leaderboardPosition', () => {
       rankedCount: 3,
       aboveId: 'au-dessus',
       belowId: 'en-dessous',
-      tierAverage: 84,
     });
     expect(leaderboardPosition(players, 'archivé-haut')).toBeNull();
   });

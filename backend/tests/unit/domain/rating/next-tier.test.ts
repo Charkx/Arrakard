@@ -16,19 +16,6 @@ describe('nextTierOf', () => {
     expect(nextTierOf(calculatedAt(52))).toMatchObject({ tier: 'silver', pointsMissing: 18 });
   });
 
-  it.each([
-    [52, 0],
-    [59, 0],
-    [60, 0],
-    [65, 0.5],
-    [69, 0.9],
-    [70, 0],
-    [83, 0.3],
-    [89, 0.9],
-  ])('une note calculée de %i a fait %f du chemin, qui part de 60', (calculated, expected) => {
-    expect(nextTierOf(calculatedAt(calculated))?.progress).toBeCloseTo(expected);
-  });
-
   it.each([52, 59])('donne la note calculée quand le plancher la retient, à %i', (calculated) => {
     expect(nextTierOf(calculatedAt(calculated))?.flooredFrom).toBe(calculated);
   });
@@ -60,7 +47,6 @@ describe('nextTierOf', () => {
     expect(nextTierOf(explainRating([]))).toEqual({
       tier: 'silver',
       pointsMissing: 10,
-      progress: 0,
       flooredFrom: null,
     });
   });
