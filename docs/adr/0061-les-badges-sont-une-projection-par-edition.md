@@ -31,6 +31,9 @@ La v1 calcule trente badges dans le navigateur, à chaque affichage. L'onglet
 6. **« Pas lu » n'est pas « aucun ».** Sans la vue, ou sans aucun badge pour un joueur qui a
    joué (il a au moins « Présent »), l'onglet dit que les trophées ne sont pas disponibles.
 
+   > **Complété le 2026-12-31** (#290) : la page d'un joueur n'a plus d'onglets. Les trophées y sont une
+   > section, avec les mêmes règles ; un ancien lien `?tab=…` ouvre la page, sans plus.
+
 ### Les 29 règles
 
 | Badge (`BadgeKind`)             | Identifiant v1    | Rareté     | Portée      | Qui le gagne                                                                            |

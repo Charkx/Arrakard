@@ -255,7 +255,7 @@ nom de chaque bouton et de chaque champ, taille des zones à toucher. Huit pages
 parcourues à la touche Tab : le contour du focus doit toujours se voir. Ce contrôle ne remplace ni un essai au lecteur d'écran, ni un vrai téléphone.
 
 `scroll.spec.ts`, à côté, ne prend pas d'images : il ouvre le site à de vraies adresses et
-vérifie la hauteur de défilement (lien, Retour, Avancer, onglet, rechargement).
+vérifie la hauteur de défilement (lien, Retour, Avancer, filtre, rechargement).
 
 Les données viennent de `frontend/tests/visual/demo-site.ts`. Elles sont inventées et le
 restent : le dépôt est public, ses captures aussi. Une nouvelle page s'ajoute à la liste

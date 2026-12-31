@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announced, forever, retryButton } from '#support/page-states.ts';
-import { aMatch, anEntry, aPlayerPage, aProfile, openSite } from '#support/render.tsx';
+import { anEntry, aPlayerPage, aProfile, openSite } from '#support/render.tsx';
 import { aStep } from '#support/site-data.ts';
 
 beforeEach(() => {
@@ -13,7 +13,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const lanterne = { profile: aProfile(), matches: [aMatch()] };
+const lanterne = { profile: aProfile(), matches: [] };
 
 describe('où se situe le joueur', () => {
   const entries = [

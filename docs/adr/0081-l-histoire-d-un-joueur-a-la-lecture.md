@@ -108,3 +108,8 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 > moins de cinq parties comme la maquette : deux soirées d'une partie n'en font pas une. Si les badges ne
 > se lisent pas, un événement externe peut manquer : la page garde alors « Toute son histoire » et compte
 > les parties au lieu des événements.
+
+> **Complété le 2026-12-31** (#290) : « Son jeu » remplace l'onglet « Statistiques ». Les **moyennes par
+> partie** (`playerAverages`) se calculent aussi à la lecture. L'écart d'une saison se mesure avec celle
+> d'avant dans la liste du joueur, qui a pu en manquer une, et entre les deux valeurs affichées. Un or ou
+> une durée à zéro ne sont pas connus : la partie ne compte pas dans cette moyenne.

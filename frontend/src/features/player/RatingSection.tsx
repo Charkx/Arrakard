@@ -4,13 +4,20 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Deck } from './Deck.tsx';
-import { stepsIn, type PlayerPageData, type PlayerProfile, type PlayerSeason } from './player.ts';
+import { PlayedChampions } from './PlayedChampions.tsx';
+import {
+  isShortCareer,
+  stepsIn,
+  type PlayerPageData,
+  type PlayerProfile,
+  type PlayerSeason,
+} from './player.ts';
 import { PlayerPosition } from './PlayerPosition.tsx';
 import { PlayerRecords } from './PlayerRecords.tsx';
 import { RatingCurve } from './RatingCurve.tsx';
 import { RatingOrigin } from './RatingOrigin.tsx';
 
-/** « Sa note » : d'où elle vient, son chemin, puis ses records ou sa place au classement. */
+/** « Sa note » : d'où elle vient, son chemin, puis ses records, sa place au classement ou ses champions. */
 export function RatingSection({
   player,
   profile,
@@ -72,18 +79,25 @@ export function RatingSection({
                   shortTitle: t('records.title.short'),
                   content: <PlayerRecords player={player} />,
                 }
-              : {
-                  id: 'position',
-                  title: t('position.title', { name: nickname }),
-                  shortTitle: t('position.title.short'),
-                  content: (
-                    <PlayerPosition
-                      playerId={playerId}
-                      closedSeasonId={isCurrent ? null : profile.seasonId}
-                      bestRating={bestRating(steps.map(({ rating }) => rating))}
-                    />
-                  ),
-                },
+              : isShortCareer(player)
+                ? {
+                    id: 'champions',
+                    title: t('play.champions'),
+                    shortTitle: t('profile.champions'),
+                    content: <PlayedChampions games={player.matches} withRecord={false} />,
+                  }
+                : {
+                    id: 'position',
+                    title: t('position.title', { name: nickname }),
+                    shortTitle: t('position.title.short'),
+                    content: (
+                      <PlayerPosition
+                        playerId={playerId}
+                        closedSeasonId={isCurrent ? null : profile.seasonId}
+                        bestRating={bestRating(steps.map(({ rating }) => rating))}
+                      />
+                    ),
+                  },
           ]}
         />
       )}

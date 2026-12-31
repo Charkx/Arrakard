@@ -68,6 +68,7 @@ export interface PlayerMatchViewRow {
   readonly kills: number;
   readonly deaths: number;
   readonly assists: number;
+  readonly gold: number;
   readonly duration_seconds: number;
   /** Son équipe, sous son texte actuel (ADR 0068). */
   readonly team: string;
