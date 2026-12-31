@@ -362,7 +362,7 @@ async function loadRanking(
   );
 }
 
-/** Les joueurs notés d'une saison. Leurs totaux ne sont pas dans la vue du classement. */
+/** Les joueurs notés d'une saison. Leurs kills, morts et assists ne sont pas dans la vue du classement. */
 export async function loadSeasonPeers(
   client: PostgrestClient,
   seasonId: string,

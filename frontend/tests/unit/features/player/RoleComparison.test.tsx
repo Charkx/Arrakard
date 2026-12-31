@@ -40,7 +40,7 @@ const open = (site: SiteData = {}, { query = '', seasonCount = 1 } = {}) =>
       'p-lanterne': {
         profile: aProfile(),
         matches: Array.from({ length: 6 }, (_, i) =>
-          aMatch({ matchId: `m-${String(i)}`, seasonId: i === 0 ? 's-1' : 's-3' }),
+          aMatch({ matchId: `m-${String(i)}`, seasonId: i < seasonCount - 1 ? 's-1' : 's-3' }),
         ),
         seasons: [
           { seasonId: 's-3', name: 'Saison 3', rating },
@@ -84,6 +84,22 @@ describe('« Comparé à son rôle »', () => {
 
     expect(await (await block()).findByText(`Moyenne des junglers${suffix}`)).toBeDefined();
     expect(loadSeasonPeers).toHaveBeenCalledWith(seasonId);
+  });
+
+  it('nomme aussi sa seule saison quand il a joué hors saison : ses moyennes comptent tout', async () => {
+    open({
+      players: {
+        'p-lanterne': {
+          profile: aProfile(),
+          matches: Array.from({ length: 6 }, (_, i) =>
+            aMatch({ matchId: `m-${String(i)}`, seasonId: i === 0 ? null : 's-3' }),
+          ),
+          seasons: [{ seasonId: 's-3', name: 'Saison 3', rating }],
+        },
+      },
+    });
+
+    expect(await (await block()).findByText('Moyenne des junglers, Saison 3')).toBeDefined();
   });
 
   it('dit simplement qu’il manque des joueurs classés à son rôle', async () => {

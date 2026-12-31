@@ -85,7 +85,9 @@ export function PlaySection({
                       nickname={nickname}
                       role={season.role}
                       seasonId={seasonId}
-                      seasonName={spansSeasons ? seasonName : null}
+                      seasonName={
+                        games.some((game) => game.seasonId !== seasonId) ? seasonName : null
+                      }
                     />
                   ),
                 },

@@ -13,7 +13,7 @@ export interface RolePeer extends Pick<Totals, 'games' | 'wins' | 'kills' | 'dea
   readonly clutch: number;
 }
 
-/** La moyenne d'un rôle (glossaire). */
+/** La moyenne d'un rôle (glossaire), ou les mêmes chiffres pour un de ses joueurs. */
 export interface RoleAverage extends Pick<RolePeer, 'impact' | 'consistency' | 'clutch'> {
   /** Au dixième, depuis sa valeur exacte (ADR 0085). */
   readonly kda: number;

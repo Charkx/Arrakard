@@ -44,7 +44,7 @@ export function RoleComparison({
   readonly nickname: string;
   readonly role: SeasonRatingView['role'];
   readonly seasonId: string;
-  /** À dire quand le reste de la page parle de toute sa carrière ; sinon null. */
+  /** À dire quand ses moyennes, à côté, comptent aussi d'autres parties ; sinon null. */
   readonly seasonName: string | null;
 }) {
   const { t, language } = useI18n();
