@@ -13,17 +13,20 @@ export interface DeckBlock {
 export function Deck({
   label,
   blocks,
+  isFirstWider = false,
 }: {
   /** Ce que ces blocs ont en commun : le nom du groupe de boutons. */
   readonly label: string;
   readonly blocks: readonly DeckBlock[];
+  /** Sur grand écran, le premier bloc prend plus de place que les autres. */
+  readonly isFirstWider?: boolean;
 }) {
   const prefix = useId();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const shown = blocks.find(({ id }) => id === chosenId) ?? blocks[0];
 
   return (
-    <div className="pp-deck">
+    <div className={`pp-deck${isFirstWider ? ' pp-deck--wide-first' : ''}`}>
       {blocks.length > 1 && (
         <div className="pp-deck-choice" role="group" aria-label={label}>
           {blocks.map(({ id, shortTitle }) => (

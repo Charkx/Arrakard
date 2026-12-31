@@ -10,9 +10,19 @@ import { Link } from 'react-router-dom';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { BadgeIcon } from '../../shared/identity/BadgeIcon.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
-import { EmptyState } from '../../shared/layout/EmptyState.tsx';
-import { ModuleTitle, SectionTitle } from '../../shared/layout/Titles.tsx';
-import type { BadgeWinView, PlayerSeason } from './player.ts';
+import { SectionTitle } from '../../shared/layout/Titles.tsx';
+import { Deck } from './Deck.tsx';
+import { Encounters } from './Encounters.tsx';
+import {
+  encountersIn,
+  GAMES_FOR_WINRATE,
+  isShortCareer,
+  type BadgeWinView,
+  type PlayerPageData,
+  type PlayerProfile,
+  type PlayerSeason,
+  type SeasonRanking,
+} from './player.ts';
 
 /** Les éditions montrées sous un badge ; les plus anciennes sont repliées. */
 const SHOWN_WINS = 3;
@@ -20,115 +30,165 @@ const SHOWN_WINS = 3;
 /** Les badges à gagner montrés en gris avant d'ouvrir leur liste. */
 const SHOWN_MISSING = 9;
 
-interface TrophiesProps {
+/**
+ * « Trophées et rencontres » : ses badges, ceux qu'il a croisés le plus, puis d'où viennent ces badges
+ * et ceux qu'il reste à gagner.
+ */
+export function TrophiesSection({
+  player,
+  profile,
+  badges: all,
+  selected,
+  ranking,
+}: {
+  readonly player: PlayerPageData;
+  /** Son profil dans la saison montrée. */
+  readonly profile: PlayerProfile;
   /** Undefined : ils n'ont pas pu être lus, ce qui n'est pas « aucun badge ». */
   readonly badges: readonly BadgeWinView[] | undefined;
-  /** Null : toute sa carrière, la seule à dire ce qu'il lui reste à gagner. */
-  readonly season: PlayerSeason | null;
-}
-
-/** « Trophées » : les badges du joueur, d'où ils viennent, et ceux qu'il reste à gagner. */
-export function TrophiesSection(props: TrophiesProps) {
+  /** La saison choisie ; null : sa carrière, la seule à dire ce qu'il lui reste à gagner. */
+  readonly selected: PlayerSeason | null;
+  /** Le classement de la saison montrée. */
+  readonly ranking: SeasonRanking | undefined;
+}) {
   const { t } = useI18n();
   const titleId = useId();
+  const won = all?.filter((win) => selected === null || win.seasonId === selected.seasonId);
+  // Qui a une note dans une saison y a au moins « Présent » : sans aucun badge, c'est que la base
+  // en ligne ne dit pas encore leur saison (ADR 0078).
+  const badges = selected !== null && won?.length === 0 ? undefined : won;
+  const collected = badges && collectBadges(badges);
+  const met = encountersIn(player, profile, selected, ranking);
+  const title = t('trophies.title');
+
   return (
     <section className="pp-trophies" aria-labelledby={titleId}>
       <SectionTitle>
-        <span id={titleId}>{t('trophies.title')}</span>
+        <span id={titleId}>{title}</span>
       </SectionTitle>
-      <Trophies {...props} />
+      <div className="pp-trophies-blocks">
+        <Deck
+          label={title}
+          isFirstWider={!isShortCareer(player)}
+          blocks={[
+            {
+              id: 'badges',
+              title:
+                collected === undefined
+                  ? t('trophies.list')
+                  : t('trophies.count', { n: collected.length, total: BADGE_KINDS.length }),
+              shortTitle: t('trophies.short'),
+              content: <Badges collected={collected} />,
+            },
+            ...(['teammates', 'opponents'] as const).flatMap((side) => {
+              const encounters = met?.[side] ?? [];
+              if (encounters.length === 0) return [];
+              return {
+                id: side,
+                title: t(`encounters.${side}`),
+                shortTitle: t(`encounters.${side}.short`),
+                content: (
+                  <Encounters
+                    encounters={encounters}
+                    withRecord={player.matches.length >= GAMES_FOR_WINRATE}
+                    seasonId={selected?.seasonId ?? null}
+                  />
+                ),
+              };
+            }),
+          ]}
+        />
+        {collected !== undefined && collected.length > 0 && <BadgeOrigins collected={collected} />}
+        {collected !== undefined && selected === null && <MissingBadges collected={collected} />}
+      </div>
     </section>
   );
 }
 
-function Trophies({ badges: all, season }: TrophiesProps) {
+type Collected = readonly CollectedBadge<BadgeWinView>[];
+
+/** « Ses trophées » : la grille de ses badges, ou pourquoi elle est vide. */
+function Badges({ collected }: { readonly collected: Collected | undefined }) {
   const { t } = useI18n();
-  const plural = usePluralForm();
-  const badges = all?.filter((win) => season === null || win.seasonId === season.seasonId);
-  // Qui a une note dans une saison y a au moins « Présent » : sans aucun badge, c'est que la base
-  // en ligne ne dit pas encore leur saison (ADR 0078).
-  if (badges === undefined || (season !== null && badges.length === 0)) {
+  if (collected === undefined) return <p className="pp-message">{t('trophies.unavailable')}</p>;
+  if (collected.length === 0) {
     return (
-      <Block>
-        <p className="pp-message">{t('trophies.unavailable')}</p>
-      </Block>
+      <>
+        <strong>{t('trophies.empty')}</strong>
+        <p className="pp-message">{t('trophies.empty.message')}</p>
+      </>
     );
   }
-
-  const collected = collectBadges(badges);
-  const missing = BADGE_KINDS.filter((kind) => !collected.some((badge) => badge.kind === kind));
-  const title = t('trophies.count', { n: collected.length, total: BADGE_KINDS.length });
   return (
-    <div className="pp-trophies-blocks">
-      {collected.length === 0 ? (
-        <>
-          <h3 className="sr-only">{title}</h3>
-          <EmptyState title={t('trophies.empty')}>{t('trophies.empty.message')}</EmptyState>
-        </>
-      ) : (
-        <>
-          <Block>
-            <ModuleTitle>{title}</ModuleTitle>
-            <ul className="pp-badges" aria-label={t('trophies.list')}>
-              {collected.map(({ kind, count }) => (
-                <li key={kind} title={t(`rarity.${badgeRarity(kind)}`)}>
-                  <BadgeIcon kind={kind} />
-                  <b>{t(`badge.${kind}`)}</b>
-                  <span className="sr-only"> {t(`rarity.${badgeRarity(kind)}`)}</span>
-                  <small>
-                    {t(`trophies.times.${count === 1 ? 'one' : 'other'}`, { n: count })}
-                  </small>
-                </li>
-              ))}
-            </ul>
-          </Block>
-          <Block>
-            <details className="pp-more">
-              <Summary title={t('trophies.origins')} hint={t('trophies.origins.hint')} />
-              <ul className="pp-how">
-                {collected.map((badge) => (
-                  <li key={badge.kind}>
-                    <BadgeIcon kind={badge.kind} />
-                    <div>
-                      <Rule kind={badge.kind} />
-                      <History badge={badge} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </Block>
-        </>
-      )}
-      {season === null && missing.length > 0 && (
-        <Block>
-          {/* Sans aucun badge, la liste est ce qu'il y a de plus utile : elle est déjà ouverte. */}
-          <details className="pp-more" open={collected.length === 0}>
-            <Summary
-              title={t(`trophies.missing.${plural(missing.length)}`, { n: missing.length })}
-              hint={t('trophies.missing.hint')}
-            >
-              <span className="pp-more-icons">
-                {missing.slice(0, SHOWN_MISSING).map((kind) => (
-                  <BadgeIcon key={kind} kind={kind} missing />
-                ))}
-              </span>
-            </Summary>
-            <ul className="pp-how">
-              {missing.map((kind) => (
-                <li key={kind}>
-                  <BadgeIcon kind={kind} missing />
-                  <div>
-                    <Rule kind={kind} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <p className="pp-message">{t('trophies.night')}</p>
-          </details>
-        </Block>
-      )}
-    </div>
+    <ul className="pp-badges" aria-label={t('trophies.list')}>
+      {collected.map(({ kind, count }) => (
+        <li key={kind} title={t(`rarity.${badgeRarity(kind)}`)}>
+          <BadgeIcon kind={kind} />
+          <b>{t(`badge.${kind}`)}</b>
+          <span className="sr-only"> {t(`rarity.${badgeRarity(kind)}`)}</span>
+          <small>{t(`trophies.times.${count === 1 ? 'one' : 'other'}`, { n: count })}</small>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** « D'où viennent ces badges » : la règle de chacun, et ses éditions. */
+function BadgeOrigins({ collected }: { readonly collected: Collected }) {
+  const { t } = useI18n();
+  return (
+    <Block>
+      <details className="pp-more">
+        <Summary title={t('trophies.origins')} hint={t('trophies.origins.hint')} />
+        <ul className="pp-how">
+          {collected.map((badge) => (
+            <li key={badge.kind}>
+              <BadgeIcon kind={badge.kind} />
+              <div>
+                <Rule kind={badge.kind} />
+                <History badge={badge} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </Block>
+  );
+}
+
+/** Les badges qu'il n'a pas encore, en gris, et leur règle ; rien s'il les a tous. */
+function MissingBadges({ collected }: { readonly collected: Collected }) {
+  const { t } = useI18n();
+  const plural = usePluralForm();
+  const missing = BADGE_KINDS.filter((kind) => !collected.some((badge) => badge.kind === kind));
+  if (missing.length === 0) return null;
+  return (
+    <Block>
+      {/* Sans aucun badge, la liste est ce qu'il y a de plus utile : elle est déjà ouverte. */}
+      <details className="pp-more" open={collected.length === 0}>
+        <Summary
+          title={t(`trophies.missing.${plural(missing.length)}`, { n: missing.length })}
+          hint={t('trophies.missing.hint')}
+        >
+          <span className="pp-more-icons">
+            {missing.slice(0, SHOWN_MISSING).map((kind) => (
+              <BadgeIcon key={kind} kind={kind} missing />
+            ))}
+          </span>
+        </Summary>
+        <ul className="pp-how">
+          {missing.map((kind) => (
+            <li key={kind}>
+              <BadgeIcon kind={kind} missing />
+              <div>
+                <Rule kind={kind} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="pp-message">{t('trophies.night')}</p>
+      </details>
+    </Block>
   );
 }
 

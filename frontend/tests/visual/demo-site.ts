@@ -22,6 +22,7 @@ import type {
   BadgeWinView,
   PlayedMatch,
   PlayerProfile,
+  PlayerStory,
   SeasonRanking,
 } from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
@@ -1608,6 +1609,13 @@ const DEMO_RANKING: SeasonRanking = {
     ]),
   ),
 };
+/** Le pseudo le plus long que permet Riot, parmi ceux qu'il croise le plus : seize caractères. */
+const withLongName = (story: PlayerStory): PlayerStory => ({
+  ...story,
+  lineups: story.lineups.map((line) =>
+    line.nickname === 'Grappin' ? { ...line, nickname: 'Grappindeslarges' } : line,
+  ),
+});
 /** Une page avec les parties de son historique, ses titres et ses coéquipiers. */
 const withStory = <P extends PlayerPageDraft>(page: P, matches: readonly PlayedMatch[]) => {
   const { seasons } = aPlayerPage(page);
@@ -1618,7 +1626,7 @@ const withStory = <P extends PlayerPageDraft>(page: P, matches: readonly PlayedM
       ...season,
       ranking: season.rating.games < 5 ? { ...DEMO_RANKING, position: null } : DEMO_RANKING,
     })),
-    story: demoStory(EDITIONS, { teams: TEAM_COLORS, badges: page.badges, matches }),
+    story: withLongName(demoStory(EDITIONS, { teams: TEAM_COLORS, badges: page.badges, matches })),
   };
 };
 /** Un nom de champion en deux mots, pour les largeurs étroites. */
