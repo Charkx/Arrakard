@@ -18,7 +18,7 @@ describe('le chapitre d’une carrière', () => {
   const night = { editionId: 'ih', editionType: 'inhouse' } as const;
 
   it('est une soirée pour qui n’est venu qu’une fois, même pour plusieurs parties', () => {
-    expect(careerChapter([night, night])).toBe('oneNight');
+    expect(careerChapter([night, night])).toBe('singleEdition');
   });
 
   it('est toute son histoire dès le deuxième événement', () => {
@@ -29,7 +29,8 @@ describe('le chapitre d’une carrière', () => {
     expect(careerChapter([{ editionId: 'ligue', editionType: 'league_div1' }])).toBe('wholeCareer');
   });
 
-  it('n’invente pas de soirée sans aucun événement', () => {
+  it('n’invente pas de soirée sans aucun événement, ni sans les connaître tous', () => {
     expect(careerChapter([])).toBe('wholeCareer');
+    expect(careerChapter(undefined)).toBe('wholeCareer');
   });
 });

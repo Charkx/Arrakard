@@ -5,7 +5,7 @@ import type { StoryEdition } from './story.ts';
 export type SeasonChapter = 'titleYear' | 'beginnings' | 'ongoing' | 'anotherSeason';
 
 /** Celui de toute sa carrière. */
-export type CareerChapter = 'oneNight' | 'wholeCareer';
+export type CareerChapter = 'singleEdition' | 'wholeCareer';
 
 /** Le chapitre d'une saison : un titre gagné passe devant tout le reste. */
 export function seasonChapter({
@@ -14,7 +14,7 @@ export function seasonChapter({
   isActive,
 }: {
   readonly hasTitle: boolean;
-  /** Sa première saison jouée. */
+  /** Celle de son tout premier match : un match hors saison peut l'avoir précédée. */
   readonly isFirst: boolean;
   readonly isActive: boolean;
 }): SeasonChapter {
@@ -23,14 +23,17 @@ export function seasonChapter({
   return isActive ? 'ongoing' : 'anotherSeason';
 }
 
-/** Le chapitre d'une carrière, d'après ses éditions. Une ligue dure plusieurs soirées. */
+/**
+ * Le chapitre d'une carrière, d'après ses éditions. Une ligue dure plusieurs soirées. Undefined si on
+ * ne les connaît pas toutes : rien ne dit alors qu'il n'est venu qu'une fois.
+ */
 export function careerChapter(
-  editions: readonly Pick<StoryEdition, 'editionId' | 'editionType'>[],
+  editions: readonly Pick<StoryEdition, 'editionId' | 'editionType'>[] | undefined,
 ): CareerChapter {
-  const [first] = editions;
-  const isOneNight =
+  const first = editions?.[0];
+  const isSingle =
     first !== undefined &&
     !isLeague(first.editionType) &&
-    editions.every(({ editionId }) => editionId === first.editionId);
-  return isOneNight ? 'oneNight' : 'wholeCareer';
+    editions?.every(({ editionId }) => editionId === first.editionId);
+  return isSingle ? 'singleEdition' : 'wholeCareer';
 }

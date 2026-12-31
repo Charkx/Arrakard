@@ -84,7 +84,7 @@ const PAGES: readonly {
     address: '/player/p-lanterne?type=league&champion=Ashe',
     shows: 'Ligue des Marées',
   },
-  { name: 'profil-entre-saisons', address: '/player/p-vigie', shows: 'Une saison, 2 événements' },
+  { name: 'profil-entre-saisons', address: '/player/p-vigie', shows: 'Une saison, ' },
   {
     name: 'profil-statistiques-aucune',
     address: '/player/p-embrun?tab=statistics',

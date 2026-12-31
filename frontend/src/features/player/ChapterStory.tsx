@@ -8,6 +8,7 @@ import {
 import { useId } from 'react';
 import { useFullDate } from '../../shared/i18n/date-text.ts';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import { Moments } from './Moments.tsx';
 import {
   opponentsOf,
@@ -41,29 +42,31 @@ export function ChapterStory({
   const seasonStory = useSeasonStory();
   const { matches, seasons } = player;
   const { games, titles } = toldIn(player, selected);
-  // Un événement externe n'a pas de match : ses badges disent que le joueur y était.
-  const attended = [...matches, ...(player.badges ?? [])];
+  const shownMoments = moments({ games, allGames: matches, titles });
+  // Un événement externe n'a pas de match : seuls ses badges disent que le joueur y était.
+  const badges = wonBadgesOf(player);
+  const attended = badges && [...matches, ...badges];
   const chapter =
     selected === null
-      ? // Sans ses badges, un événement externe peut manquer : la page ne dit pas « une soirée ».
-        player.badges === undefined
-        ? 'wholeCareer'
-        : careerChapter(attended)
+      ? careerChapter(attended)
       : seasonChapter({
           hasTitle: titles.length > 0,
-          isFirst: selected.seasonId === seasons.at(-1)?.seasonId,
+          isFirst:
+            matches.length === 0
+              ? selected.seasonId === seasons.at(-1)?.seasonId
+              : shownMoments.some(({ kind }) => kind === 'firstGame'),
           isActive: isCurrent,
         });
   // Du premier au dernier, comme on raconte.
   const names = titles.map(({ name }) => name).toReversed();
-  const [night] = attended;
   const story =
     selected !== null
       ? seasonStory(games, names)
       : careerStory({
-          night: chapter === 'oneNight' ? night?.editionDate : undefined,
+          singleDate: chapter === 'singleEdition' ? attended?.[0]?.editionDate : undefined,
           mates: teammatesIn(player, profile, ranking)?.teammates.map((m) => m.nickname) ?? [],
-          events: new Set(attended.map(({ editionId }) => editionId)).size,
+          games: matches.length,
+          editionCount: attended && new Set(attended.map(({ editionId }) => editionId)).size,
           ratings: seasons.map(({ rating }) => String(rating.rating)).toReversed(),
           titles: names,
         });
@@ -73,7 +76,7 @@ export function ChapterStory({
       <h2 id={titleId}>{t(`profile.chapter.${chapter}`)}</h2>
       {story !== null && <p className="pp-story-text">{story}</p>}
       <Moments
-        moments={moments({ games, allGames: matches, titles })}
+        moments={shownMoments}
         games={games}
         titleCount={titles.length}
         opponents={opponentsOf(player, profile.playerId)}
@@ -89,34 +92,37 @@ function useList() {
   return (items: readonly string[]) => format.format(items);
 }
 
-/** Une carrière en une phrase ; null sans aucun événement : la page ne dit pas zéro. */
+/** Une carrière en une phrase ; null sans rien à compter : la page ne dit pas zéro. */
 function useCareerStory() {
   const { t } = useI18n();
   const plural = usePluralForm();
   const listOf = useList();
   const dateOf = useFullDate();
   return ({
-    night,
+    singleDate,
     mates,
-    events,
+    games,
+    editionCount,
     ratings,
     titles,
   }: {
-    /** La date de sa seule soirée. */
-    readonly night: string | undefined;
+    /** La date de sa seule édition. */
+    readonly singleDate: string | undefined;
     readonly mates: readonly string[];
-    readonly events: number;
+    readonly games: number;
+    /** Undefined si on ne les connaît pas toutes : la phrase compte alors ses parties. */
+    readonly editionCount: number | undefined;
     /** De sa première saison à la dernière. */
     readonly ratings: readonly string[];
     readonly titles: readonly string[];
   }): string | null => {
-    if (night !== undefined) {
-      const date = dateOf(night);
+    if (singleDate !== undefined) {
+      const date = dateOf(singleDate);
       return mates.length === 0
-        ? t('profile.story.night', { date })
-        : t('profile.story.night.with', { date, names: listOf(mates) });
+        ? t('profile.story.singleEdition', { date })
+        : t('profile.story.singleEdition.with', { date, names: listOf(mates) });
     }
-    if (events === 0) return null;
+    if ((editionCount ?? games) === 0) return null;
     const n = ratings.length;
     const seasons =
       n === 1 || n === 2 || n === 3 || n === 4
@@ -124,7 +130,9 @@ function useCareerStory() {
         : t('profile.story.seasons.more', { n });
     const parts = [
       seasons,
-      t(`season.events.${plural(events)}`, { n: events }),
+      editionCount === undefined
+        ? t(`history.games.${plural(games)}`, { n: games })
+        : t(`season.events.${plural(editionCount)}`, { n: editionCount }),
       ...(titles.length === 0
         ? []
         : [

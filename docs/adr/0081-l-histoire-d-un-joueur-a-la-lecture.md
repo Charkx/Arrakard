@@ -105,4 +105,6 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 >
 > Le titre à côté de la carte est le **chapitre** du joueur (`seasonChapter`, `careerChapter`), calculé
 > lui aussi à la lecture. « Une soirée avec Arrakis » demande un seul événement, hors ligue, et non
-> moins de cinq parties comme la maquette : deux soirées d'une partie n'en font pas une.
+> moins de cinq parties comme la maquette : deux soirées d'une partie n'en font pas une. Si les badges ne
+> se lisent pas, un événement externe peut manquer : la page garde alors « Toute son histoire » et compte
+> les parties au lieu des événements.

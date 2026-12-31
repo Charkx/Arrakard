@@ -71,6 +71,7 @@ const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({
   profile: aProfile(),
   matches: MATCHES,
   seasons: SEASONS,
+  badges: [aBadge({ editionId: 'e-1', kind: 'attendee' })],
   teams: [aTeam('t-PHA', 'PHA', 'Les Phares'), aTeam('t-MAR', 'MAR', 'Marées')],
   story: {
     titles: [SPRING],
@@ -129,7 +130,7 @@ describe('l’histoire d’un joueur, à côté de sa carte', () => {
       '',
       page({
         matches: [aMatch(night), aMatch({ ...night, matchId: 'm-2' })],
-        badges: [],
+        badges: [aBadge({ ...night, editionId: 'e-1', kind: 'attendee' })],
         seasons: SEASONS.slice(0, 1),
         story: {
           titles: [],
@@ -142,11 +143,38 @@ describe('l’histoire d’un joueur, à côté de sa carte', () => {
     expect(sentence()).toBe('C’était le 14 novembre 2025, aux côtés de Grappin et Misaine.');
   });
 
-  it('ne dit pas « une soirée » quand ses badges ne se lisent pas : il en manque peut-être', async () => {
-    const matches = [aMatch({ editionType: 'inhouse', team: 'Zaun' })];
-    await open('', page({ matches, seasons: SEASONS.slice(0, 1), badges: undefined }));
+  it.each([
+    ['ne se lisent pas', undefined],
+    ['restent à calculer', []],
+  ])(
+    'compte ses parties quand ses badges %s : un événement externe peut manquer',
+    async (_case, badges) => {
+      const matches = [aMatch({ editionType: 'inhouse', team: 'Zaun' })];
+      await open('', page({ matches, seasons: SEASONS.slice(0, 1), badges, story: undefined }));
 
-    expect(chapter('Toute son histoire')).toBeDefined();
+      expect(chapter('Toute son histoire')).toBeDefined();
+      expect(sentence()).toBe('Une saison, 1 partie.');
+    },
+  );
+
+  it('ne dit pas « les débuts » d’une saison qu’un match hors saison a précédée', async () => {
+    const before = aMatch({
+      matchId: 'm-9',
+      editionId: 'e-9',
+      editionDate: '2025-01-02',
+      seasonId: null,
+    });
+    await open('?season=s-1', page({ matches: [before, ...MATCHES], story: undefined }));
+
+    expect(chapter('Une saison de plus')).toBeDefined();
+  });
+
+  it('nomme l’équipe d’un soir en face, même homonyme d’une équipe permanente (ADR 0068)', async () => {
+    const matches = [aMatch({ editionType: 'inhouse', team: 'Zaun' })];
+    const lineups = [aLine('m-1', 'A', 'p-lanterne', 'Zaun'), aLine('m-1', 'B', 'Récif', 'MAR')];
+    await open('', page({ matches, story: { titles: [], lineups } }));
+
+    expect(tiles()[1]?.[2]).toBe('contre MAR, Ligue D1 #2');
   });
 
   it('compte aussi un événement externe, que disent ses badges', async () => {
@@ -204,7 +232,7 @@ describe('l’histoire d’un joueur, à côté de sa carte', () => {
   });
 
   it('ne dit ni zéro ni phrase fausse sans aucun match lu', async () => {
-    await open('', page({ matches: [], story: undefined }));
+    await open('', page({ matches: [], badges: [], story: undefined }));
 
     expect(chapter('Toute son histoire')).toBeDefined();
     expect(sentence()).toBeUndefined();
