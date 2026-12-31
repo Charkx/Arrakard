@@ -1,6 +1,10 @@
 import {
+  permanentTeam,
   seasonTeam,
+  seasonTeammates,
   type BadgeKind,
+  type EditionType,
+  type LineupLine,
   type RatingBreakdown,
   type RecentForm,
   type Role,
@@ -70,6 +74,38 @@ export interface PlayerSeason {
   readonly seasonId: string;
   readonly name: string;
   readonly rating: SeasonRatingView;
+  /** Absent si le classement de cette saison n'a pas pu être lu. */
+  readonly ranking?: SeasonRanking | undefined;
+}
+
+/** Ce que la bannière lit du classement d'une saison (vue `leaderboard_view`). */
+export interface SeasonRanking {
+  /** Sa position (glossaire) ; null s'il n'est pas classé. */
+  readonly position: { readonly rank: number; readonly rankedCount: number } | null;
+  /** Le palier de chaque joueur noté ; un joueur archivé n'a plus de page. */
+  readonly players: ReadonlyMap<string, { readonly tier: Tier; readonly archived: boolean }>;
+}
+
+/** Un titre gagné (glossaire), sous le nom de son édition. */
+export interface WonTitle {
+  readonly editionId: string;
+  readonly name: string;
+  /** Null hors saison. */
+  readonly seasonId: string | null;
+  /** L'équipe permanente avec qui il l'a gagné, ou null. */
+  readonly teamTag: string | null;
+}
+
+/** Un des dix joueurs d'un de ses matchs. */
+export interface LineupPlayer extends LineupLine {
+  readonly nickname: string;
+}
+
+/** Ce que disent les matchs de ses éditions (ADR 0081). */
+export interface PlayerStory {
+  /** Du plus récent au premier. */
+  readonly titles: readonly WonTitle[];
+  readonly lineups: readonly LineupPlayer[];
 }
 
 /** Un match du joueur (vue `player_matches_view`). */
@@ -106,6 +142,7 @@ export interface BadgeWinView {
   readonly count: number;
   readonly editionId: string;
   readonly editionName: string;
+  readonly editionType: EditionType;
   /** Date ISO (AAAA-MM-JJ). */
   readonly editionDate: string;
   /** La saison de l'édition ; null hors saison, ou tant que la base en ligne ne la dit pas. */
@@ -125,6 +162,8 @@ export interface PlayerPageData {
   readonly seasons: readonly PlayerSeason[];
   /** Les équipes permanentes : elles nomment la sienne dans une saison passée. */
   readonly teams: readonly TeamWithColor[];
+  /** Absente si ces matchs n'ont pas pu être lus : la page s'en passe. */
+  readonly story?: PlayerStory | undefined;
   /** Absente tant que la base en ligne n'a pas la vue, ou si elle n'a pas pu être lue (ADR 0055). */
   readonly customization?: PlayerCustomization | undefined;
   /**
@@ -157,5 +196,52 @@ export function profileIn(
     teamName: team?.name ?? null,
     teamId: team?.id ?? null,
     teamColor: team?.color ?? null,
+  };
+}
+
+/** Un coéquipier d'une saison (glossaire), tel que la bannière le montre. */
+export interface ShownTeammate {
+  readonly playerId: string;
+  readonly nickname: string;
+  readonly role: Role;
+  /** Null s'il n'a pas de note dans cette saison, ou si le classement n'a pas pu être lu. */
+  readonly tier: Tier | null;
+  /** Faux aussi quand on ne sait pas : son lien pourrait mener à « introuvable » (ADR 0081). */
+  readonly hasProfile: boolean;
+}
+
+/** Les parties que raconte ce profil : celles de sa saison, ou toutes s'il n'a jamais eu de note. */
+export const gamesTold = (
+  matches: readonly PlayedMatch[],
+  { season, seasonId }: PlayerProfile,
+): readonly PlayedMatch[] =>
+  season === null ? matches : matches.filter((match) => match.seasonId === seasonId);
+
+/** Avec qui il a joué dans ce que montre ce profil ; null sans ses matchs. */
+export function teammatesIn(
+  { story, matches, teams }: Pick<PlayerPageData, 'story' | 'matches' | 'teams'>,
+  profile: PlayerProfile,
+  ranking: SeasonRanking | undefined,
+): { readonly playedFor: 'team' | 'anyTeam'; readonly teammates: readonly ShownTeammate[] } | null {
+  if (story === undefined) return null;
+  const { playerId, teamTag } = profile;
+  const games = gamesTold(matches, profile);
+  const played = new Set(games.map(({ matchId }) => matchId));
+  const lines = story.lineups.filter(({ matchId }) => played.has(matchId));
+  const team = teamTag === null ? null : (permanentTeam(teams, teamTag) ?? null);
+  const { playedFor, teammates } = seasonTeammates({ playerId, team, games, lines }, teams);
+  const nicknames = new Map(lines.map((line) => [line.playerId, line.nickname]));
+  return {
+    playedFor,
+    teammates: teammates.map((mate) => {
+      const ranked = ranking?.players.get(mate.playerId);
+      return {
+        playerId: mate.playerId,
+        nickname: nicknames.get(mate.playerId) ?? '',
+        role: mate.role,
+        tier: ranked?.tier ?? null,
+        hasProfile: ranked?.archived === false,
+      };
+    }),
   };
 }

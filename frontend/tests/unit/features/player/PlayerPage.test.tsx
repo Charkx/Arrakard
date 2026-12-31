@@ -97,7 +97,7 @@ describe('le profil d’un joueur', () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
     await screen.findByText('4 V · 1 D');
-    const figures = [...document.querySelectorAll('.ak-key-figure')].map((f) =>
+    const figures = [...document.querySelectorAll('.pp-figures .ak-key-figure')].map((f) =>
       f.textContent.replace(/\s/g, ' '),
     );
     expect(figures).toEqual([
@@ -120,23 +120,24 @@ describe('le profil d’un joueur', () => {
     expect(screen.queryByText(/depuis la dernière édition/)).toBeNull();
   });
 
-  it('montre le palier, l’écu et le nom de l’équipe, et le rôle dominant', async () => {
+  it('montre le palier et le rôle dominant, puis l’écu et le nom de son équipe', async () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
-    expect(document.querySelector('.pp-identity')?.textContent).toBe('OrPHALes Phares· Jungle');
+    expect(document.querySelector('.pp-identity')?.textContent).toBe('OrJungle');
+    expect(document.querySelector('.pp-crew-team')?.textContent).toBe('PHALes PharesSon équipe');
   });
 
   it.each([
-    ['sans équipe', null, null, 'Or· Jungle'],
-    ['dont l’équipe n’a pas de nom', 'PHA', null, 'OrPHA· Jungle'],
+    ['sans équipe', null, null, 'AArrakisSans équipe'],
+    ['dont l’équipe n’a pas de nom', 'PHA', null, 'PHAPHASon équipe'],
   ])('ne laisse pas de trou pour un joueur %s', async (_case, teamTag, teamName, expected) => {
     openSite('/player/p-lanterne', {
       players: { 'p-lanterne': { profile: aProfile({ teamTag, teamName }), matches: [] } },
     });
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
-    expect(document.querySelector('.pp-identity')?.textContent).toBe(expected);
+    expect(document.querySelector('.pp-crew-team')?.textContent).toBe(expected);
   });
 
   it('dit combien de points séparent la note du palier suivant', async () => {
@@ -235,7 +236,8 @@ describe('le profil d’un joueur', () => {
 
     expect(await screen.findByText(/Pas encore de partie cette saison/)).toBeDefined();
     expect(document.querySelector('.pch-frame')).toBeNull();
-    expect(document.querySelector('.pp-identity')?.textContent).toBe('PHALes Phares');
+    expect(document.querySelector('.pp-identity')).toBeNull();
+    expect(document.querySelector('.pp-crew-team')?.textContent).toBe('PHALes PharesSon équipe');
     expect(
       await screen.findByText(
         'Pas encore classé : il faut 5 parties dans la saison pour apparaître au classement.',
@@ -773,7 +775,7 @@ describe('les saisons d’un joueur', () => {
     expect(card('.pch-season')).toBe('Saison 1');
     expect(card('.pch-ovr')).toBe('71');
     expect(card('.pch-team-name')).toBe('Marées');
-    expect(document.querySelector('.pp-identity')?.textContent).toContain('Marées');
+    expect(document.querySelector('.pp-crew-team')?.textContent).toContain('Marées');
   });
 
   it.each([

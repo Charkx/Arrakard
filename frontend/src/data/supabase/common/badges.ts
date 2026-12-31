@@ -37,6 +37,7 @@ const toWin = (row: PlayerBadgeViewRow): BadgeWinView => ({
   count: row.count,
   editionId: row.edition_id,
   editionName: row.edition_name,
+  editionType: row.edition_type,
   editionDate: row.edition_date,
   seasonId: row.season_id ?? null,
 });

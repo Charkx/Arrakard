@@ -343,6 +343,7 @@ export const aBadge = (overrides: Partial<BadgeWinView> = {}): BadgeWinView => (
   count: 1,
   editionId: 'e-1',
   editionName: 'IH #1',
+  editionType: 'inhouse',
   editionDate: '2026-11-20',
   seasonId: 's-3',
   ...overrides,

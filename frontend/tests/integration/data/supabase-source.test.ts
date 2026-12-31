@@ -292,6 +292,7 @@ describe('lire le profil d’un joueur dans la base locale', () => {
           count,
           editionId,
           editionName: edition?.name,
+          editionType: edition?.type,
           editionDate: edition?.date,
           seasonId: edition?.season_id,
         };

@@ -1,4 +1,5 @@
 import {
+  cardChampions,
   explainRating,
   readLogo,
   tierOf,
@@ -17,7 +18,12 @@ import {
   type StandingRow,
 } from '#src/features/edition/edition.ts';
 import { NO_LOOK } from '#src/features/player/customization.ts';
-import type { BadgeWinView, PlayerProfile } from '#src/features/player/player.ts';
+import type {
+  BadgeWinView,
+  PlayedMatch,
+  PlayerProfile,
+  SeasonRanking,
+} from '#src/features/player/player.ts';
 import type { EditionForm } from '#src/features/admin/edition-form.ts';
 import { anEditionMatch } from '#support/edition-matches.ts';
 import {
@@ -29,7 +35,9 @@ import {
   aListedEdition,
   aMatch,
   anEntry,
+  aPlayerPage,
   aProfile,
+  type PlayerPageDraft,
   aCommentatorSheet,
   aSearchableEdition,
   aGalleryPlayer,
@@ -52,7 +60,7 @@ import type { CardDetails } from '#src/shared/components/PlayerCard.tsx';
 import type { HomeData } from '#src/features/home/home.ts';
 import type { ScheduledMatch } from '#src/shared/scheduled-matches.ts';
 import type { RegisteredPlayer } from '#src/shared/registration/registration.ts';
-import { demoGames, demoHistory, ownMatches } from './demo-history.ts';
+import { demoGames, demoHistory, demoMatches, demoStory, ownMatches } from './demo-history.ts';
 
 // Une communauté inventée : aucun pseudo, aucune équipe, aucun résultat réel.
 
@@ -173,7 +181,7 @@ const aPastSeason = (
   };
   return { seasonId, name, rating };
 };
-const SEASON_2 = aPastSeason('s-2', 'Saison 2', { games: 16, wins: 11 }, ['Garen', 'Vi']);
+const SEASON_2 = aPastSeason('s-2', 'Saison 2', { games: 34, wins: 21 }, ['Garen', 'Vi']);
 const SEASON_1 = aPastSeason('s-1', 'Saison 1', { games: 6, wins: 2 }, ['Garen']);
 
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */
@@ -638,6 +646,7 @@ const HARBOUR_NIGHT = {
 const GREAT_LAN = {
   editionId: 'e-lan',
   editionName: 'LAN des Gardiens du Grand Large',
+  editionType: 'external_lan' as const,
   editionDate: '2026-10-17',
 };
 
@@ -1302,13 +1311,6 @@ const SITE = {
       },
       badges: FIRST_NIGHT_BADGES,
     },
-    // Ce que montre un profil entre deux saisons.
-    'p-vigie': {
-      profile: VIGIE,
-      matches: LANTERNE_MATCHES.filter((match) => match.seasonId !== 's-3'),
-      seasons: [SEASON_2],
-      teams: TEAM_COLORS,
-    },
   },
   editions: {
     'e-1': {
@@ -1346,7 +1348,7 @@ const SITE = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: ownMatches('e-finie', FINISHED_LEAGUE_MATCHES),
+      matches: ownMatches('e-finie', FINISHED_LEAGUE_MATCHES, VIGIE_BETWEEN_SEASONS),
       scheduledMatches: [],
       participants: [],
       // Le MVP a été archivé depuis : son nom reste du texte.
@@ -1547,20 +1549,77 @@ const SITE = {
 
 const { editions: EDITIONS } = SITE;
 /** Ses parties d'avant novembre sont de la saison 2. */
+const inTheirSeason = <G extends Pick<PlayedMatch, 'seasonId' | 'editionDate'>>(
+  games: readonly G[],
+) =>
+  games.map((game) =>
+    game.seasonId !== null && game.editionDate < '2026-11-01' ? { ...game, seasonId: 's-2' } : game,
+  );
 const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne').map((series) => ({
   ...series,
-  games: series.games.map((game) =>
-    game.seasonId !== null && game.editionDate < '2026-11-01' ? { ...game, seasonId: 's-2' } : game,
+  games: inTheirSeason(series.games),
+}));
+
+/** Le classement que lit la bannière : celui de la page Classement. */
+const DEMO_RANKING: SeasonRanking = {
+  position: { rank: 3, rankedCount: PLAYERS.length },
+  players: new Map(
+    [...entries, { playerId: 'p-vigie', tier: 'bronze' as const }].map(({ playerId, tier }) => [
+      playerId,
+      { tier, archived: false },
+    ]),
   ),
+};
+/** Une page avec les parties de son historique, ses titres et ses coéquipiers. */
+const withStory = <P extends PlayerPageDraft>(page: P, matches: readonly PlayedMatch[]) => {
+  const { seasons } = aPlayerPage(page);
+  return {
+    ...page,
+    matches,
+    seasons: seasons.map((season) => ({
+      ...season,
+      ranking: season.rating.games < 5 ? { ...DEMO_RANKING, position: null } : DEMO_RANKING,
+    })),
+    story: demoStory(EDITIONS, { teams: TEAM_COLORS, badges: page.badges, matches }),
+  };
+};
+/** Un nom de champion en deux mots, pour les largeurs étroites. */
+const LANTERNE_GAMES = inTheirSeason(demoMatches(EDITIONS, 'p-lanterne')).map((game, i) =>
+  i === 0 ? { ...game, champion: 'Aurelion Sol' } : game,
+);
+/** Une seule saison, déjà finie : sa carte compte les parties de son historique. */
+const VIGIE_GAMES = inTheirSeason(demoMatches(EDITIONS, 'p-vigie'));
+const VIGIE_SEASON = aPastSeason(
+  's-2',
+  'Saison 2',
+  {
+    games: VIGIE_GAMES.length,
+    wins: VIGIE_GAMES.filter(({ result }) => result === 'win').length,
+  },
+  cardChampions(VIGIE_GAMES),
+);
+const VIGIE_HISTORY = demoHistory(EDITIONS, 'p-vigie').map((series) => ({
+  ...series,
+  games: inTheirSeason(series.games),
 }));
 export const DEMO_SITE: SiteData = {
   ...SITE,
+  players: {
+    ...SITE.players,
+    'p-lanterne': withStory(SITE.players['p-lanterne'], LANTERNE_GAMES),
+    'p-apprenti': withStory(SITE.players['p-apprenti'], demoMatches(EDITIONS, 'p-apprenti')),
+    // Ce que montre un profil entre deux saisons.
+    'p-vigie': withStory(
+      { profile: VIGIE, matches: [], seasons: [VIGIE_SEASON], teams: TEAM_COLORS },
+      VIGIE_GAMES,
+    ),
+  },
   histories: {
     'p-lanterne': LANTERNE_HISTORY,
     'p-fanal': LANTERNE_HISTORY,
     'p-mousse': LANTERNE_HISTORY,
     'p-apprenti': demoHistory(EDITIONS, 'p-apprenti'),
-    'p-vigie': demoHistory(EDITIONS, 'p-vigie'),
+    'p-vigie': VIGIE_HISTORY,
   },
   historyGames: demoGames(EDITIONS),
 };

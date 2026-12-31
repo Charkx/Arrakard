@@ -2001,14 +2001,16 @@ for (const [name, address, account] of [
   ['sa-carte', '/player/p-fanal', 'fanal'],
   ['pseudo-long-sans-equipe', '/player/p-apprenti', undefined],
 ] as const) {
-  test(`en 390 px, la carte d’un profil se voit en entier sans défiler (${name})`, async ({
+  test(`en 390 px, la bannière d’un profil se voit en entier, puis le haut de sa carte (${name})`, async ({
     page,
     baseURL,
   }) => {
     await openAt(page, baseURL, 390, address, account);
 
     await page.screenshot({ path: `screens/mobile/premier-ecran-profil-${name}.png` });
-    await expectAboveBottomBar(page, '.pp-card > *');
+    // La maquette met la bannière avant la carte : on doit voir qu'une carte suit.
+    await expectAboveBottomBar(page, '.pp-banner');
+    await expectAboveBottomBar(page, '.pch-nameplate');
   });
 }
 
@@ -2026,23 +2028,101 @@ for (const [name, address, blocks] of [
   });
 }
 
-test('en 390 px, la carte d’un profil ne saute pas quand il finit de charger', async ({
+for (const [name, address] of [
+  ['plusieurs saisons', '/player/p-lanterne'],
+  ['une seule saison', '/player/p-fanal'],
+] as const) {
+  test(`en 1320 px, la carte d’un profil ne saute pas quand il finit de charger (${name})`, async ({
+    page,
+    baseURL,
+  }) => {
+    const cardTop = async () => {
+      const card = await page.locator('.pp-card').boundingBox();
+      if (card === null) throw new Error('La place de la carte manque.');
+      return card.y;
+    };
+    await openAt(page, baseURL, 1320, address);
+    const ready = await cardTop();
+
+    await page.goto(`${demoUrl(address)}&data=attente`);
+    await expect(page.locator('.ak-loading')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(1);
+  });
+}
+
+/** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
+for (const width of [1320, 390, 320]) {
+  for (const [name, address] of [
+    ['avec équipe', '/player/p-lanterne?season=s-2'],
+    ['sans équipe', '/player/p-apprenti'],
+    ['d’une seule saison', '/player/p-vigie'],
+  ] as const) {
+    test(`en ${String(width)} px, la bannière d’un joueur ${name} se lit sur une illustration blanche`, async ({
+      page,
+      baseURL,
+    }) => {
+      const white = NEUTRAL_IMAGE.replace('#556', '#fff');
+      await openAt(page, baseURL, width, address, undefined, white);
+      await page.waitForLoadState('networkidle');
+      await page.locator('.pp-banner').evaluate((banner: HTMLElement) => {
+        banner.style.setProperty('--banner-color', '#fff');
+      });
+
+      const problems = await accessibilityProblems(page);
+
+      expect(problems.filter((problem) => problem.startsWith('Contraste'))).toEqual([]);
+    });
+  }
+}
+
+for (const width of [430, 390, 360, 320]) {
+  test(`en ${String(width)} px, le rang passé à la ligne n’a pas de trait devant lui`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-lanterne?season=s-2');
+
+    // Un filet se voit si son élément commence après le bord coupé de la ligne.
+    const shownRules = await page.locator('.pp-identity').evaluate((line) => {
+      const cut = line.getBoundingClientRect().left + 2;
+      const items = [...line.children].map((item) => ({
+        top: item.getBoundingClientRect().top,
+        left: item.getBoundingClientRect().left,
+        border: parseFloat(getComputedStyle(item).borderLeftWidth),
+      }));
+      return items.map(({ top, left, border }, i) => {
+        const isFirstOfLine = i === 0 || top > (items[i - 1]?.top ?? 0) + 10;
+        return isFirstOfLine && border > 0 && left + border > cut;
+      });
+    });
+    expect(shownRules).toEqual([false, false, false]);
+  });
+}
+
+test('en 1320 px, les titres d’un joueur d’une seule saison se rangent à gauche', async ({
   page,
   baseURL,
 }) => {
-  const cardTop = async () => {
-    const card = await page.locator('.pp-card').boundingBox();
-    if (card === null) throw new Error('La place de la carte manque.');
-    return card.y;
-  };
+  await openAt(page, baseURL, 1320, '/player/p-vigie');
+
+  const titles = await page.locator('.pp-titles').boundingBox();
+  const avatar = await page.locator('.pp-banner-main > .ak-avatar').boundingBox();
+  if (titles === null || avatar === null) throw new Error('Les titres ou l’avatar manquent.');
+  expect(Math.abs(titles.x - avatar.x)).toBeLessThanOrEqual(1);
+});
+
+test('en 390 px, aucune carte vide ne s’affiche pendant la lecture : elle descendrait ensuite', async ({
+  page,
+  baseURL,
+}) => {
   await openAt(page, baseURL, 390, '/player/p-lanterne');
-  const ready = await cardTop();
 
   await page.goto(`${demoUrl('/player/p-lanterne')}&data=attente`);
-  await expect(page.locator('.ak-loading')).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
 
-  expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(30);
+  await expect(page.locator('.pp-banner')).toBeVisible();
+  await expect(page.locator('.pp-card')).toBeHidden();
 });
 
 test('en 390 px, le panneau « Personnaliser » s’ouvre juste sous son bouton', async ({

@@ -192,6 +192,10 @@ JavaScript initial (< 250 kB). _Reco :_ spike P48 ; par défaut, une vignette
 profil montre les chiffres, puis la carte, sous le premier écran. Le ticket demande la carte
 entière sans défiler : elle passe avant les chiffres sous 860 px. Sur l'accueil, la carte du
 premier est plus petite que sur la maquette, pour laisser voir le début du récap.
+_Complément du 2026-12-30 (#290) :_ la nouvelle maquette du profil ouvre sur une bannière. Sur
+téléphone, elle passe donc avant la carte, dont seul le haut se voit sans défiler ; la carte reste
+avant les chiffres. Pendant une montée de palier (E25), la bannière se réduit à l'identité et aux
+saisons, pour que la carte et son message tiennent toujours à l'écran.
 
 **E24 — Filtres repliés et album en haut** (tranché par #231, le 2026-12-26). La maquette mobile de
 la page Joueurs montre le rôle, le palier et le tri dépliés, qui repoussent le premier joueur. Le

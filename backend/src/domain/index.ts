@@ -30,7 +30,7 @@ export type {
   LeaderboardSort,
 } from './leaderboard/leaderboard.ts';
 export { groupByLastSeason } from './leaderboard/last-season.ts';
-export { leaderboardPosition } from './leaderboard/position.ts';
+export { seasonPosition } from './leaderboard/position.ts';
 export type { LeaderboardPosition } from './leaderboard/position.ts';
 export {
   computeEventStandings,
