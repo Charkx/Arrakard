@@ -47,6 +47,21 @@ describe('les moments forts d’un joueur', () => {
     expect(found[0]).toEqual({ kind: 'lastTitle', title: TITLE });
   });
 
+  it('retiennent sa plus belle partie avant ses autres records, une défaite comptant moitié moins', () => {
+    const [lost, won, killer] = games(3, plain);
+    const played = [
+      { ...aGame(lost), result: 'loss' as const, kills: 10, deaths: 1, assists: 8 },
+      { ...aGame(won), kills: 4, deaths: 1, assists: 6 },
+      { ...aGame(killer), kills: 15, deaths: 9 },
+    ];
+
+    expect(summary({ games: played, allGames: [BEFORE, ...played] })).toEqual([
+      ['bestGame', 2],
+      ['mostKills', 3],
+      ['mostAssists', 1],
+    ]);
+  });
+
   it('retiennent le plus de kills, le plus d’assists et la partie la plus longue', () => {
     const [first, ...others] = games(6, plain);
     const played = [
@@ -55,11 +70,13 @@ describe('les moments forts d’un joueur', () => {
         ...game,
         kills: [0, 12, 3, 0, 0][i] ?? 0,
         assists: [0, 0, 7, 8, 0][i] ?? 0,
+        deaths: [1, 9, 1, 9, 1][i] ?? 1,
         durationSeconds: [0, 900, 0, 0, 2400][i] ?? 0,
       })),
     ];
 
     expect(summary({ games: played.slice(1), allGames: played })).toEqual([
+      ['bestGame', 4],
       ['mostKills', 3],
       ['mostAssists', 5],
       ['longestGame', 6],
@@ -69,7 +86,7 @@ describe('les moments forts d’un joueur', () => {
   it('ne montrent un match qu’une fois', () => {
     const played = games(1, { ...plain, kills: 12, assists: 15 });
 
-    expect(summary({ games: played, allGames: [BEFORE, ...played] })).toEqual([['mostKills', 1]]);
+    expect(summary({ games: played, allGames: [BEFORE, ...played] })).toEqual([['bestGame', 1]]);
   });
 
   it('passent un record déjà montré par son match, sans présenter le deuxième comme le premier', () => {
@@ -87,7 +104,10 @@ describe('les moments forts d’un joueur', () => {
   it('laissent le record au premier match à égalité', () => {
     const played = games(3, { ...plain, kills: 8 }).toReversed();
 
-    expect(summary({ games: played, allGames: [BEFORE, ...played] })).toEqual([['mostKills', 1]]);
+    expect(summary({ games: played, allGames: [BEFORE, ...played] })).toEqual([
+      ['bestGame', 1],
+      ['mostKills', 2],
+    ]);
   });
 
   it('laissent le premier match porter aussi un record sous cinq parties, pas au-delà', () => {
@@ -96,7 +116,7 @@ describe('les moments forts d’un joueur', () => {
 
     expect(summary({ games: played(4) })).toEqual([
       ['firstGame', 1],
-      ['mostKills', 1],
+      ['bestGame', 1],
     ]);
     expect(summary({ games: played(5) })).toEqual([['firstGame', 1]]);
   });
@@ -118,7 +138,7 @@ describe('les moments forts d’un joueur', () => {
     expect(summary({ games: played, titles: [TITLE] })).toEqual([
       ['lastTitle'],
       ['firstGame', 1],
-      ['mostKills', 6],
+      ['bestGame', 6],
       ['mostAssists', 2],
     ]);
   });

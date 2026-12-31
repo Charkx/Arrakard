@@ -64,7 +64,7 @@ export function highlights<P extends HighlightLine, G extends HighlightGame<P>>(
 }
 
 /** Une belle partie : son KDA, qui compte moitié moins dans une défaite. */
-const gameScore = (performance: ResultLine): number =>
+export const gameScore = (performance: ResultLine): number =>
   computeTotals([performance]).kda * (performance.result === 'win' ? 1 : 0.5);
 
 /** Tous ceux qui ont le meilleur score ; personne si ce score est nul. */

@@ -98,3 +98,11 @@ fonction. La note, le palier et les badges restent des projections : cette page 
   ([ADR 0074](0074-les-series-en-bo1-bo3-et-bo5.md)).
 - « La plus belle partie » manque encore aux moments : sa règle arrive avec les exploits d'une édition
   (#292), et la page la reprendra au lieu de la réécrire.
+
+> **Complément du 2026-12-31** (#290) : « La plus belle partie » est maintenant un moment. Elle passe
+> après le titre et le tout premier match, avant les autres records. Sa règle est celle des exploits
+> d'une édition (`gameScore`) : le meilleur KDA, compté moitié moins dans une défaite.
+>
+> Le titre à côté de la carte est le **chapitre** du joueur (`seasonChapter`, `careerChapter`), calculé
+> lui aussi à la lecture. « Une soirée avec Arrakis » demande un seul événement, hors ligue, et non
+> moins de cinq parties comme la maquette : deux soirées d'une partie n'en font pas une.
