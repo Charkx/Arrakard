@@ -1,4 +1,3 @@
-import { playerAverages } from '@arrakis/backend/domain';
 import { useId } from 'react';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
@@ -6,7 +5,7 @@ import { Deck } from './Deck.tsx';
 import { PlayedChampions } from './PlayedChampions.tsx';
 import {
   GAMES_FOR_WINRATE,
-  isShortCareer,
+  shownAverages,
   toldIn,
   type PlayerPageData,
   type PlayerProfile,
@@ -32,8 +31,8 @@ export function PlaySection({
   const { seasons } = player;
   const { playerId, nickname, season, seasonId, seasonName } = profile;
   const { games } = toldIn(player, selected);
-  const averages = playerAverages(games);
-  if (averages === null || isShortCareer(player)) return null;
+  const averages = shownAverages(player, selected);
+  if (averages === null) return null;
   // Celle d'avant dans sa liste à lui : il a pu manquer une saison.
   const previous = (selected && seasons[seasons.indexOf(selected) + 1]) ?? null;
   const spansSeasons = selected === null && seasons.length > 1;
@@ -41,7 +40,7 @@ export function PlaySection({
   const title = t('play.title');
 
   return (
-    <section className="pp-play" aria-labelledby={titleId}>
+    <section id="play" className="pp-play ak-jump-target" aria-labelledby={titleId}>
       <SectionTitle>
         <span id={titleId}>{title}</span>
       </SectionTitle>

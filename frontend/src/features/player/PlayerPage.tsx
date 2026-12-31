@@ -20,6 +20,7 @@ import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { Jumps } from '../../shared/layout/Jumps.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { dpmUrl, NO_LOOK, opggUrl } from './customization.ts';
@@ -30,6 +31,7 @@ import {
   type PlayerProfile,
   playerUrl,
   profileIn,
+  shownAverages,
   teamOf,
 } from './player.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
@@ -181,6 +183,10 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
     />
   );
 
+  const hasTiles = selected === null && seasons.length > 1;
+  // Pendant une montée de palier, la carte et son message prennent toute la hauteur d'un téléphone.
+  const isBrief = rise !== null || isClosed;
+
   return (
     <>
       <Banner
@@ -189,7 +195,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         selected={selected}
         isCurrent={isCurrent}
         ranking={shownSeason?.ranking}
-        isBrief={rise !== null || isClosed}
+        isBrief={isBrief}
       >
         <div className="pp-actions">
           <div className={customizable ? 'pp-buttons pp-buttons--own' : 'pp-buttons'}>
@@ -216,6 +222,21 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           )}
         </div>
       </Banner>
+
+      {!isBrief && (
+        <Jumps
+          className="pp-jumps"
+          parts={[
+            ...(hasTiles ? [{ id: 'seasons', label: t('nav.seasons') }] : []),
+            { id: 'rating', label: t('profile.jump.rating') },
+            ...(shownAverages(player, selected)
+              ? [{ id: 'play', label: t('profile.jump.play') }]
+              : []),
+            { id: 'trophies', label: t('trophies.short') },
+            { id: 'history', label: t('history.title') },
+          ]}
+        />
+      )}
 
       {/* Sans carte, son histoire prend toute la largeur. */}
       {!season && hasTakenPart(player) && story}
@@ -265,9 +286,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         />
       )}
 
-      {selected === null && seasons.length > 1 && (
-        <SeasonTiles player={player} customization={saved} />
-      )}
+      {hasTiles && <SeasonTiles player={player} customization={saved} />}
 
       <RatingSection player={player} profile={profile} selected={selected} isCurrent={isCurrent} />
 

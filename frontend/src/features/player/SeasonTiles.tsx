@@ -27,7 +27,7 @@ export function SeasonTiles({
   const { t } = useI18n();
   const titleId = useId();
   return (
-    <section className="pp-seasons-played" aria-labelledby={titleId}>
+    <section id="seasons" className="pp-seasons-played ak-jump-target" aria-labelledby={titleId}>
       <SectionTitle>
         <span id={titleId}>{t('profile.seasons')}</span>
       </SectionTitle>

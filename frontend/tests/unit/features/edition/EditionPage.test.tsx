@@ -835,7 +835,7 @@ describe('le statut d’une édition (ADR 0013)', () => {
     openEdition({ date: '2026-03-01' });
 
     await screen.findByText('À venir');
-    expect(document.querySelector('.ev-section, .ak-block')).toBeNull();
+    expect(document.querySelector('.ak-jump-target, .ak-block')).toBeNull();
     expect(screen.queryByText(/Aucun match/)).toBeNull();
     expect(figures()).toEqual([]);
   });

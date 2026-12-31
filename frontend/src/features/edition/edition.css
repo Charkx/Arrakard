@@ -402,13 +402,9 @@
   text-decoration: underline;
 }
 
-/* ── La barre du téléphone ── elle suit le défilement, sous celle du site. */
+/* La moitié de l'écart entre les blocs, de chaque côté. */
 .ev-jumps {
-  display: none;
-}
-
-.ev-section:focus {
-  outline: none;
+  margin-block: -20px;
 }
 
 .ev-hint {
@@ -418,35 +414,6 @@
 }
 
 @media (max-width: 1000px) {
-  .ev-jumps {
-    position: sticky;
-    top: var(--navbar-height);
-    z-index: 20;
-    display: flex;
-    gap: var(--space-1);
-    margin-block: -20px;
-    overflow-x: auto;
-    background: var(--surface-page);
-    box-shadow: 0 1px 0 var(--line);
-    scrollbar-width: none;
-  }
-
-  .ev-jumps button {
-    flex: none;
-    min-height: 46px;
-    padding: 0 var(--space-3);
-    border: 0;
-    background: none;
-    font: 500 15px / 20px var(--font-sans);
-    color: var(--ink-2);
-    cursor: pointer;
-  }
-
-  .ev-jumps button:focus-visible {
-    outline-offset: -2px;
-  }
-
-  .ev-section,
   .ev-match {
     scroll-margin-top: 56px;
   }

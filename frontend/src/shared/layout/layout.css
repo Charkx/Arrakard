@@ -392,3 +392,52 @@
   width: fit-content;
   margin: var(--space-4) auto 0;
 }
+
+/* ── Barre des parties ── sur petit écran, elle suit le défilement sous la barre du site. */
+.ak-jumps {
+  display: none;
+}
+
+.ak-jump-target:focus {
+  outline: none;
+}
+
+@media (max-width: 1000px) {
+  .ak-jumps {
+    position: sticky;
+    top: var(--navbar-height);
+    z-index: 20;
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    background: var(--surface-page);
+    box-shadow: 0 1px 0 var(--line);
+    scrollbar-width: none;
+  }
+
+  .ak-jumps button {
+    flex: none;
+    min-height: 46px;
+    padding: 0 var(--space-3);
+    border: 0;
+    background: none;
+    font: 500 15px / 20px var(--font-sans);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .ak-jumps button[aria-current] {
+    box-shadow: inset 0 -2px 0 var(--accent);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .ak-jumps button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* `scroll-padding` compte déjà la barre du site : reste celle-ci. */
+  .ak-jump-target {
+    scroll-margin-top: 56px;
+  }
+}

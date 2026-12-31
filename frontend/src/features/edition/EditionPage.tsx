@@ -16,13 +16,13 @@ import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { useRegistrations } from '../../data/use-registration.ts';
 import { useEveryMinute } from '../../shared/edition-start.ts';
-import { focusArea } from '../../shared/focus.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { profileCheck } from '../../shared/identity/profile-check.ts';
 import { permanentTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Fold } from '../../shared/layout/Fold.tsx';
+import { Jumps } from '../../shared/layout/Jumps.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { Highlights } from '../../shared/highlights/Highlights.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
@@ -288,7 +288,10 @@ function Results({
 
   return (
     <>
-      <Jumps sections={[...sections, history]} />
+      <Jumps
+        className="ev-jumps"
+        parts={[...sections, history].filter(({ content }) => Boolean(content))}
+      />
       {isOngoingLeague && (
         <Pair>
           {leagueStandings}
@@ -326,7 +329,7 @@ interface PageSection {
 function Section({ id, title, action, content }: PageSection) {
   if (!content) return null;
   return (
-    <section id={id} className="ev-section" aria-label={title}>
+    <section id={id} className="ak-jump-target" aria-label={title}>
       <SectionTitle action={action}>{title}</SectionTitle>
       {content}
     </section>
@@ -336,30 +339,6 @@ function Section({ id, title, action, content }: PageSection) {
 /** Deux boîtes côte à côte ; une seule prend toute la largeur. */
 function Pair({ children }: { readonly children: readonly ReactNode[] }) {
   return children.some(Boolean) && <div className="ev-pair">{children}</div>;
-}
-
-/** Sur un petit écran, une barre qui suit le défilement et mène aux parties de la page. */
-function Jumps({ sections }: { readonly sections: readonly PageSection[] }) {
-  const { t } = useI18n();
-  const shown = sections.filter(({ content }) => Boolean(content));
-  if (shown.length < 3) return null;
-  return (
-    <nav className="ev-jumps" aria-label={t('edition.jump')}>
-      {shown.map(({ id, label }) => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => {
-            const section = document.getElementById(id);
-            section?.scrollIntoView();
-            focusArea(section, { preventScroll: true });
-          }}
-        >
-          {label}
-        </button>
-      ))}
-    </nav>
-  );
 }
 
 /** Le classement des joueurs en points, et le barème qui les donne (glossaire), à déplier. */

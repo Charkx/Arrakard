@@ -189,6 +189,11 @@
   text-decoration: none;
 }
 
+/* L'écart entre les blocs est repris une fois : la barre ne coûte que sa hauteur et 8 px. */
+.pp-jumps {
+  margin-block: -20px -28px;
+}
+
 /* ── Sa carte ── et son histoire à côté ; dessous sur téléphone. */
 .pp-header {
   display: grid;
@@ -215,7 +220,7 @@
 }
 
 /* Sans carte, elle suit la bannière, sur toute la largeur. */
-.pp-banner + .pp-story {
+:not(.pp-header) > .pp-story {
   min-height: 0;
   margin-top: var(--space-8);
 }
@@ -1398,7 +1403,7 @@ a.pp-moment:hover {
     margin-top: var(--space-6);
   }
 
-  .pp-banner + .pp-story {
+  :not(.pp-header) > .pp-story {
     margin-top: var(--space-6);
   }
 

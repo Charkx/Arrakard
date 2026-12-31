@@ -45,7 +45,7 @@ export function RatingSection({
   const steps = stepsIn(player.timeline, selected === null ? player.seasons : [selected]);
 
   return (
-    <section className="pp-rating" aria-labelledby={titleId}>
+    <section id="rating" className="pp-rating ak-jump-target" aria-labelledby={titleId}>
       <SectionTitle>
         <span id={titleId}>{title}</span>
       </SectionTitle>
