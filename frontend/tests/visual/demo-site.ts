@@ -187,7 +187,7 @@ const LANTERNE_IN_SEASON_2 = aPastSeason('s-2', 'Saison 2', { games: 34, wins: 2
   'Garen',
   'Vi',
 ]);
-const LANTERNE_IN_SEASON_1 = aPastSeason('s-1', 'Saison 1', { games: 6, wins: 2 }, ['Garen']);
+const LANTERNE_IN_SEASON_1 = aPastSeason('s-1', 'Saison 1', { games: 11, wins: 8 }, ['Garen']);
 
 /** Le parcours d'un joueur qui a débloqué une partie des titres. */
 const aDemoCareer = ({ season }: PlayerProfile): Career => ({
@@ -608,43 +608,31 @@ const SCHEDULED = [
   aDemoScheduled(4, '2027-01-08T21:15:00.000Z', ['PHA', 'MAR']),
 ];
 
-/** La frise de Lanterne : une hausse, une baisse, puis sa carte d'aujourd'hui. */
-const TIMELINE = [
-  aStep({ editionName: 'IH des Phares', games: 1 }),
-  aStep({
-    publicationId: 'pub-2',
-    publishedAt: '2026-11-27T21:00:00.000Z',
-    editionName: 'Ligue des Gardiens du Grand Large',
-    ratingBefore: 72,
-    rating: 84,
-    tier: 'gold',
-    games: 2,
-    editionsPlayed: 2,
-  }),
-  aStep({
-    publicationId: 'pub-3',
-    publishedAt: '2026-12-04T21:00:00.000Z',
-    editionName: 'Ligue des Gardiens du Grand Large',
-    ratingBefore: 84,
-    rating: 77,
-    games: 4,
-    editionsPlayed: 2,
-  }),
-  aStep({
-    publicationId: 'pub-4',
-    publishedAt: '2026-12-11T21:00:00.000Z',
-    editionName: 'Ligue des Gardiens du Grand Large',
-    ratingBefore: 77,
-    rating: 80,
-    impact: 93,
-    consistency: 68,
-    clutch: 80,
-    tier: 'gold',
-    games: 5,
-    editionsPlayed: 2,
-    topChampions: ['Ornn', 'Gnar', 'Garen'],
-  }),
-];
+/** La frise de Lanterne, de saison en saison : des hausses, des baisses, puis sa note d'aujourd'hui. */
+const TIMELINE = (
+  [
+    ['s-1', 'Soirée amicale du grand large', '2026-08-14', 72],
+    ['s-1', 'Ligue des Récifs', '2026-09-05', 77],
+    ['s-1', 'Ligue des Brumes', '2026-09-12', LANTERNE_IN_SEASON_1.rating.rating],
+    ['s-2', 'Ligue des Phares', '2026-10-03', 71],
+    ['s-2', 'Ligue d’automne', '2026-10-04', LANTERNE_IN_SEASON_2.rating.rating],
+    ['s-3', 'IH des Phares', '2026-11-20', 72],
+    ['s-3', 'Ligue des Gardiens du Grand Large', '2026-11-27', 84],
+    ['s-3', 'Ligue des Gardiens du Grand Large', '2026-12-04', 77],
+    ['s-3', 'Ligue des Gardiens du Grand Large', '2026-12-11', 80],
+  ] as const
+).map(([seasonId, editionName, date, rating], i, steps) => {
+  const before = steps[i - 1];
+  return aStep({
+    seasonId,
+    publicationId: `pub-${String(i + 1)}`,
+    publishedAt: `${date}T21:00:00.000Z`,
+    editionName,
+    ratingBefore: before?.[0] === seasonId ? before[3] : null,
+    rating,
+    tier: tierOf(rating),
+  });
+});
 
 const HARBOUR_NIGHT = {
   editionId: 'e-1',
@@ -1593,16 +1581,21 @@ export const DEMO_SEASONS: Readonly<Record<string, SeasonPageData>> = {
 };
 
 const { editions: EDITIONS } = SITE;
-/** Ses parties d'avant novembre sont de la saison 2. */
+/** Ses parties d'avant novembre sont de la saison 2 ; celles d'avant `secondFrom`, de la première. */
 const inTheirSeason = <G extends Pick<PlayedMatch, 'seasonId' | 'editionDate'>>(
   games: readonly G[],
+  secondFrom = '2026-01-01',
 ) =>
   games.map((game) =>
-    game.seasonId !== null && game.editionDate < '2026-11-01' ? { ...game, seasonId: 's-2' } : game,
+    game.seasonId !== null && game.editionDate < '2026-11-01'
+      ? { ...game, seasonId: game.editionDate < secondFrom ? 's-1' : 's-2' }
+      : game,
   );
+/** Lanterne a joué onze parties en saison 1 : assez pour un record. */
+const SECOND_SEASON_OF_LANTERNE = '2026-10-01';
 const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne').map((series) => ({
   ...series,
-  games: inTheirSeason(series.games),
+  games: inTheirSeason(series.games, SECOND_SEASON_OF_LANTERNE),
 }));
 
 /** Le classement que lit la bannière : celui de la page Saisons. */
@@ -1629,9 +1622,10 @@ const withStory = <P extends PlayerPageDraft>(page: P, matches: readonly PlayedM
   };
 };
 /** Un nom de champion en deux mots, pour les largeurs étroites. */
-const LANTERNE_GAMES = inTheirSeason(demoMatches(EDITIONS, 'p-lanterne')).map((game, i) =>
-  i === 0 ? { ...game, champion: 'Aurelion Sol' } : game,
-);
+const LANTERNE_GAMES = inTheirSeason(
+  demoMatches(EDITIONS, 'p-lanterne'),
+  SECOND_SEASON_OF_LANTERNE,
+).map((game, i) => (i === 0 ? { ...game, champion: 'Aurelion Sol' } : game));
 /** Une seule saison, déjà finie : sa carte compte les parties de son historique. */
 const VIGIE_GAMES = inTheirSeason(demoMatches(EDITIONS, 'p-vigie'));
 const VIGIE_SEASON = aPastSeason(

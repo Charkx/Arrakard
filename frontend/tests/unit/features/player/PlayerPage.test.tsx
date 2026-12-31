@@ -1,9 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { explainRating } from '@arrakis/backend/domain';
 import type { SeasonRatingView } from '#src/features/player/player.ts';
 import { withClipboard } from '#support/clipboard.ts';
-import { announced, forever, retryButton } from '#support/page-states.ts';
 import {
   aBadge,
   aHistoryGame,
@@ -11,8 +9,6 @@ import {
   aMatch,
   anEntry,
   anUpcomingInhouse,
-  aPatchNote,
-  aPlayerPage,
   aProfile,
   aSeasonPage,
   goBack,
@@ -35,17 +31,6 @@ function aSeason(): SeasonRatingView {
   const { season } = aProfile();
   if (!season) throw new Error('La fiche de test a une saison.');
   return season;
-}
-
-/** La fiche de test, avec une note de saison modifiée. */
-const aSeasonProfile = (overrides: Partial<SeasonRatingView>) =>
-  aProfile({ season: { ...aSeason(), ...overrides } });
-
-/** L'explication de la fiche de test, pour un calcul qui donne cette valeur avant le plancher. */
-function calculatedAt(ratingBeforeFloor: number) {
-  const { breakdown } = aSeason();
-  if (!breakdown.steps) throw new Error('La fiche de test a des étapes de calcul.');
-  return { ...breakdown, steps: { ...breakdown.steps, ratingBeforeFloor } };
 }
 
 const lanterne = { profile: aProfile(), matches: [aMatch()] };
@@ -92,25 +77,6 @@ describe('le profil d’un joueur', () => {
     ).toEqual(['Ornn', 'Gnar', 'Garen']);
   });
 
-  it('dit sous Note ce que la dernière édition a changé', async () => {
-    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
-
-    const note = await screen.findByRole('region', { name: 'D’où vient la note' });
-    expect(note.textContent).toContain('+3 depuis la dernière édition');
-  });
-
-  it.each([
-    ['n’a pas bougé', 80],
-    ['est la première de la saison', null],
-  ])('ne parle pas d’évolution quand la note %s', async (_case, previousRating) => {
-    openSite('/player/p-lanterne', {
-      players: { 'p-lanterne': { profile: aSeasonProfile({ previousRating }), matches: [] } },
-    });
-
-    await screen.findByRole('region', { name: 'D’où vient la note' });
-    expect(screen.queryByText(/depuis la dernière édition/)).toBeNull();
-  });
-
   it('montre le palier et le rôle dominant, puis l’écu et le nom de son équipe', async () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
@@ -129,82 +95,6 @@ describe('le profil d’un joueur', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
     expect(document.querySelector('.pp-crew-team')?.textContent).toBe(expected);
-  });
-
-  it('dit combien de points séparent la note du palier suivant', async () => {
-    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
-
-    await screen.findByText('10 points');
-    expect(document.querySelector('.pp-next')?.textContent).toBe(
-      'Encore 10 points pour passer Élite',
-    );
-  });
-
-  it('écrit « 1 point » au singulier', async () => {
-    openSite('/player/p-lanterne', {
-      players: {
-        'p-lanterne': {
-          profile: aSeasonProfile({ rating: 89, breakdown: calculatedAt(89) }),
-          matches: [],
-        },
-      },
-    });
-
-    expect(await screen.findByText('1 point')).toBeDefined();
-  });
-
-  it('sous le plancher, compte depuis la note calculée et dit pourquoi la note ne bouge pas', async () => {
-    // Une explication enregistrée avant ce calcul garde l'ancien écart, compté depuis 60.
-    const stored = { ...calculatedAt(52), nextTier: { tier: 'silver', pointsMissing: 10 } };
-    openSite('/player/p-lanterne', {
-      players: {
-        'p-lanterne': {
-          profile: aSeasonProfile({ rating: 60, tier: 'bronze', breakdown: stored }),
-          matches: [],
-        },
-      },
-    });
-
-    await screen.findByText('18 points');
-    const [distance, floor] = document.querySelectorAll('.pp-next p');
-    expect(distance?.textContent).toBe('Encore 18 points pour passer Argent');
-    expect(floor?.textContent).toBe(
-      'Le calcul donne 52, mais la note affichée ne descend pas sous 60. Elle montera dès que le calcul dépassera 60.',
-    );
-    expect(document.querySelector<HTMLElement>('.pp-next .pp-bar > span')?.style.width).toBe('0%');
-  });
-
-  it('au-dessus du plancher, la barre suit la note et rien ne parle du plancher', async () => {
-    openSite('/player/p-lanterne', {
-      players: {
-        'p-lanterne': {
-          profile: aSeasonProfile({ rating: 65, tier: 'bronze', breakdown: calculatedAt(65) }),
-          matches: [],
-        },
-      },
-    });
-
-    await screen.findByText('5 points');
-    expect(document.querySelectorAll('.pp-next p')).toHaveLength(1);
-    expect(document.querySelector<HTMLElement>('.pp-next .pp-bar > span')?.style.width).toBe('50%');
-  });
-
-  it('n’annonce aucun palier suivant à un joueur Élite', async () => {
-    openSite('/player/p-lanterne', {
-      players: {
-        'p-lanterne': {
-          profile: aSeasonProfile({
-            rating: 93,
-            tier: 'elite',
-            breakdown: calculatedAt(93),
-          }),
-          matches: [],
-        },
-      },
-    });
-
-    await screen.findByRole('region', { name: 'D’où vient la note' });
-    expect(screen.queryByText(/Encore/)).toBeNull();
   });
 
   it('mène à la galerie des joueurs par le fil d’Ariane', async () => {
@@ -229,11 +119,6 @@ describe('le profil d’un joueur', () => {
     expect(document.querySelector('.pch-frame')).toBeNull();
     expect(document.querySelector('.pp-identity')).toBeNull();
     expect(document.querySelector('.pp-crew-team')?.textContent).toBe('PHALes PharesSon équipe');
-    expect(
-      await screen.findByText(
-        'Pas encore classé : il faut 5 parties dans la saison pour apparaître au classement.',
-      ),
-    ).toBeDefined();
   });
 
   it('entre deux saisons, dit qu’aucune saison n’est en cours', async () => {
@@ -327,7 +212,6 @@ describe('le profil d’un joueur', () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
     expect(await screen.findByRole('tab', { name: 'Statistics' })).toBeDefined();
-    expect(screen.getByText(/since the last edition/)).toBeDefined();
   });
 });
 
@@ -387,257 +271,45 @@ describe('partager une fiche', () => {
   });
 });
 
-describe('d’où vient la note', () => {
-  it('dit ce que chaque sous-note apporte, et retrouve la note', async () => {
-    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
-
-    const section = await screen.findByRole('region', { name: 'D’où vient la note' });
-    expect(section.textContent).toContain('+32,55');
-    expect(section.textContent).toContain('+23,80');
-    expect(section.textContent).toContain('+24,00');
-    expect(section.textContent).toContain('Ensemble : 80,35, arrondi à 80.');
-  });
-
-  it('dit de combien la fiabilité a tiré les statistiques d’un joueur qui a peu de parties', async () => {
-    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
-
-    const section = await screen.findByRole('region', { name: 'D’où vient la note' });
-    expect(section.textContent).toContain('KDA 7,9 → 4,6');
-    expect(section.textContent).toContain('ses statistiques comptent pour 33 %');
-    expect(section.textContent).toContain('ses victoires de 80 % à 60 %');
-  });
-
-  it('montre en retrait les règles qui n’ont rien changé', async () => {
-    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
-
-    await screen.findByRole('region', { name: 'D’où vient la note' });
-    const off = [...document.querySelectorAll('.why-rule.off .why-rule-title')].map(
-      (r) => r.textContent,
-    );
-    expect(off).toEqual(['Prestige des éditions', 'Plafond du KDA', 'Plancher à 60']);
-    const titles = [...document.querySelectorAll('.why-rule-title')].map((r) => r.textContent);
-    expect(titles).toEqual([
-      'Comparé aux autres junglers',
-      'Prestige des éditions',
-      'Plafond du KDA',
-      'Peu de parties : prudence',
-      'Plancher à 60',
-    ]);
-  });
-
-  it('existe aussi en anglais', async () => {
-    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
-    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
-
-    const section = await screen.findByRole('region', { name: 'Where the rating comes from' });
-    expect(section.textContent).toContain('Together: 80.35, rounded to 80.');
-    expect(document.querySelector('.pp-next')?.textContent).toBe('10 points to reach Elite');
-  });
-
-  it('dit à un joueur sans partie dans la saison qu’il n’a pas encore de note', async () => {
-    openSite('/player/p-vigie', {
-      players: {
-        'p-vigie': { profile: aProfile({ nickname: 'Vigie', season: null }), matches: [] },
-      },
-    });
-
-    const section = await screen.findByRole('region', { name: 'D’où vient la note' });
-    expect(section.textContent).toContain('Pas encore de partie cette saison');
-    expect(document.querySelectorAll('.why-rule')).toHaveLength(0);
-  });
-
-  it('explique une note remontée au plancher de 60 (joueur F de la spec)', async () => {
-    // 3 parties en JGL, 1 victoire, 17 / 29 / 24 : le calcul donne 56.
-    const breakdown = explainRating(
-      [0, 1, 2].map((i) => ({
-        role: 'JGL' as const,
-        result: i === 0 ? ('win' as const) : ('loss' as const),
-        kills: i === 0 ? 17 : 0,
-        deaths: i === 0 ? 29 : 0,
-        assists: i === 0 ? 24 : 0,
-        weight: 1,
-      })),
-    );
-    openSite('/player/p-f', {
-      players: {
-        'p-f': {
-          profile: aSeasonProfile({ rating: 60, tier: 'bronze', breakdown }),
-          matches: [],
-        },
-      },
-    });
-
-    const section = await screen.findByRole('region', { name: 'D’où vient la note' });
-    expect(section.textContent).toContain('arrondi à 56.');
-    expect(section.textContent).toContain('Le calcul donnait 56. Aucune carte ne descend sous 60.');
-    expect(section.textContent).toMatch(/Note60$/);
-    expect(document.querySelector('.pp-next')?.textContent).toBe(
-      'Encore 14 points pour passer Argent' +
-        'Le calcul donne 56, mais la note affichée ne descend pas sous 60. Elle montera dès que le calcul dépassera 60.',
-    );
-  });
-});
-
-describe('où se situe le joueur', () => {
-  const entries = [
-    anEntry({ playerId: 'p-hauban', nickname: 'Hauban', rating: 91, tier: 'elite' }),
-    anEntry({ playerId: 'p-misaine', nickname: 'Misaine', rating: 86, tier: 'gold' }),
-    anEntry({ playerId: 'p-lanterne', nickname: 'Lanterne', rating: 80, tier: 'gold' }),
-    anEntry({ playerId: 'p-vigie', nickname: 'Vigie', rating: 75 }),
-    anEntry({ playerId: 'p-mousse', nickname: 'Mousse', rating: 85, tier: 'gold', games: 4 }),
-  ];
-  const open = (playerId: string, nickname: string) =>
-    openSite(`/player/${playerId}`, {
-      leaderboard: { seasonName: 'Saison 3', entries, teamColors: [] },
-      players: { [playerId]: { profile: aProfile({ playerId, nickname }), matches: [] } },
-    });
-  const rows = () =>
-    [...document.querySelectorAll('.pp-standing > div')].map((row) => row.textContent);
-
-  it('donne son rang, ses deux voisins et la moyenne de son palier', async () => {
-    open('p-lanterne', 'Lanterne');
-
-    const section = await screen.findByRole('region', { name: 'Où se situe Lanterne' });
-    const above = await within(section).findByRole('link', { name: 'Misaine' });
-    expect(above.getAttribute('href')).toBe('/player/p-misaine');
-    expect(rows()).toEqual([
-      'Rang3 / 4',
-      'Juste au-dessusMisaine· 86',
-      'Juste en dessousVigie· 75',
-      'Moyenne du palier83',
-    ]);
-  });
-
-  it.each([
-    ['premier', 'p-hauban', 'Hauban', ['Rang1 / 4', 'Juste en dessousMisaine· 86']],
-    ['dernier', 'p-vigie', 'Vigie', ['Rang4 / 4', 'Juste au-dessusLanterne· 80']],
-  ])(
-    'au %s du classement, ne montre que le voisin qui existe',
-    async (_case, id, name, expected) => {
-      open(id, name);
-
-      await screen.findByText('Rang');
-      expect(rows().slice(0, -1)).toEqual(expected);
-    },
-  );
-
-  it('dit qu’un joueur sous le minimum de parties n’est pas encore classé', async () => {
-    open('p-mousse', 'Mousse');
-
-    expect(await screen.findByText(/Pas encore classé : il faut 5 parties/)).toBeDefined();
-    expect(rows()).toEqual([]);
-  });
-
-  it('garde le profil quand le classement n’a pas pu être chargé', async () => {
-    openSite('/player/p-lanterne', {
-      leaderboard: 'fails',
-      players: { 'p-lanterne': lanterne },
-    });
-
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Le classement n’a pas pu être chargé',
-    );
-    expect(screen.getByRole('heading', { level: 1, name: 'Lanterne' })).toBeDefined();
-    expect(screen.getByRole('region', { name: 'D’où vient la note' })).toBeDefined();
-  });
-
-  it('« Réessayer » ne relit que le classement', async () => {
-    const loadPlayer = vi.fn(() => Promise.resolve(aPlayerPage(lanterne)));
-    const loadLeaderboard = vi
-      .fn(() => Promise.resolve({ seasonName: 'Saison 3', entries: [], teamColors: [] }))
-      .mockRejectedValueOnce(new Error('Base injoignable'));
-    openSite('/player/p-lanterne', { source: { loadPlayer, loadLeaderboard } });
-
-    fireEvent.click(await retryButton());
-
-    expect(await screen.findByText(/Pas encore classé/)).toBeDefined();
-    expect(loadPlayer).toHaveBeenCalledOnce();
-  });
-
-  it('le profil lu, le classement qui charge ne se redit pas', async () => {
-    openSite('/player/p-lanterne', {
-      players: { 'p-lanterne': lanterne },
-      source: { loadLeaderboard: forever },
-    });
-
-    await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
-
-    expect(announced()).toEqual([]);
-  });
-
-  it('existe aussi en anglais', async () => {
-    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
-    open('p-lanterne', 'Lanterne');
-
-    await screen.findByText('Just above');
-    expect(screen.getByRole('region', { name: 'Where Lanterne stands' })).toBeDefined();
-  });
-});
-
-describe('la formule de la note', () => {
-  const region = () => screen.findByRole('region', { name: 'Où se situe Lanterne' });
-
-  it.each([
-    ['v1.0 sans note de patch', [], 'Formule v1.0 · notes de patch'],
-    ['celle de la dernière note de patch', [aPatchNote()], 'Formule v1.1 · notes de patch'],
-  ])('est nommée sous sa position : %s', async (_case, patchNotes, expected) => {
-    openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne }, patchNotes });
-
-    const link = await within(await region()).findByRole('link', { name: 'notes de patch' });
-
-    expect(link.getAttribute('href')).toBe('/patch-notes');
-    expect(link.closest('p')?.textContent).toBe(expected);
-  });
-
-  it('disparaît sans gêner le profil quand elle ne se lit pas', async () => {
-    openSite('/player/p-lanterne', {
-      players: { 'p-lanterne': lanterne },
-      patchNotes: 'fails',
-    });
-
-    expect(await within(await region()).findByText(/Pas encore classé/)).toBeDefined();
-    expect(screen.queryByText(/Formule v/)).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-});
-
 describe('les onglets du profil', () => {
   const open = (address = '/player/p-lanterne') =>
     openSite(address, { players: { 'p-lanterne': lanterne } });
   const selectedTab = () => screen.getByRole('tab', { selected: true }).textContent;
 
-  it('sont Note, Statistiques et Trophées ; Note s’ouvre en premier', async () => {
+  it('sont Statistiques, ouvert en premier, et Trophées', async () => {
     open();
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Note',
       'Statistiques',
       'Trophées',
     ]);
-    expect(selectedTab()).toBe('Note');
+    expect(selectedTab()).toBe('Statistiques');
   });
 
-  it('vivent dans l’adresse, sauf Note, l’onglet par défaut', async () => {
+  it('vivent dans l’adresse, sauf Statistiques, l’onglet par défaut', async () => {
     open();
 
-    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
-    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=statistics');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Trophées' }));
+    expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne?tab=trophies');
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Note' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Statistiques' }));
     expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne');
   });
 
   it.each([
-    // L'onglet Matchs d'avant : ses parties sont en bas de la page.
-    ['?tab=matches', 'Note'],
-    ['?tab=statistics', 'Statistiques'],
-    ['?tab=inconnu', 'Note'],
+    // Des onglets d'avant : ce qu'ils montraient est maintenant sur la page.
+    ['?tab=note', 'Statistiques'],
+    ['?tab=timeline', 'Statistiques'],
+    ['?tab=matches', 'Statistiques'],
+    ['?tab=trophies', 'Trophées'],
+    ['?tab=inconnu', 'Statistiques'],
   ])('à l’adresse %s, ouvrent %s', async (query, expected) => {
     open(`/player/p-lanterne${query}`);
 
     await screen.findByRole('heading', { level: 1, name: 'Lanterne' });
     expect(selectedTab()).toBe(expected);
+    expect(screen.getByRole('region', { name: 'D’où viennent ses 80 points' })).toBeDefined();
   });
 });
 
@@ -783,22 +455,6 @@ describe('les saisons d’un joueur', () => {
     expect(screen.queryByText(/Pas encore de partie cette saison/)).toBeNull();
   });
 
-  it('une saison close ne parle ni du prochain palier, ni de la dernière édition', async () => {
-    const loadFormulaNumber = vi.fn(() => Promise.resolve(1));
-    openSite('/player/p-lanterne?season=s-1', {
-      players: { 'p-lanterne': page() },
-      source: { loadFormulaNumber },
-    });
-    // La formule arrive après le reste : on attend le classement, puis tout ce qui est en route.
-    await screen.findByText(/Non classé/);
-    await act(() => new Promise((resolve) => setTimeout(resolve)));
-
-    expect(loadFormulaNumber).not.toHaveBeenCalled();
-    expect(screen.queryByText(/pour passer/)).toBeNull();
-    expect(screen.queryByText(/depuis la dernière édition/)).toBeNull();
-    expect(screen.queryByText(/Formule v/)).toBeNull();
-  });
-
   /** La page de Lanterne en saison 1, avec ce classement final. */
   const openRanked = (neighbour: { readonly archived: boolean }) => {
     const loadSeasonPage = vi.fn(() =>
@@ -826,7 +482,7 @@ describe('les saisons d’un joueur', () => {
   it('situent le joueur au classement de cette saison', async () => {
     const loadSeasonPage = openRanked({ archived: false });
 
-    expect(await screen.findByText('2 / 2')).toBeDefined();
+    expect(await screen.findByText('2e sur 2')).toBeDefined();
     expect(loadSeasonPage).toHaveBeenCalledWith('s-1');
   });
 
@@ -840,7 +496,7 @@ describe('les saisons d’un joueur', () => {
   it('comptent un joueur archivé au classement, et le nomment sans lien : il n’a plus de page', async () => {
     openRanked({ archived: true });
 
-    expect(await screen.findByText('2 / 2')).toBeDefined();
+    expect(await screen.findByText('2e sur 2')).toBeDefined();
     expect(screen.getByText('Vigie')).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Vigie' })).toBeNull();
   });

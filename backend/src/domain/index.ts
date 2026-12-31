@@ -294,7 +294,12 @@ export { encounters } from './player-story/encounters.ts';
 export type { Encounter, LineupLine } from './player-story/encounters.ts';
 export { moments } from './player-story/moments.ts';
 export type { Moment, StoryScope } from './player-story/moments.ts';
-export { longestWinStreak, playerRecords } from './player-story/records.ts';
+export {
+  bestRating,
+  longestWinStreak,
+  playerRecords,
+  recordSeason,
+} from './player-story/records.ts';
 export type { PlayerRecords, SeasonBest, RecordSeason } from './player-story/records.ts';
 export { roleAverage } from './player-story/role-average.ts';
 export type { RolePeer, RoleAverage } from './player-story/role-average.ts';

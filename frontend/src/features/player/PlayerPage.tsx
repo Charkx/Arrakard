@@ -1,59 +1,38 @@
-import {
-  isRiotId,
-  nextTierOf,
-  RATING_FORMULA,
-  shownBadges,
-  shownCustomization,
-  type CardBadge,
-  type CardLook,
-  type Career,
-  type NextTier,
-} from '@arrakis/backend/domain';
+import { isRiotId, shownBadges, shownCustomization, type Career } from '@arrakis/backend/domain';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Banner, WaitingBanner } from './Banner.tsx';
-import { Bar } from './Bar.tsx';
 import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
 import { ChapterStory } from './ChapterStory.tsx';
-import { Delta } from './Delta.tsx';
-import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerHistory } from './PlayerHistory.tsx';
-import { PlayerPosition } from './PlayerPosition.tsx';
+import { RatingSection } from './RatingSection.tsx';
 import { SeasonTiles } from './SeasonTiles.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
-import { TimelineTab } from './TimelineTab.tsx';
 import { RisingCard, TierRiseMessage } from './TierRise.tsx';
 import { useTierRise, type Ownership, type SeenTier } from './tier-rise.ts';
 import { TrophiesTab } from './TrophiesTab.tsx';
-import { WhyThisRating } from './WhyThisRating.tsx';
 import { useAccount, useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { Button } from '../../shared/components/Button.tsx';
 import { useCopy } from '../../shared/copy.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
-import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
-import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
-import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { NO_LOOK, opggUrl, type PlayerCustomization } from './customization.ts';
 import {
   type MergedPlayer,
   type PlayedMatch,
   type PlayerPageData,
-  type PlayerProfile,
   type PlayerSeason,
   playerUrl,
   profileIn,
-  type SeasonRatingView,
   teamOf,
 } from './player.ts';
-import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
-import { ratingDelta } from '../../shared/rating-delta.ts';
+import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { ShareButton, ShareResult } from '../../shared/share/Share.tsx';
 import { usePageTitle } from '../../shared/page-title.ts';
 
@@ -323,15 +302,13 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         <SeasonTiles player={player} customization={saved} />
       )}
 
+      <RatingSection player={player} profile={profile} selected={selected} isCurrent={isCurrent} />
+
       <ProfileTabs
-        profile={profile}
-        isCurrent={isCurrent}
+        nickname={nickname}
         season={selected}
         matches={player.matches}
-        timeline={player.timeline?.filter(({ seasonId }) => seasonId === profile.seasonId)}
         wonBadges={wonBadges}
-        look={look}
-        badges={badges}
       />
 
       <PlayerHistory playerId={profile.playerId} season={selected} />
@@ -374,63 +351,41 @@ function MainRiotAccount({ customization }: { readonly customization: PlayerCust
   );
 }
 
-const TABS = ['note', 'timeline', 'statistics', 'trophies'] as const;
+const TABS = ['statistics', 'trophies'] as const;
 
 /** Les onglets du profil. Celui qui est ouvert vit dans l'adresse, comme sur une édition. */
 function ProfileTabs({
-  profile,
-  isCurrent,
+  nickname,
   season,
   matches,
-  timeline,
   wonBadges,
-  look,
-  badges,
 }: {
-  readonly profile: PlayerProfile;
-  /** Sa carte est celle de la saison en cours. */
-  readonly isCurrent: boolean;
+  readonly nickname: string;
   /** La saison choisie ; null : sa carrière. */
   readonly season: PlayerSeason | null;
   readonly matches: readonly PlayedMatch[];
-  readonly timeline: PlayerPageData['timeline'];
   /** Undefined : pas lus, ou pas encore calculés. */
   readonly wonBadges: PlayerPageData['badges'];
-  readonly look: CardLook;
-  /** Ceux que porte sa carte. */
-  readonly badges: readonly CardBadge[] | undefined;
 }) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const { state } = useLocation() as Location<unknown>;
-  // Frise absente, ou vide pour un joueur noté : la base en ligne n'est pas prête (ADR 0056).
-  const hasTimeline = timeline !== undefined && (timeline.length > 0 || profile.season === null);
-  const shown = TABS.filter((id) => id !== 'timeline' || hasTimeline);
-  const selected = shown.find((id) => id === params.get('tab')) ?? 'note';
+  // Un ancien lien vers « Note » ou « Frise » ouvre la page : leur contenu est au-dessus.
+  const selected = TABS.find((id) => id === params.get('tab')) ?? 'statistics';
 
   return (
     <Tabs
-      label={t('profile.tabs', { name: profile.nickname })}
-      tabs={shown.map((id) => ({ id, label: t(`profile.tab.${id}`) }))}
+      label={t('profile.tabs', { name: nickname })}
+      tabs={TABS.map((id) => ({ id, label: t(`profile.tab.${id}`) }))}
       selected={selected}
       onSelect={(id) => {
         // Les filtres et les lignes ouvertes de l'historique restent.
         const next = new URLSearchParams(params);
-        if (id === 'note') next.delete('tab');
+        if (id === 'statistics') next.delete('tab');
         else next.set('tab', id);
         setParams(next, { replace: true, state });
       }}
     >
-      {selected === 'note' && <NoteTab profile={profile} isCurrent={isCurrent} />}
-      {selected === 'timeline' && timeline !== undefined && (
-        <TimelineTab
-          key={profile.seasonId}
-          profile={profile}
-          steps={timeline}
-          look={look}
-          badges={badges}
-        />
-      )}
       {selected === 'statistics' && (
         <StatisticsTab
           isAllTime={season === null}
@@ -439,90 +394,5 @@ function ProfileTabs({
       )}
       {selected === 'trophies' && <TrophiesTab badges={wonBadges} season={season} />}
     </Tabs>
-  );
-}
-
-/** L'onglet Note : d'où elle vient, et où elle situe le joueur. */
-function NoteTab({
-  profile,
-  isCurrent,
-}: {
-  readonly profile: PlayerProfile;
-  readonly isCurrent: boolean;
-}) {
-  const { t } = useI18n();
-  const { nickname, season } = profile;
-  return (
-    <Block>
-      {profile.seasonName === null ? (
-        <p className="pp-message">{t('lb.season.none')}</p>
-      ) : (
-        <div className="pp-columns">
-          <section aria-label={t('why.title')}>
-            <SectionTitle>{t('why.title')}</SectionTitle>
-            {season ? (
-              <>
-                {/* Une saison close n'a plus ni dernière édition, ni palier à atteindre. */}
-                {isCurrent && <RatingProgress season={season} />}
-                <WhyThisRating breakdown={season.breakdown} role={season.role} />
-              </>
-            ) : (
-              <p className="pp-message">{t('profile.noGames')}</p>
-            )}
-          </section>
-          <section aria-label={t('position.title', { name: nickname })}>
-            <SectionTitle>{t('position.title', { name: nickname })}</SectionTitle>
-            <PlayerPosition
-              playerId={profile.playerId}
-              closedSeasonId={isCurrent ? null : profile.seasonId}
-            />
-            {/* La formule du jour n'est pas forcément celle d'une saison close. */}
-            {isCurrent && <FormulaMention />}
-          </section>
-        </div>
-      )}
-    </Block>
-  );
-}
-
-/** Ce que la dernière édition a changé, et le chemin vers le palier suivant. */
-function RatingProgress({ season }: { readonly season: SeasonRatingView }) {
-  const { t } = useI18n();
-  const delta = ratingDelta(season);
-  const nextTier = nextTierOf(season.breakdown);
-  return (
-    <>
-      {delta !== 0 && (
-        <p className="pp-message">
-          <Delta value={delta} /> {t('profile.sinceLastEdition')}
-        </p>
-      )}
-      {nextTier && <TowardsNextTier nextTier={nextTier} />}
-    </>
-  );
-}
-
-function TowardsNextTier({ nextTier }: { readonly nextTier: NextTier }) {
-  const { t } = useI18n();
-  const plural = usePluralForm();
-  // La phrase garde son `{points}` : la valeur s'y glisse en gras.
-  const [before, after] = t('profile.next').split('{points}');
-  const points = t(`profile.next.points.${plural(nextTier.pointsMissing)}`, {
-    n: nextTier.pointsMissing,
-  });
-  return (
-    <div className="pp-next">
-      <p>
-        {before}
-        <strong>{points}</strong>
-        {after} <TierLabel tier={nextTier.tier} />
-      </p>
-      <Bar percent={nextTier.progress * 100} />
-      {nextTier.flooredFrom !== null && (
-        <p className="pp-next-floor">
-          {t('profile.next.floored', { raw: nextTier.flooredFrom, floor: RATING_FORMULA.floor })}
-        </p>
-      )}
-    </div>
   );
 }

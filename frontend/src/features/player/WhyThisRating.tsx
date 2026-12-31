@@ -4,7 +4,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { Bar } from './Bar.tsx';
 
 /**
- * « D'où vient la note » (cas d'usage V10) : l'explication de note calculée
+ * « Voir le calcul » (cas d'usage V10) : l'explication de note calculée
  * par le domaine, mise en phrases. Le navigateur n'enregistre rien : il lit
  * les étapes du calcul, les additionne pour l'affichage et choisit la phrase.
  */

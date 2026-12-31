@@ -1,4 +1,3 @@
-import { tierOf } from '../rating/tier.ts';
 import { rankLeaderboard, type LeaderboardOptions, type LeaderboardPlayer } from './leaderboard.ts';
 
 /** Position au classement (glossaire) : où un joueur classé se situe parmi les autres. */
@@ -10,8 +9,6 @@ export interface LeaderboardPosition {
   readonly aboveId: string | null;
   /** Le joueur juste en dessous ; `null` pour le dernier. */
   readonly belowId: string | null;
-  /** La moyenne, arrondie, des notes des joueurs classés de son palier. */
-  readonly tierAverage: number;
 }
 
 /**
@@ -26,21 +23,13 @@ export function leaderboardPosition(
   const rows = rankLeaderboard(players, options);
   const index = rows.findIndex((row) => row.playerId === playerId);
   const row = rows[index];
-  const player = players.find((p) => p.playerId === playerId);
-  if (!row || !player) return null;
-
-  const ranked = new Set(rows.map((r) => r.playerId));
-  const tier = tierOf(player.rating);
-  const tierRatings = players
-    .filter((p) => ranked.has(p.playerId) && tierOf(p.rating) === tier)
-    .map((p) => p.rating);
+  if (!row) return null;
 
   return {
     rank: row.rank,
     rankedCount: rows.length,
     aboveId: rows[index - 1]?.playerId ?? null,
     belowId: rows[index + 1]?.playerId ?? null,
-    tierAverage: Math.round(tierRatings.reduce((a, b) => a + b, 0) / tierRatings.length),
   };
 }
 

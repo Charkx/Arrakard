@@ -3,7 +3,6 @@ import {
   seasonPosition,
   type LeaderboardPlayer,
 } from '@arrakis/backend/domain';
-import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
@@ -11,6 +10,7 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { PlayerName } from '../../shared/identity/PlayerName.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
+import { FigureRow } from './FigureRow.tsx';
 import { playerPath } from './player.ts';
 
 /** Les joueurs de la saison en cours, ou d'une saison close. */
@@ -29,10 +29,13 @@ const loadRanked = async (
 export function PlayerPosition({
   playerId,
   closedSeasonId,
+  bestRating,
 }: {
   readonly playerId: string;
   /** Null : la saison en cours. */
   readonly closedSeasonId: string | null;
+  /** La plus haute note de sa frise dans la saison ; undefined si elle ne se lit pas. */
+  readonly bestRating: number | undefined;
 }) {
   const { t } = useI18n();
   const loaded = useLoaded(loadRanked, closedSeasonId);
@@ -47,7 +50,12 @@ export function PlayerPosition({
       loading={<EmptyBlock size="small" />}
     >
       {loaded.status === 'ready' && (
-        <Position entries={loaded.data} playerId={playerId} closedSeasonId={closedSeasonId} />
+        <Position
+          entries={loaded.data}
+          playerId={playerId}
+          closedSeasonId={closedSeasonId}
+          bestRating={bestRating}
+        />
       )}
     </LoadArea>
   );
@@ -57,14 +65,16 @@ function Position({
   entries,
   playerId,
   closedSeasonId,
+  bestRating,
 }: {
   readonly entries: readonly LeaderboardPlayer[];
   readonly playerId: string;
   readonly closedSeasonId: string | null;
+  readonly bestRating: number | undefined;
 }) {
   const { t } = useI18n();
 
-  // Le rang, les voisins et la moyenne viennent du domaine ; la page les affiche.
+  // Le rang et les voisins viennent du domaine ; la page les affiche.
   const position = seasonPosition(entries, playerId, { isClosed: closedSeasonId !== null });
   if (position === null) {
     return (
@@ -79,31 +89,27 @@ function Position({
   const above = entries.find((entry) => entry.playerId === position.aboveId);
   const below = entries.find((entry) => entry.playerId === position.belowId);
   return (
-    <dl className="pp-standing">
-      <Row label={t('position.rank')}>
-        {position.rank} / {position.rankedCount}
-      </Row>
+    <dl className="pp-figures">
+      <FigureRow label={t(closedSeasonId === null ? 'position.rank' : 'position.rank.closed')}>
+        {t(position.rank === 1 ? 'profile.season.first' : 'profile.season.rank', {
+          rank: position.rank,
+          n: position.rankedCount,
+        })}
+      </FigureRow>
       {above && (
-        <Row label={t('position.above')}>
+        <FigureRow label={t('position.above')}>
           <Neighbour player={above} closedSeasonId={closedSeasonId} />
-        </Row>
+        </FigureRow>
       )}
       {below && (
-        <Row label={t('position.below')}>
+        <FigureRow label={t('position.below')}>
           <Neighbour player={below} closedSeasonId={closedSeasonId} />
-        </Row>
+        </FigureRow>
       )}
-      <Row label={t('position.tierAverage')}>{position.tierAverage}</Row>
+      {bestRating !== undefined && (
+        <FigureRow label={t('records.bestRating')}>{bestRating}</FigureRow>
+      )}
     </dl>
-  );
-}
-
-function Row({ label, children }: { readonly label: string; readonly children: ReactNode }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </div>
   );
 }
 

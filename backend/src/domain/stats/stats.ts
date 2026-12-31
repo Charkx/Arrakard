@@ -69,6 +69,9 @@ export const exactKda = ({
   assists,
 }: Pick<Totals, 'kills' | 'deaths' | 'assists'>): number => (kills + assists) / Math.max(deaths, 1);
 
+/** Au dixième, comme un KDA s'affiche. */
+export const toTenth = (value: number): number => Math.round(value * 10) / 10;
+
 /**
  * Statistiques affichées d'un joueur. Les performances doivent être fournies
  * dans l'ordre chronologique : la forme récente lit les dernières.
