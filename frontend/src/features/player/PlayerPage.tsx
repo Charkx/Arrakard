@@ -19,6 +19,7 @@ import { Delta } from './Delta.tsx';
 import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerHistory } from './PlayerHistory.tsx';
 import { PlayerPosition } from './PlayerPosition.tsx';
+import { SeasonTiles } from './SeasonTiles.tsx';
 import { StatisticsTab } from './StatisticsTab.tsx';
 import { TimelineTab } from './TimelineTab.tsx';
 import { RisingCard, TierRiseMessage } from './TierRise.tsx';
@@ -316,6 +317,10 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             setDraft(null);
           }}
         />
+      )}
+
+      {selected === null && seasons.length > 1 && (
+        <SeasonTiles player={player} customization={saved} />
       )}
 
       <ProfileTabs

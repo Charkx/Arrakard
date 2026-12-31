@@ -3,9 +3,22 @@ import { useI18n } from '../../shared/i18n/i18n.tsx';
 import type { PlayerSeason } from './player.ts';
 
 /**
- * La carrière, puis chaque saison jouée. Chacune a son adresse : elle garde l'onglet ouvert, mais
- * ni la page ni les filtres de l'historique, qui ne parlent plus des mêmes parties.
+ * L'adresse de la carrière (null) ou d'une saison, sur la page ouverte. Elle garde l'onglet ouvert,
+ * mais ni la page ni les filtres de l'historique, qui ne parlent plus des mêmes parties.
  */
+export function useSeasonSearch(): (seasonId: string | null) => string {
+  const [params] = useSearchParams();
+  const tab = params.get('tab');
+  return (seasonId) => {
+    const search = new URLSearchParams({
+      ...(tab !== null && { tab }),
+      ...(seasonId !== null && { season: seasonId }),
+    });
+    return `?${search.toString()}`;
+  };
+}
+
+/** La carrière, puis chaque saison jouée. */
 export function SeasonLinks({
   seasons,
   selected,
@@ -15,16 +28,7 @@ export function SeasonLinks({
   readonly selected: PlayerSeason | null;
 }) {
   const { t } = useI18n();
-  const [params] = useSearchParams();
-
-  const searchOf = (seasonId: string | null) => {
-    const tab = params.get('tab');
-    const search = new URLSearchParams({
-      ...(tab !== null && { tab }),
-      ...(seasonId !== null && { season: seasonId }),
-    });
-    return `?${search.toString()}`;
-  };
+  const searchOf = useSeasonSearch();
   return (
     <nav className="ak-filters pp-seasons" aria-label={t('nav.seasons')}>
       {[{ seasonId: null, name: t('profile.allTime') }, ...seasons].map(({ seasonId, name }) => (

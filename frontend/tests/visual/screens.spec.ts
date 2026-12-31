@@ -2025,13 +2025,17 @@ for (const [name, address, account] of [
     await page.screenshot({ path: `screens/mobile/premier-ecran-profil-${name}.png` });
     // La maquette met la bannière avant la carte : on doit voir qu'une carte suit.
     await expectAboveBottomBar(page, '.pp-banner');
-    await expectAboveBottomBar(page, '.pch-nameplate');
+    await expectAboveBottomBar(page, '.pp-card .pch-nameplate');
   });
 }
 
 for (const [name, address, blocks] of [
   ['accueil', '/', '.home-next, .home-top3, .home-recap, .home-agenda'],
-  ['profil', '/player/p-lanterne', '.pp-name, .pp-card, .pp-story, .ak-tablist'],
+  [
+    'profil',
+    '/player/p-lanterne',
+    '.pp-name, .pp-card, .pp-story, .pp-seasons-played, .ak-tablist',
+  ],
 ] as const) {
   test(`en 390 px, le clavier et le lecteur d’écran suivent l’ordre affiché (${name})`, async ({
     page,
@@ -2072,6 +2076,24 @@ for (const width of [1320, 390, 320]) {
 
     await expect(page.getByRole('heading', { name: 'Une soirée avec Arrakis' })).toBeVisible();
     expect(await page.locator('.pp-story h2, .pp-moment h3').evaluateAll(brokenTexts)).toEqual([]);
+  });
+
+  test(`en ${String(width)} px, toute la tuile d’une saison mène à cette saison`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-lanterne');
+    const tiles = page.locator('.pp-season');
+    await expect(tiles).toHaveCount(3);
+    // Le lien couvre la carte : Playwright le prendrait pour un obstacle.
+    await tiles.last().locator('.pch-host').click({ force: true });
+
+    const seasons = page.getByRole('navigation', { name: 'Saisons' });
+    await expect(seasons.getByRole('link', { name: 'Saison 3' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(tiles).toHaveCount(0);
   });
 }
 

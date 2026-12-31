@@ -2,8 +2,6 @@ import {
   comparePlayers,
   seasonTeam,
   sharedGames,
-  shownBadges,
-  shownCustomization,
   type ComparedPlayer,
   type PlayerComparison,
   type Role,
@@ -14,6 +12,7 @@ import type { CardDetails } from '../../shared/components/PlayerCard.tsx';
 import type { CardTeam } from '../../shared/identity/team-colors.ts';
 import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
+import { shownCardDetails } from '../../shared/player-cards/shown-card-details.ts';
 
 /** Un joueur tel que le lit sa page. */
 type ReadPlayer = Extract<
@@ -97,20 +96,16 @@ export function lastCard(player: ComparablePlayer): LastCard | null {
     teamTag === null
       ? null
       : { id: teamId, tag: teamTag, name: teamName ?? teamTag, color: teamColor };
-  const badges = wonBadgesOf(player);
   return {
     card: rating,
     team: isCurrent ? currentTeam : seasonTeam({ isActive: false, games }, null, teams),
     season: name,
-    details: {
+    details: shownCardDetails({
+      seasonId,
+      isCurrent,
       champions: rating.topChampions,
-      badges:
-        badges &&
-        shownBadges(badges, seasonId, isCurrent ? customization?.chosenBadges : undefined),
-      // Le titre et le fond d'une ancienne carte ne sont pas gardés (ADR 0081).
-      ...(isCurrent &&
-        customization &&
-        shownCustomization(customization.look, customization.career)),
-    },
+      badges: wonBadgesOf(player),
+      customization,
+    }),
   };
 }

@@ -307,6 +307,88 @@ a.pp-moment:hover {
   color: var(--ink-2);
 }
 
+/* ── Ses saisons ── une tuile par saison, tout entière cliquable. */
+.pp-seasons-played {
+  margin-top: var(--space-12);
+}
+
+.pp-seasons-played ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-season {
+  position: relative;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+
+.pp-season:hover {
+  background-color: var(--surface-raised);
+}
+
+.pp-season .pch-host {
+  display: block;
+  flex: none;
+}
+
+.pp-season > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-season h3 {
+  margin: 0;
+  font: 700 19px / 28px var(--font-sans);
+}
+
+.pp-season h3 a {
+  color: var(--ink);
+}
+
+.pp-season h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.pp-season p {
+  margin: 0;
+  line-height: 24px;
+  color: var(--ink-2);
+}
+
+.pp-season .pp-season-team {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pp-season-team .ak-crest {
+  --crest-size: 24px;
+  flex: none;
+}
+
+.pp-season .pp-season-title {
+  color: var(--tier-gold-text);
+}
+
+.pp-season-title svg {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-1);
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
 .pp-name {
   margin: 0;
   font: 400 clamp(36px, 5vw, 60px) / 0.95 var(--font-display);
@@ -1135,6 +1217,10 @@ a.pp-moment:hover {
   /* La hauteur de quatre moments sous leur phrase. */
   .pp-header--waiting .pp-story .ak-empty-block {
     min-height: 540px;
+  }
+
+  .pp-season .pch-host {
+    zoom: 0.68;
   }
 
   .pp-header {
