@@ -957,6 +957,11 @@ a.pp-moment:hover {
   display: none;
 }
 
+/* Le cadre du focus reste sur la ligne, sans mordre sur ses voisines. */
+.pp-calculation > summary:focus-visible {
+  outline-offset: 0;
+}
+
 .pp-calculation > summary:hover {
   text-decoration: underline;
 }

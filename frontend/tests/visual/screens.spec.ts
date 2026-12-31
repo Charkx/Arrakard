@@ -90,7 +90,7 @@ const PAGES: readonly {
     shows: 'Aucun match enregistré',
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore de partie' },
-  { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
+  { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Voir le calcul' },
   {
     name: 'comparer',
     address: '/compare?a=p-lanterne&b=p-vigie',
