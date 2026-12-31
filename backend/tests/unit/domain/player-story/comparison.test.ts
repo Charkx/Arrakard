@@ -125,6 +125,16 @@ describe('la comparaison de deux joueurs', () => {
     ]);
   });
 
+  it('ne met personne devant sur les titres si ceux de l’un des deux sont inconnus', () => {
+    const { lines } = comparePlayers([aPlayer({ titles: null }), aPlayer({ titles: 2 })]);
+
+    expect(lines.find(({ kind }) => kind === 'titles')).toEqual({
+      kind: 'titles',
+      values: [null, 2],
+      ahead: null,
+    });
+  });
+
   it('ne donne ni winrate ni moyenne à un joueur sans partie, mais compte ses titres', () => {
     const visitor = aPlayer({ rating: null, games: [], titles: 1 });
 

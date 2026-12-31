@@ -15,7 +15,7 @@ type Names = readonly [string, string];
 const SIDES = [0, 1] as const;
 
 /** La phrase qui résume : qui est devant, et sur combien de points. */
-export function Story({
+export function ComparisonSummary({
   comparison: { ahead, linesAhead },
   names,
 }: {

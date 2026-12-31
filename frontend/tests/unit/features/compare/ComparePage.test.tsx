@@ -4,6 +4,7 @@ import type { DataSource } from '#src/data/data-source.ts';
 import type { LineupPlayer, WonTitle } from '#src/features/player/player.ts';
 import { down, retryButton } from '#support/page-states.ts';
 import {
+  aBadge,
   aMatch,
   aPermanentTeam,
   aPlayerPage,
@@ -27,8 +28,11 @@ const RATED = aProfile().season;
 if (RATED === null) throw new Error('Lanterne a une note cette saison.');
 
 const NO_STORY = { titles: [], lineups: [] };
+/** Qui a joué a au moins ce badge (ADR 0061). */
+const BADGES = [aBadge({ kind: 'attendee' })];
 const LANTERNE: PlayerPageDraft = {
   story: NO_STORY,
+  badges: BADGES,
   profile: aProfile(),
   matches: [
     aMatch({ kills: 6, deaths: 2, assists: 8 }),
@@ -37,12 +41,14 @@ const LANTERNE: PlayerPageDraft = {
 };
 const VIGIE: PlayerPageDraft = {
   story: NO_STORY,
+  badges: BADGES,
   profile: aProfile({ playerId: 'p-vigie', nickname: 'Vigie', season: { ...RATED, rating: 86 } }),
   matches: [aMatch({ result: 'loss', kills: 2, deaths: 2, assists: 2 })],
 };
 /** Il n'a joué que la saison 1, avec Les Phares ; il n'a plus d'équipe. */
 const ABSENT: PlayerPageDraft = {
   story: NO_STORY,
+  badges: BADGES,
   profile: aProfile({ playerId: 'p-absent', nickname: 'Goémon', teamTag: null, season: null }),
   seasons: [{ seasonId: 's-1', name: 'Saison 1', rating: { ...RATED, rating: 71 } }],
   teams: [aPermanentTeam({ tag: 'PHA', name: 'Les Phares' })],
@@ -50,6 +56,7 @@ const ABSENT: PlayerPageDraft = {
 };
 const NEVER_RATED: PlayerPageDraft = {
   story: NO_STORY,
+  badges: [],
   profile: aProfile({ playerId: 'p-embrun', nickname: 'Embrun', teamTag: null, season: null }),
   matches: [],
 };
@@ -148,6 +155,16 @@ describe('la page « Comparer »', () => {
     expect(await lineOf('Titres')).toBe('Titres : Lanterne 2, Vigie 0. Lanterne est devant.');
   });
 
+  it.each([
+    ['ne se lisent pas', undefined],
+    ['restent à calculer', []],
+  ])('ne compte pas zéro titre à un joueur dont les badges %s', async (_case, badges) => {
+    const players = { 'p-lanterne': { ...LANTERNE, badges }, 'p-vigie': VIGIE };
+    openSite(BOTH, { ...SITE, players });
+
+    expect(await lineOf('Titres')).toBe('Titres : Lanterne aucun chiffre, Vigie 0.');
+  });
+
   it('dit que deux joueurs ne se sont jamais croisés', async () => {
     openSite(BOTH, SITE);
 
@@ -178,27 +195,70 @@ describe('la page « Comparer »', () => {
 });
 
 describe('choisir les deux joueurs', () => {
-  it('invite à en choisir deux, puis un second, et l’adresse les garde', async () => {
+  const optionsOf = (n: 1 | 2) => [...picker(n).options];
+
+  it('invite à en choisir deux, puis le second', async () => {
     openSite('/compare', SITE);
     expect(await screen.findByText('Choisis deux joueurs à comparer.')).toBeTruthy();
     await waitFor(() => {
-      expect([...picker(1).options].map((option) => option.textContent)).toEqual([
+      expect(optionsOf(1)).toHaveLength(4);
+    });
+
+    fireEvent.change(picker(1), { target: { value: 'p-lanterne' } });
+
+    expect(await screen.findByText('Choisis qui comparer à Lanterne.')).toBeTruthy();
+  });
+
+  it('propose les joueurs notés, par ordre alphabétique', async () => {
+    openSite('/compare', SITE);
+
+    await waitFor(() => {
+      expect(optionsOf(1).map((option) => option.textContent)).toEqual([
         'Choisir un joueur',
         'Goémon',
         'Lanterne',
         'Vigie',
       ]);
     });
+  });
 
-    fireEvent.change(picker(1), { target: { value: 'p-lanterne' } });
-    expect(await screen.findByText('Choisis qui comparer à Lanterne.')).toBeTruthy();
-    expect(address()).toBe('/compare?a=p-lanterne');
-    // Un joueur ne se compare pas à lui-même (ADR 0085).
-    expect([...picker(2).options].find(({ value }) => value === 'p-lanterne')?.disabled).toBe(true);
+  it('ne laisse pas choisir deux fois le même joueur (ADR 0085)', async () => {
+    openSite('/compare?a=p-lanterne', SITE);
+
+    await screen.findByText('Choisis qui comparer à Lanterne.');
+
+    expect(optionsOf(2).find(({ value }) => value === 'p-lanterne')?.disabled).toBe(true);
+  });
+
+  it('garde les choix dans l’adresse : la comparaison se partage', async () => {
+    openSite('/compare?a=p-lanterne', SITE);
+    await waitFor(() => {
+      expect(optionsOf(2)).toHaveLength(4);
+    });
 
     fireEvent.change(picker(2), { target: { value: 'p-vigie' } });
+
     expect(await screen.findByText(/est devant sur/)).toBeTruthy();
     expect(address()).toBe(BOTH);
+  });
+
+  it('changer un joueur laisse la carte de l’autre en place, sans le relire', async () => {
+    const loadPlayer = vi.fn<DataSource['loadPlayer']>((id) =>
+      Promise.resolve(
+        aPlayerPage(id === 'p-vigie' ? VIGIE : id === 'p-absent' ? ABSENT : LANTERNE),
+      ),
+    );
+    openSite(BOTH, { ...SITE, source: { loadPlayer } });
+    await screen.findByText(/est devant sur/);
+    await waitFor(() => {
+      expect(optionsOf(2)).toHaveLength(3);
+    });
+
+    fireEvent.change(picker(2), { target: { value: 'p-absent' } });
+
+    expect(screen.getByRole('link', { name: 'Voir le profil de Lanterne' })).toBeTruthy();
+    await screen.findByRole('link', { name: 'Voir le profil de Goémon' });
+    expect(loadPlayer.mock.calls.filter(([id]) => id === 'p-lanterne')).toHaveLength(1);
   });
 
   it.each([
@@ -269,6 +329,17 @@ describe('quand une lecture échoue', () => {
     expect(await screen.findByText(/est devant sur/)).toBeTruthy();
     expect((await screen.findByRole('alert')).textContent).toContain('liste des joueurs');
     expect(picker(1).selectedOptions[0]?.textContent).toBe('Lanterne');
+  });
+
+  it('relire la liste des joueurs garde le clavier dans la page', async () => {
+    openSite(BOTH, { ...SITE, quickSearch: 'fails' });
+    await screen.findByText(/est devant sur/);
+    const retry = await retryButton();
+    retry.focus();
+
+    fireEvent.click(retry);
+
+    expect(document.activeElement?.classList.contains('cp-directory')).toBe(true);
   });
 });
 

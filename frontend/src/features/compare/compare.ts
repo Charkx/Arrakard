@@ -6,116 +6,111 @@ import {
   shownCustomization,
   type ComparedPlayer,
   type PlayerComparison,
+  type Role,
   type SharedGames,
 } from '@arrakis/backend/domain';
 import type { DataSource } from '../../data/data-source.ts';
-import type { PlayerCardProps } from '../../shared/components/PlayerCard.tsx';
-import { initialsOf } from '../../shared/identity/initials.ts';
+import type { CardDetails } from '../../shared/components/PlayerCard.tsx';
+import type { CardTeam } from '../../shared/identity/team-colors.ts';
+import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
+import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 
 /** Un joueur tel que le lit sa page. */
-type PlayerPage = Extract<
+type ReadPlayer = Extract<
   Awaited<ReturnType<DataSource['loadPlayer']>>,
   { readonly profile: unknown }
 >;
 
+/** Avec ses titres et les dix joueurs de ses matchs : la comparaison ne s'en passe pas. */
+type ComparablePlayer = ReadPlayer & { readonly story: NonNullable<ReadPlayer['story']> };
+
 /** Une des deux places de la page. */
 export type Place =
   | { readonly status: 'empty' | 'notFound' | 'samePlayer' }
-  | { readonly status: 'chosen'; readonly player: PlayerPage };
+  | { readonly status: 'chosen'; readonly player: ComparablePlayer };
 
-export interface ComparisonPageData {
-  readonly places: readonly [Place, Place];
-  /** Null tant qu'il n'y a pas deux joueurs différents. */
-  readonly result: { readonly comparison: PlayerComparison; readonly shared: SharedGames } | null;
+export interface Comparison {
+  readonly comparison: PlayerComparison;
+  readonly shared: SharedGames;
 }
 
-const EMPTY: Place = { status: 'empty' };
-
-/** L'adresse d'une comparaison tient en un seul texte : `useLoaded` relit quand il change. */
-export async function loadComparison(
-  source: DataSource,
-  address: string,
-): Promise<ComparisonPageData> {
-  const [a = '', b = ''] = address.split('/');
-  const [first, second] = await Promise.all([loadPlace(source, a), loadPlace(source, b)]);
-  if (first.status !== 'chosen' || second.status !== 'chosen') {
-    return { places: [first, second], result: null };
-  }
-  const players = [first.player, second.player] as const;
-  const ids = [players[0].profile.playerId, players[1].profile.playerId] as const;
-  // Aussi le cas d'un joueur et de son ancien profil, fusionné dans le sien.
-  if (ids[0] === ids[1]) return { places: [first, { status: 'samePlayer' }], result: null };
-
-  return {
-    places: [first, second],
-    result: {
-      comparison: comparePlayers([toCompared(players[0]), toCompared(players[1])]),
-      // Une partie commune est dans les matchs de l'un comme de l'autre.
-      shared: sharedGames(storyOf(players[0]).lineups, ids),
-    },
-  };
-}
-
-/** Un joueur fusionné mène au joueur conservé (ADR 0034) ; un archivé n'a plus de page. */
-async function loadPlace(source: DataSource, playerId: string): Promise<Place> {
-  if (playerId === '') return EMPTY;
+/**
+ * Lit le joueur d'une place. Un joueur fusionné mène au joueur conservé (ADR 0034) ; un archivé n'a
+ * plus de page. Échoue si ses matchs manquent : la comparaison compterait zéro (ADR 0085).
+ */
+export async function loadPlace(source: DataSource, playerId: string): Promise<Place> {
+  if (playerId === '') return { status: 'empty' };
   const asked = await source.loadPlayer(playerId);
   const player =
     asked !== null && 'mergedInto' in asked ? await source.loadPlayer(asked.mergedInto) : asked;
-  return player === null || 'mergedInto' in player
-    ? { status: 'notFound' }
-    : { status: 'chosen', player };
+  if (player === null || 'mergedInto' in player) return { status: 'notFound' };
+  const { story } = player;
+  if (story === undefined) throw new Error('Les matchs du joueur n’ont pas pu être lus.');
+  return { status: 'chosen', player: { ...player, story } };
+}
+
+/** La seconde place, une fois la première connue : un joueur ne se compare pas à lui-même. */
+export const besides = (first: Place | undefined, second: Place): Place =>
+  first?.status === 'chosen' &&
+  second.status === 'chosen' &&
+  first.player.profile.playerId === second.player.profile.playerId
+    ? { status: 'samePlayer' }
+    : second;
+
+/** Null tant qu'il n'y a pas deux joueurs. */
+export function compare(first: Place, second: Place): Comparison | null {
+  if (first.status !== 'chosen' || second.status !== 'chosen') return null;
+  const [a, b] = [first.player, second.player];
+  return {
+    comparison: comparePlayers([toCompared(a), toCompared(b)]),
+    // Une partie commune est dans les matchs de l'un comme de l'autre.
+    shared: sharedGames(a.story.lineups, [a.profile.playerId, b.profile.playerId]),
+  };
 }
 
 /** Sa note de la dernière saison où il en a une, et tout le reste sur sa carrière (ADR 0085). */
-const toCompared = (player: PlayerPage): ComparedPlayer => ({
+const toCompared = (player: ComparablePlayer): ComparedPlayer => ({
   rating: player.seasons[0]?.rating ?? null,
   games: player.matches,
-  titles: storyOf(player).titles.length,
+  // Sans ses badges, il manquerait les titres des événements externes.
+  titles: wonBadgesOf(player) === undefined ? null : player.story.titles.length,
 });
 
-/** Sa page se passe de ses titres et de ses équipiers ; la comparaison compterait zéro. */
-function storyOf({ story }: PlayerPage): NonNullable<PlayerPage['story']> {
-  if (story === undefined) throw new Error('Les matchs du joueur n’ont pas pu être lus.');
-  return story;
+/** Une carte, comme la montre un lien vers son joueur. */
+export interface LastCard {
+  readonly card: ShownCard & { readonly role: Role };
+  readonly team: CardTeam | null;
+  readonly season: string;
+  readonly details: CardDetails;
 }
 
 /** Sa carte de la dernière saison où il a une note ; null s'il n'en a jamais eu. */
-export function lastCard({
-  profile,
-  seasons,
-  matches,
-  teams,
-  customization,
-  badges,
-}: PlayerPage): PlayerCardProps | null {
+export function lastCard(player: ComparablePlayer): LastCard | null {
+  const { profile, seasons, matches, teams, customization } = player;
   const [last] = seasons;
   if (last === undefined) return null;
   const { seasonId, name, rating } = last;
-  const { playerId, nickname, teamTag, teamName, teamId, teamColor } = profile;
+  const { teamTag, teamName, teamId, teamColor } = profile;
   const isCurrent = seasonId === profile.seasonId;
   const games = matches.filter((match) => match.seasonId === seasonId);
   const currentTeam =
     teamTag === null
       ? null
       : { id: teamId, tag: teamTag, name: teamName ?? teamTag, color: teamColor };
+  const badges = wonBadgesOf(player);
   return {
-    playerId,
-    nickname,
-    initials: initialsOf(nickname),
-    rating: rating.rating,
-    tier: rating.tier,
+    card: rating,
     team: isCurrent ? currentTeam : seasonTeam({ isActive: false, games }, null, teams),
     season: name,
-    role: rating.role,
-    impact: rating.impact,
-    consistency: rating.consistency,
-    clutch: rating.clutch,
-    games: rating.games,
-    champions: rating.topChampions,
-    badges:
-      badges && shownBadges(badges, seasonId, isCurrent ? customization?.chosenBadges : undefined),
-    // Le titre et le fond d'une ancienne carte ne sont pas gardés (ADR 0081).
-    ...(isCurrent && customization && shownCustomization(customization.look, customization.career)),
+    details: {
+      champions: rating.topChampions,
+      badges:
+        badges &&
+        shownBadges(badges, seasonId, isCurrent ? customization?.chosenBadges : undefined),
+      // Le titre et le fond d'une ancienne carte ne sont pas gardés (ADR 0081).
+      ...(isCurrent &&
+        customization &&
+        shownCustomization(customization.look, customization.career)),
+    },
   };
 }

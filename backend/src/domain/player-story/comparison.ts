@@ -7,8 +7,8 @@ export interface ComparedPlayer {
   readonly rating: Pick<RatingResult, 'rating' | 'impact' | 'consistency' | 'clutch'> | null;
   /** Toutes ses parties publiées, hors saison comprises. */
   readonly games: readonly ResultLine[];
-  /** Combien de titres gagnés dans sa carrière (`playerTitles`). */
-  readonly titles: number;
+  /** Combien de titres gagnés dans sa carrière (`playerTitles`) ; null si on ne peut pas le savoir. */
+  readonly titles: number | null;
 }
 
 /** Les chiffres comparés, dans l'ordre de la page. */

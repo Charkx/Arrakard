@@ -15,6 +15,10 @@
   overflow-wrap: anywhere;
 }
 
+.cp-directory:has([role='alert']) {
+  margin-top: var(--space-4);
+}
+
 .cp-grid {
   display: grid;
   grid-template: 'a middle b' auto / 198px minmax(0, 1fr) 198px;

@@ -433,6 +433,7 @@ for (const { width, folder } of [
     ['saison', '/seasons'],
     ['notes de patch', '/patch-notes'],
     ['profil', '/player/p-lanterne'],
+    ['comparer', '/compare?a=p-lanterne&b=p-vigie'],
     ['evenements', '/events'],
     ['edition', '/event/e-1'],
   ] as const) {
