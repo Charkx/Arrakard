@@ -6,6 +6,7 @@ import { useI18n } from '../i18n/i18n.tsx';
 import type { HasProfile } from '../identity/PlayerLink.tsx';
 import type { TeamWithColor } from '../identity/team-colors.ts';
 import type { ScoredMatch } from '../final-score.ts';
+import { useOpenLine } from '../open-line.ts';
 import { GameSides, type TenPlayers, type TierOf } from './GameSides.tsx';
 import { MatchupNote } from './MatchupNote.tsx';
 import { MatchupTeams } from './MatchupTeams.tsx';
@@ -48,19 +49,21 @@ export function SeriesLine({
   readonly children: ReactNode;
 }) {
   const { t } = useI18n();
-  const [isOpen, setIsOpen] = useState(isTarget);
+  const [first] = games;
+  const { isOpen, toggle } = useOpenLine(first?.matchId ?? '', isTarget);
   const line = useRef<HTMLDivElement>(null);
   const { key } = useLocation();
   // Au Retour ou au rechargement, `usePageScroll` rend la hauteur quittée. `default` : la
   // première page ouverte, par un lien partagé.
-  const isReturn = useNavigationType() === NavigationType.Pop && key !== 'default';
+  const isPop = useNavigationType() === NavigationType.Pop;
+  // À l'arrivée seulement : ouvrir une ligne change aussi l'étape, sans quitter la page.
+  const [isReturn] = useState(isPop && key !== 'default');
   useEffect(() => {
     if (isTarget && !isReturn) line.current?.scrollIntoView();
   }, [isTarget, isReturn]);
   const id = useId();
   const lineId = `${id}-line`;
   const gamesId = `${id}-games`;
-  const [first] = games;
   const isSingle = bestOf === 1 && games.length === 1;
   const place =
     seriesPlace(t, type, { round, matchday }) ??
@@ -82,9 +85,7 @@ export function SeriesLine({
           aria-labelledby={lineId}
           aria-expanded={isOpen}
           aria-controls={gamesId}
-          onClick={() => {
-            setIsOpen(!isOpen);
-          }}
+          onClick={toggle}
         />
         <div id={lineId} className="ak-series-line">
           <MatchupTeams score={score} colors={colors} />

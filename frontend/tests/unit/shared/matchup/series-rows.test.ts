@@ -1,10 +1,10 @@
 import type { SeriesFact } from '@arrakis/backend/domain';
 import { describe, expect, it } from 'vitest';
-import type { ListedMatch } from '#src/shared/matchup/rows.ts';
+import type { ScoredMatch } from '#src/shared/final-score.ts';
 import { seriesRows } from '#src/shared/matchup/series-rows.ts';
 import { aPermanentTeam } from '#support/site-data.ts';
 
-const aGame = (matchNumber: number, overrides: Partial<ListedMatch> = {}): ListedMatch => ({
+const aGame = (matchNumber: number, overrides: Partial<ScoredMatch> = {}): ScoredMatch => ({
   matchNumber,
   matchday: null,
   isFinal: false,

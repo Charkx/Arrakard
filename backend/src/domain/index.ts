@@ -213,6 +213,7 @@ export { CREST_TINT, isTeamColor, PAGE_BACKGROUND, teamColorContrast } from './t
 export { imageTypeOf, MAX_LOGO_BYTES, readLogo } from './team/logo.ts';
 export type { ImageType, LogoProblem, LogoReading } from './team/logo.ts';
 export { permanentTeam, tagOrText } from './team/permanent.ts';
+export type { NamedPermanentTeam } from './team/permanent.ts';
 export {
   currentTeamText,
   isSameTeam,

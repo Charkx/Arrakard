@@ -180,25 +180,6 @@
   background: var(--surface-inset);
 }
 
-.pp-history-link {
-  margin: 0;
-}
-
-.pp-history-link a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-touch);
-  font-size: 15px;
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.pp-history-link a:hover {
-  color: var(--ink);
-}
-
 /* Sur téléphone, le trait de couleur dit le résultat ; un lecteur d'écran lit encore le reste. */
 @media (max-width: 700px) {
   .pp-history-summary {

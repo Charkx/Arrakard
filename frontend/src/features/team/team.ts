@@ -1,6 +1,5 @@
 import {
   averageRating,
-  compareLatestEditionFirst,
   comparePlayingOrder,
   compareRoles,
   firstTeamSeason,
@@ -24,7 +23,7 @@ import type { LeagueFacts } from '../../shared/league-table.ts';
 import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { ScoredMatch } from '../../shared/final-score.ts';
 import type { TenPlayers } from '../../shared/matchup/GameSides.tsx';
-import { seriesRows, type SeriesRow } from '../../shared/matchup/series-rows.ts';
+import { seriesRow, type SeriesRow } from '../../shared/matchup/series-rows.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 
 /** Un joueur du roster et sa carte de la saison active, s'il a une note. */
@@ -88,12 +87,26 @@ export interface TeamPageData {
 }
 
 /** Une série de l'équipe, qui y vient la première, et son édition. */
-export interface TeamHistorySeries extends Pick<
-  TeamMatch,
-  'editionId' | 'editionName' | 'editionDate' | 'editionType' | 'seasonId' | 'seasonName'
-> {
+export interface TeamHistorySeries {
+  readonly edition: Pick<
+    TeamMatch,
+    'editionId' | 'editionName' | 'editionType' | 'seasonId' | 'seasonName'
+  >;
   readonly row: SeriesRow<TeamMatch>;
 }
+
+/** Ses séries, selon le domaine (`teamSeries`) : le bilan et l'historique partent des mêmes. */
+const seriesOfTeam = (team: TeamPageData) =>
+  teamSeries(
+    team,
+    team.matches.map((match) => ({
+      ...match,
+      match,
+      teams: [match.teamA, match.teamB] as const,
+    })),
+    // Elle d'abord : elle se reconnaît même si la lecture des équipes a échoué.
+    [team, ...team.teamColors],
+  );
 
 /**
  * Un match vu par l'équipe de la page : elle est à gauche, et chaque équipe permanente
@@ -114,22 +127,12 @@ function seenBy({ name, teamColors }: TeamPageData, match: TeamMatch): TeamMatch
 }
 
 /** Toutes ses séries (ADR 0074), de la plus récente à la première. */
-export function teamHistory(team: TeamPageData): TeamHistorySeries[] {
-  const matches = team.matches.map((match) => seenBy(team, match));
-  return [...Map.groupBy(matches, ({ editionId }) => editionId).values()]
-    .flatMap((played) => {
-      const [edition] = played;
-      if (edition === undefined) return [];
-      const { editionId, editionName, editionDate, editionType, seasonId, seasonName } = edition;
-      return seriesRows(editionType, played, [team, ...team.teamColors])
-        .toReversed()
-        .map((row) => ({
-          ...{ editionId, editionName, editionDate, editionType, seasonId, seasonName },
-          row,
-        }));
-    })
-    .sort(compareLatestEditionFirst);
-}
+export const teamHistory = (team: TeamPageData): TeamHistorySeries[] =>
+  seriesOfTeam(team).flatMap((series) => {
+    const games = series.games.map(({ match }) => seenBy(team, match));
+    const [edition] = games;
+    return edition === undefined ? [] : [{ edition, row: seriesRow(series, games) }];
+  });
 
 /** Un ancien joueur (glossaire), prêt à afficher. */
 export interface ShownFormerPlayer {
@@ -164,12 +167,7 @@ export function teamPast(team: TeamPageData): TeamPast {
   const performances = own.flatMap((match) =>
     match.performances.map((performance) => ({ ...performance, matchId: match.matchId })),
   );
-  const series = teamSeries(
-    team,
-    matches.map((match) => ({ ...match, teams: [match.teamA, match.teamB] as const })),
-    // Elle d'abord : elle se reconnaît même si la lecture des équipes a échoué.
-    [team, ...team.teamColors],
-  );
+  const series = seriesOfTeam(team);
   const editionNames = new Map(matches.map((match) => [match.editionId, match.editionName]));
   const seasonNames = new Map(matches.map((match) => [match.seasonId, match.seasonName]));
   const nicknames = new Map(performances.map((p) => [p.playerId, p.nickname]));

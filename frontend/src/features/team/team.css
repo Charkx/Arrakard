@@ -89,20 +89,6 @@
   margin-block: -14px;
 }
 
-.tm-history-link {
-  margin: var(--space-2) 0 0;
-}
-
-.tm-history-link a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-touch);
-  overflow-wrap: anywhere;
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .tm-edition {
   margin: 0;
   font: 700 16px / 24px var(--font-sans);

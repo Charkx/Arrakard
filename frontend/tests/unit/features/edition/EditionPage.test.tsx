@@ -300,10 +300,9 @@ describe('la page d’une édition', () => {
       fireEvent.click(toggle);
 
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
-      expect([...document.querySelectorAll('.ak-series-game-head')].map((p) => p.textContent)).toEqual([
-        'Manche 1 31 min · MVP Phare MID',
-        'Manche 2 31 min · MVP Phare MID',
-      ]);
+      expect(
+        [...document.querySelectorAll('.ak-series-game-head')].map((p) => p.textContent),
+      ).toEqual(['Manche 1 31 min · MVP Phare MID', 'Manche 2 31 min · MVP Phare MID']);
       const tables = screen.getAllByRole('table');
       expect(tables).toHaveLength(4);
       expect(tables.map((table) => within(table).getAllByRole('link').length)).toEqual([

@@ -1,6 +1,6 @@
 import { computeTotals, exactKda, type MatchResult } from '@arrakis/backend/domain';
 import { useId, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate, type Location } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
 import type { DataSource } from '../../data/data-source.ts';
 import { ChampionIcon } from '../../shared/components/ChampionIcon.tsx';
@@ -10,6 +10,7 @@ import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { GameSides } from '../../shared/matchup/GameSides.tsx';
 import { seriesPlace } from '../../shared/matchup/series-place.ts';
+import { useOpenLine } from '../../shared/open-line.ts';
 import { nameSides, type HistoryGame, type HistorySeries, type OpenedGame } from './history.ts';
 
 /** Un K/D/A s'affiche en vert à partir du premier, en rouge sous le second. */
@@ -90,7 +91,7 @@ export function HistoryLine({
           </Line>
         ))
       )}
-      <p className="pp-history-link">
+      <p className="ak-series-link">
         <Link to={`/event/${editionId}?match=${series.id}`}>
           {t(isSingle ? 'history.toMatch' : 'history.toSeries', { name: editionName })}
         </Link>
@@ -164,22 +165,6 @@ function Line({
       </div>
     </div>
   );
-}
-
-/**
- * Les lignes ouvertes vivent dans l'étape de l'historique du navigateur, pas dans l'adresse : au
- * Retour, la page a la même hauteur qu'au départ, et la position se retrouve.
- */
-function useOpenLine(id: string) {
-  const location = useLocation() as Location<{ readonly openLines?: readonly string[] } | null>;
-  const navigate = useNavigate();
-  const openLines = location.state?.openLines ?? [];
-  const isOpen = openLines.includes(id);
-  const toggle = () => {
-    const next = isOpen ? openLines.filter((other) => other !== id) : [...openLines, id];
-    void navigate(location, { replace: true, state: { ...location.state, openLines: next } });
-  };
-  return { isOpen, toggle };
 }
 
 const loadGame = (source: DataSource, game: HistoryGame): Promise<OpenedGame | null> =>

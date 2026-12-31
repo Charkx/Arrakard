@@ -1,7 +1,14 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TeamMatch, TeamMember, TeamPageData } from '#src/features/team/team.ts';
-import { aSeasonCard, aTeam, aTeamMatch, aTeamPerformance, openSite } from '#support/render.tsx';
+import {
+  aSeasonCard,
+  aTeam,
+  aTeamMatch,
+  aTeamPerformance,
+  goBack,
+  openSite,
+} from '#support/render.tsx';
 import { aHeader, aPermanentTeam, aScheduledMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
@@ -473,6 +480,26 @@ describe('l’historique d’une équipe', () => {
     expect(link.getAttribute('href')).toBe('/event/e-ligue?match=m-1');
   });
 
+  it('Retour retrouve ouverte la série quittée', async () => {
+    openTeam({ matches: [aTeamMatch()] });
+    fireEvent.click(within(await zone()).getByRole('button'));
+    fireEvent.click(within(await zone()).getByRole('link', { name: /^Voir la série/ }));
+    expect(screen.getByTestId('address').textContent).toBe('/event/e-ligue?match=m-1');
+
+    goBack();
+
+    const toggle = within(await zone()).getByRole('button');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('parle d’un match, pas d’une série, quand elle n’en compte qu’un', async () => {
+    const series = { id: 's-1', round: null, matchday: 1, bestOf: 1 } as const;
+    openTeam({ matches: [aTeamMatch({ series })] });
+    fireEvent.click(within(await zone()).getByRole('button'));
+
+    expect(screen.getByRole('link', { name: 'Voir le match dans Ligue des Phares' })).toBeDefined();
+  });
+
   it('garde chaque joueur dans son équipe quand elle passe à gauche', async () => {
     const line = { role: 'TOP', a: aTeamPerformance('Amarre', { result: 'loss' }) } as const;
     openTeam({
@@ -561,12 +588,14 @@ describe('la barre des sections d’une équipe', () => {
   const matches = [aTeamMatch({ performances: [aTeamPerformance('Vigie')] })];
   const bar = () => screen.queryByRole('navigation', { name: 'Dans cette page' });
 
-  it('mène à ses trois sections', async () => {
+  it('nomme ses trois sections, chacune à sa place dans la page', async () => {
     openTeam({ matches, roster: [aMember('Banc', { status: 'sub' })] });
     await screen.findByRole('region', { name: 'Historique' });
 
     const labels = [...(bar()?.querySelectorAll('button') ?? [])].map((b) => b.textContent);
     expect(labels).toEqual(['Moments', 'Remplaçants', 'Historique']);
+    const targets = [...document.querySelectorAll('.ak-jump-target')].map(({ id }) => id);
+    expect(targets).toEqual(['moments', 'bench', 'history']);
   });
 
   it('ne paraît pas pour deux sections', async () => {

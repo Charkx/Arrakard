@@ -436,10 +436,30 @@
     outline-offset: -2px;
   }
 
-  /* `scroll-padding` compte déjà la barre du site : reste celle-ci. */
-  .ak-jump-target {
-    scroll-margin-top: 56px;
+  /* Au clavier comme par un lien, rien ne s'arrête sous elle ni sous la barre du site. */
+  html:has(.ak-jumps) {
+    scroll-padding-top: calc(var(--navbar-height) + 56px);
   }
+}
+
+/* D'un historique, le lien vers la série dans son édition. */
+.ak-series-link {
+  margin: 0;
+}
+
+.ak-series-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ak-series-link a:hover {
+  color: var(--ink);
 }
 
 /* ── Les pages ── */

@@ -28,15 +28,15 @@ export function TeamHistory({
 
   const history = teamHistory(team);
   const seasons = new Map(
-    history.flatMap(({ seasonId, seasonName }) =>
+    history.flatMap(({ edition: { seasonId, seasonName } }) =>
       seasonId === null ? [] : [[seasonId, seasonName ?? '']],
     ),
   );
   // Une seule saison, et rien hors saison : l'onglet montrerait la même chose que « Tout ».
-  const hasTabs = new Set(history.map(({ seasonId }) => seasonId)).size > 1;
+  const hasTabs = new Set(history.map(({ edition }) => edition.seasonId)).size > 1;
   const asked = params.get('season');
   const selected = hasTabs && asked !== null && seasons.has(asked) ? asked : ALL;
-  const kept = history.filter(({ seasonId }) => selected === ALL || seasonId === selected);
+  const kept = history.filter(({ edition }) => selected === ALL || edition.seasonId === selected);
   const { page, count, shown } = pageOf(kept, params.get('page'));
 
   const show = (season: string, nextPage: number) => {
@@ -58,8 +58,9 @@ export function TeamHistory({
           aria-label={t('team.history.list', { n: page, count })}
           tabIndex={-1}
         >
-          {shown.map(({ editionId, editionName, editionType, seasonName, row }) => {
+          {shown.map(({ edition: { editionId, editionName, editionType, seasonName }, row }) => {
             const matchId = row.games[0]?.matchId ?? '';
+            const isSingle = row.bestOf === 1 && row.games.length === 1;
             return (
               <li key={matchId}>
                 <SeriesLine
@@ -73,9 +74,9 @@ export function TeamHistory({
                   }
                   hasProfile={hasProfile}
                 >
-                  <p className="tm-history-link">
+                  <p className="ak-series-link">
                     <Link to={`/event/${editionId}?match=${matchId}`}>
-                      {t('history.toSeries', { name: editionName })}
+                      {t(isSingle ? 'history.toMatch' : 'history.toSeries', { name: editionName })}
                     </Link>
                   </p>
                 </SeriesLine>

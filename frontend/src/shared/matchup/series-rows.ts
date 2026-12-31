@@ -5,12 +5,12 @@ import {
   type BestOf,
   type EditionType,
   type Matchup,
+  type NamedPermanentTeam,
   type PlayedSeries,
   type Round,
   type SeriesGame,
 } from '@arrakis/backend/domain';
 import type { ScoredMatch } from '../final-score.ts';
-import type { TeamWithColor } from '../identity/team-colors.ts';
 
 /** Une manche, chaque équipe permanente sous son tag, et le match dont elle vient. */
 type TaggedGame<M> = SeriesGame & { readonly match: M };
@@ -19,7 +19,7 @@ type TaggedGame<M> = SeriesGame & { readonly match: M };
 export function seriesOf<M extends ScoredMatch>(
   type: EditionType,
   matches: readonly M[],
-  teams: readonly Pick<TeamWithColor, 'tag' | 'name' | 'archived'>[],
+  teams: readonly NamedPermanentTeam[],
 ): PlayedSeries<TaggedGame<M>>[] {
   const tagOf = (team: string) => tagOrText(teams, team);
   return toSeries(
@@ -36,7 +36,7 @@ export function seriesOf<M extends ScoredMatch>(
   );
 }
 
-/** Une ligne de la page d'une édition : une série, son score et ses manches. */
+/** Une série à afficher : son score et ses manches. */
 export interface SeriesRow<M extends ScoredMatch> {
   readonly score: {
     /** Telles que la première manche les écrit. */
@@ -55,21 +55,27 @@ export interface SeriesRow<M extends ScoredMatch> {
 export const seriesRows = <M extends ScoredMatch>(
   type: EditionType,
   matches: readonly M[],
-  teams: readonly Pick<TeamWithColor, 'tag' | 'name' | 'archived'>[],
+  teams: readonly NamedPermanentTeam[],
 ): SeriesRow<M>[] =>
-  seriesOf(type, matches, teams).map(({ id, round, matchday, bestOf, wins, winner, ...series }) => {
-    const games = series.games.map(({ match }) => match);
-    const [first] = games;
-    const isWon = Math.max(...wins) >= winsNeeded(bestOf);
-    return {
-      score: {
-        teams: first === undefined ? series.teams : [first.teamA, first.teamB],
-        wins,
-        winner,
-      },
-      round,
-      matchday,
-      bestOf: id !== null || isWon ? bestOf : null,
-      games,
-    };
-  });
+  seriesOf(type, matches, teams).map((series) =>
+    seriesRow(
+      series,
+      series.games.map(({ match }) => match),
+    ),
+  );
+
+/** La ligne d'une série, avec ses manches telles qu'on les affiche. */
+export function seriesRow<M extends ScoredMatch>(
+  { id, round, matchday, bestOf, teams, wins, winner }: PlayedSeries,
+  games: readonly M[],
+): SeriesRow<M> {
+  const [first] = games;
+  const isWon = Math.max(...wins) >= winsNeeded(bestOf);
+  return {
+    score: { teams: first === undefined ? teams : [first.teamA, first.teamB], wins, winner },
+    round,
+    matchday,
+    bestOf: id !== null || isWon ? bestOf : null,
+    games,
+  };
+}
