@@ -297,7 +297,13 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
 
       <PlaySection player={player} profile={profile} selected={selected} />
 
-      <TrophiesSection badges={wonBadges} season={selected} />
+      <TrophiesSection
+        player={player}
+        profile={profile}
+        badges={wonBadges}
+        selected={selected}
+        ranking={shownSeason?.ranking}
+      />
 
       <PlayerHistory playerId={profile.playerId} season={selected} />
     </>

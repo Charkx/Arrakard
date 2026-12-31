@@ -1,7 +1,7 @@
 import { BADGE_KINDS } from '@arrakis/backend/domain';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlayerPageData } from '#src/features/player/player.ts';
+import type { LineupPlayer, PlayerPageData } from '#src/features/player/player.ts';
 import { aProfile, openSite } from '#support/render.tsx';
 import { aBadge, aMatch } from '#support/site-data.ts';
 
@@ -18,10 +18,31 @@ const openTrophies = async (data: Partial<PlayerPageData>) => {
   openSite('/player/p-lanterne', {
     players: { 'p-lanterne': { profile: aProfile(), matches: [], ...data } },
   });
-  return within(await screen.findByRole('region', { name: 'Trophées' }));
+  return within(await screen.findByRole('region', { name: 'Trophées et rencontres' }));
 };
 
-describe('la section « Trophées »', () => {
+const aLine = (playerId: string, side: 'A' | 'B'): LineupPlayer => ({
+  matchId: 'm-1',
+  side,
+  playerId,
+  nickname: playerId,
+  team: side,
+  role: 'JGL',
+  result: side === 'A' ? 'win' : 'loss',
+});
+/** Un match avec Hauban, contre Cabestan. */
+const MET = {
+  matches: [aMatch()],
+  story: {
+    titles: [],
+    lineups: [aLine('p-lanterne', 'A'), aLine('Hauban', 'A'), aLine('Cabestan', 'B')],
+  },
+};
+/** Les blocs côte à côte, par leur titre. */
+const blocks = (section: Awaited<ReturnType<typeof openTrophies>>) =>
+  section.getAllByRole('region').map((block) => block.querySelector('h3')?.textContent);
+
+describe('la section « Trophées et rencontres »', () => {
   /** Les badges gagnés, tels qu'ils se lisent dans la grille. */
   const gridOf = (section: Awaited<ReturnType<typeof openTrophies>>) =>
     within(section.getByRole('list', { name: 'Ses trophées' }))
@@ -117,6 +138,55 @@ describe('la section « Trophées »', () => {
     expect(section.getByText('Aucun badge pour l’instant')).toBeDefined();
     expect(section.getByText('29 badges encore à gagner').closest('details')?.open).toBe(true);
     expect(section.queryByText('D’où viennent ces badges')).toBeNull();
+  });
+
+  it('n’a que les trophées quand ses matchs n’ont pas pu être lus', async () => {
+    const section = await openTrophies({ badges: [aBadge()], matches: [aMatch()] });
+
+    expect(blocks(section)).toEqual(['Ses trophées · 1 sur 29']);
+    expect(section.queryByText(/partie/)).toBeNull();
+    expect(section.queryByRole('button')).toBeNull();
+  });
+
+  it('range à côté des trophées ceux qu’il a croisés, chacun avec son bouton sur téléphone', async () => {
+    const section = await openTrophies({ badges: [aBadge()], ...MET });
+
+    expect(blocks(section)).toEqual(['Ses trophées · 1 sur 29', 'À ses côtés', 'En face']);
+    expect(section.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Trophées',
+      'Avec',
+      'Contre',
+    ]);
+  });
+
+  it('ne montre pas « En face » à qui n’a eu personne à son rôle en face', async () => {
+    const { matches, story } = MET;
+    const lineups = story.lineups.filter(({ side }) => side === 'A');
+    const section = await openTrophies({
+      badges: [aBadge()],
+      matches,
+      story: { titles: [], lineups },
+    });
+
+    expect(blocks(section)).toEqual(['Ses trophées · 1 sur 29', 'À ses côtés']);
+  });
+
+  it('garde les rencontres quand les trophées ne se lisent pas', async () => {
+    const section = await openTrophies(MET);
+
+    expect(blocks(section)).toEqual(['Ses trophées', 'À ses côtés', 'En face']);
+    expect(section.getByText(/Les trophées ne sont pas disponibles/)).toBeDefined();
+  });
+
+  it('donne plus de place aux trophées, sauf à qui n’a joué que quelques parties', async () => {
+    const isWide = () => document.querySelector('.pp-trophies .pp-deck--wide-first') !== null;
+    await openTrophies({ badges: [aBadge()], ...MET });
+    expect(isWide()).toBe(false);
+
+    cleanup();
+    const matches = [1, 2, 3, 4, 5].map((n) => aMatch({ matchId: `m-${String(n)}` }));
+    await openTrophies({ badges: [aBadge()], ...MET, matches });
+    expect(isWide()).toBe(true);
   });
 
   it('se lit aussi en anglais', async () => {

@@ -213,7 +213,7 @@ describe('le profil d’un joueur', () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
-    expect(await screen.findByRole('region', { name: 'Trophies' })).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Trophies and players met' })).toBeDefined();
   });
 });
 
@@ -283,7 +283,7 @@ describe('un ancien lien vers un onglet du profil', () => {
       expect(screen.queryByRole('alert')).toBeNull();
       expect(document.querySelector('.ak-tablist')).toBeNull();
       expect(screen.getByRole('region', { name: 'Sa note' })).toBeDefined();
-      expect(screen.getByRole('region', { name: 'Trophées' })).toBeDefined();
+      expect(screen.getByRole('region', { name: 'Trophées et rencontres' })).toBeDefined();
     },
   );
 });

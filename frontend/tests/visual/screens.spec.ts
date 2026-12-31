@@ -1845,7 +1845,7 @@ for (const { name, width } of VIEWPORTS) {
   });
 }
 
-test('en 320 px, les champions et les trophées d’un joueur tiennent sans couper un nom', async ({
+test('en 320 px, les champions, les trophées et les rencontres d’un joueur tiennent sans couper un nom', async ({
   page,
   baseURL,
 }) => {
@@ -1859,9 +1859,21 @@ test('en 320 px, les champions et les trophées d’un joueur tiennent sans coup
     expect(await page.locator(names).count()).toBeGreaterThan(0);
     expect(await page.locator(names).evaluateAll(brokenTexts)).toEqual([]);
   }
+  const trophies = page.locator('.pp-trophies');
+  for (const button of ['Avec', 'Contre']) {
+    await trophies.getByRole('button', { name: button }).click();
+    const shown = trophies.locator('.is-shown .pp-encounters');
+    await expect(shown.locator('li')).toHaveCount(3);
+    // Sans le lien, le pseudo est directement dans le gras.
+    const names = shown.locator('b a, b:not(:has(a))');
+    expect(await names.evaluateAll(brokenTexts)).toEqual([]);
+    for (const row of await shown.locator('li').all()) {
+      expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+  }
 });
 
-/** « Sa note » et « Son jeu » (#290) : côte à côte sur grand écran, un bloc à la fois sur téléphone. */
+/** « Sa note », « Son jeu », « Trophées et rencontres » (#290) : côte à côte sur grand écran, un bloc à la fois sur téléphone. */
 for (const [width, folder] of [
   [390, 'mobile'],
   [320, 'etroit'],
@@ -1882,6 +1894,14 @@ for (const [width, folder] of [
       '/player/p-lanterne?season=s-3',
       ['Moyennes', 'Champions', 'Comparaison'],
     ],
+    ['trophees-carriere', '.pp-trophies', '/player/p-lanterne', ['Trophées', 'Avec', 'Contre']],
+    [
+      'trophees-saison',
+      '.pp-trophies',
+      '/player/p-lanterne?season=s-2',
+      ['Trophées', 'Avec', 'Contre'],
+    ],
+    ['trophees-soiree', '.pp-trophies', '/player/p-apprenti', ['Trophées', 'Avec', 'Contre']],
   ] as const) {
     test(`en ${String(width)} px, la section montre un bloc à la fois (${name})`, async ({
       page,
@@ -1895,7 +1915,7 @@ for (const [width, folder] of [
         await choice.click();
 
         expect((await choice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-        await expect(section.locator('.ak-block:visible')).toHaveCount(1);
+        await expect(section.locator('.pp-deck > .ak-block:visible')).toHaveCount(1);
         const cut = await choice.evaluate((button) => button.scrollWidth - button.clientWidth);
         expect(cut, `« ${button} » dépasse de son bouton`).toBeLessThanOrEqual(0);
         const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -1942,6 +1962,36 @@ test('en 1320 px, les trois blocs de « Son jeu » se voient ensemble', async ({
     await expect(section.getByRole('img', { name: /^Impact/ })).toBeVisible();
     await section.screenshot({
       path: `screens/desktop/profil-jeu-${name}.png`,
+      animations: 'disabled',
+    });
+  }
+});
+
+test('en 1320 px, les trois blocs de « Trophées et rencontres » se voient ensemble', async ({
+  page,
+  baseURL,
+}) => {
+  for (const [name, address, isFirstWider] of [
+    ['carriere', '/player/p-lanterne', true],
+    ['saison', '/player/p-lanterne?season=s-2', true],
+    ['soiree', '/player/p-apprenti', false],
+  ] as const) {
+    await openAt(page, baseURL, 1320, address);
+    const section = page.locator('.pp-trophies');
+    const blocks = section.locator('.pp-deck > .ak-block:visible');
+
+    await expect(blocks).toHaveCount(3);
+    const boxes = await blocks.evaluateAll((all) =>
+      all.map((block) => {
+        const { top, width } = block.getBoundingClientRect();
+        return { top: Math.round(top), width: Math.round(width) };
+      }),
+    );
+    expect(new Set(boxes.map(({ top }) => top)).size, 'Une seule rangée').toBe(1);
+    const [first, second] = boxes.map(({ width }) => width);
+    expect((first ?? 0) > (second ?? 0) * 1.5).toBe(isFirstWider);
+    await section.screenshot({
+      path: `screens/desktop/profil-trophees-${name}.png`,
       animations: 'disabled',
     });
   }

@@ -119,7 +119,7 @@
 }
 
 /* Le rôle descend sous l'avatar : à cette taille, il couvrirait les initiales. */
-.pp-mates .ak-face-role {
+:is(.pp-mates, .pp-encounters) .ak-face-role {
   bottom: -8px;
   width: 16px;
 }
@@ -692,7 +692,7 @@ a.pp-moment:hover {
   margin-top: calc(var(--space-6) - var(--space-5));
 }
 
-/* ── Trophées ── les badges gagnés, d'où ils viennent, et ceux qu'il reste à gagner. */
+/* ── Trophées et rencontres ── les badges gagnés, d'où ils viennent, et ceux qu'il reste à gagner. */
 .pp-trophies-blocks {
   display: flex;
   flex-direction: column;
@@ -709,7 +709,6 @@ a.pp-moment:hover {
 
 .pp-badges {
   --badge-size: 58px;
-  margin-top: var(--space-4);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: var(--space-4) var(--space-2);
@@ -858,6 +857,19 @@ a.pp-moment:hover {
 
 .pp-deck-choice {
   display: none;
+}
+
+/* La maquette empile ces blocs-là dès 1 000 px. */
+.pp-deck--wide-first {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1001px) {
+  .pp-deck--wide-first {
+    grid-template-columns: minmax(0, 1.7fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
 }
 
 @media (max-width: 700px) {
@@ -1137,14 +1149,14 @@ a.pp-moment:hover {
   background: var(--ink-3);
 }
 
-/* ── Ses champions ── */
-.pp-champions {
+/* ── Ses champions, ses rencontres ── une ligne chacun. */
+:is(.pp-champions, .pp-encounters) {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.pp-champions > li {
+:is(.pp-champions, .pp-encounters) > li {
   display: flex;
   gap: var(--space-3);
   align-items: center;
@@ -1152,7 +1164,7 @@ a.pp-moment:hover {
   border-bottom: 1px solid var(--line);
 }
 
-.pp-champions > :last-child {
+:is(.pp-champions, .pp-encounters) > :last-child {
   border: 0;
 }
 
@@ -1161,23 +1173,57 @@ a.pp-moment:hover {
   height: 40px;
 }
 
-.pp-champions div {
+:is(.pp-champions, .pp-encounters) div {
   flex: 1;
   min-width: 0;
 }
 
-.pp-champions b {
+:is(.pp-champions, .pp-encounters) b {
   overflow-wrap: break-word;
 }
 
-.pp-champions span {
+:is(.pp-champions, .pp-encounters) div > span {
   display: block;
   font-size: 14px;
   color: var(--ink-2);
 }
 
-.pp-champions strong {
+:is(.pp-champions, .pp-encounters) strong {
   white-space: nowrap;
+}
+
+/* Toute la ligne mène au joueur, s'il a une page. */
+.pp-encounters > li {
+  position: relative;
+  flex-wrap: wrap;
+}
+
+.pp-encounters a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.pp-encounters a {
+  color: var(--ink);
+}
+
+.pp-encounters .ak-avatar {
+  --avatar-size: 38px;
+}
+
+.pp-encounters > li:has(a):hover {
+  background: var(--surface-raised);
+}
+
+/* Un long pseudo garde sa ligne entière : c'est le bilan qui descend. */
+.pp-encounters div {
+  min-width: auto;
+  max-width: calc(100% - 38px - var(--space-3));
+}
+
+.pp-encounters strong {
+  margin-left: auto;
 }
 
 .pp-figures .ak-player-name a {

@@ -204,7 +204,7 @@ describe('l’historique d’un joueur', () => {
     open('fails');
 
     expect(await within(await section()).findByRole('alert')).toBeDefined();
-    expect(screen.getByRole('region', { name: 'Trophées' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'Trophées et rencontres' })).toBeDefined();
   });
 
   it('existe aussi en anglais', async () => {

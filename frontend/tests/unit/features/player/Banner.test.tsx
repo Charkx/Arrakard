@@ -219,6 +219,18 @@ describe('l’équipe et les coéquipiers d’un joueur', () => {
     expect(names(mates())).toEqual([]);
   });
 
+  it('gardent leur lien quand une autre saison dit qu’ils ont encore une page', async () => {
+    const lineups = [aLine('m-1', 'p-lanterne'), aLine('m-1', 'Récif')];
+    const [current, past] = aPlayerPage(page()).seasons;
+    if (current === undefined || past === undefined) throw new Error('Il faut deux saisons.');
+    const seasons = [{ ...current, ranking: { position: null, players: new Map() } }, past];
+    await open('', page({ story: { titles: [], lineups }, seasons }));
+
+    const mates = screen.getByRole('list', { name: 'Ses coéquipiers' });
+    expect(names(mates)).toEqual(['Récif, Support']);
+    expect(mates.querySelector('.ak-avatar--unrated')).not.toBeNull();
+  });
+
   it('disent combien de titres il a gagnés avec cette équipe', async () => {
     const [won] = page().story?.titles ?? [];
     if (won === undefined) throw new Error('La fiche de test a un titre.');

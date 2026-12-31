@@ -23,7 +23,7 @@ import {
   type PlayerProfile,
   type PlayerSeason,
   type SeasonRanking,
-  type ShownTeammate,
+  type ShownPlayer,
   type WonTitle,
 } from './player.ts';
 import { SeasonLinks } from './SeasonLinks.tsx';
@@ -257,7 +257,7 @@ function Mate({
   mate: { playerId, nickname, role, tier, hasProfile },
   seasonId,
 }: {
-  readonly mate: ShownTeammate;
+  readonly mate: ShownPlayer;
   readonly seasonId: string | null;
 }) {
   const { t } = useI18n();
