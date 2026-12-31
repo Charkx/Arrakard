@@ -83,6 +83,7 @@ const aLine = (matchId: string, side: 'A' | 'B', playerId: string): LineupPlayer
   side,
   playerId,
   nickname: playerId,
+  team: side,
   role: 'JGL',
   result: side === 'A' ? 'win' : 'loss',
 });

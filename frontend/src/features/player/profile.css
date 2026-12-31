@@ -189,10 +189,10 @@
   text-decoration: none;
 }
 
-/* ── Sa carte ── et ses chiffres de la saison à côté ; dessous sur téléphone. */
+/* ── Sa carte ── et son histoire à côté ; dessous sur téléphone. */
 .pp-header {
   display: grid;
-  grid-template: 'card figures' auto / auto minmax(0, 1fr);
+  grid-template: 'card story' auto / auto minmax(0, 1fr);
   gap: var(--space-5) var(--space-12);
   align-items: start;
   margin-top: var(--space-8);
@@ -203,20 +203,108 @@
   justify-self: center;
 }
 
-.pp-figures {
-  grid-area: figures;
+.pp-story {
+  grid-area: story;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  justify-content: center;
+  box-sizing: border-box;
   min-width: 0;
-  max-width: 560px;
+  /* La hauteur de la carte : le texte se centre face à elle, sans compter ses boutons. */
+  min-height: 386px;
 }
 
-.pp-figures-title {
+.pp-story h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 22px;
+  font: 400 34px / 1.1 var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.pp-story-text {
+  max-width: 36em;
+  margin: 6px 0 0;
+  font-size: 18px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+/* ── Ses moments forts ── le texte à gauche, l'illustration à droite. */
+.pp-moments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pp-moments > li {
+  display: grid;
+}
+
+.pp-moments > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.pp-moment {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 142px;
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-violet) 22%, transparent);
+  overflow-wrap: anywhere;
+}
+
+a.pp-moment:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* Presque transparente là où le texte s'arrête : même blanche, elle le laisse lire. */
+.pp-moment .ak-champion-splash {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: calc(100% - 130px);
+  height: 100%;
+  object-position: 50% 25%;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--ink) 14%, transparent) 104px,
+    var(--ink) 190px
+  );
+}
+
+.pp-moment > :not(img) {
+  max-width: 220px;
+}
+
+.pp-moment-label {
+  font: 600 14px / 20px var(--font-sans);
+  color: var(--accent-hover);
+}
+
+.pp-moment h3 {
+  margin: 2px 0;
+  font: 700 18px / 1.25 var(--font-sans);
+  color: var(--ink);
+}
+
+.pp-moment p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
 }
 
 .pp-name {
@@ -300,7 +388,9 @@
   background: var(--brand-violet);
 }
 
+/* Sur l'onglet Note, avant le calcul. */
 .pp-next {
+  margin: var(--space-2) 0 var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--surface-inset);
@@ -323,36 +413,6 @@
 
 .pp-next .ak-tier {
   margin-left: var(--space-1);
-}
-
-.pp-subratings {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.pp-subratings > div {
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.pp-subratings dt {
-  font-size: 15px;
-}
-
-.pp-subratings dd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px;
-  align-items: center;
-  margin: 0;
-}
-
-.pp-subrating-value {
-  font: 400 22px / 1 var(--font-display);
-  text-align: right;
 }
 
 /* ── Compte Riot principal ── un lien vers OP.GG, sous l'identité. */
@@ -386,7 +446,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* La carte donne la largeur : le lien à copier ne l'écarte pas des chiffres. */
+  /* La carte donne la largeur : le lien à copier ne l'écarte pas de son histoire. */
   width: 0;
   min-width: 100%;
   margin-top: var(--space-6);
@@ -556,8 +616,8 @@
 .pp-header:has(.pp-rise) {
   grid-template:
     'card rise' auto
-    'card figures' auto
-    'actions figures' 1fr
+    'card story' auto
+    'actions story' 1fr
     / auto minmax(0, 1fr);
 }
 
@@ -1042,15 +1102,49 @@
   overflow-wrap: break-word;
 }
 
+/* Pendant qu'il personnalise sa carte, son histoire s'efface : au clavier, l'arrêt après le bouton
+   est dans le panneau. Elle garde sa place, rien ne bouge. */
+.pp-header:has(+ .cc) .pp-story {
+  visibility: hidden;
+}
+
+/* Une tuile étroite : l'illustration en haut, le texte dessous. */
+@media (max-width: 1099px) {
+  .pp-moment {
+    padding-top: 60px;
+  }
+
+  .pp-moment .ak-champion-splash {
+    width: 100%;
+    mask-image: linear-gradient(
+      var(--ink) 12px,
+      color-mix(in srgb, var(--ink) 8%, transparent) 64px
+    );
+  }
+
+  .pp-moment > :not(img) {
+    max-width: none;
+  }
+}
+
 @media (max-width: 859px) {
+  .pp-story {
+    min-height: 0;
+  }
+
+  /* La hauteur de quatre moments sous leur phrase. */
+  .pp-header--waiting .pp-story .ak-empty-block {
+    min-height: 540px;
+  }
+
   .pp-header {
-    grid-template: 'card' 'figures' / minmax(0, 1fr);
+    grid-template: 'card' 'story' / minmax(0, 1fr);
     gap: var(--space-6);
     margin-top: var(--space-6);
   }
 
   .pp-header:has(.pp-rise) {
-    grid-template: 'card' 'rise' 'actions' 'figures' / minmax(0, 1fr);
+    grid-template: 'card' 'rise' 'actions' 'story' / minmax(0, 1fr);
   }
 
   /* La hauteur de la bannière dépend de ce qu'on lit encore : rien n'attend dessous. */
@@ -1068,7 +1162,7 @@
   }
 
   /* Pendant qu'il personnalise sa carte, le panneau reste sous elle, à la place du reste. */
-  .pp-header:has(+ .cc) :is(.pp-rise, .pp-figures) {
+  .pp-header:has(+ .cc) :is(.pp-rise, .pp-story) {
     display: none;
   }
 

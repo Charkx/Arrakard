@@ -97,14 +97,15 @@ export const demoStory = (
     name: [...games, ...badges].find((source) => source.editionId === editionId)?.editionName ?? '',
   })),
   lineups: Object.values(editions).flatMap(({ matches }) =>
-    matches.flatMap(({ matchId, teamA, winnerTeam, lines }) =>
+    matches.flatMap(({ matchId, teamA, teamB, winnerTeam, lines }) =>
       lines.flatMap(({ role, a, b }) =>
         (['A', 'B'] as const).flatMap((side) => {
           const player = side === 'A' ? a : b;
           if (player === null) return [];
           const { playerId, nickname } = player;
           const hasWon = (side === 'A') === (winnerTeam === teamA);
-          return { matchId, side, playerId, nickname, role, result: hasWon ? 'win' : 'loss' };
+          const team = side === 'A' ? teamA : teamB;
+          return { matchId, side, playerId, nickname, team, role, result: hasWon ? 'win' : 'loss' };
         }),
       ),
     ),

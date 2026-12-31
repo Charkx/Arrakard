@@ -300,6 +300,8 @@ const APPRENTI_MATCHES = (['win', 'loss', 'loss'] as const).map((result, i) =>
     matchNumber: i + 1,
     editionName: 'ArrakIn House #5',
     editionDate: '2026-11-21',
+    editionType: 'inhouse',
+    team: 'Noxus',
     role: 'SUP',
     champion: 'Thresh',
     result,
@@ -1288,7 +1290,13 @@ const SITE = {
       },
       badges: BADGES.map((badge) => ({ ...badge, seasonId: 's-2' })),
     },
-    'p-apprenti': { profile: APPRENTI, matches: APPRENTI_MATCHES },
+    'p-apprenti': {
+      profile: APPRENTI,
+      matches: APPRENTI_MATCHES,
+      badges: APPRENTI_MATCHES.slice(0, 1).map(({ editionId, editionName, editionDate }) =>
+        aBadge({ editionId, editionName, editionDate, editionType: 'inhouse', kind: 'attendee' }),
+      ),
+    },
     // Une carte Bronze dont le joueur a déjà débloqué des titres.
     'p-mousse': {
       profile: MOUSSE,

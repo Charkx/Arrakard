@@ -280,6 +280,8 @@ export type { Anecdote } from './match/anecdotes.ts';
 export { channelLogin } from './stream/channel.ts';
 export { liveInOrder } from './stream/live.ts';
 export type { LiveStream } from './stream/live.ts';
+export { careerChapter, seasonChapter } from './player-story/chapter.ts';
+export type { CareerChapter, SeasonChapter } from './player-story/chapter.ts';
 export { comparePlayers } from './player-story/comparison.ts';
 export type {
   Ahead,

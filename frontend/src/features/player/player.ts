@@ -2,6 +2,7 @@ import {
   permanentTeam,
   seasonTeam,
   seasonTeammates,
+  teamsAreRosters,
   type BadgeKind,
   type EditionType,
   type LineupLine,
@@ -99,6 +100,8 @@ export interface WonTitle {
 /** Un des dix joueurs d'un de ses matchs. */
 export interface LineupPlayer extends LineupLine {
   readonly nickname: string;
+  /** Son équipe dans ce match, telle que le match la nomme. */
+  readonly team: string;
 }
 
 /** Ce que disent les matchs de ses éditions (ADR 0081). */
@@ -199,6 +202,16 @@ export function profileIn(
   };
 }
 
+/** Ce que la page raconte : les parties et les titres d'une saison ; null : de toute sa carrière. */
+export function toldIn(
+  { matches, story }: Pick<PlayerPageData, 'matches' | 'story'>,
+  season: PlayerSeason | null,
+): { readonly games: readonly PlayedMatch[]; readonly titles: readonly WonTitle[] } {
+  const isTold = ({ seasonId }: { readonly seasonId: string | null }) =>
+    season === null || seasonId === season.seasonId;
+  return { games: matches.filter(isTold), titles: story?.titles.filter(isTold) ?? [] };
+}
+
 /** Un coéquipier d'une saison (glossaire), tel que la bannière le montre. */
 export interface ShownTeammate {
   readonly playerId: string;
@@ -216,6 +229,25 @@ export const gamesTold = (
   { season, seasonId }: PlayerProfile,
 ): readonly PlayedMatch[] =>
   season === null ? matches : matches.filter((match) => match.seasonId === seasonId);
+
+/** L'équipe en face dans chacun de ses matchs, sous son nom ; un match qu'on n'a pas lu n'y est pas. */
+export function opponentsOf(
+  { story, matches, teams }: Pick<PlayerPageData, 'story' | 'matches' | 'teams'>,
+  playerId: string,
+): ReadonlyMap<string, string> {
+  const linesOf = Map.groupBy(story?.lineups ?? [], ({ matchId }) => matchId);
+  return new Map(
+    matches.flatMap(({ matchId, editionType }) => {
+      const lines = linesOf.get(matchId) ?? [];
+      const own = lines.find((line) => line.playerId === playerId);
+      const other = lines.find((line) => own !== undefined && line.side !== own.side);
+      if (other === undefined) return [];
+      // Une équipe d'un soir peut porter le nom d'une équipe permanente (ADR 0068).
+      const team = teamsAreRosters(editionType) ? permanentTeam(teams, other.team) : undefined;
+      return [[matchId, team?.name ?? other.team]];
+    }),
+  );
+}
 
 /** Avec qui il a joué dans ce que montre ce profil ; null sans ses matchs. */
 export function teammatesIn(

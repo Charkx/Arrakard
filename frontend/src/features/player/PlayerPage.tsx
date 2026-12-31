@@ -14,6 +14,7 @@ import { Navigate, type Location, useLocation, useParams, useSearchParams } from
 import { Banner, WaitingBanner } from './Banner.tsx';
 import { Bar } from './Bar.tsx';
 import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
+import { ChapterStory } from './ChapterStory.tsx';
 import { Delta } from './Delta.tsx';
 import { FormulaMention } from './FormulaMention.tsx';
 import { PlayerHistory } from './PlayerHistory.tsx';
@@ -34,7 +35,6 @@ import { TierLabel } from '../../shared/identity/TierLabel.tsx';
 import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
-import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
 import { Tabs } from '../../shared/layout/Tabs.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
@@ -135,7 +135,7 @@ function WaitingHeader({ isLoading }: { readonly isLoading: boolean }) {
           <div className="pp-card">
             <EmptyBlock size="card" />
           </div>
-          <div className="pp-figures">
+          <div className="pp-story">
             <EmptyBlock />
           </div>
         </div>
@@ -177,7 +177,6 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const [justSaved, setJustSaved] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const figuresId = useId();
   // Sans les données de la carte, la base en ligne n'est pas prête : rien à proposer (ADR 0055).
   const customizable = isMine && saved !== undefined;
   const isOpen = customizable && draft !== null;
@@ -241,7 +240,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         {!season && actions}
       </Banner>
 
-      {/* La carte avant les chiffres : c'est l'ordre affiché sur téléphone. */}
+      {/* La carte avant son histoire : c'est l'ordre affiché sur téléphone. */}
       {season && (
         <div className="pp-header">
           <div ref={cardArea} className="pp-card">
@@ -280,13 +279,13 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             )}
             {actions}
           </div>
-          <section className="pp-figures" aria-labelledby={figuresId}>
-            {/* Sous « Carrière » aussi, ce sont ceux d'une seule saison. */}
-            <h2 id={figuresId} className="pp-figures-title">
-              {t('profile.figures', { season: profile.seasonName ?? '' })}
-            </h2>
-            <SeasonFigures season={season} isCurrent={isCurrent} />
-          </section>
+          <ChapterStory
+            player={player}
+            profile={profile}
+            selected={selected}
+            isCurrent={isCurrent}
+            ranking={shownSeason?.ranking}
+          />
         </div>
       )}
 
@@ -457,7 +456,11 @@ function NoteTab({
           <section aria-label={t('why.title')}>
             <SectionTitle>{t('why.title')}</SectionTitle>
             {season ? (
-              <WhyThisRating breakdown={season.breakdown} role={season.role} />
+              <>
+                {/* Une saison close n'a plus ni dernière édition, ni palier à atteindre. */}
+                {isCurrent && <RatingProgress season={season} />}
+                <WhyThisRating breakdown={season.breakdown} role={season.role} />
+              </>
             ) : (
               <p className="pp-message">{t('profile.noGames')}</p>
             )}
@@ -477,62 +480,19 @@ function NoteTab({
   );
 }
 
-function SeasonFigures({
-  season,
-  isCurrent,
-}: {
-  readonly season: SeasonRatingView;
-  /** Une saison close n'a plus ni dernière édition, ni palier à atteindre. */
-  readonly isCurrent: boolean;
-}) {
-  const { t, language } = useI18n();
-  const plural = usePluralForm();
-  const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
-  const delta = isCurrent ? ratingDelta(season) : 0;
-  const nextTier = isCurrent ? nextTierOf(season.breakdown) : null;
-
+/** Ce que la dernière édition a changé, et le chemin vers le palier suivant. */
+function RatingProgress({ season }: { readonly season: SeasonRatingView }) {
+  const { t } = useI18n();
+  const delta = ratingDelta(season);
+  const nextTier = nextTierOf(season.breakdown);
   return (
     <>
-      <KeyFigures
-        figures={[
-          {
-            label: t('profile.m.rating'),
-            value: season.rating,
-            ...(delta !== 0 && {
-              detail: (
-                <>
-                  <Delta value={delta} /> {t('profile.sinceLastEdition')}
-                </>
-              ),
-            }),
-          },
-          {
-            label: t('profile.m.winrate'),
-            value: new Intl.NumberFormat(locale, { style: 'percent' }).format(season.winrate / 100),
-            detail: t('profile.m.winLoss', { w: season.wins, l: season.losses }),
-          },
-          {
-            label: t('profile.m.kda'),
-            value: new Intl.NumberFormat(locale, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            }).format(season.kda),
-          },
-          {
-            label: t('profile.m.games'),
-            value: season.games,
-            detail: t(plural(season.editionsPlayed) === 'one' ? 'card.edition' : 'card.editions', {
-              n: season.editionsPlayed,
-            }),
-          },
-        ]}
-      />
+      {delta !== 0 && (
+        <p className="pp-message">
+          <Delta value={delta} /> {t('profile.sinceLastEdition')}
+        </p>
+      )}
       {nextTier && <TowardsNextTier nextTier={nextTier} />}
-      <dl className="pp-subratings">
-        <SubRating label={t('profile.attr.impact')} value={season.impact} />
-        <SubRating label={t('profile.attr.consistency')} value={season.consistency} />
-        <SubRating label={t('profile.attr.clutch')} value={season.clutch} />
-      </dl>
     </>
   );
 }
@@ -558,18 +518,6 @@ function TowardsNextTier({ nextTier }: { readonly nextTier: NextTier }) {
           {t('profile.next.floored', { raw: nextTier.flooredFrom, floor: RATING_FORMULA.floor })}
         </p>
       )}
-    </div>
-  );
-}
-
-function SubRating({ label, value }: { readonly label: string; readonly value: number }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>
-        <Bar percent={value} />
-        <span className="pp-subrating-value">{value}</span>
-      </dd>
     </div>
   );
 }

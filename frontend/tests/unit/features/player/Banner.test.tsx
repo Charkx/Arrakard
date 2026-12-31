@@ -27,6 +27,7 @@ const aLine = (matchId: string, playerId: string, side: 'A' | 'B' = 'A'): Lineup
   side,
   playerId,
   nickname: playerId === 'p-lanterne' ? 'Lanterne' : playerId,
+  team: side === 'A' ? 'PHA' : 'MAR',
   role: playerId === 'Hauban' ? 'TOP' : 'SUP',
   result: 'win',
 });

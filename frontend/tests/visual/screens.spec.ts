@@ -60,11 +60,11 @@ const PAGES: readonly {
     account: 'sans-carte',
   },
   { name: 'notes-de-patch', address: '/patch-notes', shows: 'Les joueurs les plus touchés' },
-  { name: 'profil', address: '/player/p-lanterne', shows: 'Les Phares' },
+  { name: 'profil', address: '/player/p-lanterne', shows: 'Trois saisons, ' },
   {
     name: 'profil-saison',
     address: '/player/p-lanterne?season=s-2',
-    shows: 'Historique · Saison 2',
+    shows: 'L’année du titre',
   },
   { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },
   { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
@@ -84,7 +84,7 @@ const PAGES: readonly {
     address: '/player/p-lanterne?type=league&champion=Ashe',
     shows: 'Ligue des Marées',
   },
-  { name: 'profil-entre-saisons', address: '/player/p-vigie', shows: 'Soirée amicale' },
+  { name: 'profil-entre-saisons', address: '/player/p-vigie', shows: 'Une saison, ' },
   {
     name: 'profil-statistiques-aucune',
     address: '/player/p-embrun?tab=statistics',
@@ -2031,7 +2031,7 @@ for (const [name, address, account] of [
 
 for (const [name, address, blocks] of [
   ['accueil', '/', '.home-next, .home-top3, .home-recap, .home-agenda'],
-  ['profil', '/player/p-lanterne', '.pp-name, .pp-card, .pp-figures, .ak-tablist'],
+  ['profil', '/player/p-lanterne', '.pp-name, .pp-card, .pp-story, .ak-tablist'],
 ] as const) {
   test(`en 390 px, le clavier et le lecteur d’écran suivent l’ordre affiché (${name})`, async ({
     page,
@@ -2060,6 +2060,18 @@ for (const [name, address] of [
     await page.evaluate(() => document.fonts.ready);
 
     expect(Math.abs(ready - (await cardTop()))).toBeLessThanOrEqual(1);
+  });
+}
+
+for (const width of [1320, 390, 320]) {
+  test(`en ${String(width)} px, l’histoire d’une seule soirée tient dans la page`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-apprenti');
+
+    await expect(page.getByRole('heading', { name: 'Une soirée avec Arrakis' })).toBeVisible();
+    expect(await page.locator('.pp-story h2, .pp-moment h3').evaluateAll(brokenTexts)).toEqual([]);
   });
 }
 
@@ -2188,7 +2200,7 @@ for (const { width, folder } of [
     await expect(page.locator('.pp-rising.is-playing')).toBeVisible();
     const places = () =>
       page
-        .locator('.pp-rising, .pp-rise, .pp-actions, .pp-figures')
+        .locator('.pp-rising, .pp-rise, .pp-actions, .pp-story')
         .evaluateAll((all) =>
           all.map((element) => Math.round(element.getBoundingClientRect().top)),
         );
@@ -2242,7 +2254,7 @@ for (const { width, folder } of [
     await page.screenshot({ path: `screens/${folder}/montee-de-palier-reduite.png` });
     if (width < 860) {
       await expectAboveBottomBar(page, '.pp-rising, .pp-rise, .pp-rise button');
-      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-actions, .pp-figures');
+      await expectReadInShownOrder(page, '.pp-rising, .pp-rise, .pp-actions, .pp-story');
     }
 
     // La carte ne bouge pas à la fermeture ; sur grand écran, le bouton non plus.
