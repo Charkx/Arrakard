@@ -159,22 +159,17 @@ for (const viewport of VIEWPORTS) {
       expect(await height(page)).toBe(40);
     });
 
-    for (const [name, id] of [
-      ['Statistiques', 'statistics'],
-      ['Trophées', 'trophies'],
-    ] as const) {
-      test(`choisir l’onglet « ${name} » ne fait pas sauter la page`, async ({ page, baseURL }) => {
-        await openSite(page, baseURL, '/player/p-lanterne');
-        await profileReady(page);
-        await wheelTo(page, 200);
+    test('choisir l’onglet « Trophées » ne fait pas sauter la page', async ({ page, baseURL }) => {
+      await openSite(page, baseURL, '/player/p-lanterne');
+      await profileReady(page);
+      await wheelTo(page, 200);
 
-        await clickInPlace(page.getByRole('tab', { name }));
-        await expect(page).toHaveURL(new RegExp(`tab=${id}`));
-        await settled(page);
+      await clickInPlace(page.getByRole('tab', { name: 'Trophées' }));
+      await expect(page).toHaveURL(/tab=trophies/);
+      await settled(page);
 
-        expect(await height(page)).toBe(200);
-      });
-    }
+      expect(await height(page)).toBe(200);
+    });
 
     for (const [speed, data] of [
       ['tout de suite', ''],

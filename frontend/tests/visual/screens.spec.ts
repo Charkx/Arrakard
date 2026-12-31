@@ -66,7 +66,6 @@ const PAGES: readonly {
     address: '/player/p-lanterne?season=s-2',
     shows: 'L’année du titre',
   },
-  { name: 'profil-frise', address: '/player/p-lanterne?tab=timeline', shows: 'après Ligue' },
   { name: 'profil-statistiques', address: '/player/p-lanterne?tab=statistics', shows: 'Assists' },
   { name: 'profil-trophees', address: '/player/p-lanterne?tab=trophies', shows: 'Bourreau' },
   {
@@ -90,7 +89,7 @@ const PAGES: readonly {
     address: '/player/p-embrun?tab=statistics',
     shows: 'Aucun match enregistré',
   },
-  { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
+  { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore de partie' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
   {
     name: 'comparer',
@@ -1852,7 +1851,6 @@ for (const { name, width } of VIEWPORTS) {
 }
 
 for (const [tab, texts] of [
-  ['timeline', '.pp-step'],
   ['statistics', '.pp-champion-name'],
   ['trophies', '.pp-badges b'],
 ] as const) {
@@ -1869,6 +1867,61 @@ for (const [tab, texts] of [
     expect(await page.locator(texts).evaluateAll(brokenTexts)).toEqual([]);
   });
 }
+
+/** « Sa note » (#290) : côte à côte sur grand écran, un bloc à la fois sur téléphone. */
+for (const [width, folder] of [
+  [390, 'mobile'],
+  [320, 'etroit'],
+] as const) {
+  for (const [name, address, buttons] of [
+    ['carriere', '/player/p-lanterne', ['Le calcul', 'Progression', 'Records']],
+    ['saison', '/player/p-lanterne?season=s-3', ['Le calcul', 'Progression', 'Rang']],
+    ['pseudo-long', '/player/p-apprenti', ['Le calcul', 'Rang']],
+  ] as const) {
+    test(`en ${String(width)} px, « Sa note » montre un bloc à la fois (${name})`, async ({
+      page,
+      baseURL,
+    }) => {
+      await openAt(page, baseURL, width, address);
+      const section = page.locator('.pp-rating');
+
+      for (const [i, button] of buttons.entries()) {
+        const choice = section.locator('.pp-deck-choice').getByRole('button', { name: button });
+        await choice.click();
+
+        expect((await choice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        await expect(section.locator('.ak-block:visible')).toHaveCount(1);
+        const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+        expect(await accessibilityProblems(page)).toEqual([]);
+        await section.screenshot({
+          path: `screens/${folder}/profil-note-${name}-${String(i + 1)}.png`,
+          animations: 'disabled',
+        });
+      }
+    });
+  }
+}
+
+test('en 1320 px, les trois blocs de « Sa note » se voient ensemble, et le calcul s’ouvre au clavier', async ({
+  page,
+  baseURL,
+}) => {
+  await openAt(page, baseURL, 1320, '/player/p-lanterne');
+  const section = page.locator('.pp-rating');
+  await expect(section.locator('.ak-block:visible')).toHaveCount(3);
+  await expect(section.locator('.pp-deck-choice')).toBeHidden();
+
+  await section.locator('summary').focus();
+  await page.keyboard.press('Enter');
+
+  await expect(section.getByText('Plancher à 60')).toBeVisible();
+  await expect(section.getByRole('link', { name: 'notes de patch' })).toBeVisible();
+  await section.screenshot({
+    path: 'screens/desktop/profil-note-calcul.png',
+    animations: 'disabled',
+  });
+});
 
 /** L'historique d'un joueur (#289) : une série, sa manche, et ses dix joueurs, au clavier. */
 for (const [name, width] of [
@@ -2034,7 +2087,7 @@ for (const [name, address, blocks] of [
   [
     'profil',
     '/player/p-lanterne',
-    '.pp-name, .pp-card, .pp-story, .pp-seasons-played, .ak-tablist',
+    '.pp-name, .pp-card, .pp-story, .pp-seasons-played, .pp-rating, .ak-tablist',
   ],
 ] as const) {
   test(`en 390 px, le clavier et le lecteur d’écran suivent l’ordre affiché (${name})`, async ({
@@ -2314,11 +2367,7 @@ async function expectSelectedTabShown(page: Page) {
 }
 
 for (const width of [320, 390]) {
-  for (const address of [
-    '/player/p-lanterne',
-    '/player/p-lanterne?tab=statistics',
-    '/player/p-lanterne?tab=trophies',
-  ]) {
+  for (const address of ['/player/p-lanterne', '/player/p-lanterne?tab=trophies']) {
     test(`en ${width} px, un lien direct montre l’onglet choisi en entier (${address})`, async ({
       page,
       baseURL,
@@ -2330,8 +2379,9 @@ for (const width of [320, 390]) {
   }
 }
 
+/** L'espace admin a assez d'onglets pour déborder d'un téléphone. */
 test('en 390 px, l’onglet choisi au clavier se montre en entier', async ({ page, baseURL }) => {
-  await openAt(page, baseURL, 390, '/player/p-lanterne');
+  await openAt(page, baseURL, 390, '/admin', 'carte');
   await page.getByRole('tab', { selected: true }).focus();
 
   for (const key of ['End', 'ArrowLeft', 'ArrowLeft', 'Home']) {
@@ -2346,7 +2396,7 @@ test('en 320 px, un fondu ne marque que le côté où il reste des onglets', asy
   page,
   baseURL,
 }) => {
-  await openAt(page, baseURL, 320, '/player/p-lanterne');
+  await openAt(page, baseURL, 320, '/admin', 'carte');
   const list = page.getByRole('tablist');
   const scrollTo = (share: number) =>
     list.evaluate((bar, to) => {
@@ -2365,7 +2415,7 @@ test('en 320 px, un fondu ne marque que le côté où il reste des onglets', asy
 });
 
 test('en 1320 px, les onglets tiennent sans fondu', async ({ page, baseURL }) => {
-  await openAt(page, baseURL, 1320, '/player/p-lanterne');
+  await openAt(page, baseURL, 1320, '/admin', 'carte');
 
   await expect(page.getByRole('tablist')).toHaveClass('ak-tablist');
 });

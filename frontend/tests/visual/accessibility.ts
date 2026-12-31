@@ -113,6 +113,7 @@ async function measureTexts(page: Page, zone: string, hidden: string): Promise<s
   const hideTexts = await page.addStyleTag({
     content: `*, *::before, *::after, *::placeholder {
       -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
+      svg text { fill: transparent !important; }
       ${hidden || 'no-element'} { visibility: hidden !important; }`,
   });
   const image = await page.screenshot({ fullPage: true, animations: 'disabled' });
@@ -129,7 +130,9 @@ function readTexts({ zone, hidden }: { zone: string; hidden: string }): ShownTex
   /** La couleur rouge, vert, bleu et opacité, quelle que soit son écriture. */
   const colorOf = (element: Element, pseudo?: string) => {
     pen.clearRect(0, 0, 1, 1);
-    pen.fillStyle = getComputedStyle(element, pseudo).color;
+    const style = getComputedStyle(element, pseudo);
+    // Le texte d'un dessin prend sa couleur de `fill`.
+    pen.fillStyle = element instanceof SVGElement ? style.fill : style.color;
     pen.fillRect(0, 0, 1, 1);
     const [red = 0, green = 0, blue = 0, alpha = 0] = pen.getImageData(0, 0, 1, 1).data;
     let opacity = alpha / 255;
