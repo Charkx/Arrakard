@@ -392,8 +392,8 @@ export function aProfile(overrides: Partial<PlayerProfile> = {}): PlayerProfile 
 }
 
 /** Une page de joueur ; ses saisons, si le test n'en dit rien, sont celle de son profil. */
-export type PlayerPageDraft = Omit<PlayerPageData, 'seasons' | 'teams'> &
-  Partial<Pick<PlayerPageData, 'seasons' | 'teams'>>;
+export type PlayerPageDraft = Omit<PlayerPageData, 'seasons' | 'teams' | 'hiddenPlayerIds'> &
+  Partial<Pick<PlayerPageData, 'seasons' | 'teams' | 'hiddenPlayerIds'>>;
 
 export const aPlayerPage = (page: PlayerPageDraft): PlayerPageData => {
   const { seasonId, seasonName, season } = page.profile;
@@ -401,6 +401,7 @@ export const aPlayerPage = (page: PlayerPageDraft): PlayerPageData => {
   return {
     seasons: isRated ? [{ seasonId, name: seasonName, rating: season }] : [],
     teams: [],
+    hiddenPlayerIds: new Set(),
     ...page,
   };
 };

@@ -58,13 +58,13 @@ const SEASONS: readonly PlayerSeason[] = [
     seasonId: 's-3',
     name: 'Saison 3',
     rating: season,
-    ranking: { position: { rank: 3, rankedCount: 20 }, players: new Map() },
+    ranking: { position: { rank: 3, rankedCount: 20 }, tiers: new Map() },
   },
   {
     seasonId: 's-1',
     name: 'Saison 1',
     rating: { ...season, rating: 71, tier: 'silver' },
-    ranking: { position: { rank: 1, rankedCount: 12 }, players: new Map() },
+    ranking: { position: { rank: 1, rankedCount: 12 }, tiers: new Map() },
   },
 ];
 const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({

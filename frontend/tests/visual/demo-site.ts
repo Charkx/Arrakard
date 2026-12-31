@@ -1602,10 +1602,10 @@ const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne').map((series) => ({
 /** Le classement que lit la bannière : celui de la page Saisons. */
 const DEMO_RANKING: SeasonRanking = {
   position: { rank: 3, rankedCount: PLAYERS.length },
-  players: new Map(
+  tiers: new Map(
     [...entries, { playerId: 'p-vigie', tier: 'bronze' as const }].map(({ playerId, tier }) => [
       playerId,
-      { tier, archived: false },
+      tier,
     ]),
   ),
 };

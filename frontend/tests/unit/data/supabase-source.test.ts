@@ -1144,6 +1144,15 @@ describe('lire l’histoire d’un joueur (ADR 0081)', () => {
   });
 
   it.each([
+    ['donne les joueurs sans fiche : archivés ou fusionnés', [{ id: 'p-1' }], new Set(['p-1'])],
+    ['garde la page quand leur lecture échoue', 'fails', null],
+  ] as const)('%s', async (_case, players, hiddenPlayerIds) => {
+    const { page } = await read({ players });
+
+    expect(page.hiddenPlayerIds).toEqual(hiddenPlayerIds);
+  });
+
+  it.each([
     ['garde les archivés au rang d’une saison close', 's-1', { rank: 2, rankedCount: 2 }],
     ['les retire du rang de la saison en cours', 's-3', { rank: 1, rankedCount: 1 }],
   ])('%s', async (_case, season_id, position) => {
@@ -1157,10 +1166,7 @@ describe('lire l’histoire d’un joueur (ADR 0081)', () => {
     });
 
     expect(page.seasons[0]?.ranking?.position).toMatchObject(position);
-    expect(page.seasons[0]?.ranking?.players.get('p-vigie')).toEqual({
-      tier: 'gold',
-      archived: true,
-    });
+    expect(page.seasons[0]?.ranking?.tiers.get('p-vigie')).toBe('gold');
     expect(asked.get('leaderboard_view')?.get('season_id')).toBe(`eq.${season_id}`);
   });
 });
