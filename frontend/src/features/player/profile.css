@@ -897,6 +897,13 @@ a.pp-moment:hover {
   }
 }
 
+/* À parts égales, « Comparaison » y serait coupé : chaque bouton prend la place de son nom. */
+@media (max-width: 359px) {
+  .pp-deck-choice button {
+    flex-basis: auto;
+  }
+}
+
 .pp-message {
   margin: 0;
   color: var(--ink-2);

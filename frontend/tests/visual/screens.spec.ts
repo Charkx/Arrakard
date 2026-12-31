@@ -1896,6 +1896,8 @@ for (const [width, folder] of [
 
         expect((await choice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
         await expect(section.locator('.ak-block:visible')).toHaveCount(1);
+        const cut = await choice.evaluate((button) => button.scrollWidth - button.clientWidth);
+        expect(cut, `« ${button} » dépasse de son bouton`).toBeLessThanOrEqual(0);
         const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
         expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
         expect(await accessibilityProblems(page)).toEqual([]);
