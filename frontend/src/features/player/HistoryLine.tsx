@@ -1,4 +1,4 @@
-import { computeTotals, type MatchResult } from '@arrakis/backend/domain';
+import { computeTotals, exactKda, type MatchResult } from '@arrakis/backend/domain';
 import { useId, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, type Location } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
@@ -154,7 +154,7 @@ function Line({
             {kills} / {deaths} / {assists}
           </strong>{' '}
           <span className={kda >= GOOD_KDA ? 'pp-up' : kda < POOR_KDA ? 'pp-down' : undefined}>
-            {oneDecimal(kda)} {t('series.col.ratio')}
+            {oneDecimal(exactKda({ kills, deaths, assists }))} {t('series.col.ratio')}
           </span>
         </span>{' '}
         <span className="pp-history-length">{length}</span>

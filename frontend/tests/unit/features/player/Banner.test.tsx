@@ -281,6 +281,12 @@ describe('les totaux de carrière d’un joueur', () => {
     expect(figures()).toEqual(['Parties5', 'Victoires80 %', 'KDA10,0', 'Saisons2']);
   });
 
+  it('arrondissent le KDA au dixième depuis sa valeur exacte', async () => {
+    await open('', page({ matches: [aMatch({ kills: 10, deaths: 11, assists: 7 })] }));
+
+    expect(figures()).toContain('KDA1,5');
+  });
+
   it('restent ceux de sa carrière sous une saison, et le disent', async () => {
     await open('?season=s-1');
 

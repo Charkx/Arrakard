@@ -1,9 +1,9 @@
-import { computeTotals, mostPlayedChampions } from '@arrakis/backend/domain';
+import { computeTotals, exactKda, mostPlayedChampions } from '@arrakis/backend/domain';
 import { type CSSProperties, type ReactNode, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageBackdrop } from '../../shared/banner/PageBackdrop.tsx';
 import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
-import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
+import { useI18n, useOneDecimal, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { BADGE_SHAPES } from '../../shared/identity/badge-shapes.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { RoleIcon } from '../../shared/identity/RoleIcon.tsx';
@@ -292,10 +292,12 @@ function AllTimeFigures({
   readonly seasonCount: number;
 }) {
   const { t, language } = useI18n();
+  const oneDecimal = useOneDecimal();
   const titleId = useId();
   if (matches.length === 0) return null;
   const locale = language === 'fr' ? 'fr-FR' : 'en-GB';
-  const { games, winrate, kda } = computeTotals(matches);
+  const totals = computeTotals(matches);
+  const { games, winrate } = totals;
   return (
     <section aria-labelledby={titleId}>
       <h2 id={titleId} className="pp-all-time">
@@ -312,10 +314,7 @@ function AllTimeFigures({
               },
           {
             label: t('profile.m.kda'),
-            value: new Intl.NumberFormat(locale, {
-              minimumFractionDigits: 1,
-              maximumFractionDigits: 1,
-            }).format(kda),
+            value: oneDecimal(exactKda(totals)),
           },
           ...(seasonCount > 0 ? [{ label: t('nav.seasons'), value: seasonCount }] : []),
         ]}

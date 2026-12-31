@@ -1,5 +1,5 @@
 import { compareStrings } from '../projection/played.ts';
-import { computeTotals, type ResultLine, type Totals } from '../stats/stats.ts';
+import { computeTotals, exactKda, type ResultLine, type Totals } from '../stats/stats.ts';
 
 /** Les totaux d'un joueur dans une édition. */
 export interface PlayerTotals extends Totals {
@@ -16,6 +16,9 @@ export function bestKdas(
 ): PlayerTotals[] {
   return [...Map.groupBy(performances, ({ playerId }) => playerId)]
     .map(([playerId, own]) => ({ playerId, ...computeTotals(own) }))
-    .sort((a, b) => b.kda - a.kda || b.games - a.games || compareStrings(a.playerId, b.playerId))
+    .sort(
+      (a, b) =>
+        exactKda(b) - exactKda(a) || b.games - a.games || compareStrings(a.playerId, b.playerId),
+    )
     .slice(0, count);
 }

@@ -9,7 +9,7 @@ export { nextTierOf } from './rating/next-tier.ts';
 export type { NextTier } from './rating/next-tier.ts';
 export type { Tier, TierRange } from './rating/tier.ts';
 export type { RatedPerformance, RatingResult } from './rating/rating.ts';
-export { computePlayerStats, computeTotals } from './stats/stats.ts';
+export { computePlayerStats, computeTotals, exactKda } from './stats/stats.ts';
 export type {
   PlayerStats,
   RecentForm,

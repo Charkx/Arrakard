@@ -1,4 +1,4 @@
-import { computeTotals } from '@arrakis/backend/domain';
+import { computeTotals, exactKda } from '@arrakis/backend/domain';
 import { useCardDetailsIn } from '../../data/use-card-details-in.ts';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
@@ -108,7 +108,7 @@ function EventMvp({ data, level }: { readonly data: EditionPageData; readonly le
   const { matches, eventMvpId } = data;
   const { eventMvp } = data.edition;
   if (eventMvp === null) return null;
-  const { games, wins, losses, kills, deaths, assists, kda } = computeTotals(
+  const { games, wins, losses, kills, deaths, assists } = computeTotals(
     matches.flatMap(performancesOf).filter(({ playerId }) => playerId === eventMvpId),
   );
   const perGame = [kills, deaths, assists].map((count) => oneDecimal(count / games)).join(' / ');
@@ -126,7 +126,7 @@ function EventMvp({ data, level }: { readonly data: EditionPageData; readonly le
         <dl>
           {[
             [t('edition.mvp.record'), t('edition.record', { wins, losses })],
-            [t('series.col.ratio'), oneDecimal(kda)],
+            [t('series.col.ratio'), oneDecimal(exactKda({ kills, deaths, assists }))],
             [t('edition.figure.perGame'), perGame],
           ].map(([label, value]) => (
             <div key={label}>

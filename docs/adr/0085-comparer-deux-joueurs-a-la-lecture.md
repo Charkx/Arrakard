@@ -86,3 +86,7 @@ Ni le ticket ni Charly n'ont tranché ces trois points. L'agent les a proposés 
   aussi, depuis la valeur exacte (`exactKda`).
 - Un match annulé ou un forfait n'a pas de performance : il ne compte nulle part
   ([ADR 0064](0064-match-annule-et-forfait.md)).
+
+> **Précision (2026-12-31, #297).** L'écart de KDA avec l'historique n'existe plus : partout où le KDA
+> d'un joueur s'affiche au dixième, il part de la valeur exacte (`exactKda`), et les meilleurs KDA d'un
+> événement se rangent sur elle.

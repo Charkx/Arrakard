@@ -1699,6 +1699,20 @@ describe('ce que l’événement a donné', () => {
     expect(list.getAllByRole('listitem')).toHaveLength(4);
   });
 
+  it('arrondit un KDA au dixième depuis sa valeur exacte, pour les meilleurs et pour le MVP', async () => {
+    openEdition(
+      { type: 'inhouse', closedAt: '2026-02-10T20:00:00Z', eventMvp: 'Phare MID' },
+      {
+        eventMvpId: 'p-A2',
+        matches: toMatches(aFullMatch(1, { kills: 10, deaths: 11, assists: 7 })),
+      },
+    );
+
+    const list = within(await screen.findByRole('list', { name: 'Les meilleurs KDA' }));
+    expect(list.getAllByText('1,5 KDA')).toHaveLength(4);
+    expect(document.querySelectorAll('.ev-mvp dd')[1]?.textContent).toBe('1,5');
+  });
+
   it('ne montre pas les meilleurs KDA d’une In House qui a son récap, à côté de ses équipes', async () => {
     openEdition({ type: 'inhouse' }, { matches: toMatches(aFullMatch(1)), recaps: [aRecap()] });
 

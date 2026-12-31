@@ -1,4 +1,4 @@
-import { bestKdas } from '@arrakis/backend/domain';
+import { bestKdas, exactKda } from '@arrakis/backend/domain';
 import { useI18n, useOneDecimal, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { PlayerAvatar } from '../../shared/identity/PlayerAvatar.tsx';
 import { PlayerLink, type HasProfile } from '../../shared/identity/PlayerLink.tsx';
@@ -28,7 +28,7 @@ export function BestKdas({
       <ModuleTitle level={2}>{t('edition.bestKdas')}</ModuleTitle>
       <ul className="ev-people" aria-label={t('edition.bestKdas')}>
         {bestKdas(matches.flatMap(performancesOf), SHOWN_PLAYERS).map(
-          ({ playerId, games, kda }) => {
+          ({ playerId, games, ...totals }) => {
             const { nickname = '', role = null, card } = players.get(playerId) ?? {};
             return (
               <li key={playerId}>
@@ -45,7 +45,7 @@ export function BestKdas({
                   <span>{t(`history.games.${form(games)}`, { n: games })}</span>
                 </div>
                 <b>
-                  {oneDecimal(kda)} {t('series.col.ratio')}
+                  {oneDecimal(exactKda(totals))} {t('series.col.ratio')}
                 </b>
               </li>
             );

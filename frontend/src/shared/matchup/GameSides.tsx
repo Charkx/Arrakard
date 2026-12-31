@@ -1,10 +1,4 @@
-import {
-  computeTotals,
-  teamKey,
-  type MatchResult,
-  type Role,
-  type Tier,
-} from '@arrakis/backend/domain';
+import { exactKda, teamKey, type MatchResult, type Role, type Tier } from '@arrakis/backend/domain';
 import { ChampionIcon } from '../components/ChampionIcon.tsx';
 import { useI18n, useOneDecimal } from '../i18n/i18n.tsx';
 import { PlayerAvatar } from '../identity/PlayerAvatar.tsx';
@@ -141,7 +135,7 @@ function SideTable({
                 <td>
                   {player.kills}/{player.deaths}/{player.assists}
                 </td>
-                <td>{oneDecimal(computeTotals([player]).kda)}</td>
+                <td>{oneDecimal(exactKda(player))}</td>
                 {hasGold && (
                   <td>
                     {player.gold === undefined
