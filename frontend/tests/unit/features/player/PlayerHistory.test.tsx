@@ -221,6 +221,36 @@ describe('l’historique d’un joueur', () => {
   });
 });
 
+describe('le KDA au dixième', () => {
+  /** 17 / 11 = 1,545… : arrondi d'abord au centième, il deviendrait 1,6. */
+  const TIGHT = { kills: 10, deaths: 11, assists: 7 };
+
+  it('part de la valeur exacte dans le bilan et sur chaque ligne', async () => {
+    open([aHistorySeries({ games: [aHistoryGame(TIGHT)] })]);
+
+    expect(await summary()).toBe('1 partie · 1,5 KDA');
+    expect((await lines())[0]).toContain('1,5 KDA');
+  });
+
+  it('part de la valeur exacte pour les dix joueurs d’une partie', async () => {
+    const [line] = OPENED.players.lines;
+    if (line?.a === undefined) throw new Error('La ligne de la partie manque.');
+    open([SINGLE], {
+      historyGames: {
+        'm-1': {
+          ...OPENED,
+          players: { ...OPENED.players, lines: [{ ...line, a: { ...line.a, ...TIGHT } }] },
+        },
+      },
+    });
+
+    press(await lineButton(/contre Zaun/));
+
+    const row = (await screen.findByText('Drisse')).closest('tr');
+    expect(within(row as HTMLElement).getByRole('cell', { name: '1,5' })).toBeDefined();
+  });
+});
+
 describe('avec peu de données', () => {
   it('d’une seule soirée, compte les parties sans bilan de victoires', async () => {
     open(manyGames(3));

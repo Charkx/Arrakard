@@ -81,8 +81,7 @@ Ni le ticket ni Charly n'ont tranché ces trois points. L'agent les a proposés 
 - La même paire peut montrer plus de parties ici que sous « En face », sur la page d'un joueur.
 - Les sous-notes comptent chacune pour une ligne, en plus de la note qu'elles composent : être devant
   sur le plus de lignes ne veut pas dire être le mieux noté.
-- L'historique d'un joueur montre aussi son KDA au dixième, mais l'arrondit depuis le centième : pour
-  17/11, il écrit 1,6 et la comparaison 1,5. L'écart reste tant que cette page n'arrondit pas, elle
-  aussi, depuis la valeur exacte (`exactKda`).
+- Partout où le KDA d'un joueur s'affiche au dixième (hors calcul de la note, pondéré), il part de la valeur exacte (`exactKda`) : pour 17/11, 1,5
+  et non 1,6. Le même joueur a donc le même chiffre ici et dans son historique.
 - Un match annulé ou un forfait n'a pas de performance : il ne compte nulle part
   ([ADR 0064](0064-match-annule-et-forfait.md)).

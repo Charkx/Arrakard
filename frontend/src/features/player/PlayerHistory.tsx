@@ -1,4 +1,4 @@
-import { mostPlayedChampions } from '@arrakis/backend/domain';
+import { exactKda, mostPlayedChampions } from '@arrakis/backend/domain';
 import { useId, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useLoaded } from '../../data/DataContext.tsx';
@@ -177,7 +177,8 @@ function Summary({
   const { t } = useI18n();
   const oneDecimal = useOneDecimal();
   const plural = usePluralForm();
-  const { games, wins, losses, kda } = recordOf(kept, champion);
+  const record = recordOf(kept, champion);
+  const { games, wins, losses } = record;
   const showsRecord = recordOf(history, null).games >= GAMES_FOR_A_RECORD;
   return (
     <p className="pp-history-summary" aria-live="polite">
@@ -186,7 +187,7 @@ function Summary({
           <strong>{t(`history.games.${plural(games)}`, { n: games })}</strong>
           {showsRecord && ` · ${t('history.record', { w: wins, l: losses })}`}
           {' · '}
-          <strong>{oneDecimal(kda)}</strong> {t('series.col.ratio')}
+          <strong>{oneDecimal(exactKda(record))}</strong> {t('series.col.ratio')}
         </>
       )}
     </p>
