@@ -1,6 +1,7 @@
 import {
   encounters,
   permanentTeam,
+  playerAverages,
   seasonTeam,
   seasonTeammates,
   teamsAreRosters,
@@ -250,6 +251,10 @@ export const isShortCareer = ({
   matches,
 }: Pick<PlayerPageData, 'seasons' | 'matches'>): boolean =>
   seasons.length === 1 && matches.length > 0 && matches.length < GAMES_FOR_WINRATE;
+
+/** Ses moyennes dans cette saison ou sa carrière ; null : trop peu de parties, « Son jeu » ne paraît pas. */
+export const shownAverages = (player: PlayerPageData, season: PlayerSeason | null) =>
+  isShortCareer(player) ? null : playerAverages(toldIn(player, season).games);
 
 /** Un joueur croisé dans ses matchs, tel que la page le montre. */
 export interface ShownPlayer {

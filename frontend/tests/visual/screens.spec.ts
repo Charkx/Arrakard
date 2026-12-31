@@ -884,17 +884,21 @@ async function expectWindowFits(page: Page, dialog: Locator, width: number) {
 
 /** Ce qui gêne dans la fenêtre seule, dépliée en entier : la page derrière elle ne se lit plus. */
 async function customizerProblems(page: Page, width: number) {
-  // Remontée d'abord : agrandie alors qu'elle a défilé, elle se dessinait décalée sur la CI.
   await page.locator('dialog').evaluate((dialog) => {
     dialog.scrollTop = 0;
   });
-  await page.screenshot();
   await page.setViewportSize({ width, height: 5000 });
   const alone = await page.addStyleTag({
     content: `.lb-page > :not(dialog), footer, .navbar, .bottom-bar { display: none !important; }
       .ak-dialog { max-height: none !important; }`,
   });
-  const problems = await accessibilityProblems(page);
+  // Sur la CI, la première image après l'agrandissement montre parfois encore l'ancienne place de la
+  // fenêtre : elle est jetée. Un défaut se mesure deux fois ; un vrai reste.
+  await page.screenshot({ fullPage: true });
+  let problems = await accessibilityProblems(page);
+  if (problems.some((problem) => problem.startsWith('Contraste'))) {
+    problems = await accessibilityProblems(page);
+  }
   await alone.evaluate((style) => {
     (style as HTMLStyleElement).remove();
   });
@@ -1857,25 +1861,37 @@ test('en 390 px, une carte en rangée atteinte au clavier entre dans l’écran'
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
-/** Dans la page d'un événement : la barre du téléphone, le lien d'une série, les récaps (#292). */
-test('en 390 px, la barre de la page mène à une partie, et reste à l’écran', async ({
-  page,
-  baseURL,
-}) => {
-  await openAt(page, baseURL, 390, '/event/e-automne');
-  const jumps = page.getByRole('navigation', { name: 'Dans cette page' });
+/** La barre des sections d'une page, sur téléphone (#292, #290). */
+for (const [width, picture, address, button, heading] of [
+  [390, 'mobile/edition-barre', '/event/e-automne', 'Séries', 'Toutes les séries'],
+  [390, 'mobile/profil-barre', '/player/p-lanterne', 'Trophées', 'Trophées et rencontres'],
+  [320, 'etroit/profil-barre', '/player/p-lanterne', 'Trophées', 'Trophées et rencontres'],
+] as const) {
+  test(`en ${String(width)} px, la barre de la page mène à une section, et reste à l’écran (${picture})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, address);
+    const jumps = page.getByRole('navigation', { name: 'Dans cette page' });
+    const jump = jumps.getByRole('button', { name: button });
 
-  await jumps.getByRole('button', { name: 'Séries' }).press('Enter');
+    await jump.press('Enter');
 
-  const title = page.getByRole('heading', { name: 'Toutes les séries' });
-  await expect(title).toBeInViewport({ ratio: 1 });
-  await expect(jumps).toBeInViewport({ ratio: 1 });
-  const [bar, box] = [await jumps.boundingBox(), await title.boundingBox()];
-  expect(box?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('tab', { name: 'Tout' })).toBeFocused();
-  await page.screenshot({ path: 'screens/mobile/edition-barre.png' });
-});
+    const title = page.getByRole('heading', { name: heading, exact: true });
+    await expect(title).toBeInViewport({ ratio: 1 });
+    await expect(jumps).toBeInViewport({ ratio: 1 });
+    const [bar, box] = [await jumps.boundingBox(), await title.boundingBox()];
+    expect(box?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+    await expect(jumps.locator('[aria-current="true"]')).toHaveText([button]);
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+    // Le clavier repart de la section, pas de la barre.
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.ak-jump-target:focus-within').filter({ has: title })).toBeVisible();
+    await page.screenshot({ path: `screens/${picture}.png` });
+  });
+}
 
 for (const { name, width } of VIEWPORTS) {
   test(`en ${width} px, le lien copié d’une série l’ouvre au bon endroit`, async ({

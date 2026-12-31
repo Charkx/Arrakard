@@ -62,7 +62,7 @@ export function TrophiesSection({
   const title = t('trophies.title');
 
   return (
-    <section className="pp-trophies" aria-labelledby={titleId}>
+    <section id="trophies" className="pp-trophies ak-jump-target" aria-labelledby={titleId}>
       <SectionTitle>
         <span id={titleId}>{title}</span>
       </SectionTitle>

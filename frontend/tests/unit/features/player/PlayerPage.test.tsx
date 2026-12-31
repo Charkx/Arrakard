@@ -347,6 +347,55 @@ describe('les saisons d’un joueur', () => {
     expect(current()).toBe('Carrière');
   });
 
+  describe('dans la barre des sections de la page', () => {
+    const parts = (name = 'Dans cette page') =>
+      within(screen.getByRole('navigation', { name })).getAllByRole('button');
+    const labels = (name?: string) => parts(name).map((button) => button.textContent);
+    const FIVE_GAMES = ['a', 'b', 'c', 'd', 'e'].map((matchId) => aMatch({ matchId }));
+
+    it('sont la première section d’une carrière, et chaque bouton mène à la sienne', async () => {
+      await open();
+
+      expect(labels()).toEqual(['Saisons', 'Note', 'Jeu', 'Trophées', 'Historique']);
+      const reached = parts().map((button) => {
+        fireEvent.click(button);
+        return document.activeElement?.querySelector('h2')?.textContent;
+      });
+      expect(reached.join(' | ')).toBe(
+        'Ses saisons | Sa note, saison après saison | Son jeu | Trophées et rencontres | Historique',
+      );
+    });
+
+    it.each([
+      ['sur la page d’une saison', '?season=s-1', page()],
+      [
+        'pour une seule saison',
+        '',
+        page({ seasons: TWO_SEASONS.slice(0, 1), matches: FIVE_GAMES }),
+      ],
+    ])('n’y sont pas %s', async (_case, query, data) => {
+      await open(query, data);
+
+      expect(labels()).toEqual(['Note', 'Jeu', 'Trophées', 'Historique']);
+    });
+
+    it('n’y mènent pas à « Son jeu » après trop peu de parties', async () => {
+      await open('', page({ seasons: TWO_SEASONS.slice(0, 1), matches: [aMatch()] }));
+
+      expect(screen.queryByRole('region', { name: 'Son jeu' })).toBeNull();
+      expect(labels()).toEqual(['Note', 'Trophées', 'Historique']);
+    });
+
+    it('y sont aussi en anglais', async () => {
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+      await open();
+
+      expect(labels('On this page').join(' | ')).toBe(
+        'Seasons | Rating | Gameplay | Trophies | Match history',
+      );
+    });
+  });
+
   it('ne se choisissent pas quand il n’y en a qu’une', async () => {
     await open('?season=s-3', page({ seasons: TWO_SEASONS.slice(0, 1) }));
 

@@ -44,7 +44,7 @@ export function PlayerHistory({
   const all = loaded.status === 'ready' ? loaded.data : [];
   const history = season === null ? all : historyOf(all, season.seasonId);
   return (
-    <section className="pp-history" aria-labelledby={titleId}>
+    <section id="history" className="pp-history ak-jump-target" aria-labelledby={titleId}>
       <SectionTitle>
         <span id={titleId}>
           {t('history.title')}

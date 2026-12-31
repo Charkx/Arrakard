@@ -77,6 +77,17 @@ describe('une montée de palier, sur sa propre page', () => {
     expect(announcement()).toBe('Tu passes OrTa note passe de 78 à 80.');
   });
 
+  it('laisse sa place à la barre des sections, pour tenir au-dessus de la barre du bas', async () => {
+    const parts = () => screen.queryByRole('navigation', { name: 'Dans cette page' });
+    await visit(78, 'silver');
+    expect(parts()).not.toBeNull();
+    await visit(80, 'gold');
+    expect(parts()).toBeNull();
+    // Elle ne revient pas à la fermeture : la carte descendrait sous les yeux du joueur.
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(parts()).toBeNull();
+  });
+
   it('garde une zone d’annonce vide pendant l’animation, pour que le lecteur d’écran la connaisse', async () => {
     await visit(78, 'silver');
 
