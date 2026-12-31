@@ -8,6 +8,16 @@
   fill: currentColor;
 }
 
+@media (max-width: 599px) {
+  .share-button--icon .share-icon {
+    display: block;
+  }
+
+  .share-button--icon .share-word {
+    display: none;
+  }
+}
+
 .share-news {
   margin: var(--space-2) 0 0;
   font: 700 14px / 20px var(--font-sans);

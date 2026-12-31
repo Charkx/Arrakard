@@ -32,6 +32,15 @@
   color: var(--ink);
 }
 
+/* Le focus n'y passe que pour repartir de là. */
+.cc-choices > h2:focus {
+  outline: none;
+}
+
+.cc-close {
+  margin-top: var(--space-6);
+}
+
 .cc-form,
 .cc-fields {
   display: flex;

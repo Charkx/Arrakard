@@ -1,5 +1,5 @@
 import type { Role, Tier } from '@arrakis/backend/domain';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { PhotoStatus } from '../../data/auth-source.ts';
 import { useAuthSource } from '../../data/DataContext.tsx';
 import { Button } from '../../shared/components/Button.tsx';
@@ -19,6 +19,9 @@ export interface PhotoOwner {
   readonly role: Role | null;
 }
 
+/** Fait partir une demande ; la fenêtre ne se ferme pas avant la réponse. */
+export type Send = <T>(request: () => Promise<T>) => Promise<T>;
+
 const FAILURES: Readonly<Record<string, TextKey>> = {
   not_found: 'customize.failure.noCard',
   forbidden: 'registration.notMember',
@@ -28,31 +31,37 @@ const FAILURES: Readonly<Record<string, TextKey>> = {
  * Montrer ou retirer sa photo Discord (ADR 0075). Le choix part tout de suite, sans attendre
  * « Enregistrer » : une photo qu'on retire doit disparaître au clic.
  */
-export function PhotoChoice({ owner }: { readonly owner: PhotoOwner }) {
+export function PhotoChoice({
+  owner,
+  isSending,
+  send,
+}: {
+  readonly owner: PhotoOwner;
+  /** Quelque chose part déjà : la photo attend. */
+  readonly isSending: boolean;
+  readonly send: Send;
+}) {
   const { t } = useI18n();
   const auth = useAuthSource();
   const { status, urls, reload, forget } = usePlayerPhotos();
-  const sending = useRef(false);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<PhotoStatus | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const isShown = urls.has(owner.playerId);
 
   const change = async () => {
-    if (sending.current) return;
-    sending.current = true;
+    if (isSending || pending) return;
     setPending(true);
     setResult(null);
     setFailure(null);
     try {
-      const photo = await auth.changePhoto(!isShown);
+      const photo = await send(() => auth.changePhoto(!isShown));
       if (photo !== 'shown') forget(owner.playerId);
       await reload();
       setResult(photo);
     } catch (error) {
       setFailure(reasonOf(error));
     } finally {
-      sending.current = false;
       setPending(false);
     }
   };
@@ -72,9 +81,15 @@ export function PhotoChoice({ owner }: { readonly owner: PhotoOwner }) {
             className="cc-group"
             part
           >
-            <p className="reg-note">{t('customize.photo.source')}</p>
+            <p className="reg-note">
+              {t(isShown ? 'customize.photo.source' : 'customize.photo.hidden')}
+            </p>
             {/* Pas `disabled` pendant l'envoi : le bouton perdrait le focus du clavier. */}
-            <Button variant="quiet" aria-disabled={pending} onClick={() => void change()}>
+            <Button
+              variant="quiet"
+              aria-disabled={isSending || pending}
+              onClick={() => void change()}
+            >
               {t(isShown ? 'customize.photo.remove' : 'customize.photo.show')}
             </Button>
             <p className="reg-state" aria-live="polite">

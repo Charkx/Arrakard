@@ -1479,20 +1479,12 @@ a.pp-moment:hover {
   }
 
   /* Sur sa propre page, « Personnaliser » prend la place que les autres laissent. */
-  .pp-buttons > .ak-button--primary {
+  .pp-buttons--own > .ak-button--primary {
     flex: 1;
   }
 
-  .pp-buttons > .ak-button--primary ~ a {
+  .pp-buttons--own > a {
     font-size: 13px;
-  }
-
-  .pp-buttons > .ak-button--primary ~ button .share-icon {
-    display: block;
-  }
-
-  .pp-buttons > .ak-button--primary ~ button .share-word {
-    display: none;
   }
 
   /* Les avatars passent dessous quand le nom de l'équipe ne leur laisse pas la place. */
@@ -1551,16 +1543,16 @@ a.pp-moment:hover {
 
 /* Trop étroit pour quatre boutons : les deux liens passent dessous, à parts égales. */
 @media (max-width: 374px) {
-  .pp-buttons > .ak-button--primary {
+  .pp-buttons--own > .ak-button--primary {
     flex-basis: calc(100% - 50px);
   }
 
-  .pp-buttons > .ak-button--primary ~ a {
+  .pp-buttons--own > a {
     flex: 1;
   }
 
   /* Ils laissent leur place à la montée de palier, qui se voit sans défiler. */
-  .pp-banner--brief .pp-buttons > a {
+  .pp-banner--brief .pp-buttons--own > a {
     display: none;
   }
 }

@@ -2,7 +2,7 @@ import { isRiotId, shownBadges, shownCustomization, type Career } from '@arrakis
 import { useState } from 'react';
 import { Navigate, type Location, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Banner, WaitingBanner } from './Banner.tsx';
-import { CardCustomizer, type CardDraft } from './CardCustomizer.tsx';
+import { CardCustomizer, type CardChoices } from './CardCustomizer.tsx';
 import { ChapterStory } from './ChapterStory.tsx';
 import { PlayerHistory } from './PlayerHistory.tsx';
 import { PlaySection } from './PlaySection.tsx';
@@ -152,13 +152,16 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const share = useCopy(url);
   /** Les choix enregistrés : ceux de la page, puis ceux que le joueur vient d'enregistrer. */
   const [saved, setSaved] = useState(player.customization);
-  const [isOpen, setIsOpen] = useState(false);
+  // L'adresse où la fenêtre s'est ouverte : aller ailleurs (le bouton Retour) la ferme.
+  const { key } = useLocation();
+  const [openedAt, setOpenedAt] = useState<string | null>(null);
+  if (openedAt !== null && openedAt !== key) setOpenedAt(null);
   const [justSaved, setJustSaved] = useState(false);
   // Sans les données de la carte, la base en ligne n'est pas prête : rien à proposer (ADR 0055).
   const customizable = isMine && saved !== undefined;
   const wonBadges = wonBadgesOf(player);
   /** Sa carte dans cette saison, avec ces choix ; null sans note. */
-  const cardWith = (shown: PlayerProfile, choices: CardDraft | undefined) =>
+  const cardWith = (shown: PlayerProfile, choices: CardChoices | undefined) =>
     cardOf(shown, {
       ...(saved && choices ? shownCustomization(choices.look, saved.career) : NO_LOOK),
       badges: wonBadges && shownBadges(wonBadges, shown.seasonId, choices?.chosenBadges),
@@ -189,19 +192,19 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         isBrief={rise !== null || isClosed}
       >
         <div className="pp-actions">
-          <div className="pp-buttons">
+          <div className={customizable ? 'pp-buttons pp-buttons--own' : 'pp-buttons'}>
             {customizable && (
               <Button
                 aria-haspopup="dialog"
                 onClick={() => {
                   setJustSaved(false);
-                  setIsOpen(true);
+                  setOpenedAt(key);
                 }}
               >
                 {t('customize.open')}
               </Button>
             )}
-            <ShareButton onClick={share.copy} />
+            <ShareButton onClick={share.copy} iconOnPhone={customizable} />
             <RiotAccountLinks mainRiotId={saved?.mainRiotId ?? null} />
           </div>
           <ShareResult url={url} result={share.result} />
@@ -236,7 +239,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
         </div>
       )}
 
-      {customizable && isOpen && (
+      {customizable && openedAt !== null && (
         <CardCustomizer
           owner={{
             playerId: profile.playerId,
@@ -248,7 +251,6 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
           badges={{
             won: wonBadges,
             seasonId: player.profile.seasonId,
-            chosen: saved.chosenBadges,
           }}
           saved={saved}
           cardWith={(choices) => cardWith(player.profile, choices)}
@@ -258,7 +260,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             setJustSaved(true);
           }}
           onClose={() => {
-            setIsOpen(false);
+            setOpenedAt(null);
           }}
         />
       )}

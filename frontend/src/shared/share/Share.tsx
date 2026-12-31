@@ -5,11 +5,22 @@ import { useI18n } from '../i18n/i18n.tsx';
 import './share.css';
 
 /** « Partager » : copie un lien du site, par `useCopy`. `ShareResult` dit ce qu'il en est. */
-export function ShareButton({ onClick }: { readonly onClick: () => void }) {
+export function ShareButton({
+  onClick,
+  iconOnPhone = false,
+}: {
+  readonly onClick: () => void;
+  /** Sur téléphone, une icône prend la place du mot, là où la page manque de largeur. */
+  readonly iconOnPhone?: boolean;
+}) {
   const { t } = useI18n();
   return (
-    <Button variant="quiet" aria-label={t('share.button')} onClick={onClick}>
-      {/* À la place du mot, là où une page manque de largeur. */}
+    <Button
+      variant="quiet"
+      className={iconOnPhone ? 'share-button--icon' : undefined}
+      aria-label={t('share.button')}
+      onClick={onClick}
+    >
       <svg className="share-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 2l5 5-1.6 1.6-2.4-2.4V15h-2V6.2L8.6 8.6 7 7zM5 11h3v2H6.5v6.5h11V13H16v-2h3.5v10.5h-15V11z" />
       </svg>

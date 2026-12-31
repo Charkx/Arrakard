@@ -1076,6 +1076,15 @@ for (const { width, folder } of [
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();
     await expect(opener).toBeInViewport({ ratio: 1 });
+
+    for (const name of ['Annuler', 'Enregistrer']) {
+      await page.keyboard.press('Enter');
+      await dialog.getByRole('radio', { name: 'Désert' }).check();
+      await dialog.getByRole('button', { name }).focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(opener, `Après « ${name} »`).toBeFocused();
+    }
   });
 }
 
