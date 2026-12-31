@@ -8,8 +8,10 @@ import {
   aPermanentTeam,
   anUpcomingInhouse,
   aSeasonCard,
+  aSeasonPage,
   aTeam,
   openSite,
+  SEASON_2,
   type SiteData,
 } from '#support/render.tsx';
 
@@ -45,14 +47,21 @@ const A_FINAL: EditionMatch = {
 };
 
 const TEAMS = [aPermanentTeam()];
+const OPEN_SEASON = { ...SEASON_2, seasonId: 's-3', name: 'Saison 3', closed: false };
 
 /** Les cinq pages, chacune avec la carte d'Amarre. */
 const PAGES: readonly (readonly [string, string, SiteData])[] = [
   ['de l’accueil', '/', { home: { players: [anEntry(PLAYER)], teamColors: TEAMS } }],
   [
-    'du podium du classement',
-    '/leaderboard',
-    { leaderboard: { seasonName: 'Saison 3', entries: [anEntry(PLAYER)], teamColors: TEAMS } },
+    'du podium de la saison',
+    '/seasons',
+    {
+      seasonPage: aSeasonPage({
+        season: OPEN_SEASON,
+        players: [anEntry(PLAYER)],
+        teamColors: TEAMS,
+      }),
+    },
   ],
   [
     'des titulaires d’une équipe',
@@ -202,16 +211,19 @@ describe.each(PAGES.filter(([, address]) => address === '/event/e-1'))(
   },
 );
 
-describe('les cartes du podium, d’un rôle à l’autre', () => {
+describe('les cartes d’une saison, d’un rôle à l’autre', () => {
   it('gardent ce qu’elles montraient pendant la nouvelle lecture', async () => {
-    const top = anEntry({ ...PLAYER, role: 'TOP' });
-    const mid = anEntry({ playerId: 'p-2', nickname: 'Écume', role: 'MID' });
-    const loadCardDetails = vi
-      .fn<DataSource['loadCardDetails']>()
-      .mockResolvedValueOnce(new Map([['p-1', DETAILS]]))
-      .mockReturnValue(new Promise(() => undefined));
-    openSite('/leaderboard', {
-      leaderboard: { seasonName: 'Saison 3', entries: [top, mid], teamColors: [] },
+    const top = anEntry({ ...PLAYER, role: 'TOP', games: 1 });
+    const mid = anEntry({ playerId: 'p-2', nickname: 'Écume', role: 'MID', games: 1 });
+    // Les deux cartes se lisent ; celle du seul Amarre se fait attendre.
+    const loadCardDetails = vi.fn<DataSource['loadCardDetails']>((ids) =>
+      ids.length === 1
+        ? new Promise(() => undefined)
+        : Promise.resolve(new Map([['p-1', DETAILS]])),
+    );
+    // Trop peu de parties pour le podium : chaque joueur n'a qu'une carte sur la page.
+    openSite('/seasons?view=cards', {
+      seasonPage: aSeasonPage({ season: OPEN_SEASON, players: [top, mid] }),
       source: { loadCardDetails },
     });
     const card = await theCard();
@@ -221,7 +233,7 @@ describe('les cartes du podium, d’un rôle à l’autre', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Top' }));
     await waitFor(() => {
-      expect(loadCardDetails).toHaveBeenCalledTimes(2);
+      expect(loadCardDetails).toHaveBeenLastCalledWith(['p-1']);
     });
 
     expect(championsOf(await theCard())).toEqual(['Ornn', 'Gnar', 'Ashe']);

@@ -1,4 +1,5 @@
 import { computeTotals } from '@arrakis/backend/domain';
+import { useCardDetailsIn } from '../../data/use-card-details-in.ts';
 import { useI18n, useOneDecimal } from '../../shared/i18n/i18n.tsx';
 import { NamedTeam } from '../../shared/identity/NamedTeam.tsx';
 import { PlayerLink } from '../../shared/identity/PlayerLink.tsx';
@@ -8,7 +9,6 @@ import { ModuleTitle } from '../../shared/layout/Titles.tsx';
 import { CardLink, SmallCard } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import { performancesOf, type EditionPageData, type RatedEditionTeam } from './edition.ts';
-import { useEditionCardDetails } from './use-edition-card-details.ts';
 
 /**
  * L'équipe championne et le MVP, au bas de la bannière. Sans finale, il n'y a pas d'équipe
@@ -51,7 +51,7 @@ function ChampionLineup({
   const hasProfile = profileCheck(data);
   const permanent = permanentTeam(colors, team);
   const isRated = players.some((player) => player.card !== null);
-  const detailsOf = useEditionCardDetails(
+  const detailsOf = useCardDetailsIn(
     edition,
     players.filter((player) => player.card !== null).map((player) => player.playerId),
   );

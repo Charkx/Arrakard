@@ -83,7 +83,10 @@ export function projectSeasonRewards(
 }
 
 /** Une saison ouverte suit la règle d'aujourd'hui ; une saison close, celle de sa clôture. */
-const isOnePerPlayer = ({ closedAt, rewardRules }: SeasonFact): boolean =>
+export const isOnePerPlayer = ({
+  closedAt,
+  rewardRules,
+}: Pick<SeasonFact, 'closedAt' | 'rewardRules'>): boolean =>
   (closedAt === undefined ? CURRENT_REWARD_RULES : rewardRules) === 'onePerPlayer';
 
 /** Une récompense gagnée seul : toutes, sauf le duo. */
@@ -119,7 +122,8 @@ function onePerPlayer(context: RewardContext): SoloReward[] {
 }
 
 /**
- * Les classés de la saison. Les archivés y restent, à la différence du classement affiché.
+ * Les classés de la saison. Les archivés y restent, comme au classement affiché d'une saison
+ * close ; celui de la saison en cours les cache (ADR 0058).
  * Le tri est stable et les notes arrivent par identifiant : c'est lui qui départage deux
  * joueurs au même pseudo.
  */

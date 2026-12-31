@@ -61,7 +61,7 @@ const menuItems = () =>
 const isMenuOpen = () => bar().queryByRole('list', { name: 'Menu du compte' }) !== null;
 
 /** Ouvre le site et le menu du compte, le focus sur son bouton comme après un vrai clic. */
-async function openMenu(auth: AuthSource, address = '/leaderboard') {
+async function openMenu(auth: AuthSource, address = '/seasons') {
   openSite(address, { auth });
   const button = await menuButton();
   button.focus();
@@ -117,7 +117,7 @@ describe('la barre d’un visiteur', () => {
 
 describe('la pastille « ma carte »', () => {
   it('montre le pseudo et la note, à la couleur du palier, et mène à sa carte', async () => {
-    openSite('/leaderboard', { auth: savedAuth() });
+    openSite('/seasons', { auth: savedAuth() });
 
     const pill = await bar().findByRole('link', { name: 'Ma carte : Zéphyr 83' });
     expect(within(pill).getByText('Zéphyr')).toBeTruthy();
@@ -131,7 +131,7 @@ describe('la pastille « ma carte »', () => {
 
   it('montre le pseudo sans note quand le joueur n’a pas joué cette saison', async () => {
     const auth = savedAuth({ myCard: () => Promise.resolve({ ...ZEPHYR, seasonRating: null }) });
-    openSite('/leaderboard', { auth });
+    openSite('/seasons', { auth });
 
     const pill = await bar().findByRole('link', { name: 'Ma carte : Zéphyr' });
 
@@ -169,7 +169,7 @@ describe('la pastille « ma carte »', () => {
       currentUser: () => Promise.resolve({ ...MEMBER, name: '' }),
       myCard: () => Promise.reject(new Error('fonction absente')),
     });
-    openSite('/leaderboard', { auth });
+    openSite('/seasons', { auth });
 
     expect(await bar().findByRole('link', { name: 'Mon compte' })).toBeTruthy();
   });
@@ -178,7 +178,7 @@ describe('la pastille « ma carte »', () => {
 describe('la barre pendant le chargement', () => {
   it('n’affiche pas « Se connecter » à qui a une session', async () => {
     const user = pending<SignedInUser | null>();
-    openSite('/leaderboard', { auth: savedAuth({ currentUser: () => user.promise }) });
+    openSite('/seasons', { auth: savedAuth({ currentUser: () => user.promise }) });
 
     expect(bar().queryByRole('link', { name: 'Se connecter' })).toBeNull();
     user.resolve(MEMBER);
@@ -207,14 +207,14 @@ describe('la barre pendant le chargement', () => {
   });
 
   it('propose de se connecter quand la session enregistrée n’est plus valable', async () => {
-    openSite('/leaderboard', { auth: savedAuth({ currentUser: () => Promise.resolve(null) }) });
+    openSite('/seasons', { auth: savedAuth({ currentUser: () => Promise.resolve(null) }) });
 
     expect(await bar().findByRole('link', { name: 'Se connecter' })).toBeTruthy();
   });
 
   it('mène à la page du compte quand la session ne peut pas être vérifiée', async () => {
     const auth = savedAuth({ currentUser: () => Promise.reject(new Error('réseau coupé')) });
-    openSite('/leaderboard', { auth });
+    openSite('/seasons', { auth });
 
     const link = await bar().findByRole('link', { name: 'Mon compte' });
 
@@ -224,7 +224,7 @@ describe('la barre pendant le chargement', () => {
 
 describe('le menu du compte', () => {
   it('est fermé au départ, et son bouton dit s’il est ouvert', async () => {
-    openSite('/leaderboard', { auth: savedAuth() });
+    openSite('/seasons', { auth: savedAuth() });
     const button = await menuButton();
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(isMenuOpen()).toBe(false);
@@ -347,7 +347,7 @@ describe('la déconnexion depuis le menu', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(signIn);
     });
-    expect(screen.getByTestId('address').textContent).toBe('/leaderboard');
+    expect(screen.getByTestId('address').textContent).toBe('/seasons');
   });
 
   it('dit son échec, garde le compte et laisse réessayer', async () => {
@@ -529,7 +529,7 @@ describe('la barre et la page de connexion', () => {
       .fn<() => Promise<SignedInUser | null>>()
       .mockResolvedValueOnce(MEMBER)
       .mockReturnValue(late.promise);
-    openSite('/leaderboard', {
+    openSite('/seasons', {
       auth: savedAuth({ currentUser, myCard: () => Promise.resolve(null) }),
     });
     // Sans carte, la pastille mène à la page du compte, qui relit la session.

@@ -1,5 +1,5 @@
 import { tierOf } from '../rating/tier.ts';
-import { rankLeaderboard, type LeaderboardPlayer } from './leaderboard.ts';
+import { rankLeaderboard, type LeaderboardOptions, type LeaderboardPlayer } from './leaderboard.ts';
 
 /** Position au classement (glossaire) : où un joueur classé se situe parmi les autres. */
 export interface LeaderboardPosition {
@@ -21,8 +21,9 @@ export interface LeaderboardPosition {
 export function leaderboardPosition(
   players: readonly LeaderboardPlayer[],
   playerId: string,
+  options: Pick<LeaderboardOptions, 'withArchived'> = {},
 ): LeaderboardPosition | null {
-  const rows = rankLeaderboard(players);
+  const rows = rankLeaderboard(players, options);
   const index = rows.findIndex((row) => row.playerId === playerId);
   const row = rows[index];
   const player = players.find((p) => p.playerId === playerId);
@@ -51,8 +52,4 @@ export const seasonPosition = (
   players: readonly LeaderboardPlayer[],
   playerId: string,
   { isClosed }: { readonly isClosed: boolean },
-): LeaderboardPosition | null =>
-  leaderboardPosition(
-    isClosed ? players.map((player) => ({ ...player, archived: false })) : players,
-    playerId,
-  );
+): LeaderboardPosition | null => leaderboardPosition(players, playerId, { withArchived: isClosed });

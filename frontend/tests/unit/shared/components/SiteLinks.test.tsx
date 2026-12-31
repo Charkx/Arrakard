@@ -31,12 +31,12 @@ const PAGES = [
   ['Hub', '/'],
   ['Événements', '/events'],
   ['Joueurs', '/players'],
-  ['Saisons', '/leaderboard'],
+  ['Saisons', '/seasons'],
 ];
 
 describe.each(['Navigation principale', 'Navigation mobile'])('la barre « %s »', (bar) => {
   it('mène aux pages qui existent', () => {
-    openSite('/leaderboard');
+    openSite('/seasons');
 
     expect(linksOf(bar)).toEqual(PAGES);
   });
@@ -77,10 +77,10 @@ describe.each(['Navigation principale', 'Navigation mobile'])('la barre « %s »
     expect(activeLinkOf(bar)).toEqual([['Événements', 'true']]);
   });
 
-  it('ne range pas l’album d’une saison sous Saisons, qui mène au classement', () => {
-    openSite('/album');
+  it('range la page d’une saison sous Saisons', () => {
+    openSite('/seasons/s-2');
 
-    expect(activeLinkOf(bar)).toEqual([]);
+    expect(activeLinkOf(bar)).toEqual([['Saisons', 'true']]);
   });
 
   it('ne signale rien sur une page hors de ses liens', () => {

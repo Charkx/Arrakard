@@ -13,6 +13,7 @@ import {
   DEMO_HOMES,
   DEMO_LIVE,
   DEMO_ORIGIN_FORMULA,
+  DEMO_SEASONS,
   DEMO_SITE,
 } from './demo-site.ts';
 
@@ -35,10 +36,20 @@ const pageParams = new URL(page, location.origin).searchParams;
 const home = pageParams.get('home') ?? 'inhouse';
 const admin = DEMO_ADMINS[pageParams.get('drafts') ?? ''] ?? DEMO_ADMIN;
 
+/** Sans identifiant, la saison en cours. */
+const seasonPageOf = (seasonId: string | null) => {
+  const shown = DEMO_SEASONS[seasonId ?? 's-3'];
+  if (shown === undefined) throw new Error(`Pas de saison inventée : ${String(seasonId)}`);
+  return shown;
+};
+
 const site = inMemorySource({
   ...DEMO_SITE,
   home: DEMO_HOMES[home] ?? {},
-  source: { loadLiveStatus: () => Promise.resolve(DEMO_LIVE[home] ?? []) },
+  source: {
+    loadLiveStatus: () => Promise.resolve(DEMO_LIVE[home] ?? []),
+    loadSeasonPage: (seasonId) => Promise.resolve(seasonPageOf(seasonId)),
+  },
 });
 const everyRead = (read: () => Promise<never>) =>
   Object.fromEntries(Object.keys(site).map((name) => [name, read])) as unknown as DataSource;

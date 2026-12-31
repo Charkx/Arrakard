@@ -26,8 +26,10 @@ interface LinkedCard {
   readonly team: CardTeam | null;
   /** Le nom de la saison de la carte ; null si la page ne le connaît pas. */
   readonly season: string | null;
+  /** Sa taille ; sans elle, celle d'une rangée. */
+  readonly scale?: number | undefined;
   /**
-   * Ses champions, son titre et son fond d'aujourd'hui ; dans l'album, ses seuls champions de la
+   * Ses champions, son titre et son fond d'aujourd'hui ; dans une saison close, ses seuls champions de la
    * saison. Absents tant qu'ils ne sont pas lus.
    */
   readonly details?: CardDetails | undefined;
@@ -68,6 +70,7 @@ export function SmallCard({
   team,
   season,
   details,
+  scale = CARD_SCALE,
 }: LinkedCard) {
   return (
     <PlayerCard
@@ -84,7 +87,7 @@ export function SmallCard({
       clutch={card.clutch}
       games={card.games}
       {...details}
-      scale={CARD_SCALE}
+      scale={scale}
     />
   );
 }

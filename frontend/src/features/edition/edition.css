@@ -647,7 +647,7 @@
   color: var(--ink);
 }
 
-/* ── Classement de soirée ── les mesures du tableau de la page Classement. */
+/* ── Classement de soirée ── les mesures du tableau de la page Saisons. */
 .ev-soiree-scroll {
   overflow-x: auto;
 }

@@ -1,3 +1,4 @@
+import { useCardDetailsIn } from '../../data/use-card-details-in.ts';
 import { useI18n } from '../../shared/i18n/i18n.tsx';
 import { profileCheck } from '../../shared/identity/profile-check.ts';
 import { cardTeam } from '../../shared/identity/team-colors.ts';
@@ -6,7 +7,6 @@ import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { CardLink, SmallCard } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import type { EditionPageData } from './edition.ts';
-import { useEditionCardDetails, type EditionSeason } from './use-edition-card-details.ts';
 
 /**
  * Un événement externe n'a pas de match : seulement les membres qui y sont allés, en cartes, avec
@@ -19,7 +19,7 @@ export function Participants({
   teamColors,
   hiddenPlayerIds,
 }: Pick<EditionPageData, 'participants' | 'cards' | 'teamColors' | 'hiddenPlayerIds'> & {
-  readonly season: EditionSeason;
+  readonly season: Pick<EditionPageData['edition'], 'seasonId' | 'seasonName' | 'seasonClosed'>;
 }) {
   const { t } = useI18n();
   const hasProfile = profileCheck({ hiddenPlayerIds });
@@ -28,7 +28,7 @@ export function Participants({
     card: cards?.find((card) => card.playerId === player.playerId) ?? null,
   }));
   const rated = players.filter((player) => player.card !== null);
-  const detailsOf = useEditionCardDetails(
+  const detailsOf = useCardDetailsIn(
     season,
     rated.map((player) => player.playerId),
   );

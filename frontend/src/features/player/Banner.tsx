@@ -163,7 +163,7 @@ function Identity({
       </span>
       {position && (
         <span className="pp-rank">
-          <Link to={isCurrent ? '/leaderboard' : `/album/${seasonId ?? ''}`}>
+          <Link to={isCurrent ? '/seasons' : `/seasons/${seasonId ?? ''}`}>
             <b>{t('profile.rank', { rank: position.rank })}</b>{' '}
             <small>
               {isCurrent
@@ -317,7 +317,7 @@ function AllTimeFigures({
               maximumFractionDigits: 1,
             }).format(kda),
           },
-          ...(seasonCount > 0 ? [{ label: t('album.seasons'), value: seasonCount }] : []),
+          ...(seasonCount > 0 ? [{ label: t('nav.seasons'), value: seasonCount }] : []),
         ]}
       />
     </section>

@@ -69,7 +69,7 @@ export function SeasonCards({
   return (
     <section className="gallery-season" aria-label={title}>
       <SectionTitle action={<PlayerCount count={players.length} />}>{title}</SectionTitle>
-      {saysTeamIsToday && <p className="gallery-note">{t('album.cards.team')}</p>}
+      {saysTeamIsToday && <p className="gallery-note">{t('season.story.team')}</p>}
       <ul ref={list} className="gallery-cards">
         {shown.map((player) => (
           <CardTile

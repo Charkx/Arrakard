@@ -26,7 +26,7 @@ export function SeasonLinks({
     return `?${search.toString()}`;
   };
   return (
-    <nav className="ak-filters pp-seasons" aria-label={t('album.seasons')}>
+    <nav className="ak-filters pp-seasons" aria-label={t('nav.seasons')}>
       {[{ seasonId: null, name: t('profile.allTime') }, ...seasons].map(({ seasonId, name }) => (
         <Link
           key={seasonId}

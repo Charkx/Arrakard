@@ -1,5 +1,5 @@
 import { OFFICIAL_SCORING } from '@arrakis/backend/domain';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabaseConfig } from '#src/data/supabase-config.ts';
 import { supabaseSource } from '#src/data/supabase-source.ts';
 import { teamPast } from '#src/features/team/team.ts';
@@ -1656,7 +1656,7 @@ describe('lire les badges d’un joueur (ADR 0061)', () => {
   });
 });
 
-describe('lire l’album d’une saison (ADR 0058)', () => {
+describe('lire la page d’une saison', () => {
   const seasons = [
     { id: 's-9', name: 'Saison 9', year: 2025, status: 'closed' },
     { id: 's-10', name: 'Saison 10', year: 2025, status: 'closed' },
@@ -1664,77 +1664,78 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
   ];
   const read = (views: Parameters<typeof serveEdition>[1] = {}, seasonId: string | null = null) => {
     const asked = serveEdition({}, { seasons, ...views });
-    return { asked, album: supabaseSource().loadAlbum(seasonId) };
+    return { asked, page: supabaseSource().loadSeasonPage(seasonId) };
   };
 
   it('ouvre la saison en cours, puis range les autres de la plus récente à la plus ancienne', async () => {
-    const album = await read().album;
+    const page = await read().page;
 
-    expect(album.season).toEqual({
+    expect(page.season).toEqual({
       seasonId: 's-11',
       name: 'Saison 11',
       closed: false,
       plannedEndDate: '2027-01-04',
+      oneRewardEach: false,
     });
-    expect(album.seasons.map(({ name }) => name)).toEqual(['Saison 11', 'Saison 10', 'Saison 9']);
+    expect(page.seasons.map(({ name }) => name)).toEqual(['Saison 11', 'Saison 10', 'Saison 9']);
   });
 
   it.each([
     ['les équipes', [{ id: 't-1', tag: 'PHA', name: 'Les Phares' }], [{ tag: 'PHA' }]],
     ['aucune équipe si leur lecture échoue', 'fails' as const, []],
   ])('donne %s, pour les cartes', async (_case, teams, teamColors) => {
-    expect(await read({ teams }).album).toMatchObject({ teamColors });
+    expect(await read({ teams }).page).toMatchObject({ teamColors });
   });
 
   it('ouvre la saison en cours même si une saison close paraît plus récente', async () => {
     const closed = { id: 's-12', name: 'Saison 12', year: 2027, status: 'closed' };
-    const album = await read({ seasons: [closed, ...seasons] }).album;
+    const page = await read({ seasons: [closed, ...seasons] }).page;
 
-    expect(album.season?.name).toBe('Saison 11');
+    expect(page.season?.name).toBe('Saison 11');
   });
 
   it('range deux saisons de la même année par leur date de début, pas par leur nom', async () => {
-    const album = await read({
+    const page = await read({
       seasons: [
         { id: 's-p', name: 'Printemps', year: 2026, status: 'closed', start_date: '2026-03-01' },
         { id: 's-a', name: 'Automne', year: 2026, status: 'closed', start_date: '2026-09-01' },
       ],
-    }).album;
+    }).page;
 
-    expect(album.seasons.map(({ name }) => name)).toEqual(['Automne', 'Printemps']);
+    expect(page.seasons.map(({ name }) => name)).toEqual(['Automne', 'Printemps']);
   });
 
   it('ne lit que les saisons et les récompenses de la communauté', async () => {
-    const { asked, album } = read();
-    await album;
+    const { asked, page } = read();
+    await page;
 
     expect(asked.get('seasons')?.get('organization_id')).toBe('eq.org-1');
     expect(asked.get('season_rewards')?.get('organization_id')).toBe('eq.org-1');
   });
 
   it('ouvre la dernière saison close quand aucune n’est en cours', async () => {
-    const album = await read({ seasons: seasons.slice(0, 2) }).album;
+    const page = await read({ seasons: seasons.slice(0, 2) }).page;
 
-    expect(album.season).toMatchObject({ seasonId: 's-10', closed: true, plannedEndDate: null });
+    expect(page.season).toMatchObject({ seasonId: 's-10', closed: true, plannedEndDate: null });
   });
 
   it('ne lit que les cartes et les récompenses de la saison demandée', async () => {
-    const { asked, album } = read({}, 's-9');
+    const { asked, page } = read({}, 's-9');
 
-    expect((await album).season?.name).toBe('Saison 9');
+    expect((await page).season?.name).toBe('Saison 9');
     expect(asked.get('leaderboard_view')?.get('season_id')).toBe('eq.s-9');
     expect(asked.get('season_rewards')?.get('season_id')).toBe('eq.s-9');
   });
 
   it('ne trouve pas une saison inconnue, mais donne la liste', async () => {
-    const album = await read({}, 'inconnue').album;
+    const page = await read({}, 'inconnue').page;
 
-    expect(album.season).toBeNull();
-    expect(album.seasons).toHaveLength(3);
+    expect(page.season).toBeNull();
+    expect(page.seasons).toHaveLength(3);
   });
 
-  it('range les récompenses dans l’ordre de l’album, avec le pseudo de chaque gagnant', async () => {
-    const album = await read({
+  it('range les récompenses dans l’ordre du domaine, avec le pseudo de chaque gagnant', async () => {
+    const page = await read({
       season_rewards: [
         { kind: 'bestDuo', player_id: 'p-1', partner_id: 'p-2', games: 6, wins: 5 },
         { kind: 'mostEventMvps', player_id: 'p-3', partner_id: null, titles: 2 },
@@ -1754,9 +1755,9 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
         { id: 'p-2', nickname: 'Hauban' },
         { id: 'p-3', nickname: 'Vigie', archived: true },
       ],
-    }).album;
+    }).page;
 
-    expect(album.rewards).toEqual([
+    expect(page.rewards).toEqual([
       { kind: 'seasonChampion', playerId: 'p-1' },
       { kind: 'mostImproved', playerId: 'p-2', ratingBefore: 59, ratingAfter: 73 },
       { kind: 'breakthrough', playerId: 'p-2' },
@@ -1764,17 +1765,87 @@ describe('lire l’album d’une saison (ADR 0058)', () => {
       { kind: 'mostEventMvps', playerId: 'p-3', titles: 2 },
       { kind: 'bestDuo', playerIds: ['p-1', 'p-2'], games: 6, wins: 5 },
     ]);
-    expect(album.winners.get('p-3')).toEqual({ nickname: 'Vigie', archived: true });
+    expect(page.winners.get('p-3')).toEqual({ nickname: 'Vigie', archived: true });
   });
 
   it('garde ses cartes tant que la base en ligne n’a pas la table des récompenses', async () => {
-    const album = await read({
+    const page = await read({
       season_rewards: 'fails',
       leaderboard_view: [{ player_id: 'p-1', nickname: 'Lanterne', kda: '3.5' }],
-    }).album;
+    }).page;
 
-    expect(album.rewards).toBeNull();
-    expect(album.players).toMatchObject([{ nickname: 'Lanterne', kda: 3.5 }]);
+    expect(page.rewards).toBeNull();
+    expect(page.players).toMatchObject([{ nickname: 'Lanterne', kda: 3.5 }]);
+  });
+
+  it.each([
+    ['en cours', 'open', null, true],
+    ['close sous cette règle', 'closed', 'onePerPlayer', true],
+    ['close avant elle', 'closed', null, false],
+    ['en cours, sur une base qui n’a pas la règle', 'open', undefined, false],
+  ])('dit si une personne n’y a qu’une récompense : %s', async (_case, status, rule, expected) => {
+    const page = await read({
+      seasons: [{ id: 's-1', name: 'Saison 1', year: 2026, status, reward_rules: rule }],
+    }).page;
+
+    expect(page.season?.oneRewardEach).toBe(expected);
+  });
+
+  describe('ses événements', () => {
+    const TODAY = '2026-12-15';
+    const event = (name: string, date: string, match_count: number, type = 'inhouse'): Row => ({
+      name,
+      date,
+      match_count,
+      type,
+    });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${TODAY}T12:00:00Z`) });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('compte ceux qui ont des matchs, et nomme le prochain qui en aura', async () => {
+      const { asked, page } = read({
+        edition_page_view: [
+          event('Plus tard', '2026-12-28', 0),
+          event('LAN ailleurs', '2026-12-16', 0, 'external_lan'),
+          event('IH #6', '2026-12-20', 0),
+          event('Annulée', '2026-12-01', 0),
+          event('IH #5', '2026-11-21', 6),
+          event('Ligue', '2026-12-04', 18, 'league_div1'),
+        ],
+      });
+
+      expect((await page).events).toEqual({ played: 2, games: 24, next: 'IH #6' });
+      expect(asked.get('edition_page_view')?.get('season_id')).toBe('eq.s-11');
+    });
+
+    it('manquent sans emporter la page', async () => {
+      const page = await read({ edition_page_view: 'fails' }).page;
+
+      expect(page.events).toBeNull();
+      expect(page.season?.name).toBe('Saison 11');
+    });
+  });
+
+  describe('la saison d’avant', () => {
+    it('vient avec une saison en cours qui n’a pas encore de note', async () => {
+      const { asked, page } = read();
+
+      expect((await page).previous?.season.name).toBe('Saison 10');
+      expect(asked.get('leaderboard_view')?.get('season_id')).toBe('eq.s-10');
+    });
+
+    it.each([
+      ['dès qu’elle a une note', { leaderboard_view: [{ player_id: 'p-1' }] }, null],
+      ['pour une saison close', {}, 's-10'],
+      ['pour la première saison', { seasons: seasons.slice(2) }, null],
+    ])('ne vient pas %s', async (_case, views, seasonId) => {
+      expect((await read(views, seasonId).page).previous).toBeNull();
+    });
   });
 });
 
@@ -1793,7 +1864,7 @@ const aBadgeRow = (kind: string, season_id: string | null, count = 1, player_id 
   season_id,
 });
 
-describe('lire les champions d’une saison pour les cartes de l’album', () => {
+describe('lire les champions d’une saison pour ses cartes', () => {
   const played = (playerId: string, champion: string): Row => ({
     player_id: playerId,
     champion,
@@ -1840,14 +1911,14 @@ describe('lire les champions d’une saison pour les cartes de l’album', () =>
     expect(await read([], ['p-1']).details).toEqual(new Map([['p-1', { champions: [] }]]));
   });
 
-  it('ne lit rien quand l’album ne montre aucune carte', async () => {
+  it('ne lit rien quand la page ne montre aucune carte', async () => {
     const { asked, details } = read([], []);
 
     expect(await details).toEqual(new Map());
     expect(asked.size).toBe(0);
   });
 
-  it('échoue si les matchs ne se lisent pas : l’album s’en passe', async () => {
+  it('échoue si les matchs ne se lisent pas : la page s’en passe', async () => {
     await expect(read('fails').details).rejects.toMatchObject({ code: 'PGRST205' });
   });
 

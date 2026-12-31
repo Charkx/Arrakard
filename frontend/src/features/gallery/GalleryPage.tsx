@@ -60,7 +60,7 @@ export function GalleryPage() {
       onRetry={loaded.retry}
       header={
         <header>
-          <PageTitle action={<Link to="/album">{t('album.title')}</Link>}>
+          <PageTitle action={<Link to="/seasons">{t('nav.seasons')}</Link>}>
             {t('gallery.title')}
           </PageTitle>
           <p className="gallery-intro">{t('gallery.intro')}</p>

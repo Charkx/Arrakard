@@ -15,7 +15,7 @@ const EDITION = read('features/edition/edition.css');
 const EDITIONS = read('features/editions/editions.css');
 const BARS = read('shared/components/site-bars.css');
 const HOME = read('features/home/home.css');
-const LEADERBOARD = read('features/leaderboard/leaderboard.css');
+const LEADERBOARD = read('features/season/leaderboard.css');
 const BUTTON = read('shared/components/button.css');
 const CARD = read('shared/components/player-card.css');
 

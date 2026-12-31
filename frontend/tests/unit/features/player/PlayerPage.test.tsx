@@ -14,6 +14,7 @@ import {
   aPatchNote,
   aPlayerPage,
   aProfile,
+  aSeasonPage,
   goBack,
   openSite,
   type PlayerPageDraft,
@@ -57,16 +58,14 @@ const TWO_SEASONS = [
 
 describe('le profil d’un joueur', () => {
   it('s’ouvre depuis le classement, à l’adresse de la v1', async () => {
-    openSite('/leaderboard', {
-      leaderboard: {
-        seasonName: 'Saison 3',
-        entries: [anEntry({ playerId: 'p-lanterne' })],
-        teamColors: [],
-      },
+    openSite('/seasons', {
+      seasonPage: aSeasonPage({ players: [anEntry({ playerId: 'p-lanterne' })] }),
       players: { 'p-lanterne': lanterne },
     });
 
-    fireEvent.click(await screen.findByRole('link', { name: 'Lanterne' }));
+    fireEvent.click(
+      within(await screen.findByRole('table')).getByRole('link', { name: 'Lanterne' }),
+    );
 
     expect(screen.getByTestId('address').textContent).toBe('/player/p-lanterne');
     expect(await screen.findByRole('heading', { level: 1, name: 'Lanterne' })).toBeDefined();
@@ -820,10 +819,12 @@ describe('les saisons d’un joueur', () => {
 
   /** La page de Lanterne en saison 1, avec ce classement final. */
   const openRanked = (neighbour: { readonly archived: boolean }) => {
-    const loadAlbum = vi.fn(() =>
+    const loadSeasonPage = vi.fn(() =>
       Promise.resolve({
         seasons: [],
         season: null,
+        events: null,
+        previous: null,
         players: [
           { ...anEntry({ rating: 71 }), archived: false },
           { ...anEntry({ playerId: 'p-2', nickname: 'Vigie' }), ...neighbour },
@@ -835,16 +836,16 @@ describe('les saisons d’un joueur', () => {
     );
     openSite('/player/p-lanterne?season=s-1', {
       players: { 'p-lanterne': page() },
-      source: { loadAlbum },
+      source: { loadSeasonPage },
     });
-    return loadAlbum;
+    return loadSeasonPage;
   };
 
   it('situent le joueur au classement de cette saison', async () => {
-    const loadAlbum = openRanked({ archived: false });
+    const loadSeasonPage = openRanked({ archived: false });
 
     expect(await screen.findByText('2 / 2')).toBeDefined();
-    expect(loadAlbum).toHaveBeenCalledWith('s-1');
+    expect(loadSeasonPage).toHaveBeenCalledWith('s-1');
   });
 
   it('mènent aux voisins de classement dans cette même saison', async () => {

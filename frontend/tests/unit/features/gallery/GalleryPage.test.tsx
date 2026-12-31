@@ -233,12 +233,12 @@ describe('la page Joueurs', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('n’ont pas pu être chargés');
   });
 
-  it('le haut de la page mène à l’album', () => {
+  it('le haut de la page mène aux saisons', () => {
     openSite('/players', THREE_PLAYERS);
 
-    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: /Album/ }));
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Saisons' }));
 
-    expect(address()).toBe('/album');
+    expect(address()).toBe('/seasons');
   });
 });
 

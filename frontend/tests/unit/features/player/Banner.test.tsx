@@ -106,11 +106,11 @@ describe('la bannière d’un joueur', () => {
   it('mène de son rang au classement de la saison montrée', async () => {
     const link = () => document.querySelector('.pp-rank a')?.getAttribute('href');
     await open();
-    expect(link()).toBe('/leaderboard');
+    expect(link()).toBe('/seasons');
 
     cleanup();
     await open('?season=s-1');
-    expect(link()).toBe('/album/s-1');
+    expect(link()).toBe('/seasons/s-1');
   });
 
   it('prend la couleur de son équipe, si elle en a une', async () => {

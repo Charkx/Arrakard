@@ -5,7 +5,7 @@ export function NotFound({
   title,
   message,
   back,
-  to = '/leaderboard',
+  to = '/seasons',
 }: {
   readonly title: string;
   readonly message: string;

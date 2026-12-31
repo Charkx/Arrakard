@@ -2,6 +2,7 @@ import { LEADERBOARD_MIN_GAMES } from '@arrakis/backend/domain';
 import { useId, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAccount, useAuthSource, useLoaded } from '../../data/DataContext.tsx';
+import { useCardDetailsIn } from '../../data/use-card-details-in.ts';
 import type { DataSource } from '../../data/data-source.ts';
 import { rememberReturnPath } from '../../data/discord-return.ts';
 import { Button } from '../../shared/components/Button.tsx';
@@ -10,8 +11,7 @@ import { cardTeam, type CardTeam } from '../../shared/identity/team-colors.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { CardLink } from '../../shared/player-cards/CardTile.tsx';
-import type { AlbumCard, AlbumData, AlbumSeason, PlayerSeasonReview } from './album.ts';
-import { useSeasonCardDetails } from '../../data/use-season-card-details.ts';
+import type { PlayerSeasonReview, SeasonPageData, SeasonPlayer, SeasonSummary } from './season.ts';
 
 /** L'adresse du bilan tient en un seul texte : `useLoaded` relit quand il change. */
 const loadReview = (source: DataSource, address: string): Promise<PlayerSeasonReview | null> => {
@@ -27,7 +27,7 @@ export function MyReview({
   season,
   players,
   teamColors,
-}: Pick<AlbumData, 'players' | 'teamColors'> & { readonly season: AlbumSeason }) {
+}: Pick<SeasonPageData, 'players' | 'teamColors'> & { readonly season: SeasonSummary }) {
   const { t } = useI18n();
   const { account } = useAccount();
 
@@ -53,7 +53,7 @@ export function MyReview({
   if (card === undefined) {
     return (
       <ReviewSection>
-        <p>{t(season.closed ? 'album.review.none.closed' : 'album.review.none.preview')}</p>
+        <p>{t(season.closed ? 'season.review.none.closed' : 'season.review.none.preview')}</p>
       </ReviewSection>
     );
   }
@@ -65,14 +65,14 @@ function LinkedReview({
   card,
   team,
 }: {
-  readonly season: AlbumSeason;
-  readonly card: AlbumCard;
+  readonly season: SeasonSummary;
+  readonly card: SeasonPlayer;
   readonly team: CardTeam | null;
 }) {
   const { t } = useI18n();
   const loaded = useLoaded(loadReview, `${seasonId}/${card.playerId}`);
   const describe = useReviewText(card, closed);
-  const detailsOf = useSeasonCardDetails(seasonId, [card.playerId]);
+  const detailsOf = useCardDetailsIn({ seasonId, seasonClosed: closed }, [card.playerId]);
 
   if (loaded.status === 'loading') return <WaitingReview />;
   // Un échec, une table absente ou un recalcul pas encore passé : la carte dit déjà l'essentiel.
@@ -90,25 +90,25 @@ function LinkedReview({
         />
       }
     >
-      <p className="album-review-rating">
+      <p className="season-review-rating">
         {start === card.rating ? String(card.rating) : `${String(start)} → ${String(card.rating)}`}
       </p>
       <p>{describe(review)}</p>
-      {!closed && <p className="album-review-note">{t('album.review.preview')}</p>}
+      {!closed && <p className="season-review-note">{t('season.review.preview')}</p>}
     </ReviewSection>
   );
 }
 
 /** Le bilan en une suite de phrases ; ce qui manque ne se dit pas, sauf le rang. */
-function useReviewText({ editionsPlayed, games }: AlbumCard, closed: boolean) {
+function useReviewText({ editionsPlayed, games }: SeasonPlayer, closed: boolean) {
   const { t } = useI18n();
   const form = usePluralForm();
 
   const position = ({ position }: PlayerSeasonReview) => {
-    if (position === null) return t('album.review.unranked', { n: LEADERBOARD_MIN_GAMES });
+    if (position === null) return t('season.review.unranked', { n: LEADERBOARD_MIN_GAMES });
     const { rank, rankedPlayers } = position;
     const place = rank === 1 ? 'first' : 'other';
-    return t(`album.review.rank.${closed ? 'closed' : 'preview'}.${place}`, {
+    return t(`season.review.rank.${closed ? 'closed' : 'preview'}.${place}`, {
       rank,
       total: rankedPlayers,
     });
@@ -117,15 +117,15 @@ function useReviewText({ editionsPlayed, games }: AlbumCard, closed: boolean) {
   return (review: PlayerSeasonReview | null): string => {
     const titles = review?.eventMvpTitles ?? 0;
     const counts = [
-      t(`album.review.editions.${form(editionsPlayed)}`, { n: editionsPlayed }),
-      t(`album.review.games.${form(games)}`, { n: games }),
-      ...(titles > 0 ? [t(`album.mvps.${form(titles)}`, { n: titles })] : []),
+      t(`season.review.editions.${form(editionsPlayed)}`, { n: editionsPlayed }),
+      t(`season.review.games.${form(games)}`, { n: games }),
+      ...(titles > 0 ? [t(`season.mvps.${form(titles)}`, { n: titles })] : []),
     ].join(', ');
     const best = review?.bestEdition;
     return [
       `${counts}.`,
-      ...(best ? [t('album.review.best', { name: best.name, gain: best.gain })] : []),
-      review === null ? t('album.review.unavailable') : position(review),
+      ...(best ? [t('season.review.best', { name: best.name, gain: best.gain })] : []),
+      review === null ? t('season.review.unavailable') : position(review),
     ].join(' ');
   };
 }
@@ -140,27 +140,31 @@ function ReviewSection({
   const { t } = useI18n();
   const titleId = useId();
   return (
-    <section className="album-review" aria-labelledby={titleId}>
+    <section className="season-review" aria-labelledby={titleId}>
       <Block>
-        {card}
-        <h2 id={titleId}>{t('album.review')}</h2>
-        {children}
+        <div className="season-review-body">
+          {card}
+          <div>
+            <h2 id={titleId}>{t('season.review')}</h2>
+            {children}
+          </div>
+        </div>
       </Block>
     </section>
   );
 }
 
-/** Pour un visiteur, à la place du bilan ; il revient ensuite sur cet album. */
+/** Pour un visiteur, à la place du bilan ; il revient ensuite sur cette saison. */
 function SignInInvitation() {
   const { t } = useI18n();
   const auth = useAuthSource();
   const { pathname, search } = useLocation();
   const [failed, setFailed] = useState(false);
   return (
-    <div className="album-review">
+    <div className="season-review">
       <Block>
-        <div className="album-review-sign-in">
-          <p>{t('album.review.signIn')}</p>
+        <div className="season-review-sign-in">
+          <p>{t('season.review.signIn')}</p>
           <Button
             onClick={() => {
               setFailed(false);
@@ -174,7 +178,7 @@ function SignInInvitation() {
           </Button>
         </div>
         {failed && (
-          <p className="album-review-note" role="alert">
+          <p className="season-review-note" role="alert">
             {t('registration.failure.signIn')}
           </p>
         )}
@@ -186,7 +190,7 @@ function SignInInvitation() {
 /** Sa place, pendant que le compte ou le bilan se lit : la suite de la page ne saute pas. */
 function WaitingReview() {
   return (
-    <div className="album-review">
+    <div className="season-review">
       <EmptyBlock />
     </div>
   );

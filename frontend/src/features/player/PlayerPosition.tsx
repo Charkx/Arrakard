@@ -20,7 +20,7 @@ const loadRanked = async (
 ): Promise<readonly LeaderboardPlayer[]> =>
   closedSeasonId === null
     ? (await source.loadLeaderboard()).entries
-    : (await source.loadAlbum(closedSeasonId)).players;
+    : (await source.loadSeasonPage(closedSeasonId)).players;
 
 /**
  * La position du joueur au classement. Elle se charge à part : si le classement

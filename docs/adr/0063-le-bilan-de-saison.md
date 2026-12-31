@@ -1,6 +1,6 @@
 # 0063 — Le bilan de saison est une projection par joueur
 
-- **Statut** : Accepté ; complète [0058](0058-les-recompenses-de-saison.md) ; précise [0003](0003-faits-et-projections.md) et [0056](0056-la-frise-est-une-projection-par-publication.md)
+- **Statut** : Accepté, complété le 2026-12-30 ; complète [0058](0058-les-recompenses-de-saison.md) ; précise [0003](0003-faits-et-projections.md) et [0056](0056-la-frise-est-une-projection-par-publication.md)
 - **Date** : 2026-12-25
 
 ## Contexte
@@ -65,3 +65,7 @@ que la base a déjà, mais trois règles manquaient : d'où part la note, ce que
 > **Précision (2026-12-25, #219).** Un compte **sans carte liée** lit maintenant, à la place du bilan,
 > qu'un admin peut lier sa carte : invité à se connecter juste avant, il ne voyait plus rien. Un
 > compte dont la carte ne se lit pas ne voit toujours rien : on ne sait pas s'il en a une.
+
+> **Complété le 2026-12-30 (#293).** Dans une saison **close**, le classement affiché garde maintenant
+> les archivés : le rang du bilan (point 4) y est toujours celui du tableau. L'écart décrit dans les
+> conséquences ne reste possible que dans la saison **en cours**, dont le classement les cache.

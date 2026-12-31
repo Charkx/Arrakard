@@ -158,7 +158,7 @@ const toRating = (
   ...counted,
 });
 
-/** Ce qu'une note de saison ne dit pas : il se compte sur ses matchs, comme dans l'album. */
+/** Ce qu'une note de saison ne dit pas : il se compte sur ses matchs, comme dans la page Saisons. */
 const countedOn = (matches: readonly PlayedMatch[]) => ({
   editionsPlayed: new Set(matches.map(({ editionId }) => editionId)).size,
   topChampions: cardChampions(matches),
