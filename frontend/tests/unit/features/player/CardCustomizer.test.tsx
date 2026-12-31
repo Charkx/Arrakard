@@ -118,7 +118,7 @@ describe('la page d’un joueur qui n’a joué que hors saison', () => {
     );
   });
 
-  it('cache son histoire tant que le panneau est ouvert : Tab y passe droit', async () => {
+  it('cache son histoire tant que le panneau est ouvert', async () => {
     openOffSeason();
     await screen.findByRole('heading', { name: 'Toute son histoire' });
 

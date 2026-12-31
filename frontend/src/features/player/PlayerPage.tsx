@@ -203,6 +203,15 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
       )}
     </div>
   );
+  const story = (
+    <ChapterStory
+      player={player}
+      profile={profile}
+      selected={selected}
+      isCurrent={isCurrent}
+      ranking={shownSeason?.ranking}
+    />
+  );
 
   return (
     <>
@@ -219,15 +228,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
       </Banner>
 
       {/* Sans carte, son histoire prend toute la largeur. Le panneau ouvert la remplace, sous son bouton. */}
-      {!season && !isOpen && hasTakenPart(player) && (
-        <ChapterStory
-          player={player}
-          profile={profile}
-          selected={selected}
-          isCurrent={isCurrent}
-          ranking={undefined}
-        />
-      )}
+      {!season && !isOpen && hasTakenPart(player) && story}
 
       {/* La carte avant son histoire : c'est l'ordre affiché sur téléphone. */}
       {season && (
@@ -268,13 +269,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
             )}
             {actions}
           </div>
-          <ChapterStory
-            player={player}
-            profile={profile}
-            selected={selected}
-            isCurrent={isCurrent}
-            ranking={shownSeason?.ranking}
-          />
+          {story}
         </div>
       )}
 

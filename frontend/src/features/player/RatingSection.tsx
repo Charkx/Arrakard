@@ -38,7 +38,7 @@ export function RatingSection({
   const spansSeasons = selected === null && player.seasons.length > 1;
   const title = t(spansSeasons ? 'rating.title.career' : 'rating.title');
   const unrated = hasTakenPart(player)
-    ? 'profile.offSeasonOnly'
+    ? 'profile.unrated'
     : seasonName === null
       ? 'lb.season.none'
       : 'profile.noGames';

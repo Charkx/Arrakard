@@ -124,6 +124,7 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 > que de porter un palier d'une ancienne saison. Son lien, lui, se décide avec tous les classements lus :
 > l'archivage est le même dans chacun, celui d'aujourd'hui. Sans note dans aucune de ces saisons, on ne sait
 > pas s'il est archivé : il est nommé sans lien. La bannière suit la même règle pour ses coéquipiers.
+> _(La règle du lien est remplacée par le complément suivant.)_
 
 > **Complété le 2026-12-31** (#290) : **le lien d'une rencontre ou d'un coéquipier ne vient plus des
 > classements.** Il suit la règle des pages Équipe et Événement : la page lit la liste des joueurs archivés
