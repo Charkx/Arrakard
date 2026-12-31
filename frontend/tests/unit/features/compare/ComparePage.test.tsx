@@ -109,7 +109,10 @@ describe('la page « Comparer »', () => {
     // Lanterne : victoires, KDA, kills, assists et parties. Vigie : la note.
     expect(story.textContent).toBe('Lanterne est devant sur 5 points, Vigie sur 1.');
     expect(screen.getByText(/Les notes viennent de la dernière saison/)).toBeTruthy();
-    expect(document.title).toContain('Lanterne – Vigie');
+    // Le titre s'écrit après l'affichage, dans un effet.
+    await waitFor(() => {
+      expect(document.title).toContain('Lanterne – Vigie');
+    });
   });
 
   it('dit chaque chiffre des deux joueurs et qui est devant, sans la couleur', async () => {
