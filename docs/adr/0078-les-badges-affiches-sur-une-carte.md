@@ -1,6 +1,6 @@
 # 0078 — Une carte porte trois badges, choisis ou les plus rares
 
-- **Statut** : Accepté ; complété le 2026-12-30 (la page et la frise d'une saison passée) et le 2026-12-31 (la frise ne montre plus de carte)
+- **Statut** : Accepté ; complété le 2026-12-30 (la page et la frise d'une saison passée) et le 2026-12-31 (la frise ne montre plus de carte, la fenêtre remplace le panneau)
 - **Date** : 2026-12-30
 - **Complète** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (le choix des badges, laissé pour plus tard) et [0061](0061-les-badges-sont-une-projection-par-edition.md) (où les badges se montrent)
 - **Applique** : [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (les quatre couleurs de rareté deviennent des jetons)

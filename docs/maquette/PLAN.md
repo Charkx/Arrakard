@@ -211,6 +211,9 @@ nouveau la remplace de bas en haut en 1,1 s, sous un trait fin, puis un message 
 glissant de 6 px et reste jusqu'à « Fermer ». Aucun autre effet. Sous 860 px, le message est
 entre la carte et « Personnaliser » : carte et message se voient sans défiler (E23), et le bouton
 descend jusqu'à « Fermer ».
+_Complément du 2026-12-31 (#290) :_ « Personnaliser » et « Partager » sont dans la bannière, plus sous
+la carte. Le message reste seul sous elle. Sur les plus petits téléphones (moins de 375 px), les liens
+OP.GG et DPM s'effacent pendant la visite qui fête la montée, sur sa propre page.
 
 **E26 — La feuille de match déjà à moitié remplie** (tranché par #256, le 2026-12-26). La maquette
 de la saisie ne montre qu'un vainqueur à choisir (E7) ; le site garde la feuille complète, environ 64

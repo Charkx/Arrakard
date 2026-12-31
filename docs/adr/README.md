@@ -96,7 +96,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0074](0074-les-series-en-bo1-bo3-et-bo5.md)                 | Les matchs se jouent en séries, et la ligue compte des séries        | Accepté, complété le 2026-12-30                       |
 | [0075](0075-les-photos-discord-sont-copiees.md)              | Les photos Discord sont copiées, sous un nom au hasard               | Accepté                                               |
 | [0076](0076-le-blason-le-nom-et-les-violets.md)              | Le blason, le nom et les violets du logo                             | Accepté, amendé par 0084                              |
-| [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté                                               |
+| [0077](0077-le-fond-choisi-passe-devant-la-photo.md)         | Le fond choisi passe devant la photo en plein cadre                  | Accepté, complété le 2026-12-31                       |
 | [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté, complété le 2026-12-31                       |
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
 | [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)     | Le récap vit dans la page de l'événement                             | Accepté, complété le 2026-12-30                       |

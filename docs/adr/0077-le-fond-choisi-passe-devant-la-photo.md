@@ -1,6 +1,6 @@
 # 0077 — Le fond choisi passe devant la photo en plein cadre
 
-- **Statut** : Accepté (Charly, le 2026-12-29)
+- **Statut** : Accepté (Charly, le 2026-12-29) ; complété le 2026-12-31 (la fenêtre)
 - **Date** : 2026-12-29
 - **Précise** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (le fond d'une carte) et [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (les couleurs de la carte)
 
@@ -30,4 +30,7 @@ ce cas.
 ## Conséquences
 
 - Un Élite qui avait déjà choisi un fond ne voit pas sa photo en plein cadre tant qu'il le garde.
-- Dans la fenêtre « Personnaliser ma page », sur ordinateur, l'aperçu montre l'effet avant d'enregistrer.
+- Dans le panneau « Personnaliser », l'aperçu montre l'effet avant d'enregistrer.
+
+> **Complété le 2026-12-31** (#290) : une fenêtre a remplacé ce panneau. L'aperçu y est sur ordinateur, pas
+> sur téléphone ([ADR 0055](0055-personnaliser-sa-carte-par-une-commande.md)).
