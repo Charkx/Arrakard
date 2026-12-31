@@ -27,6 +27,16 @@ describe('bestKdas', () => {
     ]);
   });
 
+  it('compare les KDA avant tout arrondi', () => {
+    // 17 / 11 = 1,545… et 31 / 20 = 1,55 : égaux au centième.
+    const best = bestKdas(
+      [played('vi', 10, 6, 5), played('vi', 1, 5, 1), played('ahri', 20, 20, 11)],
+      2,
+    );
+
+    expect(best.map(({ playerId }) => playerId)).toEqual(['ahri', 'vi']);
+  });
+
   it('à KDA égal, place devant celui qui a le plus joué, puis par identifiant', () => {
     const best = bestKdas(
       [

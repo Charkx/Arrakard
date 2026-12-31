@@ -232,7 +232,7 @@ describe('le KDA au dixième', () => {
     expect((await lines())[0]).toContain('1,5 KDA');
   });
 
-  it('part de la valeur exacte pour les dix joueurs d’une partie', async () => {
+  it('part de la valeur exacte dans le détail d’une partie', async () => {
     const [line] = OPENED.players.lines;
     if (!line?.a) throw new Error('La ligne de la partie manque.');
     open([SINGLE], {
