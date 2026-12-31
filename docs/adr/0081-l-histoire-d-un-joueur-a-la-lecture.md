@@ -1,6 +1,6 @@
 # 0081 — L'histoire d'un joueur se calcule à la lecture
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie, la comparaison au rôle)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie, la comparaison au rôle, le palier et le lien d'une rencontre)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -117,3 +117,10 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 > **« Comparé à son rôle »** (`compareToRole`) porte toujours sur une seule saison, pour le joueur comme
 > pour la moyenne : celle qu'on regarde, ou sa dernière dans la carrière, que la légende nomme. La
 > maquette y mêlait les sous-notes de la dernière saison et le KDA de toute la carrière.
+
+> **Complété le 2026-12-31** (#290) : « À ses côtés » et « En face » montrent les trois **rencontres** les
+> plus fréquentes de la saison choisie, ou de toute la carrière. Le palier de quelqu'un est celui de la
+> saison montrée (la dernière, pour une carrière) ; s'il n'y a pas de note, son visage reste neutre, plutôt
+> que de porter un palier d'une ancienne saison. Son lien, lui, se décide avec tous les classements lus :
+> l'archivage est le même dans chacun, celui d'aujourd'hui. Sans note dans aucune de ces saisons, on ne sait
+> pas s'il est archivé : il est nommé sans lien. La bannière suit la même règle pour ses coéquipiers.
