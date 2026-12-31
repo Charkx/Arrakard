@@ -303,8 +303,8 @@ export {
   recordSeason,
 } from './player-story/records.ts';
 export type { PlayerRecords, SeasonBest, RecordSeason } from './player-story/records.ts';
-export { roleAverage } from './player-story/role-average.ts';
-export type { RolePeer, RoleAverage } from './player-story/role-average.ts';
+export { compareToRole } from './player-story/role-average.ts';
+export type { RoleComparison, RolePeer } from './player-story/role-average.ts';
 export { seasonTeam } from './player-story/season-team.ts';
 export type { PlayedSeason } from './player-story/season-team.ts';
 export { seasonTeammates } from './player-story/season-teammates.ts';

@@ -2,6 +2,7 @@ import type { TeamWithColor } from '#src/shared/identity/team-colors.ts';
 import {
   explainRating,
   OFFICIAL_SCORING,
+  type RolePeer,
   type SheetStarter,
   type TeamFact,
   tierOf,
@@ -550,6 +551,8 @@ export interface SiteData {
   readonly listedEditions?: readonly ListedEdition[] | 'fails';
   /** Les joueurs, par identifiant. Un identifiant absent mène à « joueur introuvable ». */
   readonly players?: Readonly<Record<string, PlayerPageDraft>> | 'fails';
+  /** Les joueurs notés de toute saison et leurs totaux ; par défaut, aucun. */
+  readonly seasonPeers?: readonly RolePeer[] | 'fails';
   /** L'historique des joueurs, par identifiant ; par défaut, aucune partie. */
   readonly histories?: Readonly<Record<string, readonly HistorySeries[]>> | 'fails';
   /** Les parties ouvertes, par match. */
@@ -689,6 +692,7 @@ export function inMemorySource({
   quickSearch = {},
   listedEditions = [],
   players = {},
+  seasonPeers = [],
   histories = {},
   historyGames = {},
   cardDetails = {},
@@ -749,6 +753,7 @@ export function inMemorySource({
       if (into !== undefined) return Promise.resolve({ mergedInto: into });
       return Promise.resolve(page === undefined ? null : aPlayerPage(page));
     },
+    loadSeasonPeers: () => (seasonPeers === 'fails' ? fails() : Promise.resolve(seasonPeers)),
     loadPlayerHistory: (id) =>
       histories === 'fails' ? fails() : Promise.resolve(histories[id] ?? []),
     loadHistoryGame: ({ matchId }) =>

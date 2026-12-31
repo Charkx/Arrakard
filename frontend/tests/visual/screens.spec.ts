@@ -1875,8 +1875,13 @@ for (const [width, folder] of [
       ['Le calcul', 'Progression', 'Rang'],
     ],
     ['note-pseudo-long', '.pp-rating', '/player/p-apprenti', ['Le calcul', 'Champions']],
-    ['jeu-carriere', '.pp-play', '/player/p-lanterne', ['Moyennes', 'Champions']],
-    ['jeu-saison', '.pp-play', '/player/p-lanterne?season=s-3', ['Moyennes', 'Champions']],
+    ['jeu-carriere', '.pp-play', '/player/p-lanterne', ['Moyennes', 'Champions', 'Comparaison']],
+    [
+      'jeu-saison',
+      '.pp-play',
+      '/player/p-lanterne?season=s-3',
+      ['Moyennes', 'Champions', 'Comparaison'],
+    ],
   ] as const) {
     test(`en ${String(width)} px, la section montre un bloc à la fois (${name})`, async ({
       page,
@@ -1921,6 +1926,23 @@ test('en 1320 px, les trois blocs de « Sa note » se voient ensemble, et le cal
     path: 'screens/desktop/profil-note-calcul.png',
     animations: 'disabled',
   });
+});
+
+test('en 1320 px, les trois blocs de « Son jeu » se voient ensemble', async ({ page, baseURL }) => {
+  for (const [name, query] of [
+    ['carriere', ''],
+    ['saison', '?season=s-3'],
+  ]) {
+    await openAt(page, baseURL, 1320, `/player/p-lanterne${query}`);
+    const section = page.locator('.pp-play');
+
+    await expect(section.locator('.ak-block:visible')).toHaveCount(3);
+    await expect(section.getByRole('img', { name: /^Impact/ })).toBeVisible();
+    await section.screenshot({
+      path: `screens/desktop/profil-jeu-${name}.png`,
+      animations: 'disabled',
+    });
+  }
 });
 
 /** L'historique d'un joueur (#289) : une série, sa manche, et ses dix joueurs, au clavier. */

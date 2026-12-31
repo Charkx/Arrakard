@@ -1643,6 +1643,17 @@ const VIGIE_HISTORY = demoHistory(EDITIONS, 'p-vigie').map((series) => ({
 }));
 export const DEMO_SITE: SiteData = {
   ...SITE,
+  // Vigie n'a pas joué la saison du classement : elle s'y ajoute, avec les chiffres de la sienne.
+  seasonPeers: [
+    ...entries,
+    { ...anEntry({ playerId: 'p-vigie', role: 'JGL', impact: 71, games: 7 }), winrate: 71 },
+  ].map((entry) => ({
+    ...entry,
+    wins: Math.round((entry.games * entry.winrate) / 100),
+    kills: entry.games * 5,
+    deaths: entry.games * 3,
+    assists: Math.round(entry.games * (entry.rating / 9)),
+  })),
   players: {
     ...SITE.players,
     'p-lanterne': withStory(SITE.players['p-lanterne'], LANTERNE_GAMES),

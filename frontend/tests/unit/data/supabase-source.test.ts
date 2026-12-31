@@ -976,6 +976,40 @@ describe('lire les saisons d’un joueur', () => {
   });
 });
 
+describe('lire les joueurs notés d’une saison, pour la moyenne d’un rôle', () => {
+  const views = {
+    leaderboard_view: [
+      { player_id: 'p-1', dominant_role: 'JGL', archived: true, impact: 80, games: 9, kda: '3' },
+    ],
+    player_season_ratings: [{ player_id: 'p-1', wins: 6, kills: 40, deaths: 20, assists: 50 }],
+  };
+
+  it('ajoute au classement les totaux de chacun', async () => {
+    const asked = serveEdition({}, views);
+
+    const [peer] = await supabaseSource().loadSeasonPeers('s-3');
+
+    const totals = { wins: 6, kills: 40, deaths: 20, assists: 50 };
+    expect(peer).toMatchObject({
+      playerId: 'p-1',
+      role: 'JGL',
+      archived: true,
+      impact: 80,
+      games: 9,
+      ...totals,
+    });
+    for (const view of ['leaderboard_view', 'player_season_ratings']) {
+      expect(asked.get(view)?.get('season_id')).toBe('eq.s-3');
+    }
+  });
+
+  it.each(['leaderboard_view', 'player_season_ratings'])('échoue sans %s', async (view) => {
+    serveEdition({}, { ...views, [view]: 'fails' });
+
+    await expect(supabaseSource().loadSeasonPeers('s-3')).rejects.toBeDefined();
+  });
+});
+
 describe('lire l’histoire d’un joueur (ADR 0081)', () => {
   const PLAYER_ID = '30000000-0000-4000-8000-000000000001';
   const seasons = [

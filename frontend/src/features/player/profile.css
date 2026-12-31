@@ -967,7 +967,8 @@ a.pp-moment:hover {
   width: 100%;
 }
 
-.pp-curve text {
+.pp-curve text,
+.pp-radar text {
   font: 400 13px var(--font-sans);
   fill: var(--ink-2);
 }
@@ -1078,6 +1079,54 @@ a.pp-moment:hover {
   font-size: 14px;
   line-height: 20px;
   color: var(--ink-2);
+}
+
+/* ── Comparé à son rôle ── les deux couleurs du dessin et de sa légende. */
+.pp-radar {
+  display: block;
+  width: 100%;
+}
+
+.pp-radar path {
+  fill: none;
+  stroke: var(--line);
+}
+
+.pp-radar .pp-radar-average {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.pp-radar .pp-radar-player {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.pp-radar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.pp-radar-legend > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pp-radar-legend > span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--accent);
+}
+
+.pp-radar-legend > :last-child::before {
+  background: var(--ink-3);
 }
 
 /* ── Ses champions ── */
