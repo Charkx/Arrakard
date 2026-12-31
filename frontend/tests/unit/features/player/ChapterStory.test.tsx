@@ -129,6 +129,7 @@ describe('l’histoire d’un joueur, à côté de sa carte', () => {
       '',
       page({
         matches: [aMatch(night), aMatch({ ...night, matchId: 'm-2' })],
+        badges: [],
         seasons: SEASONS.slice(0, 1),
         story: {
           titles: [],
@@ -139,6 +140,13 @@ describe('l’histoire d’un joueur, à côté de sa carte', () => {
 
     expect(chapter('Une soirée avec Arrakis')).toBeDefined();
     expect(sentence()).toBe('C’était le 14 novembre 2025, aux côtés de Grappin et Misaine.');
+  });
+
+  it('ne dit pas « une soirée » quand ses badges ne se lisent pas : il en manque peut-être', async () => {
+    const matches = [aMatch({ editionType: 'inhouse', team: 'Zaun' })];
+    await open('', page({ matches, seasons: SEASONS.slice(0, 1), badges: undefined }));
+
+    expect(chapter('Toute son histoire')).toBeDefined();
   });
 
   it('compte aussi un événement externe, que disent ses badges', async () => {

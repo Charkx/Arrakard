@@ -45,7 +45,10 @@ export function ChapterStory({
   const attended = [...matches, ...(player.badges ?? [])];
   const chapter =
     selected === null
-      ? careerChapter(attended)
+      ? // Sans ses badges, un événement externe peut manquer : la page ne dit pas « une soirée ».
+        player.badges === undefined
+        ? 'wholeCareer'
+        : careerChapter(attended)
       : seasonChapter({
           hasTitle: titles.length > 0,
           isFirst: selected.seasonId === seasons.at(-1)?.seasonId,
