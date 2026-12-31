@@ -204,7 +204,7 @@ describe('l’historique d’un joueur', () => {
     open('fails');
 
     expect(await within(await section()).findByRole('alert')).toBeDefined();
-    expect(screen.getByRole('tab', { name: 'Note' })).toBeDefined();
+    expect(screen.getByRole('tab', { name: 'Statistiques' })).toBeDefined();
   });
 
   it('existe aussi en anglais', async () => {
@@ -351,9 +351,9 @@ describe('filtrer et paginer l’historique', () => {
   it('garde ses filtres quand on change d’onglet', async () => {
     open([SERIES, SINGLE], { query: '?type=league' });
 
-    fireEvent.click(await screen.findByRole('tab', { name: 'Statistiques' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Trophées' }));
 
-    expect(address()).toBe('/player/p-lanterne?type=league&tab=statistics');
+    expect(address()).toBe('/player/p-lanterne?type=league&tab=trophies');
   });
 
   it('garde l’onglet quand on filtre', async () => {

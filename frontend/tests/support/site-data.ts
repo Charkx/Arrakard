@@ -330,14 +330,7 @@ export const aStep = (overrides: Partial<TimelineStepView> = {}): TimelineStepVi
   editionName: 'IH #1',
   ratingBefore: null,
   rating: 72,
-  impact: 70,
-  consistency: 75,
-  clutch: 71,
   tier: 'silver',
-  role: 'JGL',
-  games: 3,
-  editionsPlayed: 1,
-  topChampions: ['Vi'],
   ...overrides,
 });
 

@@ -65,14 +65,7 @@ interface PlayerTimelineViewRow {
   readonly edition_name: string;
   readonly rating_before: number | null;
   readonly rating: number;
-  readonly impact: number;
-  readonly consistency: number;
-  readonly clutch: number;
   readonly tier: Tier;
-  readonly dominant_role: Role;
-  readonly games: number;
-  readonly editions_played: number;
-  readonly top_champions: readonly string[];
 }
 
 const toStep = (row: PlayerTimelineViewRow): TimelineStepView => ({
@@ -82,14 +75,7 @@ const toStep = (row: PlayerTimelineViewRow): TimelineStepView => ({
   editionName: row.edition_name,
   ratingBefore: row.rating_before,
   rating: row.rating,
-  impact: row.impact,
-  consistency: row.consistency,
-  clutch: row.clutch,
   tier: row.tier,
-  role: row.dominant_role,
-  games: row.games,
-  editionsPlayed: row.editions_played,
-  topChampions: row.top_champions,
 });
 
 const toCustomization = (row: PlayerCardViewRow): PlayerCustomization => ({
@@ -198,7 +184,7 @@ export async function loadPlayer(
       .maybeSingle<PlayerCardViewRow>(),
     client
       .from('player_timeline_view')
-      .select('*')
+      .select('season_id, publication_id, published_at, edition_name, rating_before, rating, tier')
       .eq('organization_id', organization)
       .eq('player_id', playerId)
       .order('published_at')
@@ -239,7 +225,7 @@ export async function loadPlayer(
     // Sans elle, la page reste entière : la carte garde l'allure de son palier. C'est
     // aussi ce qui arrive tant que la base en ligne n'a pas la vue (ticket #38).
     ...(card.data && { customization: toCustomization(card.data) }),
-    // De même pour la frise : sans elle, son onglet ne paraît pas (ADR 0056).
+    // De même pour la frise : sans elle, sa courbe ne paraît pas (ADR 0056).
     ...(timeline.data && {
       timeline: timeline.data.map(toStep),
     }),

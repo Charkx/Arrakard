@@ -276,7 +276,7 @@ describe('rien à fêter', () => {
     await visit(80, 'gold');
 
     expect(cards()).toEqual(['or 80']);
-    expect(screen.getByRole('region', { name: 'D’où vient la note' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'Sa note' })).toBeDefined();
   });
 });
 

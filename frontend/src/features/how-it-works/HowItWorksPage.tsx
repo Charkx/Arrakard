@@ -29,7 +29,7 @@ export function HowItWorksPage() {
         </Step>
         <Step number={2} title={t('how.rating.title')}>
           <p>{t('how.rating.text', { floor, highest })}</p>
-          <p>{t('how.rating.role', { games: fullReliabilityGames, why: t('why.title') })}</p>
+          <p>{t('how.rating.role', { games: fullReliabilityGames, why: t('why.open') })}</p>
         </Step>
         <Step number={3} title={t('how.tiers.title')}>
           <p>{t('how.tiers.text')}</p>

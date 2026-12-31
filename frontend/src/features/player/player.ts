@@ -118,7 +118,7 @@ export interface PlayedMatch extends StoryGame {
   readonly role: Role;
 }
 
-/** Une étape de la frise du joueur (vue `player_timeline_view`) : sa carte après une publication. */
+/** Une étape de la frise du joueur (vue `player_timeline_view`) : sa note après une publication. */
 export interface TimelineStepView {
   readonly seasonId: string;
   readonly publicationId: string;
@@ -128,14 +128,12 @@ export interface TimelineStepView {
   /** Null si cette publication lui a donné sa première note de la saison. */
   readonly ratingBefore: number | null;
   readonly rating: number;
-  readonly impact: number;
-  readonly consistency: number;
-  readonly clutch: number;
   readonly tier: Tier;
-  readonly role: Role;
-  readonly games: number;
-  readonly editionsPlayed: number;
-  readonly topChampions: readonly string[];
+}
+
+/** Une étape de sa frise, avec le nom de sa saison. */
+export interface NamedStep extends TimelineStepView {
+  readonly seasonName: string;
 }
 
 /** Un badge gagné dans une édition (vue `player_badges_view`). */
@@ -201,6 +199,20 @@ export function profileIn(
     teamColor: team?.color ?? null,
   };
 }
+
+/** Les étapes de ces saisons, de la plus ancienne à la plus récente ; aucune si la frise manque. */
+export const stepsIn = (
+  timeline: PlayerPageData['timeline'] = [],
+  /** De la plus récente à la première. */
+  seasons: readonly PlayerSeason[],
+): readonly NamedStep[] =>
+  seasons
+    .toReversed()
+    .flatMap(({ seasonId, name }) =>
+      timeline
+        .filter((step) => step.seasonId === seasonId)
+        .map((step) => ({ ...step, seasonName: name })),
+    );
 
 /** Ce que la page raconte : les parties et les titres d'une saison ; null : de toute sa carrière. */
 export function toldIn(
