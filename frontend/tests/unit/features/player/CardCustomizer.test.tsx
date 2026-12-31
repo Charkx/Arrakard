@@ -10,7 +10,7 @@ import type {
 } from '#src/features/player/customization.ts';
 import type { BadgeWinView, PlayerPageData } from '#src/features/player/player.ts';
 import { aProfile, NOBODY, openSite } from '#support/render.tsx';
-import { aBadge } from '#support/site-data.ts';
+import { aBadge, aMatch } from '#support/site-data.ts';
 
 beforeEach(() => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
@@ -93,6 +93,40 @@ describe('les boutons de sa propre fiche', () => {
     const share = (await opener()).previousElementSibling;
 
     expect(share).toBe(screen.getByRole('button', { name: 'Partager' }));
+  });
+});
+
+describe('la page d’un joueur qui n’a joué que hors saison', () => {
+  const openOffSeason = () => {
+    openSite('/player/p-lanterne', {
+      players: {
+        'p-lanterne': {
+          profile: aProfile({ season: null }),
+          matches: [aMatch({ seasonId: null })],
+          customization: aCustomization({ career: aCareer(null) }),
+        },
+      },
+      auth: owner(),
+    });
+  };
+
+  it('garde ses deux boutons', async () => {
+    openOffSeason();
+
+    expect((await opener()).previousElementSibling).toBe(
+      screen.getByRole('button', { name: 'Partager' }),
+    );
+  });
+
+  it('cache son histoire tant que le panneau est ouvert', async () => {
+    openOffSeason();
+    await screen.findByRole('heading', { name: 'Toute son histoire' });
+
+    await openPanel();
+    expect(document.querySelector('.pp-story')).toBeNull();
+
+    fireEvent.click(await opener());
+    expect(screen.getByRole('heading', { name: 'Toute son histoire' })).toBeDefined();
   });
 });
 

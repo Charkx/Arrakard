@@ -157,6 +157,14 @@ const VIGIE = aProfile({
   seasonName: null,
   season: null,
 });
+/** Seulement des parties hors saison : ni note, ni carte. */
+const CORSAIRE = aProfile({
+  playerId: 'p-corsaire',
+  nickname: 'Corsaire',
+  teamTag: null,
+  teamName: null,
+  season: null,
+});
 const GOEMON = aProfile({ playerId: 'p-goemon', nickname: 'Goémon', season: null });
 
 /** Une saison passée inventée : sa note est celle que donne son calcul. */
@@ -665,6 +673,20 @@ const BADGES = [
       seasonId: 's-2',
     }),
   ),
+];
+
+/** Une soirée amicale et une LAN, toutes deux hors saison. */
+const OFF_SEASON_BADGES = [
+  aBadge({ ...GREAT_LAN, seasonId: null, kind: 'champion' }),
+  aBadge({ ...GREAT_LAN, seasonId: null, kind: 'lan' }),
+  aBadge({ ...GREAT_LAN, seasonId: null, kind: 'attendee' }),
+  aBadge({
+    kind: 'attendee',
+    editionId: 'e-hors-saison',
+    editionName: 'Soirée amicale du grand large',
+    editionDate: '2026-08-14',
+    seasonId: null,
+  }),
 ];
 
 /** Trois badges aux noms les plus longs, gagnés plusieurs fois : le pire cas sous une carte. */
@@ -1270,14 +1292,14 @@ const SITE = {
     },
     'p-goemon': {
       profile: GOEMON,
-      matches: LANTERNE_MATCHES.filter((match) => match.seasonId !== 's-3'),
+      matches: LANTERNE_MATCHES.filter((match) => match.seasonId === null),
       customization: {
         look: NO_LOOK,
         chosenBadges: ['champion', 'lan'],
         mainRiotId: null,
         career: aDemoCareer(GOEMON),
       },
-      badges: BADGES.map((badge) => ({ ...badge, seasonId: 's-2' })),
+      badges: BADGES.map((badge) => ({ ...badge, seasonId: null })),
     },
     'p-apprenti': {
       profile: APPRENTI,
@@ -1407,7 +1429,10 @@ const SITE = {
         hasPublishedFinal: true,
       }),
       standings,
-      matches: ownMatches('e-hors-saison', INHOUSE_MATCHES, VIGIE_BETWEEN_SEASONS),
+      matches: ownMatches('e-hors-saison', INHOUSE_MATCHES, {
+        ...VIGIE_BETWEEN_SEASONS,
+        Goémon: { playerId: 'p-corsaire', nickname: 'Corsaire' },
+      }),
     },
     // Un champion archivé n'a plus de carte : il garde sa place entre les autres.
     'e-champion-archive': {
@@ -1602,10 +1627,10 @@ const LANTERNE_HISTORY = demoHistory(EDITIONS, 'p-lanterne').map((series) => ({
 /** Le classement que lit la bannière : celui de la page Saisons. */
 const DEMO_RANKING: SeasonRanking = {
   position: { rank: 3, rankedCount: PLAYERS.length },
-  players: new Map(
+  tiers: new Map(
     [...entries, { playerId: 'p-vigie', tier: 'bronze' as const }].map(({ playerId, tier }) => [
       playerId,
-      { tier, archived: false },
+      tier,
     ]),
   ),
 };
@@ -1666,6 +1691,10 @@ export const DEMO_SITE: SiteData = {
     ...SITE.players,
     'p-lanterne': withStory(SITE.players['p-lanterne'], LANTERNE_GAMES),
     'p-apprenti': withStory(SITE.players['p-apprenti'], demoMatches(EDITIONS, 'p-apprenti')),
+    'p-corsaire': withStory(
+      { profile: CORSAIRE, matches: [], teams: TEAM_COLORS, badges: OFF_SEASON_BADGES },
+      demoMatches(EDITIONS, 'p-corsaire'),
+    ),
     // Ce que montre un profil entre deux saisons.
     'p-vigie': withStory(
       { profile: VIGIE, matches: [], seasons: [VIGIE_SEASON], teams: TEAM_COLORS },
@@ -1677,6 +1706,7 @@ export const DEMO_SITE: SiteData = {
     'p-fanal': LANTERNE_HISTORY,
     'p-mousse': LANTERNE_HISTORY,
     'p-apprenti': demoHistory(EDITIONS, 'p-apprenti'),
+    'p-corsaire': demoHistory(EDITIONS, 'p-corsaire'),
     'p-vigie': VIGIE_HISTORY,
   },
   historyGames: demoGames(EDITIONS),

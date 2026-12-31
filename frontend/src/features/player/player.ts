@@ -14,6 +14,7 @@ import {
   type StoryGame,
   type Tier,
 } from '@arrakis/backend/domain';
+import { profileCheck } from '../../shared/identity/profile-check.ts';
 import type { CardTeam, TeamWithColor } from '../../shared/identity/team-colors.ts';
 import type { PlayerCustomization } from './customization.ts';
 
@@ -85,8 +86,8 @@ export interface PlayerSeason {
 export interface SeasonRanking {
   /** Sa position (glossaire) ; null s'il n'est pas classé. */
   readonly position: { readonly rank: number; readonly rankedCount: number } | null;
-  /** Le palier de chaque joueur noté ; un joueur archivé n'a plus de page. */
-  readonly players: ReadonlyMap<string, { readonly tier: Tier; readonly archived: boolean }>;
+  /** Le palier de chaque joueur noté. */
+  readonly tiers: ReadonlyMap<string, Tier>;
 }
 
 /** Un titre gagné (glossaire), sous le nom de son édition. */
@@ -167,6 +168,8 @@ export interface PlayerPageData {
   readonly seasons: readonly PlayerSeason[];
   /** Les équipes permanentes : elles nomment la sienne dans une saison passée. */
   readonly teams: readonly TeamWithColor[];
+  /** Les joueurs sans fiche : archivés ou fusionnés. Null si leur lecture échoue. */
+  readonly hiddenPlayerIds: ReadonlySet<string> | null;
   /** Absente si ces matchs n'ont pas pu être lus : la page s'en passe. */
   readonly story?: PlayerStory | undefined;
   /** Absente tant que la base en ligne n'a pas la vue, ou si elle n'a pas pu être lue (ADR 0055). */
@@ -235,6 +238,12 @@ export function toldIn(
  */
 export const GAMES_FOR_WINRATE = 5;
 
+/** A-t-il pris part à une édition ? Un événement externe n'a pas de match : seul un badge le dit. */
+export const hasTakenPart = ({
+  matches,
+  badges = [],
+}: Pick<PlayerPageData, 'matches' | 'badges'>): boolean => matches.length > 0 || badges.length > 0;
+
 /** Une seule saison et quelques parties : la maquette lui montre moins de blocs, et plus simples. */
 export const isShortCareer = ({
   seasons,
@@ -280,11 +289,11 @@ export function opponentsOf(
 }
 
 /** Ce qui dit qui il a croisé. */
-type EncounterSource = Pick<PlayerPageData, 'story' | 'matches' | 'seasons'>;
+type EncounterSource = Pick<PlayerPageData, 'story' | 'matches' | 'hiddenPlayerIds'>;
 
 /** Avec qui il a joué dans ce que montre ce profil ; null sans ses matchs. */
 export function teammatesIn(
-  { story, matches, teams, seasons }: EncounterSource & Pick<PlayerPageData, 'teams'>,
+  { story, matches, teams, hiddenPlayerIds }: EncounterSource & Pick<PlayerPageData, 'teams'>,
   profile: PlayerProfile,
   ranking: SeasonRanking | undefined,
 ): { readonly playedFor: 'team' | 'anyTeam'; readonly teammates: readonly ShownPlayer[] } | null {
@@ -294,7 +303,7 @@ export function teammatesIn(
   const lines = lineupsOf(story, games);
   const team = teamTag === null ? null : (permanentTeam(teams, teamTag) ?? null);
   const { playedFor, teammates } = seasonTeammates({ playerId, team, games, lines }, teams);
-  return { playedFor, teammates: shownPlayers(teammates, { lines, seasons, ranking }) };
+  return { playedFor, teammates: shownPlayers(teammates, { lines, hiddenPlayerIds, ranking }) };
 }
 
 /** Les joueurs de ces matchs. */
@@ -308,7 +317,7 @@ export type ShownEncounter = ShownPlayer & Encounter;
 
 /** Ses rencontres dans une saison, ou dans toute sa carrière (null) ; null sans ses matchs. */
 export function encountersIn(
-  { story, matches, seasons }: EncounterSource,
+  { story, matches, hiddenPlayerIds }: EncounterSource,
   { playerId }: PlayerProfile,
   season: PlayerSeason | null,
   /** Le classement de la saison montrée : celui de la dernière, pour toute sa carrière. */
@@ -318,31 +327,32 @@ export function encountersIn(
   const lines = lineupsOf(story, toldIn({ matches, story }, season).games);
   const { teammates, opponents } = encounters(lines, playerId);
   return {
-    teammates: shownPlayers(teammates, { lines, seasons, ranking }),
-    opponents: shownPlayers(opponents, { lines, seasons, ranking }),
+    teammates: shownPlayers(teammates, { lines, hiddenPlayerIds, ranking }),
+    opponents: shownPlayers(opponents, { lines, hiddenPlayerIds, ranking }),
   };
 }
 
 /**
  * Leur nom, leur palier et leur lien. Le palier est celui de la saison montrée (la dernière du
- * joueur, pour sa carrière) ; sans note cette saison-là, aucun. L'archivage, lui, se lit dans n'importe quel classement : chacun donne celui d'aujourd'hui.
+ * joueur, pour sa carrière) ; sans note cette saison-là, aucun.
  */
 function shownPlayers(
   met: readonly Encounter[],
   {
     lines,
-    seasons,
+    hiddenPlayerIds,
     ranking,
-  }: Pick<PlayerPageData, 'seasons'> & {
+  }: Pick<PlayerPageData, 'hiddenPlayerIds'> & {
     readonly lines: readonly LineupPlayer[];
     readonly ranking: SeasonRanking | undefined;
   },
 ): readonly ShownEncounter[] {
   const nicknames = new Map(lines.map((line) => [line.playerId, line.nickname]));
+  const hasProfile = profileCheck({ hiddenPlayerIds });
   return met.map((player) => ({
     ...player,
     nickname: nicknames.get(player.playerId) ?? '',
-    tier: ranking?.players.get(player.playerId)?.tier ?? null,
-    hasProfile: seasons.some((s) => s.ranking?.players.get(player.playerId)?.archived === false),
+    tier: ranking?.tiers.get(player.playerId) ?? null,
+    hasProfile: hasProfile(player.playerId),
   }));
 }

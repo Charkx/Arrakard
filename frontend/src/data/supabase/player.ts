@@ -34,6 +34,7 @@ import {
   type PlayerProfileViewRow,
   type SeasonRatingRow,
 } from './common/players.ts';
+import { loadHiddenPlayerIds } from './common/hidden-players.ts';
 import { loadEntries } from './common/leaderboard.ts';
 import { loadSeasons } from './common/seasons.ts';
 import { loadTeamColors } from './common/teams.ts';
@@ -217,7 +218,8 @@ export async function loadPlayer(
     return rating === undefined ? [] : [{ ...season, rating }];
   });
   // La bannière attend cette deuxième lecture : sans elle, la page bougerait sous les yeux.
-  const [story, ...rankings] = await Promise.all([
+  const [hiddenPlayerIds, story, ...rankings] = await Promise.all([
+    loadHiddenPlayerIds(client, organization),
     loadStory(client, organization, { matches: played, teams, badges }),
     ...rated.map(({ id }) =>
       loadRanking(client, playerId, { seasonId: id, isActive: id === row.season_id }),
@@ -262,6 +264,7 @@ export async function loadPlayer(
       ranking: rankings[i],
     })),
     teams,
+    hiddenPlayerIds,
     story,
   };
 }
@@ -357,7 +360,7 @@ async function loadRanking(
   return (
     entries && {
       position: seasonPosition(entries, playerId, { isClosed: !isActive }),
-      players: new Map(entries.map((e) => [e.playerId, { tier: e.tier, archived: e.archived }])),
+      tiers: new Map(entries.map((e) => [e.playerId, e.tier])),
     }
   );
 }

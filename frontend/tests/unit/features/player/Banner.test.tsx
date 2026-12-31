@@ -34,10 +34,10 @@ const aLine = (matchId: string, playerId: string, side: 'A' | 'B' = 'A'): Lineup
 
 const RANKING: SeasonRanking = {
   position: { rank: 3, rankedCount: 20 },
-  players: new Map([
-    ['Hauban', { tier: 'gold', archived: false }],
-    ['Vigie', { tier: 'silver', archived: true }],
-    ['Récif', { tier: 'gold', archived: false }],
+  tiers: new Map([
+    ['Hauban', 'gold'],
+    ['Vigie', 'silver'],
+    ['Récif', 'gold'],
   ]),
 };
 
@@ -59,6 +59,7 @@ const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({
     { seasonId: 's-1', name: 'Saison 1', rating: season, ranking: RANKING },
   ],
   teams: TEAMS,
+  hiddenPlayerIds: new Set(['Vigie']),
   story: {
     titles: [
       { editionId: 'e-1', name: 'Tournoi de Noël', seasonId: 's-3', teamTag: 'PHA' },
@@ -203,31 +204,20 @@ describe('l’équipe et les coéquipiers d’un joueur', () => {
     expect(within(mates).getByRole('link').getAttribute('href')).toBe('/player/Récif?season=s-1');
   });
 
-  it('restent sans lien quand on ne sait pas s’ils ont encore une page', async () => {
-    // Écume n'a pas de note dans cette saison ; ensuite, le classement entier manque.
-    const unrated = page({
-      story: { titles: [], lineups: [aLine('m-1', 'p-lanterne'), aLine('m-1', 'Écume')] },
-    });
-    await open('', unrated);
-    const mates = () => screen.getByRole('list', { name: 'Ses coéquipiers' });
-    expect(within(mates()).getByRole('img', { name: 'Écume, Support' })).toBeDefined();
-    expect(names(mates())).toEqual([]);
-
-    cleanup();
-    await open('', page({ seasons: [{ seasonId: 's-3', name: 'Saison 3', rating: season }] }));
-    expect(within(mates()).getAllByRole('listitem')).toHaveLength(2);
-    expect(names(mates())).toEqual([]);
-  });
-
-  it('gardent leur lien quand une autre saison dit qu’ils ont encore une page', async () => {
-    const lineups = [aLine('m-1', 'p-lanterne'), aLine('m-1', 'Récif')];
-    const [current, past] = aPlayerPage(page()).seasons;
-    if (current === undefined || past === undefined) throw new Error('Il faut deux saisons.');
-    const seasons = [{ ...current, ranking: { position: null, players: new Map() } }, past];
-    await open('', page({ story: { titles: [], lineups }, seasons }));
+  it('restent sans lien quand on ne sait pas qui est archivé', async () => {
+    await open('', page({ hiddenPlayerIds: null }));
 
     const mates = screen.getByRole('list', { name: 'Ses coéquipiers' });
-    expect(names(mates)).toEqual(['Récif, Support']);
+    expect(within(mates).getAllByRole('listitem')).toHaveLength(2);
+    expect(names(mates)).toEqual([]);
+  });
+
+  it('gardent leur lien sans note dans la saison montrée, mais sans palier', async () => {
+    const lineups = [aLine('m-1', 'p-lanterne'), aLine('m-1', 'Écume')];
+    await open('', page({ story: { titles: [], lineups } }));
+
+    const mates = screen.getByRole('list', { name: 'Ses coéquipiers' });
+    expect(names(mates)).toEqual(['Écume, Support']);
     expect(mates.querySelector('.ak-avatar--unrated')).not.toBeNull();
   });
 

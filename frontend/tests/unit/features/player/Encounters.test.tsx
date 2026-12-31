@@ -39,11 +39,9 @@ const lineup = (
     line('Écume', 'B', 'MID'),
   ];
 };
-const ranking = (...players: readonly (readonly [string, Tier, 'archived'?])[]): SeasonRanking => ({
+const ranking = (...tiers: readonly (readonly [string, Tier])[]): SeasonRanking => ({
   position: null,
-  players: new Map(
-    players.map(([id, tier, archived]) => [id, { tier, archived: archived !== undefined }]),
-  ),
+  tiers: new Map(tiers),
 });
 
 /** Trois parties en saison 3, deux en saison 1. Récif n'a joué que la saison 1, Vigie est archivée. */
@@ -57,7 +55,7 @@ const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({
       seasonId: 's-3',
       name: 'Saison 3',
       rating,
-      ranking: ranking(['Hauban', 'gold'], ['Vigie', 'silver', 'archived']),
+      ranking: ranking(['Hauban', 'gold'], ['Vigie', 'silver']),
     },
     {
       seasonId: 's-1',
@@ -76,6 +74,7 @@ const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({
       ...lineup('m-5', ['Hauban', 'Récif'], 'Cabestan', false),
     ],
   },
+  hiddenPlayerIds: new Set(['Vigie']),
   ...overrides,
 });
 const open = async (query = '', data = page()) => {
@@ -145,14 +144,34 @@ describe('les rencontres d’un joueur', () => {
     await open();
 
     expect(linkOf('Vigie')).toBeUndefined();
-    expect(block('En face').queryByRole('link')).toBeNull();
   });
 
-  it('nomment sans lien ni palier quand aucun classement ne se lit', async () => {
+  it('mènent à qui n’a jamais eu de note', async () => {
+    await open();
+
+    const link = block('En face').getByRole('link', { name: 'Cabestan' });
+    expect(link.getAttribute('href')).toBe('/player/Cabestan');
+  });
+
+  it('ont leur lien quand il n’a joué que hors saison', async () => {
+    const matches = page().matches.map((match) => ({ ...match, seasonId: null }));
+    await open('', page({ profile: aProfile({ season: null }), matches, seasons: [] }));
+
+    expect([linkOf('Hauban'), linkOf('Vigie')]).toEqual(['/player/Hauban', undefined]);
+    expect(tierOf('Hauban')).toBe('unrated');
+  });
+
+  it('n’ont pas de palier quand le classement ne se lit pas', async () => {
     await open('', page({ seasons: [{ seasonId: 's-3', name: 'Saison 3', rating }] }));
 
-    expect(linkOf('Hauban')).toBeUndefined();
     expect(tierOf('Hauban')).toBe('unrated');
+  });
+
+  it('n’ont pas de lien quand on ne sait pas qui est archivé', async () => {
+    await open('', page({ hiddenPlayerIds: null }));
+
+    expect(block('À ses côtés').queryByRole('link')).toBeNull();
+    expect(rows('À ses côtés')).toHaveLength(3);
   });
 
   it('sous cinq parties en tout, ne donnent pas de bilan', async () => {

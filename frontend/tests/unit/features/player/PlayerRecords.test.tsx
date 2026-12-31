@@ -35,7 +35,7 @@ const aSeason = (seasonId: string, name: string, rank: number): PlayerSeason => 
   seasonId,
   name,
   rating,
-  ranking: { position: { rank, rankedCount: 20 }, players: new Map() },
+  ranking: { position: { rank, rankedCount: 20 }, tiers: new Map() },
 });
 const S3 = aSeason('s-3', 'Saison 3', 3);
 const S1 = aSeason('s-1', 'Saison 1', 1);

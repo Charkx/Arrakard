@@ -20,7 +20,7 @@ import {
   type SeasonRanking,
 } from './player.ts';
 
-/** À côté de la carte : le chapitre (glossaire), une phrase qui le résume, et ses moments forts. */
+/** À côté de la carte, ou seul si le joueur n'en a pas : le chapitre (glossaire), une phrase qui le résume, et ses moments forts. */
 export function ChapterStory({
   player,
   profile,
@@ -112,7 +112,7 @@ function useCareerStory() {
     readonly games: number;
     /** Undefined si on ne les connaît pas toutes : la phrase compte alors ses parties. */
     readonly editionCount: number | undefined;
-    /** De sa première saison à la dernière. */
+    /** De sa première saison à la dernière ; aucune s'il n'a joué que hors saison. */
     readonly ratings: readonly string[];
     readonly titles: readonly string[];
   }): string | null => {
@@ -129,7 +129,7 @@ function useCareerStory() {
         ? t(`profile.story.seasons.${n}`)
         : t('profile.story.seasons.more', { n });
     const parts = [
-      seasons,
+      ...(n === 0 ? [] : [seasons]),
       editionCount === undefined
         ? t(`history.games.${plural(games)}`, { n: games })
         : t(`season.events.${plural(editionCount)}`, { n: editionCount }),

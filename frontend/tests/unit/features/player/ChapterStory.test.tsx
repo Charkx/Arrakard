@@ -58,13 +58,13 @@ const SEASONS: readonly PlayerSeason[] = [
     seasonId: 's-3',
     name: 'Saison 3',
     rating: season,
-    ranking: { position: { rank: 3, rankedCount: 20 }, players: new Map() },
+    ranking: { position: { rank: 3, rankedCount: 20 }, tiers: new Map() },
   },
   {
     seasonId: 's-1',
     name: 'Saison 1',
     rating: { ...season, rating: 71, tier: 'silver' },
-    ranking: { position: { rank: 1, rankedCount: 12 }, players: new Map() },
+    ranking: { position: { rank: 1, rankedCount: 12 }, tiers: new Map() },
   },
 ];
 const page = (overrides: Partial<PlayerPageDraft> = {}): PlayerPageDraft => ({
@@ -252,5 +252,77 @@ describe('l’histoire d’un joueur, à côté de sa carte', () => {
       'A debut with Vi',
       'Ligue de printemps, on 14 March 2025',
     ]);
+  });
+});
+
+describe('l’histoire d’un joueur qui n’a joué que hors saison', () => {
+  const FRIENDLY = {
+    editionId: 'e-amicale',
+    editionName: 'Soirée amicale',
+    editionType: 'inhouse',
+    editionDate: '2026-08-14',
+    seasonId: null,
+  } as const;
+  const LAN = {
+    editionId: 'e-lan',
+    editionName: 'LAN d’été',
+    editionType: 'external_lan',
+    editionDate: '2026-07-11',
+    seasonId: null,
+  } as const;
+  const LAN_TITLE = { editionId: 'e-lan', name: 'LAN d’été', seasonId: null, teamTag: null };
+  const offSeason = (overrides: Partial<PlayerPageDraft> = {}) =>
+    page({
+      profile: aProfile({ season: null }),
+      matches: [aMatch(FRIENDLY), aMatch({ ...FRIENDLY, matchId: 'm-2' })],
+      seasons: [],
+      badges: [
+        aBadge({ ...FRIENDLY, kind: 'attendee' }),
+        aBadge({ ...LAN, kind: 'attendee' }),
+        aBadge({ ...LAN, kind: 'champion' }),
+      ],
+      story: { titles: [LAN_TITLE], lineups: [] },
+      ...overrides,
+    });
+
+  it('paraît sans carte, avec ses moments forts', async () => {
+    await open('', offSeason());
+
+    expect(chapter('Toute son histoire')).toBeDefined();
+    expect(tiles().map(([label]) => label)).toContain('Tout premier match');
+    expect(document.querySelector('.pch-frame')).toBeNull();
+  });
+
+  it('compte ses événements et ses titres, sans parler de saison', async () => {
+    await open('', offSeason());
+
+    expect(sentence()).toBe('2 événements, un titre : LAN d’été.');
+  });
+
+  it('compte ses parties quand ses badges ne se lisent pas', async () => {
+    await open('', offSeason({ badges: undefined, story: undefined }));
+
+    expect(sentence()).toBe('2 parties.');
+  });
+
+  it('raconte aussi un événement externe, sans aucun match', async () => {
+    const badges = [aBadge({ ...LAN, kind: 'attendee' })];
+    await open('', offSeason({ matches: [], badges, story: { titles: [], lineups: [] } }));
+
+    expect(chapter('Une soirée avec Arrakis')).toBeDefined();
+    expect(sentence()).toBe('C’était le 11 juillet 2026.');
+  });
+
+  it('ne paraît pas s’il n’a rien joué', async () => {
+    await open('', offSeason({ matches: [], badges: [], story: undefined }));
+
+    expect(document.querySelector('.pp-story')).toBeNull();
+  });
+
+  it('se lit aussi en anglais', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    await open('', offSeason());
+
+    expect(sentence()).toBe('2 events, one title: LAN d’été.');
   });
 });

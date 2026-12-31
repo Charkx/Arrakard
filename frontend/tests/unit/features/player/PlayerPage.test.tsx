@@ -125,7 +125,7 @@ describe('le profil d’un joueur', () => {
     openSite('/player/p-vigie', {
       leaderboard: { seasonName: null, entries: [], teamColors: [] },
       players: {
-        'p-vigie': { profile: aProfile({ seasonName: null, season: null }), matches: [aMatch()] },
+        'p-vigie': { profile: aProfile({ seasonName: null, season: null }), matches: [] },
       },
     });
 

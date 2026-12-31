@@ -1,6 +1,6 @@
 # 0081 — L'histoire d'un joueur se calcule à la lecture
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie, la comparaison au rôle, le palier et le lien d'une rencontre)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie, la comparaison au rôle, le palier et le lien d'une rencontre, un joueur sans saison)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -124,3 +124,15 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 > que de porter un palier d'une ancienne saison. Son lien, lui, se décide avec tous les classements lus :
 > l'archivage est le même dans chacun, celui d'aujourd'hui. Sans note dans aucune de ces saisons, on ne sait
 > pas s'il est archivé : il est nommé sans lien. La bannière suit la même règle pour ses coéquipiers.
+> _(La règle du lien est remplacée par le complément suivant.)_
+
+> **Complété le 2026-12-31** (#290) : **le lien d'une rencontre ou d'un coéquipier ne vient plus des
+> classements.** Il suit la règle des pages Équipe et Événement : la page lit la liste des joueurs archivés
+> ou fusionnés (`loadHiddenPlayerIds`), et tous les autres ont leur lien (`profileCheck`). L'ancienne règle
+> laissait sans lien un joueur noté seulement dans une saison que celui de la page n'a pas jouée, et tout le
+> monde chez un joueur sans saison. Si cette lecture échoue, personne n'a de lien, et la page tient. Le
+> palier, lui, reste celui de la saison montrée.
+>
+> **Un joueur qui n'a joué que hors saison** a aussi son histoire (Charly) : sans carte, elle prend toute la
+> largeur. Sa phrase compte ses événements et ses titres, jamais « 0 saison ». « Sa note » dit que seules les
+> parties de saison en donnent une. Un événement externe suffit, par ses badges : il n'a pas de match.

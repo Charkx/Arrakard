@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aProfile, openSite, type PlayerPageDraft } from '#support/render.tsx';
+import { aMatch, aProfile, openSite, type PlayerPageDraft } from '#support/render.tsx';
 import { aStep } from '#support/site-data.ts';
 
 beforeEach(() => {
@@ -95,5 +95,17 @@ describe('la section « Sa note »', () => {
     const section = screen.getByRole('region', { name: 'Sa note' });
     expect(within(section).getByText(message)).toBeDefined();
     expect(section.querySelector('.pp-deck')).toBeNull();
+  });
+
+  it.each([
+    ['pendant une saison', {}],
+    ['entre deux saisons', { seasonId: null, seasonName: null }],
+  ])('dit pourquoi un joueur vu seulement hors saison n’a pas de note, %s', async (_c, profile) => {
+    const matches = [aMatch({ seasonId: null })];
+    await open('', { profile: aProfile({ season: null, ...profile }), matches });
+
+    const section = within(screen.getByRole('region', { name: 'Sa note' }));
+    expect(section.getByText(/^Seules les parties de saison donnent une note/)).toBeDefined();
+    expect(section.queryByText(/Pas encore de partie|Aucune saison/)).toBeNull();
   });
 });
