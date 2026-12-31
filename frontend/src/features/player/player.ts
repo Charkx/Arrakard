@@ -81,7 +81,7 @@ export interface PlayerSeason {
   readonly ranking?: SeasonRanking | undefined;
 }
 
-/** Ce que la bannière lit du classement d'une saison (vue `leaderboard_view`). */
+/** Ce que la page lit du classement d'une saison (vue `leaderboard_view`). */
 export interface SeasonRanking {
   /** Sa position (glossaire) ; null s'il n'est pas classé. */
   readonly position: { readonly rank: number; readonly rankedCount: number } | null;
@@ -235,7 +235,7 @@ export function toldIn(
  */
 export const GAMES_FOR_WINRATE = 5;
 
-/** Une seule saison et quelques parties : ses champions suffisent à dire son jeu (maquette). */
+/** Une seule saison et quelques parties : la maquette lui montre moins de blocs, et plus simples. */
 export const isShortCareer = ({
   seasons,
   matches,
@@ -279,23 +279,28 @@ export function opponentsOf(
   );
 }
 
-/** De quoi dire qui il a croisé. */
-type MetPlayers = Pick<PlayerPageData, 'story' | 'matches' | 'seasons'>;
+/** Ce qui dit qui il a croisé. */
+type EncounterSource = Pick<PlayerPageData, 'story' | 'matches' | 'seasons'>;
 
 /** Avec qui il a joué dans ce que montre ce profil ; null sans ses matchs. */
 export function teammatesIn(
-  { story, matches, teams, seasons }: MetPlayers & Pick<PlayerPageData, 'teams'>,
+  { story, matches, teams, seasons }: EncounterSource & Pick<PlayerPageData, 'teams'>,
   profile: PlayerProfile,
   ranking: SeasonRanking | undefined,
 ): { readonly playedFor: 'team' | 'anyTeam'; readonly teammates: readonly ShownPlayer[] } | null {
   if (story === undefined) return null;
   const { playerId, teamTag } = profile;
   const games = gamesTold(matches, profile);
-  const played = new Set(games.map(({ matchId }) => matchId));
-  const lines = story.lineups.filter(({ matchId }) => played.has(matchId));
+  const lines = lineupsOf(story, games);
   const team = teamTag === null ? null : (permanentTeam(teams, teamTag) ?? null);
   const { playedFor, teammates } = seasonTeammates({ playerId, team, games, lines }, teams);
   return { playedFor, teammates: shownPlayers(teammates, { lines, seasons, ranking }) };
+}
+
+/** Les joueurs de ces matchs. */
+function lineupsOf(story: PlayerStory, games: readonly PlayedMatch[]): readonly LineupPlayer[] {
+  const played = new Set(games.map(({ matchId }) => matchId));
+  return story.lineups.filter(({ matchId }) => played.has(matchId));
 }
 
 /** Une rencontre (glossaire), telle que la page la montre. */
@@ -303,15 +308,14 @@ export type ShownEncounter = ShownPlayer & Encounter;
 
 /** Ses rencontres dans une saison, ou dans toute sa carrière (null) ; null sans ses matchs. */
 export function encountersIn(
-  { story, matches, seasons }: MetPlayers,
+  { story, matches, seasons }: EncounterSource,
   { playerId }: PlayerProfile,
   season: PlayerSeason | null,
   /** Le classement de la saison montrée : celui de la dernière, pour toute sa carrière. */
   ranking: SeasonRanking | undefined,
 ): Readonly<Record<'teammates' | 'opponents', readonly ShownEncounter[]>> | null {
   if (story === undefined) return null;
-  const told = new Set(toldIn({ matches, story }, season).games.map(({ matchId }) => matchId));
-  const lines = story.lineups.filter(({ matchId }) => told.has(matchId));
+  const lines = lineupsOf(story, toldIn({ matches, story }, season).games);
   const { teammates, opponents } = encounters(lines, playerId);
   return {
     teammates: shownPlayers(teammates, { lines, seasons, ranking }),
@@ -320,8 +324,8 @@ export function encountersIn(
 }
 
 /**
- * Leur nom, leur palier et leur lien. Le palier est celui de la saison montrée, jamais celui d'une
- * ancienne. L'archivage, lui, se lit dans n'importe quel classement : chacun donne celui d'aujourd'hui.
+ * Leur nom, leur palier et leur lien. Le palier est celui de la saison montrée (la dernière du
+ * joueur, pour sa carrière) ; sans note cette saison-là, aucun. L'archivage, lui, se lit dans n'importe quel classement : chacun donne celui d'aujourd'hui.
  */
 function shownPlayers(
   met: readonly Encounter[],

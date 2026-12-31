@@ -692,7 +692,8 @@ a.pp-moment:hover {
   margin-top: calc(var(--space-6) - var(--space-5));
 }
 
-/* ── Trophées et rencontres ── les badges gagnés, d'où ils viennent, et ceux qu'il reste à gagner. */
+/* ── Trophées et rencontres ── les badges gagnés, d'où ils viennent, et ceux qu'il reste à gagner.
+   Les rencontres sont plus bas, avec les champions. */
 .pp-trophies-blocks {
   display: flex;
   flex-direction: column;
@@ -1193,6 +1194,10 @@ a.pp-moment:hover {
 }
 
 /* Toute la ligne mène au joueur, s'il a une page. */
+.pp-encounters {
+  --encounter-face: 38px;
+}
+
 .pp-encounters > li {
   position: relative;
   flex-wrap: wrap;
@@ -1209,7 +1214,7 @@ a.pp-moment:hover {
 }
 
 .pp-encounters .ak-avatar {
-  --avatar-size: 38px;
+  --avatar-size: var(--encounter-face);
 }
 
 .pp-encounters > li:has(a):hover {
@@ -1219,7 +1224,7 @@ a.pp-moment:hover {
 /* Un long pseudo garde sa ligne entière : c'est le bilan qui descend. */
 .pp-encounters div {
   min-width: auto;
-  max-width: calc(100% - 38px - var(--space-3));
+  max-width: calc(100% - var(--encounter-face) - var(--space-3));
 }
 
 .pp-encounters strong {

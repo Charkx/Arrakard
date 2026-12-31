@@ -178,15 +178,16 @@ describe('la section « Trophées et rencontres »', () => {
     expect(section.getByText(/Les trophées ne sont pas disponibles/)).toBeDefined();
   });
 
-  it('donne plus de place aux trophées, sauf à qui n’a joué que quelques parties', async () => {
-    const isWide = () => document.querySelector('.pp-trophies .pp-deck--wide-first') !== null;
-    await openTrophies({ badges: [aBadge()], ...MET });
-    expect(isWide()).toBe(false);
-
-    cleanup();
-    const matches = [1, 2, 3, 4, 5].map((n) => aMatch({ matchId: `m-${String(n)}` }));
+  it.each([
+    ['donne plus de place aux trophées', 5, true],
+    ['fait trois blocs égaux pour qui n’a joué que quelques parties', 4, false],
+  ])('%s', async (_case, count, isWide) => {
+    const matches = Array.from({ length: count }, (_, n) =>
+      aMatch({ matchId: `m-${String(n + 1)}` }),
+    );
     await openTrophies({ badges: [aBadge()], ...MET, matches });
-    expect(isWide()).toBe(true);
+
+    expect(document.querySelector('.pp-trophies .pp-deck--wide-first') !== null).toBe(isWide);
   });
 
   it('se lit aussi en anglais', async () => {

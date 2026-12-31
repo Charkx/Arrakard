@@ -141,13 +141,16 @@ describe('les rencontres d’un joueur', () => {
     expect(tierOf('Hauban')).toBe('gold');
   });
 
-  it('nomment sans lien un joueur archivé, ou dont on ne sait pas s’il l’est', async () => {
+  it('nomment sans lien un joueur archivé', async () => {
     await open();
+
     expect(linkOf('Vigie')).toBeUndefined();
     expect(block('En face').queryByRole('link')).toBeNull();
+  });
 
-    cleanup();
+  it('nomment sans lien ni palier quand aucun classement ne se lit', async () => {
     await open('', page({ seasons: [{ seasonId: 's-3', name: 'Saison 3', rating }] }));
+
     expect(linkOf('Hauban')).toBeUndefined();
     expect(tierOf('Hauban')).toBe('unrated');
   });
