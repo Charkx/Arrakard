@@ -884,6 +884,11 @@ async function expectWindowFits(page: Page, dialog: Locator, width: number) {
 
 /** Ce qui gêne dans la fenêtre seule, dépliée en entier : la page derrière elle ne se lit plus. */
 async function customizerProblems(page: Page, width: number) {
+  // Remontée d'abord : agrandie alors qu'elle a défilé, elle se dessinait décalée sur la CI.
+  await page.locator('dialog').evaluate((dialog) => {
+    dialog.scrollTop = 0;
+  });
+  await page.screenshot();
   await page.setViewportSize({ width, height: 5000 });
   const alone = await page.addStyleTag({
     content: `.lb-page > :not(dialog), footer, .navbar, .bottom-bar { display: none !important; }
