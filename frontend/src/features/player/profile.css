@@ -379,6 +379,7 @@ a.pp-moment:hover {
 }
 
 .pp-season-title svg {
+  display: inline-block;
   width: 14px;
   height: 14px;
   margin-right: var(--space-1);

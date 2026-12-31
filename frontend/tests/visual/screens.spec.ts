@@ -2025,7 +2025,7 @@ for (const [name, address, account] of [
     await page.screenshot({ path: `screens/mobile/premier-ecran-profil-${name}.png` });
     // La maquette met la bannière avant la carte : on doit voir qu'une carte suit.
     await expectAboveBottomBar(page, '.pp-banner');
-    await expectAboveBottomBar(page, '.pch-nameplate');
+    await expectAboveBottomBar(page, '.pp-card .pch-nameplate');
   });
 }
 
@@ -2088,7 +2088,11 @@ for (const width of [1320, 390, 320]) {
     // Le lien couvre la carte : Playwright le prendrait pour un obstacle.
     await tiles.last().locator('.pch-host').click({ force: true });
 
-    await expect(page).toHaveURL(/season=s-3/);
+    const seasons = page.getByRole('navigation', { name: 'Saisons' });
+    await expect(seasons.getByRole('link', { name: 'Saison 3' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await expect(tiles).toHaveCount(0);
   });
 }
