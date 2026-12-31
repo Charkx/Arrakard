@@ -188,20 +188,18 @@ enregistré : le résultat se calcule à l'affichage. Il vaut `null` pour un jou
 
 - **Points manquants** (`pointsMissing`) : comptés depuis la note calculée, **avant** le
   plancher de 60 (`steps.ratingBeforeFloor`).
-- **Progression** (`progress`) : la part du chemin faite dans le palier, de 0 à 1 exclu.
-  Le Bronze part de 60 : sous le plancher, elle vaut 0.
 - **Note retenue** (`flooredFrom`) : la note calculée si elle est sous 60, sinon `null`.
   La fiche dit alors pourquoi la note affichée ne bouge pas.
 
-| Note calculée | Note affichée | Palier suivant | Points manquants | Progression | Note retenue |
-| ------------- | ------------- | -------------- | ---------------- | ----------- | ------------ |
-| 52            | 60            | Argent         | 18               | 0           | 52           |
-| 59            | 60            | Argent         | 11               | 0           | 59           |
-| 60            | 60            | Argent         | 10               | 0           | —            |
-| 69            | 69            | Argent         | 1                | 0,9         | —            |
-| 70            | 70            | Or             | 10               | 0           | —            |
-| 90 et plus    | la même       | aucun          | —                | —           | —            |
-| aucune partie | 60            | Argent         | 10               | 0           | —            |
+| Note calculée | Note affichée | Palier suivant | Points manquants | Note retenue |
+| ------------- | ------------- | -------------- | ---------------- | ------------ |
+| 52            | 60            | Argent         | 18               | 52           |
+| 59            | 60            | Argent         | 11               | 59           |
+| 60            | 60            | Argent         | 10               | —            |
+| 69            | 69            | Argent         | 1                | —            |
+| 70            | 70            | Or             | 10               | —            |
+| 90 et plus    | la même       | aucun          | —                | —            |
+| aucune partie | 60            | Argent         | 10               | —            |
 
 ## Classement
 

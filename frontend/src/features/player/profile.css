@@ -934,12 +934,12 @@ a.pp-moment:hover {
   text-align: right;
 }
 
-.pp-next {
+.pp-note-line {
   margin: 10px 0 0;
   color: var(--ink-2);
 }
 
-.pp-next > strong:not([class]) {
+.pp-note-line > strong:not([class]) {
   color: var(--ink);
 }
 
@@ -1090,7 +1090,7 @@ a.pp-moment:hover {
   text-underline-offset: 3px;
 }
 
-/* ── D'où vient la note ── ce que chaque sous-note apporte, puis chaque règle. */
+/* ── Voir le calcul ── ce que chaque sous-note apporte, puis chaque règle. */
 .why-intro {
   margin: 0 0 var(--space-2);
   font-size: 13px;

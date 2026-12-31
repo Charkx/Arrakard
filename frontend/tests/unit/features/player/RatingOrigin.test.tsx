@@ -57,7 +57,7 @@ describe('« D’où viennent ses points »', () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
     await screen.findByText('10 points');
-    expect(document.querySelector('.pp-next')?.textContent).toBe(
+    expect(document.querySelector('.pp-note-line')?.textContent).toBe(
       'Encore 10 points pour passer Élite',
     );
   });
@@ -88,7 +88,7 @@ describe('« D’où viennent ses points »', () => {
     });
 
     await screen.findByText('18 points');
-    const [distance, floor] = document.querySelectorAll('.pp-next');
+    const [distance, floor] = document.querySelectorAll('.pp-note-line');
     expect(distance?.textContent).toBe('Encore 18 points pour passer Argent');
     expect(floor?.textContent).toBe(
       'Le calcul donne 52, mais la note affichée ne descend pas sous 60. Elle montera dès que le calcul dépassera 60.',
@@ -170,7 +170,7 @@ describe('« D’où viennent ses points »', () => {
 
     const section = await screen.findByRole('region', { name: 'Where these 80 points come from' });
     expect(section.textContent).toContain('Together: 80.35, rounded to 80.');
-    expect(document.querySelector('.pp-next')?.textContent).toBe('10 points to reach Elite');
+    expect(document.querySelector('.pp-note-line')?.textContent).toBe('10 points to reach Elite');
   });
 
   it('explique une note remontée au plancher de 60 (joueur F de la spec)', async () => {
@@ -242,7 +242,7 @@ describe('« D’où viennent ses points »', () => {
       return loadFormulaNumber;
     };
     const sentences = () =>
-      [...document.querySelectorAll('.pp-next')].map((line) => line.textContent);
+      [...document.querySelectorAll('.pp-note-line')].map((line) => line.textContent);
 
     it('dit à combien de points elle s’est finie, sans évolution ni formule du jour', async () => {
       const loadFormulaNumber = await open();

@@ -37,7 +37,7 @@ export function RatingOrigin({
         <TowardsNextTier season={season} seasonName={seasonName} isCurrent={isCurrent} />
       )}
       {delta !== 0 && (
-        <p className="pp-next">
+        <p className="pp-note-line">
           <Delta value={delta} /> {t('profile.sinceLastEdition')}
         </p>
       )}
@@ -75,13 +75,13 @@ function TowardsNextTier({
   }).split('{points}');
   return (
     <>
-      <p className="pp-next">
+      <p className="pp-note-line">
         {before}
         <strong>{t(`profile.next.points.${plural(pointsMissing)}`, { n: pointsMissing })}</strong>
         {after}
       </p>
       {flooredFrom !== null && (
-        <p className="pp-next">
+        <p className="pp-note-line">
           {t(isCurrent ? 'profile.next.floored' : 'profile.next.floored.closed', {
             raw: flooredFrom,
             floor: RATING_FORMULA.floor,

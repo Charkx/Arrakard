@@ -26,6 +26,8 @@ export function PlayerRecords({ player }: { readonly player: PlayerPageData }) {
       }),
     ),
   );
+  // Le winrate se lit toujours : s'il manque, aucune saison n'a assez de parties.
+  const hasRecords = records.winrate !== null;
   const winStreak = longestWinStreak(matches);
   const nameOf = new Map(seasons.map(({ seasonId, name }) => [seasonId, name]));
   const shown = {
@@ -37,22 +39,23 @@ export function PlayerRecords({ player }: { readonly player: PlayerPageData }) {
 
   return (
     <>
-      <dl className="pp-figures">
-        {(['bestRating', 'rank', 'winrate', 'kda'] as const).map((kind) => {
-          const record = records[kind];
-          return (
-            record && (
-              <FigureRow key={kind} label={t(`records.${kind}`)}>
-                {shown[kind](record.value)} <small>{nameOf.get(record.seasonId)}</small>
-              </FigureRow>
-            )
-          );
-        })}
-        {winStreak > 0 && <FigureRow label={t('records.winStreak')}>{winStreak}</FigureRow>}
-      </dl>
-      {/* Le winrate se lit toujours : s'il manque, aucune saison n'a assez de parties. */}
-      {records.winrate === null && (
-        <p className="pp-next">{t('records.none', { n: LEADERBOARD_MIN_GAMES })}</p>
+      {(hasRecords || winStreak > 0) && (
+        <dl className="pp-figures">
+          {(['bestRating', 'rank', 'winrate', 'kda'] as const).map((kind) => {
+            const record = records[kind];
+            return (
+              record && (
+                <FigureRow key={kind} label={t(`records.${kind}`)}>
+                  {shown[kind](record.value)} <small>{nameOf.get(record.seasonId)}</small>
+                </FigureRow>
+              )
+            );
+          })}
+          {winStreak > 0 && <FigureRow label={t('records.winStreak')}>{winStreak}</FigureRow>}
+        </dl>
+      )}
+      {!hasRecords && (
+        <p className="pp-note-line">{t('records.none', { n: LEADERBOARD_MIN_GAMES })}</p>
       )}
     </>
   );

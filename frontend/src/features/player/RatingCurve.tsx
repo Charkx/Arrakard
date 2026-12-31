@@ -30,7 +30,10 @@ export function RatingCurve({
       <svg viewBox={`0 0 ${String(FRAME.width)} ${String(FRAME.height)}`} aria-hidden="true">
         {Array.from({ length: (high - low) / 10 + 1 }, (_, i) => low + i * 10).map((rating) => (
           <g key={rating}>
-            <path className="pp-curve-grid" d={`M${String(FRAME.left)} ${String(y(rating))}H350`} />
+            <path
+              className="pp-curve-grid"
+              d={`M${String(FRAME.left)} ${String(y(rating))}H${String(FRAME.right + 10)}`}
+            />
             <text x={4} y={y(rating) + 4}>
               {rating}
             </text>
@@ -43,7 +46,7 @@ export function RatingCurve({
               <path
                 key={publicationId}
                 className="pp-curve-season"
-                d={`M${String(x(i - 0.5))} 14V154`}
+                d={`M${String(x(i - 0.5))} ${String(FRAME.top - 10)}V${String(FRAME.bottom + 4)}`}
               />
             ),
         )}

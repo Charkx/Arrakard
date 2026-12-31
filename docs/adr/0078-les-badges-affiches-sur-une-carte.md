@@ -1,6 +1,6 @@
 # 0078 — Une carte porte trois badges, choisis ou les plus rares
 
-- **Statut** : Accepté ; complété le 2026-12-30 (la page et la frise d'une saison passée)
+- **Statut** : Accepté ; complété le 2026-12-30 (la page et la frise d'une saison passée) et le 2026-12-31 (la frise ne montre plus de carte)
 - **Date** : 2026-12-30
 - **Complète** : [0055](0055-personnaliser-sa-carte-par-une-commande.md) (le choix des badges, laissé pour plus tard) et [0061](0061-les-badges-sont-une-projection-par-edition.md) (où les badges se montrent)
 - **Applique** : [0072](0072-la-nouvelle-maquette-precise-la-charte.md) (les quatre couleurs de rareté deviennent des jetons)
@@ -31,6 +31,9 @@ correction d'un match.
 > sa frise y portent les badges de cette saison et l'équipe d'alors, sans titre ni fond
 > ([ADR 0081](0081-l-histoire-d-un-joueur-a-la-lecture.md)). Dans la saison en cours, la frise garde les
 > badges d'aujourd'hui.
+
+> **Complété le 2026-12-31** (#290) : la frise est devenue une courbe, « Sa progression ». Elle ne montre
+> plus de carte, donc plus de badges ([ADR 0056](0056-la-frise-est-une-projection-par-publication.md)).
 
 **Le choix passe par `customizeCard`**, avec une liste `badges`. Le serveur refuse un badge que le
 joueur n'a pas, un doublon et un quatrième badge. Une liste vide rend à la carte ses plus rares. Il

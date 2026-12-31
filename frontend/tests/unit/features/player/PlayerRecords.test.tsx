@@ -87,8 +87,16 @@ describe('« Ses records »', () => {
 
     expect(rows()).toEqual(['Victoires de suite2']);
     expect(
-      screen.getByText('Les autres records demandent 5 parties dans une saison.'),
+      screen.getByText('Une saison compte pour les records à partir de 5 parties.'),
     ).toBeDefined();
+  });
+
+  it('n’ont aucune ligne, seulement la règle, sans saison qui compte ni victoire', async () => {
+    await open(page({ matches: played('s-3', '2026-11-20', 2, 0, 8) }));
+
+    const records = screen.getByRole('region', { name: 'Ses records' });
+    expect(records.querySelector('dl')).toBeNull();
+    expect(records.textContent).toContain('à partir de 5 parties');
   });
 
   it('ne comptent pas zéro victoire de suite', async () => {
