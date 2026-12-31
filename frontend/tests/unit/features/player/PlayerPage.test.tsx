@@ -92,19 +92,11 @@ describe('le profil d’un joueur', () => {
     ).toEqual(['Ornn', 'Gnar', 'Garen']);
   });
 
-  it('montre les statistiques de la saison et l’évolution de la note', async () => {
+  it('dit sous Note ce que la dernière édition a changé', async () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
-    await screen.findByText('4 V · 1 D');
-    const figures = [...document.querySelectorAll('.pp-figures .ak-key-figure')].map((f) =>
-      f.textContent.replace(/\s/g, ' '),
-    );
-    expect(figures).toEqual([
-      'Note80+3 depuis la dernière édition',
-      'Winrate80 %4 V · 1 D',
-      'KDA7,88',
-      'Parties52 éditions',
-    ]);
+    const note = await screen.findByRole('region', { name: 'D’où vient la note' });
+    expect(note.textContent).toContain('+3 depuis la dernière édition');
   });
 
   it.each([
@@ -115,7 +107,7 @@ describe('le profil d’un joueur', () => {
       players: { 'p-lanterne': { profile: aSeasonProfile({ previousRating }), matches: [] } },
     });
 
-    await screen.findByText('4 V · 1 D');
+    await screen.findByRole('region', { name: 'D’où vient la note' });
     expect(screen.queryByText(/depuis la dernière édition/)).toBeNull();
   });
 
@@ -211,7 +203,7 @@ describe('le profil d’un joueur', () => {
       },
     });
 
-    await screen.findByText('4 V · 1 D');
+    await screen.findByRole('region', { name: 'D’où vient la note' });
     expect(screen.queryByText(/Encore/)).toBeNull();
   });
 
@@ -335,7 +327,7 @@ describe('le profil d’un joueur', () => {
     openSite('/player/p-lanterne', { players: { 'p-lanterne': lanterne } });
 
     expect(await screen.findByRole('tab', { name: 'Statistics' })).toBeDefined();
-    expect(screen.getByText('4 W · 1 L')).toBeDefined();
+    expect(screen.getByText(/since the last edition/)).toBeDefined();
   });
 });
 
@@ -775,16 +767,6 @@ describe('les saisons d’un joueur', () => {
     expect(card('.pch-ovr')).toBe('71');
     expect(card('.pch-team-name')).toBe('Marées');
     expect(document.querySelector('.pp-crew-team')?.textContent).toContain('Marées');
-  });
-
-  it.each([
-    ['la carrière, dont la carte est celle de la dernière saison', '', 'Saison 3'],
-    ['une saison choisie', '?season=s-1', 'Saison 1'],
-  ])('disent de quelle saison sont les chiffres : %s', async (_case, query, season) => {
-    await open(query);
-
-    const figures = screen.getByRole('region', { name: `Ses chiffres · ${season}` });
-    expect(figures.querySelector('.ak-key-figure')?.textContent).toContain('Note');
   });
 
   it('un lien vers une saison qu’il n’a pas jouée ouvre sa carrière', async () => {

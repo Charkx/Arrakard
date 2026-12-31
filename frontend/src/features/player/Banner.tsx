@@ -16,6 +16,7 @@ import {
   gamesTold,
   playerPath,
   teammatesIn,
+  toldIn,
   type PlayedMatch,
   type PlayerPageData,
   type PlayerProfile,
@@ -77,13 +78,9 @@ export function Banner({
   readonly children: ReactNode;
 }) {
   const { t } = useI18n();
-  const { matches, seasons, story } = player;
+  const { matches, seasons } = player;
   const { playerId, nickname, season } = profile;
-  const told =
-    selected === null ? matches : matches.filter((m) => m.seasonId === selected.seasonId);
-  const titles = story?.titles.filter(
-    (title) => selected === null || title.seasonId === selected.seasonId,
-  );
+  const { games, titles } = toldIn(player, selected);
 
   return (
     <header
@@ -94,7 +91,7 @@ export function Banner({
           : ({ '--banner-color': profile.teamColor } as CSSProperties)
       }
     >
-      <Backdrop champion={mostPlayedChampions(told)[0]?.champion ?? null} />
+      <Backdrop champion={mostPlayedChampions(games)[0]?.champion ?? null} />
       <div className="pp-banner-trail ak-banner-text">
         <Trail parent={{ to: '/players', label: t('nav.players') }} current={nickname} />
       </div>
@@ -118,7 +115,7 @@ export function Banner({
       </div>
       <div className="pp-banner-foot">
         {/* La clé referme la liste quand on change de saison. */}
-        {titles && titles.length > 0 && <Titles key={selected?.seasonId} titles={titles} />}
+        {titles.length > 0 && <Titles key={selected?.seasonId} titles={titles} />}
         {/* Une seule saison : elle est toute sa carrière. */}
         {seasons.length > 1 && (
           <div className="ak-banner-text">

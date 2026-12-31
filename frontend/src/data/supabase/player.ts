@@ -279,11 +279,11 @@ export async function loadPlayer(
 }
 
 const STORY_COLUMNS =
-  'match_id, edition_id, match_number, is_final, winner_team, line, side, player_id, nickname, role, result';
+  'match_id, edition_id, match_number, is_final, winner_team, line, side, player_id, nickname, team, role, result';
 
 type StoryRow = Pick<
   MatchViewRow,
-  'match_id' | 'match_number' | 'is_final' | 'winner_team' | 'player_id' | 'nickname'
+  'match_id' | 'match_number' | 'is_final' | 'winner_team' | 'player_id' | 'nickname' | 'team'
 > &
   Pick<LineupLine, 'side' | 'role' | 'result'> & { readonly edition_id: string };
 
@@ -352,6 +352,7 @@ async function loadStory(
         side: row.side,
         playerId: row.player_id,
         nickname: row.nickname,
+        team: row.team,
         role: row.role,
         result: row.result,
       })),

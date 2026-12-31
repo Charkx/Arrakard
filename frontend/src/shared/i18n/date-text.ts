@@ -18,3 +18,13 @@ export function useDateText(
     }).format(new Date(`${date}T00:00:00Z`));
   };
 }
+
+/** Une date avec son année : « 14 mars 2025 ». */
+export function useFullDate() {
+  const { language } = useI18n();
+  const format = new Intl.DateTimeFormat(language === 'fr' ? 'fr-FR' : 'en-GB', {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  });
+  return (date: string) => format.format(new Date(`${date}T00:00:00Z`));
+}
