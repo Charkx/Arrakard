@@ -8,6 +8,7 @@ import {
   shownCustomization,
   type LineupLine,
   type Role,
+  type RolePeer,
   type Tier,
 } from '@arrakis/backend/domain';
 import type { PostgrestClient } from '@supabase/postgrest-js';
@@ -359,6 +360,32 @@ async function loadRanking(
       players: new Map(entries.map((e) => [e.playerId, { tier: e.tier, archived: e.archived }])),
     }
   );
+}
+
+/** Les joueurs notés d'une saison. Leurs kills, morts et assists ne sont pas dans la vue du classement. */
+export async function loadSeasonPeers(
+  client: PostgrestClient,
+  seasonId: string,
+): Promise<readonly RolePeer[]> {
+  const [entries, totals] = await Promise.all([
+    loadEntries(client, seasonId),
+    client
+      .from('player_season_ratings')
+      .select('player_id, wins, kills, deaths, assists')
+      .eq('season_id', seasonId)
+      .overrideTypes<
+        (Pick<RolePeer, 'wins' | 'kills' | 'deaths' | 'assists'> & {
+          readonly player_id: string;
+        })[],
+        { merge: false }
+      >(),
+  ]);
+  if (totals.error) throw totals.error;
+  const totalsOf = new Map(totals.data.map(({ player_id, ...own }) => [player_id, own]));
+  return entries.flatMap((entry) => {
+    const own = totalsOf.get(entry.playerId);
+    return own === undefined ? [] : [{ ...entry, ...own }];
+  });
 }
 
 /**

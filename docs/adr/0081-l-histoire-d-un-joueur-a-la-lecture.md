@@ -1,6 +1,6 @@
 # 0081 — L'histoire d'un joueur se calcule à la lecture
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0061](0061-les-badges-sont-une-projection-par-edition.md) ; amendé par [0085](0085-comparer-deux-joueurs-a-la-lecture.md) (quand un élément devient une projection) ; complété le 2026-12-31 (les moyennes par partie, la comparaison au rôle)
 - **Date** : 2026-12-30
 
 ## Contexte
@@ -113,3 +113,7 @@ fonction. La note, le palier et les badges restent des projections : cette page 
 > partie** (`playerAverages`) se calculent aussi à la lecture. L'écart d'une saison se mesure avec celle
 > d'avant dans la liste du joueur, qui a pu en manquer une, et entre les deux valeurs affichées. Un or ou
 > une durée à zéro ne sont pas connus : la partie ne compte pas dans cette moyenne.
+>
+> **« Comparé à son rôle »** (`compareToRole`) porte toujours sur une seule saison, pour le joueur comme
+> pour la moyenne : celle qu'on regarde, ou sa dernière dans la carrière, que la légende nomme. La
+> maquette y mêlait les sous-notes de la dernière saison et le KDA de toute la carrière.

@@ -1,4 +1,4 @@
-import type { LiveStream } from '@arrakis/backend/domain';
+import type { LiveStream, RolePeer } from '@arrakis/backend/domain';
 import type { CommentatorSheetData } from '../features/commentator-sheet/commentator-sheet.ts';
 import type { EditionPageData } from '../features/edition/edition.ts';
 import type { ListedEdition } from '../features/editions/editions.ts';
@@ -36,6 +36,8 @@ export interface DataSource {
   loadSeasonReview(seasonId: string, playerId: string): Promise<PlayerSeasonReview | null>;
   /** Le profil et les matchs d'un joueur, le joueur qui l'a absorbé, ou null s'il n'existe pas. */
   loadPlayer(playerId: string): Promise<PlayerPageData | MergedPlayer | null>;
+  /** Les joueurs notés d'une saison et leurs totaux, archivés compris : de quoi faire la moyenne d'un rôle. */
+  loadSeasonPeers(seasonId: string): Promise<readonly RolePeer[]>;
   /** Les séries d'un joueur, toutes saisons confondues, de la plus récente à la première. */
   loadPlayerHistory(playerId: string): Promise<readonly HistorySeries[]>;
   /** Les dix joueurs d'une de ses parties ; null si le match n'existe plus. */

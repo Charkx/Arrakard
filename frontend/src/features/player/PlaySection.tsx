@@ -9,27 +9,34 @@ import {
   isShortCareer,
   toldIn,
   type PlayerPageData,
+  type PlayerProfile,
   type PlayerSeason,
 } from './player.ts';
 import { PlayerAverages } from './PlayerAverages.tsx';
+import { RoleComparison } from './RoleComparison.tsx';
 
-/** « Son jeu » : ses moyennes et ses champions. Trop peu de parties, et elle ne paraît pas. */
+/** « Son jeu » : ses moyennes, ses champions, et lui dans son rôle. Trop peu de parties, et elle ne paraît pas. */
 export function PlaySection({
   player,
+  profile,
   selected,
 }: {
   readonly player: PlayerPageData;
+  /** Son profil dans la saison montrée : la dernière, pour toute sa carrière. */
+  readonly profile: PlayerProfile;
   /** La saison choisie ; null : sa carrière. */
   readonly selected: PlayerSeason | null;
 }) {
   const { t } = useI18n();
   const titleId = useId();
   const { seasons } = player;
+  const { playerId, nickname, season, seasonId, seasonName } = profile;
   const { games } = toldIn(player, selected);
   const averages = playerAverages(games);
   if (averages === null || isShortCareer(player)) return null;
   // Celle d'avant dans sa liste à lui : il a pu manquer une saison.
   const previous = (selected && seasons[seasons.indexOf(selected) + 1]) ?? null;
+  const spansSeasons = selected === null && seasons.length > 1;
   const hasEnoughGames = player.matches.length >= GAMES_FOR_WINRATE;
   const title = t('play.title');
 
@@ -54,7 +61,7 @@ export function PlaySection({
                 }
                 withWinrate={hasEnoughGames}
                 // Dans une carrière de plusieurs saisons, « Ses records » le disent déjà.
-                withWinStreak={selected !== null || seasons.length < 2}
+                withWinStreak={!spansSeasons}
               />
             ),
           },
@@ -64,6 +71,27 @@ export function PlaySection({
             shortTitle: t('profile.champions'),
             content: <PlayedChampions games={games} withRecord={hasEnoughGames} />,
           },
+          // Sans note, il n'a ni rôle ni sous-notes à comparer.
+          ...(season === null || seasonId === null
+            ? []
+            : [
+                {
+                  id: 'role',
+                  title: t('play.role'),
+                  shortTitle: t('play.role.short'),
+                  content: (
+                    <RoleComparison
+                      playerId={playerId}
+                      nickname={nickname}
+                      role={season.role}
+                      seasonId={seasonId}
+                      seasonName={
+                        games.some((game) => game.seasonId !== seasonId) ? seasonName : null
+                      }
+                    />
+                  ),
+                },
+              ]),
         ]}
       />
     </section>
