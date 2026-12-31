@@ -37,6 +37,7 @@ export function PlaySection({
   // Celle d'avant dans sa liste à lui : il a pu manquer une saison.
   const previous = (selected && seasons[seasons.indexOf(selected) + 1]) ?? null;
   const spansSeasons = selected === null && seasons.length > 1;
+  const hasEnoughGames = player.matches.length >= GAMES_FOR_WINRATE;
   const title = t('play.title');
 
   return (
@@ -58,6 +59,7 @@ export function PlaySection({
                 previous={
                   previous && { name: previous.name, games: toldIn(player, previous).games }
                 }
+                withWinrate={hasEnoughGames}
                 // Dans une carrière de plusieurs saisons, « Ses records » le disent déjà.
                 withWinStreak={!spansSeasons}
               />
@@ -67,12 +69,7 @@ export function PlaySection({
             id: 'champions',
             title: t('play.champions'),
             shortTitle: t('profile.champions'),
-            content: (
-              <PlayedChampions
-                games={games}
-                withRecord={player.matches.length >= GAMES_FOR_WINRATE}
-              />
-            ),
+            content: <PlayedChampions games={games} withRecord={hasEnoughGames} />,
           },
           // Sans note, il n'a ni rôle ni sous-notes à comparer.
           ...(season === null || seasonId === null

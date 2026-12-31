@@ -100,7 +100,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0078](0078-les-badges-affiches-sur-une-carte.md)            | Une carte porte trois badges, choisis ou les plus rares              | Accepté, complété le 2026-12-31                       |
 | [0079](0079-le-logo-d-une-equipe-dans-le-stockage.md)        | Le logo d'une équipe, envoyé par un admin et vérifié par le serveur  | Accepté                                               |
 | [0080](0080-le-recap-vit-dans-la-page-de-l-evenement.md)     | Le récap vit dans la page de l'événement                             | Accepté, complété le 2026-12-30                       |
-| [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md)          | L'histoire d'un joueur se calcule à la lecture                       | Accepté, amendé par 0085                              |
+| [0081](0081-l-histoire-d-un-joueur-a-la-lecture.md)          | L'histoire d'un joueur se calcule à la lecture                       | Accepté, amendé 0085, complété le 2026-12-31          |
 | [0082](0082-les-anciens-joueurs-viennent-des-matchs.md)      | Les anciens joueurs d'une équipe se déduisent de ses matchs          | Accepté                                               |
 | [0083](0083-une-seule-recompense-par-personne.md)            | Une seule récompense de saison par personne                          | Accepté                                               |
 | [0084](0084-la-recherche-filtre-dans-le-navigateur.md)       | La recherche rapide filtre dans le navigateur                        | Accepté                                               |

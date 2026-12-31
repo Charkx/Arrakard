@@ -227,7 +227,7 @@ export function toldIn(
 }
 
 /**
- * À partir de combien de parties la page montre un pourcentage de victoires ou un bilan ; en dessous,
+ * À partir de combien de parties en tout la page montre un pourcentage de victoires ou un bilan ; en dessous,
  * un seul match le ferait bondir (maquette). Un choix d'affichage, pas le minimum du classement
  * (`LEADERBOARD_MIN_GAMES`), même s'il vaut cinq lui aussi.
  */
