@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DICTIONARY } from '../../src/shared/i18n/dictionary.ts';
 import { accessibilityProblems } from './accessibility.ts';
 
@@ -423,19 +423,7 @@ for (const { width, folder } of [
       page,
       baseURL,
     }) => {
-      // Sa place dans la mise en page : l'animation d'entrée le décale encore à sa première image.
-      const top = () =>
-        page.getByRole('heading', { level: 1 }).evaluate((title: HTMLElement) => {
-          let y = 0;
-          for (
-            let box: Element | null = title;
-            box instanceof HTMLElement;
-            box = box.offsetParent
-          ) {
-            y += box.offsetTop;
-          }
-          return y;
-        });
+      const top = () => layoutTop(page.getByRole('heading', { level: 1 }));
       await openAt(page, baseURL, width, address);
       const ready = await top();
 
@@ -1891,6 +1879,16 @@ for (const [name, width] of [
   });
 }
 
+/** Sa place dans la mise en page : l'animation d'entrée le décale encore à sa première image. */
+const layoutTop = (locator: Locator) =>
+  locator.evaluate((element: HTMLElement) => {
+    let y = 0;
+    for (let box: Element | null = element; box instanceof HTMLElement; box = box.offsetParent) {
+      y += box.offsetTop;
+    }
+    return y;
+  });
+
 /** Ouvre une page à cette largeur, une fois son contenu affiché. */
 async function openAt(
   page: Page,
@@ -2035,11 +2033,7 @@ for (const [name, address] of [
     page,
     baseURL,
   }) => {
-    const cardTop = async () => {
-      const card = await page.locator('.pp-card').boundingBox();
-      if (card === null) throw new Error('La place de la carte manque.');
-      return card.y;
-    };
+    const cardTop = () => layoutTop(page.locator('.pp-card'));
     await openAt(page, baseURL, 1320, address);
     const ready = await cardTop();
 
