@@ -151,6 +151,23 @@ describe('la section « Son jeu »', () => {
     expect(screen.getByRole('region', { name: 'Où se situe Lanterne' })).toBeDefined();
   });
 
+  it('sans saison, tait les pourcentages sous cinq parties : une seule ferait 100 %', async () => {
+    const outOfSeason = MATCHES.slice(0, 1).map((match) => ({ ...match, seasonId: null }));
+    await open(
+      '',
+      page({ profile: aProfile({ season: null }), matches: outOfSeason, seasons: [] }),
+    );
+
+    expect(averages()).toEqual([
+      'Kills / morts / assists5,0 / 3,0 / 8,0',
+      'KDA4,3',
+      'Victoires de suite1',
+      'Or par minute400',
+      'Durée30 min',
+    ]);
+    expect(champions()).toEqual(['Ornn1 partie']);
+  });
+
   it('ne paraît pas pour qui n’a pas joué', async () => {
     await open('', { profile: aProfile({ season: null }), matches: [] });
 

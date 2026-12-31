@@ -13,6 +13,7 @@ export function PlayerAverages({
   averages,
   games,
   previous,
+  withWinrate,
   withWinStreak,
 }: {
   readonly averages: Averages;
@@ -20,6 +21,8 @@ export function PlayerAverages({
   readonly games: readonly PlayedMatch[];
   /** Sa saison d'avant, à laquelle comparer ; null pour la première, ou pour toute sa carrière. */
   readonly previous: { readonly name: string; readonly games: readonly PlayedMatch[] } | null;
+  /** Montre aussi son pourcentage de victoires. */
+  readonly withWinrate: boolean;
   readonly withWinStreak: boolean;
 }) {
   const { t, language } = useI18n();
@@ -43,15 +46,17 @@ export function PlayerAverages({
           {oneDecimal(averages.kda)}
           {shift && <Shift value={shift.kda} format={oneDecimal} />}
         </FigureRow>
-        <FigureRow label={t('profile.stats.wins')}>
-          {percent.format(averages.winrate / 100)}
-          {shift && (
-            <Shift
-              value={shift.winrate}
-              format={(n) => t(`play.shift.points.${plural(n)}`, { n })}
-            />
-          )}
-        </FigureRow>
+        {withWinrate && (
+          <FigureRow label={t('profile.stats.wins')}>
+            {percent.format(averages.winrate / 100)}
+            {shift && (
+              <Shift
+                value={shift.winrate}
+                format={(n) => t(`play.shift.points.${plural(n)}`, { n })}
+              />
+            )}
+          </FigureRow>
+        )}
         {winStreak > 0 && <FigureRow label={t('records.winStreak')}>{winStreak}</FigureRow>}
         {goldPerMinute !== null && (
           <FigureRow label={t('play.goldPerMinute')}>{goldPerMinute}</FigureRow>

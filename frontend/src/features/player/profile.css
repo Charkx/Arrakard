@@ -833,13 +833,14 @@ a.pp-moment:hover {
   }
 }
 
-/* ── Sa note, son jeu ── trois blocs côte à côte ; sur téléphone, un seul, choisi par un bouton. */
+/* ── Sa note, son jeu, ses trophées ── l'une sous l'autre. */
 .pp-rating,
 .pp-play,
 .pp-trophies {
   margin-top: var(--space-12);
 }
 
+/* Des blocs côte à côte ; sur téléphone, un seul, choisi par un bouton. */
 .pp-deck {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
