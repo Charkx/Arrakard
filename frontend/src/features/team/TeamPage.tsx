@@ -8,17 +8,16 @@ import { ChampionSplash } from '../../shared/components/ChampionSplash.tsx';
 import { Highlights } from '../../shared/highlights/Highlights.tsx';
 import { useI18n, usePluralForm } from '../../shared/i18n/i18n.tsx';
 import { profileCheck } from '../../shared/identity/profile-check.ts';
-import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
+import { permanentTeam } from '../../shared/identity/team-colors.ts';
 import { TeamCrest } from '../../shared/identity/TeamCrest.tsx';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
+import { Jumps } from '../../shared/layout/Jumps.tsx';
 import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
 import { LoadArea } from '../../shared/layout/LoadArea.tsx';
 import { NotFound } from '../../shared/layout/NotFound.tsx';
 import { SectionTitle } from '../../shared/layout/Titles.tsx';
 import { Trail } from '../../shared/layout/Trail.tsx';
-import { MatchupNote } from '../../shared/matchup/MatchupNote.tsx';
-import { MatchupTeams } from '../../shared/matchup/MatchupTeams.tsx';
 import { ScheduledMatchup } from '../../shared/matchup/ScheduledMatchup.tsx';
 import { compareScheduled, leftToPlay } from '../../shared/scheduled-matches.ts';
 import { leagueTable, type LeagueTableRow } from '../../shared/league-table.ts';
@@ -28,14 +27,13 @@ import { usePageTitle } from '../../shared/page-title.ts';
 import { CardTile } from '../../shared/player-cards/CardTile.tsx';
 import { PlayerTile } from '../../shared/player-cards/PlayerTile.tsx';
 import { FormerPlayers } from './FormerPlayers.tsx';
+import { TeamHistory } from './TeamHistory.tsx';
 import { TeamStory } from './TeamStory.tsx';
 import {
   benchOf,
   startersOf,
   teamAverage,
-  teamEditions,
   teamPast,
-  type TeamEdition,
   type TeamLeague,
   type TeamMember,
   type TeamPageData,
@@ -87,7 +85,6 @@ export function TeamPage() {
 
 function Team({ team }: { readonly team: TeamPageData }) {
   const { t } = useI18n();
-  const editions = teamEditions(team);
   const bench = benchOf(team.roster);
   const past = teamPast(team);
   const table = team.league === null ? [] : leagueTable(team.league, todayInParis());
@@ -109,8 +106,16 @@ function Team({ team }: { readonly team: TeamPageData }) {
         {/* Une équipe archivée n'a plus de joueurs : elle garde ses matchs. */}
         {!team.archived && <Starters team={team} />}
       </div>
+      <Jumps
+        className="tm-jumps"
+        parts={[
+          ...(past.highlights.length > 0 ? [{ id: 'moments', label: t('team.jump.moments') }] : []),
+          ...(bench.length > 0 ? [{ id: 'bench', label: t('team.jump.bench') }] : []),
+          { id: 'history', label: t('history.title') },
+        ]}
+      />
       {past.highlights.length > 0 && (
-        <section aria-label={t('team.moments')}>
+        <section id="moments" className="ak-jump-target" aria-label={t('team.moments')}>
           <SectionTitle>{t('team.moments')}</SectionTitle>
           <Highlights
             highlights={past.highlights}
@@ -121,7 +126,7 @@ function Team({ team }: { readonly team: TeamPageData }) {
         </section>
       )}
       {bench.length > 0 && (
-        <section aria-label={t('team.bench')}>
+        <section id="bench" className="ak-jump-target" aria-label={t('team.bench')}>
           <SectionTitle>{t('team.bench')}</SectionTitle>
           <ul className="ak-tiles">
             {bench.map((member) => (
@@ -132,20 +137,7 @@ function Team({ team }: { readonly team: TeamPageData }) {
       )}
       {team.league !== null && <League league={team.league} table={table} teamId={team.teamId} />}
       <FormerPlayers players={past.formerPlayers} tiers={team.tiers} hasProfile={hasProfile} />
-      <section aria-label={t('team.matches')}>
-        <SectionTitle>{t('team.matches')}</SectionTitle>
-        {editions.length === 0 ? (
-          <Block>
-            <p className="empty-state">{t('team.noMatch')}</p>
-          </Block>
-        ) : (
-          <div className="tm-editions">
-            {editions.map((edition) => (
-              <EditionMatches key={edition.editionId} edition={edition} colors={team.teamColors} />
-            ))}
-          </div>
-        )}
-      </section>
+      <TeamHistory team={team} hasProfile={hasProfile} />
     </>
   );
 }
@@ -294,37 +286,5 @@ function Member({ member: { playerId, nickname, status, card } }: { readonly mem
       tier={card?.tier ?? null}
       role={card?.role}
     />
-  );
-}
-
-function EditionMatches({
-  edition: { editionId, name, rows },
-  colors,
-}: {
-  readonly edition: TeamEdition;
-  readonly colors: readonly TeamWithColor[];
-}) {
-  const { t } = useI18n();
-  return (
-    <Block>
-      <h3 className="tm-edition">
-        <Link to={`/event/${editionId}`}>{name}</Link>
-      </h3>
-      <ol className="tm-matches">
-        {rows.map(({ score, isFinal, matchday, games }) => {
-          const when = isFinal
-            ? t('edition.final')
-            : matchday === null
-              ? null
-              : t('edition.matchday', { n: matchday });
-          return (
-            <li key={games[0]?.matchId}>
-              <MatchupTeams score={score} colors={colors} />
-              <MatchupNote about={when} games={games} />
-            </li>
-          );
-        })}
-      </ol>
-    </Block>
   );
 }

@@ -113,7 +113,7 @@ describe('la page d’une équipe', () => {
     await screen.findByRole('heading', { level: 1, name: 'Les Phares' });
 
     expect(figures()).toEqual(['Victoires1sur 2 séries', 'Titres1']);
-    expect(document.querySelectorAll('.tm-matches > li')).toHaveLength(2);
+    expect(document.querySelectorAll('.ak-series')).toHaveLength(2);
   });
 
   it('compte un seul titre quand la finale écrit l’équipe de deux façons', async () => {
@@ -175,11 +175,8 @@ describe('la page d’une équipe', () => {
       matches: [aTeamMatch()],
     });
 
-    const matches = within(await screen.findByRole('region', { name: 'Matchs' }));
-    expect(matches.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Ligue des Phares',
-      'Marées',
-    ]);
+    const matches = within(await screen.findByRole('region', { name: 'Historique' }));
+    expect(matches.getAllByRole('link').map((link) => link.textContent)).toEqual(['Marées']);
     fireEvent.click(matches.getByRole('link', { name: 'Marées' }));
 
     expect(screen.getByTestId('address').textContent).toBe('/team/t-2');
@@ -197,7 +194,7 @@ describe('la page d’une équipe', () => {
 
     expect(await screen.findByText('Équipe archivée')).toBeDefined();
     expect(screen.queryByRole('region', { name: 'Titulaires' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Ligue des Phares' })).toBeDefined();
+    expect(screen.getByText(/^Ligue des Phares, Journée 1/)).toBeDefined();
   });
 
   it('dit qu’une équipe neuve n’a ni titulaire ni match', async () => {
@@ -438,7 +435,145 @@ describe('les anciens joueurs d’une équipe', () => {
     await former();
 
     const regions = screen.getAllByRole('region').map((zone) => zone.getAttribute('aria-label'));
-    expect(regions.slice(-2)).toEqual(['Anciens joueurs', 'Matchs']);
+    expect(regions.slice(-2)).toEqual(['Anciens joueurs', 'Historique']);
+  });
+});
+
+describe('l’historique d’une équipe', () => {
+  const zone = () => screen.findByRole('region', { name: 'Historique' });
+  const notes = () =>
+    [...document.querySelectorAll('.ak-series .ak-matchup-note')].map((note) => note.textContent);
+  /** Une série d'un match, à la date et dans la saison de ce rang ; null : hors saison. */
+  const inSeason = (n: number, season: number | null, overrides: Partial<TeamMatch> = {}) =>
+    aTeamMatch({
+      matchId: `m-${String(n)}`,
+      editionId: `e-${String(n)}`,
+      editionName: `Ligue ${String(n)}`,
+      editionDate: `2025-01-${String(n).padStart(2, '0')}`,
+      seasonId: season === null ? null : `s-${String(season)}`,
+      seasonName: season === null ? null : `Saison ${String(season)}`,
+      ...overrides,
+    });
+
+  it('réunit les manches d’une série sur une ligne, qui s’ouvre sur elles et mène à la ligue', async () => {
+    openTeam({
+      matches: [
+        aTeamMatch({ mvp: 'Vigie' }),
+        aTeamMatch({ matchId: 'm-2', matchNumber: 2, mvp: 'Hauban' }),
+      ],
+    });
+    const history = within(await zone());
+
+    expect(notes()).toEqual(['Ligue des Phares, Journée 1 · BO3 · MVP Vigie, Hauban']);
+    expect(document.querySelector('.ak-score')?.textContent).toBe('2–0');
+    fireEvent.click(history.getByRole('button'));
+
+    expect(history.getByText('Manche 2')).toBeDefined();
+    const link = history.getByRole('link', { name: 'Voir la série dans Ligue des Phares' });
+    expect(link.getAttribute('href')).toBe('/event/e-ligue?match=m-1');
+  });
+
+  it('garde chaque joueur dans son équipe quand elle passe à gauche', async () => {
+    const line = { role: 'TOP', a: aTeamPerformance('Amarre', { result: 'loss' }) } as const;
+    openTeam({
+      matches: [
+        aTeamMatch({
+          teamA: 'MAR',
+          teamB: 'PHA',
+          lines: [{ ...line, b: aTeamPerformance('Vigie') }],
+        }),
+      ],
+    });
+    const history = within(await zone());
+    fireEvent.click(history.getByRole('button'));
+
+    expect(history.getByRole('table', { name: 'Les Phares · Victoire' }).textContent).toContain(
+      'Vigie',
+    );
+    expect(history.getByRole('table', { name: 'MAR · Défaite' }).textContent).toContain('Amarre');
+  });
+
+  it('montre une série inachevée sans vainqueur', async () => {
+    const series = { id: 'serie', round: null, matchday: 1, bestOf: 3 } as const;
+    openTeam({ matches: [aTeamMatch({ series })] });
+    await zone();
+
+    expect(document.querySelector('.ak-series .win')).toBeNull();
+    expect(document.querySelector('.ak-score')?.textContent).toBe('1–0');
+  });
+
+  it('se filtre par saison, la plus récente d’abord ; le hors saison reste dans « Tout »', async () => {
+    openTeam({ matches: [inSeason(1, 1), inSeason(3, 2), inSeason(2, null)] });
+    const history = within(await zone());
+    expect(history.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Tout',
+      'Saison 2',
+      'Saison 1',
+    ]);
+    expect(notes()).toEqual(['Ligue 3', 'Ligue 2', 'Ligue 1'].map((name) => `${name}, Journée 1`));
+
+    fireEvent.click(history.getByRole('tab', { name: 'Saison 1' }));
+
+    expect(notes()).toEqual(['Ligue 1, Journée 1']);
+    expect(screen.getByTestId('address').textContent).toBe('/team/t-1?season=s-1');
+  });
+
+  it('n’a pas d’onglet pour une seule saison', async () => {
+    openTeam({ matches: [inSeason(1, 1), inSeason(2, 1)] });
+
+    expect(within(await zone()).queryByRole('tab')).toBeNull();
+  });
+
+  it('donne huit séries par page, et revient à la première quand on change de saison', async () => {
+    openTeam({
+      matches: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => inSeason(n, n === 1 ? 1 : 2)),
+    });
+    const history = within(await zone());
+    expect(notes()).toHaveLength(8);
+
+    fireEvent.click(history.getByRole('button', { name: 'Suivant' }));
+
+    expect(notes()).toEqual(['Ligue 2, Journée 1', 'Ligue 1, Journée 1']);
+    expect(document.activeElement).toBe(
+      history.getByRole('list', { name: 'Séries, page 2 sur 2' }),
+    );
+    fireEvent.click(history.getByRole('tab', { name: 'Saison 2' }));
+
+    expect(notes()[0]).toBe('Ligue 10, Journée 1');
+  });
+
+  it('ne donne le palier d’un joueur que pour la saison active', async () => {
+    const lines = [{ role: 'TOP', a: aTeamPerformance('Vigie'), b: null }] as const;
+    openTeam({
+      tiers: new Map([['p-Vigie', 'gold']]),
+      matches: [inSeason(2, 3, { lines }), inSeason(1, 2, { lines })],
+    });
+    await zone();
+
+    const isGold = [...document.querySelectorAll('.ak-series .ak-avatar')].map((avatar) =>
+      avatar.className.includes('gold'),
+    );
+    expect(isGold).toEqual([true, false]);
+  });
+});
+
+describe('la barre des sections d’une équipe', () => {
+  const matches = [aTeamMatch({ performances: [aTeamPerformance('Vigie')] })];
+  const bar = () => screen.queryByRole('navigation', { name: 'Dans cette page' });
+
+  it('mène à ses trois sections', async () => {
+    openTeam({ matches, roster: [aMember('Banc', { status: 'sub' })] });
+    await screen.findByRole('region', { name: 'Historique' });
+
+    const labels = [...(bar()?.querySelectorAll('button') ?? [])].map((b) => b.textContent);
+    expect(labels).toEqual(['Moments', 'Remplaçants', 'Historique']);
+  });
+
+  it('ne paraît pas pour deux sections', async () => {
+    openTeam({ matches });
+    await screen.findByRole('region', { name: 'Historique' });
+
+    expect(bar()).toBeNull();
   });
 });
 

@@ -1691,6 +1691,39 @@ test('en 320 px, les matchs à venir et le classement de ligue d’une équipe t
   expect((await toSheet.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
+for (const [name, width] of [
+  ['desktop', 1320],
+  ['mobile', 390],
+  ['etroit', 320],
+] as const) {
+  test(`en ${width} px, l’historique d’une équipe s’ouvre et se parcourt`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/team/t-PHA');
+    const history = page.getByRole('region', { name: 'Historique' });
+    const bar = page.getByRole('navigation', { name: 'Dans cette page' });
+    await expect(bar).toBeVisible({ visible: width <= 1000 });
+    await expect(history.locator('.ak-series')).toHaveCount(8);
+    expect(await history.locator('.ak-side-name .ak-team-link').evaluateAll(brokenTexts)).toEqual(
+      [],
+    );
+
+    // La finale d'automne : quatre manches.
+    const final = history.locator('.ak-series', { hasText: 'Grande finale' }).first();
+    await final.locator('.ak-series-toggle').press('Enter');
+    await expect(final.locator('.ak-series-game')).toHaveCount(4);
+    await page.screenshot({ path: `screens/${name}/equipe-historique.png`, fullPage: true });
+    const contentWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(contentWidth, 'La page défile horizontalement').toBeLessThanOrEqual(width);
+
+    await history.getByRole('button', { name: 'Suivant' }).press('Enter');
+    await expect(history.getByRole('list', { name: 'Séries, page 2 sur 2' })).toBeFocused();
+    await history.getByRole('tab', { name: 'Saison 2' }).click();
+    await expect(history.locator('.ak-series')).toHaveCount(3);
+  });
+}
+
 /** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
 for (const width of [1320, 390, 320]) {
   for (const { name, address, color } of [

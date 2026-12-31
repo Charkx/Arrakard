@@ -19,7 +19,7 @@ type TaggedGame<M> = SeriesGame & { readonly match: M };
 export function seriesOf<M extends ScoredMatch>(
   type: EditionType,
   matches: readonly M[],
-  teams: readonly TeamWithColor[],
+  teams: readonly Pick<TeamWithColor, 'tag' | 'name' | 'archived'>[],
 ): PlayedSeries<TaggedGame<M>>[] {
   const tagOf = (team: string) => tagOrText(teams, team);
   return toSeries(
@@ -55,7 +55,7 @@ export interface SeriesRow<M extends ScoredMatch> {
 export const seriesRows = <M extends ScoredMatch>(
   type: EditionType,
   matches: readonly M[],
-  teams: readonly TeamWithColor[],
+  teams: readonly Pick<TeamWithColor, 'tag' | 'name' | 'archived'>[],
 ): SeriesRow<M>[] =>
   seriesOf(type, matches, teams).map(({ id, round, matchday, bestOf, wins, winner, ...series }) => {
     const games = series.games.map(({ match }) => match);

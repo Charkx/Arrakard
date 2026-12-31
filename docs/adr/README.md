@@ -82,7 +82,7 @@ demanderait « pourquoi c'est fait comme ça ? ».
 | [0060](0060-une-formule-par-note-de-patch.md)                | La note de patch met une formule en vigueur                          | Accepté                                               |
 | [0061](0061-les-badges-sont-une-projection-par-edition.md)   | Les badges : les règles de la v1, une ligne par édition              | Accepté, amendé par 0073, complété 0078, précisé 0081 |
 | [0062](0062-les-matchs-a-venir.md)                           | Les matchs à venir : un fait à part, joué par déduction              | Accepté, complété (0064, 0068, 0074), amendé (0080)   |
-| [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté, complété le 2026-12-30                       |
+| [0063](0063-le-bilan-de-saison.md)                           | Le bilan de saison est une projection par joueur                     | Accepté, complété les 2026-12-30 et 2026-12-31        |
 | [0064](0064-match-annule-et-forfait.md)                      | Un match annulé ou perdu par forfait se note sur le match à venir    | Accepté, précisé par 0074, amendé par 0080            |
 | [0065](0065-la-v1-est-arretee-sans-bascule.md)               | La v1 est arrêtée, sans bascule                                      | Accepté, précisé le 2026-12-29, amendé par 0079       |
 | [0066](0066-autonomie-par-milestone.md)                      | L'autonomie se donne milestone par milestone, sans mode Ensemble     | Accepté                                               |

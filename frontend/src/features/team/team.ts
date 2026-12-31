@@ -1,5 +1,6 @@
 import {
   averageRating,
+  compareLatestEditionFirst,
   comparePlayingOrder,
   compareRoles,
   firstTeamSeason,
@@ -21,7 +22,9 @@ import {
 import type { ShownHighlight } from '../../shared/highlights/Highlights.tsx';
 import type { LeagueFacts } from '../../shared/league-table.ts';
 import { permanentTeam, type TeamWithColor } from '../../shared/identity/team-colors.ts';
-import { toRows, type ListedMatch, type MatchupRow } from '../../shared/matchup/rows.ts';
+import type { ScoredMatch } from '../../shared/final-score.ts';
+import type { TenPlayers } from '../../shared/matchup/GameSides.tsx';
+import { seriesRows, type SeriesRow } from '../../shared/matchup/series-rows.ts';
 import type { ShownCard } from '../../shared/player-cards/CardTile.tsx';
 
 /** Un joueur du roster et sa carte de la saison active, s'il a une note. */
@@ -36,7 +39,7 @@ export interface TeamMember {
 type TeamPerformance = ShownHighlight['game']['performances'][number];
 
 /** Un match publié de l'équipe (vue `team_matches_view`), et ses dix joueurs. */
-export interface TeamMatch extends ListedMatch {
+export interface TeamMatch extends ScoredMatch, TenPlayers {
   readonly matchId: string;
   readonly mvp: string | null;
   readonly editionId: string;
@@ -84,44 +87,48 @@ export interface TeamPageData {
   readonly league: TeamLeague | null;
 }
 
-/** Une édition jouée par l'équipe, et ses affiches. */
-export interface TeamEdition {
-  readonly editionId: string;
-  readonly name: string;
-  readonly rows: readonly MatchupRow<TeamMatch>[];
+/** Une série de l'équipe, qui y vient la première, et son édition. */
+export interface TeamHistorySeries extends Pick<
+  TeamMatch,
+  'editionId' | 'editionName' | 'editionDate' | 'editionType' | 'seasonId' | 'seasonName'
+> {
+  readonly row: SeriesRow<TeamMatch>;
 }
 
 /**
  * Un match vu par l'équipe de la page : elle est à gauche, et chaque équipe permanente
- * porte son nom, que le match l'ait écrite par son tag ou par son nom. Sans cela, une
- * finale où elle est écrite de deux façons ne se regrouperait pas.
+ * porte son nom, que le match l'ait écrite par son tag ou par son nom. Ses joueurs la suivent.
  */
 function seenBy({ name, teamColors }: TeamPageData, match: TeamMatch): TeamMatch {
   const isWinner = (side: string) => teamKey(side) === teamKey(match.winnerTeam);
-  const opponent = isWinner(match.teamA) === match.won ? match.teamB : match.teamA;
+  const isSideA = isWinner(match.teamA) === match.won;
+  const opponent = isSideA ? match.teamB : match.teamA;
   const opponentName = permanentTeam(teamColors, opponent)?.name ?? opponent;
   return {
     ...match,
     teamA: name,
     teamB: opponentName,
     winnerTeam: match.won ? name : opponentName,
+    lines: isSideA ? match.lines : match.lines.map(({ role, a, b }) => ({ role, a: b, b: a })),
   };
 }
 
-/** Les éditions où l'équipe a joué, la plus récente d'abord. */
-export function teamEditions(team: TeamPageData): TeamEdition[] {
+/** Toutes ses séries (ADR 0074), de la plus récente à la première. */
+export function teamHistory(team: TeamPageData): TeamHistorySeries[] {
   const matches = team.matches.map((match) => seenBy(team, match));
-  return [...Map.groupBy(matches, (match) => match.editionId).values()]
-    .map((played) => played.toSorted((a, b) => a.matchNumber - b.matchNumber))
+  return [...Map.groupBy(matches, ({ editionId }) => editionId).values()]
     .flatMap((played) => {
-      const [first] = played;
-      return first === undefined ? [] : { first, rows: toRows(played) };
+      const [edition] = played;
+      if (edition === undefined) return [];
+      const { editionId, editionName, editionDate, editionType, seasonId, seasonName } = edition;
+      return seriesRows(editionType, played, [team, ...team.teamColors])
+        .toReversed()
+        .map((row) => ({
+          ...{ editionId, editionName, editionDate, editionType, seasonId, seasonName },
+          row,
+        }));
     })
-    .sort(
-      ({ first: a }, { first: b }) =>
-        b.editionDate.localeCompare(a.editionDate) || a.editionId.localeCompare(b.editionId),
-    )
-    .map(({ first, rows }) => ({ editionId: first.editionId, name: first.editionName, rows }));
+    .sort(compareLatestEditionFirst);
 }
 
 /** Un ancien joueur (glossaire), prêt à afficher. */

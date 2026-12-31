@@ -196,6 +196,7 @@ export type { DesiredRole } from './edition/registration.ts';
 export { BANNER_PATTERNS, bannerPatternOf, defaultBannerPattern } from './edition/banner.ts';
 export type { BannerPattern } from './edition/banner.ts';
 export { lastDesignatingPublication, publicationToDesignate } from './edition/event-mvp.ts';
+export { compareLatestEditionFirst } from './edition/order.ts';
 export { championLineup, editionWinner, matchupConflict, matchupScore } from './edition/final.ts';
 export type { Matchup, MatchupScore } from './edition/final.ts';
 export { editionTeams } from './edition/teams.ts';

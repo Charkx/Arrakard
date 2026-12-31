@@ -75,9 +75,8 @@ async function withPlayers(
     if (edition === undefined || match === undefined) {
       throw new Error(`Le match ${row.match_id} de l’équipe n’a pas pu être lu en entier.`);
     }
-    const { lines: _lines, ...facts } = match;
     return {
-      ...facts,
+      ...match,
       editionId: row.edition_id,
       editionName: row.edition_name,
       editionDate: row.edition_date,
