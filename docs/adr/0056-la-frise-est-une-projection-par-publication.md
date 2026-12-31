@@ -1,6 +1,6 @@
 # 0056 — La frise d'un joueur est une projection par publication
 
-- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0044](0044-le-recap-est-une-projection-publique.md) ; point 3 complété le 2026-12-30 (la frise d'une saison passée)
+- **Statut** : Accepté ; précise [0003](0003-faits-et-projections.md) et [0044](0044-le-recap-est-une-projection-publique.md) ; point 3 complété le 2026-12-30 (la frise d'une saison passée) et le 2026-12-31 (la frise devient une courbe)
 - **Date** : 2026-12-24
 
 ## Contexte
@@ -25,6 +25,12 @@ l'écart E16 l'a refusé : l'historique se recalcule.
    > saison passée porte l'équipe d'alors, déduite des matchs
    > ([ADR 0081](0081-l-histoire-d-un-joueur-a-la-lecture.md), règle 2), et ni titre ni fond. Celle
    > de la saison en cours ne change pas.
+
+   > **Complété le 2026-12-31** (#290) : l'onglet Frise laisse la place à « Sa progression », une courbe
+   > sur la page, comme dans la maquette. Dans la carrière, elle enchaîne toutes les saisons. Elle
+   > demande deux étapes au moins. La page ne montre plus la carte de chaque moment, et ne lit plus
+   > que la note et le palier d'une étape ; la table garde le reste. L'édition, le jour, la variation
+   > et le changement de palier restent dans une liste que lit un lecteur d'écran.
 
 4. **Les baisses y paraissent** : l'ADR 0044 les laisse au profil.
 

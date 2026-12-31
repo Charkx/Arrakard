@@ -18,7 +18,7 @@ Les termes en gras sont définis dans le [glossaire](../domain/glossary.md).
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
 | V1  | Voir le **classement** d'une saison, filtrable par **rôle**, en tableau ou en cartes, avec podium                                                                              | T1      |
 | V2  | Voir la **carte** et le profil d'un joueur : note, sous-notes, **palier**, historique de matchs, champions                                                                     | T1      |
-| V3  | Remonter le temps d'un joueur : son **historique de note** et sa carte après chaque édition, puis de saison en saison. Au grain de la publication en T2                        | T1      |
+| V3  | Remonter le temps d'un joueur : son **historique de note** en courbe, et sa carte de saison en saison. Au grain de la publication en T2                                        | T1      |
 | V4  | Voir une page **édition** : résultats, matchs, **classement de soirée**, séries à filtrer par **tour ou journée**, **matchs à venir** d'une ligue                              | T1      |
 | V5  | Voir le profil d'une **équipe** : roster, palmarès, confrontations directes, **classement de ligue** et **matchs à venir**                                                     | T1      |
 | V6  | Parcourir la galerie : tous les joueurs, chacun avec la carte de sa dernière saison, rangés par saison (recherche, filtres par rôle et par période)                            | T1      |
