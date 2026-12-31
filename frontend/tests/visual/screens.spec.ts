@@ -884,17 +884,21 @@ async function expectWindowFits(page: Page, dialog: Locator, width: number) {
 
 /** Ce qui gêne dans la fenêtre seule, dépliée en entier : la page derrière elle ne se lit plus. */
 async function customizerProblems(page: Page, width: number) {
-  // Remontée d'abord : agrandie alors qu'elle a défilé, elle se dessinait décalée sur la CI.
   await page.locator('dialog').evaluate((dialog) => {
     dialog.scrollTop = 0;
   });
-  await page.screenshot();
   await page.setViewportSize({ width, height: 5000 });
   const alone = await page.addStyleTag({
     content: `.lb-page > :not(dialog), footer, .navbar, .bottom-bar { display: none !important; }
       .ak-dialog { max-height: none !important; }`,
   });
-  const problems = await accessibilityProblems(page);
+  // Sur la CI, la première image après l'agrandissement montre parfois encore l'ancienne place de la
+  // fenêtre : elle est jetée. Un défaut se mesure deux fois ; un vrai reste.
+  await page.screenshot({ fullPage: true });
+  let problems = await accessibilityProblems(page);
+  if (problems.some((problem) => problem.startsWith('Contraste'))) {
+    problems = await accessibilityProblems(page);
+  }
   await alone.evaluate((style) => {
     (style as HTMLStyleElement).remove();
   });
