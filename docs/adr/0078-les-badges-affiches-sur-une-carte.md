@@ -44,6 +44,9 @@ s'écrit dans la colonne `selected_badges`, qui existait déjà, et devient publ
 **Le choix se fait dans le panneau « Personnaliser » de la page**, comme le titre et le fond. La
 fenêtre « Personnaliser ma page » de la maquette est laissée au ticket #290.
 
+> **Complété le 2026-12-31** (#290) : cette fenêtre a remplacé le panneau
+> ([ADR 0055](0055-personnaliser-sa-carte-par-une-commande.md)).
+
 **Les icônes de Lucide sont copiées** dans `badge-shapes.tsx`, avec leur licence (ISC, et MIT pour
 celle qui vient de Feather) dans `public/licences/lucide.txt`.
 

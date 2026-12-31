@@ -30,4 +30,4 @@ ce cas.
 ## Conséquences
 
 - Un Élite qui avait déjà choisi un fond ne voit pas sa photo en plein cadre tant qu'il le garde.
-- Dans le panneau « Personnaliser », l'aperçu montre l'effet avant d'enregistrer.
+- Dans la fenêtre « Personnaliser ma page », sur ordinateur, l'aperçu montre l'effet avant d'enregistrer.
