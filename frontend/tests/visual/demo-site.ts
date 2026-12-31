@@ -1275,6 +1275,7 @@ const SITE = {
       }),
       matches: [],
       badges: [],
+      story: { titles: [], lineups: [] },
     },
     'p-goemon': {
       profile: GOEMON,

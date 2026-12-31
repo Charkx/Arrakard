@@ -36,7 +36,8 @@ commande en dépend, ou quand une page en a besoin pour beaucoup de joueurs à l
 4. **Une égalité ne compte pour personne.** Celui qui est devant sur le plus de lignes est devant ;
    autant de lignes chacun, personne ne l'est.
 5. **Un chiffre qui manque n'est pas un zéro.** Sans note, ou sans partie pour un winrate ou une
-   moyenne, la valeur est vide et personne n'est devant sur cette ligne.
+   moyenne, la valeur est vide et personne n'est devant sur cette ligne. De même pour les titres, si les
+   badges ne se lisent pas : eux seuls disent les titres d'un événement externe.
 6. **Aucun minimum de parties.** Un joueur d'une seule soirée se compare comme les autres, et la ligne
    « Parties » montre l'écart.
 7. **« L'un contre l'autre » compte toutes les parties dans des équipes opposées**, quel que soit le
@@ -46,7 +47,8 @@ commande en dépend, ou quand une page en a besoin pour beaucoup de joueurs à l
    d'un côté ne peut pas l'être de l'autre. Le domaine ne le vérifie pas.
 9. **Un joueur archivé ne se compare pas.** Sa page répond déjà « Joueur introuvable », car la lecture
    du profil l'écarte (`loadPlayer`, `frontend/src/data/supabase/player.ts`). La comparaison fait de
-   même, et ne le propose pas dans ses listes.
+   même, et ne le propose pas dans ses listes. Elles viennent de la recherche rapide : un joueur jamais
+   noté n'y est pas non plus, et se compare seulement par un lien.
 
 ### Les choix de l'agent, à relire par Charly
 
@@ -71,6 +73,9 @@ Ni le ticket ni Charly n'ont tranché ces trois points. L'agent les a proposés 
 
 ## Conséquences
 
+- La page lit deux fiches de joueur (`loadPlayer`), qui portent déjà les titres et les dix joueurs de
+  chaque match. Si les matchs d'un joueur ne se lisent pas, la comparaison échoue, et propose de
+  réessayer, au lieu de compter zéro.
 - Aucune migration, aucun recalcul : une correction de match se voit au prochain chargement.
 - Un joueur qui a gagné sa seule partie est devant sur les victoires, avec 100 %.
 - La même paire peut montrer plus de parties ici que sous « En face », sur la page d'un joueur.

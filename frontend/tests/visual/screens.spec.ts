@@ -92,6 +92,11 @@ const PAGES: readonly {
   },
   { name: 'profil-sans-partie', address: '/player/p-embrun', shows: 'Pas encore classé' },
   { name: 'profil-pseudo-long', address: '/player/p-apprenti', shows: 'Pas encore classé' },
+  {
+    name: 'comparer',
+    address: '/compare?a=p-lanterne&b=p-vigie',
+    shows: '7 parties',
+  },
   { name: 'equipe', address: '/team/t-PHA', shows: 'Matchs à venir' },
   { name: 'equipe-archivee', address: '/team/t-archivee', shows: 'Équipe archivée' },
   { name: 'equipe-vide', address: '/team/t-vide', shows: 'Aucun titulaire' },
@@ -337,6 +342,7 @@ const STATES: readonly {
     { name: `saison-${state}`, address: '/seasons', state },
     { name: `notes-de-patch-${state}`, address: '/patch-notes', state },
     { name: `profil-${state}`, address: '/player/p-lanterne', state },
+    { name: `comparer-${state}`, address: '/compare?a=p-lanterne&b=p-vigie', state },
     { name: `evenements-${state}`, address: '/events', state },
     { name: `edition-${state}`, address: '/event/e-1', state },
     { name: `fiche-match-${state}`, address: '/event/e-2/sheet/t-PHA/t-MAR', state },
@@ -347,6 +353,17 @@ const STATES: readonly {
   {
     name: 'joueur-introuvable',
     address: '/player/inconnu',
+    state: { shows: 'Joueur introuvable' },
+  },
+  // Le pseudo le plus long, sans équipe, face à un joueur jamais noté.
+  {
+    name: 'comparer-peu-de-donnees',
+    address: '/compare?a=p-apprenti&b=p-embrun',
+    state: { shows: 'Pas encore noté' },
+  },
+  {
+    name: 'comparer-introuvable',
+    address: '/compare?a=p-lanterne&b=inconnu',
     state: { shows: 'Joueur introuvable' },
   },
   {
@@ -416,6 +433,7 @@ for (const { width, folder } of [
     ['saison', '/seasons'],
     ['notes de patch', '/patch-notes'],
     ['profil', '/player/p-lanterne'],
+    ['comparer', '/compare?a=p-lanterne&b=p-vigie'],
     ['evenements', '/events'],
     ['edition', '/event/e-1'],
   ] as const) {

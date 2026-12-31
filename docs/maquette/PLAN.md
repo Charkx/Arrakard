@@ -152,6 +152,7 @@ onglets Radar et Rivalités du profil, module « Duel à suivre » du hub, visit
 guidée. Rien ne les contredit, mais aucun cas d'usage ne les porte (ADR 0016 :
 ne construire que ce qui sert la vision). _Reco :_ les écrire en cas d'usage T3
 si tu les veux, puis les planifier en lot 2 ; pas planifiés ici.
+_Complément du 2026-12-31 (#297) :_ le comparateur a son cas d'usage, V15.
 
 **E16 — Les instantanés de note stockés.** Le HANDOFF prévoit un
 `RatingSnapshot` enregistré par édition. L'ADR 0003 et l'ADR 0012 refusent de

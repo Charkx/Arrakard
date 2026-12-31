@@ -1,0 +1,296 @@
+/* Comparer deux joueurs (maquette : `comparer`). Jetons de la charte seulement (ADR 0041). */
+.cp-sources {
+  margin: var(--space-3) 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--ink-2);
+}
+
+/* Sa hauteur est gardée pendant la lecture : la page ne saute pas. */
+.cp-story {
+  min-height: 26px;
+  margin: 10px 0 0;
+  font-size: 18px;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.cp-directory:has([role='alert']) {
+  margin-top: var(--space-4);
+}
+
+.cp-grid {
+  display: grid;
+  grid-template: 'a middle b' auto / 198px minmax(0, 1fr) 198px;
+  gap: var(--space-4) 28px;
+  align-items: center;
+}
+
+.cp-place {
+  --card-width: 198px;
+  --card-height: 330px;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  min-width: 0;
+}
+
+.cp-place--a {
+  grid-area: a;
+}
+
+.cp-place--b {
+  grid-area: b;
+}
+
+.cp-middle {
+  grid-area: middle;
+}
+
+.cp-place select {
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  font: 400 16px / 1 var(--font-sans);
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+
+.cp-place .ak-card-row {
+  padding: 0;
+}
+
+/* La place d'une carte, à sa taille : rien ne bouge quand elle arrive. */
+.cp-no-card,
+.cp-place .ak-card-row > .ak-tile {
+  box-sizing: border-box;
+  width: var(--card-width);
+  height: var(--card-height);
+}
+
+.cp-no-card {
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--line-strong);
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.cp-invitation {
+  margin: 0;
+  padding: var(--space-12) var(--space-4);
+  font-size: 18px;
+  line-height: 26px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ── Une ligne par chiffre ── */
+.cp-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-lines > li + li {
+  border-top: 1px solid var(--line);
+}
+
+/* Les deux joueurs, puis le nom du chiffre, placé entre eux. */
+.cp-line {
+  display: grid;
+  grid-template: 'a label b' auto / minmax(0, 1fr) 150px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 38px;
+}
+
+.cp-label {
+  grid-area: label;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.cp-side {
+  --value-width: 70px;
+  display: grid;
+  grid-template: 'value bar' auto / var(--value-width) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.cp-side--b {
+  grid-template: 'bar value' auto / minmax(0, 1fr) var(--value-width);
+}
+
+.cp-side b {
+  grid-area: value;
+  font: 400 24px / 1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink-3);
+}
+
+.cp-side--b b {
+  text-align: right;
+}
+
+.cp-side--ahead b {
+  color: var(--ink);
+}
+
+/* Le signe de l'avantage : une flèche vers le chiffre qui est devant. */
+.cp-sign {
+  grid-area: value;
+  justify-self: end;
+  width: 7px;
+  height: 12px;
+  background: var(--accent);
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.cp-side--b .cp-sign {
+  justify-self: start;
+  clip-path: polygon(0 0, 0 100%, 100% 50%);
+}
+
+.cp-bar {
+  grid-area: bar;
+  display: flex;
+  height: 8px;
+  background: var(--line);
+}
+
+.cp-side--a .cp-bar {
+  justify-content: flex-end;
+}
+
+.cp-bar i {
+  background: var(--ink-3);
+}
+
+.cp-side--ahead .cp-bar i {
+  background: var(--accent);
+}
+
+/* ── Leurs parties communes ── */
+.cp-shared {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.cp-shared .ak-block {
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.cp-shared p {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-2);
+}
+
+.cp-shared .cp-games {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cp-shared dl {
+  margin: 0;
+}
+
+.cp-shared dl > div {
+  display: flex;
+  gap: 10px;
+  padding: var(--space-2) 0;
+}
+
+.cp-shared dl > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.cp-shared dt {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+
+.cp-shared dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Les deux cartes d'abord, côte à côte, puis les chiffres. */
+@media (max-width: 899px) {
+  .cp-grid {
+    grid-template: 'a b' auto 'middle middle' auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+@media (max-width: 599px) {
+  .cp-place {
+    --card-width: 158px;
+    --card-height: 264px;
+  }
+
+  .cp-place .pch-host {
+    zoom: 0.8;
+  }
+
+  .cp-story {
+    font-size: 17px;
+  }
+
+  .cp-line {
+    grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .cp-label {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .cp-side {
+    --value-width: 60px;
+    gap: var(--space-2);
+  }
+
+  .cp-shared {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Trop étroit pour les barres : les chiffres et le signe suffisent. */
+@media (max-width: 359px) {
+  .cp-place {
+    --card-width: 131px;
+    --card-height: 218px;
+  }
+
+  .cp-place .pch-host {
+    zoom: 0.66;
+  }
+
+  .cp-side,
+  .cp-side--b {
+    grid-template: 'value' auto / var(--value-width);
+  }
+
+  .cp-side--b {
+    justify-content: end;
+  }
+
+  .cp-bar {
+    display: none;
+  }
+}

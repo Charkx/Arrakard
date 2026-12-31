@@ -18,6 +18,7 @@ import { TeamsPage } from './features/admin/TeamsPage.tsx';
 import { AccountArea } from './features/auth/AccountArea.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { CommentatorSheetPage } from './features/commentator-sheet/CommentatorSheetPage.tsx';
+import { ComparePage } from './features/compare/ComparePage.tsx';
 import { EditionPage } from './features/edition/EditionPage.tsx';
 import { EditionsPage } from './features/editions/EditionsPage.tsx';
 import { GalleryPage } from './features/gallery/GalleryPage.tsx';
@@ -71,6 +72,7 @@ export function App() {
             <Route path="/seasons/:seasonId" element={<SeasonPage />} />
             <Route path="/players" element={<GalleryPage />} />
             <Route path="/player/:id" element={<PlayerPage />} />
+            <Route path="/compare" element={<ComparePage />} />
             <Route path="/team/:id" element={<TeamPage />} />
             <Route path="/events" element={<EditionsPage />} />
             <Route path="/event/:id" element={<EditionPage />} />

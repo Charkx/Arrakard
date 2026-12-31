@@ -31,6 +31,7 @@ import { useCopy } from '../../shared/copy.ts';
 import { useLostFocus } from '../../shared/focus.ts';
 import { initialsOf } from '../../shared/identity/initials.ts';
 import { TierLabel } from '../../shared/identity/TierLabel.tsx';
+import { wonBadgesOf } from '../../shared/identity/won-badges.ts';
 import { Block } from '../../shared/layout/Block.tsx';
 import { EmptyBlock } from '../../shared/layout/EmptyBlock.tsx';
 import { KeyFigures } from '../../shared/layout/KeyFigures.tsx';
@@ -183,9 +184,7 @@ function Profile({ player }: { readonly player: PlayerPageData }) {
   const shown = (isOpen && draft) || saved;
   // Le titre et le fond d'une ancienne carte ne sont pas gardés (ADR 0081).
   const look = isCurrent && saved && shown ? shownCustomization(shown.look, saved.career) : NO_LOOK;
-  // Qui a joué a au moins « Présent » : sans aucun badge, le recalcul reste à faire (ADR 0061).
-  const wonBadges =
-    player.badges?.length === 0 && player.matches.length > 0 ? undefined : player.badges;
+  const wonBadges = wonBadgesOf(player);
   const badges =
     wonBadges &&
     shownBadges(wonBadges, profile.seasonId, isCurrent ? shown?.chosenBadges : undefined);

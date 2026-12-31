@@ -65,6 +65,12 @@ describe.each(['Navigation principale', 'Navigation mobile'])('la barre « %s »
     expect(activeLinkOf(bar)).toEqual([['Joueurs', 'true']]);
   });
 
+  it('range la comparaison de deux joueurs sous Joueurs', () => {
+    openSite('/compare');
+
+    expect(activeLinkOf(bar)).toEqual([['Joueurs', 'true']]);
+  });
+
   it('range la page d’une édition sous Événements', () => {
     openSite('/event/e-1');
 
