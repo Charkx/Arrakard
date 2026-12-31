@@ -300,6 +300,8 @@ const APPRENTI_MATCHES = (['win', 'loss', 'loss'] as const).map((result, i) =>
     matchNumber: i + 1,
     editionName: 'ArrakIn House #5',
     editionDate: '2026-11-21',
+    editionType: 'inhouse',
+    team: 'Noxus',
     role: 'SUP',
     champion: 'Thresh',
     result,

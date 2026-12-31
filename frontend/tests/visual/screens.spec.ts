@@ -2063,6 +2063,18 @@ for (const [name, address] of [
   });
 }
 
+for (const width of [1320, 390, 320]) {
+  test(`en ${String(width)} px, l’histoire d’une seule soirée tient dans la page`, async ({
+    page,
+    baseURL,
+  }) => {
+    await openAt(page, baseURL, width, '/player/p-apprenti');
+
+    await expect(page.getByRole('heading', { name: 'Une soirée avec Arrakis' })).toBeVisible();
+    expect(await page.locator('.pp-story h2, .pp-moment h3').evaluateAll(brokenTexts)).toEqual([]);
+  });
+}
+
 /** Le pire cas : une illustration toute blanche, et une équipe à la couleur blanche. */
 for (const width of [1320, 390, 320]) {
   for (const [name, address] of [
