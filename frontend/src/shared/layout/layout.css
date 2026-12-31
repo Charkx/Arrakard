@@ -441,3 +441,39 @@
     scroll-margin-top: 56px;
   }
 }
+
+/* ── Les pages ── */
+.ak-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.ak-pager button {
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-block);
+  background: var(--surface);
+  box-shadow: var(--shadow-inset);
+  font: 600 15px / 1 var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ak-pager button:hover:enabled {
+  background: var(--surface-raised);
+}
+
+.ak-pager button[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ak-pager button:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}

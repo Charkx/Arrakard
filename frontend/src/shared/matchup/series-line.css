@@ -1,0 +1,131 @@
+/* ── Séries ── une ligne par série, qui s'ouvre sur ses manches. */
+.ak-series-list {
+  margin: calc(-1 * var(--space-2)) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ak-series-list > li:not([hidden]) ~ li {
+  border-top: 1px solid var(--line);
+}
+
+.ak-series-list > li[hidden] {
+  display: none;
+}
+
+.ak-series-head {
+  position: relative;
+  transition: background 0.15s var(--ease-out);
+}
+
+/* À droite, la place du signe. */
+.ak-series-line {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-6) var(--space-3) 0;
+}
+
+/* Le bouton couvre toute la ligne ; seules les équipes passent devant. */
+.ak-series-toggle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ak-series-line a {
+  position: relative;
+  z-index: 2;
+}
+
+.ak-series-head:hover {
+  background: color-mix(in srgb, var(--brand-violet) 8%, transparent);
+}
+
+/* Le survol éclaircit la ligne : `--ink-3` y passerait sous 4,5:1. */
+.ak-series-head:hover .ak-side:not(.win),
+.ak-series-head:hover .ak-score,
+.ak-series-head:hover .ak-matchup-note {
+  color: var(--ink-2);
+}
+
+/* Le signe que la ligne s'ouvre. */
+.ak-series-line::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  right: var(--space-1);
+  width: 7px;
+  height: 7px;
+  border: solid var(--ink-2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.ak-series-toggle[aria-expanded='true'] + .ak-series-line::after {
+  transform: translateY(4px) rotate(225deg);
+}
+
+.ak-series .ak-matchup-note {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* ── Une série ouverte ── chaque manche, puis ses deux équipes, le vainqueur d'abord. */
+.ak-series-games {
+  padding-bottom: var(--space-4);
+}
+
+.ak-series-game-head {
+  margin: var(--space-4) 0 0;
+  font: 500 14px / 20px var(--font-sans);
+  color: var(--ink-2);
+}
+
+.ak-series-game-head strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+/* Grand écran : le tour et le MVP à droite de l'affiche, les deux équipes côte à côte. */
+@media (min-width: 1000px) {
+  .ak-series-line {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    align-items: center;
+    min-height: 64px;
+    padding-right: var(--space-8);
+  }
+
+  .ak-series-line::after {
+    top: calc(50% - 5px);
+  }
+
+  .ak-series .ak-matchup-note {
+    text-align: left;
+  }
+
+  .ak-series .ak-matchup-note > span {
+    display: block;
+  }
+
+  .ak-series .ak-matchup-note > .ak-note-separator {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .ak-series {
+    scroll-margin-top: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ak-series-head {
+    transition: none;
+  }
+}

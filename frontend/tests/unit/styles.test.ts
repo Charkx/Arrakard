@@ -11,7 +11,7 @@ const read = (path: string) => readFileSync(`src/${path}`, 'utf8');
 const TOKENS = read('styles.css');
 const FLUX = read('shared/flux/flux.css');
 const BLOCK = read('shared/layout/layout.css');
-const EDITION = read('features/edition/edition.css');
+const SERIES = read('shared/matchup/series-line.css');
 const EDITIONS = read('features/editions/editions.css');
 const BARS = read('shared/components/site-bars.css');
 const HOME = read('features/home/home.css');
@@ -259,7 +259,7 @@ describe('le contraste du texte au-dessus d’une particule', () => {
   });
 
   it.each([
-    ['un match', EDITION, '.ev-match-head:hover', '.ev-match-head:hover .ak-matchup-note'],
+    ['une série', SERIES, '.ak-series-head:hover', '.ak-series-head:hover .ak-matchup-note'],
     ['une édition', EDITIONS, '.editions-row:hover', '.editions-row:hover .editions-row-type'],
   ])('reste d’au moins 4,5:1 sur la ligne survolée d’%s', (_, css, row, text) => {
     const background = tinted(css, row, dimmedBlock);
